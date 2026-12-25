@@ -1,8 +1,10 @@
 import * as cheerio from 'cheerio';
 import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
+import { runCensusDocxToHtml } from '../../../lib/conversionPool';
+import { isConversionQueueRefusedError } from '../../../lib/workerTermination';
 
-import { convertDocxToHTML } from './convertDocxToHTML';
+import { MAX_DOCX_ENTRIES } from './docxArchiveLimits';
 import { opensAsZipArchive } from './tabularRows';
 import { isZipContentFileSupported } from '../../../usecases/uploads/isZipContentFileSupported';
 
@@ -227,10 +229,84 @@ export function censusFromHtml(html: string): DocumentStructureCensus {
   };
 }
 
-export async function censusUploadedFile(file: {
-  originalname: string;
-  buffer: Buffer | undefined;
-}): Promise<DocumentStructureCensus | ZipStructureCensus | null> {
+// The census runs on the server process, where mammoth costs about 18 bytes
+// of heap per byte of Word text and a quarter second of event loop per
+// megabyte, so mammoth runs in the memory-watched conversion child instead
+// and a busy Word child or any failure there skips the census of that
+// document and of the request's remaining ones. The directory's declared sizes are
+// only a fast path that spares the child an honest oversized file; a crafted
+// directory just sends the file to the child. One allowance is spent across
+// the Word documents of a request, and the HTML that comes back is capped.
+export const CENSUS_MAX_DOCX_TEXT_BYTES = WORD_SCAN_MAX_CHARS;
+export const CENSUS_MAX_HTML_CHARS = WORD_SCAN_MAX_CHARS;
+
+export class CensusAllowance {
+  left = CENSUS_MAX_DOCX_TEXT_BYTES;
+}
+
+const WORD_PICTURE_PREFIX = 'word/media/';
+
+type CensusSkipReason =
+  | 'over_caps'
+  | 'unreadable'
+  | 'lane_busy'
+  | 'child_failed'
+  | 'html_over_cap';
+
+function declaredWordText(
+  contents: Buffer,
+  limit: number
+): number | 'over_caps' | 'unreadable' {
+  let entries = 0;
+  let declaredBytes = 0;
+  const walk = walkZipDirectory(contents, (entry) => {
+    entries += 1;
+    if (!entry.name.startsWith(WORD_PICTURE_PREFIX)) {
+      declaredBytes += Math.max(entry.originalSize, entry.compressedSize);
+    }
+    return entries > MAX_DOCX_ENTRIES || declaredBytes > limit
+      ? 'stop'
+      : 'continue';
+  });
+  if (walk === 'unreadable') return 'unreadable';
+  return walk === 'stopped' ? 'over_caps' : declaredBytes;
+}
+
+function skipped(reason: CensusSkipReason): null {
+  console.info('[census] skipped a Word document', { reason });
+  return null;
+}
+
+async function censusWordDocument(
+  contents: Buffer,
+  allowance: CensusAllowance
+): Promise<DocumentStructureCensus | null> {
+  if (allowance.left <= 0) return skipped('over_caps');
+  const declared = declaredWordText(contents, allowance.left);
+  if (declared === 'unreadable') return skipped('unreadable');
+  if (declared === 'over_caps') return skipped('over_caps');
+  allowance.left -= declared;
+  let html: string;
+  try {
+    html = await runCensusDocxToHtml(contents, CENSUS_MAX_HTML_CHARS + 1);
+  } catch (error) {
+    allowance.left = 0;
+    return skipped(
+      isConversionQueueRefusedError(error) ? 'lane_busy' : 'child_failed'
+    );
+  }
+  allowance.left -= Math.max(0, html.length - declared);
+  if (html.length > CENSUS_MAX_HTML_CHARS) return skipped('html_over_cap');
+  return censusFromHtml(html);
+}
+
+export async function censusUploadedFile(
+  file: {
+    originalname: string;
+    buffer: Buffer | undefined;
+  },
+  allowance: CensusAllowance = new CensusAllowance()
+): Promise<DocumentStructureCensus | ZipStructureCensus | null> {
   const { originalname, buffer } = file;
   if (buffer == null) {
     return null;
@@ -240,7 +316,7 @@ export async function censusUploadedFile(file: {
       return censusZipEntries(buffer);
     }
     if (/\.docx$/i.test(originalname)) {
-      return censusFromHtml(await convertDocxToHTML(buffer));
+      return await censusWordDocument(buffer, allowance);
     }
     if (TEXTUAL_EXTENSIONS.test(originalname) && !opensAsZipArchive(buffer)) {
       return censusFromHtml(buffer.toString('utf8'));

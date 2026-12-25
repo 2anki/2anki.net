@@ -1,0 +1,52 @@
+import { vi } from 'vitest';
+
+import { logUploadCensuses } from './logUploadCensuses';
+import { READING_MAX_FILES } from './readEmptyUpload';
+import { wordDocumentWithText } from '../../test/fakes/chatWordDocuments';
+import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
+
+function wordFiles(count: number, text: string) {
+  return Array.from({ length: count }, (_unused, n) => ({
+    originalname: `part-${n}.docx`,
+    buffer: wordDocumentWithText(text),
+  }));
+}
+
+describe('logUploadCensuses', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('censuses the files of a request one at a time and stops at the reading file cap', async () => {
+    let running = 0;
+    let mostAtOnce = 0;
+    const { childTasks } = conversionChildInProcess(async () => {
+      running += 1;
+      mostAtOnce = Math.max(mostAtOnce, running);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      running -= 1;
+      return '<p>notes</p>';
+    });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await logUploadCensuses(wordFiles(READING_MAX_FILES + 2, 'notes'));
+
+    expect(childTasks).toHaveBeenCalledTimes(READING_MAX_FILES);
+    expect(mostAtOnce).toBe(1);
+    const censusLines = info.mock.calls.filter(([line]) =>
+      String(line).startsWith('  census=')
+    );
+    expect(censusLines).toHaveLength(READING_MAX_FILES);
+  });
+
+  it('spends one allowance across the Word documents of the request', async () => {
+    const { childTasks } = conversionChildInProcess(() =>
+      Promise.resolve('<p>notes</p>')
+    );
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await logUploadCensuses(wordFiles(2, 'a'.repeat(3 * 1024 * 1024)));
+
+    expect(childTasks).toHaveBeenCalledTimes(1);
+  });
+});

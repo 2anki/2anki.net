@@ -1,4 +1,5 @@
 import {
+  CensusAllowance,
   censusUploadedFile,
   DocumentStructureCensus,
   ZipStructureCensus,
@@ -78,13 +79,14 @@ export async function readEmptyUpload<T extends ReadableUpload>(
   }
   let document: DocumentReading | null = null;
   let zip: ZipReading | null = null;
+  const allowance = new CensusAllowance();
   for (const file of candidates) {
     const buffer = await readBytes(file);
     if (buffer == null) continue;
-    const census = await censusUploadedFile({
-      originalname: file.originalname,
-      buffer,
-    });
+    const census = await censusUploadedFile(
+      { originalname: file.originalname, buffer },
+      allowance
+    );
     if (census == null) continue;
     if ('kind' in census) {
       if (!census.unreadable) zip = zip ?? zipReading(census);

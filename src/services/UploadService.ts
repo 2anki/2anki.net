@@ -145,7 +145,10 @@ import {
   ZIP_PARTLY_RECOVERED_WARNING,
   ZIP_PARTLY_RECOVERED_WARNING_TEXT,
 } from '../lib/zip/damagedZipMessage';
-import { censusUploadedFile } from '../infrastracture/adapters/fileConversion/documentStructureCensus';
+import {
+  logUploadCensuses,
+  type CensusLogInput,
+} from '../usecases/uploads/logUploadCensuses';
 import { isWordDocumentTooLongError } from '../infrastracture/adapters/fileConversion/wordDocumentTooLong';
 import { isHtmlTooLargeToParseError } from '../lib/parser/htmlTooLargeToParse';
 import { formatDeckName } from '../lib/formatDeckName';
@@ -266,6 +269,7 @@ import {
 import {
   readEmptyUpload,
   READING_MAX_BYTES,
+  READING_MAX_FILES,
 } from '../usecases/uploads/readEmptyUpload';
 import { readableTextBytes } from '../lib/rtf/readableUpload';
 import {
@@ -851,8 +855,19 @@ function uploadFailureReason(err: unknown): string {
   return jobFailureReasonCode(err);
 }
 
-function logNoPackageDiagnostics(uploadedFiles: UploadedFile[]) {
+const everyFile = () => true;
+
+// The sync empty-deck answer reads its Word documents for the reading, so the
+// log census leaves them out rather than running the Word child twice.
+const notAWordDocument = (originalname: string) =>
+  !/\.docx$/i.test(originalname);
+
+function logNoPackageDiagnostics(
+  uploadedFiles: UploadedFile[],
+  censuses: (originalname: string) => boolean
+) {
   console.info('[no-package] Zero packages produced. File diagnostics:');
+  const censusInputs: CensusLogInput[] = [];
   for (const file of uploadedFiles ?? []) {
     console.info(
       `  file=${logFileLabel(file.originalname)} mimetype=${file.mimetype} size=${file.size}`
@@ -877,21 +892,27 @@ function logNoPackageDiagnostics(uploadedFiles: UploadedFile[]) {
         );
       }
       // Structural shape, not content — makes the zero-card class
-      // reproducible from logs alone (#3966). Fire and forget: the census
-      // may re-run a DOCX conversion and must never delay the response.
-      censusUploadedFile({ originalname: file.originalname, buffer: contents })
-        .then((census) => {
-          if (census != null) {
-            console.info(
-              `  census=${JSON.stringify(census)} file=${logFileLabel(file.originalname)}`
-            );
-          }
-        })
-        .catch(() => {});
+      // reproducible from logs alone (#3966).
+      if (
+        censuses(file.originalname) &&
+        censusInputs.length < READING_MAX_FILES
+      ) {
+        censusInputs.push({
+          originalname: file.originalname,
+          buffer: contents,
+        });
+      }
     } catch (readErr) {
       console.error(`  could not read file: ${readErr}`);
     }
   }
+  // Fire and forget: the census may convert a DOCX in the conversion child
+  // and must never delay the response.
+  logUploadCensuses(censusInputs).catch((err: unknown) => {
+    console.warn('[census] the no-package census failed', {
+      reason: err instanceof Error ? err.name : 'unknown',
+    });
+  });
 }
 
 function aiGiftOf(res: express.Response): AiGiftMode | null {
@@ -2575,7 +2596,7 @@ class UploadService {
             throw retryError;
           }
         } else {
-          logNoPackageDiagnostics(req.files as UploadedFile[]);
+          logNoPackageDiagnostics(req.files as UploadedFile[], everyFile);
           await this.jobRepository.updateJobStatus(
             ws.id,
             owner,
@@ -3044,7 +3065,7 @@ class UploadService {
     );
 
     if (totalCards === 0) {
-      logNoPackageDiagnostics(req.files as UploadedFile[]);
+      logNoPackageDiagnostics(req.files as UploadedFile[], notAWordDocument);
       // An empty deck because AI credits ran out (e.g. an image with nothing
       // the standard parser can read) surfaces the credits stop, not a generic
       // "no cards" error, and never re-attempts the (also blocked) AI fallback.

@@ -1,4 +1,12 @@
+import { onTestFinished, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
+
+import { CENSUS_MAX_DOCX_TEXT_BYTES } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
+import {
+  wordDocumentInflatingPastItsDeclaredSize,
+  wordDocumentWithText,
+} from '../../test/fakes/chatWordDocuments';
+import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
 
 import {
   readEmptyUpload,
@@ -76,6 +84,51 @@ describe('readEmptyUpload', () => {
       imageFiles: 0,
       otherFiles: 0,
     });
+  });
+
+  it('reads the other files of an upload whose Word document is over the census caps, without the child', async () => {
+    const { childTasks } = conversionChildInProcess();
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    const docx = wordDocumentInflatingPastItsDeclaredSize(
+      1024,
+      CENSUS_MAX_DOCX_TEXT_BYTES + 1
+    );
+
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'notes.docx', size: docx.length },
+        { originalname: 'notes.html', size: 10 },
+      ],
+      bytesFrom({ 'notes.docx': docx, 'notes.html': '<h1>Cell biology</h1>' })
+    );
+
+    expect(reading).toMatchObject({ kind: 'document', words: 2, headings: 1 });
+    expect(childTasks).not.toHaveBeenCalled();
+  });
+
+  it('spends one census allowance across the Word documents of the upload', async () => {
+    const { childTasks } = conversionChildInProcess(() =>
+      Promise.resolve('<p>notes</p>')
+    );
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    const docx = wordDocumentWithText('a'.repeat(3 * 1024 * 1024));
+
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'a.docx', size: docx.length },
+        { originalname: 'b.docx', size: docx.length },
+      ],
+      bytesFrom({ 'a.docx': docx, 'b.docx': docx })
+    );
+
+    expect(reading).toMatchObject({ kind: 'document', words: 1 });
+    expect(childTasks).toHaveBeenCalledTimes(1);
   });
 
   it('returns null for formats the census cannot read', async () => {

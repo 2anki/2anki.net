@@ -6,6 +6,7 @@ import {
   zipDeclaringMoreEntriesThanItHolds,
 } from '../../../test/fakes/unusualZips';
 import { fastestRunMs } from '../../../test/fastestRunMs';
+import { conversionChildInProcess } from '../../../test/fakes/conversionChildInProcess';
 
 async function minimalDocx(paragraphText: string): Promise<Buffer> {
   const zip = new JSZip();
@@ -94,6 +95,7 @@ describe('censusUploadedFile', () => {
   });
 
   it('converts a DOCX upload and censuses the resulting HTML', async () => {
+    conversionChildInProcess();
     const docx = await minimalDocx('Docx body text');
     const census = await censusUploadedFile({
       originalname: 'notes.docx',

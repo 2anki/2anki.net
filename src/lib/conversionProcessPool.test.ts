@@ -1265,6 +1265,113 @@ describe('ConversionProcessPool chat Word slot', () => {
     expect(taskLines(logs)).toEqual([]);
   });
 
+  describe('a spare chat Word task', () => {
+    const SPARE_WAIT_MS = 5_000;
+    const SPARE_RUN_MS = 10_000;
+
+    const runSpare = (
+      pool: ConversionProcessPool,
+      payload = 'census',
+      owner = 'census'
+    ) =>
+      pool
+        .runSpareChatDocxTask(payload, owner, SPARE_RUN_MS, SPARE_WAIT_MS)
+        .catch((error: unknown) => error);
+
+    it('runs in an empty lane under its own run limit', async () => {
+      const { pool, created, timers } = chatPool({ maxChildren: 1 });
+      pool.start();
+      const spare = runSpare(pool);
+      readyAll(created);
+
+      expect(tasksSentTo(lastOf(created))).toEqual([1]);
+      expect(timers.timeoutMs()).toContain(SPARE_RUN_MS);
+      lastOf(created).result(1, '<p>census</p>');
+      expect(await spare).toBe('<p>census</p>');
+    });
+
+    it('is refused at once, without queueing, while a chat Word task runs', async () => {
+      const { pool, created } = chatPool({ maxChildren: 1 });
+      pool.start();
+      pool.runTask('chat-a', undefined, chatDocx('a'));
+      readyAll(created);
+
+      expect(await runSpare(pool)).toMatchObject(
+        new ConversionQueueRefusedError('lane_busy', 0)
+      );
+      expect(pool.describe()).toMatchObject({ queueSize: 0, busyChatDocx: 1 });
+    });
+
+    it('is refused at once while a chat Word task waits for the child', async () => {
+      const { pool } = chatPool({ maxChildren: 1 });
+      pool.start();
+      pool.runTask('chat-a', undefined, chatDocx('a'));
+
+      expect(await runSpare(pool)).toMatchObject(
+        new ConversionQueueRefusedError('lane_busy', 0)
+      );
+      expect(pool.describe()).toMatchObject({ queueSize: 1 });
+    });
+
+    it('is refused at once while another spare task holds the lane, whatever its owner', async () => {
+      const { pool, created } = chatPool({ maxChildren: 1 });
+      pool.start();
+      runSpare(pool, 'census-1', 'census');
+      readyAll(created);
+
+      expect(await runSpare(pool, 'census-2', 'other')).toMatchObject(
+        new ConversionQueueRefusedError('lane_busy', 0)
+      );
+    });
+
+    it('lets a chat Word task that queues after it run first', async () => {
+      const { pool, created } = chatPool({ maxChildren: 1 });
+      pool.start();
+      const spare = runSpare(pool);
+      const chat = pool.runTask('chat-a', undefined, chatDocx('a'));
+      readyAll(created);
+
+      expect(tasksSentTo(lastOf(created))).toEqual([2]);
+      finishChatTask(created, 2);
+      await chat;
+      expect(tasksSentTo(lastOf(created))).toEqual([1]);
+      lastOf(created).result(1, '<p>census</p>');
+      expect(await spare).toBe('<p>census</p>');
+    });
+
+    it('is refused once it has waited its own queue limit, not the chat limit', async () => {
+      const { pool, created, timers, warns, logs } = chatPool({
+        maxChildren: 1,
+      });
+      pool.start();
+      const spare = runSpare(pool);
+      pool.runTask('chat-a', undefined, chatDocx('a'));
+      readyAll(created);
+
+      timers.fireTimeoutsOf(SPARE_WAIT_MS);
+
+      const refusal = await spare;
+      expect(refusal).toBeInstanceOf(ConversionQueueRefusedError);
+      expect(refusal).toMatchObject({ reason: 'queue_wait' });
+      expect(pool.describe()).toMatchObject({ queueSize: 0, busyChatDocx: 1 });
+      expect(warns).toContain(
+        `[conversion-pool] queue-wait lane=chat-docx spare limit_ms=${SPARE_WAIT_MS}, refused before it ran`
+      );
+      expect(taskLines(logs)).toEqual([]);
+    });
+
+    it('keeps running once dispatched when its queue limit passes', async () => {
+      const { pool, created, timers } = chatPool({ maxChildren: 1 });
+      pool.start();
+      const spare = runSpare(pool);
+      readyAll(created);
+
+      expect(timers.timeoutMs()).not.toContain(SPARE_WAIT_MS);
+      lastOf(created).result(1, '<p>census</p>');
+      expect(await spare).toBe('<p>census</p>');
+    });
+  });
+
   it('kills the chat Word child without sending the task when its starting RSS cannot be read', async () => {
     const { pool, created, killGroupFn } = chatPool({
       maxChildren: 1,

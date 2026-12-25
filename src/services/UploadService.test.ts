@@ -1,4 +1,10 @@
-import { vi, type Mock, type MockedClass, type MockInstance } from 'vitest';
+import {
+  onTestFinished,
+  vi,
+  type Mock,
+  type MockedClass,
+  type MockInstance,
+} from 'vitest';
 import os from 'os';
 import fs from 'node:fs';
 import path from 'path';
@@ -242,6 +248,18 @@ import UsersRepository from '../data_layer/UsersRepository';
 import { ISettingsRepository } from '../data_layer/SettingsRepository';
 import Uploads from '../data_layer/public/Uploads';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
+import mammoth from 'mammoth';
+import { CENSUS_MAX_DOCX_TEXT_BYTES } from '../infrastracture/adapters/fileConversion/documentStructureCensus';
+import {
+  wordDocumentInflatingPastItsDeclaredSize,
+  wordDocumentWithText,
+} from '../test/fakes/chatWordDocuments';
+import {
+  conversionChildInProcess,
+  crashedConversionChild,
+  gate,
+} from '../test/fakes/conversionChildInProcess';
+import { convertDocxToHTMLWithoutImages } from '../infrastracture/adapters/fileConversion/convertDocxToHTML';
 import { combineSlidesIntoHTML } from '../lib/pdf/combineSlidesIntoHTML';
 import type { SlideUnit } from '../lib/parser/sourceUnits/extractPptxSourceUnits';
 import type { IssuedCardGuid } from '../lib/anki/guidLedgerTypes';
@@ -1235,6 +1253,166 @@ describe('UploadService.handleUpload — error paths', () => {
       });
     }
   );
+
+  describe('an empty Word upload', () => {
+    function emptyWordUpload(docx: Buffer) {
+      MockGeneratePackagesUseCase.mockImplementation(function () {
+        return {
+          execute: vi.fn().mockResolvedValue({ packages: [] }),
+        } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+      });
+      const service = new UploadService(
+        buildRepository(),
+        {} as JobRepository,
+        buildUsersRepo(),
+        ...fakeUploadServiceDeps()
+      );
+      const req = buildRequest({
+        files: [
+          {
+            originalname: 'notes.docx',
+            mimetype:
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            size: docx.length,
+            buffer: docx,
+          },
+        ],
+      } as unknown as Partial<express.Request>);
+      return { service, req };
+    }
+
+    it('answers empty_export without reading a crafted Word document with mammoth on the server process', async () => {
+      crashedConversionChild();
+      const convert = vi.spyOn(mammoth, 'convertToHtml');
+      onTestFinished(() => convert.mockRestore());
+      const { service, req } = emptyWordUpload(
+        wordDocumentInflatingPastItsDeclaredSize(CENSUS_MAX_DOCX_TEXT_BYTES + 1)
+      );
+      const { res, capturedStatus, capturedJson } = buildResponse();
+
+      await service.handleUpload(req, res);
+
+      expect(capturedStatus()).toBe(400);
+      expect(capturedJson()).toMatchObject({
+        code: 'empty_export',
+        reading: null,
+      });
+      expect(convert).not.toHaveBeenCalled();
+    });
+
+    it('reads a normal Word document once, in the conversion child, for the reading and no log census', async () => {
+      const { childTasks } = conversionChildInProcess();
+      const convert = vi.spyOn(mammoth, 'convertToHtml');
+      onTestFinished(() => convert.mockRestore());
+      const { service, req } = emptyWordUpload(
+        wordDocumentWithText('The nephron filters blood.')
+      );
+      const { res, capturedJson } = buildResponse();
+
+      await service.handleUpload(req, res);
+
+      expect(capturedJson()).toMatchObject({
+        code: 'empty_export',
+        reading: { kind: 'document', words: 4 },
+      });
+      expect(convert).toHaveBeenCalledTimes(1);
+      expect(childTasks).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs the census of a Word document from a background job that found no cards, in the conversion child', async () => {
+      const { childTasks } = conversionChildInProcess();
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      onTestFinished(() => info.mockRestore());
+      let jobFailed!: () => void;
+      const failed = new Promise<void>((resolve) => {
+        jobFailed = resolve;
+      });
+      const jobRepository = {
+        create: vi.fn().mockResolvedValue(undefined),
+        updateJobStatus: vi.fn(
+          async (_id: string, _owner: unknown, status: string) => {
+            if (status === 'failed') jobFailed();
+          }
+        ),
+        findJobById: vi.fn().mockResolvedValue({ id: 7 }),
+        deleteJob: vi.fn().mockResolvedValue(undefined),
+      } as unknown as JobRepository;
+      MockGeneratePackagesUseCase.mockImplementation(function () {
+        return {
+          execute: vi.fn().mockResolvedValue({ packages: [] }),
+        } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+      });
+      const docx = wordDocumentWithText('The nephron filters blood.');
+      const service = new UploadService(
+        { ...buildRepository(), update: vi.fn().mockResolvedValue([]) },
+        jobRepository,
+        buildUsersRepo(),
+        ...fakeUploadServiceDeps()
+      );
+      const req = buildRequest({
+        body: { 'claude-ai-flashcards': 'true' },
+        files: [
+          {
+            originalname: 'notes.docx',
+            mimetype:
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            size: docx.length,
+            buffer: docx,
+          },
+        ],
+      } as unknown as Partial<express.Request>);
+      const { res } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = 42;
+      (res.locals as Record<string, unknown>).subscriber = true;
+
+      await service.handleUpload(req, res);
+      await failed;
+
+      await vi.waitFor(() =>
+        expect(info).toHaveBeenCalledWith(
+          expect.stringMatching(/^ {2}census=\{.*"words":4,.*"paragraphs":1,/)
+        )
+      );
+      expect(childTasks).toHaveBeenCalledTimes(1);
+    });
+
+    it('answers a second account with reading null at once, while the first one census holds the Word child, and still reads the first', async () => {
+      const firstCensusRunning = gate();
+      const { childTasks } = conversionChildInProcess(async (data) => {
+        await firstCensusRunning.opened;
+        return convertDocxToHTMLWithoutImages(data);
+      });
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      onTestFinished(() => info.mockRestore());
+      const first = emptyWordUpload(
+        wordDocumentWithText('The nephron filters blood.')
+      );
+      const firstRes = buildResponse();
+      (firstRes.res.locals as Record<string, unknown>).owner = 1;
+      const firstDone = first.service.handleUpload(first.req, firstRes.res);
+      await vi.waitFor(() => expect(childTasks).toHaveBeenCalledTimes(1));
+
+      const second = emptyWordUpload(wordDocumentWithText('Another page.'));
+      const secondRes = buildResponse();
+      (secondRes.res.locals as Record<string, unknown>).owner = 2;
+      await second.service.handleUpload(second.req, secondRes.res);
+
+      expect(secondRes.capturedJson()).toMatchObject({
+        code: 'empty_export',
+        reading: null,
+      });
+      expect(info).toHaveBeenCalledWith('[census] skipped a Word document', {
+        reason: 'lane_busy',
+      });
+      firstCensusRunning.open();
+      await firstDone;
+      expect(firstRes.capturedJson()).toMatchObject({
+        code: 'empty_export',
+        reading: { kind: 'document', words: 4 },
+      });
+      expect(childTasks).toHaveBeenCalledTimes(1);
+    });
+  });
 
   it('sends reading null when the empty file cannot be read back', async () => {
     MockGeneratePackagesUseCase.mockImplementation(function () {
