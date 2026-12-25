@@ -14,10 +14,54 @@ const BEARER_TOKEN_IN_PATH =
   /(\/api\/shares\/|(?:^|[\s"]|:\/\/[^/?#\s"]{1,255})\/(?:[sv]|download)\/)[^/?#\s"]+/gi;
 const TOKEN_IN_QUERY =
   /((?:[?&]|%3F|%26)(?:token|t|uid|code)(?:=|%3D))(?:(?!%26)[^&#\s"])+/gi;
+const QUERY_VALUE = /=([^&#\s"]+)/g;
+const MAX_DECODE_ROUNDS = 2;
+const REDACTED = '<redacted>';
 
-export function redactUrlCredentials(text: string): string {
+function redactPlainCredentials(text: string): string {
   return text
     .replace(TOKEN_IN_PATH, '$1<redacted>')
     .replace(BEARER_TOKEN_IN_PATH, '$1<redacted>')
     .replace(TOKEN_IN_QUERY, '$1<redacted>');
+}
+
+function decodeOnce(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
+function encodeTimes(text: string, rounds: number): string {
+  let encoded = text;
+  for (let round = 0; round < rounds; round++) {
+    encoded = encodeURIComponent(encoded);
+  }
+  return encoded;
+}
+
+function redactEncodedValue(value: string): string {
+  if (!value.includes('%')) return value;
+  let decoded = value;
+  for (let round = 1; round <= MAX_DECODE_ROUNDS; round++) {
+    const next = decodeOnce(decoded);
+    if (next == null || next === decoded) return value;
+    decoded = next;
+    const redacted = redactPlainCredentials(decoded);
+    if (redacted !== decoded) {
+      return redacted
+        .split(REDACTED)
+        .map((part) => encodeTimes(part, round))
+        .join(REDACTED);
+    }
+  }
+  return value;
+}
+
+export function redactUrlCredentials(text: string): string {
+  return redactPlainCredentials(text).replace(
+    QUERY_VALUE,
+    (_match, value: string) => `=${redactEncodedValue(value)}`
+  );
 }

@@ -68,6 +68,47 @@ describe('redactUrlCredentials', () => {
     expect(redactUrlCredentials(url)).toBe(redacted);
   });
 
+  it.each([
+    [
+      'a reset link encoded in a return address',
+      `/login?redirect=%2Fusers%2Fr%2F${FAKE_TOKEN}`,
+      '/login?redirect=%2Fusers%2Fr%2F<redacted>',
+    ],
+    [
+      'a reset link encoded twice in a return address',
+      `/login?redirect=%252Fusers%252Fr%252F${FAKE_TOKEN}`,
+      '/login?redirect=%252Fusers%252Fr%252F<redacted>',
+    ],
+    [
+      'a share link encoded in a return address',
+      `/login?next=%2Fs%2F${FAKE_TOKEN}&lang=en`,
+      '/login?next=%2Fs%2F<redacted>&lang=en',
+    ],
+    [
+      'a sign-in link encoded twice in a return address',
+      `/login?redirect=%252Fauth%252Fmagic%253Ftoken%253D${FAKE_TOKEN}%2526redirect%253D%25252Fupload`,
+      '/login?redirect=%252Fauth%252Fmagic%253Ftoken%253D<redacted>%2526redirect%253D%25252Fupload',
+    ],
+    [
+      'a reset link encoded in a return address after a malformed value',
+      `/login?q=100%&redirect=%2Fapi%2Fusers%2Fr%2F${FAKE_TOKEN}%3Fstep%3D2`,
+      '/login?q=100%&redirect=%2Fapi%2Fusers%2Fr%2F<redacted>%3Fstep%3D2',
+    ],
+  ])('removes the token from %s', (_shape, url, redacted) => {
+    expect(redactUrlCredentials(url)).toBe(redacted);
+  });
+
+  it.each([
+    '/login?redirect=%2Fupload%3Fstep%3D2%26lang%3Den',
+    '/login?redirect=%252Fupload%253Fstep%253D2',
+    '/login?redirect=%2Fdocs%2Fs%2Fgetting-started',
+    '/search?q=caf%C3%A9%20au%20lait',
+    '/search?q=%E0%A4%A&page=2',
+    '/search?q=100%',
+  ])('leaves the encoded value in %s byte for byte', (url) => {
+    expect(redactUrlCredentials(url)).toBe(url);
+  });
+
   it('keeps the confirm step of the magic link, which carries no token in its path', () => {
     expect(redactUrlCredentials('/api/users/magic/confirm')).toBe(
       '/api/users/magic/confirm'

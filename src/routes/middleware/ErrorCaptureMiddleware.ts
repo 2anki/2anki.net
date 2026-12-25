@@ -60,13 +60,15 @@ export const makeServerErrorRecorder = (
 ): ServerErrorRecorder => {
   return async (err: Error, req: Request, res: Response): Promise<void> => {
     const loggable = err instanceof Error ? withoutQueryText(err) : err;
-    const message = redactConnectorDeckIds(
-      redactStripeIds(loggable?.message ?? String(err))
+    const message = redactUrlCredentials(
+      redactConnectorDeckIds(redactStripeIds(loggable?.message ?? String(err)))
     );
     const stack =
       loggable?.stack == null
         ? null
-        : redactConnectorDeckIds(redactStripeIds(loggable.stack));
+        : redactUrlCredentials(
+            redactConnectorDeckIds(redactStripeIds(loggable.stack))
+          );
     try {
       const messageHash = sha256(message);
       const ipHash = sha256(resolveClientIp(req));

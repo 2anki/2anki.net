@@ -142,6 +142,20 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain(token);
   });
 
+  it('writes a referrer without a reset token encoded in its return address', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+    const line = await logRequest(
+      '/api/users/login',
+      `https://2anki.net/login?redirect=%252Fusers%252Fr%252F${token}&lang=en`
+    );
+
+    expect(line).toContain(
+      '"https://2anki.net/login?redirect=%252Fusers%252Fr%252F<redacted>&lang=en"'
+    );
+    expect(line).not.toContain(token);
+  });
+
   it("writes a connector deck download without the deck's id", async () => {
     const objectId = '3f0c9a1e-7b2d-4c5e-9f80-1a2b3c4d5e6f';
 
