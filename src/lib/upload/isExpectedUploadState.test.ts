@@ -26,6 +26,7 @@ describe('isExpectedUploadState', () => {
     'InvalidPDFException',
     'HtmlTooLargeToParseError',
     'NotAPowerPointFileError',
+    'MindmapFileUnreadableError',
   ])(
     'treats %s as a user input state even after the worker rebuilds it',
     (name) => {

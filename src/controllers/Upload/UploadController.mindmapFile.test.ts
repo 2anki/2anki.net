@@ -17,11 +17,16 @@ vi.mock('@aws-sdk/client-s3', async (importActual) => {
   return { ...actual, S3Client: SilentS3Client };
 });
 
+const deckBuilder = vi.hoisted(() => ({ crash: null as Error | null }));
+
 vi.mock('../../lib/anki/CardGenerator', () => ({
   __esModule: true,
   default: class FakePythonCardGenerator {
     constructor(private readonly currentDirectory: string) {}
     async run(): Promise<string> {
+      if (deckBuilder.crash != null) {
+        throw deckBuilder.crash;
+      }
       const apkgPath = path.join(this.currentDirectory, 'mindmap.apkg');
       fs.writeFileSync(apkgPath, 'mindmap-apkg');
       return apkgPath;
@@ -245,6 +250,8 @@ beforeEach(() => {
 
 afterEach(() => {
   __resetFeatureFlagModuleForTests();
+  deckBuilder.crash = null;
+  vi.restoreAllMocks();
 });
 
 async function postMindmap(
@@ -443,5 +450,87 @@ describe('a mind map file 2anki cannot read, converted as a background job for a
     );
 
     expect(ended).toEqual({ status: 'stored' });
+  });
+});
+
+describe('the server error log for a mind map upload', () => {
+  const readableOpml =
+    '<opml version="2.0"><body><outline text="Root"><outline text="Child"/></outline></body></opml>';
+  const unreadable = [
+    [
+      'a Brainstorms file that is not JSON',
+      'Map.brainstorms.json',
+      '{not json',
+    ],
+    [
+      'a Brainstorms file with no nodes',
+      'Map.brainstorms.json',
+      '{"edges":[]}',
+    ],
+    ['an OPML file with no body', 'Map.opml', '<opml version="2.0"></opml>'],
+  ] as const;
+
+  function silencedErrorLog() {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    return vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  }
+
+  async function backgroundJobEnd(
+    filename: string,
+    content: string
+  ): Promise<JobEnd> {
+    const started = await postMindmap(filename, content, {
+      route: '/api/upload/file/as-subscriber',
+      aiCards: true,
+    });
+    expect(started.status).toBe(202);
+    return jobEnded((started.body as { jobId: string }).jobId);
+  }
+
+  it.each(unreadable)(
+    'stays clear of errors for %s on a direct upload',
+    async (_label, filename, content) => {
+      const errorLog = silencedErrorLog();
+
+      const result = await postMindmap(filename, content);
+
+      expect(result.status).toBe(400);
+      expect(errorLog).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(unreadable)(
+    'stays clear of errors for %s on a background job',
+    async (_label, filename, content) => {
+      const errorLog = silencedErrorLog();
+
+      const ended = await backgroundJobEnd(filename, content);
+
+      expect(ended.status).toBe('failed');
+      expect(errorLog).not.toHaveBeenCalled();
+    }
+  );
+
+  it('still logs an error when the deck builder crashes on a direct upload', async () => {
+    const errorLog = silencedErrorLog();
+    deckBuilder.crash = new Error('deck builder exploded');
+
+    const result = await postMindmap('Map.opml', readableOpml);
+
+    expect(result.status).not.toBe(200);
+    expect(errorLog).toHaveBeenCalled();
+  });
+
+  it('still logs an error when the deck builder crashes on a background job', async () => {
+    const errorLog = silencedErrorLog();
+    deckBuilder.crash = new Error('deck builder exploded');
+
+    const ended = await backgroundJobEnd('Map.opml', readableOpml);
+
+    expect(ended.status).toBe('failed');
+    expect(errorLog).toHaveBeenCalledWith(
+      '[UploadService] async job failed',
+      expect.objectContaining({ message: 'deck builder exploded' })
+    );
   });
 });
