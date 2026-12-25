@@ -119,6 +119,60 @@ describe('preserveFilesForDebugging saved request', () => {
     expect(JSON.parse(saved)).toEqual({ deck: 'Biology', [key]: '[redacted]' });
   });
 
+  it.each([
+    'xsrf',
+    '_xsrf',
+    'XSRF',
+    'X-XSRF',
+    'sid',
+    'SID',
+    'connect.sid',
+    'session_sid',
+    'sessionSid',
+    'user_sid',
+    'userSid',
+    'x-sid',
+    'pwd',
+    'PWD',
+    'user_pwd',
+    'userPwd',
+    'db.pwd',
+    'user[sid]',
+    'sid[]',
+    'user[pwd]',
+  ])('masks the %s xsrf, session id or password value', (key) => {
+    const value = 'fAkExSrFsIdSaVeD8w9x0y';
+
+    const saved = saveAndRead({
+      deck: 'Biology',
+      [key]: value,
+      items: [{ [key]: value }],
+    });
+
+    expect(saved).not.toContain(value);
+    expect(JSON.parse(saved)).toEqual({
+      deck: 'Biology',
+      [key]: '[redacted]',
+      items: [{ [key]: '[redacted]' }],
+    });
+  });
+
+  it.each([
+    'side',
+    'inside',
+    'sidebar',
+    'Sidebar',
+    'considerSide',
+    'consider',
+    'residence',
+    'inside_page',
+    'pwdx',
+  ])('keeps the %s value readable', (key) => {
+    const body = { [key]: 'left', items: [{ [key]: 'left' }] };
+
+    expect(JSON.parse(saveAndRead(body))).toEqual(body);
+  });
+
   it('masks a key that only contains cookie, as cookieConsent, by design', () => {
     expect(
       JSON.parse(saveAndRead({ cookieConsent: 'accepted', deck: 'Biology' }))

@@ -48,6 +48,41 @@ const SESSION_AND_API_KEYS = [
   'clientSecret',
 ];
 
+const XSRF_SID_PWD_KEYS = [
+  'xsrf',
+  '_xsrf',
+  'XSRF',
+  'X-XSRF',
+  'sid',
+  'SID',
+  'connect.sid',
+  'session_sid',
+  'sessionSid',
+  'user_sid',
+  'userSid',
+  'x-sid',
+  'pwd',
+  'PWD',
+  'user_pwd',
+  'userPwd',
+  'db.pwd',
+  'user[sid]',
+  'sid[]',
+  'user[pwd]',
+];
+
+const SID_PWD_LOOKALIKE_KEYS = [
+  'side',
+  'inside',
+  'sidebar',
+  'Sidebar',
+  'considerSide',
+  'consider',
+  'residence',
+  'inside_page',
+  'pwdx',
+];
+
 const OPT_IN = { 'share-files-for-debugging': 'true' };
 
 const lineStartingWith = (text: string, prefix: string) =>
@@ -100,6 +135,45 @@ describe('ErrorHandler debug email session and API keys', () => {
       expect(sentText()).not.toContain(value);
       expect(lineStartingWith(sentText(), 'Query: ')).toBe(
         `Query: ${JSON.stringify({ page: '2', [key]: '[redacted]' })}`
+      );
+    }
+  );
+
+  it.each(XSRF_SID_PWD_KEYS)(
+    'masks the %s value on the Body and Query lines',
+    async (key) => {
+      const value = 'fAkExSrFsIdPwD5t6u7v';
+
+      await ErrorHandler(
+        res(),
+        req({ ...OPT_IN, deck: 'Biology', [key]: value }, { [key]: value }),
+        new Error('conversion broke')
+      );
+
+      expect(sentText()).not.toContain(value);
+      expect(lineStartingWith(sentText(), 'Body: ')).toBe(
+        `Body: ${JSON.stringify({ ...OPT_IN, deck: 'Biology', [key]: '[redacted]' })}`
+      );
+      expect(lineStartingWith(sentText(), 'Query: ')).toBe(
+        `Query: ${JSON.stringify({ [key]: '[redacted]' })}`
+      );
+    }
+  );
+
+  it.each(SID_PWD_LOOKALIKE_KEYS)(
+    'keeps the %s value readable on the Body and Query lines',
+    async (key) => {
+      await ErrorHandler(
+        res(),
+        req({ ...OPT_IN, [key]: 'left' }, { [key]: 'left' }),
+        new Error('conversion broke')
+      );
+
+      expect(lineStartingWith(sentText(), 'Body: ')).toBe(
+        `Body: ${JSON.stringify({ ...OPT_IN, [key]: 'left' })}`
+      );
+      expect(lineStartingWith(sentText(), 'Query: ')).toBe(
+        `Query: ${JSON.stringify({ [key]: 'left' })}`
       );
     }
   );

@@ -5,7 +5,20 @@ import { URL_CREDENTIAL_QUERY_KEYS } from '../log/redactUrlCredentials';
 // A match by name, not a fixed list, so a new secret field is hidden by default.
 // Hiding a harmless field from a debug copy costs nothing.
 const SECRET_FIELD =
-  /credential|pass|token|secret|auth|key|session|cookie|csrf|jwt|jws/i;
+  /credential|pass|token|secret|auth|key|session|cookie|csrf|xsrf|jwt|jws/i;
+
+const SECRET_FIELD_WORDS = new Set(['sid', 'pwd']);
+
+const FIELD_WORD_BOUNDARY = /[._\-[\]\s:]|(?<=[a-z\d])(?=[A-Z])/;
+
+function isSecretField(key: string): boolean {
+  return (
+    SECRET_FIELD.test(key) ||
+    key
+      .split(FIELD_WORD_BOUNDARY)
+      .some((word) => SECRET_FIELD_WORDS.has(word.toLowerCase()))
+  );
+}
 
 // The keys the access log already hides in a URL, so a query value that log
 // would not write does not reach a debug copy either.
@@ -41,7 +54,7 @@ export function redactRequestBody(body: unknown): unknown {
   return Object.fromEntries(
     Object.entries(body).map(([key, value]) => [
       key,
-      SECRET_FIELD.test(key) ? REDACTED : redactRequestBody(value),
+      isSecretField(key) ? REDACTED : redactRequestBody(value),
     ])
   );
 }
