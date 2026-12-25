@@ -2,5 +2,5 @@
   "id": "2026-12-25-notion-errors-plain-copy",
   "date": "2026-12-25",
   "type": "fix",
-  "title": "Notion search and page previews show a plain message when Notion turns a request down, not Notion's raw error"
+  "title": "Notion search, page previews and image import show a plain message when Notion turns a request down, not Notion's raw error"
 }

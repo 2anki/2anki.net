@@ -1,12 +1,20 @@
-import { vi, type Mock } from 'vitest';
+import { vi } from 'vitest';
 import express from 'express';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 
-import NotionAPIWrapper from '../services/NotionService/NotionAPIWrapper';
+const notionSdk = vi.hoisted(() => ({ blocksRetrieve: vi.fn() }));
 
-vi.mock('../services/NotionService/NotionAPIWrapper');
+vi.mock('@notionhq/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@notionhq/client')>();
+  return {
+    ...actual,
+    Client: vi.fn(function () {
+      return { blocks: { retrieve: notionSdk.blocksRetrieve } };
+    }),
+  };
+});
 
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
@@ -53,15 +61,17 @@ vi.mock('./middleware/RequireAuthentication', () => {
 });
 
 import ImageOcclusionRouter from './ImageOcclusionRouter';
+import ErrorHandler from './middleware/ErrorHandler';
+import { INTERNAL_FAULT_MESSAGE } from '../lib/errors/internalFault';
 
 const VALID_ID = '12345678-1234-1234-1234-123456789012';
 const INTERNAL_TEXT =
   'body failed validation: block_id internal-shard-7 request_id 9f1c-secret';
 
-const notionValidationError = (): APIResponseError =>
+const notionError = (code: APIErrorCode, status: number): APIResponseError =>
   new APIResponseError({
-    code: APIErrorCode.ValidationError,
-    status: 400,
+    code,
+    status,
     message: INTERNAL_TEXT,
     headers: {},
     rawBodyText: '',
@@ -72,12 +82,24 @@ const notionValidationError = (): APIResponseError =>
 describe('POST /api/image-occlusion/draft/notion-image errors', () => {
   let server: http.Server;
   let baseUrl: string;
-  let mockGetBlock: Mock;
-
   beforeAll(async () => {
     const app = express();
     app.use(express.json());
     app.use(ImageOcclusionRouter());
+    app.use(
+      (
+        err: Error,
+        req: express.Request,
+        res: express.Response,
+        next: express.NextFunction
+      ) => {
+        if (err) {
+          void ErrorHandler(res, req, err);
+          return;
+        }
+        next();
+      }
+    );
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address() as AddressInfo;
@@ -94,10 +116,14 @@ describe('POST /api/image-occlusion/draft/notion-image errors', () => {
   });
 
   beforeEach(() => {
-    mockGetBlock = vi.fn();
-    vi.mocked(NotionAPIWrapper).mockImplementation(function () {
-      return { getBlock: mockGetBlock } as unknown as NotionAPIWrapper;
-    });
+    notionSdk.blocksRetrieve.mockReset();
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   const postBlockIds = (blockIds: string[]) =>
@@ -108,7 +134,9 @@ describe('POST /api/image-occlusion/draft/notion-image errors', () => {
     });
 
   it('answers a Notion 400 with status 400 and no Notion error text', async () => {
-    mockGetBlock.mockRejectedValue(notionValidationError());
+    notionSdk.blocksRetrieve.mockRejectedValue(
+      notionError(APIErrorCode.ValidationError, 400)
+    );
 
     const res = await postBlockIds([VALID_ID]);
     const body = (await res.json()) as { message: string };
@@ -129,6 +157,35 @@ describe('POST /api/image-occlusion/draft/notion-image errors', () => {
     expect(await res.json()).toEqual({
       message: 'Invalid block ID: not-a-notion-id',
     });
-    expect(mockGetBlock).not.toHaveBeenCalled();
+    expect(notionSdk.blocksRetrieve).not.toHaveBeenCalled();
+  });
+
+  it('answers a restricted Notion block with the sharing copy, not Notion text', async () => {
+    notionSdk.blocksRetrieve.mockRejectedValue(
+      notionError(APIErrorCode.RestrictedResource, 403)
+    );
+
+    const res = await postBlockIds([VALID_ID]);
+    const body = (await res.json()) as { code: string; message: string };
+
+    expect(res.status).toBe(403);
+    expect(body).toEqual({
+      code: 'notion_object_not_found',
+      message:
+        "We couldn't open that Notion page. Share it with the 2anki integration in Notion, then try again.",
+    });
+  });
+
+  it('answers an unmapped Notion error with our copy, not Notion text', async () => {
+    notionSdk.blocksRetrieve.mockRejectedValue(
+      notionError(APIErrorCode.ConflictError, 409)
+    );
+
+    const res = await postBlockIds([VALID_ID]);
+    const body = (await res.json()) as { code: string; message: string };
+
+    expect(res.status).toBe(400);
+    expect(body).toEqual({ code: 'unknown', message: INTERNAL_FAULT_MESSAGE });
+    expect(JSON.stringify(body)).not.toContain('internal-shard-7');
   });
 });

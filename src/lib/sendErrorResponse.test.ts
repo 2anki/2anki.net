@@ -54,6 +54,7 @@ describe('sendErrorResponse', () => {
     [APIErrorCode.Unauthorized, 401, 'notion_unauthorized'],
     [APIErrorCode.ObjectNotFound, 404, 'notion_object_not_found'],
     [APIErrorCode.RateLimited, 429, 'notion_rate_limit'],
+    [APIErrorCode.RestrictedResource, 403, 'notion_object_not_found'],
   ] as const)(
     'sends %s as status %i with code %s',
     (apiCode, status, uploadCode) => {
@@ -86,8 +87,8 @@ describe('sendErrorResponse', () => {
 
   it.each([
     [APIErrorCode.ValidationError, 400],
-    [APIErrorCode.RestrictedResource, 403],
     [APIErrorCode.ConflictError, 409],
+    [APIErrorCode.InvalidRequest, 400],
   ] as const)(
     'answers unmapped %s with status %i and fixed copy, not Notion text',
     (apiCode, status) => {

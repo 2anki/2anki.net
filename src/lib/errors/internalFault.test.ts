@@ -1,6 +1,11 @@
 import { APIError } from '@anthropic-ai/sdk/core/error';
+import { APIErrorCode, APIResponseError } from '@notionhq/client';
 
-import { INTERNAL_FAULT_MESSAGE, clientSafeMessage } from './internalFault';
+import {
+  INTERNAL_FAULT_MESSAGE,
+  clientSafeMessage,
+  isProviderFault,
+} from './internalFault';
 
 const claudeOverloaded = () =>
   APIError.generate(
@@ -13,6 +18,17 @@ const claudeOverloaded = () =>
     undefined,
     new Headers({ 'request-id': 'req_011secret' })
   );
+
+const notionRestricted = () =>
+  new APIResponseError({
+    code: APIErrorCode.RestrictedResource,
+    status: 403,
+    message: 'Integration internal-shard-7 lacks access, request_id 9f1c',
+    headers: {},
+    rawBodyText: '',
+    additional_data: undefined,
+    request_id: '9f1c',
+  });
 
 describe('clientSafeMessage', () => {
   it.each([
@@ -43,6 +59,7 @@ describe('clientSafeMessage', () => {
         $metadata: { httpStatusCode: 403 },
       }),
     ],
+    ['a Notion API error', notionRestricted()],
     ['a thrown string', 'relation "secret_table" does not exist'],
   ])('hides the text of %s behind the fallback', (_label, error) => {
     expect(clientSafeMessage(error)).toBe(INTERNAL_FAULT_MESSAGE);
@@ -55,5 +72,15 @@ describe('clientSafeMessage', () => {
     expect(clientSafeMessage(new Error('Deck not found.'))).toBe(
       'Deck not found.'
     );
+  });
+});
+
+describe('isProviderFault', () => {
+  it('counts a Notion API error as the provider speaking', () => {
+    expect(isProviderFault(notionRestricted())).toBe(true);
+  });
+
+  it('does not count a deliberate error', () => {
+    expect(isProviderFault(new Error('Deck not found.'))).toBe(false);
   });
 });

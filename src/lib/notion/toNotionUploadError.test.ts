@@ -71,6 +71,21 @@ describe('toNotionUploadError', () => {
     });
   });
 
+  it('answers a restricted Notion resource with the sharing copy as a 403', () => {
+    const result = toNotionUploadError(
+      makeAPIResponseError(APIErrorCode.RestrictedResource, 403)
+    );
+
+    expect(result).toEqual({
+      status: 403,
+      body: {
+        code: 'notion_object_not_found',
+        message:
+          "We couldn't open that Notion page. Share it with the 2anki integration in Notion, then try again.",
+      },
+    });
+  });
+
   it('maps a rate-limited Notion error to 429 notion_rate_limit', () => {
     const result = toNotionUploadError(
       makeAPIResponseError(APIErrorCode.RateLimited, 429)

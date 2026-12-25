@@ -12,6 +12,9 @@ export interface NotionUploadError {
   body: UploadErrorBody;
 }
 
+const NOTION_PAGE_NOT_SHARED_MESSAGE =
+  "We couldn't open that Notion page. Share it with the 2anki integration in Notion, then try again.";
+
 const NOTION_UPLOAD_ERRORS: Partial<Record<APIErrorCode, NotionUploadError>> = {
   [APIErrorCode.Unauthorized]: {
     status: 401,
@@ -25,8 +28,14 @@ const NOTION_UPLOAD_ERRORS: Partial<Record<APIErrorCode, NotionUploadError>> = {
     status: 404,
     body: {
       code: 'notion_object_not_found',
-      message:
-        "We couldn't open that Notion page. Share it with the 2anki integration in Notion, then try again.",
+      message: NOTION_PAGE_NOT_SHARED_MESSAGE,
+    },
+  },
+  [APIErrorCode.RestrictedResource]: {
+    status: 403,
+    body: {
+      code: 'notion_object_not_found',
+      message: NOTION_PAGE_NOT_SHARED_MESSAGE,
     },
   },
   [APIErrorCode.RateLimited]: {

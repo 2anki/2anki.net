@@ -142,6 +142,7 @@ export class IoDraftController {
       }
       if (status === 400) {
         console.warn('[io-draft] Notion image import refused', {
+          name: (err as { name?: unknown }).name,
           code: (err as { code?: unknown }).code,
         });
         res.status(400).json({ message: NOTION_IMAGE_IMPORT_FAILED });

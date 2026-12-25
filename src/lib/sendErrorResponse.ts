@@ -32,6 +32,7 @@ export default function sendErrorResponse(
     status = notionError.status;
     body = notionError.body;
   } else if (error instanceof APIResponseError) {
+    // Deliberately Notion-specific copy, not clientSafeMessage's generic fallback.
     status = error.status;
     body = { message: UNMAPPED_NOTION_ERROR_MESSAGE };
   }

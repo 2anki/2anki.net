@@ -6,6 +6,7 @@ import multer from 'multer';
 import ErrorHandler, { sendErrorResponse } from './ErrorHandler';
 import { CLAUDE_REFUSAL_USER_MESSAGE } from '../../lib/claude/ClaudeService';
 import { HttpCodedError } from '../../lib/errors/HttpCodedError';
+import { INTERNAL_FAULT_MESSAGE } from '../../lib/errors/internalFault';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { DAMAGED_ZIP_MESSAGE } from '../../lib/zip/damagedZipMessage';
@@ -315,6 +316,7 @@ describe('ErrorHandler', () => {
     [APIErrorCode.Unauthorized, 401, 'notion_unauthorized'],
     [APIErrorCode.ObjectNotFound, 404, 'notion_object_not_found'],
     [APIErrorCode.RateLimited, 429, 'notion_rate_limit'],
+    [APIErrorCode.RestrictedResource, 403, 'notion_object_not_found'],
   ] as const)(
     'emits %s as status %i with code %s',
     async (apiCode, status, uploadCode) => {
@@ -334,20 +336,21 @@ describe('ErrorHandler', () => {
     }
   );
 
-  test('keeps code=unknown for unmapped Notion API errors', async () => {
+  test('answers unmapped Notion API errors with code=unknown and our copy, not Notion text', async () => {
     const res = makeResponse(false);
     const req = makeRequest();
 
     await ErrorHandler(
       res as unknown as express.Response,
       req,
-      makeAPIResponseError(APIErrorCode.ValidationError, 400)
+      makeAPIResponseError(APIErrorCode.ConflictError, 409)
     );
 
     expect(res.statusCode).toBe(400);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 'unknown' })
-    );
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'unknown',
+      message: INTERNAL_FAULT_MESSAGE,
+    });
   });
 
   test('does not log a stack for a malformed-JSON scanner probe, still returns 400', async () => {
