@@ -15,6 +15,7 @@ let mockUploads: UserUpload[] = [];
 let tapSaveGate: Promise<void> | null = null;
 let followUpGate: Promise<void> | null = null;
 let followUpStatus = 204;
+let failedTapSaves = 0;
 
 vi.mock('./hooks/useJobs', () => ({
   default: () => ({
@@ -219,11 +220,16 @@ beforeEach(() => {
   tapSaveGate = null;
   followUpGate = null;
   followUpStatus = 204;
+  failedTapSaves = 0;
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     if (url === '/api/emoji-feedback' && method === 'POST') {
       if (tapSaveGate != null) await tapSaveGate;
+      if (failedTapSaves > 0) {
+        failedTapSaves -= 1;
+        return new Response(null, { status: 500 });
+      }
       return jsonResponse(RECEIPT);
     }
     if (url === `/api/emoji-feedback/${RECEIPT.id}` && method === 'PATCH') {
@@ -449,6 +455,84 @@ describe.each([jobArm, uploadArm])(
         expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
       }
     );
+
+    it('asks again for the newer deck when it is downloaded before any tap', async () => {
+      render(pageTree(queryClient()));
+      fireEvent.click(screen.getByLabelText(arm.deckA));
+      expect(await screen.findByText(FEEDBACK)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+
+      await waitFor(() =>
+        expect(askEvents()).toEqual([
+          [HAPPY_SCORE_ASK_EVENT, arm.askForA],
+          [HAPPY_SCORE_ASK_EVENT, arm.askForB],
+        ])
+      );
+      expect(screen.getByText(FEEDBACK)).toBeInTheDocument();
+    });
+
+    it('keeps the draft for the first deck when the tap save failed and another deck is downloaded', async () => {
+      failedTapSaves = 1;
+      const client = queryClient();
+      const { rerender } = render(pageTree(client));
+      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Yes, it worked' })
+      );
+      await waitFor(() =>
+        expect(requestsTo('POST', '/api/emoji-feedback')).toHaveLength(1)
+      );
+      fireEvent.change(screen.getByLabelText(FOLLOW_UP), {
+        target: { value: DRAFT },
+      });
+
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+      rerender(pageTree(client));
+
+      expect(screen.getByLabelText(FOLLOW_UP)).toHaveValue(DRAFT);
+      expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      expect(await screen.findByText(THANKS)).toBeInTheDocument();
+      const posts = requestsTo('POST', '/api/emoji-feedback');
+      expect(posts).toHaveLength(2);
+      expect(JSON.parse(String(posts[1]?.[1]?.body))).toMatchObject({
+        ...arm.askForA,
+        comment: DRAFT,
+      });
+    });
+
+    it('keeps the picked reason and the draft of a negative rating when another deck is downloaded', async () => {
+      const client = queryClient();
+      const { rerender } = render(pageTree(client));
+      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Something was off' })
+      );
+      await waitFor(() =>
+        expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Empty deck' }));
+      fireEvent.change(screen.getByLabelText('What went wrong?'), {
+        target: { value: DRAFT },
+      });
+
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+      rerender(pageTree(client));
+
+      expect(
+        screen.getByRole('button', { name: 'Empty deck' })
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('What went wrong?')).toHaveValue(DRAFT);
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      expect(
+        await screen.findByText("We'll look at this deck.")
+      ).toBeInTheDocument();
+      expect(
+        sentBody('PATCH', `/api/emoji-feedback/${RECEIPT.id}`)
+      ).toMatchObject({ comment: `[empty_deck] ${DRAFT}` });
+      expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
+    });
 
     it('shows the thanks when another deck is downloaded while the comment is sending', async () => {
       const followUp = holdUntilReleased();
