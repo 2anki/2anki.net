@@ -25,6 +25,7 @@ import { makeServerErrorRecorder } from './middleware/ErrorCaptureMiddleware';
 import { writeFallbackError } from '../lib/errorFallback';
 import { getRelease } from '../lib/release';
 import { APKG_TOOL_MAX_UPLOAD_BYTES } from '../lib/upload/uploadSizeLimits';
+import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import {
   DOWNLOAD_EDITED_APKG_PATH,
   routeJsonBody,
@@ -244,7 +245,7 @@ const ApkgRouter = () => {
   const apkgUploadDir = process.env.UPLOAD_BASE ?? '/tmp';
   const importUpload = multer({
     dest: apkgUploadDir,
-    limits: { fileSize: 100 * 1024 * 1024 },
+    limits: { fileSize: 100 * 1024 * 1024, ...multipartCountLimits(1) },
   });
 
   router.post(
@@ -265,7 +266,10 @@ const ApkgRouter = () => {
 
   const pdfUpload = multer({
     dest: apkgUploadDir,
-    limits: { fileSize: APKG_TOOL_MAX_UPLOAD_BYTES },
+    limits: {
+      fileSize: APKG_TOOL_MAX_UPLOAD_BYTES,
+      ...multipartCountLimits(1),
+    },
   });
 
   router.post(
@@ -282,7 +286,10 @@ const ApkgRouter = () => {
 
   const previewUpload = multer({
     dest: apkgUploadDir,
-    limits: { fileSize: APKG_TOOL_MAX_UPLOAD_BYTES },
+    limits: {
+      fileSize: APKG_TOOL_MAX_UPLOAD_BYTES,
+      ...multipartCountLimits(1),
+    },
   });
 
   // Bound the free preview, since it launches a fresh Chrome per request
@@ -312,7 +319,10 @@ const ApkgRouter = () => {
 
   const csvUpload = multer({
     dest: apkgUploadDir,
-    limits: { fileSize: APKG_TOOL_MAX_UPLOAD_BYTES },
+    limits: {
+      fileSize: APKG_TOOL_MAX_UPLOAD_BYTES,
+      ...multipartCountLimits(1),
+    },
   });
 
   // No RequireAuthentication: anonymous visitors get a capped export. This is

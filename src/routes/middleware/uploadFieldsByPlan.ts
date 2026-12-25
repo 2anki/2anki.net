@@ -3,6 +3,7 @@ import multer from 'multer';
 
 import { isPaying } from '../../lib/isPaying';
 import { getUploadLimits } from '../../lib/misc/getUploadLimits';
+import { multipartCountLimits } from '../../lib/misc/multipartCountLimits';
 
 // The browser's saved settings ride along as form fields on a cloud pick and
 // a password retry, as they do on a file upload, so these routes take the
@@ -19,6 +20,6 @@ export function uploadFieldsByPlan(
 ): void {
   multer({
     dest: '/tmp',
-    limits: { fieldSize: fieldSizeForPlan(res) },
+    limits: { fieldSize: fieldSizeForPlan(res), ...multipartCountLimits(0) },
   }).none()(req, res, next);
 }

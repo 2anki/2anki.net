@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import { getUploadLimits } from './getUploadLimits';
 import { getMaxUploadCount } from './getMaxUploadCount';
+import { multipartCountLimits } from './multipartCountLimits';
 import { isPaying } from '../isPaying';
 import { decodeMultipartFilename } from './decodeMultipartFilename';
 import {
@@ -118,7 +119,10 @@ export const getUploadHandler = (res: express.Response): UploadHandler => {
   const maxUploadCount = getMaxUploadCount(paying);
 
   const options: MulterOptionsWithStreamHandler = {
-    limits: getUploadLimits(paying),
+    limits: {
+      ...getUploadLimits(paying),
+      ...multipartCountLimits(maxUploadCount),
+    },
     dest: process.env.UPLOAD_BASE,
     fileFilter: oneUploadFieldPerRequest(),
     streamHandler: pipeCountingBodyBytes,
