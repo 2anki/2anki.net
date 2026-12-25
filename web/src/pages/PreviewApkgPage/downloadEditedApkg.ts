@@ -1,5 +1,20 @@
 import { EditPayload } from './cardEditTypes';
 
+function decodedOrNull(encoded: string | undefined): string | null {
+  if (encoded == null) return null;
+  try {
+    return decodeURIComponent(encoded);
+  } catch {
+    return null;
+  }
+}
+
+function readDispositionFilename(disposition: string): string | null {
+  const encoded = /filename\*=UTF-8''([^;\s]+)/i.exec(disposition)?.[1];
+  const quoted = /filename="([^"]+)"/i.exec(disposition)?.[1];
+  return decodedOrNull(encoded) ?? quoted ?? null;
+}
+
 export async function downloadEditedApkg(
   key: string,
   edits: EditPayload[]
@@ -27,12 +42,10 @@ export async function downloadEditedApkg(
     });
   }
   const blob = await response.blob();
-  const disposition = response.headers.get('Content-Disposition') ?? '';
-  const filenameMatch = disposition.match(
-    /filename[^;=\n]*=(?:["']?)([^"';\n]+)/i
-  );
   const filename =
-    filenameMatch?.[1]?.trim() ?? key.replace(/\.apkg$/i, '-edited.apkg');
+    readDispositionFilename(
+      response.headers.get('Content-Disposition') ?? ''
+    ) ?? key.replace(/\.apkg$/i, '-edited.apkg');
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
