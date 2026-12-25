@@ -124,6 +124,33 @@ describe('isValidToken', () => {
 
     await expect(service.isValidToken('')).resolves.toBe(false);
   });
+
+  it('resolves false for an unsigned alg none token', async () => {
+    const service = createService();
+    const unsigned = jwt.sign({ userId: 1 }, '', {
+      algorithm: 'none',
+      expiresIn: '1h',
+    });
+
+    await expect(service.isValidToken(unsigned)).resolves.toBe(false);
+  });
+
+  it('resolves false for a token signed with the session secret under another HMAC algorithm', async () => {
+    const service = createService();
+    const token = jwt.sign({ userId: 1 }, SECRET, {
+      algorithm: 'HS384',
+      expiresIn: '1h',
+    });
+
+    await expect(service.isValidToken(token)).resolves.toBe(false);
+  });
+
+  it('resolves true for a session newJWTToken minted', async () => {
+    const service = createService();
+    const token = await service.newJWTToken(7);
+
+    await expect(service.isValidToken(token)).resolves.toBe(true);
+  });
 });
 
 describe('loginWithNotion', () => {

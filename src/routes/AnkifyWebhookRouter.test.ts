@@ -38,16 +38,27 @@ describe(`POST ${ENDPOINT}`, () => {
     }
   });
 
-  function post(body: string) {
+  function post(body: string, signature: string = sign(body)) {
     return fetch(`${url}${ENDPOINT}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-notion-signature': sign(body),
+        'x-notion-signature': signature,
       },
       body,
     });
   }
+
+  it.each([
+    ['signed with another secret', `sha256=${'0'.repeat(64)}`],
+    ['made of non-hex characters', `sha256=${'z'.repeat(64)}`],
+    ['the right length but not hex', 'g'.repeat(64)],
+  ])('answers a signature %s with 401', async (_label, signature) => {
+    const res = await post('{"page_id":"page-1"}', signature);
+
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ message: 'invalid signature' });
+  });
 
   it('answers a signed body that is not JSON with 400', async () => {
     const res = await post('{"page_id":');

@@ -7,13 +7,20 @@
  */
 interface ConfigVarSpec {
   name: string;
-  level: 'fatal' | 'warn';
+  level: 'fatal' | 'production-fatal' | 'warn';
   purpose: string;
 }
 
 const FATAL_VARS: ReadonlyArray<[string, string]> = [
   ['SECRET', 'signs and verifies JWTs'],
   ['WORKSPACE_BASE', 'root directory for uploads and conversion workspaces'],
+];
+
+const PRODUCTION_FATAL_VARS: ReadonlyArray<[string, string]> = [
+  [
+    'THE_HASHING_SECRET',
+    'keys claim, email-change and magic-link token hashes; encrypts stored OAuth tokens',
+  ],
 ];
 
 const WARN_VARS: ReadonlyArray<[string, string]> = [
@@ -47,22 +54,28 @@ const toSpec =
 
 export const CONFIG_VARS: readonly ConfigVarSpec[] = [
   ...FATAL_VARS.map(toSpec('fatal')),
+  ...PRODUCTION_FATAL_VARS.map(toSpec('production-fatal')),
   ...WARN_VARS.map(toSpec('warn')),
 ];
 
 export interface ConfigReport {
   missingFatal: string[];
+  missingProductionFatal: string[];
   missingWarn: string[];
 }
 
 export function inspectConfig(
   env: NodeJS.ProcessEnv = process.env
 ): ConfigReport {
-  const missing = (level: 'fatal' | 'warn') =>
+  const missing = (level: ConfigVarSpec['level']) =>
     CONFIG_VARS.filter(
       (spec) => spec.level === level && (env[spec.name] ?? '') === ''
     ).map((spec) => spec.name);
-  return { missingFatal: missing('fatal'), missingWarn: missing('warn') };
+  return {
+    missingFatal: missing('fatal'),
+    missingProductionFatal: missing('production-fatal'),
+    missingWarn: missing('warn'),
+  };
 }
 
 /**
@@ -71,15 +84,20 @@ export function inspectConfig(
  * a single block naming every unset `warn` variable and what stops working.
  */
 export function assertBootConfig(env: NodeJS.ProcessEnv = process.env): void {
-  const { missingFatal, missingWarn } = inspectConfig(env);
+  const { missingFatal, missingProductionFatal, missingWarn } =
+    inspectConfig(env);
+  const isProduction = env.NODE_ENV === 'production';
+  const refused = isProduction
+    ? [...missingFatal, ...missingProductionFatal]
+    : missingFatal;
 
-  if (missingFatal.length > 0) {
+  if (refused.length > 0) {
     throw new Error(
-      `Refusing to boot — required environment variable(s) unset: ${missingFatal.join(', ')}`
+      `Refusing to boot — required environment variable(s) unset: ${refused.join(', ')}`
     );
   }
 
-  if (env.NODE_ENV === 'production' && missingWarn.length > 0) {
+  if (isProduction && missingWarn.length > 0) {
     const lines = missingWarn.map((name) => {
       const spec = CONFIG_VARS.find((v) => v.name === name);
       return `  ${name} — ${spec?.purpose ?? ''}`;

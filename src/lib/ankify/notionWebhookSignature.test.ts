@@ -22,6 +22,16 @@ describe('verifyNotionWebhookSignature', () => {
     ).toBe(true);
   });
 
+  test.each([
+    ['non-hex characters', 'z'.repeat(64)],
+    ['a trailing non-hex character', `${'a'.repeat(63)}g`],
+    ['a sha256= prefix with non-hex characters', `sha256=${'z'.repeat(64)}`],
+  ])('rejects a signature with %s without throwing', (_label, signature) => {
+    expect(verifyNotionWebhookSignature('{}', signature, 'top-secret')).toBe(
+      false
+    );
+  });
+
   test('rejects a missing signature', () => {
     expect(verifyNotionWebhookSignature('{}', undefined, 'top-secret')).toBe(
       false

@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 
+const SHA256_HEX = /^[0-9a-f]{64}$/i;
+
 export const verifyNotionWebhookSignature = (
   rawBody: string,
   signature: string | undefined,
@@ -15,7 +17,7 @@ export const verifyNotionWebhookSignature = (
   const provided = signature.startsWith('sha256=')
     ? signature.slice('sha256='.length)
     : signature;
-  if (expected.length !== provided.length) {
+  if (!SHA256_HEX.test(provided)) {
     return false;
   }
   return crypto.timingSafeEqual(
