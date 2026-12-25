@@ -24,6 +24,7 @@ import cookieParser from 'cookie-parser';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
 
 const PASSWORD = crypto.randomUUID();
 const STORED_HASH = 'hash';
@@ -68,6 +69,7 @@ async function makeDatabase(): Promise<Knex> {
     t.integer('owner').unique();
     t.string('token');
   });
+  await createPasswordAttemptsTable(db);
   return db;
 }
 

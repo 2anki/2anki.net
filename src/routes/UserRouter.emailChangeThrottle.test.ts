@@ -30,6 +30,7 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
 
 const SECRET = 'email-change-throttle-secret';
 const RIGHT_PW = 'correct-horse-battery';
@@ -95,6 +96,7 @@ async function makeDatabase(): Promise<Knex> {
     t.timestamp('expires_at');
     t.string('stripe_payment_intent_id');
   });
+  await createPasswordAttemptsTable(db);
   return db;
 }
 
@@ -259,5 +261,52 @@ describe('POST /api/users/email-change/request password throttling', () => {
     vi.setSystemTime(new Date('2026-12-25T09:15:01Z'));
 
     expect((await requestChange(session, RIGHT_PW)).status).toBe(200);
+  });
+});
+
+describe('POST /api/users/email-change/request account-wide cap', () => {
+  const ipFor = (attempt: number) => `198.51.${100 + attempt}.${attempt + 1}`;
+
+  async function guessFromManyNetworks(count: number, cookie: string) {
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < count; attempt += 1) {
+      statuses.push(
+        (await requestChange(cookie, WRONG_PW, ipFor(attempt))).status
+      );
+    }
+    return statuses;
+  }
+
+  it('refuses the right password after 20 wrong ones over 20 networks and sends no email', async () => {
+    const session = await addAccount('learner@example.com');
+    expect(await guessFromManyNetworks(20, session)).toEqual(
+      Array(20).fill(401)
+    );
+
+    const refused = await requestChange(session, RIGHT_PW, HOME_IP);
+
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('retry-after')).toBe('900');
+    expect(await refused.json()).toEqual({
+      message: 'Too many attempts. Try again later.',
+    });
+    expect(holder.sendConfirmation).not.toHaveBeenCalled();
+  });
+
+  it('accepts the right password after 19 wrong ones over 19 networks', async () => {
+    const session = await addAccount('learner@example.com');
+    await guessFromManyNetworks(19, session);
+
+    expect((await requestChange(session, RIGHT_PW, HOME_IP)).status).toBe(200);
+  });
+
+  it('does not cap another account', async () => {
+    const attacked = await addAccount('learner@example.com');
+    const classmate = await addAccount('classmate@example.com');
+    await guessFromManyNetworks(20, attacked);
+
+    expect((await requestChange(classmate, RIGHT_PW, HOME_IP)).status).toBe(
+      200
+    );
   });
 });
