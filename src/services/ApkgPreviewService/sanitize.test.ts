@@ -125,6 +125,17 @@ describe('sanitizeCardHtml — print option', () => {
     ).toBe('<div>a</div>');
   });
 
+  it('still drops scriptable styles and data links when printing', () => {
+    expect(
+      sanitizeCardHtml(
+        '<div style="width: expression(mk)"><a href="data:text/plain,mk">a</a><img src="data:image/png;base64,iVBORw0KGgo=" /></div>',
+        { print: true }
+      )
+    ).toBe(
+      '<div><a>a</a><img src="data:image/png;base64,iVBORw0KGgo=" /></div>'
+    );
+  });
+
   it('removes the popup open-arrow glyph from anchors when printing', () => {
     expect(
       sanitizeCardHtml('<div id="popup"><a href="">↪</a>kept</div>', {
