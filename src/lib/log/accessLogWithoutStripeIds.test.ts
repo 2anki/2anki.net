@@ -182,6 +182,22 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain(objectId);
   });
 
+  it('writes a referrer without a connect challenge or deck id encoded twice in its return address', async () => {
+    const challenge = 'q7Jc0f3uV1x2y3z4A5B6C7D8E9F0a1b2c3d4e5f6g7h';
+    const objectId = '3f0c9a1e-7b2d-4c5e-9f80-1a2b3c4d5e6f';
+
+    const line = await logRequest(
+      '/api/users/login',
+      `https://2anki.net/login?redirect=%252Fapi%252Fnotion%252Fget-notion-link%253Fchallenge%253D${challenge}%2526next%253D%25252Fapi%25252Fmcp%25252Fdecks%25252F${objectId}`
+    );
+
+    expect(line).toContain(
+      '"https://2anki.net/login?redirect=%252Fapi%252Fnotion%252Fget-notion-link%253Fchallenge%253D<redacted>%2526next%253D%25252Fapi%25252Fmcp%25252Fdecks%25252F<redacted>"'
+    );
+    expect(line).not.toContain(challenge);
+    expect(line).not.toContain(objectId);
+  });
+
   it('writes a request without Stripe ids in the combined format', async () => {
     const line = await logRequest(
       '/api/checkout/receipt?ref=mcp',

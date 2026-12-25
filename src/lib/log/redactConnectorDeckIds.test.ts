@@ -49,3 +49,46 @@ describe('redactConnectorDeckIds', () => {
     expect(redactConnectorDeckIds(text)).toBe(text);
   });
 });
+
+describe('redactConnectorDeckIds on percent-encoded addresses', () => {
+  const escapeAtDepth = (hex: string, depth: number): string =>
+    `%${'25'.repeat(depth - 1)}${hex}`;
+
+  it.each([1, 2, 3])(
+    'masks a deck id nested in a return address at encoding depth %i',
+    (depth) => {
+      const slash = escapeAtDepth('2F', depth);
+      const prefix = `/login?redirect=${slash}api${slash}mcp${slash}decks${slash}`;
+      const suffix = `${slash}download${escapeAtDepth('3F', depth)}x${escapeAtDepth('3D', depth)}1`;
+
+      expect(redactConnectorDeckIds(`${prefix}${OBJECT_ID}${suffix}`)).toBe(
+        `${prefix}<redacted>${suffix}`
+      );
+    }
+  );
+
+  it.each([
+    ['a trailing %', '', '%'],
+    ['a trailing %2', '', '%2'],
+    ['a trailing %252', '', '%252'],
+    ['a leading %2', '%2', ''],
+  ])(
+    'masks an encoded deck id beside %s that cannot be decoded',
+    (_case, before, after) => {
+      const prefix = `/login?redirect=${before}%252Fapi%252Fmcp%252Fdecks%252F`;
+
+      expect(redactConnectorDeckIds(`${prefix}${OBJECT_ID}${after}`)).toBe(
+        `${prefix}<redacted>`
+      );
+    }
+  );
+
+  it.each([
+    `/login?redirect=%252Fapi%252Fdecks%252F${OBJECT_ID}%252Fdownload`,
+    '/login?redirect=%252Fapi%252Fmcp%252Fdecks%252F',
+    '/login?redirect=%25252Fapi%25252Fupload%25252Fjobs%25252F3f0c',
+    '/login?redirect=%252Fapi%252Fmcp%25',
+  ])('leaves the encoded value in %s byte for byte', (text) => {
+    expect(redactConnectorDeckIds(text)).toBe(text);
+  });
+});
