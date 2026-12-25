@@ -214,59 +214,37 @@ describe('ImageOcclusionController.create', () => {
       }
     );
 
-    it('skips image, rect and point entries that are not objects', async () => {
-      const execute = vi.fn().mockRejectedValue(new ImageLimitError(3));
+    it('answers an image entry that is not an object with a 400 and removes the uploads', async () => {
+      const execute = vi.fn();
       const controller = new ImageOcclusionController({
         execute,
       } as unknown as CreateImageOcclusionDeckUseCase);
-      const { res } = buildResponse();
-      const data = JSON.stringify({
-        deckName: 'Anatomy',
-        images: [
-          null,
-          'img.jpg',
-          {
-            imageName: 'img0.jpg',
-            rects: [
-              null,
-              7,
-              {
-                x: 1,
-                y: 2,
-                w: 3,
-                h: 4,
-                shape: 'polygon',
-                points: [null, { x: 5, y: 6 }],
-              },
-            ],
-          },
-        ],
-      });
-
-      await controller.create(requestWithData(data), res);
-
-      expect(execute).toHaveBeenCalledWith(
-        expect.objectContaining({
-          images: [
-            {
-              imageName: 'img0.jpg',
-              header: '',
-              s3Key: undefined,
-              rects: [
-                {
-                  x: 1,
-                  y: 2,
-                  w: 3,
-                  h: 4,
-                  label: '',
-                  shape: 'polygon',
-                  points: [{ x: 5, y: 6 }],
-                },
-              ],
-            },
-          ],
-        })
+      const { res, status, json } = buildResponse();
+      const uploadPath = path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'io-entry-')),
+        'upload'
       );
+      fs.writeFileSync(uploadPath, 'png bytes');
+      const req = {
+        body: {
+          data: JSON.stringify({
+            deckName: 'Anatomy',
+            images: [{ imageName: 'img0.jpg', rects: [] }, 'img1.jpg'],
+          }),
+        },
+        files: [{ originalname: 'img0.jpg', path: uploadPath }],
+      } as unknown as express.Request;
+
+      await controller.create(req, res);
+      await vi.waitFor(() => expect(fs.existsSync(uploadPath)).toBe(false));
+
+      expect(status).toHaveBeenCalledWith(400);
+      expect(json).toHaveBeenCalledWith({
+        code: 'invalid_image_entry',
+        message:
+          "Image 2 in this request can't be read. Send each image as an object with its imageName and rects.",
+      });
+      expect(execute).not.toHaveBeenCalled();
     });
 
     it('reads a __proto__ key as data, not as the images list', async () => {

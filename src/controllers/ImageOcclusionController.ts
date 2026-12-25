@@ -41,7 +41,40 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseRect(r: RawRect): OcclusionRect {
+function requireEntry(
+  value: unknown,
+  unreadableMessage: () => string
+): Record<string, unknown> {
+  if (isRecord(value)) {
+    return value;
+  }
+  throw new HttpCodedError(unreadableMessage(), 400, 'invalid_image_entry');
+}
+
+function parsePoint(
+  value: unknown,
+  pointIndex: number,
+  where: string
+): { x: number; y: number } {
+  const p: RawPoint = requireEntry(
+    value,
+    () =>
+      `Point ${pointIndex + 1} of ${where} can't be read. Send each point as an object with x and y.`
+  );
+  return { x: Number(p.x), y: Number(p.y) };
+}
+
+function parseRect(
+  value: unknown,
+  rectIndex: number,
+  imageIndex: number
+): OcclusionRect {
+  const where = `box ${rectIndex + 1} on image ${imageIndex + 1}`;
+  const r: RawRect = requireEntry(
+    value,
+    () =>
+      `Box ${rectIndex + 1} on image ${imageIndex + 1} can't be read. Send each box as an object with x, y, w and h.`
+  );
   const base: OcclusionRect = {
     x: Number(r.x),
     y: Number(r.y),
@@ -53,22 +86,31 @@ function parseRect(r: RawRect): OcclusionRect {
     base.shape = r.shape;
   }
   if (r.shape === 'polygon' && Array.isArray(r.points)) {
-    base.points = r.points.filter(isRecord).map((p: RawPoint) => ({
-      x: Number(p.x),
-      y: Number(p.y),
-    }));
+    base.points = r.points.map((p: unknown, pointIndex) =>
+      parsePoint(p, pointIndex, where)
+    );
   }
   if (typeof r.groupId === 'string' && r.groupId.length > 0) {
     base.groupId = r.groupId;
   }
   return base;
 }
-function parseImageEntry(e: RawImageEntry): ImageOcclusionImage {
+function parseImageEntry(
+  value: unknown,
+  imageIndex: number
+): ImageOcclusionImage {
+  const e: RawImageEntry = requireEntry(
+    value,
+    () =>
+      `Image ${imageIndex + 1} in this request can't be read. Send each image as an object with its imageName and rects.`
+  );
   return {
     imageName: typeof e.imageName === 'string' ? e.imageName : '',
     header: typeof e.header === 'string' ? e.header : '',
     rects: Array.isArray(e.rects)
-      ? e.rects.filter(isRecord).map(parseRect)
+      ? e.rects.map((r: unknown, rectIndex) =>
+          parseRect(r, rectIndex, imageIndex)
+        )
       : [],
     s3Key: typeof e.s3Key === 'string' ? e.s3Key : undefined,
   };
@@ -96,13 +138,6 @@ class ImageOcclusionController {
         ? rawData.deckName.trim()
         : 'Image Occlusion';
     const mode = rawData.mode === 'hide_one' ? 'hide_one' : 'hide_all';
-    const images: ImageOcclusionImage[] = Array.isArray(rawData.images)
-      ? rawData.images.filter(isRecord).map(parseImageEntry)
-      : [];
-    if (images.length === 0) {
-      res.status(400).json({ message: 'At least one image is required.' });
-      return;
-    }
     const uploadedFiles =
       (req.files as Express.Multer.File[] | undefined) ?? [];
     const imageFiles = uploadedFiles.map((f) => ({
@@ -111,8 +146,16 @@ class ImageOcclusionController {
     }));
     const isPaying =
       res.locals['patreon'] === true || res.locals['subscriber'] === true;
+    let images: ImageOcclusionImage[];
     let apkgPath: string;
     try {
+      images = Array.isArray(rawData.images)
+        ? rawData.images.map(parseImageEntry)
+        : [];
+      if (images.length === 0) {
+        res.status(400).json({ message: 'At least one image is required.' });
+        return;
+      }
       apkgPath = await this.useCase.execute({
         deckName,
         mode,

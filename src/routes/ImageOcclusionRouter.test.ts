@@ -214,4 +214,158 @@ describe('ImageOcclusionRouter — POST /api/image-occlusion paying gate', () =>
       expect.objectContaining({ isPaying: false })
     );
   });
+
+  describe('image, box and point entries', () => {
+    const validImage = {
+      imageName: 'page-1.png',
+      header: 'Heart',
+      rects: [
+        { x: 0, y: 0, w: 10, h: 10, label: 'Aorta' },
+        {
+          x: 1,
+          y: 2,
+          w: 3,
+          h: 4,
+          label: '',
+          shape: 'polygon',
+          points: [
+            { x: 1, y: 2 },
+            { x: 4, y: 6 },
+          ],
+        },
+      ],
+    };
+
+    const postImages = async (images: unknown) => {
+      const form = new FormData();
+      form.append(
+        'data',
+        JSON.stringify({ deckName: 'Anatomy', mode: 'hide_all', images })
+      );
+      const response = await fetch(`${baseUrl}/api/image-occlusion`, {
+        method: 'POST',
+        body: form,
+      });
+      const body: unknown = response.ok
+        ? await response.arrayBuffer()
+        : await response.json();
+      return { status: response.status, body };
+    };
+
+    it.each([
+      ['null', null],
+      ['a string', 'page-2.png'],
+      ['a number', 7],
+      ['a list', []],
+    ])(
+      'answers an image entry that is %s with a 400 naming it, and never builds',
+      async (_label, entry) => {
+        const { status, body } = await postImages([validImage, entry]);
+
+        expect(status).toBe(400);
+        expect(body).toEqual({
+          code: 'invalid_image_entry',
+          message:
+            "Image 2 in this request can't be read. Send each image as an object with its imageName and rects.",
+        });
+        expect(mockExecute).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['null', null],
+      ['a number', 7],
+      ['a list', [0, 0, 10, 10]],
+    ])(
+      'answers a box entry that is %s with a 400 naming it, and never builds',
+      async (_label, entry) => {
+        const { status, body } = await postImages([
+          validImage,
+          { ...validImage, rects: [validImage.rects[0], entry] },
+        ]);
+
+        expect(status).toBe(400);
+        expect(body).toEqual({
+          code: 'invalid_image_entry',
+          message:
+            "Box 2 on image 2 can't be read. Send each box as an object with x, y, w and h.",
+        });
+        expect(mockExecute).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['null', null],
+      ['a string', '1,2'],
+      ['a list', [1, 2]],
+    ])(
+      'answers a polygon point that is %s with a 400 naming it, and never builds',
+      async (_label, entry) => {
+        const polygon = {
+          ...validImage.rects[1],
+          points: [{ x: 1, y: 2 }, entry],
+        };
+        const { status, body } = await postImages([
+          { ...validImage, rects: [validImage.rects[0], polygon] },
+        ]);
+
+        expect(status).toBe(400);
+        expect(body).toEqual({
+          code: 'invalid_image_entry',
+          message:
+            "Point 2 of box 2 on image 1 can't be read. Send each point as an object with x and y.",
+        });
+        expect(mockExecute).not.toHaveBeenCalled();
+      }
+    );
+
+    it('builds a deck from well-formed entries with every image, box and point', async () => {
+      const { status } = await postImages([
+        validImage,
+        { imageName: 'page-2.png', rects: [] },
+      ]);
+
+      expect(status).toBe(200);
+      expect(mockExecute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          images: [
+            {
+              imageName: 'page-1.png',
+              header: 'Heart',
+              s3Key: undefined,
+              rects: [
+                { x: 0, y: 0, w: 10, h: 10, label: 'Aorta' },
+                {
+                  x: 1,
+                  y: 2,
+                  w: 3,
+                  h: 4,
+                  label: '',
+                  shape: 'polygon',
+                  points: [
+                    { x: 1, y: 2 },
+                    { x: 4, y: 6 },
+                  ],
+                },
+              ],
+            },
+            {
+              imageName: 'page-2.png',
+              header: '',
+              s3Key: undefined,
+              rects: [],
+            },
+          ],
+        })
+      );
+    });
+
+    it('answers an empty images list with the at-least-one-image 400', async () => {
+      const { status, body } = await postImages([]);
+
+      expect(status).toBe(400);
+      expect(body).toEqual({ message: 'At least one image is required.' });
+      expect(mockExecute).not.toHaveBeenCalled();
+    });
+  });
 });
