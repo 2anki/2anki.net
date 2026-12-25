@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 
+import { uploadsHandedOff } from '../../lib/upload/uploadHandOff';
+
 function uploadedFilePaths(req: express.Request): string[] {
   const files: Express.Multer.File[] = req.file ? [req.file] : [];
   if (Array.isArray(req.files)) {
@@ -17,10 +19,6 @@ function uploadedFilePaths(req: express.Request): string[] {
 
 function isInsideDir(dir: string, filePath: string): boolean {
   return path.resolve(filePath).startsWith(path.resolve(dir) + path.sep);
-}
-
-function isRefusal(status: number): boolean {
-  return status >= 400 && status < 500;
 }
 
 async function removeInsideDir(
@@ -44,7 +42,7 @@ async function removeInsideDir(
   if (removed + failed + outsideDir === 0) {
     return;
   }
-  console.info('[upload] removed temp files after a refused request', {
+  console.info('[upload] removed temp files no conversion took over', {
     requestId: res.locals.requestId,
     status: res.statusCode,
     removed,
@@ -53,13 +51,13 @@ async function removeInsideDir(
   });
 }
 
-export function removeUploadsOnRefusal(
+export function removeUnclaimedUploads(
   uploadDir: string | undefined
 ): express.RequestHandler {
-  return function removeUploadsOnRefusalHandler(req, res, next) {
+  return function removeUnclaimedUploadsHandler(req, res, next) {
     if (uploadDir != null && uploadDir !== '') {
       res.once('finish', () => {
-        if (isRefusal(res.statusCode)) {
+        if (!uploadsHandedOff(res)) {
           void removeInsideDir(uploadDir, uploadedFilePaths(req), res);
         }
       });

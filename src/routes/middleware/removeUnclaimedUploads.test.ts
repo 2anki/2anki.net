@@ -6,7 +6,8 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import multer from 'multer';
 
-import { removeUploadsOnRefusal } from './removeUploadsOnRefusal';
+import { removeUnclaimedUploads } from './removeUnclaimedUploads';
+import { markUploadsHandedOff } from '../../lib/upload/uploadHandOff';
 
 type Answer = (
   req: express.Request,
@@ -34,7 +35,7 @@ async function startApp(
   const app = express();
   app.post(
     '/upload',
-    removeUploadsOnRefusal(uploadDir),
+    removeUnclaimedUploads(uploadDir),
     parse,
     async (req, res) => {
       const files =
@@ -63,7 +64,7 @@ function form(fileCount = 1): FormData {
 
 const exists = (p: string) => fs.existsSync(p);
 
-describe('removeUploadsOnRefusal', () => {
+describe('removeUnclaimedUploads', () => {
   let uploadDir: string;
   let outsideDir: string;
   let server: http.Server | undefined;
@@ -87,8 +88,11 @@ describe('removeUploadsOnRefusal', () => {
     [413, 'array'],
     [409, 'single'],
     [400, 'fields'],
+    [200, 'array'],
+    [500, 'array'],
+    [503, 'single'],
   ] as const)(
-    'removes the temp files when the route answers %i (%s upload)',
+    'removes the temp files when the route answers %i without a hand-off (%s upload)',
     async (status, shape) => {
       const app = await startApp(
         uploadDir,
@@ -113,18 +117,63 @@ describe('removeUploadsOnRefusal', () => {
     }
   );
 
-  it('leaves the files a successful answer still owns', async () => {
+  it('removes the temp files when the route answers with a limit redirect', async () => {
     const app = await startApp(uploadDir, (_req, res) => {
+      res.redirect('/limit?kind=anonymous&cards=40');
+    });
+    server = app.server;
+
+    const response = await fetch(app.url, {
+      method: 'POST',
+      body: form(2),
+      redirect: 'manual',
+    });
+
+    expect(response.status).toBe(302);
+    await vi.waitFor(() => {
+      expect(app.seen.filter(exists)).toEqual([]);
+    });
+    expect(app.seen).toHaveLength(2);
+  });
+
+  it('keeps the files a background job took over after the 202', async () => {
+    let jobRead: Promise<string[]> | undefined;
+    let finishJob: () => void = () => {};
+    const jobMayRead = new Promise<void>((resolve) => {
+      finishJob = resolve;
+    });
+    const app = await startApp(uploadDir, (_req, res, uploaded) => {
+      markUploadsHandedOff(res);
+      jobRead = jobMayRead.then(() =>
+        Promise.all(uploaded.map((p) => fs.promises.readFile(p, 'utf8')))
+      );
       res.status(202).json({ jobId: 'job-1' });
     });
     server = app.server;
 
     const response = await fetch(app.url, { method: 'POST', body: form(2) });
-
     expect(response.status).toBe(202);
     await new Promise((resolve) => setTimeout(resolve, 50));
+    finishJob();
+
+    expect(await jobRead).toEqual(['card 0', 'card 1']);
     expect(app.seen.filter(exists)).toEqual(app.seen);
     expect(app.seen).toHaveLength(2);
+  });
+
+  it('keeps the files a handed-off job owns whatever status the route answers', async () => {
+    const app = await startApp(uploadDir, (_req, res) => {
+      markUploadsHandedOff(res);
+      res.status(500).json({ message: 'answered after the job started' });
+    });
+    server = app.server;
+
+    const response = await fetch(app.url, { method: 'POST', body: form(1) });
+
+    expect(response.status).toBe(500);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(app.seen.filter(exists)).toEqual(app.seen);
+    expect(app.seen).toHaveLength(1);
   });
 
   it('lets a successful conversion clean up its own files as before', async () => {
@@ -199,7 +248,7 @@ describe('removeUploadsOnRefusal', () => {
     let answered = false;
     app.post(
       '/upload',
-      removeUploadsOnRefusal(undefined),
+      removeUnclaimedUploads(undefined),
       multer({ storage: multer.memoryStorage() }).single('file'),
       (_req, res) => {
         answered = true;

@@ -19,7 +19,7 @@ import { NotionService } from '../services/NotionService/NotionService';
 import { getDatabase } from '../data_layer';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
 import { logClientLeft } from './middleware/logClientLeft';
-import { removeUploadsOnRefusal } from './middleware/removeUploadsOnRefusal';
+import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
 import { ErrorEventRepository } from '../data_layer/ErrorEventRepository';
 import { makeServerErrorRecorder } from './middleware/ErrorCaptureMiddleware';
 import { writeFallbackError } from '../lib/errorFallback';
@@ -251,7 +251,7 @@ const ApkgRouter = () => {
     '/api/apkg/import',
     RequireAllowedOrigin,
     RequireAuthentication,
-    removeUploadsOnRefusal(apkgUploadDir),
+    removeUnclaimedUploads(apkgUploadDir),
     importUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.importToNotion(req, res)
@@ -274,7 +274,7 @@ const ApkgRouter = () => {
     RequireAllowedOrigin,
     RequireAuthentication,
     printQuotaMiddleware(usersRepository),
-    removeUploadsOnRefusal(apkgUploadDir),
+    removeUnclaimedUploads(apkgUploadDir),
     pdfUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.exportPdf(req, res)
@@ -304,7 +304,7 @@ const ApkgRouter = () => {
     RequireAuthentication,
     ipRateLimit(20),
     ownerRateLimit(previewOwnerLimiter),
-    removeUploadsOnRefusal(apkgUploadDir),
+    removeUnclaimedUploads(apkgUploadDir),
     previewUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.previewPdf(req, res)
@@ -326,7 +326,7 @@ const ApkgRouter = () => {
     logClientLeft,
     RequireAllowedOrigin,
     ipRateLimit(20),
-    removeUploadsOnRefusal(apkgUploadDir),
+    removeUnclaimedUploads(apkgUploadDir),
     csvUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.exportCsv(req, res)

@@ -3,7 +3,7 @@ import multer from 'multer';
 import RequireAuthentication, {
   OptionalAuthentication,
 } from './middleware/RequireAuthentication';
-import { removeUploadsOnRefusal } from './middleware/removeUploadsOnRefusal';
+import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
 import ImageOcclusionController from '../controllers/ImageOcclusionController';
 import { IoDraftController } from '../controllers/IoDraftController';
 import { PhotoToFlashcardsController } from '../controllers/PhotoToFlashcardsController';
@@ -67,7 +67,7 @@ const ImageOcclusionRouter = () => {
   router.post(
     '/api/image-occlusion',
     OptionalAuthentication,
-    removeUploadsOnRefusal(IMAGE_UPLOAD_DIR),
+    removeUnclaimedUploads(IMAGE_UPLOAD_DIR),
     upload.array('images', 20),
     (req, res) => oc.create(req, res)
   );
@@ -100,7 +100,7 @@ const ImageOcclusionRouter = () => {
   router.post(
     '/api/image-occlusion/draft/image',
     RequireAuthentication,
-    removeUploadsOnRefusal(IMAGE_UPLOAD_DIR),
+    removeUnclaimedUploads(IMAGE_UPLOAD_DIR),
     upload.single('image'),
     (req, res) => dc.uploadImage(req, res)
   );

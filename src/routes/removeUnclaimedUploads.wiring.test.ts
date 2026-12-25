@@ -20,7 +20,7 @@ function handlerNames(router: express.Router, routePath: string): string[] {
   return layer?.route?.stack.map((h) => h.name) ?? [];
 }
 
-const CLEANUP = 'removeUploadsOnRefusalHandler';
+const CLEANUP = 'removeUnclaimedUploadsHandler';
 
 describe('routes that write uploads to disk remove them on a refusal', () => {
   beforeAll(() => {

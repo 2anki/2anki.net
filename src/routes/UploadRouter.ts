@@ -12,7 +12,7 @@ import RequireAuthentication from './middleware/RequireAuthentication';
 import { tellUploadOwner } from './middleware/tellUploadOwner';
 import RequirePayingJson from './middleware/RequirePayingJson';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
-import { removeUploadsOnRefusal } from './middleware/removeUploadsOnRefusal';
+import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
 import UploadController from '../controllers/Upload/UploadController';
 import { SaveNativeDeckController } from '../controllers/Upload/SaveNativeDeckController';
 import { SaveNativeDeckUseCase } from '../usecases/uploads/SaveNativeDeckUseCase';
@@ -227,7 +227,7 @@ const UploadRouter = () => {
     '/api/upload/file',
     RequireAllowedOrigin,
     tellUploadOwner,
-    removeUploadsOnRefusal(process.env.UPLOAD_BASE),
+    removeUnclaimedUploads(process.env.UPLOAD_BASE),
     (req, res) => uploadController.file(req, res)
   );
 
@@ -450,7 +450,7 @@ const UploadRouter = () => {
     '/api/upload/retry-with-credential',
     RequireAllowedOrigin,
     tellUploadOwner,
-    removeUploadsOnRefusal(PDF_RETRY_UPLOAD_DIR),
+    removeUnclaimedUploads(PDF_RETRY_UPLOAD_DIR),
     (req: express.Request, res: express.Response, next: express.NextFunction) =>
       multer({
         dest: PDF_RETRY_UPLOAD_DIR,
