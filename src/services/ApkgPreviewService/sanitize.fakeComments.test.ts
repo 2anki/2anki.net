@@ -36,6 +36,12 @@ describe('sanitizeCardHtml — comment openers that are not comments', () => {
       'a tab escape inside javascript',
       'background:url(java\\9 script:alert(1))',
     ],
+    ['a tab entity mid-scheme', "background:url('jav&#9;ascript:alert(1)')"],
+    ['a tab escape mid-scheme', "background:url('jav\\9 ascript:alert(1)')"],
+    ['an LF escape mid-scheme', "background:url('j\\a avascript:alert(1)')"],
+    ['an LF entity mid-scheme', "background:url('javascr&#10;ipt:alert(1)')"],
+    ['a tab entity in vbscript', "background:url('v&#9;bscript:x')"],
+    ['a space before the expression paren', 'width:expression (x)'],
   ])('drops a scriptable style hidden by %s', (_case, style) => {
     expect(sanitizeCardHtml(`<div style="${style}">a</div>`)).toBe(
       '<div>a</div>'

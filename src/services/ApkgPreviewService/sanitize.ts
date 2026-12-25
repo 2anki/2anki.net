@@ -128,7 +128,7 @@ const IMAGE_DATA_URI = /^data:image\//i;
 const MAX_STYLE_LENGTH = 102_400;
 const CSS_NEWLINE = /\r\n|[\r\f]/g;
 const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|([\s\S]))/gi;
-const SCRIPTABLE_CSS = /expression\s*\(|(?:java|vb)\s*script\s*:|-moz-binding/i;
+const SCRIPTABLE_CSS = /expression\(|(?:java|vb)script:|-moz-binding/i;
 const HIGHEST_CODE_POINT = 0x10ffff;
 const LAST_URL_NOISE_CODE_POINT = 0x20;
 
@@ -173,7 +173,11 @@ const isScriptableStyle = (style: string): boolean => {
   const decoded = style
     .replace(CSS_NEWLINE, () => '\n')
     .replace(CSS_ESCAPE, decodeCssEscape);
-  return decoded.includes('/*') || SCRIPTABLE_CSS.test(decoded);
+  // URL parsers drop tabs and newlines anywhere in a scheme, so the scheme
+  // check runs on the value with that noise removed.
+  return (
+    decoded.includes('/*') || SCRIPTABLE_CSS.test(withoutUrlNoise(decoded))
+  );
 };
 
 const isUnsafeAttribute = (
