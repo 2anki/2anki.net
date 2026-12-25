@@ -4,6 +4,7 @@ import express from 'express';
 import RequireAuthentication, {
   OptionalAuthentication,
 } from './middleware/RequireAuthentication';
+import { throttlePasswordConfirmation } from './middleware/passwordConfirmThrottle';
 import UsersController from '../controllers/UsersControllers';
 import SubscriptionLifecycleController from '../controllers/SubscriptionLifecycleController';
 import { EmailPreferencesController } from '../controllers/EmailPreferencesController';
@@ -503,6 +504,7 @@ const UserRouter = () => {
   router.post(
     '/api/users/email-change/request',
     RequireAuthentication,
+    throttlePasswordConfirmation(),
     (req, res) => controller.requestEmailChange(req, res)
   );
 
