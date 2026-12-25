@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LogOutEverywhere } from './LogOutEverywhere';
 import { SignOutEverywhereFailedError } from '../../../lib/errors/SignOutEverywhereFailedError';
 
@@ -78,6 +78,8 @@ describe('LogOutEverywhere', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await screen.findByRole('alert');
-    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus()
+    );
   });
 });
