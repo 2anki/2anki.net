@@ -215,3 +215,109 @@ describe('sanitizeCss — cannot close its <style> element', () => {
     expect(out).not.toMatch(/<\/?[a-z]/i);
   });
 });
+
+describe('sanitizeCardHtml — URL schemes', () => {
+  it.each([
+    '<a href="data:text/plain,mk-link">open</a>',
+    '<a href="DATA:text/plain,mk-link">open</a>',
+    '<a href=" data:text/plain,mk-link">open</a>',
+    '<a href="data:image/png;base64,bWstbGluaw==">open</a>',
+  ])('drops a data URI from a link in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe('<a>open</a>');
+  });
+
+  it.each([
+    ['<img src="data:text/plain,mk-img" alt="a" />', '<img alt="a" />'],
+    [
+      '<svg><image href="data:text/plain,mk-img"></image></svg>',
+      '<svg><image></image></svg>',
+    ],
+  ])('drops a non-image data URI from an image source in %s', (html, kept) => {
+    expect(sanitizeCardHtml(html)).toBe(kept);
+  });
+
+  it('drops a script URL from a link inside svg', () => {
+    expect(
+      sanitizeCardHtml('<svg><a href="javascript:void(0)">q</a></svg>')
+    ).toBe('<svg><a>q</a></svg>');
+  });
+
+  it.each([
+    '<img src="data:image/png;base64,iVBORw0KGgo=" alt="dot" />',
+    '<img src="https://example.com/brain.png" />',
+    '<img src="paste-1.jpg" />',
+    '<svg><image href="data:image/png;base64,iVBORw0KGgo="></image></svg>',
+  ])('keeps the image source in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe(html);
+  });
+
+  it.each([
+    '<a href="https://example.com/page">web</a>',
+    '<a href="mailto:hello@example.com">mail</a>',
+    '<a href="/documentation">docs</a>',
+  ])('keeps the link in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe(html);
+  });
+});
+
+describe('sanitizeCardHtml — inline style', () => {
+  it.each([
+    '<div style="width: expression(mk)">a</div>',
+    '<div style="background: url(javascript:void(0))">a</div>',
+    '<div style="background: url(&quot;javascript:void(0)&quot;)">a</div>',
+    String.raw`<div style="background: url(j\61vascript:void(0))">a</div>`,
+    String.raw`<div style="background: url(java\script:void(0))">a</div>`,
+    '<div style="width: expr/**/ession(mk)">a</div>',
+    '<div style="-moz-binding: url(https://example.com/mk.xml)">a</div>',
+  ])('drops a scriptable style in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe('<div>a</div>');
+  });
+
+  it.each([
+    '<div style="color:red;font-weight:bold">a</div>',
+    '<div style="background:url(https://example.com/bg.png)">a</div>',
+    '<div style="scroll-behavior:smooth">a</div>',
+    `<span style="font-family:'Fira Code', monospace">a</span>`,
+  ])('keeps an ordinary style in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe(html);
+  });
+});
+
+describe('sanitizeCardHtml — active content', () => {
+  it('strips event handlers and keeps the element', () => {
+    expect(
+      sanitizeCardHtml(
+        `<div onmouseover="this.setAttribute('data-x-test', 1)">a</div>`
+      )
+    ).toBe('<div>a</div>');
+  });
+
+  it.each([
+    '<iframe src="https://example.com/mk"></iframe>',
+    '<object data="https://example.com/mk"></object>',
+    '<embed src="https://example.com/mk" />',
+    '<svg><script>mk()</script></svg>',
+    '<svg><foreignObject><div onclick="mk()">x</div></foreignObject></svg>',
+  ])('leaves no active element from %s', (html) => {
+    const out = sanitizeCardHtml(html);
+    expect(out).not.toMatch(/<(?:iframe|object|embed|script|foreignobject)/i);
+    expect(out).not.toMatch(/\son[a-z]+=/i);
+  });
+
+  it('keeps the text of MathML and drops its markup', () => {
+    expect(sanitizeCardHtml('<math><mi>x</mi></math>')).toBe('x');
+  });
+});
+
+describe('sanitizeCardHtml — study content renders unchanged', () => {
+  it.each([
+    '<span class="cloze">Paris</span> is the capital of France',
+    '<span class="cloze" style="color:blue">[...]</span>',
+    String.raw`<p>\(x^2 + y^2 = z^2\)</p>`,
+    String.raw`<p>\[\int_0^1 f(x)\,dx\]</p>`,
+    '<pre><code class="language-python">print(1 &lt; 2)</code></pre>',
+    '<p><img src="paste-1.jpg" alt="diagram" /><br />caption</p>',
+  ])('keeps %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe(html);
+  });
+});

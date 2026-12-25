@@ -124,3 +124,57 @@ describe('toPreviewBlock', () => {
     expect(result.decision).toBe('skip');
   });
 });
+
+describe('toPreviewBlock — image sources', () => {
+  function imageBlock(image: Record<string, unknown>): BlockObjectResponse {
+    return makeBlock({
+      id: 'image-id',
+      type: 'image',
+      image: { caption: [], ...image },
+    } as unknown as Partial<BlockObjectResponse>);
+  }
+
+  it.each([
+    [
+      'external https',
+      { type: 'external', external: { url: 'https://example.com/brain.png' } },
+      'https://example.com/brain.png',
+    ],
+    [
+      'uploaded file',
+      {
+        type: 'file',
+        file: { url: 'https://files.example.com/a.png?sig=1&amp=2' },
+      },
+      'https://files.example.com/a.png?sig=1&amp;amp=2',
+    ],
+    [
+      'inline png',
+      {
+        type: 'external',
+        external: { url: 'data:image/png;base64,iVBORw0KGgo=' },
+      },
+      'data:image/png;base64,iVBORw0KGgo=',
+    ],
+  ])('keeps the %s image', (_label, image, src) => {
+    const result = toPreviewBlock(imageBlock(image), DEFAULT_RULES);
+
+    expect(result.html).toBe(
+      `<figure><img src="${src}" alt="" loading="lazy" /></figure>`
+    );
+  });
+
+  it.each([
+    'javascript:void(0)',
+    ' JavaScript:void(0)',
+    'data:text/plain,mk-img',
+    'vbscript:mk',
+  ])('renders no image for the source %s', (url) => {
+    const result = toPreviewBlock(
+      imageBlock({ type: 'external', external: { url } }),
+      DEFAULT_RULES
+    );
+
+    expect(result.html).toBe('');
+  });
+});
