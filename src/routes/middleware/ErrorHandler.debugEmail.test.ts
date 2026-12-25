@@ -135,14 +135,15 @@ describe('ErrorHandler debug email', () => {
       )
     );
 
+    const readErrorFile = (name: string) => {
+      const file = path.join(debugBase, name, 'error.txt');
+      return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    };
     const created = fs
       .readdirSync(debugBase)
-      .filter((name) => !before.includes(name));
-    const saved = created
-      .map((name) =>
-        fs.readFileSync(path.join(debugBase, name, 'error.txt'), 'utf8')
-      )
-      .join('\n');
+      .filter((name) => !before.includes(name))
+      .filter((name) => readErrorFile(name).includes('write ECONNRESET'));
+    const saved = created.map(readErrorFile).join('\n');
     created.forEach((name) =>
       fs.rmSync(path.join(debugBase, name), { recursive: true, force: true })
     );
@@ -163,6 +164,75 @@ describe('ErrorHandler debug email', () => {
     const message = sendMail.mock.calls[0][0] as { text: string };
     expect(message.text).toContain('Request path: /api/mcp/decks/<redacted>');
     expect(message.text).not.toContain('deck-secret-123');
+  });
+
+  it('keeps a one-time token in the request path and the stack out of the email', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, { path: `/api/users/magic/${token}` });
+    const error = new Error(`Lookup failed for /users/r/${token}`);
+    error.stack = `Error: Lookup failed for /users/r/${token}\n    at lookup (/srv/app.js:1:1)\n    from https://2anki.net/api/users/verify/${token}?t=${token}`;
+
+    await ErrorHandler(res(), request, error);
+
+    const message = sendMail.mock.calls[0][0] as {
+      subject: string;
+      text: string;
+    };
+    expect(`${message.subject}\n${message.text}`).not.toContain(token);
+    expect(message.text).toContain('Request path: /api/users/magic/<redacted>');
+    expect(message.text).toContain('Lookup failed for /users/r/<redacted>');
+    expect(message.subject).toContain('Lookup failed for /users/r/<redacted>');
+  });
+
+  it('keeps a Notion connect secret and a Stripe id out of the email', async () => {
+    const challenge = 'fAkEcHaLlEnGe9x8y7z6';
+    const nativeState = 'fAkEnAtIvEsTaTe5w4v3';
+    const stripeId = 'cus_FaKe0123456789';
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, {
+      path: `/api/notion/get-notion-link?challenge=${challenge}`,
+    });
+    const error = new Error(`Checkout failed for ${stripeId}`);
+    error.stack = `Error: Checkout failed for ${stripeId}\n    at callback (/srv/app.js:1:1)\n    from https://2anki.net/api/notion/connect?code=x&state=native:${nativeState}`;
+
+    await ErrorHandler(res(), request, error);
+
+    const message = sendMail.mock.calls[0][0] as {
+      subject: string;
+      text: string;
+    };
+    const sent = `${message.subject}\n${message.text}`;
+    expect(sent).not.toContain(challenge);
+    expect(sent).not.toContain(nativeState);
+    expect(sent).not.toContain(stripeId);
+    expect(message.subject).toBe(
+      '[ERROR] [2anki.net] - Checkout failed for <stripe_id>'
+    );
+    expect(message.text).toContain(
+      'Request path: /api/notion/get-notion-link?challenge=<redacted>'
+    );
+    expect(message.text).toContain('state=native:<redacted>');
+  });
+
+  it('keeps an ordinary request path and stack readable in the email', async () => {
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, { path: '/api/upload/file' });
+    const error = new Error('conversion broke at /api/upload/file');
+
+    await ErrorHandler(res(), request, error);
+
+    const message = sendMail.mock.calls[0][0] as {
+      subject: string;
+      text: string;
+    };
+    expect(message.text).toContain('Request path: /api/upload/file');
+    expect(message.text).toContain(
+      'Error: conversion broke at /api/upload/file'
+    );
+    expect(message.subject).toBe(
+      '[ERROR] [2anki.net] - conversion broke at /api/upload/file'
+    );
   });
 
   it('sends nothing without the debugging opt-in', async () => {
