@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-deck-feedback-keeps-draft",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "The deck rating on the Downloads page keeps your unsent comment when you download another deck"
+}

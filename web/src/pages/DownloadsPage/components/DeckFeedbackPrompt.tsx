@@ -42,6 +42,7 @@ export interface DeckFeedbackContext {
 
 interface DeckFeedbackPromptProps {
   context?: DeckFeedbackContext;
+  onAnswerInProgressChange?: (inProgress: boolean) => void;
 }
 
 type Stage =
@@ -74,6 +75,7 @@ export function isDeckFeedbackSuppressed(): boolean {
 
 export function DeckFeedbackPrompt({
   context,
+  onAnswerInProgressChange,
 }: Readonly<DeckFeedbackPromptProps>) {
   const { t } = useTranslation('downloadsx');
   const { data: userLocals } = useUserLocals();
@@ -107,6 +109,7 @@ export function DeckFeedbackPrompt({
 
   const handleDismiss = () => {
     suppressFor(DISMISSED_SUPPRESSION_MS);
+    onAnswerInProgressChange?.(false);
     setDismissed(true);
   };
 
@@ -136,6 +139,7 @@ export function DeckFeedbackPrompt({
         );
       }
       suppressFor(ANSWERED_SUPPRESSION_MS);
+      onAnswerInProgressChange?.(false);
       setStage({ kind: 'sent', rating, email: replyEmail });
     } catch {
       setStage({
@@ -147,6 +151,7 @@ export function DeckFeedbackPrompt({
 
   const saveTap = (rating: number) => {
     if (tapSave.current != null) return;
+    onAnswerInProgressChange?.(true);
     track('deck_feedback_tapped', { rating });
     tapSave.current = get2ankiApi()
       .submitEmojiFeedback(rating, FEEDBACK_PAGE, undefined, undefined, context)

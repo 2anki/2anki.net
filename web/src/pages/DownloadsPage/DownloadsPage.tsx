@@ -431,6 +431,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const [ratedDeck, setRatedDeck] = useState<
     { key: string; context: DeckFeedbackContext } | undefined
   >(undefined);
+  const deckFeedbackInProgress = useRef(false);
   const pageViewTracked = useRef(false);
   const navigate = useNavigate();
   const heardAboutAsk = useHeardAboutAsk();
@@ -562,6 +563,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const showDeckFeedback = askAfterDownload && heardAboutAsk === 'skip';
 
   const markDownloaded = (row: DeckRow) => {
+    if (deckFeedbackInProgress.current) return;
     setHasDownloaded(true);
     setDownloadedCutDeck(isCutDeckRow(row));
     setRatedDeck({
@@ -1370,6 +1372,9 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                 <DeckFeedbackPrompt
                   key={ratedDeck?.key}
                   context={ratedDeck?.context}
+                  onAnswerInProgressChange={(inProgress) => {
+                    deckFeedbackInProgress.current = inProgress;
+                  }}
                 />
               )}
 

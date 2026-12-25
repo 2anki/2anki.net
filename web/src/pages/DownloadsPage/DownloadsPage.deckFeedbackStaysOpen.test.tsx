@@ -12,6 +12,9 @@ const mockUseUserLocals = vi.fn();
 const mockTrack = vi.fn();
 let mockJobs: JobResponse[] = [];
 let mockUploads: UserUpload[] = [];
+let tapSaveGate: Promise<void> | null = null;
+let followUpGate: Promise<void> | null = null;
+let followUpStatus = 204;
 
 vi.mock('./hooks/useJobs', () => ({
   default: () => ({
@@ -70,6 +73,8 @@ const FEEDBACK = 'Did this deck come out right?';
 const FOLLOW_UP = 'Glad it came out right. Anything that would make it better?';
 const THANKS = 'Feedback received.';
 const RECEIPT = { id: 7, token: 'tok' };
+const DRAFT = 'the images are missing';
+const SENDING = 'Sending';
 
 const signedIn = {
   data: {
@@ -121,6 +126,7 @@ interface DeckArm {
   install: () => void;
   deckA: string;
   deckB: string;
+  cutDeck: string;
   askForA: { job_id: number | null; upload_id: number | null };
   askForB: { job_id: number | null; upload_id: number | null };
 }
@@ -131,11 +137,21 @@ const jobArm: DeckArm = {
     mockJobs = [
       buildJob(1, 'Pharmacology Ch. 4'),
       buildJob(2, 'Renal Physiology'),
+      {
+        ...buildJob(3, 'Endocrinology'),
+        job_reason_failure: JSON.stringify({
+          code: 'monthly_limit_partial',
+          cards_delivered: 100,
+          cards_held_back: 40,
+          limit: 100,
+        }),
+      },
     ];
     mockUploads = [];
   },
   deckA: 'Download Pharmacology Ch. 4',
   deckB: 'Download Renal Physiology',
+  cutDeck: 'Download Endocrinology',
   askForA: { job_id: 1, upload_id: null },
   askForB: { job_id: 2, upload_id: null },
 };
@@ -147,10 +163,12 @@ const uploadArm: DeckArm = {
     mockUploads = [
       buildUpload(11, 'Cardiology.apkg'),
       buildUpload(12, 'Neurology.apkg'),
+      { ...buildUpload(13, 'Endocrinology.apkg'), cards_held_back: 40 },
     ];
   },
   deckA: 'Download Cardiology.apkg',
   deckB: 'Download Neurology.apkg',
+  cutDeck: 'Download Endocrinology.apkg',
   askForA: { job_id: null, upload_id: 11 },
   askForB: { job_id: null, upload_id: 12 },
 };
@@ -168,6 +186,17 @@ const requestsTo = (method: string, path: string) =>
       ([input, init]) =>
         String(input).startsWith(path) && (init?.method ?? 'GET') === method
     );
+
+const sentBody = (method: string, path: string): unknown =>
+  JSON.parse(String(requestsTo(method, path)[0]?.[1]?.body));
+
+const holdUntilReleased = () => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { gate, release };
+};
 
 const askEvents = () =>
   mockTrack.mock.calls.filter(([name]) => name === HAPPY_SCORE_ASK_EVENT);
@@ -187,14 +216,19 @@ beforeEach(() => {
   localStorage.clear();
   mockTrack.mockClear();
   jobArm.install();
+  tapSaveGate = null;
+  followUpGate = null;
+  followUpStatus = 204;
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     if (url === '/api/emoji-feedback' && method === 'POST') {
+      if (tapSaveGate != null) await tapSaveGate;
       return jsonResponse(RECEIPT);
     }
     if (url === `/api/emoji-feedback/${RECEIPT.id}` && method === 'PATCH') {
-      return new Response(null, { status: 204 });
+      if (followUpGate != null) await followUpGate;
+      return new Response(null, { status: followUpStatus });
     }
     if (url === '/api/users/me/heard-about') {
       return jsonResponse({ ask: false });
@@ -328,6 +362,136 @@ describe.each([jobArm, uploadArm])(
       await waitFor(() =>
         expect(screen.queryByText(THANKS)).not.toBeInTheDocument()
       );
+      expect(screen.queryByLabelText(FOLLOW_UP)).not.toBeInTheDocument();
+      expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
+    });
+
+    it('records one ask and keeps the follow-up when a second deck is downloaded while the tap is saving', async () => {
+      const tapSave = holdUntilReleased();
+      tapSaveGate = tapSave.gate;
+      const client = queryClient();
+      const { rerender } = render(pageTree(client));
+      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Yes, it worked' })
+      );
+      expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).toBeNull();
+
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+      rerender(pageTree(client));
+
+      expect(screen.getByLabelText(FOLLOW_UP)).toBeInTheDocument();
+      expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
+      expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
+
+      tapSave.release();
+      await waitFor(() =>
+        expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
+      );
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+
+      expect(screen.getByLabelText(FOLLOW_UP)).toBeInTheDocument();
+      expect(requestsTo('POST', '/api/emoji-feedback')).toHaveLength(1);
+      expect(sentBody('POST', '/api/emoji-feedback')).toMatchObject(
+        arm.askForA
+      );
+    });
+
+    it.each([
+      ['another deck', (a: DeckArm) => a.deckB],
+      ['a deck cut at the card limit', (a: DeckArm) => a.cutDeck],
+    ])(
+      'keeps a half-typed comment when %s is downloaded after the tap is saved',
+      async (_label, nextDeck) => {
+        const client = queryClient();
+        const { rerender } = render(pageTree(client));
+        fireEvent.click(screen.getByLabelText(arm.deckA));
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Yes, it worked' })
+        );
+        await waitFor(() =>
+          expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
+        );
+        fireEvent.change(screen.getByLabelText(FOLLOW_UP), {
+          target: { value: DRAFT },
+        });
+
+        fireEvent.click(screen.getByLabelText(nextDeck(arm)));
+        rerender(pageTree(client));
+
+        expect(screen.getByLabelText(FOLLOW_UP)).toHaveValue(DRAFT);
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        expect(await screen.findByText(THANKS)).toBeInTheDocument();
+        expect(
+          sentBody('PATCH', `/api/emoji-feedback/${RECEIPT.id}`)
+        ).toMatchObject({ comment: DRAFT });
+        expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
+      }
+    );
+
+    it('shows the thanks when another deck is downloaded while the comment is sending', async () => {
+      const followUp = holdUntilReleased();
+      followUpGate = followUp.gate;
+      const client = queryClient();
+      render(pageTree(client));
+      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Yes, it worked' })
+      );
+      await waitFor(() =>
+        expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
+      );
+      fireEvent.change(screen.getByLabelText(FOLLOW_UP), {
+        target: { value: DRAFT },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      expect(await screen.findByText(SENDING)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+      followUp.release();
+
+      expect(await screen.findByText(THANKS)).toBeInTheDocument();
+      expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
+    });
+
+    it('keeps the retry when another deck is downloaded after the comment fails to send', async () => {
+      followUpStatus = 500;
+      const client = queryClient();
+      render(pageTree(client));
+      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Yes, it worked' })
+      );
+      await waitFor(() =>
+        expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      expect(retry).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+
+      expect(
+        screen.getByRole('button', { name: 'Try again' })
+      ).toBeInTheDocument();
+      expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
+    });
+
+    it('asks nothing for the next deck after the follow-up is dismissed', async () => {
+      const client = queryClient();
+      render(pageTree(client));
+      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Yes, it worked' })
+      );
+      await waitFor(() =>
+        expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
+      );
+      fireEvent.click(screen.getByLabelText('Dismiss'));
+
+      fireEvent.click(screen.getByLabelText(arm.deckB));
+
+      expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
       expect(screen.queryByLabelText(FOLLOW_UP)).not.toBeInTheDocument();
       expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
     });
