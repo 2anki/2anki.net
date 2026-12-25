@@ -8,6 +8,7 @@ import { emailHash } from '../lib/emailHash';
 import hmacToken from '../lib/misc/hmacToken';
 import { resolveClientIp } from '../lib/rateLimit/ipHelpers';
 import { track } from '../services/events/track';
+import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
 
 export class SubscriptionClaimController {
   constructor(
@@ -40,7 +41,10 @@ export class SubscriptionClaimController {
     } catch (error) {
       // The generic response must not change when the pass branch fails —
       // log and keep the anti-enumeration contract.
-      console.error('pass.claim.initiate_failed', error);
+      console.error(
+        'pass.claim.initiate_failed',
+        summarizeOutboundError(error)
+      );
     }
 
     res.status(200).json({ message: result.message });

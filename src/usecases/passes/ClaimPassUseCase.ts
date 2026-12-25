@@ -8,6 +8,7 @@ import type { UsersId } from '../../data_layer/public/Users';
 import type { AnonymousPassesId } from '../../data_layer/public/AnonymousPasses';
 import { emailHash } from '../../lib/emailHash';
 import hmacToken from '../../lib/misc/hmacToken';
+import { summarizeOutboundError } from '../../services/observability/summarizeOutboundError';
 import { passKindLabel } from './passKindLabel';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
@@ -108,7 +109,7 @@ export class ClaimPassUseCase {
       } catch (error) {
         console.warn('pass.claim.backfill_failed', {
           anonymous_pass_id: row.id,
-          error: error instanceof Error ? error.message : String(error),
+          error: summarizeOutboundError(error),
         });
       }
     }

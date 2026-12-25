@@ -591,7 +591,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       await sendWithRetry(() => sendMail(msg));
       return { didSend: true };
     } catch (e) {
-      console.error('Error sending email', e);
+      console.error('Error sending email', summarizeOutboundError(e));
       return { didSend: false, error: e as Error };
     }
   }
@@ -650,7 +650,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       const result = await this.deliver(msg, category);
       return { suppressed: result == null };
     } catch (error) {
-      console.error('Failed to send magic link email:', error);
+      console.error(
+        'Failed to send magic link email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -716,7 +719,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send inactivity warning to ${emailHash(to)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -806,7 +809,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send pass ending email to ${emailHash(to)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -856,7 +859,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send AI gift reminder to ${emailHash(to)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -905,7 +908,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send semester renewal email to ${emailHash(to)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -932,7 +935,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         'Failed to send subscription claim confirmation email:',
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -957,7 +960,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await this.deliver(msg, EMAIL_CATEGORIES.emailChangeConfirmation);
     } catch (error) {
-      console.error('Failed to send email change confirmation email:', error);
+      console.error(
+        'Failed to send email change confirmation email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -981,7 +987,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await this.deliver(msg, EMAIL_CATEGORIES.emailChangeNotification);
     } catch (error) {
-      console.error('Failed to send email change notification email:', error);
+      console.error(
+        'Failed to send email change notification email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -998,7 +1007,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await this.deliver(msg, EMAIL_CATEGORIES.contactConfirmation);
     } catch (error) {
-      console.error('Failed to send contact confirmation email:', error);
+      console.error(
+        'Failed to send contact confirmation email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -1023,7 +1035,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await this.deliver(msg, EMAIL_CATEGORIES.passClaim);
     } catch (error) {
-      console.error('Failed to send pass claim confirmation email:', error);
+      console.error(
+        'Failed to send pass claim confirmation email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -1127,7 +1142,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send cancellation confirmation to ${emailHash(email)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -1171,7 +1186,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send scheduled cancellation notification to ${emailHash(email)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -1227,7 +1242,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send resume warning to ${emailHash(email)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -1246,7 +1261,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await sendMail(msg);
     } catch (error) {
-      console.error('[parser-canary] failed to send alert email:', error);
+      console.error(
+        '[parser-canary] failed to send alert email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -1267,7 +1285,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await sendMail(msg);
     } catch (error) {
-      console.error('[ai-spend-guard] failed to send alert email:', error);
+      console.error(
+        '[ai-spend-guard] failed to send alert email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -1289,7 +1310,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await sendMail(msg);
     } catch (error) {
-      console.error(`[ops-alert] failed to send ${kind} alert email:`, error);
+      console.error(
+        `[ops-alert] failed to send ${kind} alert email:`,
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }
@@ -1311,7 +1335,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         '[notion-reconnect] failed to send reconnect email:',
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -1348,7 +1372,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send subscription recovery email to ${emailHash(to)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -1378,7 +1402,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send confirm email notice to ${emailHash(to)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }
@@ -1414,7 +1438,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send confirm email follow-up to ${emailHash(to)}:`,
-        error
+        summarizeOutboundError(error)
       );
       throw error;
     }

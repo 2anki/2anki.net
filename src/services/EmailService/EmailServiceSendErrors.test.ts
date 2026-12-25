@@ -150,6 +150,216 @@ describe('EmailService send failures', () => {
     expect(logged).not.toContain('cus_LoggedTest123abc');
   });
 
+  describe('when SendGrid refuses a send with the recipient in its reason', () => {
+    const LEAKED_ADDRESS = 'someone@example.test';
+    const LEAKED_CUSTOMER = 'cus_test123';
+
+    beforeEach(() => {
+      send.mockRejectedValue(
+        Object.assign(new Error('Bad Request'), {
+          code: 400,
+          response: {
+            body: {
+              errors: [
+                {
+                  message: `Invalid recipient ${LEAKED_ADDRESS} for ${LEAKED_CUSTOMER}`,
+                },
+              ],
+            },
+          },
+        })
+      );
+    });
+
+    it.each([
+      [
+        'contact form',
+        'Error sending email',
+        () => service.sendContactEmail('Reader', LEAKED_ADDRESS, 'hi', []),
+      ],
+      [
+        'magic link',
+        'Failed to send magic link email',
+        () => service.sendMagicLinkEmail(LEAKED_ADDRESS, 'tok', 'login'),
+      ],
+      [
+        'inactivity warning',
+        'Failed to send inactivity warning',
+        () =>
+          service.sendInactivityWarningEmail(
+            LEAKED_ADDRESS,
+            'tok',
+            new Date('2026-12-27T10:00:00Z')
+          ),
+      ],
+      [
+        'pass ending',
+        'Failed to send pass ending email',
+        () => service.sendPassEndingEmail(LEAKED_ADDRESS, 'tok', 'Week Pass'),
+      ],
+      [
+        'semester pass ending',
+        'Failed to send pass ending email',
+        () =>
+          service.sendSemesterPassEndingEmail(
+            LEAKED_ADDRESS,
+            'tok',
+            new Date('2027-01-31T00:00:00Z')
+          ),
+      ],
+      [
+        'AI gift reminder',
+        'Failed to send AI gift reminder',
+        () =>
+          service.sendAiGiftReminderEmail(
+            LEAKED_ADDRESS,
+            'tok',
+            50,
+            new Date('2027-01-31T00:00:00Z')
+          ),
+      ],
+      [
+        'semester renewal',
+        'Failed to send semester renewal email',
+        () =>
+          service.sendSemesterRenewalEmail(
+            LEAKED_ADDRESS,
+            'tok',
+            new Date('2027-01-31T00:00:00Z')
+          ),
+      ],
+      [
+        'subscription claim confirmation',
+        'Failed to send subscription claim confirmation email',
+        () =>
+          service.sendSubscriptionClaimConfirmation(
+            LEAKED_ADDRESS,
+            'https://2anki.net/account/claim?token=t'
+          ),
+      ],
+      [
+        'email change confirmation',
+        'Failed to send email change confirmation email',
+        () =>
+          service.sendEmailChangeConfirmationEmail(
+            LEAKED_ADDRESS,
+            'https://2anki.net/account/email/confirm?token=t'
+          ),
+      ],
+      [
+        'email change notification',
+        'Failed to send email change notification email',
+        () =>
+          service.sendEmailChangeNotificationEmail(
+            LEAKED_ADDRESS,
+            'new@example.test'
+          ),
+      ],
+      [
+        'contact confirmation',
+        'Failed to send contact confirmation email',
+        () => service.sendContactConfirmationEmail(LEAKED_ADDRESS),
+      ],
+      [
+        'pass claim confirmation',
+        'Failed to send pass claim confirmation email',
+        () =>
+          service.sendPassClaimConfirmation(
+            LEAKED_ADDRESS,
+            'https://2anki.net/account/claim?token=t&kind=pass',
+            'Week Pass'
+          ),
+      ],
+      [
+        'subscription cancelled',
+        'Failed to send cancellation confirmation',
+        () =>
+          service.sendSubscriptionCancelledEmail(
+            LEAKED_ADDRESS,
+            'Reader',
+            'sub_log_redaction_probe'
+          ),
+      ],
+      [
+        'scheduled cancellation',
+        'Failed to send scheduled cancellation notification',
+        () =>
+          service.sendSubscriptionScheduledCancellationEmail(
+            LEAKED_ADDRESS,
+            'Reader',
+            new Date('2027-01-31T00:00:00Z')
+          ),
+      ],
+      [
+        'resuming soon',
+        'Failed to send resume warning',
+        () =>
+          service.sendSubscriptionResumingSoonEmail(
+            LEAKED_ADDRESS,
+            new Date('2026-11-01T00:00:00Z'),
+            { amount: '$7.99', interval: 'month' }
+          ),
+      ],
+      [
+        'parser canary alert',
+        '[parser-canary] failed to send alert email',
+        () => service.sendParserCanaryAlert(LEAKED_ADDRESS, 'summary'),
+      ],
+      [
+        'AI spend alert',
+        '[ai-spend-guard] failed to send alert email',
+        () => service.sendAiSpendAlertEmail(LEAKED_ADDRESS, 'Spend', 'body'),
+      ],
+      [
+        'ops alert',
+        '[ops-alert] failed to send metric-tripwire alert email',
+        () =>
+          service.sendOpsAlertEmail(
+            'metric-tripwire',
+            LEAKED_ADDRESS,
+            'Tripwire alert',
+            'body'
+          ),
+      ],
+      [
+        'Notion reconnect',
+        '[notion-reconnect] failed to send reconnect email',
+        () => service.sendNotionReconnectEmail(LEAKED_ADDRESS),
+      ],
+      [
+        'subscription recovery',
+        'Failed to send subscription recovery email',
+        () =>
+          service.sendSubscriptionRecoveryEmail(
+            LEAKED_ADDRESS,
+            'paid@example.test'
+          ),
+      ],
+      [
+        'confirm email notice',
+        'Failed to send confirm email notice',
+        () => service.sendConfirmEmailNotice(LEAKED_ADDRESS),
+      ],
+      [
+        'confirm email follow-up',
+        'Failed to send confirm email follow-up',
+        () => service.sendConfirmEmailFollowUp(LEAKED_ADDRESS, 'tok'),
+      ],
+    ])(
+      'keeps the recipient and customer id out of the %s failure log',
+      async (_label, logLabel, sendEmail) => {
+        await Promise.resolve(sendEmail()).catch(() => undefined);
+
+        const logged = rendered(errorLog.mock.calls);
+        expect(errorLog).toHaveBeenCalledTimes(1);
+        expect(logged).toContain(logLabel);
+        expect(logged).toContain('Bad Request');
+        expect(logged).not.toContain(LEAKED_ADDRESS);
+        expect(logged).not.toContain(LEAKED_CUSTOMER);
+      }
+    );
+  });
+
   it('still retries a transient failure, since the code survives', async () => {
     vi.useFakeTimers();
     send.mockReset();
