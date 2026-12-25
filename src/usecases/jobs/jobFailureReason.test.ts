@@ -5,6 +5,8 @@ import {
   UnknownHTTPResponseError,
 } from '@notionhq/client';
 import { buildPythonExitError } from '../../lib/anki/buildPythonExitError';
+import { parseBrainstormsJson } from '../../lib/parser/parsers/parseBrainstormsJson';
+import { parseOpml } from '../../lib/parser/parsers/parseOpml';
 import { PYTHON_ZERO_CARDS_MESSAGE } from '../../lib/anki/PythonZeroCardsError';
 import {
   ClaudeLargeSectionError,
@@ -969,5 +971,31 @@ describe('an HTML page too large to parse', () => {
     expect(jobFailureReasonFromError(refusal, 'job-large-html')).toBe(
       CONVERSION_OUT_OF_MEMORY_REASON
     );
+  });
+});
+
+describe('a mind map file 2anki cannot read, on the async path', () => {
+  function thrownBy(parse: () => unknown): Error {
+    try {
+      parse();
+    } catch (error) {
+      return error as Error;
+    }
+    throw new Error('expected the parser to throw');
+  }
+
+  it.each([
+    ['text that is not JSON', () => parseBrainstormsJson('{not json')],
+    ['a top-level list', () => parseBrainstormsJson('[]')],
+    ['no nodes', () => parseBrainstormsJson('{"edges":[]}')],
+    ['no connections', () => parseBrainstormsJson('{"nodes":[]}')],
+    ['an OPML file with no body', () => parseOpml('<opml></opml>')],
+  ])('keeps the generic job reason and code for %s', (_label, parse) => {
+    const rebuilt = new Error(thrownBy(parse).message);
+
+    expect(jobFailureReasonFromError(rebuilt, 'job-mindmap')).toContain(
+      GENERIC_FALLBACK
+    );
+    expect(jobFailureReasonCode(rebuilt)).toBe('unknown');
   });
 });

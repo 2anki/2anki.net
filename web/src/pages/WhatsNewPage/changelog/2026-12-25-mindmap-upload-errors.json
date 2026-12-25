@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-mindmap-upload-errors",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "Brainstorms and OPML uploads that can't be read say what's wrong and how to export the map again"
+}
