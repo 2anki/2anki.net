@@ -405,6 +405,52 @@ describe('ErrorHandler debug email', () => {
     }
   );
 
+  it('masks a one-time token inside a return address in the body', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+    await ErrorHandler(
+      res(),
+      req({
+        'share-files-for-debugging': 'true',
+        redirect: `/users/r/${token}`,
+        to: `/login?t=${token}`,
+      }),
+      new Error('conversion broke')
+    );
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(message.text).not.toContain(token);
+    expect(bodyLine(message.text)).toBe(
+      'Body: {"share-files-for-debugging":"true","redirect":"/users/r/<redacted>","to":"/login?t=<redacted>"}'
+    );
+  });
+
+  it('masks a credential URL in a nested body string', async () => {
+    const token = 'fAkE9tOkEn8zY7xW6vU5tS4rQ3pO2nM1lK0jI9hG';
+
+    await ErrorHandler(
+      res(),
+      req({
+        'share-files-for-debugging': 'true',
+        source: {
+          pages: [
+            {
+              url: `https://2anki.net/api/users/verify/${token}?uid=${token}`,
+              title: 'Week 1',
+            },
+          ],
+        },
+      }),
+      new Error('conversion broke')
+    );
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(message.text).not.toContain(token);
+    expect(bodyLine(message.text)).toBe(
+      'Body: {"share-files-for-debugging":"true","source":{"pages":[{"url":"https://2anki.net/api/users/verify/<redacted>?uid=<redacted>","title":"Week 1"}]}}'
+    );
+  });
+
   it('keeps ordinary body keys readable in the email', async () => {
     const body = {
       'share-files-for-debugging': 'true',

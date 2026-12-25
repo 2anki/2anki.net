@@ -62,15 +62,19 @@ function withoutOneTimeValues(fields: unknown): unknown {
   );
 }
 
-export function redactEmailRequestBody(body: unknown): unknown {
-  return redactRequestBody(withoutOneTimeValues(body));
+function redactedJson(fields: unknown): string {
+  const json: string | undefined = JSON.stringify(
+    redactRequestBody(withoutOneTimeValues(fields))
+  );
+  return json == null ? String(json) : redactLogText(json);
+}
+
+export function redactEmailRequestBody(body: unknown): string {
+  return redactedJson(body);
 }
 
 // A query also carries sign-in codes, OAuth state and return addresses that
 // hold a token, none of which a secret-sounding key name gives away.
 export function redactRequestQuery(query: unknown): string {
-  const json: string | undefined = JSON.stringify(
-    redactRequestBody(withoutOneTimeValues(query))
-  );
-  return json == null ? String(json) : redactLogText(json);
+  return redactedJson(query);
 }

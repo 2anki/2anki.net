@@ -93,7 +93,7 @@ ${stack}
 Request path: ${requestPath}
 Method: ${req.method}
 Query: ${redactRequestQuery(req.query)}
-Body: ${JSON.stringify(redactEmailRequestBody(req.body))}
+Body: ${redactEmailRequestBody(req.body)}
 ${buildFileSnippets(uploadedFiles)}`,
     attachments: buildAttachments(uploadedFiles),
   };
