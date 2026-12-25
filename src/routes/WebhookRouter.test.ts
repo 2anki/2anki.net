@@ -1763,6 +1763,33 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
     }
   });
 
+  it('keeps the buyer email out of the log when the account update fails', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockSessionsRetrieve.mockResolvedValue({
+      id: 'cs_lifetime_test',
+      line_items: { data: [{ price: { product: LIFETIME_PRODUCT_ID } }] },
+    });
+    mockUpdatePatreonByEmail.mockRejectedValueOnce(
+      new Error(
+        `update "users" set "patreon" = true where "email" = 'user@example.com' - Connection terminated unexpectedly`
+      )
+    );
+    mockWebhookEvent = makeLifetimeEvent(LIFETIME_PRODUCT_ID);
+
+    try {
+      const res = await postWebhookLifetime();
+
+      const logged = errorSpy.mock.calls
+        .map((args) => inspect(args, { depth: null }))
+        .join('\n');
+      expect(res.status).toBe(500);
+      expect(logged).toContain('failed to unlock lifetime access');
+      expect(logged).not.toContain('user@example.com');
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it('unlocks a guest lifetime purchase from the session email', async () => {
     const stripeIntegration = stripeIntegrationMock as unknown as {
       getCustomerId: Mock;
@@ -2229,6 +2256,34 @@ describe('WebhookRouter — stripe signature invalid error recording', () => {
       code: 'stripe_webhook_signature_invalid',
       context: expect.objectContaining({ message: expect.any(String) }),
     });
+  });
+
+  it('stores the signature error message without a Stripe object id', async () => {
+    const { getStripe } = stripeIntegrationMock as unknown as {
+      getStripe: Mock;
+    };
+    getStripe.mockReturnValueOnce({
+      webhooks: {
+        constructEvent: vi.fn(() => {
+          throw new Error('Signature check failed for cus_SecretTest123abc');
+        }),
+      },
+    });
+
+    await fetch(`${url}/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'stripe-signature': 'bad_sig',
+      },
+      body: JSON.stringify({}),
+    });
+
+    expect(mockRecordError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        context: { message: 'Signature check failed for <stripe_id>' },
+      })
+    );
   });
 
   it('does not include raw signature header in the context', async () => {

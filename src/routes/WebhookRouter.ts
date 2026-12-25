@@ -53,6 +53,7 @@ import hashToken from '../lib/misc/hashToken';
 import { purchaseTransactionId } from '../lib/analytics/purchaseTransactionId';
 import { errorName } from '../lib/log/errorName';
 import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
+import { redactLogText } from '../lib/log/redactLogText';
 import { emailHash } from '../lib/emailHash';
 import { track } from '../services/events/track';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
@@ -188,7 +189,7 @@ const WebhooksRouter = () => {
         );
       } catch (err) {
         const rawMessage = err instanceof Error ? err.message : String(err);
-        const truncatedMessage = rawMessage.slice(0, 200);
+        const truncatedMessage = redactLogText(rawMessage).slice(0, 200);
         await recordErrorUseCase.execute({
           userId: null,
           surface: 'stripe_webhook',

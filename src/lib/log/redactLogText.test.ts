@@ -32,8 +32,26 @@ describe('redactLogText', () => {
       '/users/r/fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT',
       'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT',
     ],
+    [
+      'an email address in a knex query',
+      `update "users" set "patreon" = true where "email" = 'buyer.name+tag@mail.example.co.uk' - Connection terminated`,
+      'buyer.name+tag@mail.example.co.uk',
+    ],
   ])('removes %s', (_shape, text, secret) => {
     expect(redactLogText(text)).not.toContain(secret);
+  });
+
+  it('replaces an email address with a placeholder', () => {
+    expect(redactLogText('where "email" = \'reader@example.com\'')).toBe(
+      'where "email" = \'<email>\''
+    );
+  });
+
+  it.each([
+    ['a Stripe request id', 'Stripe request req_fAkE1aB2cD3eF4 failed'],
+    ['a package version', 'loaded stripe@20.1.0 and react@19.2.3'],
+  ])('keeps %s', (_shape, text) => {
+    expect(redactLogText(text)).toBe(text);
   });
 
   it('keeps text with nothing to redact byte for byte', () => {

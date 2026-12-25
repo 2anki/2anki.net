@@ -33,6 +33,8 @@ describe('summarizeOutboundError', () => {
       status: 400,
       code: 'ERR_BAD_REQUEST',
       providerCode: 'invalid_grant',
+      type: null,
+      requestId: null,
     });
   });
 
@@ -70,6 +72,8 @@ describe('summarizeOutboundError', () => {
       status: null,
       code: 'ECONNRESET',
       providerCode: null,
+      type: null,
+      requestId: null,
     });
   });
 
@@ -79,23 +83,29 @@ describe('summarizeOutboundError', () => {
       status: null,
       code: null,
       providerCode: null,
+      type: null,
+      requestId: null,
     });
   });
 
   describe('a failed Stripe call', () => {
     const CUSTOMER_ID = 'cus_test123abc456';
+    const REQUEST_ID = 'req_fAkE1aB2cD3eF4';
     const stripeError = () =>
       new Stripe.errors.StripeInvalidRequestError({
         message: `No such customer: '${CUSTOMER_ID}'`,
         type: 'invalid_request_error',
         code: 'resource_missing',
         statusCode: 404,
+        requestId: REQUEST_ID,
       });
 
-    it('reads the status code and error code', () => {
+    it('reads the status code, error code, error type and request id', () => {
       expect(summarizeOutboundError(stripeError())).toMatchObject({
         status: 404,
         code: 'resource_missing',
+        type: 'StripeInvalidRequestError',
+        requestId: REQUEST_ID,
       });
     });
 

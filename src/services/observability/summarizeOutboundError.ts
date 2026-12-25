@@ -5,10 +5,13 @@ export interface OutboundErrorSummary {
   status: number | null;
   code: string | null;
   providerCode: string | null;
+  type: string | null;
+  requestId: string | null;
 }
 
 const MAX_MESSAGE_LENGTH = 200;
 const MAX_PROVIDER_CODE_LENGTH = 100;
+const MAX_IDENTIFIER_LENGTH = 100;
 
 const stringOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value.length > 0 ? value : null;
@@ -25,6 +28,9 @@ const providerCodeFrom = (responseData: unknown): string | null => {
   return providerCode?.slice(0, MAX_PROVIDER_CODE_LENGTH) ?? null;
 };
 
+const cappedStringOrNull = (value: unknown): string | null =>
+  stringOrNull(value)?.slice(0, MAX_IDENTIFIER_LENGTH) ?? null;
+
 const numberOrNull = (value: unknown): number | null =>
   typeof value === 'number' ? value : null;
 
@@ -40,5 +46,7 @@ export const summarizeOutboundError = (
       numberOrNull(readProperty(error, 'statusCode')),
     code: stringOrNull(readProperty(error, 'code')),
     providerCode: providerCodeFrom(readProperty(response, 'data')),
+    type: cappedStringOrNull(readProperty(error, 'type')),
+    requestId: cappedStringOrNull(readProperty(error, 'requestId')),
   };
 };
