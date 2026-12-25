@@ -43,15 +43,19 @@ export class IoDraftRepository {
   private readonly table = 'io_drafts';
   constructor(private readonly database: Knex) {}
 
-  listByUser(
+  async listByUser(
     userId: number
   ): Promise<
     Array<Pick<IoDraftRow, 'id' | 'name' | 'mode' | 'updated_at' | 'images'>>
   > {
-    return this.database<IoDraftRow>(this.table)
+    const drafts = await this.database<IoDraftRow>(this.table)
       .select('id', 'name', 'mode', 'updated_at', 'images')
       .where({ user_id: userId })
       .orderBy('updated_at', 'desc');
+    return drafts.map((draft) => ({
+      ...draft,
+      images: ownImages(draft.images, userId),
+    }));
   }
   async getById(id: string, userId: number): Promise<IoDraftRow | undefined> {
     const draft = await this.database<IoDraftRow>(this.table)

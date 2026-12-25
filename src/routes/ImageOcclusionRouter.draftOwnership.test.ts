@@ -197,6 +197,40 @@ describe('image-occlusion drafts only reach the caller’s own images', () => {
     }
   );
 
+  it('counts only the caller’s own images and cards in the draft list', async () => {
+    signedIn.owner = BOB;
+    const id = await seedDraft(BOB, [aliceKey, bobKey]);
+
+    const res = await request('GET', '/api/image-occlusion/drafts');
+    const body = (await res.json()) as Array<{
+      id: string;
+      imageCount: number;
+      cardCount: number;
+    }>;
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual([
+      expect.objectContaining({ id, imageCount: 1, cardCount: 1 }),
+    ]);
+  });
+
+  it('lists the owner’s own images and cards unchanged', async () => {
+    signedIn.owner = ALICE;
+    const secondKey = `io-drafts/${ALICE}/5c7e0a91-3f2d-4b6e-8c14-7d9a2e0b6f53.jpg`;
+    const id = await seedDraft(ALICE, [aliceKey, secondKey]);
+
+    const res = await request('GET', '/api/image-occlusion/drafts');
+    const body = (await res.json()) as Array<{
+      id: string;
+      imageCount: number;
+      cardCount: number;
+    }>;
+
+    expect(body).toEqual([
+      expect.objectContaining({ id, imageCount: 2, cardCount: 2 }),
+    ]);
+  });
+
   it('answers 404 for another user’s draft and leaves its images alone', async () => {
     const aliceDraft = await seedDraft(ALICE, [aliceKey]);
     signedIn.owner = BOB;

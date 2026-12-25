@@ -4,7 +4,7 @@ import FavoriteService from './FavoriteService';
 
 function buildRepository() {
   return {
-    findById: vi.fn().mockResolvedValue(undefined),
+    findByIdAndOwner: vi.fn().mockResolvedValue(undefined),
     addToFavorites: vi.fn().mockResolvedValue(undefined),
     remove: vi.fn(),
     getAllByOwner: vi.fn(),
