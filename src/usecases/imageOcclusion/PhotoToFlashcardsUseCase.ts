@@ -460,17 +460,28 @@ function logVisionParseOutcome(raw: string, reason: VisionParseOutcome): void {
 // carries options, correct_index, and rationale, which sanitizeCompactDecks
 // drops. Cards keep their shape here; only entries that would crash the caller
 // are removed — a deck with no cards array, or a card with no usable front.
+function withStringTagsOnly(card: object): object {
+  const { tags, ...rest } = card as { tags?: unknown };
+  if (!Array.isArray(tags)) return rest;
+  return {
+    ...rest,
+    tags: tags.filter((tag): tag is string => typeof tag === 'string'),
+  };
+}
+
 function sanitizeVisionDecks(parsed: unknown[]): CompactDeck[] {
   const decks: CompactDeck[] = [];
   for (const entry of parsed) {
     if (typeof entry !== 'object' || entry === null) continue;
     const raw = entry as { deck?: unknown; cards?: unknown };
     if (!Array.isArray(raw.cards)) continue;
-    const cards = raw.cards.filter((card) => {
-      if (typeof card !== 'object' || card === null) return false;
-      const q = (card as { q?: unknown }).q;
-      return typeof q === 'string' && q.trim().length > 0;
-    });
+    const cards = raw.cards
+      .filter((card): card is object => {
+        if (typeof card !== 'object' || card === null) return false;
+        const q = (card as { q?: unknown }).q;
+        return typeof q === 'string' && q.trim().length > 0;
+      })
+      .map(withStringTagsOnly);
     decks.push({
       deck:
         typeof raw.deck === 'string' && raw.deck.trim().length > 0

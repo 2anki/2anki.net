@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-photo-deck-odd-tags",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "Photo to deck builds your deck even when a card comes back with tags it can't use"
+}
