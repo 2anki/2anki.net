@@ -61,6 +61,7 @@ export const FREE_PHOTO_READS_PER_MONTH = FREE_PHOTO_QUOTA_PER_MONTH;
 export const FREE_UNREAD_PHOTOS_PER_MONTH = 25;
 export const PHOTO_ATTEMPTS_LIMITED_CODE = 'photo_attempts_limited';
 const VISION_PHOTO_EVENT = 'vision_photo_converted';
+const UNREAD_PHOTO_EVENT = 'vision_photo_unread';
 export const THROWAWAY_EMAIL_PHOTO_CODE = 'disposable_email';
 
 export interface PhotoTermsReader {
@@ -77,7 +78,6 @@ const processFreePhotoReads = new FreePhotoReadAllowance(
 const processFreeUnreadPhotos = new FreePhotoReadAllowance(
   FREE_UNREAD_PHOTOS_PER_MONTH
 );
-const NOTHING_PERSISTED = async () => 0;
 const PHOTO_VISION_MODEL = 'claude-sonnet-5';
 const DEFAULT_USAGE_SURFACE = 'photo_to_deck';
 
@@ -396,19 +396,19 @@ export function makeFreeQuotaReachedError(
   return err;
 }
 
-function makePhotoAttemptsLimitedError(): Error & {
+export function makePhotoAttemptsLimitedError(): Error & {
   status: number;
   code: string;
   used: number;
   limit: number;
 } {
   const err = new Error(
-    `Free plan is ${FREE_PHOTO_QUOTA_PER_MONTH} photos per month, and this month's tries on photos we couldn't read are used up. Paid plans include AI credits for more.`
+    `Free plan allows ${FREE_UNREAD_PHOTOS_PER_MONTH} tries a month on photos we can't read, and they're used up. Paid plans include AI credits for more.`
   ) as Error & { status: number; code: string; used: number; limit: number };
   err.status = 429;
   err.code = PHOTO_ATTEMPTS_LIMITED_CODE;
-  err.used = FREE_PHOTO_QUOTA_PER_MONTH;
-  err.limit = FREE_PHOTO_QUOTA_PER_MONTH;
+  err.used = FREE_UNREAD_PHOTOS_PER_MONTH;
+  err.limit = FREE_UNREAD_PHOTOS_PER_MONTH;
   return err;
 }
 
@@ -762,7 +762,7 @@ export class PhotoToFlashcardsUseCase {
     if (input.isPaying) return UNCAPPED_READ;
     const reservation = await this.freeUnreadPhotos.tryReserve(
       input.owner,
-      NOTHING_PERSISTED
+      () => this.countUnreadPhotos(input.owner)
     );
     if (reservation == null) {
       console.info(
@@ -774,6 +774,41 @@ export class PhotoToFlashcardsUseCase {
       throw makePhotoAttemptsLimitedError();
     }
     return reservation;
+  }
+
+  private async countUnreadPhotos(owner: string): Promise<number> {
+    if (this.events == null) return 0;
+    const userId = ownerToUserId(owner);
+    try {
+      return await this.events.countByNameForUser(
+        UNREAD_PHOTO_EVENT,
+        startOfMonth(),
+        userId,
+        userId == null ? owner : null
+      );
+    } catch (countError) {
+      console.warn('[photo] unread photo count failed', {
+        name: countError instanceof Error ? countError.name : typeof countError,
+      });
+      return 0;
+    }
+  }
+
+  private recordUnreadPhoto(
+    input: PhotoToFlashcardsInput,
+    readError: unknown
+  ): void {
+    if (input.isPaying) return;
+    const userId = ownerToUserId(input.owner);
+    const code = (readError as { code?: unknown } | null)?.code;
+    track(UNREAD_PHOTO_EVENT, {
+      userId,
+      anonymousId: userId == null ? input.owner : null,
+      props: {
+        surface: input.usageSurface ?? DEFAULT_USAGE_SURFACE,
+        reason: typeof code === 'string' ? code : 'unreadable',
+      },
+    });
   }
 
   // Both reads fail open: an outage on our side never refuses a photo that
@@ -898,7 +933,13 @@ export class PhotoToFlashcardsUseCase {
 
     const rawText = responseText(response.content);
 
-    const decks = parseClaudeVisionResponse(rawText, mode);
+    let decks: CompactDeck[];
+    try {
+      decks = parseClaudeVisionResponse(rawText, mode);
+    } catch (readError) {
+      this.recordUnreadPhoto(input, readError);
+      throw readError;
+    }
     visionCall.release();
     const cardCount = decks.reduce((sum, d) => sum + d.cards.length, 0);
 

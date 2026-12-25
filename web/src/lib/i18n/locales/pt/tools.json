@@ -100,6 +100,7 @@
     "signIn": "Entre para usar o foto para baralho.",
     "tooLarge": "A foto é grande demais. Tente uma imagem menor ou de resolução mais baixa.",
     "quotaReached": "O plano grátis é de {{limit}} fotos por mês. Os planos pagos incluem créditos de IA para mais.",
+    "attemptsLimited": "O plano grátis permite {{limit}} tentativas por mês com fotos que não conseguimos ler, e você já usou todas. Os planos pagos incluem créditos de IA para mais.",
     "genericReadError": "Não foi possível ler esta foto. Tente de novo.",
     "addFirst": "Adicione uma foto primeiro.",
     "somethingBroke": "Algo quebrou do nosso lado. Tente de novo em um instante.",

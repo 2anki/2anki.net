@@ -579,6 +579,44 @@ describe('PhotoToFlashcardsPage', () => {
     });
   });
 
+  it('names the unread photo limit, not the 5 free photos, on a photo_attempts_limited 429', async () => {
+    setLocals({ paying: false });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            code: 'photo_attempts_limited',
+            used: 25,
+            limit: 25,
+          }),
+          { status: 429, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    );
+
+    renderPage();
+    const input = document.getElementById(
+      'photo-file-input'
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [makePhoto()] } });
+    fireEvent.click(screen.getByText('Get cards'));
+
+    expect(
+      await screen.findByText(
+        "Free plan allows 25 tries a month on photos we can't read, and they're used up. Paid plans include AI credits for more."
+      )
+    ).toBeInTheDocument();
+    expect(mockTrack).toHaveBeenCalledWith('photo_attempts_limited', {
+      used: 25,
+      limit: 25,
+    });
+    expect(mockTrack).not.toHaveBeenCalledWith(
+      'photo_quota_reached',
+      expect.anything()
+    );
+  });
+
   describe('mode toggle', () => {
     it('renders the mode radiogroup with Generate selected by default', () => {
       renderPage();

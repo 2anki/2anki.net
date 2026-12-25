@@ -11,6 +11,7 @@ import { AiCreditsExhaustedError } from '../../lib/claude/aiSpendGuard';
 import {
   FREE_UNREAD_PHOTOS_PER_MONTH,
   makeFreeQuotaReachedError,
+  makePhotoAttemptsLimitedError,
   makeThrowawayEmailPhotoError,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { buildPhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
@@ -405,10 +406,40 @@ describe('convert_to_deck when the upload path refuses a photo for a throwaway a
 
     const result = await callPhotoToDeck(client);
 
+    expect(result.content[0].text).toMatch(
+      /^You've used this month's 25 free tries on photos we couldn't read\./
+    );
     expect(result.structuredContent).toMatchObject({
       reason: 'monthly_photo_limit',
     });
     expect(results[0]).toMatchObject({ errorCode: 'monthly_photo_limit' });
     expect(anthropicCreate).not.toHaveBeenCalled();
+  });
+
+  it('names the unread photo limit when the upload path refuses a photo for it', async () => {
+    const refusal = makePhotoAttemptsLimitedError();
+    const { client, results } = await connect({
+      uploadEntry: (_req, res) => {
+        res.status(refusal.status).json({
+          code: refusal.code,
+          message: refusal.message,
+          used: refusal.used,
+          limit: refusal.limit,
+        });
+      },
+    });
+
+    const result = (await client.callTool({
+      name: 'convert_to_deck',
+      arguments: { text: 'not really a png', filename: 'screenshot.png' },
+    })) as CallResult;
+
+    expect(result.content[0].text).toMatch(
+      /^You've used this month's 25 free tries on photos we couldn't read\. The count resets on /
+    );
+    expect(results[0]).toMatchObject({
+      tool: 'convert_to_deck',
+      errorCode: 'monthly_photo_limit',
+    });
   });
 });

@@ -100,6 +100,7 @@
     "signIn": "Log in om foto naar deck te gebruiken.",
     "tooLarge": "Foto is te groot. Probeer een kleinere of lager opgeloste afbeelding.",
     "quotaReached": "Gratis abonnement is {{limit}} foto's per maand. Betaalde abonnementen bevatten AI-credits voor meer.",
+    "attemptsLimited": "Gratis abonnement geeft {{limit}} pogingen per maand met foto's die we niet kunnen lezen, en die zijn op. Betaalde abonnementen bevatten AI-credits voor meer.",
     "genericReadError": "Kon deze foto niet lezen. Probeer het opnieuw.",
     "addFirst": "Voeg eerst een foto toe.",
     "somethingBroke": "Er ging iets mis aan onze kant. Probeer het zo weer.",

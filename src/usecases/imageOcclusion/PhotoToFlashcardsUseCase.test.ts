@@ -2,10 +2,12 @@ import { vi, type Mock } from 'vitest';
 import {
   PhotoToFlashcardsUseCase,
   FREE_PHOTO_QUOTA_PER_MONTH,
+  FREE_UNREAD_PHOTOS_PER_MONTH,
   buildVisionPrompt,
   buildVerbatimPrompt,
   buildHeadingDrivenVisionPrompt,
 } from './PhotoToFlashcardsUseCase';
+import { FreePhotoReadAllowance } from './FreePhotoReadAllowance';
 import type { IEventsRepository } from '../../data_layer/EventsRepository';
 import { getAnthropicClient } from '../../lib/claude/ClaudeService';
 import { track } from '../../services/events/track';
@@ -265,6 +267,153 @@ describe('PhotoToFlashcardsUseCase', () => {
           props: expect.objectContaining({ surface: 'photo_to_deck_web' }),
         })
       );
+    });
+  });
+
+  describe('free unread photos', () => {
+    const UNREAD_EVENT = 'vision_photo_unread';
+    const NO_CARDS_REPLY = {
+      content: [{ type: 'text', text: '[]' }],
+      usage: { input_tokens: 100, output_tokens: 5 },
+    };
+
+    function eventsWithStoredUnread(storedUnread: number): IEventsRepository {
+      const events = makeEventsStub(0);
+      (events.countByNameForUser as Mock).mockImplementation(
+        async (name: string) => (name === UNREAD_EVENT ? storedUnread : 0)
+      );
+      return events;
+    }
+
+    function useCaseWith(events: IEventsRepository) {
+      return new PhotoToFlashcardsUseCase(
+        events,
+        undefined,
+        new FreePhotoReadAllowance(FREE_PHOTO_QUOTA_PER_MONTH),
+        new FreePhotoReadAllowance(FREE_UNREAD_PHOTOS_PER_MONTH)
+      );
+    }
+
+    it('refuses a fresh process the next photo once the stored unread count is at the limit', async () => {
+      const events = eventsWithStoredUnread(FREE_UNREAD_PHOTOS_PER_MONTH);
+
+      const error = await useCaseWith(events)
+        .execute({ ...BASE_INPUT, owner: '7', isPaying: false })
+        .catch((e: unknown) => e);
+
+      expect(error).toMatchObject({
+        status: 429,
+        code: 'photo_attempts_limited',
+        used: FREE_UNREAD_PHOTOS_PER_MONTH,
+        limit: FREE_UNREAD_PHOTOS_PER_MONTH,
+      });
+      expect((error as Error).message).toBe(
+        "Free plan allows 25 tries a month on photos we can't read, and they're used up. Paid plans include AI credits for more."
+      );
+      expect(mockMessageCreate).not.toHaveBeenCalled();
+      expect(events.countByNameForUser).toHaveBeenCalledWith(
+        UNREAD_EVENT,
+        expect.any(Date),
+        7,
+        null
+      );
+    });
+
+    it('counts a signed-out owner by its anonymous id', async () => {
+      const events = eventsWithStoredUnread(FREE_UNREAD_PHOTOS_PER_MONTH);
+
+      await useCaseWith(events)
+        .execute({ ...BASE_INPUT, owner: 'anon-abc', isPaying: false })
+        .catch(() => undefined);
+
+      expect(events.countByNameForUser).toHaveBeenCalledWith(
+        UNREAD_EVENT,
+        expect.any(Date),
+        null,
+        'anon-abc'
+      );
+    });
+
+    it('lets the photo through while the stored count is under the limit', async () => {
+      const events = eventsWithStoredUnread(FREE_UNREAD_PHOTOS_PER_MONTH - 1);
+
+      const result = await useCaseWith(events).execute({
+        ...BASE_INPUT,
+        owner: '7',
+        isPaying: false,
+      });
+
+      expect(result.cardCount).toBe(2);
+    });
+
+    it('falls back to this process count when the stored count cannot be read', async () => {
+      const events = makeEventsStub(0);
+      (events.countByNameForUser as Mock).mockImplementation(
+        async (name: string) => {
+          if (name === UNREAD_EVENT) throw new Error('database down');
+          return 0;
+        }
+      );
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await useCaseWith(events).execute({
+        ...BASE_INPUT,
+        owner: '7',
+        isPaying: false,
+      });
+
+      expect(result.cardCount).toBe(2);
+      expect(warn).toHaveBeenCalledWith('[photo] unread photo count failed', {
+        name: 'Error',
+      });
+      warn.mockRestore();
+    });
+
+    it('records a free photo that was read but gave no cards', async () => {
+      mockMessageCreate.mockResolvedValue(NO_CARDS_REPLY);
+
+      await expect(
+        useCaseWith(eventsWithStoredUnread(0)).execute({
+          ...BASE_INPUT,
+          owner: '7',
+          isPaying: false,
+          usageSurface: 'photo_to_deck_ios',
+        })
+      ).rejects.toMatchObject({ status: 422 });
+
+      expect(track).toHaveBeenCalledWith(UNREAD_EVENT, {
+        userId: 7,
+        anonymousId: null,
+        props: { surface: 'photo_to_deck_ios', reason: 'no_cards_generated' },
+      });
+    });
+
+    it('records nothing for a photo that became a deck', async () => {
+      await useCaseWith(eventsWithStoredUnread(0)).execute({
+        ...BASE_INPUT,
+        owner: '7',
+        isPaying: false,
+      });
+
+      expect(track).not.toHaveBeenCalledWith(UNREAD_EVENT, expect.anything());
+    });
+
+    it('neither counts nor records unread photos for a paying account', async () => {
+      mockMessageCreate.mockResolvedValue(NO_CARDS_REPLY);
+      const events = eventsWithStoredUnread(FREE_UNREAD_PHOTOS_PER_MONTH);
+
+      await expect(
+        useCaseWith(events).execute({
+          ...BASE_INPUT,
+          owner: '7',
+          isPaying: true,
+        })
+      ).rejects.toMatchObject({ status: 422 });
+
+      expect(events.countByNameForUser).not.toHaveBeenCalled();
+      expect(track).not.toHaveBeenCalledWith(UNREAD_EVENT, expect.anything());
     });
   });
 

@@ -86,7 +86,10 @@ vi.mock('node:child_process', async (importActual) => {
 import UploadService from './UploadService';
 import { track } from './events/track';
 import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
-import { FREE_UNREAD_PHOTOS_PER_MONTH } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import {
+  FREE_UNREAD_PHOTOS_PER_MONTH,
+  PHOTO_ATTEMPTS_LIMITED_CODE,
+} from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import {
   creditReaderUserIds,
   freshPhotoTermsAccount,
@@ -350,7 +353,11 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     const { status, json } = await uploadPhoto({ owner: 902 });
 
     expect(status).toBe(429);
-    expect(json).toMatchObject({ used: 5, limit: 5 });
+    expect(json).toMatchObject({
+      code: PHOTO_ATTEMPTS_LIMITED_CODE,
+      used: FREE_UNREAD_PHOTOS_PER_MONTH,
+      limit: FREE_UNREAD_PHOTOS_PER_MONTH,
+    });
     expect(mockMessageCreate).not.toHaveBeenCalled();
   });
 });

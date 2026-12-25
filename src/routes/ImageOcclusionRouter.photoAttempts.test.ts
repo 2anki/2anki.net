@@ -142,10 +142,7 @@ import ImageOcclusionRouter from './ImageOcclusionRouter';
 import { defaultJsonBody } from './middleware/jsonBodyLimits';
 import ErrorHandler from './middleware/ErrorHandler';
 import { readCardUsage } from '../test/fakes/photoTermsAccount';
-import {
-  FREE_PHOTO_QUOTA_PER_MONTH,
-  FREE_UNREAD_PHOTOS_PER_MONTH,
-} from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import { FREE_UNREAD_PHOTOS_PER_MONTH } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 
 const ONE_BY_ONE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -272,10 +269,10 @@ describe('POST /api/image-occlusion/photo-to-deck — photos that could not be r
 
     expect(status).toBe(429);
     expect(body).toEqual({
-      message: `Free plan is ${FREE_PHOTO_QUOTA_PER_MONTH} photos per month, and this month's tries on photos we couldn't read are used up. Paid plans include AI credits for more.`,
+      message: `Free plan allows ${FREE_UNREAD_PHOTOS_PER_MONTH} tries a month on photos we can't read, and they're used up. Paid plans include AI credits for more.`,
       code: 'photo_attempts_limited',
-      used: FREE_PHOTO_QUOTA_PER_MONTH,
-      limit: FREE_PHOTO_QUOTA_PER_MONTH,
+      used: FREE_UNREAD_PHOTOS_PER_MONTH,
+      limit: FREE_UNREAD_PHOTOS_PER_MONTH,
     });
     expect(mockMessageCreate).not.toHaveBeenCalled();
     expect(console.info).toHaveBeenCalledWith(
@@ -313,8 +310,11 @@ describe('POST /api/image-occlusion/photo-to-deck — photos that could not be r
       )
     );
     for (let i = 0; i < FREE_UNREAD_PHOTOS_PER_MONTH + 1; i++) {
-      expect((await postPhoto()).status).not.toBe(429);
+      expect((await postPhoto()).status).toBe(400);
     }
+    expect(mockMessageCreate).toHaveBeenCalledTimes(
+      FREE_UNREAD_PHOTOS_PER_MONTH + 1
+    );
     mockMessageCreate.mockResolvedValue(NO_CARDS_REPLY);
 
     expect((await postPhoto()).status).toBe(422);

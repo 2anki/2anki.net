@@ -100,6 +100,7 @@
     "signIn": "Melde dich an, um Foto zu Stapel zu nutzen.",
     "tooLarge": "Das Foto ist zu groß. Versuch ein kleineres Bild oder eine niedrigere Auflösung.",
     "quotaReached": "Der kostenlose Tarif umfasst {{limit}} Fotos pro Monat. Bezahlte Tarife enthalten KI-Credits für mehr.",
+    "attemptsLimited": "Der kostenlose Tarif erlaubt {{limit}} Versuche pro Monat mit Fotos, die wir nicht lesen können, und sie sind aufgebraucht. Bezahlte Tarife enthalten KI-Credits für mehr.",
     "genericReadError": "Dieses Foto konnte nicht gelesen werden. Versuch es erneut.",
     "addFirst": "Füge zuerst ein Foto hinzu.",
     "somethingBroke": "Bei uns ist etwas schiefgelaufen. Versuch es gleich erneut.",

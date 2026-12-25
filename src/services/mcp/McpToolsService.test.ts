@@ -21,10 +21,14 @@ import {
 import { MONTHLY_CARD_LIMIT } from '../../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
   McpToolsService,
+  PhotoLimitReachedError,
   UploadEntrypoint,
   type McpNextStep,
 } from './McpToolsService';
-import { makeFreeQuotaReachedError } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import {
+  makeFreeQuotaReachedError,
+  makePhotoAttemptsLimitedError,
+} from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { DeckPersistence } from './McpDeckPersistence';
 import { readSubdeckCardList } from './subdeckCardList';
 import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
@@ -1802,6 +1806,25 @@ describe('McpToolsService.photoToDeck', () => {
       "You've used all 5 free photos for this month. The count resets on January 1. Plan details: https://2anki.net/pricing/?ref=mcp&k=photo&a=a"
     );
     expect(error).toMatchObject({ status: 429, used: 5, limit: 5 });
+  });
+
+  it('names the unread photo limit instead of the 5 free photos when that is what ran out', async () => {
+    const generateCards = vi.fn(async () => {
+      throw makePhotoAttemptsLimitedError();
+    });
+    const { service } = makeService({ generateCards });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-30T12:00:00Z'));
+    const error = await service
+      .photoToDeck({ image: ONE_PIXEL_PNG_BASE64 }, 'o', {})
+      .catch((e: unknown) => e)
+      .finally(() => vi.useRealTimers());
+
+    expect(error).toBeInstanceOf(PhotoLimitReachedError);
+    expect((error as Error).message).toBe(
+      "You've used this month's 25 free tries on photos we couldn't read. The count resets on January 1. Plan details: https://2anki.net/pricing/?ref=mcp&k=photo&a=a"
+    );
+    expect(error).toMatchObject({ status: 429, used: 25, limit: 25 });
   });
 
   it.each([
