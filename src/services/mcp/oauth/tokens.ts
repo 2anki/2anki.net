@@ -35,6 +35,24 @@ export function generateClientId(): string {
   return crypto.randomUUID();
 }
 
+// The token family of a code is derived from the code itself, so a replay of
+// the code finds the tokens issued from it without storing the link. The hex
+// is laid out as an RFC 9562 version 8 UUID for the uuid family_id column.
+export function familyIdForAuthorizationCode(codeHash: string): string {
+  const hex = crypto
+    .createHash('sha256')
+    .update(`mcp-token-family:${codeHash}`)
+    .digest('hex');
+  const variant = ((Number.parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `8${hex.slice(13, 16)}`,
+    `${variant}${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join('-');
+}
+
 export function fingerprint(raw: string): string {
   return hashSecret(raw).slice(0, 12);
 }

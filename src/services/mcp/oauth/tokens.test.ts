@@ -2,6 +2,7 @@ import {
   ACCESS_TOKEN_PREFIX,
   REFRESH_TOKEN_PREFIX,
   AUTH_CODE_PREFIX,
+  familyIdForAuthorizationCode,
   generateAccessToken,
   generateAuthorizationCode,
   generateRefreshToken,
@@ -24,5 +25,17 @@ describe('mcp token helpers', () => {
     expect(hash).toEqual(hashSecret(raw));
     expect(hash).not.toContain(raw);
     expect(hash).toHaveLength(64);
+  });
+
+  it('derives one version 8 UUID per authorization code', () => {
+    const codeHash = hashSecret(generateAuthorizationCode());
+    const family = familyIdForAuthorizationCode(codeHash);
+    expect(family).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
+    expect(familyIdForAuthorizationCode(codeHash)).toBe(family);
+    expect(
+      familyIdForAuthorizationCode(hashSecret(generateAuthorizationCode()))
+    ).not.toBe(family);
   });
 });

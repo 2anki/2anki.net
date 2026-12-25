@@ -51,6 +51,7 @@ export interface IMcpTokenRepository {
     clientId: string,
     familyId: string
   ): Promise<void>;
+  revokeExactFamily(userId: number, familyId: string): Promise<number>;
   deleteExpiredAccessTokens(now: Date): Promise<number>;
   deleteExpiredRefreshTokens(now: Date): Promise<number>;
 }
@@ -253,6 +254,37 @@ export class McpTokenRepository implements IMcpTokenRepository {
           now
         );
       }
+    });
+  }
+
+  buildRevokeExactFamilyQuery(
+    queryable: Knex | Knex.Transaction,
+    table: TokenTable,
+    userId: number,
+    familyId: string,
+    now: Date
+  ) {
+    return queryable(table)
+      .where({ user_id: userId, family_id: familyId })
+      .whereNull('revoked_at')
+      .update({ revoked_at: now });
+  }
+
+  revokeExactFamily(userId: number, familyId: string): Promise<number> {
+    return this.database.transaction(async (trx) => {
+      await this.buildLockOwnerForRevocationQuery(trx, userId);
+      const now = new Date();
+      let revoked = 0;
+      for (const table of [this.accessTable, this.refreshTable]) {
+        revoked += await this.buildRevokeExactFamilyQuery(
+          trx,
+          table,
+          userId,
+          familyId,
+          now
+        );
+      }
+      return revoked;
     });
   }
 

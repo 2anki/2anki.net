@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import { Response } from 'express';
 import type { OAuthRegisteredClientsStore } from '@modelcontextprotocol/sdk/server/auth/clients.js';
 import type {
@@ -45,6 +44,7 @@ import {
   AUTH_CODE_TTL_SECONDS,
   REFRESH_TOKEN_REUSE_GRACE_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
+  familyIdForAuthorizationCode,
   generateAccessToken,
   generateAuthorizationCode,
   generateClientId,
@@ -506,17 +506,17 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     redirectUri?: string,
     resource?: URL
   ): Promise<OAuthTokens> {
-    const stored = await this.deps.codeRepo.findByHash(
-      hashSecret(authorizationCode)
-    );
+    const codeHash = hashSecret(authorizationCode);
+    const stored = await this.deps.codeRepo.findByHash(codeHash);
     if (
       stored == null ||
       stored.client_id !== storageClientIdFor(client.client_id)
     ) {
       throw new InvalidGrantError('Invalid authorization code');
     }
+    const familyId = familyIdForAuthorizationCode(codeHash);
     if (stored.consumed_at != null) {
-      throw new InvalidGrantError('Authorization code already used');
+      await this.revokeTokensOfReplayedCode(stored.user_id, familyId);
     }
     if (stored.expires_at.getTime() <= this.now().getTime()) {
       throw new InvalidGrantError('Authorization code expired');
@@ -530,7 +530,7 @@ export class KnexOAuthProvider implements OAuthServerProvider {
       stored.client_id,
       stored.user_id,
       stored.scopes,
-      crypto.randomUUID()
+      familyId
     );
     const issued = await this.deps.tokenRepo.redeemAuthorizationCode(
       stored.id,
@@ -545,6 +545,26 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     }
     recordCompletedConnection(stored);
     return minted.tokens;
+  }
+
+  // RFC 6749 section 4.1.2: a code used twice means two parties may hold it,
+  // so the tokens issued from it, and every pair rotated from those, are
+  // revoked. The SDK checks the PKCE verifier first, so only a holder of both
+  // the code and its verifier gets here. A code consumed by a revocation
+  // issued no tokens, and its family matches none.
+  private async revokeTokensOfReplayedCode(
+    userId: number,
+    familyId: string
+  ): Promise<never> {
+    const revokedTokens = await this.deps.tokenRepo.revokeExactFamily(
+      userId,
+      familyId
+    );
+    console.warn('[mcp-oauth] authorization code presented again', {
+      grantType: 'authorization_code',
+      revokedTokens,
+    });
+    throw new InvalidGrantError('Authorization code already used');
   }
 
   async exchangeRefreshToken(

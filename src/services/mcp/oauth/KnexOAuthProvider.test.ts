@@ -221,6 +221,20 @@ class FakeTokenRepo implements IMcpTokenRepository {
       }
     }
   }
+  async revokeExactFamily(userId: number, familyId: string): Promise<number> {
+    let revoked = 0;
+    for (const token of [...this.access.values(), ...this.refresh.values()]) {
+      if (
+        token.user_id === userId &&
+        token.family_id === familyId &&
+        token.revoked_at == null
+      ) {
+        token.revoked_at = new Date();
+        revoked++;
+      }
+    }
+    return revoked;
+  }
   async deleteExpiredAccessTokens(now: Date): Promise<number> {
     return this.deleteExpiredFrom(this.access, now);
   }
