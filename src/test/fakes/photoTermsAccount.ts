@@ -12,6 +12,7 @@ export interface PhotoTermsAccount {
   creditsSpent: number;
   creditReadFails: boolean;
   ankifyComp: boolean;
+  boughtCreditReads: number;
 }
 
 export function freshPhotoTermsAccount(): PhotoTermsAccount {
@@ -23,6 +24,7 @@ export function freshPhotoTermsAccount(): PhotoTermsAccount {
     creditsSpent: 0,
     creditReadFails: false,
     ankifyComp: false,
+    boughtCreditReads: 0,
   };
 }
 
@@ -63,9 +65,15 @@ export function fakeCreditReaders(
       };
     },
     sumActiveCredits: async () => account.boughtCredits,
-    sumActivePurchasedCredits: async () => account.boughtCredits,
+    sumActivePurchasedCredits: async () => {
+      account.boughtCreditReads += 1;
+      return account.boughtCredits;
+    },
     activeGrantsLeft: async () => packsLeft(account),
-    activePurchasedGrantsLeft: async () => packsLeft(account),
+    activePurchasedGrantsLeft: async () => {
+      account.boughtCreditReads += 1;
+      return packsLeft(account);
+    },
     activeGrantWindow: async () => WINDOW,
     userCostSince: async () => account.creditsSpent * CREDIT_UNIT_USD,
     userCostSplitSince: async () => ({ costUsd: 0, boughtCredits: 0 }),

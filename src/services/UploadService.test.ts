@@ -42,15 +42,20 @@ vi.mock('../lib/claude/ClaudeService', async () => {
   };
 });
 
-const budgetPassThrough = { enabled: false };
-vi.mock('../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../lib/claude/aiSpendGuard')
-  >('../lib/claude/aiSpendGuard');
+const creditLedger = vi.hoisted(() => ({ faked: false }));
+vi.mock('../data_layer/createAiCreditReaders', async (importActual) => {
+  const actual =
+    await importActual<typeof import('../data_layer/createAiCreditReaders')>();
+  const fake = (
+    await import('../test/fakes/aiBudgetEdge')
+  ).fakeAiCreditReadersModule();
   return {
-    ...actual,
-    withAiBudget: (...args: Parameters<typeof actual.withAiBudget>) =>
-      budgetPassThrough.enabled ? args[1]() : actual.withAiBudget(...args),
+    createAiCreditReaders: (
+      ...args: Parameters<typeof actual.createAiCreditReaders>
+    ) =>
+      creditLedger.faked
+        ? fake.createAiCreditReaders()
+        : actual.createAiCreditReaders(...args),
   };
 });
 
@@ -76,7 +81,8 @@ vi.mock('../services/SubscriptionService', () => ({
 
 vi.mock('./events/track', () => ({ track: vi.fn() }));
 
-vi.mock('../data_layer/createAiGiftReaders', () => ({
+vi.mock('../data_layer/createAiGiftReaders', async (importActual) => ({
+  ...(await importActual<typeof import('../data_layer/createAiGiftReaders')>()),
   getAiGiftReaders: () => ({
     isEnabled: async () => false,
     findGrant: async () => null,
@@ -199,6 +205,10 @@ import {
   CONVERSION_PROCESS_CRASHED_REASON,
 } from '../usecases/jobs/jobFailureReason';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
+import {
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../test/fakes/aiBudgetEdge';
 import { jobFailureReasonFromError } from '../usecases/jobs/jobFailureReason';
 import { DeckTooLargeError } from '../lib/parser/exporters/DeckTooLargeError';
 import CustomExporter from '../lib/parser/exporters/CustomExporter';
@@ -9204,7 +9214,8 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
     }
 
     beforeEach(() => {
-      budgetPassThrough.enabled = true;
+      resetAiBudgetEdge();
+      creditLedger.faked = true;
       mockVisionCreate.mockReset();
       mockVisionCreate.mockResolvedValue({
         model: 'claude-sonnet-5',
@@ -9215,7 +9226,8 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
     });
 
     afterEach(() => {
-      budgetPassThrough.enabled = false;
+      creditLedger.faked = false;
+      resetAiBudgetEdge();
       mockVisionCreate.mockReset();
     });
 
@@ -9242,6 +9254,18 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
       expect(trackMock.mock.calls.map(([name]) => name)).not.toContain(
         'photo_options_offered'
       );
+    });
+
+    it('refuses a single-image upload once the AI credits are spent and makes no model call', async () => {
+      spendEveryCredit();
+      const service = buildServiceWithVision(realVisionUseCase());
+      const { res, capturedStatus, capturedJson } = signedInResponse();
+
+      await service.handleUpload(buildImageRequest(), res);
+
+      expect(capturedStatus()).toBe(402);
+      expect(capturedJson()).toMatchObject({ code: 'ai_credits_exhausted' });
+      expect(mockVisionCreate).not.toHaveBeenCalled();
     });
 
     it('answers MCP convert_to_deck with an image URL with the no-cards error and makes no read', async () => {

@@ -14,11 +14,25 @@ const photoTerms = vi.hoisted(() => ({
   creditsSpent: 0,
   creditReadFails: false,
   ankifyComp: false,
+  boughtCreditReads: 0,
   apkgDir: '',
 }));
 
 const mockMessageCreate = vi.hoisted(() => vi.fn());
-const mockGetPlanInputs = vi.hoisted(() => vi.fn());
+
+vi.mock('../data_layer', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('./events/eventsSinkInstance', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
 
 vi.mock('../data_layer/EventsRepository', () => ({
   EventsRepository: vi.fn().mockImplementation(function () {
@@ -38,12 +52,7 @@ vi.mock('../data_layer/UsersRepository', async () => {
 
 vi.mock('../data_layer/createAiCreditReaders', async () => {
   const fakes = await import('../test/fakes/photoTermsAccount');
-  return {
-    createAiCreditReaders: () => ({
-      ...fakes.fakeCreditReaders(photoTerms),
-      getPlanInputs: mockGetPlanInputs,
-    }),
-  };
+  return { createAiCreditReaders: () => fakes.fakeCreditReaders(photoTerms) };
 });
 
 vi.mock('../services/events/track', () => ({
@@ -53,11 +62,6 @@ vi.mock('../services/events/track', () => ({
 vi.mock('../lib/claude/ClaudeService', async (importActual) => ({
   ...(await importActual<typeof import('../lib/claude/ClaudeService')>()),
   getAnthropicClient: () => ({ messages: { create: mockMessageCreate } }),
-}));
-
-vi.mock('../lib/claude/aiSpendGuard', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/claude/aiSpendGuard')>()),
-  withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
 }));
 
 vi.mock('node:child_process', async (importActual) => {
@@ -81,10 +85,7 @@ vi.mock('node:child_process', async (importActual) => {
 import UploadService from './UploadService';
 import { track } from './events/track';
 import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
-import {
-  fakeCreditReaders,
-  freshPhotoTermsAccount,
-} from '../test/fakes/photoTermsAccount';
+import { freshPhotoTermsAccount } from '../test/fakes/photoTermsAccount';
 import type JobRepository from '../data_layer/JobRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type { IUploadRepository } from '../data_layer/UploadRespository';
@@ -183,9 +184,6 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     );
     process.env.WORKSPACE_BASE = photoTerms.apkgDir;
     __setFeatureFlagDependencies({ repository: noFlagsSet() });
-    mockGetPlanInputs.mockImplementation(
-      fakeCreditReaders(photoTerms).getPlanInputs
-    );
     mockMessageCreate.mockResolvedValue({
       model: 'claude-sonnet-5',
       stop_reason: 'end_turn',
@@ -257,7 +255,7 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     const { status } = await uploadPhoto({});
 
     expect(status).toBe(200);
-    expect(mockGetPlanInputs).not.toHaveBeenCalled();
+    expect(photoTerms.boughtCreditReads).toBe(0);
   });
 
   it.each([
@@ -274,6 +272,7 @@ describe('UploadService — a single photo dropped on the upload page, free phot
 
       expect(status).toBe(200);
       expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+      expect(photoTerms.boughtCreditReads).toBeGreaterThan(0);
     }
   );
 
@@ -303,6 +302,17 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     }
   );
 
+  it('refuses a subscriber whose AI credits are spent before reading the photo', async () => {
+    photoTerms.boughtCredits = 250;
+    photoTerms.creditsSpent = 250;
+
+    const { status, json } = await uploadPhoto({ subscriber: true });
+
+    expect(status).toBe(402);
+    expect(json).toMatchObject({ code: 'ai_credits_exhausted' });
+    expect(mockMessageCreate).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['a monthly plan, Auto Sync or a pass', { subscriber: true }],
     ['lifetime', { patreon: true }],
@@ -315,7 +325,7 @@ describe('UploadService — a single photo dropped on the upload page, free phot
       const { status } = await uploadPhoto(locals);
 
       expect(status).toBe(200);
-      expect(mockGetPlanInputs).not.toHaveBeenCalled();
+      expect(photoTerms.boughtCreditReads).toBe(0);
     }
   );
 });
