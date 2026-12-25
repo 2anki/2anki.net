@@ -290,7 +290,10 @@ describe('DeckFeedbackPrompt', () => {
   });
 
   it('renders nothing and records no ask when suppression exists as it opens', () => {
-    localStorage.setItem(SUPPRESSED_UNTIL_KEY, String(Date.now() + 60_000));
+    localStorage.setItem(
+      SUPPRESSED_UNTIL_KEY,
+      String(Date.parse('2999-01-01T00:00:00Z'))
+    );
     render(<DeckFeedbackPrompt context={{ jobId: 4 }} />);
     expect(screen.queryByText('Did this deck come out right?')).toBeNull();
     expect(mockTrack).not.toHaveBeenCalledWith(
