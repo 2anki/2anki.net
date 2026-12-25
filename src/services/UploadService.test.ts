@@ -1,4 +1,10 @@
-import { vi, type Mock, type MockedClass, type MockInstance } from 'vitest';
+import {
+  onTestFinished,
+  vi,
+  type Mock,
+  type MockedClass,
+  type MockInstance,
+} from 'vitest';
 import os from 'os';
 import fs from 'node:fs';
 import path from 'path';
@@ -242,6 +248,12 @@ import UsersRepository from '../data_layer/UsersRepository';
 import { ISettingsRepository } from '../data_layer/SettingsRepository';
 import Uploads from '../data_layer/public/Uploads';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
+import mammoth from 'mammoth';
+import { CENSUS_MAX_DOCX_TEXT_BYTES } from '../infrastracture/adapters/fileConversion/documentStructureCensus';
+import {
+  wordDocumentInflatingPastItsDeclaredSize,
+  wordDocumentWithText,
+} from '../test/fakes/chatWordDocuments';
 import { combineSlidesIntoHTML } from '../lib/pdf/combineSlidesIntoHTML';
 import type { SlideUnit } from '../lib/parser/sourceUnits/extractPptxSourceUnits';
 import type { IssuedCardGuid } from '../lib/anki/guidLedgerTypes';
@@ -1235,6 +1247,69 @@ describe('UploadService.handleUpload — error paths', () => {
       });
     }
   );
+
+  describe('an empty Word upload', () => {
+    function emptyWordUpload(docx: Buffer) {
+      MockGeneratePackagesUseCase.mockImplementation(function () {
+        return {
+          execute: vi.fn().mockResolvedValue({ packages: [] }),
+        } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+      });
+      const service = new UploadService(
+        buildRepository(),
+        {} as JobRepository,
+        buildUsersRepo(),
+        ...fakeUploadServiceDeps()
+      );
+      const req = buildRequest({
+        files: [
+          {
+            originalname: 'notes.docx',
+            mimetype:
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            size: docx.length,
+            buffer: docx,
+          },
+        ],
+      } as unknown as Partial<express.Request>);
+      return { service, req };
+    }
+
+    it('answers empty_export without reading a Word document over the census caps with mammoth', async () => {
+      const convert = vi.spyOn(mammoth, 'convertToHtml');
+      onTestFinished(() => convert.mockRestore());
+      const { service, req } = emptyWordUpload(
+        wordDocumentInflatingPastItsDeclaredSize(CENSUS_MAX_DOCX_TEXT_BYTES + 1)
+      );
+      const { res, capturedStatus, capturedJson } = buildResponse();
+
+      await service.handleUpload(req, res);
+
+      expect(capturedStatus()).toBe(400);
+      expect(capturedJson()).toMatchObject({
+        code: 'empty_export',
+        reading: null,
+      });
+      expect(convert).not.toHaveBeenCalled();
+    });
+
+    it('still reads a normal Word document with mammoth for the reading', async () => {
+      const convert = vi.spyOn(mammoth, 'convertToHtml');
+      onTestFinished(() => convert.mockRestore());
+      const { service, req } = emptyWordUpload(
+        wordDocumentWithText('The nephron filters blood.')
+      );
+      const { res, capturedJson } = buildResponse();
+
+      await service.handleUpload(req, res);
+
+      expect(capturedJson()).toMatchObject({
+        code: 'empty_export',
+        reading: { kind: 'document', words: 4 },
+      });
+      expect(convert).toHaveBeenCalled();
+    });
+  });
 
   it('sends reading null when the empty file cannot be read back', async () => {
     MockGeneratePackagesUseCase.mockImplementation(function () {

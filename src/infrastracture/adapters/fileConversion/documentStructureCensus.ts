@@ -1,8 +1,13 @@
 import * as cheerio from 'cheerio';
 import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
+import {
+  inflateZipEntriesCapped,
+  type InflateAllowance,
+} from '../../../lib/zip/inflateZipEntryCapped';
 
-import { convertDocxToHTML } from './convertDocxToHTML';
+import { convertDocxToHTMLWithoutImages } from './convertDocxToHTML';
+import { MAX_DOCX_ENTRIES } from './docxArchiveLimits';
 import { opensAsZipArchive } from './tabularRows';
 import { isZipContentFileSupported } from '../../../usecases/uploads/isZipContentFileSupported';
 
@@ -227,6 +232,77 @@ export function censusFromHtml(html: string): DocumentStructureCensus {
   };
 }
 
+// The census runs on the server process, where mammoth costs about 18 bytes
+// of heap per byte of Word text and a quarter second of event loop per
+// megabyte. So a
+// Word file is censused only when its text parts, read off the zip
+// directory and then inflated under a cap whatever the directory declares,
+// fit the text the census would scan anyway. Pictures are never read.
+export const CENSUS_MAX_DOCX_TEXT_BYTES = WORD_SCAN_MAX_CHARS;
+
+const WORD_PICTURE_PREFIX = 'word/media/';
+
+type DocxCensusFit = 'fits' | 'over_caps' | 'unreadable';
+
+function isWordTextPart(name: string): boolean {
+  return !name.startsWith(WORD_PICTURE_PREFIX);
+}
+
+function declaresTextWithinCensus(contents: Buffer): DocxCensusFit {
+  let entries = 0;
+  let declaredBytes = 0;
+  const walk = walkZipDirectory(contents, (entry) => {
+    entries += 1;
+    if (isWordTextPart(entry.name)) {
+      declaredBytes += Math.max(entry.originalSize, entry.compressedSize);
+    }
+    const over =
+      entries > MAX_DOCX_ENTRIES || declaredBytes > CENSUS_MAX_DOCX_TEXT_BYTES;
+    return over ? 'stop' : 'continue';
+  });
+  if (walk === 'unreadable') return 'unreadable';
+  return walk === 'stopped' ? 'over_caps' : 'fits';
+}
+
+function inflatesTextWithinCensus(contents: Buffer): DocxCensusFit {
+  let left = CENSUS_MAX_DOCX_TEXT_BYTES;
+  const allowance: InflateAllowance = {
+    get spent() {
+      return left <= 0;
+    },
+    get entryLimit() {
+      return left;
+    },
+    charge(cost) {
+      left -= cost;
+    },
+  };
+  const read = inflateZipEntriesCapped(
+    contents,
+    isWordTextPart,
+    allowance,
+    () => 'continue'
+  );
+  if (read === 'unreadable' || read.unreadable > 0) return 'unreadable';
+  return read.overCap > 0 ? 'over_caps' : 'fits';
+}
+
+function docxFitsCensus(contents: Buffer): DocxCensusFit {
+  const declared = declaresTextWithinCensus(contents);
+  return declared === 'fits' ? inflatesTextWithinCensus(contents) : declared;
+}
+
+async function censusWordDocument(
+  contents: Buffer
+): Promise<DocumentStructureCensus | null> {
+  const fit = docxFitsCensus(contents);
+  if (fit === 'over_caps') {
+    console.info('[census] skipped a Word document over the inflate caps');
+  }
+  if (fit !== 'fits') return null;
+  return censusFromHtml(await convertDocxToHTMLWithoutImages(contents));
+}
+
 export async function censusUploadedFile(file: {
   originalname: string;
   buffer: Buffer | undefined;
@@ -240,7 +316,7 @@ export async function censusUploadedFile(file: {
       return censusZipEntries(buffer);
     }
     if (/\.docx$/i.test(originalname)) {
-      return censusFromHtml(await convertDocxToHTML(buffer));
+      return await censusWordDocument(buffer);
     }
     if (TEXTUAL_EXTENSIONS.test(originalname) && !opensAsZipArchive(buffer)) {
       return censusFromHtml(buffer.toString('utf8'));

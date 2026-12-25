@@ -1,4 +1,9 @@
+import { onTestFinished, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
+import mammoth from 'mammoth';
+
+import { CENSUS_MAX_DOCX_TEXT_BYTES } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
+import { wordDocumentInflatingPastItsDeclaredSize } from '../../test/fakes/chatWordDocuments';
 
 import {
   readEmptyUpload,
@@ -76,6 +81,28 @@ describe('readEmptyUpload', () => {
       imageFiles: 0,
       otherFiles: 0,
     });
+  });
+
+  it('reads the other files of an upload whose Word document inflates past the census cap, without mammoth', async () => {
+    const convert = vi.spyOn(mammoth, 'convertToHtml');
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    const docx = wordDocumentInflatingPastItsDeclaredSize(
+      CENSUS_MAX_DOCX_TEXT_BYTES + 1
+    );
+
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'notes.docx', size: docx.length },
+        { originalname: 'notes.html', size: 10 },
+      ],
+      bytesFrom({ 'notes.docx': docx, 'notes.html': '<h1>Cell biology</h1>' })
+    );
+
+    expect(reading).toMatchObject({ kind: 'document', words: 2, headings: 1 });
+    expect(convert).not.toHaveBeenCalled();
   });
 
   it('returns null for formats the census cannot read', async () => {
