@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import fs from 'node:fs';
+import { zipSync } from 'fflate';
 
 vi.mock('../../../services/events/track', () => ({
   track: vi.fn(),
@@ -88,6 +89,19 @@ describe('PrepareDeck: a spreadsheet whose archive expands past the limits', () 
       message: DAMAGED_ZIP_MESSAGE,
     });
   }, 10_000);
+
+  it('refuses a bomb nested as the Index.zip SheetJS opens as a second workbook', async () => {
+    const zeros = workbookWithParts(3, {
+      [BOMB_PART]: new Uint8Array(8 * MB),
+    });
+    const inner = withDirectoryEntryRepeated(zeros, BOMB_PART, 70);
+    const outer = Buffer.from(zipSync({ 'Index.zip': new Uint8Array(inner) }));
+
+    await expect(prepare(outer)).rejects.toMatchObject({
+      name: 'IncompleteZipError',
+      message: DAMAGED_ZIP_MESSAGE,
+    });
+  });
 
   it('converts a workbook with a picture as before', async () => {
     const withPicture = workbookWithParts(3, {
