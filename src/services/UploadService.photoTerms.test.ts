@@ -86,6 +86,7 @@ vi.mock('node:child_process', async (importActual) => {
 import UploadService from './UploadService';
 import { track } from './events/track';
 import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
+import { FREE_UNREAD_PHOTOS_PER_MONTH } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import {
   creditReaderUserIds,
   freshPhotoTermsAccount,
@@ -333,4 +334,23 @@ describe('UploadService — a single photo dropped on the upload page, free phot
       expect(photoTerms.boughtCreditReads).toBe(0);
     }
   );
+
+  it('refuses a free account whose unread photos are used up, with no model call', async () => {
+    mockMessageCreate.mockResolvedValue({
+      model: 'claude-sonnet-5',
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: '[]' }],
+      usage: { input_tokens: 100, output_tokens: 5 },
+    });
+    for (let i = 0; i < FREE_UNREAD_PHOTOS_PER_MONTH; i++) {
+      expect((await uploadPhoto({ owner: 902 })).status).not.toBe(429);
+    }
+    mockMessageCreate.mockClear();
+
+    const { status, json } = await uploadPhoto({ owner: 902 });
+
+    expect(status).toBe(429);
+    expect(json).toMatchObject({ used: 5, limit: 5 });
+    expect(mockMessageCreate).not.toHaveBeenCalled();
+  });
 });

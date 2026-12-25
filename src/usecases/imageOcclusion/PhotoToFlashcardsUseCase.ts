@@ -58,6 +58,8 @@ const MCQ_PROMPT_RULES = `- If the page shows a multiple-choice question with fo
 
 export const FREE_PHOTO_QUOTA_PER_MONTH = 5;
 export const FREE_PHOTO_READS_PER_MONTH = FREE_PHOTO_QUOTA_PER_MONTH;
+export const FREE_UNREAD_PHOTOS_PER_MONTH = 25;
+export const PHOTO_ATTEMPTS_LIMITED_CODE = 'photo_attempts_limited';
 const VISION_PHOTO_EVENT = 'vision_photo_converted';
 export const THROWAWAY_EMAIL_PHOTO_CODE = 'disposable_email';
 
@@ -72,6 +74,10 @@ const UNCAPPED_READ: PhotoReadReservation = { release: () => undefined };
 const processFreePhotoReads = new FreePhotoReadAllowance(
   FREE_PHOTO_READS_PER_MONTH
 );
+const processFreeUnreadPhotos = new FreePhotoReadAllowance(
+  FREE_UNREAD_PHOTOS_PER_MONTH
+);
+const NOTHING_PERSISTED = async () => 0;
 const PHOTO_VISION_MODEL = 'claude-sonnet-5';
 const DEFAULT_USAGE_SURFACE = 'photo_to_deck';
 
@@ -387,6 +393,22 @@ export function makeFreeQuotaReachedError(
   err.status = 429;
   err.used = used;
   err.limit = limit;
+  return err;
+}
+
+function makePhotoAttemptsLimitedError(): Error & {
+  status: number;
+  code: string;
+  used: number;
+  limit: number;
+} {
+  const err = new Error(
+    `Free plan is ${FREE_PHOTO_QUOTA_PER_MONTH} photos per month, and this month's tries on photos we couldn't read are used up. Paid plans include AI credits for more.`
+  ) as Error & { status: number; code: string; used: number; limit: number };
+  err.status = 429;
+  err.code = PHOTO_ATTEMPTS_LIMITED_CODE;
+  err.used = FREE_PHOTO_QUOTA_PER_MONTH;
+  err.limit = FREE_PHOTO_QUOTA_PER_MONTH;
   return err;
 }
 
@@ -730,8 +752,29 @@ export class PhotoToFlashcardsUseCase {
   constructor(
     private readonly events?: IEventsRepository,
     private readonly accounts?: PhotoTermsReader,
-    private readonly freeReads: FreePhotoReadAllowance = processFreePhotoReads
+    private readonly freeReads: FreePhotoReadAllowance = processFreePhotoReads,
+    private readonly freeUnreadPhotos: FreePhotoReadAllowance = processFreeUnreadPhotos
   ) {}
+
+  private async reserveFreeVisionCall(
+    input: PhotoToFlashcardsInput
+  ): Promise<PhotoReadReservation> {
+    if (input.isPaying) return UNCAPPED_READ;
+    const reservation = await this.freeUnreadPhotos.tryReserve(
+      input.owner,
+      NOTHING_PERSISTED
+    );
+    if (reservation == null) {
+      console.info(
+        JSON.stringify({
+          event: PHOTO_ATTEMPTS_LIMITED_CODE,
+          surface: input.usageSurface ?? DEFAULT_USAGE_SURFACE,
+        })
+      );
+      throw makePhotoAttemptsLimitedError();
+    }
+    return reservation;
+  }
 
   // Both reads fail open: an outage on our side never refuses a photo that
   // main would have read, so a failed read leaves the ordinary free terms.
@@ -821,6 +864,7 @@ export class PhotoToFlashcardsUseCase {
         ],
       });
 
+    const visionCall = await this.reserveFreeVisionCall(input);
     const response = await withAiBudget(userId, async () => {
       let visionResponse = await createVisionMessage(VISION_MAX_TOKENS);
       recordClaudeUsage({
@@ -847,11 +891,15 @@ export class PhotoToFlashcardsUseCase {
         });
       }
       return visionResponse;
+    }).catch((callError: unknown) => {
+      visionCall.release();
+      throw callError;
     });
 
     const rawText = responseText(response.content);
 
     const decks = parseClaudeVisionResponse(rawText, mode);
+    visionCall.release();
     const cardCount = decks.reduce((sum, d) => sum + d.cards.length, 0);
 
     const inputTokens = response.usage?.input_tokens ?? tokens;

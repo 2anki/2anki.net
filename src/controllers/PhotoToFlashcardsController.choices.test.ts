@@ -7,6 +7,7 @@ import * as nodeChildProcess from 'node:child_process';
 import { PhotoToFlashcardsController } from './PhotoToFlashcardsController';
 import {
   FREE_PHOTO_QUOTA_PER_MONTH,
+  FREE_UNREAD_PHOTOS_PER_MONTH,
   PhotoToFlashcardsUseCase,
   type PhotoTermsReader,
 } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
@@ -270,7 +271,8 @@ async function post(
       options.events ?? eventsStub(),
       options.accounts,
       options.freeReads ??
-        new FreePhotoReadAllowance(FREE_PHOTO_QUOTA_PER_MONTH)
+        new FreePhotoReadAllowance(FREE_PHOTO_QUOTA_PER_MONTH),
+      new FreePhotoReadAllowance(FREE_UNREAD_PHOTOS_PER_MONTH)
     )
   );
   const res = makeRes(options.locals ?? FREE);

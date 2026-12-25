@@ -19,9 +19,34 @@ import {
   HONEYPOT_FIELD,
   isHoneypotTripped,
 } from '../../lib/email/isHoneypotTripped';
+import {
+  InMemoryRateLimiter,
+  type RateLimiter,
+} from '../../lib/rateLimit/InMemoryRateLimiter';
+import {
+  hashIp,
+  ipRateLimitBucket,
+  resolveClientIp,
+} from '../../lib/rateLimit/ipHelpers';
+
+const HOUR_MS = 60 * 60 * 1000;
+export const CONTACT_SUBMISSIONS_PER_IP_PER_HOUR = 10;
 
 class IndexController {
-  constructor(private readonly sessionCookie: ReissueSessionCookieUseCase) {}
+  private readonly contactLimiter: RateLimiter;
+
+  constructor(
+    private readonly sessionCookie: ReissueSessionCookieUseCase,
+    contactLimiter?: RateLimiter
+  ) {
+    this.contactLimiter =
+      contactLimiter ??
+      new InMemoryRateLimiter({
+        windowMs: HOUR_MS,
+        perKeyMax: CONTACT_SUBMISSIONS_PER_IP_PER_HOUR,
+        globalMax: Number.POSITIVE_INFINITY,
+      });
+  }
 
   public async getIndex(request: express.Request, response: express.Response) {
     const reissued = await this.reissueSessionCookie(request, response);
@@ -65,6 +90,14 @@ class IndexController {
     if (isHoneypotTripped(req.body[HONEYPOT_FIELD])) {
       console.info('Contact Us submission dropped by honeypot');
       return res.status(200).send();
+    }
+    const network = hashIp(ipRateLimitBucket(resolveClientIp(req)));
+    if (!this.contactLimiter.check(network)) {
+      console.info('Contact Us submission rate limited');
+      res.set('Retry-After', '3600');
+      return res.status(429).send({
+        error: 'Too many messages from this network. Try again in an hour.',
+      });
     }
     if (!email || !message) {
       return res.status(400).send({ error: 'Missing email or message' });

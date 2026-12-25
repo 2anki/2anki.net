@@ -9,6 +9,7 @@ import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
 import { AiCreditsExhaustedError } from '../../lib/claude/aiSpendGuard';
 import {
+  FREE_UNREAD_PHOTOS_PER_MONTH,
   makeFreeQuotaReachedError,
   makeThrowawayEmailPhotoError,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
@@ -385,5 +386,29 @@ describe('convert_to_deck when the upload path refuses a photo for a throwaway a
       tool: 'convert_to_deck',
       errorCode: 'monthly_photo_limit',
     });
+  });
+
+  it('answers a free account whose unread photos are used up, across connections, with the monthly photo limit and no model call', async () => {
+    anthropicCreate.mockResolvedValue({
+      content: [{ type: 'text', text: '[]' }],
+      usage: { input_tokens: 100, output_tokens: 5 },
+      stop_reason: 'end_turn',
+      model: 'claude-sonnet-5',
+    });
+    for (let i = 0; i < FREE_UNREAD_PHOTOS_PER_MONTH; i++) {
+      const { client } = await connect({ owner: '901' });
+      await callPhotoToDeck(client);
+    }
+    expect(anthropicCreate).toHaveBeenCalledTimes(FREE_UNREAD_PHOTOS_PER_MONTH);
+    anthropicCreate.mockClear();
+    const { client, results } = await connect({ owner: '901' });
+
+    const result = await callPhotoToDeck(client);
+
+    expect(result.structuredContent).toMatchObject({
+      reason: 'monthly_photo_limit',
+    });
+    expect(results[0]).toMatchObject({ errorCode: 'monthly_photo_limit' });
+    expect(anthropicCreate).not.toHaveBeenCalled();
   });
 });
