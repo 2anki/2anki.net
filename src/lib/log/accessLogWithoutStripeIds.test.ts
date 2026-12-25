@@ -156,6 +156,17 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain(token);
   });
 
+  it('writes a long referrer without a token when the cap cuts an escape after it', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+    const start = `https://2anki.net/login?redirect=%2Fusers%2Fr%2F${token}%3Fp%3D`;
+    const referer = `${start.padEnd(LOGGED_HEADER_MAX_LENGTH - 2, 'a')}%2Fmore`;
+
+    const line = await logRequest('/api/users/login', referer);
+
+    expect(line).toContain('%2Fusers%2Fr%2F<redacted>');
+    expect(line).not.toContain(token);
+  });
+
   it("writes a connector deck download without the deck's id", async () => {
     const objectId = '3f0c9a1e-7b2d-4c5e-9f80-1a2b3c4d5e6f';
 

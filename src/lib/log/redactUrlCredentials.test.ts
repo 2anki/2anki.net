@@ -1,6 +1,7 @@
 import { redactUrlCredentials } from './redactUrlCredentials';
 
 const FAKE_TOKEN = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+const SECOND_FAKE_TOKEN = 'sEcOnD0fAkE1tOkEn2zY3xW4vU5tS6rQ7pO8nM9';
 
 describe('redactUrlCredentials', () => {
   it.each([
@@ -94,9 +95,32 @@ describe('redactUrlCredentials', () => {
       `/login?q=100%&redirect=%2Fapi%2Fusers%2Fr%2F${FAKE_TOKEN}%3Fstep%3D2`,
       '/login?q=100%&redirect=%2Fapi%2Fusers%2Fr%2F<redacted>%3Fstep%3D2',
     ],
+    [
+      'tokens at two encoding depths in one return address',
+      `/login?redirect=%2Fusers%2Fr%2F${FAKE_TOKEN}%3Fnext%3D%252Fs%252F${SECOND_FAKE_TOKEN}`,
+      '/login?redirect=%2Fusers%2Fr%2F<redacted>%3Fnext%3D%252Fs%252F<redacted>',
+    ],
   ])('removes the token from %s', (_shape, url, redacted) => {
     expect(redactUrlCredentials(url)).toBe(redacted);
   });
+
+  it.each([
+    ['a trailing %', `/login?redirect=%2Fusers%2Fr%2F${FAKE_TOKEN}%3Fa%3D%`],
+    ['a trailing %2', `/login?redirect=%2Fusers%2Fr%2F${FAKE_TOKEN}%3Fa%3D%2`],
+    [
+      'a trailing %252',
+      `/login?redirect=%2Fusers%2Fr%2F${FAKE_TOKEN}%3Fa%3D%252`,
+    ],
+    ['a leading %2', `/login?redirect=%2%2Fusers%2Fr%2F${FAKE_TOKEN}`],
+  ])(
+    'removes the token from a value with %s that cannot be decoded',
+    (_shape, url) => {
+      const redacted = redactUrlCredentials(url);
+
+      expect(redacted).not.toContain(FAKE_TOKEN);
+      expect(redacted).toContain('%2Fusers%2Fr%2F<redacted>');
+    }
+  );
 
   it.each([
     '/login?redirect=%2Fupload%3Fstep%3D2%26lang%3Den',
@@ -209,6 +233,20 @@ describe('redactUrlCredentials', () => {
     const elapsedMs = performance.now() - started;
 
     expect(redacted).toBe(line);
+    expect(elapsedMs).toBeLessThan(2000);
+  });
+
+  it.each([
+    ['encoded slashes', '%2F'],
+    ['encoded host separators', '%3A%2F%2F'],
+  ])('finishes a 256 KB run of %s in linear time', (_shape, unit) => {
+    const text = unit.repeat(Math.floor((256 * 1024) / unit.length));
+
+    const started = performance.now();
+    const redacted = redactUrlCredentials(text);
+    const elapsedMs = performance.now() - started;
+
+    expect(redacted).toBe(text);
     expect(elapsedMs).toBeLessThan(2000);
   });
 
