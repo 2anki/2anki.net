@@ -1,7 +1,6 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import express from 'express';
+import { UploadIoDraftImageUseCase } from '../usecases/imageOcclusion/UploadIoDraftImageUseCase';
 import {
   IoDraftRepository,
   IoDraftImage,
@@ -36,14 +35,13 @@ export class IoDraftController {
       res.status(400).json({ message: 'No image file provided.' });
       return;
     }
-    const ext = path.extname(file.originalname) || '.jpg';
-    const s3Key = `io-drafts/${userId(res)}/${randomUUID()}${ext}`;
     try {
-      await this.storage.uploadFile(s3Key, fs.readFileSync(file.path));
-      res.json({
-        s3Key,
-        presignedUrl: await this.storage.getPresignedUrl(s3Key),
-      });
+      res.json(
+        await new UploadIoDraftImageUseCase(this.storage).execute(
+          userId(res),
+          fs.readFileSync(file.path)
+        )
+      );
     } finally {
       fs.unlink(file.path, () => undefined);
     }
