@@ -928,6 +928,130 @@ describe('PhotoToFlashcardsUseCase', () => {
       expect(result.mcqSkippedCount).toBe(3);
     });
 
+    const FOUR_OPTIONS = '["Oslo","Bergen","Trondheim","Stavanger"]';
+    const WRONG_MCQ_SHAPES: [string, string][] = [
+      ['options as a string', `"options":"Oslo, Bergen","correct_index":0`],
+      [
+        'options as an object',
+        `"options":{"0":"Oslo","1":"Bergen","2":"Trondheim","3":"Stavanger"},"correct_index":0`,
+      ],
+      ['options null', `"options":null,"correct_index":0`],
+      ['options empty', `"options":[],"correct_index":0`],
+      [
+        'five options',
+        `"options":["Oslo","Bergen","Trondheim","Stavanger","Bodo"],"correct_index":0`,
+      ],
+      [
+        'a number among the options',
+        `"options":["Oslo",2,"Trondheim","Stavanger"],"correct_index":0`,
+      ],
+      [
+        'null among the options',
+        `"options":["Oslo",null,"Trondheim","Stavanger"],"correct_index":0`,
+      ],
+      [
+        'an object among the options',
+        `"options":["Oslo",{"text":"Bergen"},"Trondheim","Stavanger"],"correct_index":0`,
+      ],
+      [
+        'a blank option',
+        `"options":["Oslo","  ","Trondheim","Stavanger"],"correct_index":0`,
+      ],
+      [
+        'correct_index past the last option',
+        `"options":${FOUR_OPTIONS},"correct_index":4`,
+      ],
+      [
+        'a negative correct_index',
+        `"options":${FOUR_OPTIONS},"correct_index":-1`,
+      ],
+      [
+        'a fractional correct_index',
+        `"options":${FOUR_OPTIONS},"correct_index":1.5`,
+      ],
+      [
+        'correct_index overflowing to Infinity',
+        `"options":${FOUR_OPTIONS},"correct_index":1e400`,
+      ],
+      [
+        'correct_index as a digit string',
+        `"options":${FOUR_OPTIONS},"correct_index":"1"`,
+      ],
+      [
+        'correct_index as a letter key',
+        `"options":${FOUR_OPTIONS},"correct_index":"B"`,
+      ],
+      [
+        'correct_index as a boolean',
+        `"options":${FOUR_OPTIONS},"correct_index":true`,
+      ],
+      ['correct_index null', `"options":${FOUR_OPTIONS},"correct_index":null`],
+      ['no correct_index', `"options":${FOUR_OPTIONS}`],
+      ['correct_index with no options', `"correct_index":0`],
+      [
+        'an answer key not among the options',
+        `"options":${FOUR_OPTIONS},"answer":"E"`,
+      ],
+      [
+        'correct_index only under an own __proto__ key',
+        `"options":${FOUR_OPTIONS},"__proto__":{"correct_index":0}`,
+      ],
+      [
+        'options only under an own __proto__ key',
+        `"options":{"__proto__":${FOUR_OPTIONS}},"correct_index":0`,
+      ],
+    ];
+    const PHOTO_MODES: [string, Record<string, unknown>][] = [
+      ['generative with MCQ on', { mcqEnabled: true }],
+      ['verbatim', { mode: 'verbatim' }],
+    ];
+
+    describe.each(PHOTO_MODES)('%s', (_modeLabel, modeInput) => {
+      it.each(WRONG_MCQ_SHAPES)(
+        'turns an MCQ with %s into a plain card with no options and counts it as skipped',
+        async (_label, fields) => {
+          const cards = JSON.parse(
+            `[{"q":"Capital of Norway?","a":"Oslo",${fields}},{"q":"Largest Nordic city?","options":${FOUR_OPTIONS},"correct_index":0}]`
+          );
+          mockMessageCreate.mockResolvedValueOnce({
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify([{ deck: 'Capitals', cards }]),
+              },
+            ],
+            usage: { input_tokens: 100, output_tokens: 50 },
+          });
+          const useCase = new PhotoToFlashcardsUseCase(makeEventsStub());
+
+          const result = await useCase.execute({
+            ...BASE_INPUT,
+            isPaying: true,
+            includeSourceImage: false,
+            ...modeInput,
+          });
+
+          const [wrongCard, validCard] = readDeckPayload()[0].cards;
+          expect(wrongCard).toMatchObject({
+            name: 'Capital of Norway?',
+            back: 'Oslo',
+            cloze: false,
+          });
+          expect(wrongCard.mcq).toBeUndefined();
+          expect(wrongCard.options).toBeUndefined();
+          expect(wrongCard.correctIndices).toBeUndefined();
+          expect(validCard).toMatchObject({
+            mcq: true,
+            options: ['Oslo', 'Bergen', 'Trondheim', 'Stavanger'],
+            correctIndices: [0],
+          });
+          expect(result.mcqCount).toBe(1);
+          expect(result.mcqSkippedCount).toBe(1);
+          expect(({} as Record<string, unknown>).correct_index).toBeUndefined();
+        }
+      );
+    });
+
     it('does not emit MCQ when mcqEnabled is false, even for paying users', async () => {
       mockMessageCreate.mockResolvedValueOnce({
         content: [{ type: 'text', text: MCQ_RESPONSE }],
