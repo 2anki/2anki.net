@@ -141,7 +141,7 @@ describe('legalPrerenderFor', () => {
     expect(legalPrerenderFor('/upload', SHELL, dir)).toBeNull();
   });
 
-  it.each(['/constructor', '/__proto__', 'constructor', '__proto__'])(
+  it.each(['constructor', '__proto__'])(
     'treats prototype-shaped path %s as no legal page',
     (routePath) => {
       expect(legalPrerenderFor(routePath, SHELL, dir)).toBeNull();

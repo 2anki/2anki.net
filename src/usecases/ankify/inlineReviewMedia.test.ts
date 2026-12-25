@@ -227,7 +227,7 @@ describe('inlineReviewMedia', () => {
     expect(out).toBe('<p>Just text</p>');
   });
 
-  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+  it.each(['constructor', '__proto__', 'Constructor', '__PROTO__'])(
     'leaves an image named a.%s alone instead of reading Object.prototype',
     async (extension) => {
       const fetchMedia = vi.fn(async () => base64Of('X'));
