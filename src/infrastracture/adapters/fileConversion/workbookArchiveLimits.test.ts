@@ -131,20 +131,23 @@ describe('refuseOversizedWorkbookArchive', () => {
     );
   });
 
-  it('leaves stored parts alone, since they are read in place', () => {
-    const stored = Buffer.from(
-      zipSync(
-        {
-          'xl/media/image1.bin': new Uint8Array(
-            SMALL_LIMITS.maxInflatedBytes * 2
-          ),
-        },
-        { level: 0 }
-      )
-    );
+  it('charges stored parts what they hold', () => {
+    const stored = (bytes: number) =>
+      Buffer.from(
+        zipSync({ 'xl/media/image1.bin': new Uint8Array(bytes) }, { level: 0 })
+      );
 
     expect(() =>
-      refuseOversizedWorkbookArchive(stored, SMALL_LIMITS)
+      refuseOversizedWorkbookArchive(
+        stored(SMALL_LIMITS.maxInflatedBytes + 1),
+        SMALL_LIMITS
+      )
+    ).toThrow(ZipDecompressedTooLargeError);
+    expect(() =>
+      refuseOversizedWorkbookArchive(
+        stored(SMALL_LIMITS.maxInflatedBytes / 2),
+        SMALL_LIMITS
+      )
     ).not.toThrow();
   });
 });
@@ -246,6 +249,52 @@ describe('refuseOversizedWorkbookArchive with an archive it cannot fully read', 
     ]);
 
     expect(refusal(archive)).toBeNull();
+  });
+
+  it.each([
+    ['the local header', 'localExtra'],
+    ['the directory entry', 'directoryExtra'],
+  ])(
+    'refuses stored parts that overlap through a ZIP64 compressed size in %s',
+    (_where, extraKey) => {
+      const first = Buffer.from('<a/>');
+      const second = { name: 'b.xml', content: Buffer.from('<b/>'), method: 0 };
+      const secondRecordBytes = 30 + second.name.length + second.content.length;
+      const reachingIntoSecond = zip64SizesField(
+        first.length,
+        first.length + secondRecordBytes
+      );
+      const archive = handBuiltZip([
+        {
+          name: 'a.xml',
+          content: first,
+          method: 0,
+          localExtra: zip64SizesField(first.length, 0),
+          [extraKey]: reachingIntoSecond,
+        },
+        second,
+      ]);
+
+      expect(refusal(archive)).toBeInstanceOf(DamagedWorkbookArchiveError);
+      expect(console.info).toHaveBeenCalledWith(
+        '[xlsx] workbook archive refused before reading',
+        expect.objectContaining({ reason: 'overlapping' })
+      );
+    }
+  );
+
+  it('refuses a stored part whose ZIP64 compressed size runs past the end of the file as damaged', () => {
+    const content = Buffer.from('<a/>');
+    const archive = handBuiltZip([
+      {
+        name: 'a.xml',
+        content,
+        method: 0,
+        localExtra: zip64SizesField(content.length, 10 * KB),
+      },
+    ]);
+
+    expect(refusal(archive)).toBeInstanceOf(DamagedWorkbookArchiveError);
   });
 
   it.each([4, 5, 6, 7, 8, 9, 10, 11])(

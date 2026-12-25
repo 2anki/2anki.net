@@ -84,23 +84,33 @@ function readUInt32(bytes: Buffer, at: number): number | null {
   return at >= 0 && at + 4 <= bytes.length ? bytes.readUInt32LE(at) : null;
 }
 
+interface Zip64Sizes {
+  inflated: number;
+  compressed: number;
+}
+
+function readUInt64(bytes: Buffer, at: number): number {
+  return bytes.readUInt32LE(at + 4) * 2 ** 32 + bytes.readUInt32LE(at);
+}
+
 // parse_extra_field: SheetJS reads sixteen bytes of sizes after a ZIP64
-// field's header whatever the field's own length says, the first eight being
-// the inflated size, and the last such field wins. A byte it reads past the
-// extra block counts as 0, so a field cut short gives a size this walk would
+// field's header whatever the field's own length says, the inflated size then
+// the compressed one, and the last such field wins. A byte it reads past the
+// extra block counts as 0, so a field cut short gives sizes this walk would
 // have to guess at: null, and the archive is refused.
-function zip64InflatedSize(extra: Buffer): number | null {
-  let size = 0;
+function zip64Sizes(extra: Buffer): Zip64Sizes | null {
+  const sizes = { inflated: 0, compressed: 0 };
   let at = 0;
   while (at <= extra.length - 4) {
     const fieldLength = extra.readUInt16LE(at + 2);
     if (extra.readUInt16LE(at) === ZIP64_SIZES_FIELD) {
       if (at + 4 + ZIP64_SIZES_BYTES > extra.length) return null;
-      size = extra.readUInt32LE(at + 8) * 2 ** 32 + extra.readUInt32LE(at + 4);
+      sizes.inflated = readUInt64(extra, at + 4);
+      sizes.compressed = readUInt64(extra, at + 12);
     }
     at += 4 + fieldLength;
   }
-  return size;
+  return sizes;
 }
 
 // SheetJS refuses Apple Numbers documents only after opening what they hold:
@@ -170,14 +180,14 @@ function entryCost(
 ): MeasuredEntry | EntryRefusal {
   const flags = readUInt16(bytes, localHeader + 6);
   const method = readUInt16(bytes, localHeader + 8);
-  const storedLength = readUInt32(bytes, localHeader + 18);
+  const headerCompressedSize = readUInt32(bytes, localHeader + 18);
   const headerSize = readUInt32(bytes, localHeader + 22);
   const nameLength = readUInt16(bytes, localHeader + 26);
   const extraLength = readUInt16(bytes, localHeader + 28);
   if (
     flags == null ||
     method == null ||
-    storedLength == null ||
+    headerCompressedSize == null ||
     headerSize == null ||
     nameLength == null ||
     extraLength == null ||
@@ -192,23 +202,22 @@ function entryCost(
   if (opensAnotherArchive(bytes.toString('latin1', nameStart, extraStart))) {
     return 'nested_archive';
   }
-  const localZip64Size = zip64InflatedSize(
-    bytes.subarray(extraStart, dataStart)
-  );
-  const directoryZip64Size = zip64InflatedSize(directoryExtra);
-  if (localZip64Size == null || directoryZip64Size == null) {
-    return 'unreadable';
+  const localZip64 = zip64Sizes(bytes.subarray(extraStart, dataStart));
+  const directoryZip64 = zip64Sizes(directoryExtra);
+  if (localZip64 == null || directoryZip64 == null) return 'unreadable';
+  let declaredSize = headerSize;
+  let compressedSize = headerCompressedSize;
+  if (extraLength > 0) {
+    declaredSize = localZip64.inflated || declaredSize;
+    compressedSize = localZip64.compressed || compressedSize;
+    declaredSize = directoryZip64.inflated || declaredSize;
+    compressedSize = directoryZip64.compressed || compressedSize;
   }
   if (method === STORED) {
-    const end = dataStart + storedLength;
-    return end > bytes.length ? 'unreadable' : { cost: 0, end };
+    const end = dataStart + compressedSize;
+    return end > bytes.length ? 'unreadable' : { cost: compressedSize, end };
   }
   if (method !== DEFLATED) return 'unreadable';
-  let declaredSize = headerSize;
-  if (extraLength > 0) {
-    declaredSize = localZip64Size || declaredSize;
-    declaredSize = directoryZip64Size || declaredSize;
-  }
   if (declaredSize > budgetLeft) {
     return { cost: declaredSize, end: bytes.length };
   }
