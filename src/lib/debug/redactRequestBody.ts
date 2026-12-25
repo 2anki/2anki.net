@@ -7,7 +7,7 @@ import { URL_CREDENTIAL_QUERY_KEYS } from '../log/redactUrlCredentials';
 const SECRET_FIELD =
   /credential|pass|token|secret|auth|key|session|cookie|csrf|xsrf|jwt|jws/i;
 
-const SECRET_FIELD_WORDS = new Set(['sid', 'pwd']);
+const SECRET_FIELD_WORD_ENDING = /(?:sid|pwd)s?\d*$/i;
 
 const FIELD_WORD_BOUNDARY = /[._\-[\]\s:]|(?<=[a-z\d])(?=[A-Z])/;
 
@@ -16,7 +16,7 @@ function isSecretField(key: string): boolean {
     SECRET_FIELD.test(key) ||
     key
       .split(FIELD_WORD_BOUNDARY)
-      .some((word) => SECRET_FIELD_WORDS.has(word.toLowerCase()))
+      .some((word) => SECRET_FIELD_WORD_ENDING.test(word))
   );
 }
 

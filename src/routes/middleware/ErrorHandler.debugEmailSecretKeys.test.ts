@@ -69,6 +69,17 @@ const XSRF_SID_PWD_KEYS = [
   'user[sid]',
   'sid[]',
   'user[pwd]',
+  'sid2',
+  'sids',
+  'userSIDs',
+  'USERSID',
+  'user_sid2',
+  'pwd1',
+  'PWDs',
+  'pwdHint',
+  'user[sid2]',
+  'user[SIDs]',
+  'user[pwd1]',
 ];
 
 const SID_PWD_LOOKALIKE_KEYS = [
@@ -81,6 +92,10 @@ const SID_PWD_LOOKALIKE_KEYS = [
   'residence',
   'inside_page',
   'pwdx',
+  'residual',
+  'sides',
+  'subsidy',
+  'insider',
 ];
 
 const OPT_IN = { 'share-files-for-debugging': 'true' };
