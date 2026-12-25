@@ -132,6 +132,77 @@ describe('makeErrorCaptureMiddleware', () => {
     expect(repo.inserts[0].stack).not.toContain('cus_Qx1aBcD2eFgH3i');
   });
 
+  it('stores a message and stack that echo a token path without the token', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const err = new Error(
+      `Not found: /users/r/${token} from https://2anki.net/auth/magic?token=${token}`
+    );
+
+    await middleware(err, makeReq(), makeRes(), makeNext());
+
+    expect(repo.inserts[0].message).toBe(
+      'Not found: /users/r/<redacted> from https://2anki.net/auth/magic?token=<redacted>'
+    );
+    expect(repo.inserts[0].stack).toContain('/users/r/<redacted>');
+    expect(JSON.stringify(repo.inserts[0])).not.toContain(token);
+  });
+
+  it('stores a message and stack that echo a Notion connect secret without it', async () => {
+    const challenge = 'fAkEcHaLlEnGe0aB1cD2eF3';
+    const state = 'fAkEsTaTe4gH5iJ6kL7mN8';
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const err = new Error(
+      `Connect failed for /api/notion/get-notion-link?challenge=${challenge} and /api/notion/callback?state=native:${state}`
+    );
+
+    await middleware(err, makeReq(), makeRes(), makeNext());
+
+    expect(repo.inserts[0].message).toBe(
+      'Connect failed for /api/notion/get-notion-link?challenge=<redacted> and /api/notion/callback?state=native:<redacted>'
+    );
+    expect(repo.inserts[0].stack).toContain('?challenge=<redacted>');
+    expect(JSON.stringify(repo.inserts[0])).not.toContain(challenge);
+    expect(JSON.stringify(repo.inserts[0])).not.toContain(state);
+  });
+
+  it('writes the outage fallback payload without a token its message echoes', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+    const repo = makeRepository();
+    repo.existsWithinWindow = async () => {
+      throw new Error('db down');
+    };
+    const fallback: FallbackErrorPayload[] = [];
+    const middleware = makeErrorCaptureMiddleware(repo, (payload) =>
+      fallback.push(payload)
+    );
+
+    await middleware(
+      new Error(`Request failed for /login?redirect=%2Fs%2F${token}`),
+      makeReq(),
+      makeRes(),
+      makeNext()
+    );
+
+    expect(fallback[0].message).toBe(
+      'Request failed for /login?redirect=%2Fs%2F<redacted>'
+    );
+    expect(JSON.stringify(fallback)).not.toContain(token);
+  });
+
+  it('stores a message with an ordinary URL byte for byte', async () => {
+    const message =
+      'Request failed for https://2anki.net/login?redirect=%2Fupload%3Fstep%3D2 with status 502';
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+
+    await middleware(new Error(message), makeReq(), makeRes(), makeNext());
+
+    expect(repo.inserts[0].message).toBe(message);
+  });
+
   it('groups errors that differ only by a Stripe id under one hash', async () => {
     const repo = makeRepository();
     const middleware = makeErrorCaptureMiddleware(repo);

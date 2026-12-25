@@ -11,7 +11,9 @@ export const LOGGED_HEADER_MAX_LENGTH = 2048;
 function cappedHeader(req: IncomingMessage, name: string): string | undefined {
   const value = req.headers[name];
   const text = Array.isArray(value) ? value.join(', ') : value;
-  return text?.slice(0, LOGGED_HEADER_MAX_LENGTH);
+  return text == null
+    ? undefined
+    : redactUrlCredentials(text).slice(0, LOGGED_HEADER_MAX_LENGTH);
 }
 
 morgan.token(

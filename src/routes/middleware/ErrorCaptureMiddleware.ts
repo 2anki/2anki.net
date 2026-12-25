@@ -15,10 +15,7 @@ import {
 } from '../../lib/misc/isDatabaseConnectionFault';
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
-import { redactConnectorDeckIds } from '../../lib/log/redactConnectorDeckIds';
-import { redactNotionConnectSecrets } from '../../lib/log/redactNotionConnectSecrets';
-import { redactStripeIds } from '../../lib/log/redactStripeIds';
-import { redactUrlCredentials } from '../../lib/log/redactUrlCredentials';
+import { redactLogText } from '../../lib/log/redactLogText';
 import {
   makeStripeAccessErrorReporter,
   StripeAccessErrorReporter,
@@ -60,13 +57,9 @@ export const makeServerErrorRecorder = (
 ): ServerErrorRecorder => {
   return async (err: Error, req: Request, res: Response): Promise<void> => {
     const loggable = err instanceof Error ? withoutQueryText(err) : err;
-    const message = redactConnectorDeckIds(
-      redactStripeIds(loggable?.message ?? String(err))
-    );
+    const message = redactLogText(loggable?.message ?? String(err));
     const stack =
-      loggable?.stack == null
-        ? null
-        : redactConnectorDeckIds(redactStripeIds(loggable.stack));
+      loggable?.stack == null ? null : redactLogText(loggable.stack);
     try {
       const messageHash = sha256(message);
       const ipHash = sha256(resolveClientIp(req));
@@ -85,14 +78,7 @@ export const makeServerErrorRecorder = (
           message_hash: messageHash,
           message,
           stack,
-          url:
-            req.originalUrl == null
-              ? null
-              : redactUrlCredentials(
-                  redactConnectorDeckIds(
-                    redactNotionConnectSecrets(redactStripeIds(req.originalUrl))
-                  )
-                ),
+          url: req.originalUrl == null ? null : redactLogText(req.originalUrl),
           release,
           ip_hash: ipHash,
           user_id: userId,

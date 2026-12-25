@@ -731,6 +731,44 @@ describe('ErrorHandler', () => {
     infoSpy.mockRestore();
   });
 
+  test('logs an error without the one-time token its message echoes', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+    await ErrorHandler(
+      makeResponse(false) as unknown as express.Response,
+      makeRequest(),
+      new TypeError(`Lookup failed for /api/users/magic/${token}`)
+    );
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain('Lookup failed for /api/users/magic/<redacted>');
+    expect(logged).not.toContain(token);
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+  });
+
+  test('logs an error without the Notion connect secret its message echoes', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const challenge = 'fAkEcHaLlEnGe0aB1cD2eF3';
+
+    await ErrorHandler(
+      makeResponse(false) as unknown as express.Response,
+      makeRequest(),
+      new TypeError(
+        `Connect failed for /api/notion/get-notion-link?challenge=${challenge}`
+      )
+    );
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain('get-notion-link?challenge=<redacted>');
+    expect(logged).not.toContain(challenge);
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+  });
+
   test('a database connection timeout responds 500 without the query text', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = makeResponse(false);
