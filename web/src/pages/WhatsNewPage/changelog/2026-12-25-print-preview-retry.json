@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-print-preview-retry",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "Print previews and PDF downloads finish when the first render attempt drops out, instead of showing an error"
+}

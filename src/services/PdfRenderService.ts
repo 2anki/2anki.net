@@ -63,13 +63,19 @@ const SAFE_ASSET_NAME = /^\w[\w.-]*$/;
 // The browser going away mid-render (renderer OOM, Chrome dropping the
 // DevTools connection, a killed process) surfaces as one of these.
 // TargetCloseError and ConnectionClosedError both extend ProtocolError.
+// When the page's DevTools session drops before navigation, puppeteer removes
+// the main frame and goto throws a plain Error naming the detached frame.
 const BROWSER_GONE_NAMES = new Set([
   'ProtocolError',
   'TargetCloseError',
   'ConnectionClosedError',
 ]);
 const BROWSER_GONE_MESSAGE =
-  /Target closed|Session closed|Connection closed|Page crashed|Browser (has )?disconnected/i;
+  /Target closed|Session closed|Connection closed|Page crashed|Browser (has )?disconnected|detached Frame|frame was detached/i;
+
+// Every attempt launches its own Chrome, so a second one starts clean. Two
+// attempts at most: a deck that kills Chrome every time fails after the retry.
+const RENDER_ATTEMPTS = 2;
 
 export const PDF_TOO_BIG_MESSAGE =
   'This deck is too big to print in one go. Split it into smaller decks in Anki and print them one at a time.';
@@ -106,6 +112,20 @@ export function isBrowserGoneError(error: unknown): boolean {
 
 function isProtocolTimeout(error: unknown): boolean {
   return isBrowserGoneError(error) && /timed out/i.test(String(error));
+}
+
+function isRenderTimeout(error: unknown): boolean {
+  return error instanceof TimeoutError || isProtocolTimeout(error);
+}
+
+function toRenderError(error: unknown): unknown {
+  if (isRenderTimeout(error)) return new PdfRenderTimeoutError();
+  if (isBrowserGoneError(error)) return new PdfRenderCrashedError(error);
+  return error;
+}
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : typeof error;
 }
 
 export interface PdfDocument {
@@ -244,6 +264,27 @@ export default class PdfRenderService {
     dir: string,
     produce: (page: Page) => Promise<Buffer>
   ): Promise<Buffer> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.renderOnFreshBrowser(htmlPath, dir, produce);
+      } catch (error) {
+        const retry =
+          attempt < RENDER_ATTEMPTS &&
+          isBrowserGoneError(error) &&
+          !isRenderTimeout(error);
+        if (!retry) throw toRenderError(error);
+        console.warn(
+          `PDF render lost its browser (${errorName(error)}), retrying on a fresh one`
+        );
+      }
+    }
+  }
+
+  private async renderOnFreshBrowser(
+    htmlPath: string,
+    dir: string,
+    produce: (page: Page) => Promise<Buffer>
+  ): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
       protocolTimeout: PROTOCOL_TIMEOUT_MS,
@@ -279,14 +320,6 @@ export default class PdfRenderService {
         { timeout: PDF_TIMEOUT_MS }
       );
       return await produce(page);
-    } catch (error) {
-      if (error instanceof TimeoutError || isProtocolTimeout(error)) {
-        throw new PdfRenderTimeoutError();
-      }
-      if (isBrowserGoneError(error)) {
-        throw new PdfRenderCrashedError(error);
-      }
-      throw error;
     } finally {
       await browser.close().catch(() => {});
     }
