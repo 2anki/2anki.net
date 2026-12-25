@@ -83,6 +83,8 @@ const XSRF_SID_PWD_KEYS = [
   'SIDHash',
   'SIDValue',
   'PWDHash',
+  'userSId',
+  'PWd',
   'sidToken',
   'pwdHash',
   'xsrfValue',

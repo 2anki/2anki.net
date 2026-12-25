@@ -9,17 +9,29 @@ const SECRET_FIELD =
 
 const SECRET_FIELD_WORD_ENDING = /(?:sid|pwd)s?\d*$/i;
 
-const FIELD_WORD_BOUNDARY =
+const CAMEL_CASE_WORD_BOUNDARY = /[._\-[\]\s:]|(?<=[a-z\d])(?=[A-Z])/;
+
+const ACRONYM_AND_DIGIT_WORD_BOUNDARY =
   /[._\-[\]\s:]|(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z](?!s(?![a-z]))[a-z])|(?<=\d)(?=[a-z])/;
 
-function isSecretField(rawKey: string): boolean {
-  const key = rawKey.normalize('NFKC');
+const FIELD_WORD_BOUNDARIES = [
+  CAMEL_CASE_WORD_BOUNDARY,
+  ACRONYM_AND_DIGIT_WORD_BOUNDARY,
+];
+
+function hasSecretWord(key: string): boolean {
   return (
     SECRET_FIELD.test(key) ||
-    key
-      .split(FIELD_WORD_BOUNDARY)
-      .some((word) => SECRET_FIELD_WORD_ENDING.test(word))
+    FIELD_WORD_BOUNDARIES.some((boundary) =>
+      key.split(boundary).some((word) => SECRET_FIELD_WORD_ENDING.test(word))
+    )
   );
+}
+
+// Each spelling and each way of splitting words can hide a key the other shows,
+// so a key is hidden when any of them finds a secret word.
+function isSecretField(rawKey: string): boolean {
+  return hasSecretWord(rawKey) || hasSecretWord(rawKey.normalize('NFKC'));
 }
 
 // The keys the access log already hides in a URL, so a query value that log

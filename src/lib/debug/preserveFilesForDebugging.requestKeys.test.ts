@@ -154,6 +154,8 @@ describe('preserveFilesForDebugging saved request', () => {
     'SIDHash',
     'SIDValue',
     'PWDHash',
+    'userSId',
+    'PWd',
     'sidToken',
     'pwdHash',
     'xsrfValue',
