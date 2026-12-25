@@ -43,7 +43,8 @@ export const summarizeOutboundError = (
     message: redactLogText(message).slice(0, MAX_MESSAGE_LENGTH),
     status:
       numberOrNull(readProperty(response, 'status')) ??
-      numberOrNull(readProperty(error, 'statusCode')),
+      numberOrNull(readProperty(error, 'statusCode')) ??
+      numberOrNull(readProperty(error, 'code')),
     code: stringOrNull(readProperty(error, 'code')),
     providerCode: providerCodeFrom(readProperty(response, 'data')),
     type: cappedStringOrNull(readProperty(error, 'type')),
