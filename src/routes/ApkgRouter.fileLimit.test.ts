@@ -84,14 +84,17 @@ describe('ApkgRouter file count limit', () => {
     reached.length = 0;
   });
 
-  it('import refuses a second deck with a 400 before the handler runs', async () => {
-    const res = await fetch(`${probe.url}/api/apkg/import`, {
-      method: 'POST',
-      headers: { origin: ALLOWED_ORIGINS[0] },
-      body: probeForm({ fileCount: 2, fileName: 'deck.apkg', fieldCount: 0 }),
-    });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ code: 'unknown' });
-    expect(reached).toEqual([]);
-  });
+  it.each(['import', 'pdf', 'pdf/preview', 'csv'])(
+    '%s refuses a second deck with a 400 before the handler runs',
+    async (route) => {
+      const res = await fetch(`${probe.url}/api/apkg/${route}`, {
+        method: 'POST',
+        headers: { origin: ALLOWED_ORIGINS[0] },
+        body: probeForm({ fileCount: 2, fileName: 'deck.apkg' }),
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ code: 'unknown' });
+      expect(reached).toEqual([]);
+    }
+  );
 });

@@ -55,19 +55,32 @@ describe('ImageOcclusionRouter file count limit', () => {
     uploadImage.mockClear();
   });
 
-  it('/api/image-occlusion refuses one image past the cap with a 400', async () => {
-    const res = await fetch(`${probe.url}/api/image-occlusion`, {
+  const postImages = (path: string, fileField: string, fileCount: number) =>
+    fetch(`${probe.url}${path}`, {
       method: 'POST',
       body: probeForm({
-        fileField: 'images',
-        fileCount: 21,
+        fileField,
+        fileCount,
         fileName: 'diagram.png',
         fileType: 'image/png',
-        fieldCount: 0,
       }),
     });
+
+  it('/api/image-occlusion refuses one image past the cap with a 400', async () => {
+    const res = await postImages('/api/image-occlusion', 'images', 21);
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: 'unknown' });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('/api/image-occlusion/draft/image still answers a second image with 415, as before the caps', async () => {
+    const res = await postImages(
+      '/api/image-occlusion/draft/image',
+      'image',
+      2
+    );
+    expect(res.status).toBe(415);
+    expect(await res.json()).toMatchObject({ code: 'unsupported_format' });
+    expect(uploadImage).not.toHaveBeenCalled();
   });
 });
