@@ -22,6 +22,15 @@ const MIME_EXT: Record<string, string> = {
   'image/gif': '.gif',
 };
 
+export class InvalidNotionBlockIdError extends Error {
+  readonly status = 400;
+
+  constructor(blockId: string) {
+    super(`Invalid block ID: ${blockId}`);
+    this.name = 'InvalidNotionBlockIdError';
+  }
+}
+
 export interface NotionImageResult {
   s3Key: string;
   presignedUrl: string;
@@ -43,9 +52,7 @@ export class ImportNotionImagesUseCase {
 
     for (const id of blockIds) {
       if (!isValidNotionId(id)) {
-        throw Object.assign(new Error(`Invalid block ID: ${id}`), {
-          status: 400,
-        });
+        throw new InvalidNotionBlockIdError(id);
       }
     }
 

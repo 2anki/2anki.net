@@ -6,6 +6,9 @@ import { toNotionUploadError } from './notion/toNotionUploadError';
 import { NotionNotConnectedError } from './notion/NotionNotConnectedError';
 import type { UploadErrorBody } from '../types/UploadErrorBody';
 
+const UNMAPPED_NOTION_ERROR_MESSAGE =
+  "Notion couldn't complete that request. Try again in a minute, and if it keeps happening email support@2anki.net.";
+
 function isExpectedUserError(error: unknown): boolean {
   if (error instanceof NotionNotConnectedError) return true;
   if (!(error instanceof APIResponseError)) return false;
@@ -30,7 +33,7 @@ export default function sendErrorResponse(
     body = notionError.body;
   } else if (error instanceof APIResponseError) {
     status = error.status;
-    body = { message: error.message };
+    body = { message: UNMAPPED_NOTION_ERROR_MESSAGE };
   }
 
   if (isExpectedUserError(error)) {

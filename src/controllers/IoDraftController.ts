@@ -8,7 +8,13 @@ import {
 } from '../data_layer/IoDraftRepository';
 import { INotionRepository } from '../data_layer/NotionRespository';
 import StorageHandler from '../lib/storage/StorageHandler';
-import { ImportNotionImagesUseCase } from '../usecases/imageOcclusion/ImportNotionImagesUseCase';
+import {
+  ImportNotionImagesUseCase,
+  InvalidNotionBlockIdError,
+} from '../usecases/imageOcclusion/ImportNotionImagesUseCase';
+
+const NOTION_IMAGE_IMPORT_FAILED =
+  "We couldn't import those images from Notion. Try again in a minute.";
 
 function userId(res: express.Response): number {
   return Number(res.locals['owner']);
@@ -130,8 +136,15 @@ export class IoDraftController {
         res.status(401).json({ message: 'Notion connection required.' });
         return;
       }
+      if (err instanceof InvalidNotionBlockIdError) {
+        res.status(400).json({ message: err.message });
+        return;
+      }
       if (status === 400) {
-        res.status(400).json({ message: (err as Error).message });
+        console.warn('[io-draft] Notion image import refused', {
+          code: (err as { code?: unknown }).code,
+        });
+        res.status(400).json({ message: NOTION_IMAGE_IMPORT_FAILED });
         return;
       }
       throw err;

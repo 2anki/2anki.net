@@ -84,17 +84,27 @@ describe('sendErrorResponse', () => {
     );
   });
 
-  it('keeps the existing shape for unmapped Notion API errors', () => {
-    const res = makeResponse();
+  it.each([
+    [APIErrorCode.ValidationError, 400],
+    [APIErrorCode.RestrictedResource, 403],
+    [APIErrorCode.ConflictError, 409],
+  ] as const)(
+    'answers unmapped %s with status %i and fixed copy, not Notion text',
+    (apiCode, status) => {
+      const res = makeResponse();
 
-    sendErrorResponse(
-      makeAPIResponseError(APIErrorCode.ValidationError, 400),
-      res as unknown as Response
-    );
+      sendErrorResponse(
+        makeAPIResponseError(apiCode, status),
+        res as unknown as Response
+      );
 
-    expect(res.statusCode).toBe(400);
-    expect(res.json).toHaveBeenCalledWith({ message: 'API token is invalid.' });
-  });
+      expect(res.statusCode).toBe(status);
+      expect(res.json).toHaveBeenCalledWith({
+        message:
+          "Notion couldn't complete that request. Try again in a minute, and if it keeps happening email support@2anki.net.",
+      });
+    }
+  );
 
   it('keeps the existing 500 shape for non-Notion errors', () => {
     const res = makeResponse();
