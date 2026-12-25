@@ -3,6 +3,7 @@ import multer from 'multer';
 import RequireAuthentication, {
   OptionalAuthentication,
 } from './middleware/RequireAuthentication';
+import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
 import ImageOcclusionController from '../controllers/ImageOcclusionController';
 import { IoDraftController } from '../controllers/IoDraftController';
 import { PhotoToFlashcardsController } from '../controllers/PhotoToFlashcardsController';
@@ -14,11 +15,13 @@ import { getDatabase } from '../data_layer';
 import StorageHandler from '../lib/storage/StorageHandler';
 import { PHOTO_TO_DECK_PATH, routeJsonBody } from './middleware/jsonBodyLimits';
 
+export const IMAGE_UPLOAD_DIR = '/tmp';
+
 const ImageOcclusionRouter = () => {
   const router = express.Router();
   const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
   const upload = multer({
-    dest: '/tmp',
+    dest: IMAGE_UPLOAD_DIR,
     fileFilter: (_req, file, cb) => {
       cb(null, ALLOWED.includes(file.mimetype));
     },
@@ -64,6 +67,7 @@ const ImageOcclusionRouter = () => {
   router.post(
     '/api/image-occlusion',
     OptionalAuthentication,
+    removeUnclaimedUploads(IMAGE_UPLOAD_DIR),
     upload.array('images', 20),
     (req, res) => oc.create(req, res)
   );
@@ -96,6 +100,7 @@ const ImageOcclusionRouter = () => {
   router.post(
     '/api/image-occlusion/draft/image',
     RequireAuthentication,
+    removeUnclaimedUploads(IMAGE_UPLOAD_DIR),
     upload.single('image'),
     (req, res) => dc.uploadImage(req, res)
   );

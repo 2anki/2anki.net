@@ -174,6 +174,7 @@ import {
   MONTHLY_CARD_LIMIT,
 } from '../lib/limits';
 import { isSlowUpload } from '../lib/upload/asyncSlowUploads';
+import { markUploadsHandedOff } from '../lib/upload/uploadHandOff';
 import { isPartialDeliveryEligible } from '../usecases/uploads/isPartialDeliveryEligible';
 import {
   isPlanHoldKey,
@@ -2457,6 +2458,7 @@ class UploadService {
     const funding = creditFundingOf(res);
     const admittedOnCredits = paidWithCredits(funding);
     const creditMarker = handOffCreditMarker(res);
+    markUploadsHandedOff(res);
     const conversion = useCase
       .execute(
         paying,

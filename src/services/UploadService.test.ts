@@ -8,7 +8,10 @@ import {
 import os from 'os';
 import fs from 'node:fs';
 import path from 'path';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import express from 'express';
+import multer from 'multer';
 import knex, { Knex } from 'knex';
 
 const debugEmailSendMail = vi.hoisted(() => vi.fn().mockResolvedValue({}));
@@ -207,6 +210,7 @@ import { anonRecoveryKey } from '../lib/upload/anonymousRecovery';
 import { LIMIT_WALL_PASS_FIRST_FLAG } from '../lib/featureFlags/limitWallPassFirst';
 import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
 import type { UploadedFile } from '../lib/storage/types';
+import { removeUnclaimedUploads } from '../routes/middleware/removeUnclaimedUploads';
 import { resolveSignedInWallArm } from '../lib/upload/signedInWallArm';
 import { resolvePassFirstArm } from '../lib/upload/passFirstArm';
 import { previewHoldKey } from '../lib/upload/anonymousAiPreview';
@@ -8796,6 +8800,93 @@ describe('UploadService.handleUpload — in-flight duplicate guard', () => {
 
     expect(firstRes.capturedStatus()).toBe(202);
     expect(secondRes.capturedStatus()).toBe(202);
+  });
+
+  describe('behind the upload cleanup', () => {
+    let uploadDir: string;
+    let server: http.Server;
+    let url: string;
+    let jobReads: Promise<string[]>[];
+    let releaseJobs: () => void;
+
+    beforeEach(async () => {
+      uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'async-hand-off-'));
+      jobReads = [];
+      const jobsMayRead = new Promise<void>((resolve) => {
+        releaseJobs = resolve;
+      });
+      MockGeneratePackagesUseCase.mockImplementation(function () {
+        return {
+          execute: vi.fn((_paying: boolean, files: UploadedFile[]) => {
+            jobReads.push(
+              jobsMayRead.then(() =>
+                Promise.all(
+                  files.map((file) =>
+                    fs.promises.readFile(file.path ?? '', 'utf8')
+                  )
+                )
+              )
+            );
+            return new Promise(() => {});
+          }),
+        } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+      });
+      const service = buildService();
+      const app = express();
+      app.post(
+        '/api/upload/file',
+        (_req, res, next) => {
+          res.locals.owner = 42;
+          res.locals.patreon = true;
+          next();
+        },
+        removeUnclaimedUploads(uploadDir),
+        multer({ dest: uploadDir }).array('pakker'),
+        async (req, res) => {
+          await service.handleUpload(req, res);
+        }
+      );
+      server = http.createServer(app);
+      await new Promise<void>((resolve) => server.listen(0, resolve));
+      const { port } = server.address() as AddressInfo;
+      url = `http://127.0.0.1:${port}/api/upload/file`;
+    });
+
+    afterEach(async () => {
+      releaseJobs();
+      await new Promise((resolve) => server.close(resolve));
+      fs.rmSync(uploadDir, { recursive: true, force: true });
+    });
+
+    function aiUpload(contents: string) {
+      const body = new FormData();
+      body.append('pakker', new Blob([contents]), 'chapter.pdf');
+      body.append('claude-ai-flashcards', 'true');
+      return fetch(url, { method: 'POST', body });
+    }
+
+    it('keeps the files of an accepted job until the job has read them', async () => {
+      const response = await aiUpload('accepted bytes');
+
+      expect(response.status).toBe(202);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(fs.readdirSync(uploadDir)).toHaveLength(1);
+      releaseJobs();
+      expect(await Promise.all(jobReads)).toEqual([['accepted bytes']]);
+    });
+
+    it('removes the files of a duplicate refused while the first job runs', async () => {
+      const first = await aiUpload('same bytes');
+      expect(first.status).toBe(202);
+      const [firstFile] = fs.readdirSync(uploadDir);
+
+      const duplicate = await aiUpload('same bytes');
+
+      expect(duplicate.status).toBe(409);
+      await vi.waitFor(() => {
+        expect(fs.readdirSync(uploadDir)).toEqual([firstFile]);
+      });
+    });
   });
 
   it('releases the guard when the conversion finishes, allowing a re-upload', async () => {

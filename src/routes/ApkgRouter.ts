@@ -19,6 +19,7 @@ import { NotionService } from '../services/NotionService/NotionService';
 import { getDatabase } from '../data_layer';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
 import { logClientLeft } from './middleware/logClientLeft';
+import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
 import { ErrorEventRepository } from '../data_layer/ErrorEventRepository';
 import { makeServerErrorRecorder } from './middleware/ErrorCaptureMiddleware';
 import { writeFallbackError } from '../lib/errorFallback';
@@ -240,8 +241,9 @@ const ApkgRouter = () => {
     (req, res) => controller.downloadEdited(req, res)
   );
 
+  const apkgUploadDir = process.env.UPLOAD_BASE ?? '/tmp';
   const importUpload = multer({
-    dest: process.env.UPLOAD_BASE ?? '/tmp',
+    dest: apkgUploadDir,
     limits: { fileSize: 100 * 1024 * 1024 },
   });
 
@@ -249,6 +251,7 @@ const ApkgRouter = () => {
     '/api/apkg/import',
     RequireAllowedOrigin,
     RequireAuthentication,
+    removeUnclaimedUploads(apkgUploadDir),
     importUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.importToNotion(req, res)
@@ -261,7 +264,7 @@ const ApkgRouter = () => {
   );
 
   const pdfUpload = multer({
-    dest: process.env.UPLOAD_BASE ?? '/tmp',
+    dest: apkgUploadDir,
     limits: { fileSize: APKG_TOOL_MAX_UPLOAD_BYTES },
   });
 
@@ -271,13 +274,14 @@ const ApkgRouter = () => {
     RequireAllowedOrigin,
     RequireAuthentication,
     printQuotaMiddleware(usersRepository),
+    removeUnclaimedUploads(apkgUploadDir),
     pdfUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.exportPdf(req, res)
   );
 
   const previewUpload = multer({
-    dest: process.env.UPLOAD_BASE ?? '/tmp',
+    dest: apkgUploadDir,
     limits: { fileSize: APKG_TOOL_MAX_UPLOAD_BYTES },
   });
 
@@ -300,13 +304,14 @@ const ApkgRouter = () => {
     RequireAuthentication,
     ipRateLimit(20),
     ownerRateLimit(previewOwnerLimiter),
+    removeUnclaimedUploads(apkgUploadDir),
     previewUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.previewPdf(req, res)
   );
 
   const csvUpload = multer({
-    dest: process.env.UPLOAD_BASE ?? '/tmp',
+    dest: apkgUploadDir,
     limits: { fileSize: APKG_TOOL_MAX_UPLOAD_BYTES },
   });
 
@@ -321,6 +326,7 @@ const ApkgRouter = () => {
     logClientLeft,
     RequireAllowedOrigin,
     ipRateLimit(20),
+    removeUnclaimedUploads(apkgUploadDir),
     csvUpload.single('file'),
     normalizeUploadFilenames,
     (req, res) => controller.exportCsv(req, res)
