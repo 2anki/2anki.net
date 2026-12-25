@@ -188,3 +188,49 @@ describe('CardOption pdfFallback', () => {
     expect(new CardOption(input).pdfFallback).toBe(expected);
   });
 });
+
+describe('CardOption stored note-type templates', () => {
+  const basicTemplate = JSON.stringify({
+    parent: 'Basic',
+    name: 'n2a-basic',
+    storageKey: 'n2a-basic',
+    front: '{{Front}}',
+    back: '{{Back}}',
+    styling: '.card {}',
+  });
+
+  it('keeps a well-formed template', () => {
+    const option = new CardOption({ 'n2a-basic': basicTemplate });
+    expect(option.n2aBasic).toMatchObject({
+      front: '{{Front}}',
+      back: '{{Back}}',
+      styling: '.card {}',
+    });
+  });
+
+  it.each([
+    ['malformed JSON', '{"front":'],
+    ['null', 'null'],
+    ['a number', '5'],
+    ['a string', '"n2a-basic"'],
+    ['a list', '[]'],
+    ['a non-string front', '{"front":1,"back":"b","styling":""}'],
+    ['a missing styling', '{"front":"f","back":"b"}'],
+    [
+      'fields only under __proto__',
+      '{"__proto__":{"front":"f","back":"b","styling":""}}',
+    ],
+  ])('drops %s so the default or custom template applies', (_label, raw) => {
+    const option = new CardOption({ 'n2a-basic': raw });
+    expect(option.n2aBasic).toBeUndefined();
+  });
+
+  it('still reads the later templates when an earlier one is malformed', () => {
+    const option = new CardOption({
+      'n2a-basic': '{"front":',
+      'n2a-cloze': basicTemplate,
+    });
+    expect(option.n2aBasic).toBeUndefined();
+    expect(option.n2aCloze).toMatchObject({ front: '{{Front}}' });
+  });
+});

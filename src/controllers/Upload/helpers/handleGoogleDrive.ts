@@ -13,6 +13,8 @@ import {
 } from '../../../data_layer/GoogleDriveRepository';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
+import { isPlainRecord } from './pickShape';
+import { ownValue } from '../../../lib/misc/ownValue';
 import {
   createGoogleDriveDownloadLink,
   createGoogleDriveExportLink,
@@ -30,11 +32,20 @@ interface DownloadedDriveFile {
 
 class DriveDownloadTooLargeError extends Error {}
 
+function isGoogleDrivePick(value: unknown): value is GoogleDriveFile {
+  return (
+    isPlainRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.mimeType === 'string'
+  );
+}
+
 function resolveUrlAndName(file: GoogleDriveFile): {
   url: string;
   originalname: string;
 } {
-  const exportSpec = NATIVE_GOOGLE_APPS_EXPORT_MIMES[file.mimeType];
+  const exportSpec = ownValue(NATIVE_GOOGLE_APPS_EXPORT_MIMES, file.mimeType);
   if (exportSpec) {
     const baseName = file.name.replace(/\.[^.]+$/, '');
     return {
@@ -122,7 +133,7 @@ export async function handleGoogleDrive(
   const deadline = new AbortController();
   const deadlineTimer = setTimeout(() => deadline.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const files = getFilesOrEmpty<GoogleDriveFile>(req.body);
+    const files = getFilesOrEmpty(req.body, isGoogleDrivePick);
     if (isEmptyUpload(files)) {
       res.status(400).send('No Google Drive files selected, one is required.');
       return;

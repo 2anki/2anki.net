@@ -146,11 +146,7 @@ describe('handleDropbox — size cap on the bytes Dropbox actually sends', () =>
     savedRows.length = 0;
   });
 
-  it.each([
-    ['0', 0],
-    ['missing', undefined],
-    ['not a number', 'lots'],
-  ])(
+  it.each([['0', 0]])(
     'refuses an over-cap body when the declared size is %s',
     async (_label, bytes) => {
       dropboxServesBodiesOf([overFreeCap]);
@@ -263,4 +259,59 @@ describe('handleDropbox — size cap on the bytes Dropbox actually sends', () =>
     expect(handleUpload).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
+});
+
+describe('handleDropbox — a files field that is not a list of picks', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    savedRows.length = 0;
+  });
+
+  it.each([
+    ['malformed JSON', '[{"name":'],
+    ['an object', '{"name":"lecture.pptx"}'],
+    ['a list holding null', '[null]'],
+    ['a list holding a string', '["lecture.pptx"]'],
+    ['a list holding a nested list', '[[]]'],
+    ['an own __proto__ key', '{"__proto__":[{"name":"lecture.pptx"}]}'],
+    [
+      'a pick whose bytes is a string',
+      '[{"name":"a.pptx","link":"https://x","bytes":"9"}]',
+    ],
+    ['a pick with no link', '[{"name":"a.pptx","bytes":9}]'],
+    ['a pick with no bytes', '[{"name":"a.pptx","link":"https://x"}]'],
+    [
+      'a pick whose name is a number',
+      '[{"name":7,"link":"https://x","bytes":9}]',
+    ],
+    [
+      'a pick whose bytes is not finite',
+      '[{"name":"a.pptx","link":"https://x","bytes":1e999}]',
+    ],
+  ])(
+    'answers %s with the no-files 400 and fetches nothing',
+    async (_label, files) => {
+      const req = { body: { files } } as unknown as express.Request;
+      const res = {
+        locals: { owner: 42 },
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      };
+      const handleUpload = vi.fn();
+
+      await handleDropbox(
+        req,
+        res as unknown as express.Response,
+        handleUpload
+      );
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'No dropbox files selected, one is required.',
+      });
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(savedRows).toEqual([]);
+      expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
 });

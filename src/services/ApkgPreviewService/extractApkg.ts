@@ -240,14 +240,20 @@ export function parseMediaManifest(raw: Buffer | null): Map<string, string> {
   if (isZstdCompressed(buf)) {
     buf = decompressZstdCapped(buf, MAX_MEDIA_MANIFEST_DECOMPRESSED_BYTES);
   }
+  let json: unknown;
   try {
-    const json = JSON.parse(buf.toString('utf8')) as Record<string, string>;
-    const map = new Map<string, string>();
-    for (const [archiveName, originalName] of Object.entries(json)) {
-      map.set(originalName, archiveName);
-    }
-    return map;
+    json = JSON.parse(buf.toString('utf8'));
   } catch {
     return parseProtobufMediaManifest(buf);
   }
+  const map = new Map<string, string>();
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) {
+    return map;
+  }
+  for (const [archiveName, originalName] of Object.entries(json)) {
+    if (typeof originalName === 'string') {
+      map.set(originalName, archiveName);
+    }
+  }
+  return map;
 }
