@@ -15,8 +15,15 @@ import { getAnthropicClient } from '../lib/claude/ClaudeService';
 import { track } from '../services/events/track';
 import {
   AiCreditsExhaustedError,
-  withAiBudget,
+  resetAiSpendClaims,
 } from '../lib/claude/aiSpendGuard';
+import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../test/fakes/aiBudgetEdge';
+import { fakeAnthropicReturning } from '../test/fakes/anthropicClient';
 import { FreePhotoReadAllowance } from '../usecases/imageOcclusion/FreePhotoReadAllowance';
 import {
   buildHeadingDrivenVisionPrompt,
@@ -38,21 +45,28 @@ vi.mock('../services/events/track', () => ({
   track: vi.fn(),
 }));
 
-vi.mock('../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../lib/claude/aiSpendGuard')
-  >('../lib/claude/aiSpendGuard');
-  return {
-    ...actual,
-    withAiBudget: vi.fn(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    ),
-  };
-});
+vi.mock('../data_layer', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../data_layer/createAiCreditReaders', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../services/events/eventsSinkInstance', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
 
 const mockFs = vi.mocked(nodeFs);
 const mockChild = vi.mocked(nodeChildProcess);
-const messageCreate = vi.fn();
+const anthropic = fakeAnthropicReturning([]);
+const messageCreate = anthropic.create;
 
 const CARDS_REPLY = JSON.stringify([
   {
@@ -277,15 +291,23 @@ function promptOfCall(index: number): string {
     .join('');
 }
 
+function replyThenSpendEveryCredit(text: string) {
+  return async () => {
+    spendEveryCredit();
+    return reply(text);
+  };
+}
+
 function trackedNames(): string[] {
   return (track as Mock).mock.calls.map(([name]) => name as string);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  (getAnthropicClient as unknown as Mock).mockReturnValue({
-    messages: { create: messageCreate },
-  });
+  resetAiSpendClaims();
+  resetInflightReservations();
+  resetAiBudgetEdge();
+  (getAnthropicClient as unknown as Mock).mockReturnValue(anthropic.client);
   messageCreate.mockReset();
   stubDeckBuilder();
 });
@@ -414,7 +436,7 @@ describe('photo to deck asks what to make (clarify=1)', () => {
     };
     expect(read.model).toBe('claude-sonnet-5');
     expect(read.max_tokens).toBeLessThanOrEqual(2048);
-    expect(withAiBudget).toHaveBeenCalledTimes(2);
+    expect(aiBudgetEdge.balanceReads).toBe(2);
     expect(track).toHaveBeenCalledWith(
       'ai_usage_recorded',
       expect.objectContaining({
@@ -526,34 +548,26 @@ describe('photo to deck asks what to make (clarify=1)', () => {
   });
 
   it('surfaces exhausted AI credits on the read instead of calling the photo unreadable', async () => {
-    messageCreate.mockResolvedValueOnce(reply('[]'));
-    (withAiBudget as Mock)
-      .mockImplementationOnce((_userId: unknown, run: () => Promise<unknown>) =>
-        run()
-      )
-      .mockRejectedValueOnce(new AiCreditsExhaustedError());
+    messageCreate.mockImplementationOnce(replyThenSpendEveryCredit('[]'));
 
     await expect(
       post({ ...BASE_BODY, clarify: '1' }, { locals: PAYING })
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(messageCreate).toHaveBeenCalledTimes(1);
+    expect(aiBudgetEdge.balanceReads).toBe(2);
   });
 
   it('gives a free user back the read slot when the read is refused for exhausted credits', async () => {
     const freeReads = new FreePhotoReadAllowance(1);
     messageCreate
-      .mockResolvedValueOnce(reply('[]'))
+      .mockImplementationOnce(replyThenSpendEveryCredit('[]'))
       .mockResolvedValueOnce(reply('[]'))
       .mockResolvedValueOnce(reply(JAPANESE_READ));
-    (withAiBudget as Mock)
-      .mockImplementationOnce((_userId: unknown, run: () => Promise<unknown>) =>
-        run()
-      )
-      .mockRejectedValueOnce(new AiCreditsExhaustedError());
 
     await expect(
       post({ ...BASE_BODY, clarify: '1' }, { locals: FREE, freeReads })
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    aiBudgetEdge.spentUsd = 0;
     const retry = await post(
       { ...BASE_BODY, clarify: '1' },
       { locals: FREE, freeReads }
@@ -1103,14 +1117,9 @@ describe('photo to deck checks the throwaway address before it reserves a free r
     });
     const freeReads = new FreePhotoReadAllowance(1);
     messageCreate
-      .mockResolvedValueOnce(reply('[]'))
+      .mockImplementationOnce(replyThenSpendEveryCredit('[]'))
       .mockResolvedValueOnce(reply('[]'))
       .mockResolvedValueOnce(reply(JAPANESE_READ));
-    (withAiBudget as Mock)
-      .mockImplementationOnce((_userId: unknown, run: () => Promise<unknown>) =>
-        run()
-      )
-      .mockRejectedValueOnce(new AiCreditsExhaustedError());
 
     await expect(
       post(
@@ -1118,6 +1127,7 @@ describe('photo to deck checks the throwaway address before it reserves a free r
         { locals: THROWAWAY, accounts, freeReads }
       )
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    aiBudgetEdge.spentUsd = 0;
     const retry = await post(
       { ...BASE_BODY, clarify: '1' },
       { locals: THROWAWAY, accounts, freeReads }

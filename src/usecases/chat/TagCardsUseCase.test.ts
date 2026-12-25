@@ -1,60 +1,22 @@
 import { vi } from 'vitest';
 
-const budgetEdge = vi.hoisted(() => ({
-  grantCredits: 250,
-  spentUsd: 0,
-  balanceReads: 0,
-}));
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
 
-vi.mock('../../data_layer', () => ({ getDatabase: () => ({}) }));
+vi.mock('../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
 
-vi.mock('../../data_layer/createAiCreditReaders', () => ({
-  createAiCreditReaders: () => ({
-    getPlanInputs: async () => {
-      budgetEdge.balanceReads += 1;
-      return {
-        passes: [],
-        subscriptions: [],
-        patreon: false,
-        ankifyAccess: false,
-      };
-    },
-    sumActiveCredits: async () => budgetEdge.grantCredits,
-    sumActivePurchasedCredits: async () => budgetEdge.grantCredits,
-    activeGrantWindow: async () => ({
-      windowStart: new Date('2026-11-20T00:00:00.000Z'),
-      windowEnd: new Date('2027-02-18T00:00:00.000Z'),
-    }),
-    activeGrantsLeft: async () => [],
-    userCostSince: async () => budgetEdge.spentUsd,
-    userCostSplitSince: async () => ({
-      costUsd: budgetEdge.spentUsd,
-      boughtCredits: 0,
-    }),
-  }),
-}));
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
 
-vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) => {
-  const actual =
-    await importActual<
-      typeof import('../../data_layer/AiUsageMetricsRepository')
-    >();
-  class QuietUsageReader {
-    userRecordedCostSince = async () => 0;
-    eventCountSince = async () => 0;
-    anonymousPassRecordedCostSince = async () => 0;
-    anonymousPassEventCountSince = async () => 0;
-  }
-  return { ...actual, AiUsageMetricsRepository: QuietUsageReader };
-});
-
-vi.mock('../../services/events/eventsSinkInstance', () => ({
-  getEventsSink: () => ({
-    record: () => undefined,
-    flushDurable: () => Promise.resolve(),
-  }),
-  resetEventsSinkForTesting: () => undefined,
-}));
+vi.mock('../../services/events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
 
 import { parseTagsResponse, TagCardsUseCase } from './TagCardsUseCase';
 import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
@@ -62,8 +24,12 @@ import {
   AiCreditsExhaustedError,
   resetAiSpendClaims,
 } from '../../lib/claude/aiSpendGuard';
-import { CREDIT_UNIT_USD } from '../../lib/claude/aiCredits/balance';
 import { resetInflightReservations } from '../../lib/claude/aiCredits/inflightReservations';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../test/fakes/aiBudgetEdge';
 import {
   fakeAnthropicReplying,
   fakeAnthropicReturning,
@@ -72,9 +38,7 @@ import {
 beforeEach(() => {
   resetAiSpendClaims();
   resetInflightReservations();
-  budgetEdge.grantCredits = 250;
-  budgetEdge.spentUsd = 0;
-  budgetEdge.balanceReads = 0;
+  resetAiBudgetEdge();
 });
 
 describe('parseTagsResponse', () => {
@@ -133,7 +97,7 @@ describe('TagCardsUseCase', () => {
   });
 
   it('refuses the tagging call when the reservation guard is exhausted', async () => {
-    budgetEdge.spentUsd = budgetEdge.grantCredits * CREDIT_UNIT_USD;
+    spendEveryCredit();
     const { client, create } = fakeAnthropicReplying('[["geography"]]');
     const useCase = new TagCardsUseCase(client);
 
@@ -141,7 +105,7 @@ describe('TagCardsUseCase', () => {
       useCase.execute({ cards: [{ front: 'q', back: 'a' }], userId: 7 })
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(create).not.toHaveBeenCalled();
-    expect(budgetEdge.balanceReads).toBe(1);
+    expect(aiBudgetEdge.balanceReads).toBe(1);
   });
 
   it('reads the balance and runs the tagging call for a user with credits left', async () => {
@@ -155,7 +119,7 @@ describe('TagCardsUseCase', () => {
 
     expect(result).toEqual({ tags: [['geography']] });
     expect(create).toHaveBeenCalledTimes(1);
-    expect(budgetEdge.balanceReads).toBe(1);
+    expect(aiBudgetEdge.balanceReads).toBe(1);
   });
 
   it('calls Anthropic with haiku and returns parsed tags', async () => {

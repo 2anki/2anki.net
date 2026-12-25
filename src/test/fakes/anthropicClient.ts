@@ -20,3 +20,21 @@ export function fakeAnthropicReturning(content: unknown[]): FakeAnthropic {
 export function fakeAnthropicReplying(text: string): FakeAnthropic {
   return fakeAnthropicReturning([{ type: 'text', text }]);
 }
+
+export interface FakeAnthropicStream {
+  client: Anthropic;
+  stream: Mock;
+}
+
+export function fakeAnthropicStreaming(
+  content: unknown[]
+): FakeAnthropicStream {
+  const stream = vi.fn().mockReturnValue({
+    on: vi.fn().mockReturnThis(),
+    finalMessage: vi.fn().mockResolvedValue({ content }),
+  });
+  return {
+    client: { messages: { stream } } as unknown as Anthropic,
+    stream,
+  };
+}

@@ -1,37 +1,50 @@
 import { vi, type Mock, type MockInstance } from 'vitest';
+
+vi.mock('../../lib/claude/ClaudeService', () => ({
+  getAnthropicClient: vi.fn(),
+}));
+
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../../services/events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
+
 import {
   AINoteTypeUseCase,
   NoteTypeStarterInput,
   __test__,
 } from './AINoteTypeUseCase';
 import { getAnthropicClient } from '../../lib/claude/ClaudeService';
-
-vi.mock('../../lib/claude/ClaudeService', () => ({
-  getAnthropicClient: vi.fn(),
-}));
-
-vi.mock('../../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../../lib/claude/aiSpendGuard')
-  >('../../lib/claude/aiSpendGuard');
-  return {
-    ...actual,
-    withAiBudget: vi.fn(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    ),
-  };
-});
-
 import {
-  withAiBudget,
   AiCreditsExhaustedError,
+  resetAiSpendClaims,
 } from '../../lib/claude/aiSpendGuard';
+import { resetInflightReservations } from '../../lib/claude/aiCredits/inflightReservations';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../test/fakes/aiBudgetEdge';
+import { fakeAnthropicReturning } from '../../test/fakes/anthropicClient';
 
-const withAiBudgetMock = withAiBudget as Mock;
-const runCallbackImpl = (
-  _userId: number | null | undefined,
-  run: () => Promise<unknown>
-) => run();
+beforeEach(() => {
+  resetAiSpendClaims();
+  resetInflightReservations();
+  resetAiBudgetEdge();
+});
 
 const { extractJsonBlock } = __test__;
 
@@ -109,10 +122,9 @@ describe('AINoteTypeUseCase.modify no-op detection', () => {
   let mockCreate: Mock;
 
   beforeEach(() => {
-    mockCreate = vi.fn();
-    (getAnthropicClient as Mock).mockReturnValue({
-      messages: { create: mockCreate },
-    });
+    const anthropic = fakeAnthropicReturning([]);
+    mockCreate = anthropic.create;
+    (getAnthropicClient as Mock).mockReturnValue(anthropic.client);
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
   });
@@ -164,7 +176,8 @@ describe('AINoteTypeUseCase system prompt caching', () => {
   let infoSpy: MockInstance;
 
   beforeEach(() => {
-    mockCreate = vi.fn().mockResolvedValue({
+    const anthropic = fakeAnthropicReturning([]);
+    mockCreate = anthropic.create.mockResolvedValue({
       ...claudeReply(sampleStarter, 'No changes made.'),
       usage: {
         input_tokens: 12,
@@ -173,9 +186,7 @@ describe('AINoteTypeUseCase system prompt caching', () => {
         cache_read_input_tokens: 0,
       },
     });
-    (getAnthropicClient as Mock).mockReturnValue({
-      messages: { create: mockCreate },
-    });
+    (getAnthropicClient as Mock).mockReturnValue(anthropic.client);
     infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
   });
 
@@ -198,14 +209,35 @@ describe('AINoteTypeUseCase system prompt caching', () => {
   });
 
   it('refuses the note-type call when the reservation guard is exhausted', async () => {
-    withAiBudgetMock.mockRejectedValueOnce(new AiCreditsExhaustedError());
+    spendEveryCredit();
     const useCase = new AINoteTypeUseCase();
 
     await expect(
       useCase.generate('a flashcard for the krebs cycle', 7)
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(mockCreate).not.toHaveBeenCalled();
-    withAiBudgetMock.mockImplementation(runCallbackImpl);
+    expect(aiBudgetEdge.balanceReads).toBe(1);
+  });
+
+  it('refuses the note-type edit when the reservation guard is exhausted', async () => {
+    spendEveryCredit();
+    const useCase = new AINoteTypeUseCase();
+
+    await expect(
+      useCase.modify(sampleStarter, 'use midnight blue', [], 7)
+    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(aiBudgetEdge.balanceReads).toBe(1);
+  });
+
+  it('reads the balance and runs the note-type call for a user with credits left', async () => {
+    const useCase = new AINoteTypeUseCase();
+
+    const result = await useCase.generate('a flashcard for the krebs cycle', 7);
+
+    expect(result.starter.id).toBe(sampleStarter.id);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(aiBudgetEdge.balanceReads).toBe(1);
   });
 
   it('emits a [claude-usage] log line for the note_type_ai surface', async () => {
