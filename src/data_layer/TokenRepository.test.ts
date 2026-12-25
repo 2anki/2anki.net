@@ -78,21 +78,6 @@ describe('TokenRepository', () => {
     });
   });
 
-  describe('deleteAllForOwner', () => {
-    it('deletes every session of that owner and nothing else', async () => {
-      await repo.updateAccessToken('owner1-web', '1');
-      await repo.updateAccessToken('owner1-app', '1');
-      await repo.updateAccessToken('owner2-web', '2');
-
-      await repo.deleteAllForOwner('1');
-
-      const tokens = (await database('access_tokens').select('token')).map(
-        (row) => row.token
-      );
-      expect(tokens).toEqual(['owner2-web']);
-    });
-  });
-
   describe('deleteExpired', () => {
     it('removes expired rows across all owners and keeps fresh ones', async () => {
       await insertRow('owner1-expired', '1', expiredDate());

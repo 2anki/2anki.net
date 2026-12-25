@@ -4662,7 +4662,7 @@ describe('UsersController.newPassword', () => {
       send: vi.fn().mockReturnThis(),
     }) as unknown as express.Response;
 
-  it('redeems the token and ends access in one step', async () => {
+  it('hands the hashed password and the reset token to the service', async () => {
     const { controller, resetPasswordEndingAccess } =
       buildNewPasswordController();
     const res = buildRes();

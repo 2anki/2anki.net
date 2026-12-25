@@ -158,10 +158,6 @@ class UsersRepository {
       });
   }
 
-  updatePassword(hashPassword: string, reset_token: string) {
-    return this.buildUpdatePasswordQuery(hashPassword, reset_token);
-  }
-
   getByResetToken(token: string) {
     return this.database(this.table).where({ reset_token: token }).first();
   }

@@ -311,4 +311,25 @@ describe('a password reset changes the password and ends access together', () =>
     expect(replay.status).toBe(400);
     expect((await accountRow(owner)).password).toBe(changedHash);
   });
+
+  it('refuses an expired reset link and leaves access in place', async () => {
+    const owner = await addAccount('learner@example.com');
+    const session = await sessionFor(owner);
+    await connectEverything(owner);
+    const link = await unusedMagicLink(owner);
+    const resetToken = await pendingResetToken(owner);
+    await holder.db!('users')
+      .where({ id: owner })
+      .update({
+        reset_token_expires_at: holder.db!.raw("datetime('now', '-1 hour')"),
+      });
+
+    const res = await setNewPassword(resetToken);
+
+    expect(res.status).toBe(400);
+    expect((await accountRow(owner)).password).toBe(OLD_PASSWORD_HASH);
+    expect(await signedIn(session)).toBe(200);
+    expect(await openGrants(owner)).not.toEqual([]);
+    expect(await openMagicLink(link)).toBe(200);
+  });
 });
