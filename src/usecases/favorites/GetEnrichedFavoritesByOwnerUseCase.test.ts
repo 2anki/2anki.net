@@ -20,7 +20,12 @@ function makeRepository(favorites: Favorites[]): {
     getAllByOwner: vi
       .fn<(owner: string) => Promise<Favorites[]>>()
       .mockResolvedValue(favorites),
-    findById: vi.fn(async (id: string) => byId.get(id) as Favorites),
+    findByIdAndOwner: vi.fn(async (id: string, owner: string | number) => {
+      const favorite = byId.get(id);
+      return (
+        String(favorite?.owner) === String(owner) ? favorite : undefined
+      ) as Favorites;
+    }),
     remove: vi.fn(async (id: string, owner: string | number): Promise<void> => {
       removed.push({ id, owner });
     }),

@@ -5,7 +5,10 @@ class AddToFavoritesUseCase {
   constructor(private readonly favoritesRepository: FavoritesRepository) {}
 
   async execute({ object_id, owner, type }: NewFavorite): Promise<void> {
-    const favorite = await this.favoritesRepository.findById(object_id);
+    const favorite = await this.favoritesRepository.findByIdAndOwner(
+      object_id,
+      owner
+    );
 
     if (favorite) {
       throw new Error('Already in favorites');

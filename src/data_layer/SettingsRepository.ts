@@ -69,8 +69,10 @@ class SettingsRepository implements ISettingsRepository {
       .orderBy('updated_at', 'desc');
   }
 
-  updateTitle(object_id: string, title: string): Promise<void> {
-    return this.database(this.table).where({ object_id }).update({ title });
+  updateTitle(owner: string, object_id: string, title: string): Promise<void> {
+    return this.database(this.table)
+      .where({ owner, object_id })
+      .update({ title });
   }
 
   deleteAllByOwner(owner: string): Promise<number> {

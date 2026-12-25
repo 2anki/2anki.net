@@ -48,7 +48,11 @@ class FakeSettingsService implements IServiceSettings {
     ]);
   }
 
-  updateTitle(_object_id: string, _title: string): Promise<void> {
+  updateTitle(
+    _owner: string,
+    _object_id: string,
+    _title: string
+  ): Promise<void> {
     return Promise.resolve();
   }
 }
@@ -272,7 +276,7 @@ describe('CardOptionsController.listSettings placeholder titles', () => {
         },
       ],
     });
-    expect(updateTitle).toHaveBeenCalledWith('page-1', 'HTML test');
+    expect(updateTitle).toHaveBeenCalledWith('user-1', 'page-1', 'HTML test');
   });
 
   it('reports no title rather than the placeholder when Notion cannot be reached', async () => {

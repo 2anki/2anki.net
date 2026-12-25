@@ -97,7 +97,7 @@ class CardOptionsController {
               ? (getNotionObjectTitle(page, { emoji: false }) ?? null)
               : null;
             if (title) {
-              await this.service.updateTitle(r.object_id, title);
+              await this.service.updateTitle(owner, r.object_id, title);
             }
             return { ...r, title };
           } catch {

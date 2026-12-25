@@ -31,11 +31,12 @@ export class FavoritesRepository {
     });
   }
 
-  findById(id: string): Promise<Favorites> {
+  findByIdAndOwner(id: string, owner: string | number): Promise<Favorites> {
     return this.database(this.table)
       .select('*')
       .where({
         object_id: id,
+        owner,
       })
       .first();
   }
