@@ -19,9 +19,10 @@ export class FreePhotoReadAllowance {
   }
 
   async tryReserve(
-    subject: string,
+    owner: string | number,
     countPersisted: () => Promise<number>
   ): Promise<PhotoReadReservation | null> {
+    const subject = String(owner);
     return this.withSubjectLock(subject, async () => {
       const persisted = await countPersisted();
       this.rollMonth();

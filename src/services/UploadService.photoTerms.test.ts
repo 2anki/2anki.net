@@ -87,6 +87,10 @@ import UploadService from './UploadService';
 import { track } from './events/track';
 import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
 import {
+  FREE_UNREAD_PHOTOS_PER_MONTH,
+  PHOTO_ATTEMPTS_LIMITED_CODE,
+} from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import {
   creditReaderUserIds,
   freshPhotoTermsAccount,
 } from '../test/fakes/photoTermsAccount';
@@ -333,4 +337,27 @@ describe('UploadService — a single photo dropped on the upload page, free phot
       expect(photoTerms.boughtCreditReads).toBe(0);
     }
   );
+
+  it('refuses a free account whose unread photos are used up, with no model call', async () => {
+    mockMessageCreate.mockResolvedValue({
+      model: 'claude-sonnet-5',
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: '[]' }],
+      usage: { input_tokens: 100, output_tokens: 5 },
+    });
+    for (let i = 0; i < FREE_UNREAD_PHOTOS_PER_MONTH; i++) {
+      expect((await uploadPhoto({ owner: 902 })).status).not.toBe(429);
+    }
+    mockMessageCreate.mockClear();
+
+    const { status, json } = await uploadPhoto({ owner: 902 });
+
+    expect(status).toBe(429);
+    expect(json).toMatchObject({
+      code: PHOTO_ATTEMPTS_LIMITED_CODE,
+      used: FREE_UNREAD_PHOTOS_PER_MONTH,
+      limit: FREE_UNREAD_PHOTOS_PER_MONTH,
+    });
+    expect(mockMessageCreate).not.toHaveBeenCalled();
+  });
 });

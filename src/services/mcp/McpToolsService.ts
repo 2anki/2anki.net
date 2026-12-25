@@ -51,6 +51,7 @@ import { isPaying } from '../../lib/isPaying';
 import { errorName } from '../../lib/log/errorName';
 import type { VisionMediaType } from '../../lib/claude/countVisionTokens';
 import {
+  PHOTO_ATTEMPTS_LIMITED_CODE,
   PhotoToFlashcardsUseCase,
   THROWAWAY_EMAIL_PHOTO_CODE,
   type GeneratedFlashcard,
@@ -200,6 +201,25 @@ export class PhotoLimitReachedError extends Error {
     );
     this.name = 'PhotoLimitReachedError';
   }
+}
+
+class UnreadPhotosLimitReachedError extends PhotoLimitReachedError {
+  constructor(owner: string, used: number, limit: number) {
+    super(owner, used, limit);
+    this.message = `You've used this month's ${limit} free tries on photos we couldn't read. The count resets on ${nextMonthlyReset()}. Plan details: ${connectorPlansUrl(owner, 'photo', null)}`;
+  }
+}
+
+function photoLimitReached(
+  owner: string,
+  code: unknown,
+  used: number,
+  limit: number
+): PhotoLimitReachedError {
+  if (code === PHOTO_ATTEMPTS_LIMITED_CODE) {
+    return new UnreadPhotosLimitReachedError(owner, used, limit);
+  }
+  return new PhotoLimitReachedError(owner, used, limit);
 }
 
 function isThrowawayEmailPhotoError(error: unknown): error is Error {
@@ -839,7 +859,12 @@ export class McpToolsService {
         throw new ThrowawayEmailPhotoError(input.owner, error.message);
       }
       if (isFreePhotoQuotaError(error)) {
-        throw new PhotoLimitReachedError(input.owner, error.used, error.limit);
+        throw photoLimitReached(
+          input.owner,
+          (error as { code?: unknown }).code,
+          error.used,
+          error.limit
+        );
       }
       throw error;
     }
@@ -1584,8 +1609,9 @@ export class McpToolsService {
       return {
         kind: 'error',
         code: MONTHLY_PHOTO_LIMIT_CODE,
-        message: new PhotoLimitReachedError(
+        message: photoLimitReached(
           owner,
+          code,
           photoQuota.used,
           photoQuota.limit
         ).message,

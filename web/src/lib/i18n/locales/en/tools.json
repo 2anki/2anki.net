@@ -100,6 +100,7 @@
     "signIn": "Sign in to use photo to deck.",
     "tooLarge": "Photo is too large. Try a smaller or lower-resolution image.",
     "quotaReached": "Free plan is {{limit}} photos per month. Paid plans include AI credits for more.",
+    "attemptsLimited": "Free plan allows {{limit}} tries a month on photos we can't read, and they're used up. Paid plans include AI credits for more.",
     "genericReadError": "Couldn't read this photo. Try again.",
     "addFirst": "Add a photo first.",
     "somethingBroke": "Something broke on our end. Try again in a moment.",

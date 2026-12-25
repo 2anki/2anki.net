@@ -43,6 +43,7 @@ const ALLOWED_TYPES = [
 ];
 const PICKER_ACCEPT = [...ALLOWED_TYPES, '.heic', '.heif'].join(',');
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
+const PHOTO_ATTEMPTS_LIMITED_CODE = 'photo_attempts_limited';
 
 type Status = 'idle' | 'reading' | 'done';
 type UploadSource = 'camera' | 'library';
@@ -404,6 +405,11 @@ export function PhotoToFlashcardsPage() {
       };
       if (body.code === THROWAWAY_EMAIL_CODE) {
         return { error: <ThrowawayEmailPhotoRefusal /> };
+      }
+      if (body.code === PHOTO_ATTEMPTS_LIMITED_CODE) {
+        const limit = body.limit ?? 25;
+        track('photo_attempts_limited', { used: body.used ?? limit, limit });
+        return { error: t('photo.attemptsLimited', { limit }) };
       }
       const limit = body.limit ?? 5;
       const used = body.used ?? limit;

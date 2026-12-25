@@ -40,6 +40,7 @@ export const KNOWN_EVENTS = new Set([
   'photo_entry_point_clicked',
   'photo_upload_started',
   'photo_quota_reached',
+  'photo_attempts_limited',
   'photo_verbatim_no_questions',
   'photo_verbatim_switch_to_generate',
   'notion_column_mapping_submitted',

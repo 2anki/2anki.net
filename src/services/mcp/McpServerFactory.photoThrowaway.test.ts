@@ -9,7 +9,9 @@ import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
 import { AiCreditsExhaustedError } from '../../lib/claude/aiSpendGuard';
 import {
+  FREE_UNREAD_PHOTOS_PER_MONTH,
   makeFreeQuotaReachedError,
+  makePhotoAttemptsLimitedError,
   makeThrowawayEmailPhotoError,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { buildPhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
@@ -381,6 +383,60 @@ describe('convert_to_deck when the upload path refuses a photo for a throwaway a
       /^You've used all 5 free photos for this month\./
     );
     expect(result.content[0].text).not.toContain('throwaway');
+    expect(results[0]).toMatchObject({
+      tool: 'convert_to_deck',
+      errorCode: 'monthly_photo_limit',
+    });
+  });
+
+  it('answers a free account whose unread photos are used up, across connections, with the monthly photo limit and no model call', async () => {
+    anthropicCreate.mockResolvedValue({
+      content: [{ type: 'text', text: '[]' }],
+      usage: { input_tokens: 100, output_tokens: 5 },
+      stop_reason: 'end_turn',
+      model: 'claude-sonnet-5',
+    });
+    for (let i = 0; i < FREE_UNREAD_PHOTOS_PER_MONTH; i++) {
+      const { client } = await connect({ owner: '901' });
+      await callPhotoToDeck(client);
+    }
+    expect(anthropicCreate).toHaveBeenCalledTimes(FREE_UNREAD_PHOTOS_PER_MONTH);
+    anthropicCreate.mockClear();
+    const { client, results } = await connect({ owner: '901' });
+
+    const result = await callPhotoToDeck(client);
+
+    expect(result.content[0].text).toMatch(
+      /^You've used this month's 25 free tries on photos we couldn't read\./
+    );
+    expect(result.structuredContent).toMatchObject({
+      reason: 'monthly_photo_limit',
+    });
+    expect(results[0]).toMatchObject({ errorCode: 'monthly_photo_limit' });
+    expect(anthropicCreate).not.toHaveBeenCalled();
+  });
+
+  it('names the unread photo limit when the upload path refuses a photo for it', async () => {
+    const refusal = makePhotoAttemptsLimitedError();
+    const { client, results } = await connect({
+      uploadEntry: (_req, res) => {
+        res.status(refusal.status).json({
+          code: refusal.code,
+          message: refusal.message,
+          used: refusal.used,
+          limit: refusal.limit,
+        });
+      },
+    });
+
+    const result = (await client.callTool({
+      name: 'convert_to_deck',
+      arguments: { text: 'not really a png', filename: 'screenshot.png' },
+    })) as CallResult;
+
+    expect(result.content[0].text).toMatch(
+      /^You've used this month's 25 free tries on photos we couldn't read\. The count resets on /
+    );
     expect(results[0]).toMatchObject({
       tool: 'convert_to_deck',
       errorCode: 'monthly_photo_limit',

@@ -58,7 +58,10 @@ const MCQ_PROMPT_RULES = `- If the page shows a multiple-choice question with fo
 
 export const FREE_PHOTO_QUOTA_PER_MONTH = 5;
 export const FREE_PHOTO_READS_PER_MONTH = FREE_PHOTO_QUOTA_PER_MONTH;
+export const FREE_UNREAD_PHOTOS_PER_MONTH = 25;
+export const PHOTO_ATTEMPTS_LIMITED_CODE = 'photo_attempts_limited';
 const VISION_PHOTO_EVENT = 'vision_photo_converted';
+const UNREAD_PHOTO_EVENT = 'vision_photo_unread';
 export const THROWAWAY_EMAIL_PHOTO_CODE = 'disposable_email';
 
 export interface PhotoTermsReader {
@@ -71,6 +74,9 @@ const OPTION_CHOSEN_EVENT = 'photo_option_chosen';
 const UNCAPPED_READ: PhotoReadReservation = { release: () => undefined };
 const processFreePhotoReads = new FreePhotoReadAllowance(
   FREE_PHOTO_READS_PER_MONTH
+);
+const processFreeUnreadPhotos = new FreePhotoReadAllowance(
+  FREE_UNREAD_PHOTOS_PER_MONTH
 );
 const PHOTO_VISION_MODEL = 'claude-sonnet-5';
 const DEFAULT_USAGE_SURFACE = 'photo_to_deck';
@@ -387,6 +393,22 @@ export function makeFreeQuotaReachedError(
   err.status = 429;
   err.used = used;
   err.limit = limit;
+  return err;
+}
+
+export function makePhotoAttemptsLimitedError(): Error & {
+  status: number;
+  code: string;
+  used: number;
+  limit: number;
+} {
+  const err = new Error(
+    `Free plan allows ${FREE_UNREAD_PHOTOS_PER_MONTH} tries a month on photos we can't read, and they're used up. Paid plans include AI credits for more.`
+  ) as Error & { status: number; code: string; used: number; limit: number };
+  err.status = 429;
+  err.code = PHOTO_ATTEMPTS_LIMITED_CODE;
+  err.used = FREE_UNREAD_PHOTOS_PER_MONTH;
+  err.limit = FREE_UNREAD_PHOTOS_PER_MONTH;
   return err;
 }
 
@@ -730,8 +752,64 @@ export class PhotoToFlashcardsUseCase {
   constructor(
     private readonly events?: IEventsRepository,
     private readonly accounts?: PhotoTermsReader,
-    private readonly freeReads: FreePhotoReadAllowance = processFreePhotoReads
+    private readonly freeReads: FreePhotoReadAllowance = processFreePhotoReads,
+    private readonly freeUnreadPhotos: FreePhotoReadAllowance = processFreeUnreadPhotos
   ) {}
+
+  private async reserveFreeVisionCall(
+    input: PhotoToFlashcardsInput
+  ): Promise<PhotoReadReservation> {
+    if (input.isPaying) return UNCAPPED_READ;
+    const reservation = await this.freeUnreadPhotos.tryReserve(
+      input.owner,
+      () => this.countUnreadPhotos(input.owner)
+    );
+    if (reservation == null) {
+      console.info(
+        JSON.stringify({
+          event: PHOTO_ATTEMPTS_LIMITED_CODE,
+          surface: input.usageSurface ?? DEFAULT_USAGE_SURFACE,
+        })
+      );
+      throw makePhotoAttemptsLimitedError();
+    }
+    return reservation;
+  }
+
+  private async countUnreadPhotos(owner: string): Promise<number> {
+    if (this.events == null) return 0;
+    const userId = ownerToUserId(owner);
+    try {
+      return await this.events.countByNameForUser(
+        UNREAD_PHOTO_EVENT,
+        startOfMonth(),
+        userId,
+        userId == null ? owner : null
+      );
+    } catch (countError) {
+      console.warn('[photo] unread photo count failed', {
+        name: countError instanceof Error ? countError.name : typeof countError,
+      });
+      return 0;
+    }
+  }
+
+  private recordUnreadPhoto(
+    input: PhotoToFlashcardsInput,
+    readError: unknown
+  ): void {
+    if (input.isPaying) return;
+    const userId = ownerToUserId(input.owner);
+    const code = (readError as { code?: unknown } | null)?.code;
+    track(UNREAD_PHOTO_EVENT, {
+      userId,
+      anonymousId: userId == null ? input.owner : null,
+      props: {
+        surface: input.usageSurface ?? DEFAULT_USAGE_SURFACE,
+        reason: typeof code === 'string' ? code : 'unreadable',
+      },
+    });
+  }
 
   // Both reads fail open: an outage on our side never refuses a photo that
   // main would have read, so a failed read leaves the ordinary free terms.
@@ -821,6 +899,7 @@ export class PhotoToFlashcardsUseCase {
         ],
       });
 
+    const visionCall = await this.reserveFreeVisionCall(input);
     const response = await withAiBudget(userId, async () => {
       let visionResponse = await createVisionMessage(VISION_MAX_TOKENS);
       recordClaudeUsage({
@@ -847,11 +926,21 @@ export class PhotoToFlashcardsUseCase {
         });
       }
       return visionResponse;
+    }).catch((callError: unknown) => {
+      visionCall.release();
+      throw callError;
     });
 
     const rawText = responseText(response.content);
 
-    const decks = parseClaudeVisionResponse(rawText, mode);
+    let decks: CompactDeck[];
+    try {
+      decks = parseClaudeVisionResponse(rawText, mode);
+    } catch (readError) {
+      this.recordUnreadPhoto(input, readError);
+      throw readError;
+    }
+    visionCall.release();
     const cardCount = decks.reduce((sum, d) => sum + d.cards.length, 0);
 
     const inputTokens = response.usage?.input_tokens ?? tokens;
