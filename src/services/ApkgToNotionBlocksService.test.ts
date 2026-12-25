@@ -829,7 +829,7 @@ describe('ApkgToNotionBlocksService on fields built to stall a backtracking rege
 
 describe('ApkgToNotionBlocksService on a field of image tags that share one end', () => {
   it('imports it in linear time', () => {
-    const hostileField = '<img '.repeat(10_000) + '>';
+    const hostileField = '<img '.repeat(40_000) + '>';
     const collection = buildCollection({
       notes: new Map([
         [100, { id: 100, mid: 1, tags: '', fields: [hostileField, 'Back'] }],
@@ -977,5 +977,46 @@ describe('ApkgToNotionBlocksService on unusual cloze and image markup', () => {
     expect(toggle.heading_3.rich_text[0].plain_text).toBe(
       'Q  and z"> or   long enough text'
     );
+  });
+});
+
+describe('ApkgToNotionBlocksService on a field of unclosed sound tags', () => {
+  it('imports it in linear time', () => {
+    const hostileField = '[sound:'.repeat(40_000);
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [hostileField, 'Back'] }],
+      ]),
+    });
+
+    const started = performance.now();
+    const result = service.transform(collection, new Map(), 10000);
+    const elapsedMs = performance.now() - started;
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe(hostileField.slice(0, 2000));
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+});
+
+describe('ApkgToNotionBlocksService sound tag shapes', () => {
+  it.each([
+    ['Q [sound:a.mp3] [sound:b.mp3]', 'Q'],
+    ['Q [sound:] tail', 'Q [sound:] tail'],
+    ['Q [sound:[sound:a.mp3]', 'Q'],
+    ['Q [sound:a.mp3', 'Q [sound:a.mp3'],
+  ])('strips the sound tags in %j', (front, expected) => {
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [front, 'Back'] }],
+      ]),
+    });
+
+    const result = service.transform(collection, new Map(), 10000);
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe(expected);
   });
 });

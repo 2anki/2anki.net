@@ -6,7 +6,6 @@ import {
 import { findClozeMarkers } from './ApkgPreviewService/renderCloze';
 import { ownValue } from '../lib/misc/ownValue';
 
-const SOUND_TAG_REGEX = /\[sound:([^\]]+)\]/g;
 const BOLD_REGEX = /<b>(.*?)<\/b>/gi;
 const ITALIC_REGEX = /<i>(.*?)<\/i>/gi;
 const STRONG_REGEX = /<strong>(.*?)<\/strong>/gi;
@@ -282,14 +281,50 @@ function removeImgTags(html: string): string {
   return kept + html.slice(consumed);
 }
 
-function extractSoundFilenames(html: string): string[] {
-  const filenames: string[] = [];
-  let match: RegExpExecArray | null;
-  const regex = /\[sound:([^\]]+)\]/g;
-  while ((match = regex.exec(html)) !== null) {
-    filenames.push(decodeMediaFilename(match[1]));
+const SOUND_TAG_OPENING = '[sound:';
+const SOUND_TAG_CLOSING = ']';
+
+interface SoundTag {
+  start: number;
+  end: number;
+  filename: string;
+}
+
+function findSoundTags(html: string): SoundTag[] {
+  const tags: SoundTag[] = [];
+  let start = html.indexOf(SOUND_TAG_OPENING);
+  while (start !== -1) {
+    const nameStart = start + SOUND_TAG_OPENING.length;
+    const close = html.indexOf(SOUND_TAG_CLOSING, nameStart);
+    if (close === -1) {
+      break;
+    }
+    if (close === nameStart) {
+      start = html.indexOf(SOUND_TAG_OPENING, start + 1);
+    } else {
+      tags.push({
+        start,
+        end: close + 1,
+        filename: html.slice(nameStart, close),
+      });
+      start = html.indexOf(SOUND_TAG_OPENING, close + 1);
+    }
   }
-  return filenames;
+  return tags;
+}
+
+function extractSoundFilenames(html: string): string[] {
+  return findSoundTags(html).map((tag) => decodeMediaFilename(tag.filename));
+}
+
+function removeSoundTags(html: string): string {
+  let kept = '';
+  let consumed = 0;
+  for (const tag of findSoundTags(html)) {
+    kept += html.slice(consumed, tag.start);
+    consumed = tag.end;
+  }
+  return kept + html.slice(consumed);
 }
 
 function isImageFile(filename: string): boolean {
@@ -299,7 +334,7 @@ function isImageFile(filename: string): boolean {
 
 function stripMediaRefs(html: string): string {
   let result = removeImgTags(html);
-  result = result.replace(SOUND_TAG_REGEX, '');
+  result = removeSoundTags(result);
   return result;
 }
 
