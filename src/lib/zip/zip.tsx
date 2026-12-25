@@ -576,6 +576,14 @@ ${this.combinedHTML}
     }
   }
 
+  private isReadableEntryName(name: string): boolean {
+    return (
+      !isHiddenFileOrDirectory(name) &&
+      !name.includes('__MACOSX/') &&
+      isSafeZipEntryName(name)
+    );
+  }
+
   private async recoverWithFallback(
     zipData: Uint8Array,
     paying: boolean,
@@ -585,6 +593,7 @@ ${this.combinedHTML}
     this.chargeRecoveredArchive(recovered);
     console.log('Processed files using fallback method:');
     for (const file of recovered.files) {
+      if (!this.isReadableEntryName(file.name)) continue;
       const nestedZip =
         /\.zip$/i.test(file.name) && this.zipFileCount < this.maxZipFiles
           ? file.contents

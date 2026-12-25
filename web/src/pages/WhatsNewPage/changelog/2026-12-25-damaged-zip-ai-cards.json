@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-damaged-zip-ai-cards",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "AI flashcards build from a damaged or partly downloaded zip, the same as regular cards do"
+}

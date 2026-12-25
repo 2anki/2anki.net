@@ -34,6 +34,26 @@ describe('listFiles', () => {
     ]);
   });
 
+  it('names each file by its path inside the archive, as the primary reader does', async () => {
+    await fs.promises.writeFile(path.join(workspace, 'a.md'), 'alpha');
+    await fs.promises.mkdir(path.join(workspace, 'Notes', 'img'), {
+      recursive: true,
+    });
+    await fs.promises.writeFile(
+      path.join(workspace, 'Notes', 'img', 'cell.png'),
+      'png'
+    );
+
+    const files = await listFiles(workspace);
+
+    expect(files.map((f) => f.name).sort()).toEqual([
+      'Notes/img/cell.png',
+      'a.md',
+    ]);
+    const cell = files.find((f) => f.name === 'Notes/img/cell.png');
+    expect(Buffer.from(cell?.contents ?? []).toString()).toBe('png');
+  });
+
   it('never follows a symlink out of the workspace', async () => {
     await fs.promises.writeFile(path.join(workspace, 'a.md'), 'alpha');
     await fs.promises.symlink(
