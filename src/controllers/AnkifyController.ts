@@ -83,6 +83,7 @@ import {
 import { GetDeckMaturityUseCase } from '../usecases/ankify/GetDeckMaturityUseCase';
 import { track } from '../services/events/track';
 import { INTERNAL_FAULT_MESSAGE } from '../lib/errors/internalFault';
+import { timingSafeStringEqual } from '../lib/misc/timingSafeStringEqual';
 import {
   ApkgTooLargeError,
   InvalidApkgError,
@@ -320,8 +321,8 @@ class AnkifyController {
   async validateSession(req: Request, res: Response) {
     const expectedProxyAuth = process.env.ANKIFY_PROXY_AUTH_TOKEN;
     if (expectedProxyAuth != null && expectedProxyAuth.length > 0) {
-      const provided = req.header('x-proxy-auth');
-      if (provided !== expectedProxyAuth) {
+      const provided = req.header('x-proxy-auth') ?? '';
+      if (!timingSafeStringEqual(provided, expectedProxyAuth)) {
         res.status(401).json({ message: 'Invalid proxy auth' });
         return;
       }
