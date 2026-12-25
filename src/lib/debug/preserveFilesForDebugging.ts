@@ -27,9 +27,7 @@ export function preserveFilesForDebugging(
 
     fs.writeFileSync(
       `${debugDirectory}/request.json`,
-      redactLogText(
-        JSON.stringify(redactEmailRequestBody(request.body), null, 2)
-      )
+      redactEmailRequestBody(request.body)
     );
 
     const timestamp = new Date().toISOString();
