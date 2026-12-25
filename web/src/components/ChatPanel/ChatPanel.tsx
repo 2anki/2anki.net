@@ -63,6 +63,7 @@ interface ApiErrorPayload {
     | 'consent_required'
     | 'attachments_not_replayable'
     | 'attachment_unreadable'
+    | 'attachment_busy'
     | 'ai_credits_exhausted';
 }
 
@@ -946,6 +947,10 @@ export default function ChatPanel({
       }
       if (err.type === 'attachment_unreadable') {
         setNetworkError(t('errors.attachmentUnreadable'));
+        return;
+      }
+      if (err.type === 'attachment_busy') {
+        setNetworkError(t('errors.attachmentBusy'));
         return;
       }
       setNetworkError(t('errors.send'));
