@@ -1,4 +1,4 @@
-import { isPickedByteCount } from './pickShape';
+import { isBoundedText, isPickedByteCount } from './pickShape';
 
 const TEN_TIB = 10 * 1024 ** 4;
 
@@ -19,5 +19,25 @@ describe('isPickedByteCount', () => {
     ['a numeric string', '123'],
   ])('rejects %s', (_label, value) => {
     expect(isPickedByteCount(value)).toBe(false);
+  });
+});
+
+describe('isBoundedText', () => {
+  it.each([
+    ['one character', 'a'],
+    ['exactly the cap', 'a'.repeat(8)],
+  ])('accepts %s', (_label, value) => {
+    expect(isBoundedText(value, 8)).toBe(true);
+  });
+
+  it.each([
+    ['an empty string', ''],
+    ['one character over the cap', 'a'.repeat(9)],
+    ['a number', 1],
+    ['a list of strings', ['a']],
+    ['null', null],
+    ['undefined', undefined],
+  ])('rejects %s', (_label, value) => {
+    expect(isBoundedText(value, 8)).toBe(false);
   });
 });
