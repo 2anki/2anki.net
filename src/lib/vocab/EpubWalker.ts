@@ -93,8 +93,13 @@ function extractOpfMetadata(opfXml: string): {
   };
 }
 
-const ANNOTATION_TAG_PATTERN =
-  /<(span|aside)\b[^>]*\bepub:type=["']annotation["'][^>]*>([\s\S]*?)<\/\1>/gi;
+const ANNOTATION_OPEN_TAG_PATTERN = /<(span|aside)\b/gi;
+const ANNOTATION_TYPE_ATTRIBUTE_PATTERN = /\bepub:type=["']annotation["']/i;
+const ANNOTATION_CLOSE_TAG_PATTERNS = new Map([
+  ['span', /<\/span>/gi],
+  ['aside', /<\/aside>/gi],
+]);
+const NOT_FOUND = -1;
 
 function stripTags(input: string): string {
   // Hand-rolled to avoid /<[^>]+>/g — Sonar typescript:S5852 flags any
@@ -157,17 +162,70 @@ function stripHtml(input: string): string {
   return collapseWhitespace(decodeEntities(stripTags(input)));
 }
 
+function findCloseTag(
+  xhtml: string,
+  tagName: string,
+  from: number,
+  nextCloseByTag: Map<string, number>
+): number {
+  const known = nextCloseByTag.get(tagName);
+  if (known !== undefined && (known === NOT_FOUND || known >= from)) {
+    return known;
+  }
+  const pattern = ANNOTATION_CLOSE_TAG_PATTERNS.get(tagName);
+  if (pattern === undefined) {
+    return NOT_FOUND;
+  }
+  pattern.lastIndex = from;
+  const found = pattern.exec(xhtml)?.index ?? NOT_FOUND;
+  nextCloseByTag.set(tagName, found);
+  return found;
+}
+
+function createTagEndLookup(xhtml: string): (from: number) => number {
+  let found = NOT_FOUND;
+  return (from) => {
+    if (found < from) {
+      found = xhtml.indexOf('>', from);
+    }
+    return found;
+  };
+}
+
 function extractAnnotationsFromXhtml(xhtml: string): string[] {
   const out: string[] = [];
-  let match: RegExpExecArray | null = ANNOTATION_TAG_PATTERN.exec(xhtml);
-  while (match !== null) {
-    const text = stripHtml(match[2]);
-    if (text.length > 0) {
-      out.push(text);
+  const nextCloseByTag = new Map<string, number>();
+  const tagEndFrom = createTagEndLookup(xhtml);
+  const openTagPattern = new RegExp(ANNOTATION_OPEN_TAG_PATTERN);
+  let open: RegExpExecArray | null = openTagPattern.exec(xhtml);
+  while (open !== null) {
+    const tagName = open[1].toLowerCase();
+    const attributesStart = open.index + open[0].length;
+    const openTagEnd = tagEndFrom(attributesStart);
+    if (openTagEnd === NOT_FOUND) {
+      break;
     }
-    match = ANNOTATION_TAG_PATTERN.exec(xhtml);
+    const bodyStart = openTagEnd + 1;
+    const closeIsAbsent = nextCloseByTag.get(tagName) === NOT_FOUND;
+    const isAnnotation =
+      !closeIsAbsent &&
+      ANNOTATION_TYPE_ATTRIBUTE_PATTERN.test(
+        xhtml.slice(attributesStart, openTagEnd)
+      );
+    if (isAnnotation) {
+      const closeAt = findCloseTag(xhtml, tagName, bodyStart, nextCloseByTag);
+      if (closeAt !== NOT_FOUND) {
+        const text = stripHtml(xhtml.slice(bodyStart, closeAt));
+        if (text.length > 0) {
+          out.push(text);
+        }
+        openTagPattern.lastIndex = closeAt + tagName.length + 3;
+      }
+    } else if (!closeIsAbsent) {
+      openTagPattern.lastIndex = bodyStart;
+    }
+    open = openTagPattern.exec(xhtml);
   }
-  ANNOTATION_TAG_PATTERN.lastIndex = 0;
   return out;
 }
 

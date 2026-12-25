@@ -770,3 +770,253 @@ describe('ApkgToNotionBlocksService with a note type that lists no name, fields 
     expect(page).toContain('world');
   });
 });
+
+describe('ApkgToNotionBlocksService on fields built to stall a backtracking regex', () => {
+  const GENEROUS_BOUND_MS = 1_000;
+  const clozeNoteType: NoteType = {
+    id: 2,
+    name: 'Cloze',
+    type: 1,
+    css: '',
+    fields: [
+      { name: 'Text', ord: 0 },
+      { name: 'Extra', ord: 1 },
+    ],
+    templates: [
+      { name: 'Cloze', ord: 0, qfmt: '{{cloze:Text}}', afmt: '{{cloze:Text}}' },
+    ],
+  };
+
+  function timedTransform(collection: NormalizedCollection) {
+    const started = performance.now();
+    const result = service.transform(collection, new Map(), 10000);
+    return { result, elapsedMs: performance.now() - started };
+  }
+
+  it('imports a cloze field full of unclosed markers in linear time', () => {
+    const hostileField = '{{c1::'.repeat(850) + '::'.repeat(2_500);
+    const collection = buildCollection({
+      noteTypes: new Map([[2, clozeNoteType]]),
+      notes: new Map([
+        [100, { id: 100, mid: 2, tags: '', fields: [hostileField, ''] }],
+      ]),
+    });
+
+    const { result, elapsedMs } = timedTransform(collection);
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe(hostileField.slice(0, 2000));
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  });
+
+  it('imports a field full of unterminated image tags in linear time', () => {
+    const hostileField = '<img x'.repeat(900) + ' src="x"'.repeat(900);
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [hostileField, 'Back'] }],
+      ]),
+    });
+
+    const { result, elapsedMs } = timedTransform(collection);
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe(hostileField.slice(0, 2000));
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  });
+});
+
+describe('ApkgToNotionBlocksService on a field of image tags that share one end', () => {
+  it('imports it in linear time', () => {
+    const hostileField = '<img '.repeat(40_000) + '>';
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [hostileField, 'Back'] }],
+      ]),
+    });
+
+    const started = performance.now();
+    const result = service.transform(collection, new Map(), 10000);
+    const elapsedMs = performance.now() - started;
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe('Back');
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+});
+
+describe('ApkgToNotionBlocksService on a field of unterminated tags', () => {
+  it('imports it in linear time', () => {
+    const hostileField = '<img src="a" '.repeat(15_000);
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: ['Front', hostileField] }],
+      ]),
+    });
+
+    const started = performance.now();
+    const result = service.transform(collection, new Map(), 10000);
+    const elapsedMs = performance.now() - started;
+
+    const paragraph = getToggle(result.deckPages[0].children).heading_3
+      .children[0];
+    expect(
+      paragraph.type === 'paragraph' &&
+        paragraph.paragraph.rich_text[0].plain_text
+    ).toBe(hostileField.slice(0, 2000));
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+});
+
+describe('ApkgToNotionBlocksService on unusual cloze and image markup', () => {
+  const clozeNoteType: NoteType = {
+    id: 2,
+    name: 'Cloze',
+    type: 1,
+    css: '',
+    fields: [
+      { name: 'Text', ord: 0 },
+      { name: 'Extra', ord: 1 },
+    ],
+    templates: [
+      { name: 'Cloze', ord: 0, qfmt: '{{cloze:Text}}', afmt: '{{cloze:Text}}' },
+    ],
+  };
+
+  function clozeSegments(text: string) {
+    const collection = buildCollection({
+      noteTypes: new Map([[2, clozeNoteType]]),
+      notes: new Map([
+        [100, { id: 100, mid: 2, tags: '', fields: [text, ''] }],
+      ]),
+    });
+    const toggle = getToggle(
+      service.transform(collection, new Map(), 10000).deckPages[0].children
+    );
+    const paragraph = toggle.heading_3.children[0];
+    if (paragraph.type !== 'paragraph')
+      throw new Error(`Expected paragraph, got ${paragraph.type}`);
+    return {
+      summary: toggle.heading_3.rich_text[0].plain_text,
+      segments: paragraph.paragraph.rich_text.map((segment) => [
+        segment.plain_text,
+        segment.annotations.bold,
+      ]),
+    };
+  }
+
+  it.each([
+    [
+      '{{c1::a::}} x',
+      'a x',
+      [
+        ['a', true],
+        [' x', false],
+      ],
+    ],
+    [
+      '{{c1::a:::b}} y',
+      'a y',
+      [
+        ['a', true],
+        [' y', false],
+      ],
+    ],
+    [
+      '{{c1::a}b}} {{c2::c}}',
+      '{{c1::a}b}} c',
+      [
+        ['{{c1::a}b}} ', false],
+        ['c', true],
+      ],
+    ],
+    ['{{c1::a{{c2::b}}', 'a{{c2', [['a{{c2', true]]],
+    [
+      '{{c12::a::b::c}}}',
+      'a}',
+      [
+        ['a', true],
+        ['}', false],
+      ],
+    ],
+  ])('imports cloze text %s', (text, summary, segments) => {
+    expect(clozeSegments(text)).toEqual({ summary, segments });
+  });
+
+  it('finds and strips images whose markup varies', () => {
+    const mediaUrlMap = new Map([
+      ['a.png', 'https://example.com/a.png'],
+      ['b c.png', 'https://example.com/b.png'],
+      ['c.png', 'https://example.com/c.png'],
+      ['d.png', 'https://example.com/d.png'],
+    ]);
+    const front =
+      'Q <IMG class="x" SRC=\'b%20c.png\'/> and <img\tsrc="c.png" alt="y>z"> or <img src = "d.png"> <imgsrc="a.png"> long enough text';
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [front, 'Back'] }],
+      ]),
+    });
+
+    const toggle = getToggle(
+      service.transform(collection, mediaUrlMap, 10000).deckPages[0].children
+    );
+    const imageUrls = toggle.heading_3.children.flatMap((block) =>
+      block.type === 'image' && block.image.type === 'external'
+        ? [block.image.external.url]
+        : []
+    );
+
+    expect(imageUrls).toEqual([
+      'https://example.com/b.png',
+      'https://example.com/c.png',
+      'https://example.com/d.png',
+    ]);
+    expect(toggle.heading_3.rich_text[0].plain_text).toBe(
+      'Q  and z"> or   long enough text'
+    );
+  });
+});
+
+describe('ApkgToNotionBlocksService on a field of unclosed sound tags', () => {
+  it('imports it in linear time', () => {
+    const hostileField = '[sound:'.repeat(40_000);
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [hostileField, 'Back'] }],
+      ]),
+    });
+
+    const started = performance.now();
+    const result = service.transform(collection, new Map(), 10000);
+    const elapsedMs = performance.now() - started;
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe(hostileField.slice(0, 2000));
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+});
+
+describe('ApkgToNotionBlocksService sound tag shapes', () => {
+  it.each([
+    ['Q [sound:a.mp3] [sound:b.mp3]', 'Q'],
+    ['Q [sound:] tail', 'Q [sound:] tail'],
+    ['Q [sound:[sound:a.mp3]', 'Q'],
+    ['Q [sound:a.mp3', 'Q [sound:a.mp3'],
+  ])('strips the sound tags in %j', (front, expected) => {
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [front, 'Back'] }],
+      ]),
+    });
+
+    const result = service.transform(collection, new Map(), 10000);
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe(expected);
+  });
+});

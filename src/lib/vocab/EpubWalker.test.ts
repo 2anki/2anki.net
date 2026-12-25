@@ -324,3 +324,75 @@ describe('walkEpub', () => {
     expect(result.highlights.some((h) => h.highlight === 'evil')).toBe(false);
   });
 });
+
+describe('walkEpub on unusual annotation markup', () => {
+  it.each([
+    [`<SPAN EPUB:TYPE='annotation'>upper</Span>`, ['upper']],
+    [
+      `<span epub:type="annotation">outer <span>inner</span> tail</span>`,
+      ['outer inner'],
+    ],
+    [
+      `<span class="h" epub:type="annotation" id="x">after attrs</span>`,
+      ['after attrs'],
+    ],
+    [
+      `<spanx epub:type="annotation">no</spanx><span xepub:type="annotation">no2</span><span data-epub:type="annotation">dash</span>`,
+      ['dash'],
+    ],
+    [
+      `<span epub:type="annotation">unclosed <aside epub:type="annotation">aside body</aside>`,
+      ['aside body'],
+    ],
+    [
+      `<span epub:type="annotation"><aside epub:type="annotation">mixed</span></aside>`,
+      ['mixed'],
+    ],
+    [
+      `<span epub:type="annotation" x="<aside epub:type='annotation'">inner aside</aside>`,
+      ['inner aside'],
+    ],
+    [
+      `<aside epub:type="annotationx">no</aside><aside epub:type="annotation"></aside><aside epub:type="annotation">  spaced &amp; </aside>`,
+      ['spaced &'],
+    ],
+  ])('reads the highlights in %s', (xhtml, expected) => {
+    const epub = buildEpub({ xhtml: { 'OEBPS/Text/chapter1.xhtml': xhtml } });
+    expect(walkEpub(epub).highlights.map((h) => h.highlight)).toEqual(expected);
+  });
+
+  it('does not treat a > inside the opening tag attributes as its end', () => {
+    const epub = buildEpub({
+      xhtml: {
+        'OEBPS/Text/chapter1.xhtml': `<span title="a>b" epub:type="annotation">gt in attr</span>`,
+      },
+    });
+    expect(() => walkEpub(epub)).toThrow(EpubNoAnnotationsError);
+  });
+});
+
+describe('walkEpub on a chapter built to stall a backtracking regex', () => {
+  it('reads a chapter of unclosed annotation tags in linear time', () => {
+    const chapter = `<html><body><span epub:type="annotation">kept note</span>${'<span epub:type="annotation" '.repeat(1_200)}</body></html>`;
+    const epub = buildEpub({ xhtml: { 'OEBPS/Text/chapter1.xhtml': chapter } });
+
+    const started = performance.now();
+    const result = walkEpub(epub);
+    const elapsedMs = performance.now() - started;
+
+    expect(result.highlights.map((h) => h.highlight)).toEqual(['kept note']);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it('reads a chapter of nested annotation openings with no close in linear time', () => {
+    const chapter = `<html><body><span epub:type="annotation">kept note</span>${'<span '.repeat(80_000)}epub:type="annotation"></body></html>`;
+    const epub = buildEpub({ xhtml: { 'OEBPS/Text/chapter1.xhtml': chapter } });
+
+    const started = performance.now();
+    const result = walkEpub(epub);
+    const elapsedMs = performance.now() - started;
+
+    expect(result.highlights.map((h) => h.highlight)).toEqual(['kept note']);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+});
