@@ -17,6 +17,7 @@ import { BUILD_DIR, SUPPORT_CC_ADDRESS } from './lib/constants';
 import { listenHost } from './lib/http/listenHost';
 import { accessLogWithoutStripeIds } from './lib/log/accessLogWithoutStripeIds';
 import { track } from './services/events/track';
+import { mountTemplateAssets } from './lib/mountTemplateAssets';
 import { mountWebBuild } from './lib/mountWebBuild';
 import ErrorHandler from './routes/middleware/ErrorHandler';
 import { makeErrorCaptureMiddleware } from './routes/middleware/ErrorCaptureMiddleware';
@@ -218,7 +219,7 @@ const serve = async () => {
   const ankifySessionValidate = buildAnkifySessionProxyDeps();
   attachAnkifySessionProxy(app, server, ankifySessionValidate);
 
-  app.use('/templates', express.static(templateDir));
+  mountTemplateAssets(app, templateDir);
   mountWebBuild(app, BUILD_DIR);
 
   // API Documentation
