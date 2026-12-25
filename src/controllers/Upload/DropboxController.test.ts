@@ -56,6 +56,7 @@ function makeController(
     markTokenInvalid: vi.fn().mockResolvedValue(undefined),
     clearTokenInvalid: vi.fn().mockResolvedValue(undefined),
     setReconnectEmailSent: vi.fn().mockResolvedValue(true),
+    isBotHeldByAnotherOwner: vi.fn().mockResolvedValue(false),
   };
   const uploadService = new UploadService(
     uploadRepository,

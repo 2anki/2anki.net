@@ -19,6 +19,7 @@ function buildNotionRepo(
     markTokenInvalid: vi.fn().mockResolvedValue(undefined),
     clearTokenInvalid: vi.fn(),
     setReconnectEmailSent: vi.fn().mockResolvedValue(true),
+    isBotHeldByAnotherOwner: vi.fn().mockResolvedValue(false),
     ...overrides,
   };
 }
@@ -146,6 +147,7 @@ describe('MarkNotionTokenInvalidUseCase', () => {
     const useCase = new MarkNotionTokenInvalidUseCase(
       buildNotionRepo({
         setReconnectEmailSent: vi.fn().mockResolvedValue(true),
+        isBotHeldByAnotherOwner: vi.fn().mockResolvedValue(false),
       }),
       buildUsers('alice@example.com'),
       emailService
@@ -163,6 +165,7 @@ describe('MarkNotionTokenInvalidUseCase', () => {
     const useCase = new MarkNotionTokenInvalidUseCase(
       buildNotionRepo({
         setReconnectEmailSent: vi.fn().mockResolvedValue(false),
+        isBotHeldByAnotherOwner: vi.fn().mockResolvedValue(false),
       }),
       buildUsers(),
       emailService

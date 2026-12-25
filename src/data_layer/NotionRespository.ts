@@ -1,4 +1,5 @@
 import { Knex } from 'knex';
+import { getDatabase } from './index';
 import NotionTokens from './public/NotionTokens';
 import unHashToken from '../lib/misc/unHashToken';
 import { NOTION_RECONNECT_NEEDED } from '../lib/ankify/notionReconnectNeeded';
@@ -22,6 +23,7 @@ export interface INotionRepository {
     hash: (token: string) => string
   ): Promise<boolean>;
   getNotionToken(owner: string): Promise<string | null>;
+  isBotHeldByAnotherOwner(owner: number, botId: string): Promise<boolean>;
   deleteBlocksByOwner(owner: number): Promise<number>;
   deleteNotionData(owner: number): Promise<boolean>;
   markTokenInvalid(owner: number): Promise<void>;
@@ -112,6 +114,17 @@ class NotionRepository implements INotionRepository {
     return unHashToken(row.token);
   }
 
+  async isBotHeldByAnotherOwner(
+    owner: number,
+    botId: string
+  ): Promise<boolean> {
+    const row = await this.database(this.notionTokensTable)
+      .where({ bot_id: botId })
+      .whereNot({ owner })
+      .first('owner');
+    return row != null;
+  }
+
   deleteBlocksByOwner(owner: number): Promise<number> {
     return this.database(this.notionBlocksTable).del().where({ owner });
   }
@@ -143,5 +156,8 @@ class NotionRepository implements INotionRepository {
     return affected === 1;
   }
 }
+
+export const notionConnectionsOnDefaultDatabase = (): INotionRepository =>
+  new NotionRepository(getDatabase());
 
 export default NotionRepository;

@@ -68,6 +68,7 @@ const connectedNotionRepository = (): INotionRepository => ({
   markTokenInvalid: vi.fn(),
   clearTokenInvalid: vi.fn(),
   setReconnectEmailSent: vi.fn(),
+  isBotHeldByAnotherOwner: vi.fn().mockResolvedValue(false),
 });
 
 interface FakeResponse {
