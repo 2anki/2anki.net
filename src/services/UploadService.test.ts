@@ -254,6 +254,10 @@ import {
   wordDocumentInflatingPastItsDeclaredSize,
   wordDocumentWithText,
 } from '../test/fakes/chatWordDocuments';
+import {
+  conversionChildInProcess,
+  crashedConversionChild,
+} from '../test/fakes/conversionChildInProcess';
 import { combineSlidesIntoHTML } from '../lib/pdf/combineSlidesIntoHTML';
 import type { SlideUnit } from '../lib/parser/sourceUnits/extractPptxSourceUnits';
 import type { IssuedCardGuid } from '../lib/anki/guidLedgerTypes';
@@ -1275,7 +1279,8 @@ describe('UploadService.handleUpload — error paths', () => {
       return { service, req };
     }
 
-    it('answers empty_export without reading a Word document over the census caps with mammoth', async () => {
+    it('answers empty_export without reading a crafted Word document with mammoth on the server process', async () => {
+      crashedConversionChild();
       const convert = vi.spyOn(mammoth, 'convertToHtml');
       onTestFinished(() => convert.mockRestore());
       const { service, req } = emptyWordUpload(
@@ -1293,7 +1298,8 @@ describe('UploadService.handleUpload — error paths', () => {
       expect(convert).not.toHaveBeenCalled();
     });
 
-    it('still reads a normal Word document with mammoth for the reading', async () => {
+    it('still reads a normal Word document with mammoth in the conversion child for the reading', async () => {
+      conversionChildInProcess();
       const convert = vi.spyOn(mammoth, 'convertToHtml');
       onTestFinished(() => convert.mockRestore());
       const { service, req } = emptyWordUpload(

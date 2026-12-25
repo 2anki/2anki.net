@@ -128,10 +128,17 @@ export async function runUploadGeneration(
 
 export const CHAT_DOCX_RUN_LIMIT_MS = 30_000;
 
-export async function runDocxToHtml(
+// The upload census shares the chat Word child under one lane owner, so it
+// never holds more than CHAT_DOCX_TASKS_PER_OWNER tasks there, and it gets a
+// shorter run limit because a census is only a log line or an optional reading.
+export const CENSUS_DOCX_RUN_LIMIT_MS = 10_000;
+const CENSUS_LANE_OWNER = 'census';
+
+async function runDocxHtmlTask(
   data: Buffer,
-  owner: number,
-  maxHtmlChars: number
+  maxHtmlChars: number,
+  owner: string,
+  runLimitMs: number
 ): Promise<string> {
   const html = await getConversionPool().runTask(
     {
@@ -140,13 +147,38 @@ export async function runDocxToHtml(
       maxHtmlChars,
     },
     undefined,
-    { kind: 'chat-docx', owner: String(owner) },
-    CHAT_DOCX_RUN_LIMIT_MS
+    { kind: 'chat-docx', owner },
+    runLimitMs
   );
   if (typeof html !== 'string') {
     throw new TypeError('[conversion-pool] docx-html answered without HTML');
   }
   return html;
+}
+
+export function runDocxToHtml(
+  data: Buffer,
+  owner: number,
+  maxHtmlChars: number
+): Promise<string> {
+  return runDocxHtmlTask(
+    data,
+    maxHtmlChars,
+    String(owner),
+    CHAT_DOCX_RUN_LIMIT_MS
+  );
+}
+
+export function runCensusDocxToHtml(
+  data: Buffer,
+  maxHtmlChars: number
+): Promise<string> {
+  return runDocxHtmlTask(
+    data,
+    maxHtmlChars,
+    CENSUS_LANE_OWNER,
+    CENSUS_DOCX_RUN_LIMIT_MS
+  );
 }
 
 export async function shutdownConversionPool(

@@ -1,12 +1,8 @@
 import * as cheerio from 'cheerio';
 import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
-import {
-  inflateZipEntriesCapped,
-  type InflateAllowance,
-} from '../../../lib/zip/inflateZipEntryCapped';
+import { runCensusDocxToHtml } from '../../../lib/conversionPool';
 
-import { convertDocxToHTMLWithoutImages } from './convertDocxToHTML';
 import { MAX_DOCX_ENTRIES } from './docxArchiveLimits';
 import { opensAsZipArchive } from './tabularRows';
 import { isZipContentFileSupported } from '../../../usecases/uploads/isZipContentFileSupported';
@@ -234,79 +230,73 @@ export function censusFromHtml(html: string): DocumentStructureCensus {
 
 // The census runs on the server process, where mammoth costs about 18 bytes
 // of heap per byte of Word text and a quarter second of event loop per
-// megabyte. So a
-// Word file is censused only when its text parts, read off the zip
-// directory and then inflated under a cap whatever the directory declares,
-// fit the text the census would scan anyway. Pictures are never read.
+// megabyte, so mammoth runs in the memory-watched conversion child instead
+// and any failure there skips the census. The directory's declared sizes are
+// only a fast path that spares the child an honest oversized file; a crafted
+// directory just sends the file to the child. One allowance is spent across
+// the Word documents of a request, and the HTML that comes back is capped.
 export const CENSUS_MAX_DOCX_TEXT_BYTES = WORD_SCAN_MAX_CHARS;
+export const CENSUS_MAX_HTML_CHARS = WORD_SCAN_MAX_CHARS;
+
+export class CensusAllowance {
+  left = CENSUS_MAX_DOCX_TEXT_BYTES;
+}
 
 const WORD_PICTURE_PREFIX = 'word/media/';
 
-type DocxCensusFit = 'fits' | 'over_caps' | 'unreadable';
+type CensusSkipReason = 'over_caps' | 'child_failed' | 'html_over_cap';
 
-function isWordTextPart(name: string): boolean {
-  return !name.startsWith(WORD_PICTURE_PREFIX);
-}
-
-function declaresTextWithinCensus(contents: Buffer): DocxCensusFit {
+function declaredWordText(
+  contents: Buffer,
+  limit: number
+): number | 'over_caps' | 'unreadable' {
   let entries = 0;
   let declaredBytes = 0;
   const walk = walkZipDirectory(contents, (entry) => {
     entries += 1;
-    if (isWordTextPart(entry.name)) {
+    if (!entry.name.startsWith(WORD_PICTURE_PREFIX)) {
       declaredBytes += Math.max(entry.originalSize, entry.compressedSize);
     }
-    const over =
-      entries > MAX_DOCX_ENTRIES || declaredBytes > CENSUS_MAX_DOCX_TEXT_BYTES;
-    return over ? 'stop' : 'continue';
+    return entries > MAX_DOCX_ENTRIES || declaredBytes > limit
+      ? 'stop'
+      : 'continue';
   });
   if (walk === 'unreadable') return 'unreadable';
-  return walk === 'stopped' ? 'over_caps' : 'fits';
+  return walk === 'stopped' ? 'over_caps' : declaredBytes;
 }
 
-function inflatesTextWithinCensus(contents: Buffer): DocxCensusFit {
-  let left = CENSUS_MAX_DOCX_TEXT_BYTES;
-  const allowance: InflateAllowance = {
-    get spent() {
-      return left <= 0;
-    },
-    get entryLimit() {
-      return left;
-    },
-    charge(cost) {
-      left -= cost;
-    },
-  };
-  const read = inflateZipEntriesCapped(
-    contents,
-    isWordTextPart,
-    allowance,
-    () => 'continue'
-  );
-  if (read === 'unreadable' || read.unreadable > 0) return 'unreadable';
-  return read.overCap > 0 ? 'over_caps' : 'fits';
-}
-
-function docxFitsCensus(contents: Buffer): DocxCensusFit {
-  const declared = declaresTextWithinCensus(contents);
-  return declared === 'fits' ? inflatesTextWithinCensus(contents) : declared;
+function skipped(reason: CensusSkipReason): null {
+  console.info('[census] skipped a Word document', { reason });
+  return null;
 }
 
 async function censusWordDocument(
-  contents: Buffer
+  contents: Buffer,
+  allowance: CensusAllowance
 ): Promise<DocumentStructureCensus | null> {
-  const fit = docxFitsCensus(contents);
-  if (fit === 'over_caps') {
-    console.info('[census] skipped a Word document over the inflate caps');
+  if (allowance.left <= 0) return skipped('over_caps');
+  const declared = declaredWordText(contents, allowance.left);
+  if (declared === 'unreadable') return null;
+  if (declared === 'over_caps') return skipped('over_caps');
+  allowance.left -= declared;
+  let html: string;
+  try {
+    html = await runCensusDocxToHtml(contents, CENSUS_MAX_HTML_CHARS + 1);
+  } catch {
+    return skipped('child_failed');
   }
-  if (fit !== 'fits') return null;
-  return censusFromHtml(await convertDocxToHTMLWithoutImages(contents));
+  allowance.left -= Math.max(0, html.length - declared);
+  if (html.length > CENSUS_MAX_HTML_CHARS) return skipped('html_over_cap');
+  return censusFromHtml(html);
 }
 
-export async function censusUploadedFile(file: {
-  originalname: string;
-  buffer: Buffer | undefined;
-}): Promise<DocumentStructureCensus | ZipStructureCensus | null> {
+export async function censusUploadedFile(
+  file: {
+    originalname: string;
+    buffer: Buffer | undefined;
+  },
+  allowance: CensusAllowance = new CensusAllowance()
+): Promise<DocumentStructureCensus | ZipStructureCensus | null> {
   const { originalname, buffer } = file;
   if (buffer == null) {
     return null;
@@ -316,7 +306,7 @@ export async function censusUploadedFile(file: {
       return censusZipEntries(buffer);
     }
     if (/\.docx$/i.test(originalname)) {
-      return await censusWordDocument(buffer);
+      return await censusWordDocument(buffer, allowance);
     }
     if (TEXTUAL_EXTENSIONS.test(originalname) && !opensAsZipArchive(buffer)) {
       return censusFromHtml(buffer.toString('utf8'));

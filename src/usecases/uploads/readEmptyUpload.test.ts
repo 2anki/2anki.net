@@ -1,9 +1,12 @@
 import { onTestFinished, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
-import mammoth from 'mammoth';
 
 import { CENSUS_MAX_DOCX_TEXT_BYTES } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
-import { wordDocumentInflatingPastItsDeclaredSize } from '../../test/fakes/chatWordDocuments';
+import {
+  wordDocumentInflatingPastItsDeclaredSize,
+  wordDocumentWithText,
+} from '../../test/fakes/chatWordDocuments';
+import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
 
 import {
   readEmptyUpload,
@@ -83,13 +86,14 @@ describe('readEmptyUpload', () => {
     });
   });
 
-  it('reads the other files of an upload whose Word document inflates past the census cap, without mammoth', async () => {
-    const convert = vi.spyOn(mammoth, 'convertToHtml');
+  it('reads the other files of an upload whose Word document is over the census caps, without the child', async () => {
+    const runTask = conversionChildInProcess();
     vi.spyOn(console, 'info').mockImplementation(() => {});
     onTestFinished(() => {
       vi.restoreAllMocks();
     });
     const docx = wordDocumentInflatingPastItsDeclaredSize(
+      1024,
       CENSUS_MAX_DOCX_TEXT_BYTES + 1
     );
 
@@ -102,7 +106,29 @@ describe('readEmptyUpload', () => {
     );
 
     expect(reading).toMatchObject({ kind: 'document', words: 2, headings: 1 });
-    expect(convert).not.toHaveBeenCalled();
+    expect(runTask).not.toHaveBeenCalled();
+  });
+
+  it('spends one census allowance across the Word documents of the upload', async () => {
+    const runTask = conversionChildInProcess(() =>
+      Promise.resolve('<p>notes</p>')
+    );
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    const docx = wordDocumentWithText('a'.repeat(3 * 1024 * 1024));
+
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'a.docx', size: docx.length },
+        { originalname: 'b.docx', size: docx.length },
+      ],
+      bytesFrom({ 'a.docx': docx, 'b.docx': docx })
+    );
+
+    expect(reading).toMatchObject({ kind: 'document', words: 1 });
+    expect(runTask).toHaveBeenCalledTimes(1);
   });
 
   it('returns null for formats the census cannot read', async () => {

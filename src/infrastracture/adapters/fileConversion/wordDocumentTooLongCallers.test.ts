@@ -35,6 +35,7 @@ import {
   docxParagraph,
   docxRun,
 } from '../../../test/fakes/buildDocx';
+import { conversionChildInProcess } from '../../../test/fakes/conversionChildInProcess';
 import {
   STUDY_NOTES_FAN_OUT_HTML,
   STUDY_NOTES_HTML,
@@ -62,6 +63,7 @@ describe('callers of the Word converter', () => {
   });
 
   it('censuses an uploaded Word file without the length check', async () => {
+    conversionChildInProcess();
     const census = await censusUploadedFile({
       originalname: 'notes.docx',
       buffer: notes,

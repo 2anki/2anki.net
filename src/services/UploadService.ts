@@ -145,7 +145,10 @@ import {
   ZIP_PARTLY_RECOVERED_WARNING,
   ZIP_PARTLY_RECOVERED_WARNING_TEXT,
 } from '../lib/zip/damagedZipMessage';
-import { censusUploadedFile } from '../infrastracture/adapters/fileConversion/documentStructureCensus';
+import {
+  logUploadCensuses,
+  type CensusLogInput,
+} from '../usecases/uploads/logUploadCensuses';
 import { isWordDocumentTooLongError } from '../infrastracture/adapters/fileConversion/wordDocumentTooLong';
 import { isHtmlTooLargeToParseError } from '../lib/parser/htmlTooLargeToParse';
 import { formatDeckName } from '../lib/formatDeckName';
@@ -266,6 +269,7 @@ import {
 import {
   readEmptyUpload,
   READING_MAX_BYTES,
+  READING_MAX_FILES,
 } from '../usecases/uploads/readEmptyUpload';
 import { readableTextBytes } from '../lib/rtf/readableUpload';
 import {
@@ -853,6 +857,7 @@ function uploadFailureReason(err: unknown): string {
 
 function logNoPackageDiagnostics(uploadedFiles: UploadedFile[]) {
   console.info('[no-package] Zero packages produced. File diagnostics:');
+  const censusInputs: CensusLogInput[] = [];
   for (const file of uploadedFiles ?? []) {
     console.info(
       `  file=${logFileLabel(file.originalname)} mimetype=${file.mimetype} size=${file.size}`
@@ -877,21 +882,24 @@ function logNoPackageDiagnostics(uploadedFiles: UploadedFile[]) {
         );
       }
       // Structural shape, not content — makes the zero-card class
-      // reproducible from logs alone (#3966). Fire and forget: the census
-      // may re-run a DOCX conversion and must never delay the response.
-      censusUploadedFile({ originalname: file.originalname, buffer: contents })
-        .then((census) => {
-          if (census != null) {
-            console.info(
-              `  census=${JSON.stringify(census)} file=${logFileLabel(file.originalname)}`
-            );
-          }
-        })
-        .catch(() => {});
+      // reproducible from logs alone (#3966).
+      if (censusInputs.length < READING_MAX_FILES) {
+        censusInputs.push({
+          originalname: file.originalname,
+          buffer: contents,
+        });
+      }
     } catch (readErr) {
       console.error(`  could not read file: ${readErr}`);
     }
   }
+  // Fire and forget: the census may convert a DOCX in the conversion child
+  // and must never delay the response.
+  logUploadCensuses(censusInputs).catch((err: unknown) => {
+    console.warn('[census] the no-package census failed', {
+      reason: err instanceof Error ? err.name : 'unknown',
+    });
+  });
 }
 
 function aiGiftOf(res: express.Response): AiGiftMode | null {
