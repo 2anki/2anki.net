@@ -6,12 +6,15 @@ import {
   ZipTooManyEntriesError,
 } from '../../../lib/zip/zipTooLargeErrors';
 import {
+  entryInsideAnother,
   handBuiltZip,
   workbookOfCards,
+  workbookWithDataDescriptors,
   workbookWithParts,
   withDirectoryEntryRepeated,
   withEndRecordCutShort,
   withLocalHeaderPastEnd,
+  zip64FieldCutShort,
   zip64SizesField,
 } from '../../../test/fakes/workbookArchives';
 import { zipWithUndecodableEntries } from '../../../test/fakes/zipsUnderstatingTheirSize';
@@ -48,15 +51,37 @@ describe('refuseOversizedWorkbookArchive', () => {
     );
   });
 
-  it('counts every directory entry that points at the same data', () => {
+  it('adds up what every part inflates to', () => {
+    const archive = workbookWithParts(1, {
+      'xl/media/image1.bin': new Uint8Array(40 * KB),
+      'xl/media/image2.bin': new Uint8Array(40 * KB),
+    });
+
+    expect(() => refuseOversizedWorkbookArchive(archive, SMALL_LIMITS)).toThrow(
+      ZipDecompressedTooLargeError
+    );
+  });
+
+  it('refuses directory entries that point at the same data as damaged', () => {
     const archive = withDirectoryEntryRepeated(
-      workbookWithParts(1, { 'xl/media/image1.bin': new Uint8Array(16 * KB) }),
+      workbookWithParts(1, { 'xl/media/image1.bin': new Uint8Array(KB) }),
       'xl/media/image1.bin',
       4
     );
 
     expect(() => refuseOversizedWorkbookArchive(archive, SMALL_LIMITS)).toThrow(
-      ZipDecompressedTooLargeError
+      DamagedWorkbookArchiveError
+    );
+  });
+
+  it('refuses an entry whose data sits inside another entry as damaged', () => {
+    const archive = entryInsideAnother(
+      { name: 'xl/media/outer.bin', content: Buffer.from('outer') },
+      { name: 'xl/media/inner.bin', content: Buffer.from('inner') }
+    );
+
+    expect(() => refuseOversizedWorkbookArchive(archive, SMALL_LIMITS)).toThrow(
+      DamagedWorkbookArchiveError
     );
   });
 
@@ -223,6 +248,38 @@ describe('refuseOversizedWorkbookArchive with an archive it cannot fully read', 
     expect(refusal(archive)).toBeNull();
   });
 
+  it.each([4, 5, 6, 7, 8, 9, 10, 11])(
+    'refuses a ZIP64 field cut short to %i bytes in the local header as damaged',
+    (payloadBytes) => {
+      const archive = handBuiltZip([
+        {
+          name: 'xl/sharedStrings.xml',
+          content: Buffer.from('<sst/>'),
+          localExtra: zip64FieldCutShort(payloadBytes),
+        },
+      ]);
+
+      expect(refusal(archive)).toBeInstanceOf(DamagedWorkbookArchiveError);
+    }
+  );
+
+  it.each([4, 5, 6, 7, 8, 9, 10, 11])(
+    'refuses a ZIP64 field cut short to %i bytes in the directory entry as damaged',
+    (payloadBytes) => {
+      const content = Buffer.from('<sst/>');
+      const archive = handBuiltZip([
+        {
+          name: 'xl/sharedStrings.xml',
+          content,
+          localExtra: zip64SizesField(content.length, 8),
+          directoryExtra: zip64FieldCutShort(payloadBytes),
+        },
+      ]);
+
+      expect(refusal(archive)).toBeInstanceOf(DamagedWorkbookArchiveError);
+    }
+  );
+
   it.each([
     'Index.zip',
     'INDEX.ZIP',
@@ -240,4 +297,68 @@ describe('refuseOversizedWorkbookArchive with an archive it cannot fully read', 
       expect(refusal(archive)).toBeInstanceOf(DamagedWorkbookArchiveError);
     }
   );
+});
+
+describe('refuseOversizedWorkbookArchive with a part that declares size 0', () => {
+  const SHEETJS_FIRST_BUFFER = 1 << 18;
+  const SHEETJS_WINDOW = 32767;
+
+  beforeEach(() => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function withBudget(archive: Buffer, maxInflatedBytes: number): unknown {
+    try {
+      refuseOversizedWorkbookArchive(archive, {
+        maxEntries: 20,
+        maxInflatedBytes,
+      });
+    } catch (err) {
+      return err;
+    }
+    return null;
+  }
+
+  it.each([
+    ['a small part', 16, SHEETJS_FIRST_BUFFER],
+    ['a large part', 200 * KB, 2 * 200 * KB + SHEETJS_WINDOW],
+  ])(
+    'charges %s the buffer SheetJS grows while inflating it',
+    (_case, contentBytes, charge) => {
+      const archive = handBuiltZip([
+        {
+          name: 'xl/media/image1.bin',
+          content: Buffer.alloc(contentBytes, 1),
+          declaredSize: 0,
+        },
+      ]);
+
+      expect(withBudget(archive, charge - 1)).toBeInstanceOf(
+        ZipDecompressedTooLargeError
+      );
+      expect(withBudget(archive, charge)).toBeNull();
+    }
+  );
+
+  it('charges nothing for an empty deflate stream, which SheetJS does not inflate', () => {
+    const archive = handBuiltZip(
+      Array.from({ length: 20 }, (_, index) => ({
+        name: `xl/media/empty${index}.bin`,
+        content: Buffer.alloc(0),
+        declaredSize: 0,
+      }))
+    );
+
+    expect(withBudget(archive, 1)).toBeNull();
+  });
+
+  it('lets a workbook whose sizes follow the data, as LibreOffice writes it, through', () => {
+    const archive = workbookWithDataDescriptors(50);
+
+    expect(withBudget(archive, 16 * 1024 * KB)).toBeNull();
+  });
 });

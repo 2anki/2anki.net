@@ -10,10 +10,11 @@ import {
 // and holding them all at once, so a crafted file of a few hundred KB holds
 // gigabytes outside the conversion child's V8 heap cap. This walk reads the
 // archive the way SheetJS's parse_zip and parse_local_file do and charges
-// each entry the larger of what it inflates to and the size SheetJS sizes its
-// output buffer by, so nothing past the budget is inflated, here or by
+// each entry the larger of what it inflates to and the buffer SheetJS
+// allocates for it, so nothing past the budget is inflated, here or by
 // SheetJS. Anything the walk cannot read the way SheetJS would is refused, so
-// SheetJS only sees an archive whose every entry was measured.
+// SheetJS only sees an archive whose every entry was measured, and entries
+// whose bytes overlap are refused, so no compressed byte is inflated twice.
 //
 // SheetJS parses every byte of sheet and string XML into strings and cell
 // objects in the 1 GB child heap, so no workbook with anywhere near 512 MB of
@@ -38,6 +39,9 @@ const DEFLATED = 8;
 const FLAGS_SHEETJS_REFUSES = 0x2041;
 const ZIP64_SIZES_FIELD = 0x0001;
 const NUL = String.fromCharCode(0);
+const ZIP64_SIZES_BYTES = 16;
+const SHEETJS_FIRST_GROWING_BUFFER = 1 << 18;
+const SHEETJS_INFLATE_WINDOW = 32767;
 
 // Named and coded like zip.tsx's IncompleteZipError, which is what
 // zipErrorCode, jobFailureReason and isExpectedUploadState match on, so the
@@ -57,9 +61,20 @@ type RefusalReason =
   | 'over_budget'
   | 'undecodable'
   | 'unreadable'
-  | 'nested_archive';
+  | 'nested_archive'
+  | 'overlapping';
 
 type EntryRefusal = 'undecodable' | 'unreadable' | 'nested_archive';
+
+interface MeasuredEntry {
+  cost: number;
+  end: number;
+}
+
+interface DirectoryEntry {
+  localHeader: number;
+  extra: Buffer;
+}
 
 function readUInt16(bytes: Buffer, at: number): number | null {
   return at >= 0 && at + 2 <= bytes.length ? bytes.readUInt16LE(at) : null;
@@ -69,18 +84,19 @@ function readUInt32(bytes: Buffer, at: number): number | null {
   return at >= 0 && at + 4 <= bytes.length ? bytes.readUInt32LE(at) : null;
 }
 
-// parse_extra_field: SheetJS reads a ZIP64 field's first eight bytes as the
-// inflated size whatever the field's own length says, the last such field
-// wins, and a size read past the extra block is NaN, which SheetJS ignores.
-function zip64InflatedSize(extra: Buffer): number {
+// parse_extra_field: SheetJS reads sixteen bytes of sizes after a ZIP64
+// field's header whatever the field's own length says, the first eight being
+// the inflated size, and the last such field wins. A byte it reads past the
+// extra block counts as 0, so a field cut short gives a size this walk would
+// have to guess at: null, and the archive is refused.
+function zip64InflatedSize(extra: Buffer): number | null {
   let size = 0;
   let at = 0;
   while (at <= extra.length - 4) {
     const fieldLength = extra.readUInt16LE(at + 2);
     if (extra.readUInt16LE(at) === ZIP64_SIZES_FIELD) {
-      const low = readUInt32(extra, at + 4);
-      const high = readUInt32(extra, at + 8);
-      size = low == null || high == null ? 0 : high * 2 ** 32 + low;
+      if (at + 4 + ZIP64_SIZES_BYTES > extra.length) return null;
+      size = extra.readUInt32LE(at + 8) * 2 ** 32 + extra.readUInt32LE(at + 4);
     }
     at += 4 + fieldLength;
   }
@@ -105,13 +121,41 @@ function isOverOutputLimit(err: unknown): boolean {
   );
 }
 
-function inflatedLength(data: Buffer, outputLimit: number): number | null {
+interface Inflation {
+  length: number;
+  bytesRead: number;
+}
+
+function inflate(data: Buffer, outputLimit: number): Inflation | null {
   try {
-    return zlib.inflateRawSync(data, { maxOutputLength: outputLimit }).length;
+    const { buffer, engine } = zlib.inflateRawSync(data, {
+      maxOutputLength: outputLimit,
+      info: true,
+    }) as unknown as { buffer: Buffer; engine: zlib.Zlib };
+    return { length: buffer.length, bytesRead: engine.bytesWritten };
   } catch (err) {
-    if (isOverOutputLimit(err)) return outputLimit;
+    if (isOverOutputLimit(err)) {
+      return { length: outputLimit, bytesRead: data.length };
+    }
     return null;
   }
+}
+
+// inflate() in SheetJS: an entry declaring a size gets a buffer of exactly
+// that size; one declaring 0, as entries whose sizes follow in a data
+// descriptor do, starts at 256 KB and doubles while keeping a 32 KB window
+// free, unless its stream is the two-byte empty stream SheetJS skips.
+function sheetjsBufferFor(
+  declaredSize: number,
+  data: Buffer,
+  inflated: number
+): number {
+  if (declaredSize > 0) return Math.max(declaredSize, inflated);
+  if (data[0] === 3 && (data[1] & 3) === 0) return 0;
+  return Math.max(
+    SHEETJS_FIRST_GROWING_BUFFER,
+    2 * inflated + SHEETJS_INFLATE_WINDOW
+  );
 }
 
 // What SheetJS holds for the entry whose local header starts at
@@ -123,7 +167,7 @@ function entryCost(
   localHeader: number,
   directoryExtra: Buffer,
   budgetLeft: number
-): number | EntryRefusal {
+): MeasuredEntry | EntryRefusal {
   const flags = readUInt16(bytes, localHeader + 6);
   const method = readUInt16(bytes, localHeader + 8);
   const storedLength = readUInt32(bytes, localHeader + 18);
@@ -148,20 +192,33 @@ function entryCost(
   if (opensAnotherArchive(bytes.toString('latin1', nameStart, extraStart))) {
     return 'nested_archive';
   }
+  const localZip64Size = zip64InflatedSize(
+    bytes.subarray(extraStart, dataStart)
+  );
+  const directoryZip64Size = zip64InflatedSize(directoryExtra);
+  if (localZip64Size == null || directoryZip64Size == null) {
+    return 'unreadable';
+  }
   if (method === STORED) {
-    return dataStart + storedLength > bytes.length ? 'unreadable' : 0;
+    const end = dataStart + storedLength;
+    return end > bytes.length ? 'unreadable' : { cost: 0, end };
   }
   if (method !== DEFLATED) return 'unreadable';
   let declaredSize = headerSize;
   if (extraLength > 0) {
-    const localExtra = bytes.subarray(extraStart, dataStart);
-    declaredSize = zip64InflatedSize(localExtra) || declaredSize;
-    declaredSize = zip64InflatedSize(directoryExtra) || declaredSize;
+    declaredSize = localZip64Size || declaredSize;
+    declaredSize = directoryZip64Size || declaredSize;
   }
-  if (declaredSize > budgetLeft) return declaredSize;
-  const inflated = inflatedLength(bytes.subarray(dataStart), budgetLeft + 1);
-  if (inflated == null) return 'undecodable';
-  return Math.max(declaredSize, inflated);
+  if (declaredSize > budgetLeft) {
+    return { cost: declaredSize, end: bytes.length };
+  }
+  const data = bytes.subarray(dataStart);
+  const inflation = inflate(data, budgetLeft + 1);
+  if (inflation == null) return 'undecodable';
+  return {
+    cost: sheetjsBufferFor(declaredSize, data, inflation.length),
+    end: dataStart + inflation.bytesRead,
+  };
 }
 
 function refuse(
@@ -184,6 +241,38 @@ function refuse(
   throw new DamagedWorkbookArchiveError();
 }
 
+function readDirectory(
+  bytes: Buffer,
+  directoryStart: number,
+  entries: number
+): DirectoryEntry[] | null {
+  const directory: DirectoryEntry[] = [];
+  let cursor = directoryStart;
+  for (let index = 0; index < entries; index++) {
+    const nameLength = readUInt16(bytes, cursor + 28);
+    const extraLength = readUInt16(bytes, cursor + 30);
+    const commentLength = readUInt16(bytes, cursor + 32);
+    const localHeader = readUInt32(bytes, cursor + 42);
+    if (
+      nameLength == null ||
+      extraLength == null ||
+      commentLength == null ||
+      localHeader == null
+    ) {
+      return null;
+    }
+    const extraStart = cursor + DIRECTORY_ENTRY_BYTES + nameLength;
+    const next = extraStart + extraLength + commentLength;
+    if (next > bytes.length) return null;
+    directory.push({
+      localHeader,
+      extra: bytes.subarray(extraStart, extraStart + extraLength),
+    });
+    cursor = next;
+  }
+  return directory;
+}
+
 export function refuseOversizedWorkbookArchive(
   bytes: Buffer,
   limits: WorkbookArchiveLimits = WORKBOOK_ARCHIVE_LIMITS
@@ -201,35 +290,26 @@ export function refuseOversizedWorkbookArchive(
   if (entries > limits.maxEntries) {
     refuse('too_many_entries', entries, limits);
   }
-  let cursor: number = directoryStart;
+  const directory = readDirectory(bytes, directoryStart, entries);
+  if (directory == null) return refuse('unreadable', entries, limits);
+  directory.sort((a, b) => a.localHeader - b.localHeader);
+  let previousEnd = 0;
   let inflatedBytes = 0;
-  for (let index = 0; index < entries; index++) {
-    const nameLength = readUInt16(bytes, cursor + 28);
-    const extraLength = readUInt16(bytes, cursor + 30);
-    const commentLength = readUInt16(bytes, cursor + 32);
-    const localHeader = readUInt32(bytes, cursor + 42);
-    if (
-      nameLength == null ||
-      extraLength == null ||
-      commentLength == null ||
-      localHeader == null
-    ) {
-      return refuse('unreadable', entries, limits);
+  for (const entry of directory) {
+    if (entry.localHeader < previousEnd) {
+      refuse('overlapping', entries, limits);
     }
-    const extraStart = cursor + DIRECTORY_ENTRY_BYTES + nameLength;
-    const next = extraStart + extraLength + commentLength;
-    if (next > bytes.length) refuse('unreadable', entries, limits);
-    const cost = entryCost(
+    const measured = entryCost(
       bytes,
-      localHeader,
-      bytes.subarray(extraStart, extraStart + extraLength),
+      entry.localHeader,
+      entry.extra,
       limits.maxInflatedBytes - inflatedBytes
     );
-    if (typeof cost === 'string') refuse(cost, entries, limits);
-    inflatedBytes += cost;
+    if (typeof measured === 'string') refuse(measured, entries, limits);
+    inflatedBytes += measured.cost;
     if (inflatedBytes > limits.maxInflatedBytes) {
       refuse('over_budget', entries, limits);
     }
-    cursor = next;
+    previousEnd = measured.end;
   }
 }

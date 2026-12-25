@@ -16,7 +16,9 @@ import {
 } from '../../../lib/zip/zipTooLargeErrors';
 import { setupTests } from '../../../test/configure-jest';
 import {
+  handBuiltZip,
   workbookOfCards,
+  workbookWithDataDescriptors,
   workbookWithEmptyParts,
   workbookWithParts,
   withDirectoryEntryRepeated,
@@ -68,6 +70,17 @@ describe('PrepareDeck: a spreadsheet whose archive expands past the limits', () 
     const bomb = withDirectoryEntryRepeated(zeros, BOMB_PART, 70);
 
     expect(bomb.length).toBeLessThan(MB);
+    await expect(prepare(bomb)).rejects.toMatchObject({
+      name: 'IncompleteZipError',
+      message: DAMAGED_ZIP_MESSAGE,
+    });
+  });
+
+  it('refuses a part declaring more than the budget before inflating it', async () => {
+    const bomb = handBuiltZip([
+      { name: BOMB_PART, content: Buffer.from('x'), declaredSize: 600 * MB },
+    ]);
+
     await expect(prepare(bomb)).rejects.toBeInstanceOf(
       ZipDecompressedTooLargeError
     );
@@ -113,5 +126,13 @@ describe('PrepareDeck: a spreadsheet whose archive expands past the limits', () 
 
     expect(pictured?.cardCount).toBe(3);
     expect(pictured?.cardCount).toBe(plain?.cardCount);
+  });
+
+  it('converts a workbook whose sizes follow the data, as LibreOffice writes it', async () => {
+    const plain = await prepare(workbookOfCards(3));
+    const streamed = await prepare(workbookWithDataDescriptors(3));
+
+    expect(streamed?.cardCount).toBe(3);
+    expect(streamed?.cardCount).toBe(plain?.cardCount);
   });
 });

@@ -1,9 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import * as XLSX from 'xlsx';
-import {
-  workbookWithParts,
-  withDirectoryEntryRepeated,
-} from '../../../test/fakes/workbookArchives';
+import { handBuiltZip } from '../../../test/fakes/workbookArchives';
 import { rowsFromBuffer, sheetsFromBuffer } from './tabularRows';
 
 const MB = 1024 * 1024;
@@ -252,14 +249,16 @@ describe('rowsFromBuffer with a zip archive named like a text file', () => {
     ).toEqual([]);
   });
 
-  it('finds no rows in an archive that expands past the workbook limit', () => {
+  it('finds no rows in an archive that declares more than the workbook limit', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
-    const bomb = withDirectoryEntryRepeated(
-      workbookWithParts(1, { 'xl/media/image1.bin': new Uint8Array(8 * MB) }),
-      'xl/media/image1.bin',
-      70
-    );
+    const bomb = handBuiltZip([
+      {
+        name: 'xl/media/image1.bin',
+        content: Buffer.from('x'),
+        declaredSize: 600 * MB,
+      },
+    ]);
 
     expect(rowsFromBuffer(bomb, 'cards.csv')).toEqual([]);
     expect(warn).toHaveBeenCalledWith(
