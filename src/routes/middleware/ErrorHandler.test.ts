@@ -749,6 +749,26 @@ describe('ErrorHandler', () => {
     infoSpy.mockRestore();
   });
 
+  test('logs an error without the Notion connect secret its message echoes', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const challenge = 'fAkEcHaLlEnGe0aB1cD2eF3';
+
+    await ErrorHandler(
+      makeResponse(false) as unknown as express.Response,
+      makeRequest(),
+      new TypeError(
+        `Connect failed for /api/notion/get-notion-link?challenge=${challenge}`
+      )
+    );
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain('get-notion-link?challenge=<redacted>');
+    expect(logged).not.toContain(challenge);
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+  });
+
   test('a database connection timeout responds 500 without the query text', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = makeResponse(false);

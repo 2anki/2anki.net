@@ -149,6 +149,25 @@ describe('makeErrorCaptureMiddleware', () => {
     expect(JSON.stringify(repo.inserts[0])).not.toContain(token);
   });
 
+  it('stores a message and stack that echo a Notion connect secret without it', async () => {
+    const challenge = 'fAkEcHaLlEnGe0aB1cD2eF3';
+    const state = 'fAkEsTaTe4gH5iJ6kL7mN8';
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const err = new Error(
+      `Connect failed for /api/notion/get-notion-link?challenge=${challenge} and /api/notion/callback?state=native:${state}`
+    );
+
+    await middleware(err, makeReq(), makeRes(), makeNext());
+
+    expect(repo.inserts[0].message).toBe(
+      'Connect failed for /api/notion/get-notion-link?challenge=<redacted> and /api/notion/callback?state=native:<redacted>'
+    );
+    expect(repo.inserts[0].stack).toContain('?challenge=<redacted>');
+    expect(JSON.stringify(repo.inserts[0])).not.toContain(challenge);
+    expect(JSON.stringify(repo.inserts[0])).not.toContain(state);
+  });
+
   it('writes the outage fallback payload without a token its message echoes', async () => {
     const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
     const repo = makeRepository();

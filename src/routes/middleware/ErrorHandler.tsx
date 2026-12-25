@@ -16,8 +16,7 @@ import {
   withoutQueryText,
 } from '../../lib/misc/isDatabaseConnectionFault';
 import { redactConnectorDeckIds } from '../../lib/log/redactConnectorDeckIds';
-import { redactStripeIds } from '../../lib/log/redactStripeIds';
-import { redactUrlCredentials } from '../../lib/log/redactUrlCredentials';
+import { redactLogText } from '../../lib/log/redactLogText';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { preserveFilesForDebugging } from '../../lib/debug/preserveFilesForDebugging';
 import { redactRequestBody } from '../../lib/debug/redactRequestBody';
@@ -141,11 +140,7 @@ export default async function ErrorHandler(
 
   if (!quietError) {
     console.info('Send error');
-    console.error(
-      redactUrlCredentials(
-        redactConnectorDeckIds(redactStripeIds(inspect(withoutQueryText(err))))
-      )
-    );
+    console.error(redactLogText(inspect(withoutQueryText(err))));
     await shareErrorForDebugging(req, err);
   } else if (isLimitError(err)) {
     console.info('User no limit reached');
