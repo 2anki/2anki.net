@@ -9,6 +9,7 @@ import {
   type PageImageCardMode,
 } from '../../../lib/pdf/combineIntoHTML';
 import CardOption from '../../../lib/parser/Settings/CardOption';
+import { capFileNameBytes } from '../../../lib/getSafeFilename';
 
 interface ConvertPDFToImagesInput {
   workspace: Workspace;
@@ -50,12 +51,12 @@ export async function renderPdfPageImages(
 
   const callDir = path.join(workspace.location, `pdf-${crypto.randomUUID()}`);
   await mkdir(callDir, { recursive: true });
-  const pdfPath = path.join(callDir, fileName);
+  const pdfPath = path.join(callDir, capFileNameBytes(fileName));
 
   await writeFile(pdfPath, Buffer.from(contents as Buffer));
 
   const pageCount = await getPageCount(pdfPath, credential);
-  const title = path.basename(pdfPath);
+  const title = fileName;
   if (!noLimits && pageCount > PDF_FREE_MAX_PAGES) {
     throw new Error(PDF_EXCEEDS_MAX_PAGE_LIMIT);
   }

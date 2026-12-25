@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { CREATE_DECK_DIR } from '../../lib/constants';
 import { FREE_TIER_IMAGE_LIMIT, ImageLimitError } from './ImageLimitError';
+import { capFileNameBytes } from '../../lib/getSafeFilename';
 
 export interface OcclusionRect {
   x: number;
@@ -57,6 +58,22 @@ function assertOwnDraftKey(key: string, ownerId: number | null): void {
       'invalid_image_key'
     );
   }
+}
+
+const UNUSABLE_BASENAMES: ReadonlySet<string> = new Set(['', '.', '..']);
+
+// The image is written into the workspace under its own name, so a name that
+// resolves to the workspace or its parent, or carries a NUL, cannot be a file.
+function workspaceImageName(name: string): string {
+  const basename = path.basename(name);
+  if (UNUSABLE_BASENAMES.has(basename) || name.includes('\0')) {
+    throw new HttpCodedError(
+      "One of these images has a name we can't use as a file name, so rename it first.",
+      400,
+      'invalid_image_name'
+    );
+  }
+  return capFileNameBytes(basename);
 }
 
 const DECK_BUILDER_FAILED_MESSAGE =
@@ -143,25 +160,34 @@ export class CreateImageOcclusionDeckUseCase {
     for (const img of input.images) {
       if (img.s3Key != null) assertOwnDraftKey(img.s3Key, input.ownerId);
     }
+    const imageFiles = input.imageFiles.map((imageFile) => ({
+      name: workspaceImageName(imageFile.name),
+      path: imageFile.path,
+    }));
+    const images = input.images.map((img) => ({
+      ...img,
+      imageName: workspaceImageName(img.imageName),
+    }));
 
     const workspaceDir = path.join(os.tmpdir(), `io-${randomUUID()}`);
     fs.mkdirSync(workspaceDir, { recursive: true });
 
     try {
-      for (const imageFile of input.imageFiles) {
-        const safeName = path.basename(imageFile.name);
-        fs.copyFileSync(imageFile.path, path.join(workspaceDir, safeName));
+      for (const imageFile of imageFiles) {
+        fs.copyFileSync(
+          imageFile.path,
+          path.join(workspaceDir, imageFile.name)
+        );
       }
 
-      const imagesWithS3 = input.images.filter((img) => img.s3Key != null);
+      const imagesWithS3 = images.filter((img) => img.s3Key != null);
       if (imagesWithS3.length > 0) {
         const StorageHandler = (
           await import('../../lib/storage/StorageHandler')
         ).default;
         const storage = new StorageHandler();
         for (const img of imagesWithS3) {
-          const safeName = path.basename(img.imageName);
-          const dest = path.join(workspaceDir, safeName);
+          const dest = path.join(workspaceDir, img.imageName);
           if (!fs.existsSync(dest)) {
             const s3Obj = await storage
               .getFileContents(img.s3Key as string)
@@ -185,10 +211,7 @@ export class CreateImageOcclusionDeckUseCase {
       const deckInfo = {
         deckName: input.deckName,
         mode: input.mode,
-        images: input.images.map((img) => ({
-          ...img,
-          imageName: path.basename(img.imageName),
-        })),
+        images,
         freeExport: !input.isPaying,
       };
 

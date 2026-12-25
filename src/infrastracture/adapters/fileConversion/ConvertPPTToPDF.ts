@@ -8,6 +8,7 @@ import { createWorkerTerminationError } from '../../../lib/workerTermination';
 import { killTreeOnTimeout } from '../../../lib/subprocess/killOnTimeout';
 import { logToolDuration } from '../../../lib/subprocess/logToolDuration';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
+import { capFileNameBytes } from '../../../lib/getSafeFilename';
 
 // A deploy's graceful shutdown reaches LibreOffice through pm2's tree kill, so
 // it dies with SIGINT/SIGTERM mid-conversion. That is a restart, not a bad file:
@@ -94,7 +95,7 @@ export function convertPPTToPDF(
         ? '/Applications/LibreOffice.app/Contents/MacOS/soffice'
         : '/usr/bin/soffice';
 
-    const normalizedName = path.basename(name);
+    const normalizedName = capFileNameBytes(path.basename(name));
     const tempFile = path.join(workspace.location, normalizedName);
     // Each run gets its own LibreOffice profile: concurrent conversions
     // sharing the default profile collide on its lock and abort (exit 251).

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-long-file-names",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "PDF, PowerPoint, and HTML uploads with long file names, like 100 Japanese characters, now convert"
+}

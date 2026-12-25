@@ -1,5 +1,6 @@
 import { vi, type Mock } from 'vitest';
 import { inspect } from 'node:util';
+import path from 'node:path';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import {
   CreateImageOcclusionDeckUseCase,
@@ -359,5 +360,95 @@ describe('CreateImageOcclusionDeckUseCase', () => {
         expect(inspect(err)).not.toContain('Cardiac Anatomy');
       }
     );
+  });
+
+  describe('an image name over 255 bytes', () => {
+    const LONG_NAME = `${'心臓の解剖図と冠動脈の走行'.repeat(8).slice(0, 100)}.png`;
+    const rects = [{ x: 0, y: 0, w: 10, h: 10, label: '' }];
+
+    async function build(input: CreateImageOcclusionDeckInput) {
+      mockGetFileContents.mockResolvedValue({ Body: Buffer.from('png') });
+      (mockFs.mkdirSync as Mock).mockImplementation(() => undefined);
+      (mockFs.existsSync as Mock).mockReturnValue(false);
+      (mockFs.copyFileSync as Mock).mockImplementation(() => undefined);
+      (mockFs.writeFileSync as Mock).mockImplementation(() => undefined);
+      (mockFs.rmSync as Mock).mockImplementation(() => undefined);
+      const mockProcess = {
+        stdout: { on: vi.fn() },
+        stderr: { on: vi.fn() },
+        on: vi.fn(),
+      };
+      (mockChild.spawn as Mock).mockReturnValue(mockProcess);
+      const promise = new CreateImageOcclusionDeckUseCase().execute(input);
+      await vi.waitFor(() => expect(mockProcess.on).toHaveBeenCalled());
+      const handler = (calls: unknown[][], event: string) =>
+        calls.find(([e]) => e === event)?.[1] as (arg: unknown) => void;
+      handler(mockProcess.stdout.on.mock.calls, 'data')('/tmp/deck.apkg');
+      handler(mockProcess.on.mock.calls, 'close')(0);
+      await promise;
+      const writes = (mockFs.writeFileSync as Mock).mock.calls;
+      const deckInfoWrite = writes.find(([dest]) =>
+        String(dest).endsWith('deck_info.json')
+      );
+      const deckInfo = JSON.parse(String(deckInfoWrite?.[1])) as {
+        images: { imageName: string }[];
+      };
+      return {
+        written: [
+          ...(mockFs.copyFileSync as Mock).mock.calls.map(([, dest]) =>
+            path.basename(String(dest))
+          ),
+          ...writes
+            .map(([dest]) => path.basename(String(dest)))
+            .filter((name) => name !== 'deck_info.json'),
+        ],
+        deckImageNames: deckInfo.images.map((img) => img.imageName),
+      };
+    }
+
+    it('writes an uploaded image under a name that fits and that the deck builder is told', async () => {
+      const { written, deckImageNames } = await build(
+        buildInput({
+          images: [{ imageName: LONG_NAME, header: '', rects }],
+          imageFiles: [{ name: LONG_NAME, path: '/tmp/upload' }],
+        })
+      );
+
+      expect(Buffer.byteLength(LONG_NAME, 'utf8')).toBeGreaterThan(255);
+      expect(written).toEqual(deckImageNames);
+      expect(path.extname(written[0])).toBe('.png');
+      expect(Buffer.byteLength(written[0], 'utf8')).toBeLessThanOrEqual(200);
+    });
+
+    it('writes a draft image under a name that fits and that the deck builder is told', async () => {
+      const { written, deckImageNames } = await build(
+        buildInput({
+          imageFiles: [],
+          images: [
+            {
+              imageName: LONG_NAME,
+              header: '',
+              rects,
+              s3Key: 'io-drafts/7/draft-image',
+            },
+          ],
+        })
+      );
+
+      expect(written).toEqual(deckImageNames);
+      expect(Buffer.byteLength(written[0], 'utf8')).toBeLessThanOrEqual(200);
+    });
+
+    it('keeps a short image name exactly as uploaded', async () => {
+      const { written, deckImageNames } = await build(
+        buildInput({
+          images: [{ imageName: 'Herz 心臓.png', header: '', rects }],
+          imageFiles: [{ name: 'Herz 心臓.png', path: '/tmp/upload' }],
+        })
+      );
+
+      expect(written).toEqual(['Herz 心臓.png']);
+      expect(deckImageNames).toEqual(['Herz 心臓.png']);
+    });
   });
 });

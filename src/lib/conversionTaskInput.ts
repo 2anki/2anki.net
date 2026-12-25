@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { getRandomUUID } from '../shared/helpers/getRandomUUID';
+import { capFileNameBytes } from './getSafeFilename';
 import type { UploadedFile } from './storage/types';
 import type { UploadGenerationTask } from '../usecases/uploads/uploadGenerationTypes';
 
@@ -20,7 +21,7 @@ async function pinOne(
   index: number
 ): Promise<UploadedFile> {
   const safeName = path.basename(file.originalname || `file-${index}`);
-  const dest = path.join(destDir, `${index}-${safeName}`);
+  const dest = path.join(destDir, capFileNameBytes(`${index}-${safeName}`));
   if (file.path && fs.existsSync(file.path)) {
     // Hardlink is free (no copy, no extra inode data); it falls back to a copy
     // across filesystem boundaries (EXDEV) or when the source is unlinkable.
