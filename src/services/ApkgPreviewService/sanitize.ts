@@ -126,10 +126,9 @@ const IMAGE_SOURCE_ATTRIBUTES = new Set(['src', 'href']);
 const DATA_URI = /^data:/i;
 const IMAGE_DATA_URI = /^data:image\//i;
 const MAX_STYLE_LENGTH = 102_400;
-const CSS_LINE_CONTINUATION = /\\(?:\r\n|[\n\r\f])/g;
-const CSS_HEX_ESCAPE = /\\([0-9a-f]{1,6})[ \t\r\n\f]?/gi;
-const CSS_CHARACTER_ESCAPE = /\\([^0-9a-f\r\n\f])/gi;
-const SCRIPTABLE_CSS = /expression\s*\(|(?:java|vb)script\s*:|-moz-binding/i;
+const CSS_NEWLINE = /\r\n|[\r\f]/g;
+const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|([\s\S]))/gi;
+const SCRIPTABLE_CSS = /expression\s*\(|(?:java|vb)\s*script\s*:|-moz-binding/i;
 const HIGHEST_CODE_POINT = 0x10ffff;
 const LAST_URL_NOISE_CODE_POINT = 0x20;
 
@@ -145,7 +144,7 @@ const isNonImageDataUri = (value: string): boolean => {
   return DATA_URI.test(compact) && !IMAGE_DATA_URI.test(compact);
 };
 
-const decodeCssHexEscape = (_escape: string, hex: string): string => {
+const decodeCssHexEscape = (hex: string): string => {
   const codePoint = Number.parseInt(hex, 16);
   const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
   if (codePoint === 0 || isSurrogate || codePoint > HIGHEST_CODE_POINT) {
@@ -154,14 +153,26 @@ const decodeCssHexEscape = (_escape: string, hex: string): string => {
   return String.fromCodePoint(codePoint);
 };
 
+// One pass, as the browser reads it, so an escaped backslash is consumed as
+// a pair and cannot make the next character look like an escape.
+const decodeCssEscape = (
+  _escape: string,
+  hex: string | undefined,
+  lineContinuation: string | undefined,
+  character: string | undefined
+): string => {
+  if (hex != null) return decodeCssHexEscape(hex);
+  if (lineContinuation != null) return '';
+  return character ?? '';
+};
+
 // Comment openers can sit inside strings or come from escapes, so no regex
 // strip agrees with the browser on where a comment ends. Inline card styles
 // never need comments, so a style that holds one is dropped whole.
 const isScriptableStyle = (style: string): boolean => {
   const decoded = style
-    .replace(CSS_LINE_CONTINUATION, () => '')
-    .replace(CSS_HEX_ESCAPE, decodeCssHexEscape)
-    .replace(CSS_CHARACTER_ESCAPE, (_escape, character: string) => character);
+    .replace(CSS_NEWLINE, () => '\n')
+    .replace(CSS_ESCAPE, decodeCssEscape);
   return decoded.includes('/*') || SCRIPTABLE_CSS.test(decoded);
 };
 

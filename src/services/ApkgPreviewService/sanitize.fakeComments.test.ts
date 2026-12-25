@@ -24,6 +24,25 @@ describe('sanitizeCardHtml — comment openers that are not comments', () => {
   );
 
   it.each([
+    [
+      'a hex escape eating CR LF',
+      'background:url(\\6a&#13;&#10;avascript:alert(1))',
+    ],
+    ['a raw CR LF after a hex escape', 'width:\\65\r\nxpression(x)'],
+    ['an escaped backslash before LF', 'width:\\\\\nexpression(x)'],
+    ['an escaped backslash before CR LF', 'width:\\\\\r\nexpression(x)'],
+    ['an escaped backslash before FF', 'width:\\\\\fexpression(x)'],
+    [
+      'a tab escape inside javascript',
+      'background:url(java\\9 script:alert(1))',
+    ],
+  ])('drops a scriptable style hidden by %s', (_case, style) => {
+    expect(sanitizeCardHtml(`<div style="${style}">a</div>`)).toBe(
+      '<div>a</div>'
+    );
+  });
+
+  it.each([
     ['<span style="color:red">a</span>', '<span style="color:red">a</span>'],
     [
       '<span style="font-weight:bold">a</span>',

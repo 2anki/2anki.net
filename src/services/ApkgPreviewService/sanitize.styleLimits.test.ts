@@ -13,7 +13,7 @@ describe('sanitizeCardHtml — style comment and size limits', () => {
     '<div style="width: expr/**/ession(mk)">a</div>',
     '<div style="color: red /* note */">a</div>',
     '<div style="color: red; /* width: expression(mk)">a</div>',
-  ])('drops a style holding a comment in %s', (html) => {
+  ])('drops a style holding a comment, harmless or not, in %s', (html) => {
     expect(sanitizeCardHtml(html)).toBe('<div>a</div>');
   });
 
