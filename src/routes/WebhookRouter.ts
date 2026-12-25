@@ -588,7 +588,10 @@ const WebhooksRouter = () => {
                         });
                       }
                     } catch (autolinkError) {
-                      console.error('pass.autolink.failed', autolinkError);
+                      console.error(
+                        'pass.autolink.failed',
+                        summarizeOutboundError(autolinkError)
+                      );
                     }
                   }
                 }
@@ -608,7 +611,7 @@ const WebhooksRouter = () => {
                   } catch (claimEmailError) {
                     console.error(
                       'pass.claim_email.send_failed',
-                      claimEmailError
+                      summarizeOutboundError(claimEmailError)
                     );
                   }
                 }
@@ -616,7 +619,10 @@ const WebhooksRouter = () => {
                 // Nothing after the insert can throw out of this block, so a
                 // failure here means no pass was written. Return non-2xx so
                 // Stripe retries rather than leaving a paid buyer without one.
-                console.error('pass.webhook.grant_failed', passError);
+                console.error(
+                  'pass.webhook.grant_failed',
+                  summarizeOutboundError(passError)
+                );
                 response.status(500).send();
                 return;
               }
@@ -667,7 +673,10 @@ const WebhooksRouter = () => {
               );
             } catch (passError) {
               // The upsert is keyed by payment intent, so a retry is safe.
-              console.error('pass.webhook.grant_failed', passError);
+              console.error(
+                'pass.webhook.grant_failed',
+                summarizeOutboundError(passError)
+              );
               response.status(500).send();
               return;
             }
@@ -728,7 +737,10 @@ const WebhooksRouter = () => {
               }
             } catch (creditsError) {
               // The insert is keyed by session id, so a retry is safe.
-              console.error('credits.webhook.grant_failed', creditsError);
+              console.error(
+                'credits.webhook.grant_failed',
+                summarizeOutboundError(creditsError)
+              );
               response.status(500).send();
               return;
             }

@@ -119,6 +119,37 @@ describe('EmailService send failures', () => {
     expect(logged).not.toContain(RECIPIENT);
   });
 
+  it('keeps the recipient out of the log when SendGrid refuses an anonymous pass claim email', async () => {
+    send.mockRejectedValue(
+      Object.assign(new Error('Bad Request'), {
+        code: 400,
+        response: {
+          body: {
+            errors: [
+              {
+                message: `Invalid recipient ${RECIPIENT} for cus_LoggedTest123abc`,
+              },
+            ],
+          },
+        },
+      })
+    );
+
+    await service
+      .sendAnonymousPassClaimEmail(
+        RECIPIENT,
+        'https://2anki.net/account/claim?token=t',
+        'Day Pass'
+      )
+      .catch(() => undefined);
+
+    const logged = rendered(errorLog.mock.calls);
+    expect(logged).toContain('Failed to send anonymous pass claim email');
+    expect(logged).toContain('Bad Request');
+    expect(logged).not.toContain(RECIPIENT);
+    expect(logged).not.toContain('cus_LoggedTest123abc');
+  });
+
   it('still retries a transient failure, since the code survives', async () => {
     vi.useFakeTimers();
     send.mockReset();
