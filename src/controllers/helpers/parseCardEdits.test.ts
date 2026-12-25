@@ -53,6 +53,9 @@ describe('parseCardEdits', () => {
   it.each([
     ['a non-array', { cardId: 1 }],
     ['a non-object entry', [5]],
+    ['a list entry', [[{ cardId: 5 }]]],
+    ['a null entry', [null]],
+    ['a field edit that is a list', [{ cardId: 5, fields: [[0, 'a']] }]],
     ['a fractional card id', [{ cardId: 1.5 }]],
     ['a negative card id', [{ cardId: -1 }]],
     ['an unsafe card id', [{ cardId: Number.MAX_SAFE_INTEGER + 2 }]],

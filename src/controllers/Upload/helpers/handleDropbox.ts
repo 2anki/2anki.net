@@ -14,7 +14,8 @@ import { getDatabase } from '../../../data_layer';
 import { getOwner } from '../../../lib/User/getOwner';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
-import { isPickedByteCount, isPlainRecord } from './pickShape';
+import { isPickedByteCount } from './pickShape';
+import { isRecord } from '../../../lib/misc/isRecord';
 
 import { TOO_LARGE_UPLOAD_BODY } from '../tooLargeUploadBody';
 
@@ -28,7 +29,7 @@ class DropboxDownloadTooLargeError extends Error {}
 
 function isDropboxPick(value: unknown): value is DropboxFile {
   return (
-    isPlainRecord(value) &&
+    isRecord(value) &&
     typeof value.link === 'string' &&
     typeof value.name === 'string' &&
     isPickedByteCount(value.bytes)

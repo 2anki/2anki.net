@@ -88,6 +88,12 @@ describe('parseCollection — damaged col row', () => {
     ['a deck list that is a JSON number', { decksText: '7' }],
     ['a note type that is null', { modelsText: '{"1": null}' }],
     ['a deck that is null', { decksText: '{"2": null}' }],
+    ['a note type that is a list', { modelsText: '{"1": []}' }],
+    ['a deck that is a list', { decksText: '{"2": [2]}' }],
+    [
+      'a note type field that is a list',
+      { modelsText: '{"1": {"flds": [["Front", 0]]}}' },
+    ],
     [
       'note type fields that are not a list',
       { modelsText: '{"1": {"flds": 5}}' },

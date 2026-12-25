@@ -1,3 +1,4 @@
+import { MindmapFileUnreadableError } from './MindmapFileUnreadableError';
 import { parseBrainstormsJson } from './parseBrainstormsJson';
 
 describe('parseBrainstormsJson', () => {
@@ -31,6 +32,33 @@ describe('parseBrainstormsJson', () => {
   it('throws when the JSON is malformed', () => {
     expect(() => parseBrainstormsJson('{not valid json')).toThrow();
   });
+
+  it.each([
+    ['a list', '[]'],
+    ['null', 'null'],
+    ['a string', '"map"'],
+  ])('refuses a file whose JSON is %s as not a map', (_label, input) => {
+    expect(() => parseBrainstormsJson(input)).toThrow(
+      MindmapFileUnreadableError
+    );
+    expect(() => parseBrainstormsJson(input)).toThrow(
+      /isn't a Brainstorms map/
+    );
+  });
+
+  it.each([
+    ['nodes', '{"nodes":[[]],"edges":[]}', /has a node 2anki can't read/],
+    [
+      'edges',
+      '{"nodes":[],"edges":[["a","b"]]}',
+      /has a connection 2anki can't read/,
+    ],
+  ])(
+    'refuses %s that hold a list in place of an object',
+    (_label, input, message) => {
+      expect(() => parseBrainstormsJson(input)).toThrow(message);
+    }
+  );
 
   it('throws when nodes array is missing', () => {
     const input = JSON.stringify({ edges: [] });

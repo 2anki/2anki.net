@@ -7,6 +7,7 @@ import path from 'path';
 import { InvalidApkgError, UNREADABLE_APKG_MESSAGE } from './extractApkg';
 import { readString, readVarint } from './protobuf';
 import { Card, Deck, NormalizedCollection, Note, NoteType } from './types';
+import { isRecord } from '../../lib/misc/isRecord';
 
 // anki/proto/notetypes.proto — Notetype.Config: `Kind kind = 1` (0 normal,
 // 1 cloze), `string css = 3`.
@@ -51,20 +52,16 @@ function parseColJson<T>(text: string): Record<string, T> {
   return parsed as Record<string, T>;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function readObjectList<T>(value: unknown): T[] {
   if (value == null) return [];
-  if (!Array.isArray(value) || !value.every(isObject)) {
+  if (!Array.isArray(value) || !value.every(isRecord)) {
     throw new InvalidApkgError(UNREADABLE_APKG_MESSAGE);
   }
   return value as T[];
 }
 
 function requireObject(value: unknown): void {
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     throw new InvalidApkgError(UNREADABLE_APKG_MESSAGE);
   }
 }

@@ -5,10 +5,7 @@ import { GetUserPreferencesUseCase } from '../usecases/GetUserPreferencesUseCase
 import { PatchUserPreferencesUseCase } from '../usecases/PatchUserPreferencesUseCase';
 import { MigrateUserPreferencesUseCase } from '../usecases/MigrateUserPreferencesUseCase';
 import { DeleteUserPreferencesCardOptionsUseCase } from '../usecases/UserPreferences/DeleteUserPreferencesCardOptionsUseCase';
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isRecord } from '../lib/misc/isRecord';
 
 function isValidTimestamp(value: unknown): value is string {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value));
@@ -32,7 +29,7 @@ interface PrefsBody {
 }
 
 function validatePrefsBody(body: PrefsBody, res: Response): boolean {
-  if (body.cardOptions !== undefined && !isPlainObject(body.cardOptions)) {
+  if (body.cardOptions !== undefined && !isRecord(body.cardOptions)) {
     res.status(400).json({ message: 'cardOptions must be an object.' });
     return false;
   }

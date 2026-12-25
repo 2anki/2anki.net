@@ -596,6 +596,7 @@ describe('handleGoogleDrive — a files field that is not a list of picks', () =
     ['an object', '{"name":"lecture.pdf"}'],
     ['a list holding null', '[null]'],
     ['a list holding a number', '[7]'],
+    ['a list holding a nested list', '[[]]'],
     ['an own __proto__ key', '{"__proto__":[{"name":"lecture.pdf"}]}'],
     [
       'a pick with no id',
