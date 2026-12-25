@@ -16,7 +16,9 @@ export function parseOpml(xml: string): MindmapData {
 
   const body = $('body');
   if (body.length === 0) {
-    throw new Error('OPML document has no <body> element');
+    throw new Error(
+      "Couldn't find an outline in this OPML file. Export the mind map again as OPML and upload the new file."
+    );
   }
 
   const nodes: Array<{ id: string; label: string }> = [];
