@@ -1,3 +1,4 @@
+import { isClaudeApiError } from '../../lib/errors/claudeApiError';
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import { WordLayoutChoiceError } from '../../lib/upload/wordLayoutChoice';
 import { takeCreditPaidStop } from '../../lib/claude/aiSpendGuard';
@@ -831,6 +832,7 @@ export async function runUploadGenerationInWorker(
           err instanceof EmptyDeckError ? err.rescueCandidates : undefined,
         wordLayoutChoice:
           err instanceof WordLayoutChoiceError ? err.choice : undefined,
+        claudeApiError: isClaudeApiError(err) || undefined,
       },
     };
   } finally {

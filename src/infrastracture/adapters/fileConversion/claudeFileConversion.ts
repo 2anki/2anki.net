@@ -6,6 +6,7 @@ import {
   withAiBudget,
 } from '../../../lib/claude/aiSpendGuard';
 import { ClaudeRefusalError } from '../../../lib/claude/ClaudeService';
+import { carryClaudeApiMarker } from '../../../lib/errors/claudeApiError';
 
 const DEFAULT_MODEL = 'claude-sonnet-5';
 // A cap, not a charge — output is billed on tokens actually generated, so a
@@ -121,7 +122,7 @@ export async function convertWithClaude(
           }
           const message =
             error instanceof Error ? error.message : String(error);
-          throw new FileConversionError(message);
+          throw carryClaudeApiMarker(error, new FileConversionError(message));
         }
       }
     )

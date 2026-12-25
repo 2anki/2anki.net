@@ -21,6 +21,7 @@ import {
   WordLayoutChoiceError,
 } from '../../lib/upload/wordLayoutChoice';
 import { UploadFileUnavailableError } from './UploadFileUnavailableError';
+import { markClaudeApiError } from '../../lib/errors/claudeApiError';
 import type { CancellableJobRow } from '../../data_layer/createJobCancelReader';
 
 function findUnavailableUpload(
@@ -73,6 +74,9 @@ function buildWorkerError(failure: UploadGenerationFailure): Error {
     }
     if (failure.systemError != null) {
       Object.assign(e, failure.systemError);
+    }
+    if (failure.claudeApiError === true) {
+      markClaudeApiError(e);
     }
     return e;
   }

@@ -132,7 +132,7 @@ describe('ErrorHandler', () => {
     expect(res.body).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
   });
 
@@ -573,7 +573,7 @@ describe('ErrorHandler', () => {
       expect(res.body).toEqual({
         code: 'unknown',
         message:
-          'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+          'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
       });
       expect(errorSpy).toHaveBeenCalled();
       errorSpy.mockRestore();
@@ -626,7 +626,7 @@ describe('ErrorHandler', () => {
     expect(res.body).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
@@ -652,7 +652,7 @@ describe('ErrorHandler', () => {
     expect(res.body).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
     expect(JSON.stringify(res.body)).not.toContain('select');
     errorSpy.mockRestore();
@@ -707,7 +707,7 @@ describe('ErrorHandler', () => {
     expect(res.body).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
     expect(uniqueViolation.detail).toBe(detail);
     errorSpy.mockRestore();
@@ -1080,7 +1080,7 @@ describe('sendErrorResponse', () => {
     expect(res.body).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
   });
 });

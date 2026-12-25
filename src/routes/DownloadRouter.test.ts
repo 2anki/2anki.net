@@ -225,7 +225,7 @@ describe('DownloadRouter failures over HTTP', () => {
       expect(await res.json()).toEqual({
         code: 'unknown',
         message:
-          'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+          'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
       });
     }
   );

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import type { AddressInfo } from 'node:net';
+import { APIError } from '@anthropic-ai/sdk/core/error';
 
 const photoTerms = vi.hoisted(() => ({
   photosThisMonth: 0,
@@ -175,6 +176,9 @@ const SUBSCRIBER: SessionLocals = {
 const LIFETIME: SessionLocals = { owner: 42, patreon: true, subscriber: false };
 
 const SOURCES = ['web', 'ios', 'macos'] as const;
+
+const CLAUDE_ORG_SECRET = 'org-7f3a-secret-workspace';
+const CLAUDE_REQUEST_SECRET = 'req_011secretrequestid';
 
 describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
   let server: http.Server;
@@ -535,5 +539,60 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
 
     expect(mockGetCardUsage).toHaveBeenCalledWith(42);
     expect(photoTerms.boughtCreditReads).toBe(0);
+  });
+
+  describe('when the Claude API refuses the photo', () => {
+    const claudeRefusal = (status: number, type: string) => {
+      const body = {
+        type: 'error',
+        error: {
+          type,
+          message: `This request would exceed the rate limit for your organization (${CLAUDE_ORG_SECRET}) of 400,000 input tokens per minute.`,
+        },
+        request_id: CLAUDE_REQUEST_SECRET,
+      };
+      const headers = new Headers({ 'request-id': CLAUDE_REQUEST_SECRET });
+      return APIError.generate(status, body, undefined, headers);
+    };
+
+    it.each([
+      { status: 403, type: 'permission_error', answered: 403, source: 'web' },
+      { status: 413, type: 'request_too_large', answered: 413, source: 'ios' },
+      {
+        status: 422,
+        type: 'invalid_request_error',
+        answered: 422,
+        source: 'macos',
+      },
+      { status: 429, type: 'rate_limit_error', answered: 429, source: 'ios' },
+      {
+        status: 400,
+        type: 'invalid_request_error',
+        answered: 400,
+        source: 'web',
+      },
+      { status: 529, type: 'overloaded_error', answered: 400, source: 'web' },
+    ])(
+      'answers a $status $type from the $source client with status $answered and none of the provider text',
+      async ({ status, type, answered, source }) => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockMessageCreate.mockRejectedValue(claudeRefusal(status, type));
+
+        const response = await postPhoto(source);
+
+        expect(response.status).toBe(answered);
+        expect(response.body).toMatchObject({
+          message:
+            'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
+        });
+        expect(JSON.stringify(response.body)).not.toContain(CLAUDE_ORG_SECRET);
+        expect(JSON.stringify(response.body)).not.toContain(
+          CLAUDE_REQUEST_SECRET
+        );
+        expect(console.error).toHaveBeenCalledWith(
+          expect.stringContaining(CLAUDE_ORG_SECRET)
+        );
+      }
+    );
   });
 });

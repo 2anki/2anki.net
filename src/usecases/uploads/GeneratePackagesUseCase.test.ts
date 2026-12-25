@@ -5,7 +5,10 @@ vi.mock('../../lib/conversionPool', () => ({
 
 vi.mock('../../lib/parser/WorkSpace');
 
+import type express from 'express';
 import GeneratePackagesUseCase from './GeneratePackagesUseCase';
+import { INTERNAL_FAULT_MESSAGE } from '../../lib/errors/internalFault';
+import { sendErrorResponse } from '../../routes/middleware/ErrorHandler';
 import { runUploadGeneration } from '../../lib/conversionPool';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -169,6 +172,38 @@ describe('GeneratePackagesUseCase', () => {
         makeWorkspace()
       )
     ).rejects.toThrow("Cannot read properties of undefined (reading 'name')");
+  });
+
+  it('keeps a Claude API error from the worker hidden from the client', async () => {
+    mockRunUploadGeneration.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        message:
+          '429 {"type":"error","error":{"type":"rate_limit_error","message":"Rate limit for organization org-secret-workspace"}}',
+        name: 'Error',
+        claudeApiError: true,
+      },
+    });
+    const useCase = new GeneratePackagesUseCase();
+    const res = {
+      headersSent: false,
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn().mockReturnThis(),
+    };
+
+    const thrown = await useCase
+      .execute(false, [makeFile('notes.pdf')], makeSettings(), makeWorkspace())
+      .then(
+        () => new Error('expected the use case to reject'),
+        (err: Error) => err
+      );
+    sendErrorResponse(res as unknown as express.Response, thrown);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'unknown',
+      message: INTERNAL_FAULT_MESSAGE,
+    });
   });
 
   it('rejects when the pool run itself fails', async () => {

@@ -71,7 +71,7 @@ describe('IapController redeem when the database drops mid-query', () => {
     expect(res.body).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
     expect(JSON.stringify(res.body)).not.toContain('select 1');
     errorSpy.mockRestore();

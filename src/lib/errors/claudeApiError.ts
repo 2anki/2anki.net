@@ -1,0 +1,26 @@
+import { AnthropicError } from '@anthropic-ai/sdk/core/error';
+
+// The Claude SDK builds its message from the raw response body, which names
+// the organization, the request id and the rate-limit tier. A worker process
+// sends errors back as plain data, so the class is lost on the way and the
+// marker carries it instead.
+export interface ClaudeApiErrorMarker {
+  claudeApiError?: boolean;
+}
+
+export function isClaudeApiError(err: unknown): boolean {
+  if (err instanceof AnthropicError) return true;
+  return (
+    err instanceof Error &&
+    (err as Error & ClaudeApiErrorMarker).claudeApiError === true
+  );
+}
+
+export function markClaudeApiError(err: Error): void {
+  (err as Error & ClaudeApiErrorMarker).claudeApiError = true;
+}
+
+export function carryClaudeApiMarker<T extends Error>(from: unknown, to: T): T {
+  if (isClaudeApiError(from)) markClaudeApiError(to);
+  return to;
+}
