@@ -20,8 +20,20 @@ describe('redactEmails', () => {
     expect(redactEmails(input)).toBe(input);
   });
 
-  it('only starts a local part at the start of a run, so long blobs are scanned once', () => {
-    const input = `${'x'.repeat(100)}@example.com`;
+  it('redacts an address whose local part is longer than 64 characters', () => {
+    expect(redactEmails(`${'x'.repeat(100)}@example.com`)).toBe('<email>');
+  });
+
+  it('redacts an address behind a percent-encoded prefix longer than 64 characters', () => {
+    const prefix = `https%3A%2F%2F${'a'.repeat(80)}.example.org%2Fcallback%3Fstate%3D`;
+
+    expect(redactEmails(`redirect=${prefix}user@example.com end`)).toBe(
+      'redirect=<email> end'
+    );
+  });
+
+  it('leaves a long run with no address unchanged', () => {
+    const input = 'a'.repeat(4 * 1024 * 1024);
 
     expect(redactEmails(input)).toBe(input);
   });
