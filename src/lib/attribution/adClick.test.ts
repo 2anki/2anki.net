@@ -51,7 +51,20 @@ describe('parseAdClick', () => {
     const result = parseAdClick(raw);
     expect(result).toEqual({ gclid: 'ok' });
     expect(result).not.toHaveProperty('polluted');
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('reads only own keys, never a click id inherited from Object.prototype', () => {
+    Object.defineProperty(Object.prototype, 'gclid', {
+      value: 'inherited',
+      configurable: true,
+    });
+    try {
+      expect(parseAdClick('{"utm_source":"google"}')).toEqual({
+        utm_source: 'google',
+      });
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'gclid');
+    }
   });
 
   it('rejects click ids with characters outside [A-Za-z0-9_-] and oversize values', () => {
