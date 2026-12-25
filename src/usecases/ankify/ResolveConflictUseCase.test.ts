@@ -75,6 +75,7 @@ interface Harness {
   logs: { log: ReturnType<typeof vi.fn> };
   conflicts: { resolve: ReturnType<typeof vi.fn> };
   anki: { sync: ReturnType<typeof vi.fn> };
+  notion: { updateBlockContent: ReturnType<typeof vi.fn> };
 }
 
 const buildHarness = (
@@ -112,7 +113,9 @@ const buildHarness = (
     log: vi.fn().mockResolvedValue(undefined),
   };
 
-  const notionRepo = {} as unknown as INotionRepository;
+  const notionRepo = {
+    getNotionToken: vi.fn().mockResolvedValue('notion-token'),
+  } as unknown as INotionRepository;
 
   const anki = {
     updateNoteFields: vi.fn().mockResolvedValue(undefined),
@@ -120,7 +123,8 @@ const buildHarness = (
   };
   const ankiConnect = vi.fn().mockReturnValue(anki);
 
-  const notionUpdater = vi.fn();
+  const notion = { updateBlockContent: vi.fn().mockResolvedValue(undefined) };
+  const notionUpdater = vi.fn().mockReturnValue(notion);
 
   const useCase = new ResolveConflictUseCase(
     clients,
@@ -133,7 +137,7 @@ const buildHarness = (
     notionUpdater as never
   );
 
-  return { useCase, upserted, logs, conflicts, anki };
+  return { useCase, upserted, logs, conflicts, anki, notion };
 };
 
 describe('ResolveConflictUseCase deck name', () => {
@@ -222,6 +226,25 @@ describe('ResolveConflictUseCase when a step after the note update fails', () =>
     });
   });
 
+  it('records an info log and skips AnkiWeb when keeping the Anki version', async () => {
+    const harness = buildHarness(buildSubscription());
+
+    await harness.useCase.execute({
+      id: 1,
+      owner: 99,
+      resolution: 'keep_anki',
+    });
+
+    expect(harness.notion.updateBlockContent).toHaveBeenCalledTimes(1);
+    expect(harness.anki.sync).not.toHaveBeenCalled();
+    expect(harness.logs.log).toHaveBeenCalledWith({
+      owner: 99,
+      kind: 'dispatch',
+      status: 'info',
+      message: 'conflict keep_anki for source block-abc',
+    });
+  });
+
   it('still resolves and reports the failure when the sync log write fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const harness = buildHarness(buildSubscription());
@@ -233,6 +256,12 @@ describe('ResolveConflictUseCase when a step after the note update fails', () =>
     ).resolves.toBeUndefined();
 
     expect(harness.conflicts.resolve).toHaveBeenCalledWith(1, 99, 'dismissed');
+    expect(harness.logs.log).toHaveBeenCalledWith({
+      owner: 99,
+      kind: 'dispatch',
+      status: 'info',
+      message: 'conflict dismissed for source block-abc',
+    });
     expect(error).toHaveBeenCalledWith(
       '[ankify-sync-log] failed to record conflict resolution',
       failure
