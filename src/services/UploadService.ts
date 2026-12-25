@@ -855,7 +855,17 @@ function uploadFailureReason(err: unknown): string {
   return jobFailureReasonCode(err);
 }
 
-function logNoPackageDiagnostics(uploadedFiles: UploadedFile[]) {
+const everyFile = () => true;
+
+// The sync empty-deck answer reads its Word documents for the reading, so the
+// log census leaves them out rather than running the Word child twice.
+const notAWordDocument = (originalname: string) =>
+  !/\.docx$/i.test(originalname);
+
+function logNoPackageDiagnostics(
+  uploadedFiles: UploadedFile[],
+  censuses: (originalname: string) => boolean
+) {
   console.info('[no-package] Zero packages produced. File diagnostics:');
   const censusInputs: CensusLogInput[] = [];
   for (const file of uploadedFiles ?? []) {
@@ -883,7 +893,10 @@ function logNoPackageDiagnostics(uploadedFiles: UploadedFile[]) {
       }
       // Structural shape, not content — makes the zero-card class
       // reproducible from logs alone (#3966).
-      if (censusInputs.length < READING_MAX_FILES) {
+      if (
+        censuses(file.originalname) &&
+        censusInputs.length < READING_MAX_FILES
+      ) {
         censusInputs.push({
           originalname: file.originalname,
           buffer: contents,
@@ -2583,7 +2596,7 @@ class UploadService {
             throw retryError;
           }
         } else {
-          logNoPackageDiagnostics(req.files as UploadedFile[]);
+          logNoPackageDiagnostics(req.files as UploadedFile[], everyFile);
           await this.jobRepository.updateJobStatus(
             ws.id,
             owner,
@@ -3052,7 +3065,7 @@ class UploadService {
     );
 
     if (totalCards === 0) {
-      logNoPackageDiagnostics(req.files as UploadedFile[]);
+      logNoPackageDiagnostics(req.files as UploadedFile[], notAWordDocument);
       // An empty deck because AI credits ran out (e.g. an image with nothing
       // the standard parser can read) surfaces the credits stop, not a generic
       // "no cards" error, and never re-attempts the (also blocked) AI fallback.

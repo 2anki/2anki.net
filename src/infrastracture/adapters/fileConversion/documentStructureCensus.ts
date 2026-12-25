@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
 import { runCensusDocxToHtml } from '../../../lib/conversionPool';
+import { isConversionQueueRefusedError } from '../../../lib/workerTermination';
 
 import { MAX_DOCX_ENTRIES } from './docxArchiveLimits';
 import { opensAsZipArchive } from './tabularRows';
@@ -231,7 +232,8 @@ export function censusFromHtml(html: string): DocumentStructureCensus {
 // The census runs on the server process, where mammoth costs about 18 bytes
 // of heap per byte of Word text and a quarter second of event loop per
 // megabyte, so mammoth runs in the memory-watched conversion child instead
-// and any failure there skips the census. The directory's declared sizes are
+// and a busy Word child or any failure there skips the census of that
+// document and of the request's remaining ones. The directory's declared sizes are
 // only a fast path that spares the child an honest oversized file; a crafted
 // directory just sends the file to the child. One allowance is spent across
 // the Word documents of a request, and the HTML that comes back is capped.
@@ -244,7 +246,12 @@ export class CensusAllowance {
 
 const WORD_PICTURE_PREFIX = 'word/media/';
 
-type CensusSkipReason = 'over_caps' | 'child_failed' | 'html_over_cap';
+type CensusSkipReason =
+  | 'over_caps'
+  | 'unreadable'
+  | 'lane_busy'
+  | 'child_failed'
+  | 'html_over_cap';
 
 function declaredWordText(
   contents: Buffer,
@@ -276,14 +283,17 @@ async function censusWordDocument(
 ): Promise<DocumentStructureCensus | null> {
   if (allowance.left <= 0) return skipped('over_caps');
   const declared = declaredWordText(contents, allowance.left);
-  if (declared === 'unreadable') return null;
+  if (declared === 'unreadable') return skipped('unreadable');
   if (declared === 'over_caps') return skipped('over_caps');
   allowance.left -= declared;
   let html: string;
   try {
     html = await runCensusDocxToHtml(contents, CENSUS_MAX_HTML_CHARS + 1);
-  } catch {
-    return skipped('child_failed');
+  } catch (error) {
+    allowance.left = 0;
+    return skipped(
+      isConversionQueueRefusedError(error) ? 'lane_busy' : 'child_failed'
+    );
   }
   allowance.left -= Math.max(0, html.length - declared);
   if (html.length > CENSUS_MAX_HTML_CHARS) return skipped('html_over_cap');

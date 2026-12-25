@@ -155,6 +155,7 @@ interface QueuedTask {
   payload: unknown;
   lane?: TaskLane;
   runLimitMs?: number;
+  spare?: { queueWaitTimer: unknown };
   enqueuedAt: number;
   startedAt: number | null;
   onProgress?: (step: string) => void;
@@ -382,6 +383,68 @@ export class ConversionProcessPool {
     });
   }
 
+  // Work nobody is waiting on, such as the upload census, may use the chat
+  // Word child only when no chat Word task runs or waits. A chat Word task that
+  // queues after it goes first, and it is refused once it has waited
+  // queueWaitLimitMs, so it never holds up a chat attachment it found queued
+  // and is never left waiting the chat queue limit.
+  runSpareChatDocxTask(
+    payload: unknown,
+    owner: string,
+    runLimitMs: number,
+    queueWaitLimitMs: number
+  ): Promise<unknown> {
+    return new Promise<unknown>((resolve, reject) => {
+      if (this.chatDocxLaneInUse()) {
+        reject(new ConversionQueueRefusedError('lane_busy', 0));
+        return;
+      }
+      const task: QueuedTask = {
+        taskId: this.nextTaskId++,
+        payload,
+        lane: { kind: 'chat-docx', owner },
+        runLimitMs,
+        enqueuedAt: this.now(),
+        startedAt: null,
+        resolve,
+        reject,
+        settled: false,
+      };
+      task.spare = {
+        queueWaitTimer: this.timers.setTimeoutFn(
+          () => this.refuseQueuedSpareTask(task, queueWaitLimitMs),
+          queueWaitLimitMs
+        ),
+      };
+      this.queue.push(task);
+      this.maybeDispatch();
+    });
+  }
+
+  private chatDocxLaneInUse(): boolean {
+    return (
+      this.queue.some(isChatDocxTask) || this.busyLanes().some(isChatDocxLane)
+    );
+  }
+
+  private refuseQueuedSpareTask(task: QueuedTask, limitMs: number): void {
+    const index = this.queue.indexOf(task);
+    if (index < 0) return;
+    this.queue.splice(index, 1);
+    this.warn(
+      `[conversion-pool] queue-wait lane=chat-docx spare limit_ms=${limitMs}, refused before it ran`
+    );
+    this.settle(
+      task,
+      'reject',
+      new ConversionQueueRefusedError(
+        'queue_wait',
+        this.now() - task.enqueuedAt
+      )
+    );
+    this.maybeDispatch();
+  }
+
   describe(): {
     queueSize: number;
     threads: number;
@@ -555,8 +618,12 @@ export class ConversionProcessPool {
   private takeNextChatDocxTask(): QueuedTask | null {
     let index = -1;
     let earliestServed = Infinity;
+    const chatWaiting = this.queue.some(
+      (task) => isChatDocxTask(task) && task.spare == null
+    );
     this.queue.forEach((task, at) => {
       if (!isChatDocxLane(task.lane)) return;
+      if (chatWaiting && task.spare != null) return;
       const served = this.chatDocxServedAt.get(task.lane.owner) ?? -1;
       if (served < earliestServed) {
         earliestServed = served;
@@ -593,6 +660,8 @@ export class ConversionProcessPool {
     record.status = 'busy';
     record.current = task;
     task.startedAt = this.now();
+    if (task.spare != null)
+      this.timers.clearTimeoutFn(task.spare.queueWaitTimer);
     if (isChatDocxTask(task) && !this.watchChatDocxRss(record, task)) return;
     if (task.runLimitMs != null) {
       const limitMs = task.runLimitMs;

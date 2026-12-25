@@ -87,7 +87,7 @@ describe('readEmptyUpload', () => {
   });
 
   it('reads the other files of an upload whose Word document is over the census caps, without the child', async () => {
-    const runTask = conversionChildInProcess();
+    const { childTasks } = conversionChildInProcess();
     vi.spyOn(console, 'info').mockImplementation(() => {});
     onTestFinished(() => {
       vi.restoreAllMocks();
@@ -106,11 +106,11 @@ describe('readEmptyUpload', () => {
     );
 
     expect(reading).toMatchObject({ kind: 'document', words: 2, headings: 1 });
-    expect(runTask).not.toHaveBeenCalled();
+    expect(childTasks).not.toHaveBeenCalled();
   });
 
   it('spends one census allowance across the Word documents of the upload', async () => {
-    const runTask = conversionChildInProcess(() =>
+    const { childTasks } = conversionChildInProcess(() =>
       Promise.resolve('<p>notes</p>')
     );
     vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -128,7 +128,7 @@ describe('readEmptyUpload', () => {
     );
 
     expect(reading).toMatchObject({ kind: 'document', words: 1 });
-    expect(runTask).toHaveBeenCalledTimes(1);
+    expect(childTasks).toHaveBeenCalledTimes(1);
   });
 
   it('returns null for formats the census cannot read', async () => {

@@ -53,6 +53,13 @@ export function resetConversionPoolForTesting(): void {
   shuttingDown = false;
 }
 
+export function useConversionPoolForTesting(
+  testPool: ConversionProcessPool
+): void {
+  pool = testPool;
+  shuttingDown = false;
+}
+
 export function initConversionPool(): ConversionProcessPool {
   if (pool) return pool;
   const entry = resolveConversionChildEntry(__filename);
@@ -128,56 +135,51 @@ export async function runUploadGeneration(
 
 export const CHAT_DOCX_RUN_LIMIT_MS = 30_000;
 
-// The upload census shares the chat Word child under one lane owner, so it
-// never holds more than CHAT_DOCX_TASKS_PER_OWNER tasks there, and it gets a
-// shorter run limit because a census is only a log line or an optional reading.
+// The upload census is only a log line or an optional reading, so it runs in
+// the chat Word child only when that lane is empty, gives way to any chat
+// attachment that queues after it, and gets a short run limit. The queue limit
+// covers forking the child, which is the only wait an empty lane has.
 export const CENSUS_DOCX_RUN_LIMIT_MS = 10_000;
+export const CENSUS_DOCX_QUEUE_WAIT_LIMIT_MS = 5_000;
 const CENSUS_LANE_OWNER = 'census';
 
-async function runDocxHtmlTask(
-  data: Buffer,
-  maxHtmlChars: number,
-  owner: string,
-  runLimitMs: number
-): Promise<string> {
-  const html = await getConversionPool().runTask(
-    {
-      type: 'docx-html',
-      data,
-      maxHtmlChars,
-    },
-    undefined,
-    { kind: 'chat-docx', owner },
-    runLimitMs
-  );
-  if (typeof html !== 'string') {
-    throw new TypeError('[conversion-pool] docx-html answered without HTML');
-  }
-  return html;
+function docxHtmlPayload(data: Buffer, maxHtmlChars: number) {
+  return { type: 'docx-html', data, maxHtmlChars };
 }
 
-export function runDocxToHtml(
+function htmlOf(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new TypeError('[conversion-pool] docx-html answered without HTML');
+  }
+  return value;
+}
+
+export async function runDocxToHtml(
   data: Buffer,
   owner: number,
   maxHtmlChars: number
 ): Promise<string> {
-  return runDocxHtmlTask(
-    data,
-    maxHtmlChars,
-    String(owner),
-    CHAT_DOCX_RUN_LIMIT_MS
+  return htmlOf(
+    await getConversionPool().runTask(
+      docxHtmlPayload(data, maxHtmlChars),
+      undefined,
+      { kind: 'chat-docx', owner: String(owner) },
+      CHAT_DOCX_RUN_LIMIT_MS
+    )
   );
 }
 
-export function runCensusDocxToHtml(
+export async function runCensusDocxToHtml(
   data: Buffer,
   maxHtmlChars: number
 ): Promise<string> {
-  return runDocxHtmlTask(
-    data,
-    maxHtmlChars,
-    CENSUS_LANE_OWNER,
-    CENSUS_DOCX_RUN_LIMIT_MS
+  return htmlOf(
+    await getConversionPool().runSpareChatDocxTask(
+      docxHtmlPayload(data, maxHtmlChars),
+      CENSUS_LANE_OWNER,
+      CENSUS_DOCX_RUN_LIMIT_MS,
+      CENSUS_DOCX_QUEUE_WAIT_LIMIT_MS
+    )
   );
 }
 

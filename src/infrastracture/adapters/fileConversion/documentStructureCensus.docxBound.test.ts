@@ -20,8 +20,13 @@ import { recordZipEntryReads } from '../../../test/fakes/recordZipEntryReads';
 import {
   conversionChildInProcess,
   crashedConversionChild,
+  gate,
 } from '../../../test/fakes/conversionChildInProcess';
-import { CENSUS_DOCX_RUN_LIMIT_MS } from '../../../lib/conversionPool';
+import {
+  CENSUS_DOCX_QUEUE_WAIT_LIMIT_MS,
+  CENSUS_DOCX_RUN_LIMIT_MS,
+  runDocxToHtml,
+} from '../../../lib/conversionPool';
 
 const LARGE_INPUT_TIMEOUT_MS = 30_000;
 const END_RECORD = 0x06054b50;
@@ -104,7 +109,7 @@ describe('censusUploadedFile on Word documents', () => {
     'reads a Word document that %s only in the conversion child, and skips it when the child fails',
     async (_label, build) => {
       const docx = build();
-      const runTask = crashedConversionChild();
+      const { childTasks } = crashedConversionChild();
       const convert = vi.spyOn(mammoth, 'convertToHtml');
       const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
@@ -115,8 +120,8 @@ describe('censusUploadedFile on Word documents', () => {
 
       expect(census).toBeNull();
       expect(convert).not.toHaveBeenCalled();
-      expect(runTask).toHaveBeenCalledTimes(1);
-      expect(runTask.mock.calls[0][0]).toMatchObject({ type: 'docx-html' });
+      expect(childTasks).toHaveBeenCalledTimes(1);
+      expect(childTasks.mock.calls[0][0]).toMatchObject({ type: 'docx-html' });
       expect(info.mock.calls).toEqual([
         ['[census] skipped a Word document', { reason: 'child_failed' }],
       ]);
@@ -125,7 +130,7 @@ describe('censusUploadedFile on Word documents', () => {
   );
 
   it('skips a Word document that declares more text than the cap without starting the child', async () => {
-    const runTask = conversionChildInProcess();
+    const { childTasks } = conversionChildInProcess();
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
     const census = await censusUploadedFile({
@@ -137,14 +142,14 @@ describe('censusUploadedFile on Word documents', () => {
     });
 
     expect(census).toBeNull();
-    expect(runTask).not.toHaveBeenCalled();
+    expect(childTasks).not.toHaveBeenCalled();
     expect(info.mock.calls).toEqual([
       ['[census] skipped a Word document', { reason: 'over_caps' }],
     ]);
   });
 
   it('skips a Word document whose HTML comes back over the cap', async () => {
-    const runTask = conversionChildInProcess(() =>
+    const { childTasks } = conversionChildInProcess(() =>
       Promise.resolve(`<p>${'a'.repeat(CENSUS_MAX_HTML_CHARS)}</p>`)
     );
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -155,7 +160,7 @@ describe('censusUploadedFile on Word documents', () => {
     });
 
     expect(census).toBeNull();
-    expect(runTask.mock.calls[0][0]).toMatchObject({
+    expect(childTasks.mock.calls[0][0]).toMatchObject({
       maxHtmlChars: CENSUS_MAX_HTML_CHARS + 1,
     });
     expect(info.mock.calls).toEqual([
@@ -164,7 +169,8 @@ describe('censusUploadedFile on Word documents', () => {
   });
 
   it('censuses a normal Word document in the conversion child under the census run limit', async () => {
-    const runTask = conversionChildInProcess();
+    const { childTasks, pool, poolLines } = conversionChildInProcess();
+    const spare = vi.spyOn(pool, 'runSpareChatDocxTask');
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
     const census = await censusUploadedFile({
@@ -173,15 +179,106 @@ describe('censusUploadedFile on Word documents', () => {
     });
 
     expect(census).toMatchObject({ paragraphs: 1, words: 4, images: 0 });
-    expect(runTask.mock.calls[0].slice(2)).toEqual([
-      { kind: 'chat-docx', owner: 'census' },
+    expect(childTasks).toHaveBeenCalledTimes(1);
+    expect(spare.mock.calls[0].slice(1)).toEqual([
+      'census',
       CENSUS_DOCX_RUN_LIMIT_MS,
+      CENSUS_DOCX_QUEUE_WAIT_LIMIT_MS,
     ]);
+    expect(poolLines).toContainEqual(
+      expect.stringMatching(
+        /^\[conversion-pool\] task lane=chat-docx outcome=ok /
+      )
+    );
     expect(info).not.toHaveBeenCalled();
   });
 
+  it('skips the census at once, without waiting, while a chat attachment holds the Word child', async () => {
+    const chatRunning = gate();
+    const { childTasks, pool } = conversionChildInProcess(async () => {
+      await chatRunning.opened;
+      return '<p>chat</p>';
+    });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const chat = pool.runTask(
+      { type: 'docx-html', data: Buffer.from('chat'), maxHtmlChars: 100 },
+      undefined,
+      { kind: 'chat-docx', owner: '7' }
+    );
+    await vi.waitFor(() => expect(childTasks).toHaveBeenCalledTimes(1));
+
+    const census = await censusUploadedFile({
+      originalname: 'notes.docx',
+      buffer: wordDocumentWithText('The nephron filters blood.'),
+    });
+
+    expect(census).toBeNull();
+    expect(info.mock.calls).toEqual([
+      ['[census] skipped a Word document', { reason: 'lane_busy' }],
+    ]);
+    chatRunning.open();
+    await expect(chat).resolves.toBe('<p>chat</p>');
+    expect(childTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs a chat attachment that arrives while the census waits for the child first', async () => {
+    const { childTasks } = conversionChildInProcess((data) =>
+      Promise.resolve(`<p>${data.toString('utf8').slice(0, 4)}</p>`)
+    );
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    const census = censusUploadedFile({
+      originalname: 'notes.docx',
+      buffer: wordDocumentWithText('The nephron filters blood.'),
+    });
+    await Promise.resolve();
+    const chat = runDocxToHtml(Buffer.from('chat'), 7, 100);
+
+    await expect(chat).resolves.toBe('<p>chat</p>');
+    expect(childTasks.mock.calls[0][0]).toMatchObject({
+      data: Buffer.from('chat'),
+    });
+    expect(await census).toMatchObject({ paragraphs: 1 });
+    expect(childTasks).toHaveBeenCalledTimes(2);
+  });
+
+  it('spends the rest of the allowance when the child fails, so the next Word document does not start it', async () => {
+    const { childTasks } = crashedConversionChild();
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const allowance = new CensusAllowance();
+
+    await censusUploadedFile(
+      { originalname: 'a.docx', buffer: wordDocumentWithText('one') },
+      allowance
+    );
+    const second = await censusUploadedFile(
+      { originalname: 'b.docx', buffer: wordDocumentWithText('two') },
+      allowance
+    );
+
+    expect(second).toBeNull();
+    expect(allowance.left).toBe(0);
+    expect(childTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs why it skipped a Word document whose zip directory cannot be read', async () => {
+    const { childTasks } = conversionChildInProcess();
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    const census = await censusUploadedFile({
+      originalname: 'notes.docx',
+      buffer: Buffer.from('not a zip at all'),
+    });
+
+    expect(census).toBeNull();
+    expect(childTasks).not.toHaveBeenCalled();
+    expect(info.mock.calls).toEqual([
+      ['[census] skipped a Word document', { reason: 'unreadable' }],
+    ]);
+  });
+
   it('spends one allowance across the Word documents of a request', async () => {
-    const runTask = conversionChildInProcess(() =>
+    const { childTasks } = conversionChildInProcess(() =>
       Promise.resolve('<p>notes</p>')
     );
     vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -199,7 +296,7 @@ describe('censusUploadedFile on Word documents', () => {
 
     expect(first).toMatchObject({ paragraphs: 1 });
     expect(second).toBeNull();
-    expect(runTask).toHaveBeenCalledTimes(1);
+    expect(childTasks).toHaveBeenCalledTimes(1);
   });
 
   it(

@@ -20,7 +20,7 @@ describe('logUploadCensuses', () => {
   it('censuses the files of a request one at a time and stops at the reading file cap', async () => {
     let running = 0;
     let mostAtOnce = 0;
-    const runTask = conversionChildInProcess(async () => {
+    const { childTasks } = conversionChildInProcess(async () => {
       running += 1;
       mostAtOnce = Math.max(mostAtOnce, running);
       await new Promise((resolve) => setTimeout(resolve, 1));
@@ -31,7 +31,7 @@ describe('logUploadCensuses', () => {
 
     await logUploadCensuses(wordFiles(READING_MAX_FILES + 2, 'notes'));
 
-    expect(runTask).toHaveBeenCalledTimes(READING_MAX_FILES);
+    expect(childTasks).toHaveBeenCalledTimes(READING_MAX_FILES);
     expect(mostAtOnce).toBe(1);
     const censusLines = info.mock.calls.filter(([line]) =>
       String(line).startsWith('  census=')
@@ -40,13 +40,13 @@ describe('logUploadCensuses', () => {
   });
 
   it('spends one allowance across the Word documents of the request', async () => {
-    const runTask = conversionChildInProcess(() =>
+    const { childTasks } = conversionChildInProcess(() =>
       Promise.resolve('<p>notes</p>')
     );
     vi.spyOn(console, 'info').mockImplementation(() => {});
 
     await logUploadCensuses(wordFiles(2, 'a'.repeat(3 * 1024 * 1024)));
 
-    expect(runTask).toHaveBeenCalledTimes(1);
+    expect(childTasks).toHaveBeenCalledTimes(1);
   });
 });

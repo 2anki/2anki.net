@@ -38,7 +38,10 @@ export function isConversionTimedOutError(
 // A task the pool turned away before any child ran it: it waited in the queue
 // past its limit, or its owner already had as many chat Word tasks in flight as
 // one owner may.
-export type QueueRefusalReason = 'queue_wait' | 'owner_queue_full';
+export type QueueRefusalReason =
+  | 'queue_wait'
+  | 'owner_queue_full'
+  | 'lane_busy';
 
 export class ConversionQueueRefusedError extends Error {
   readonly code = 'QUEUE_REFUSED';
