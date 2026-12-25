@@ -44,7 +44,7 @@ function buildUsersRepo(): UsersRepository {
 }
 
 describe('Upload file', () => {
-  test('upload failed is caught', () => {
+  test('upload failed is caught', async () => {
     // Arrange
     const repository: IUploadRepository = {
       deleteUpload: function (owner: number, _key: string): Promise<number> {
@@ -142,7 +142,7 @@ describe('Upload file', () => {
     let capturedStatus = 0;
 
     // Assert
-    uploadController.file(
+    await uploadController.file(
       {} as express.Request,
       {
         status: (code: number) => {
@@ -604,6 +604,7 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
         return { json: jsonSpy } as unknown as express.Response;
       },
     } as unknown as express.Response;
+    const unlink = vi.spyOn(fs.promises, 'unlink');
 
     await controller.retryPdfWithCredential(req, res);
 
@@ -612,7 +613,10 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
       error: 'needs_password',
       message: 'Invalid credential.',
     });
-    await vi.waitFor(() => expect(fs.existsSync(tempPdf)).toBe(false));
+    expect(unlink).toHaveBeenCalledWith(tempPdf);
+    await Promise.allSettled(unlink.mock.results.map((call) => call.value));
+    expect(fs.existsSync(tempPdf)).toBe(false);
+    unlink.mockRestore();
   });
 
   test('returns 400 when no file is provided (before rate limit check)', async () => {

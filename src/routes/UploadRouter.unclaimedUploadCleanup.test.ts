@@ -39,8 +39,17 @@ describe('POST /api/upload/file answered before a hand-off', () => {
     baseUrl = `http://127.0.0.1:${port}`;
   });
 
+  const unhandled: unknown[] = [];
+  const recordUnhandled = (reason: unknown) => unhandled.push(reason);
+
   beforeEach(() => {
     vi.stubEnv('WORKSPACE_BASE', workspaceDir);
+    unhandled.length = 0;
+    process.on('unhandledRejection', recordUnhandled);
+  });
+
+  afterEach(() => {
+    process.off('unhandledRejection', recordUnhandled);
   });
 
   afterAll(async () => {
@@ -93,8 +102,13 @@ describe('POST /api/upload/file answered before a hand-off', () => {
     const response = await upload(markdownDeck(2), 'notes.md');
 
     expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(await response.json()).toEqual({
+      code: 'unknown',
+      message: expect.stringContaining('Something broke on our end'),
+    });
     await vi.waitFor(() => {
       expect(fs.readdirSync(uploadDir)).toEqual([]);
     });
+    expect(unhandled).toEqual([]);
   });
 });

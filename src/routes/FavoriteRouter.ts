@@ -166,9 +166,8 @@ const FavoriteRouter = () => {
   router.get(
     '/api/favorite',
     RequireAuthentication,
-    (request: express.Request, response: express.Response) => {
-      controller.getFavorites(request, response);
-    }
+    (request: express.Request, response: express.Response) =>
+      controller.getFavorites(request, response)
   );
 
   return router;

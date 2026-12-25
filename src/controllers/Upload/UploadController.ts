@@ -95,6 +95,13 @@ function removeTempUpload(tempPath: string): Promise<void> {
   });
 }
 
+function receiveUpload(
+  req: express.Request,
+  res: express.Response
+): Promise<Error | undefined> {
+  return new Promise((resolve) => getUploadHandler(res)(req, res, resolve));
+}
+
 const RETRY_PDF_WINDOW_MS = 60_000;
 const RETRY_PDF_PER_IP_MAX = 10;
 const RETRY_PDF_GLOBAL_MAX = 500;
@@ -166,67 +173,11 @@ class UploadController {
     }
   }
 
-  file(req: express.Request, res: express.Response) {
+  async file(req: express.Request, res: express.Response): Promise<void> {
+    let uploadError: Error | undefined;
     try {
       console.info('uploading file');
-      const handleUploadEndpoint = getUploadHandler(res);
-
-      handleUploadEndpoint(req, res, async (error) => {
-        if (
-          error instanceof multer.MulterError &&
-          error.code === 'LIMIT_FILE_SIZE'
-        ) {
-          return res.status(413).json(TOO_LARGE_UPLOAD_BODY);
-        }
-        if (
-          error instanceof multer.MulterError &&
-          error.code === 'LIMIT_FIELD_VALUE'
-        ) {
-          console.info('[upload] field over the size limit', {
-            requestId: res.locals.requestId,
-            field: error.field,
-          });
-          return res.status(413).json(uploadFieldTooLongBody(error.field));
-        }
-        if (isFileCountError(error)) {
-          const cap = getMaxUploadCount(isPaying(res.locals));
-          return res.status(400).json({
-            code: 'too_many_files',
-            message: `Upload failed — that’s more than ${cap} files at once. Send them in smaller batches.`,
-          });
-        }
-        if (isUnacceptedFieldError(error)) {
-          console.info('[upload] file sent under an unaccepted field', {
-            requestId: res.locals.requestId,
-            field: String(error.field ?? '').slice(0, 40),
-          });
-          return res.status(400).json(UNACCEPTED_FIELD_BODY);
-        }
-        if (error instanceof MixedUploadFieldsError) {
-          console.info('[upload] files split across both upload fields', {
-            requestId: res.locals.requestId,
-          });
-          return res.status(400).json(MIXED_FIELDS_BODY);
-        }
-        if (isLimitError(error)) {
-          return handleUploadLimitError(
-            req,
-            res,
-            error instanceof Error ? error : null
-          );
-        }
-        // Any other multer error means the body broke off or was refused, and
-        // multer has already deleted every temp file it wrote. Converting the
-        // leftover entries in req.files only ever ended in ENOENT (#4761).
-        if (error != null) {
-          return this.service.respondToBrokenUpload(req, res, error);
-        }
-        const uploaded = (req.files as Express.Multer.File[] | undefined) ?? [];
-        if (await this.refusedForChangedOwner(req, res, uploaded)) {
-          return;
-        }
-        await this.service.handleUpload(req, res);
-      });
+      uploadError = await receiveUpload(req, res);
     } catch (error) {
       console.info('Upload file failed');
       console.error(error);
@@ -234,7 +185,70 @@ class UploadController {
         message:
           'Failed to process the upload. Please try a different file or contact support.',
       });
+      return;
     }
+    await this.answerUpload(req, res, uploadError);
+  }
+
+  private async answerUpload(
+    req: express.Request,
+    res: express.Response,
+    error: Error | undefined
+  ) {
+    if (
+      error instanceof multer.MulterError &&
+      error.code === 'LIMIT_FILE_SIZE'
+    ) {
+      return res.status(413).json(TOO_LARGE_UPLOAD_BODY);
+    }
+    if (
+      error instanceof multer.MulterError &&
+      error.code === 'LIMIT_FIELD_VALUE'
+    ) {
+      console.info('[upload] field over the size limit', {
+        requestId: res.locals.requestId,
+        field: error.field,
+      });
+      return res.status(413).json(uploadFieldTooLongBody(error.field));
+    }
+    if (isFileCountError(error)) {
+      const cap = getMaxUploadCount(isPaying(res.locals));
+      return res.status(400).json({
+        code: 'too_many_files',
+        message: `Upload failed — that’s more than ${cap} files at once. Send them in smaller batches.`,
+      });
+    }
+    if (isUnacceptedFieldError(error)) {
+      console.info('[upload] file sent under an unaccepted field', {
+        requestId: res.locals.requestId,
+        field: String(error.field ?? '').slice(0, 40),
+      });
+      return res.status(400).json(UNACCEPTED_FIELD_BODY);
+    }
+    if (error instanceof MixedUploadFieldsError) {
+      console.info('[upload] files split across both upload fields', {
+        requestId: res.locals.requestId,
+      });
+      return res.status(400).json(MIXED_FIELDS_BODY);
+    }
+    if (isLimitError(error)) {
+      return handleUploadLimitError(
+        req,
+        res,
+        error instanceof Error ? error : null
+      );
+    }
+    // Any other multer error means the body broke off or was refused, and
+    // multer has already deleted every temp file it wrote. Converting the
+    // leftover entries in req.files only ever ended in ENOENT (#4761).
+    if (error != null) {
+      return this.service.respondToBrokenUpload(req, res, error);
+    }
+    const uploaded = (req.files as Express.Multer.File[] | undefined) ?? [];
+    if (await this.refusedForChangedOwner(req, res, uploaded)) {
+      return;
+    }
+    await this.service.handleUpload(req, res);
   }
 
   // Files a page kept from an earlier submit go back only under the session
