@@ -809,12 +809,12 @@ const AnkifyRouter = () => {
   /**
    * @swagger
    * /api/ankify/clients/active/anki-web-status:
-   *   get:
+   *   post:
    *     summary: Probe whether the active hosted Anki is signed in to AnkiWeb
-   *     description: Allowlisted endpoint. Triggers ac.sync() and reports status as 'linked' (signed in and sync succeeded), 'unlinked' (sign-in needed), 'unreachable' (AnkiConnect down), 'error' (other), or 'no_active_client'.
+   *     description: Allowlisted endpoint. Triggers ac.sync() and reports status as 'linked' (signed in and sync succeeded), 'unlinked' (sign-in needed), 'unreachable' (AnkiConnect down), 'error' (other), or 'no_active_client'. POST only, since it starts a sync; a GET is not routed.
    *     tags: [Ankify]
    */
-  router.get(
+  router.post(
     '/api/ankify/clients/active/anki-web-status',
     RequireAnkifyAccess,
     (req, res) => controller.checkAnkiWebStatus(req, res)

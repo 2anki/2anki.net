@@ -1326,10 +1326,17 @@ export class Backend {
       | 'error';
     message?: string;
   }> {
-    const result = await get(
-      `${this.baseURL}ankify/clients/active/anki-web-status`
+    const response = await post(
+      `${this.baseURL}ankify/clients/active/anki-web-status`,
+      {}
     );
-    return result ?? { status: 'unreachable' };
+    if (!response.ok) {
+      const body = await response
+        .json()
+        .catch(() => ({ message: response.statusText }));
+      throw new Error(body.message ?? 'Failed to check AnkiWeb');
+    }
+    return response.json();
   }
 
   async getAnkifyStats(): Promise<AnkifyStats> {

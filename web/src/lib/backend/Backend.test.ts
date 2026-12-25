@@ -439,20 +439,31 @@ describe('Backend', () => {
       });
     });
 
-    it('checkAnkifyAnkiWebStatus returns the resolved status', async () => {
-      vi.mocked(api.get).mockResolvedValue({ status: 'linked' });
+    it('checkAnkifyAnkiWebStatus posts the probe and returns the status', async () => {
+      vi.mocked(api.post).mockResolvedValue(
+        createMockResponse(200, true, 'OK', { status: 'linked' })
+      );
 
       await expect(backend.checkAnkifyAnkiWebStatus()).resolves.toEqual({
         status: 'linked',
       });
+      expect(api.post).toHaveBeenCalledWith(
+        '/api/ankify/clients/active/anki-web-status',
+        {}
+      );
+      expect(api.get).not.toHaveBeenCalled();
     });
 
-    it('checkAnkifyAnkiWebStatus falls back to unreachable on undefined', async () => {
-      vi.mocked(api.get).mockResolvedValue(undefined);
+    it('checkAnkifyAnkiWebStatus throws the server message on a failed probe', async () => {
+      vi.mocked(api.post).mockResolvedValue(
+        createMockResponse(403, false, 'Forbidden', {
+          message: 'Ankify access required',
+        })
+      );
 
-      await expect(backend.checkAnkifyAnkiWebStatus()).resolves.toEqual({
-        status: 'unreachable',
-      });
+      await expect(backend.checkAnkifyAnkiWebStatus()).rejects.toThrow(
+        'Ankify access required'
+      );
     });
 
     it('listAnkifyNotionDatabases returns the resolved array', async () => {
