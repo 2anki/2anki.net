@@ -1,0 +1,23 @@
+import { isPickedByteCount } from './pickShape';
+
+const TEN_TIB = 10 * 1024 ** 4;
+
+describe('isPickedByteCount', () => {
+  it.each([
+    ['zero', 0],
+    ['a typical file', 123_456],
+    ['exactly 10 TiB', TEN_TIB],
+  ])('accepts %s', (_label, value) => {
+    expect(isPickedByteCount(value)).toBe(true);
+  });
+
+  it.each([
+    ['one byte over 10 TiB', TEN_TIB + 1],
+    ['a negative size', -1],
+    ['a fractional size', 1.5],
+    ['NaN', Number.NaN],
+    ['a numeric string', '123'],
+  ])('rejects %s', (_label, value) => {
+    expect(isPickedByteCount(value)).toBe(false);
+  });
+});
