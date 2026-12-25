@@ -1,5 +1,7 @@
 import { vi, type Mock } from 'vitest';
 import express from 'express';
+import { inspect } from 'node:util';
+import Stripe from 'stripe';
 
 vi.mock('../services/SubscriptionService', () => {
   class SubscriptionNotOwnedError extends Error {
@@ -586,4 +588,96 @@ describe('UsersController.submitCancellationFeedback', () => {
     expect(res.status).toHaveBeenCalledWith(400);
     expect(insert).not.toHaveBeenCalled();
   });
+});
+
+describe('SubscriptionLifecycleController failure logs', () => {
+  const SUBSCRIPTION_ID = 'sub_SecretTest123abc';
+
+  const stripeError = () =>
+    new Stripe.errors.StripeInvalidRequestError({
+      message: `No such subscription: '${SUBSCRIPTION_ID}'`,
+      type: 'invalid_request_error',
+      code: 'resource_missing',
+      statusCode: 404,
+    });
+
+  const buildController = () =>
+    new SubscriptionLifecycleController(
+      {
+        getUserById: vi
+          .fn()
+          .mockResolvedValue({ id: 1, email: 'logs_test@example.invalid' }),
+      } as unknown as UsersService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+
+  const buildRes = () => {
+    const json = vi.fn();
+    const status = vi.fn().mockReturnValue({ json });
+    return {
+      json,
+      status,
+      locals: { owner: 1 },
+    } as unknown as express.Response & { status: Mock };
+  };
+
+  type Action = (
+    controller: SubscriptionLifecycleController,
+    res: express.Response
+  ) => Promise<unknown>;
+
+  it.each<[string, () => Mock, Action]>([
+    [
+      'cancel',
+      () => SubscriptionService.cancelUserSubscriptions as Mock,
+      (controller, res) =>
+        controller.cancelSubscription({ body: {} } as express.Request, res),
+    ],
+    [
+      'cancel by id',
+      () => SubscriptionService.cancelSubscriptionById as Mock,
+      (controller, res) =>
+        controller.cancelSubscriptionById(
+          {
+            params: { id: SUBSCRIPTION_ID },
+            body: {},
+          } as unknown as express.Request,
+          res
+        ),
+    ],
+    [
+      'resume',
+      () => SubscriptionService.resumeSubscription as Mock,
+      (controller, res) =>
+        controller.resumeSubscription({} as express.Request, res),
+    ],
+    [
+      'status',
+      () => SubscriptionService.findRecentStripeSubscriptions as Mock,
+      (controller, res) =>
+        controller.getSubscriptionStatus({} as express.Request, res),
+    ],
+  ])(
+    'keeps the Stripe subscription id out of the %s failure log',
+    async (_name, serviceCall, act) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+      serviceCall().mockRejectedValueOnce(stripeError());
+      const res = buildRes();
+
+      try {
+        await act(buildController(), res);
+
+        const logged = [...errorSpy.mock.calls, ...infoSpy.mock.calls]
+          .map((args) => inspect(args, { depth: null }))
+          .join('\n');
+        expect(res.status).toHaveBeenCalledWith(500);
+        expect(logged).toContain('resource_missing');
+        expect(logged).not.toContain(SUBSCRIPTION_ID);
+      } finally {
+        errorSpy.mockRestore();
+        infoSpy.mockRestore();
+      }
+    }
+  );
 });

@@ -1,5 +1,7 @@
 import { vi, type Mock, type MockedFunction } from 'vitest';
 import express from 'express';
+import { inspect } from 'node:util';
+import Stripe from 'stripe';
 import type StripeTypes from 'stripe';
 
 import { StripeController } from './StripeController';
@@ -252,5 +254,38 @@ describe('StripeController', () => {
         expect.objectContaining({ hasActiveSubscription: false })
       );
     });
+  });
+
+  it('keeps the checkout session id out of the failure log', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const h = buildController();
+    mockedExtractToken.mockReturnValue('abc');
+    h.authService.getUserFrom.mockResolvedValue(buildUser());
+    mockedGetActiveSubscriptions.mockResolvedValue([]);
+    h.persistStripeSessionUseCase.execute.mockRejectedValue(
+      new Stripe.errors.StripeInvalidRequestError({
+        message: "No such checkout.session: 'cs_test_SecretTest123abc'",
+        type: 'invalid_request_error',
+        code: 'resource_missing',
+        statusCode: 404,
+      })
+    );
+    const res = mockResponse();
+
+    try {
+      await h.controller.checkSubscriptionStatus(
+        mockRequest({ session_id: 'cs_test_SecretTest123abc' }),
+        res
+      );
+
+      const logged = errorSpy.mock.calls
+        .map((args) => inspect(args, { depth: null }))
+        .join('\n');
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(logged).toContain('resource_missing');
+      expect(logged).not.toContain('cs_test_SecretTest123abc');
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
