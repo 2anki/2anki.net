@@ -133,8 +133,8 @@ async function withServer<T>(run: (base: string) => Promise<T>): Promise<T> {
   }
 }
 
-function postEdited(base: string): Promise<Response> {
-  return fetch(`${base}/api/apkg/deck.apkg/download-edited`, {
+function postEdited(base: string, key = 'deck.apkg'): Promise<Response> {
+  return fetch(`${base}/api/apkg/${encodeURIComponent(key)}/download-edited`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ edits: [] }),
@@ -355,6 +355,32 @@ describe('ApkgRouter edited deck download', () => {
     expect(status).toBe(200);
     expect(storageCalls(GetObjectCommand)).toBe(1);
     expect(sharedPreviewLimits().coldLoads.inUse).toBe(0);
+  });
+});
+
+describe('ApkgRouter edited download name', () => {
+  it('sends a header-safe name for a key with CR/LF, quotes, a semicolon and non-Latin text', async () => {
+    storageReports(4096);
+
+    const res = await withServer((base) =>
+      postEdited(base, '7-1-日本語 🃏 "Q"; A\r\nB.apkg')
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-disposition')).toBe(
+      'attachment; filename="7-1-___ __ _Q_; A__B-edited.apkg"; filename*=UTF-8\'\'7-1-%E6%97%A5%E6%9C%AC%E8%AA%9E%20%F0%9F%83%8F%20%22Q%22%3B%20A%0D%0AB-edited.apkg'
+    );
+  });
+
+  it('sends a plain ASCII name byte for byte', async () => {
+    storageReports(4096);
+
+    const res = await withServer((base) => postEdited(base));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-disposition')).toBe(
+      'attachment; filename="deck-edited.apkg"; filename*=UTF-8\'\'deck-edited.apkg'
+    );
   });
 });
 
