@@ -7,7 +7,10 @@ class DeleteFavoriteUseCase {
   // a second browser tab already removing it) both want the same end state
   // - not favorited - so the second call is a no-op, not a failure.
   async execute(favoriteId: string, owner: string | number): Promise<void> {
-    const favorite = await this.favoriteRepository.findById(favoriteId);
+    const favorite = await this.favoriteRepository.findByIdAndOwner(
+      favoriteId,
+      owner
+    );
 
     if (!favorite) {
       return;

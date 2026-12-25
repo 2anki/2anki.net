@@ -1975,10 +1975,10 @@ class UploadService {
 
   async deleteUpload(owner: number, key: string) {
     const upload = await this.uploadRepository.findByKey(owner, key);
-    const s = new StorageHandler();
+    if (upload == null) return;
     await this.uploadRepository.deleteUpload(owner, key);
-    await s.delete(key);
-    if (upload?.object_id) {
+    await new StorageHandler().delete(key);
+    if (upload.object_id) {
       await this.jobRepository.deleteJobByObjectId(
         upload.object_id,
         String(owner)

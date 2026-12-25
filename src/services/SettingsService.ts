@@ -10,7 +10,11 @@ export interface IServiceSettings {
   ) => Promise<
     { object_id: string; title: string | null; updated_at: Date | null }[]
   >;
-  updateTitle: (object_id: string, title: string) => Promise<void>;
+  updateTitle: (
+    owner: string,
+    object_id: string,
+    title: string
+  ) => Promise<void>;
 }
 
 class SettingsService implements IServiceSettings {
@@ -46,8 +50,8 @@ class SettingsService implements IServiceSettings {
     return this.repository.getAllByOwner(owner);
   }
 
-  updateTitle(object_id: string, title: string) {
-    return this.repository.updateTitle(object_id, title);
+  updateTitle(owner: string, object_id: string, title: string) {
+    return this.repository.updateTitle(owner, object_id, title);
   }
 }
 
