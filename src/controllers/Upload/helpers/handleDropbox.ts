@@ -14,7 +14,7 @@ import { getDatabase } from '../../../data_layer';
 import { getOwner } from '../../../lib/User/getOwner';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
-import { isPlainRecord } from './pickShape';
+import { isPickedByteCount, isPlainRecord } from './pickShape';
 
 import { TOO_LARGE_UPLOAD_BODY } from '../tooLargeUploadBody';
 
@@ -31,8 +31,7 @@ function isDropboxPick(value: unknown): value is DropboxFile {
     isPlainRecord(value) &&
     typeof value.link === 'string' &&
     typeof value.name === 'string' &&
-    typeof value.bytes === 'number' &&
-    Number.isFinite(value.bytes)
+    isPickedByteCount(value.bytes)
   );
 }
 

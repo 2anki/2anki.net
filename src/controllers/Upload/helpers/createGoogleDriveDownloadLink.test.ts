@@ -90,3 +90,19 @@ describe('NATIVE_GOOGLE_APPS_EXPORT_MIMES', () => {
     ).toBeUndefined();
   });
 });
+
+describe('Drive links for an id with URL syntax in it', () => {
+  it('keeps the id inside one path segment of the media URL', () => {
+    expect(createGoogleDriveDownloadLink({ ...baseFile, id: '../a?b#c' })).toBe(
+      'https://www.googleapis.com/drive/v3/files/..%2Fa%3Fb%23c?alt=media'
+    );
+  });
+
+  it('keeps the id inside one path segment of the export URL', () => {
+    expect(
+      createGoogleDriveExportLink({ ...baseFile, id: 'a/b?c' }, 'text/csv')
+    ).toBe(
+      'https://www.googleapis.com/drive/v3/files/a%2Fb%3Fc/export?mimeType=text%2Fcsv'
+    );
+  });
+});

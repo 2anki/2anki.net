@@ -21,7 +21,11 @@ export const NATIVE_GOOGLE_APPS_EXPORT_MIMES: Record<
 };
 
 export function createGoogleDriveDownloadLink(file: GoogleDriveFile) {
-  return 'https://www.googleapis.com/drive/v3/files/' + file.id + '?alt=media';
+  return (
+    'https://www.googleapis.com/drive/v3/files/' +
+    encodeURIComponent(file.id) +
+    '?alt=media'
+  );
 }
 
 export function createGoogleDriveExportLink(
@@ -30,7 +34,7 @@ export function createGoogleDriveExportLink(
 ) {
   return (
     'https://www.googleapis.com/drive/v3/files/' +
-    file.id +
+    encodeURIComponent(file.id) +
     '/export?mimeType=' +
     encodeURIComponent(exportMime)
   );
