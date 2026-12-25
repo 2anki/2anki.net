@@ -15,7 +15,6 @@ import {
   isDatabaseConnectionFault,
   withoutQueryText,
 } from '../../lib/misc/isDatabaseConnectionFault';
-import { redactConnectorDeckIds } from '../../lib/log/redactConnectorDeckIds';
 import { redactLogText } from '../../lib/log/redactLogText';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { preserveFilesForDebugging } from '../../lib/debug/preserveFilesForDebugging';
@@ -74,18 +73,21 @@ async function sendErrorEmail(error: Error, req: express.Request) {
 
   const loggable = withoutQueryText(error);
   const $ = cheerio.load(loggable.message);
-  const plainTextMessage = $.root().text();
+  const plainTextMessage = redactLogText($.root().text());
   const subject = `[ERROR] [2anki.net] - ${plainTextMessage}`;
   const uploadedFiles = req.files as UploadedFile[];
+  const stack =
+    loggable.stack == null ? loggable.stack : redactLogText(loggable.stack);
+  const requestPath = req.path == null ? req.path : redactLogText(req.path);
 
   const message = {
     from: process.env.ERROR_SENDER_EMAIL ?? 'noreply@zoe.2anki.net',
     to: process.env.ERROR_RECEIVER_EMAIL ?? 'alexander@alemayhu.com',
     subject,
     text: `
-${loggable.stack}
+${stack}
 
-Request path: ${req.path == null ? req.path : redactConnectorDeckIds(req.path)}
+Request path: ${requestPath}
 Method: ${req.method}
 Query: ${JSON.stringify(redactRequestBody(req.query))}
 Body: ${JSON.stringify(redactRequestBody(req.body))}
