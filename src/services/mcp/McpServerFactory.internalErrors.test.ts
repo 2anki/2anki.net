@@ -79,7 +79,7 @@ const ONE_PIXEL_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
 const GENERIC_MESSAGE =
-  'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.';
+  'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.';
 
 const SECRET_TABLE = 'secret_table';
 
@@ -325,9 +325,12 @@ describe('MCP tools keep internal error text out of the result', () => {
       arguments: { image: 'not-an-image' },
     })) as CallResult;
 
-    expect(result.structuredContent).toMatchObject({ code: 'photo_failed' });
-    expect(result.content[0].text).not.toBe(
-      'Could not read cards from this photo.'
+    expect(result.structuredContent).toEqual({
+      code: 'photo_failed',
+      message: 'Unsupported image type. Use PNG, JPEG, WebP, or GIF.',
+    });
+    expect(result.content[0].text).toBe(
+      'Unsupported image type. Use PNG, JPEG, WebP, or GIF.'
     );
   });
 });

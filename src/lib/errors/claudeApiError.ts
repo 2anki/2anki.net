@@ -19,3 +19,8 @@ export function isClaudeApiError(err: unknown): boolean {
 export function markClaudeApiError(err: Error): void {
   (err as Error & ClaudeApiErrorMarker).claudeApiError = true;
 }
+
+export function carryClaudeApiMarker<T extends Error>(from: unknown, to: T): T {
+  if (isClaudeApiError(from)) markClaudeApiError(to);
+  return to;
+}

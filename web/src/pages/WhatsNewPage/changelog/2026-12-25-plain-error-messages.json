@@ -2,5 +2,5 @@
   "id": "2026-12-25-plain-error-messages",
   "date": "2026-12-25",
   "type": "fix",
-  "title": "Photo to deck and the Claude connector show a plain message when something breaks on our side, not raw service text"
+  "title": "AI uploads and the Claude connector show a plain message when something breaks on our side, not raw service text"
 }

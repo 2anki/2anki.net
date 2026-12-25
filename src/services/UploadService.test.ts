@@ -1647,7 +1647,7 @@ describe('UploadService.handleUpload — error paths', () => {
     expect(capturedJson()).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
     errorSpy.mockRestore();
   });
@@ -2202,7 +2202,7 @@ describe('UploadService.handleUpload — error paths', () => {
     expect(capturedJson()).toEqual({
       code: 'unknown',
       message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
     });
     errorSpy.mockRestore();
   });

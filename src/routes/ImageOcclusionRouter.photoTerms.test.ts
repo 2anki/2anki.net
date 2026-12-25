@@ -583,7 +583,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
         expect(response.status).toBe(answered);
         expect(response.body).toMatchObject({
           message:
-            'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+            'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
         });
         expect(JSON.stringify(response.body)).not.toContain(CLAUDE_ORG_SECRET);
         expect(JSON.stringify(response.body)).not.toContain(

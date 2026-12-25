@@ -6,7 +6,7 @@ import { isClaudeApiError } from './claudeApiError';
 export { isClaudeApiError } from './claudeApiError';
 
 export const INTERNAL_FAULT_MESSAGE =
-  'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.';
+  'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.';
 
 const SQLSTATE_RE = /^[0-9A-Z]{5}$/;
 

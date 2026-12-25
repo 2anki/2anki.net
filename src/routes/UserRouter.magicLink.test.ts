@@ -46,7 +46,7 @@ const AUTHORIZE_URL =
 const GENERIC_SERVER_ERROR = {
   code: 'unknown',
   message:
-    'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+    'Something broke on our end. Try again, and if it keeps failing, email support@2anki.net.',
 };
 
 async function makeDatabase(): Promise<Knex> {

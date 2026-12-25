@@ -35,6 +35,7 @@ import {
   type DocumentTitles,
 } from './documentDeckName';
 import { deterministicId } from './deterministicId';
+import { carryClaudeApiMarker } from '../errors/claudeApiError';
 
 export interface FieldMappingEntry {
   name: string;
@@ -2003,8 +2004,12 @@ async function runChunks(
     throw shownFailure(settled);
   }
   if (succeeded.length === 0) {
+    const firstRejection = settled.find((r) => r.status === 'rejected');
     throw markedFileFailure(
-      new Error(failures[0]?.reason ?? 'All Claude chunks failed'),
+      carryClaudeApiMarker(
+        firstRejection?.reason,
+        new Error(failures[0]?.reason ?? 'All Claude chunks failed')
+      ),
       settled
     );
   }
@@ -2057,7 +2062,7 @@ function markedFileFailure(
 function shownFailure(settled: PromiseSettledResult<unknown>[]): Error {
   const failure = failureToShow(settled);
   if (failure instanceof ClaudeRefusalError) return failure;
-  const error = new Error(failure.message);
+  const error = carryClaudeApiMarker(failure, new Error(failure.message));
   const shownReason = fileFailureOf(failure);
   const everyFailureIsTheFile = settled.every(
     (r) =>
