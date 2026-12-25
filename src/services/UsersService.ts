@@ -458,18 +458,12 @@ class UsersService {
     return token;
   }
 
-  async verifyMagicToken(
+  async consumeEmailVerificationToken(
     token: string
-  ): Promise<{ userId: number; purpose: string } | null> {
-    if (this.magicTokenRepository == null) {
-      return null;
-    }
-    const record = await this.magicTokenRepository.findValidToken(token);
-    if (record == null) {
-      return null;
-    }
-    await this.magicTokenRepository.markUsed(token);
-    return { userId: record.owner, purpose: record.purpose };
+  ): Promise<MagicTokenClaim | null> {
+    const record =
+      await this.magicTokenRepository?.consumeEmailVerificationToken(token);
+    return record == null ? null : toClaim(record);
   }
 
   async peekMagicToken(token: string): Promise<MagicTokenClaim | null> {

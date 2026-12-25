@@ -93,6 +93,41 @@ describe('MagicTokenRepository', () => {
     });
   });
 
+  describe('consumeEmailVerificationToken', () => {
+    it('spends a live email-verification token once', async () => {
+      await repo.create('verify', 7, 'verify_email', inFifteenMinutes());
+
+      const first = await repo.consumeEmailVerificationToken('verify');
+      const second = await repo.consumeEmailVerificationToken('verify');
+
+      expect(first).toMatchObject({ owner: 7, purpose: 'verify_email' });
+      expect(second).toBeNull();
+    });
+
+    it.each(['login', 'password_reset'] as const)(
+      'leaves a %s token unspent',
+      async (purpose) => {
+        await repo.create('other', 7, purpose, inFifteenMinutes());
+
+        expect(await repo.consumeEmailVerificationToken('other')).toBeNull();
+        expect((await repo.findByToken('other'))?.used_at).toBeNull();
+      }
+    );
+
+    it('updates only an unspent, unexpired email-verification row', () => {
+      const at = new Date('2026-12-25T12:00:00Z');
+      const pg = knex({ client: 'pg' });
+      const query = new MagicTokenRepository(pg)
+        .emailVerificationConsumeQuery('tok', at)
+        .toSQL();
+
+      expect(query.sql).toBe(
+        'update "magic_tokens" set "used_at" = ? where "token" = ? and "used_at" is null and "expires_at" > ? and "purpose" in (?)'
+      );
+      expect(query.bindings).toEqual([at, 'tok', at, 'verify_email']);
+    });
+  });
+
   describe('findByToken', () => {
     it('returns a spent token with its owner', async () => {
       await repo.create('spent', 9, 'login', inFifteenMinutes());

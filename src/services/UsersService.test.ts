@@ -968,73 +968,64 @@ describe('UsersService.requestMagicLink observability', () => {
   });
 });
 
-describe('UsersService.verifyMagicToken', () => {
-  it('returns userId and purpose for a valid token', async () => {
-    const getByEmail = vi
-      .fn()
-      .mockResolvedValue({ id: 10, email: 'al@example.com' });
-    const repository = { getByEmail } as unknown as UsersRepository;
-    const emailService = buildEmailService();
+describe('UsersService.consumeEmailVerificationToken', () => {
+  const buildService = () => {
     const magicTokenRepo = new InMemoryMagicTokenRepository();
-    const service = new UsersService(repository, emailService, magicTokenRepo);
+    const service = new UsersService(
+      {} as unknown as UsersRepository,
+      buildEmailService(),
+      magicTokenRepo
+    );
+    return { service, magicTokenRepo };
+  };
+  const inFifteenMinutes = () => new Date(Date.now() + 15 * 60 * 1000);
 
-    await service.requestMagicLink('al@example.com', 'login');
-    const sentToken = (emailService.sendMagicLinkEmail as Mock).mock
-      .calls[0][1];
+  it('returns the owner of a live email-verification token once', async () => {
+    const { service, magicTokenRepo } = buildService();
+    await magicTokenRepo.create(
+      'verify',
+      10,
+      'verify_email',
+      inFifteenMinutes()
+    );
 
-    const result = await service.verifyMagicToken(sentToken);
+    const first = await service.consumeEmailVerificationToken('verify');
+    const second = await service.consumeEmailVerificationToken('verify');
 
-    expect(result).toEqual({ userId: 10, purpose: 'login' });
+    expect(first).toEqual({ userId: 10, purpose: 'verify_email' });
+    expect(second).toBeNull();
+  });
+
+  it('leaves a sign-in token for the magic-link flow', async () => {
+    const { service, magicTokenRepo } = buildService();
+    await magicTokenRepo.create('login', 10, 'login', inFifteenMinutes());
+
+    expect(await service.consumeEmailVerificationToken('login')).toBeNull();
+    expect(await service.consumeMagicToken('login')).toEqual({
+      userId: 10,
+      purpose: 'login',
+    });
   });
 
   it('returns null for a non-existent token', async () => {
-    const repository = {} as unknown as UsersRepository;
-    const emailService = buildEmailService();
-    const magicTokenRepo = new InMemoryMagicTokenRepository();
-    const service = new UsersService(repository, emailService, magicTokenRepo);
+    const { service } = buildService();
 
-    const result = await service.verifyMagicToken('does-not-exist');
-
-    expect(result).toBeNull();
-  });
-
-  it('returns null for a token that has already been used', async () => {
-    const getByEmail = vi
-      .fn()
-      .mockResolvedValue({ id: 10, email: 'al@example.com' });
-    const repository = { getByEmail } as unknown as UsersRepository;
-    const emailService = buildEmailService();
-    const magicTokenRepo = new InMemoryMagicTokenRepository();
-    const service = new UsersService(repository, emailService, magicTokenRepo);
-
-    await service.requestMagicLink('al@example.com', 'password_reset');
-    const sentToken = (emailService.sendMagicLinkEmail as Mock).mock
-      .calls[0][1];
-    await service.verifyMagicToken(sentToken);
-
-    const secondAttempt = await service.verifyMagicToken(sentToken);
-
-    expect(secondAttempt).toBeNull();
+    expect(
+      await service.consumeEmailVerificationToken('does-not-exist')
+    ).toBeNull();
   });
 
   it('returns null for an expired token', async () => {
-    const getByEmail = vi
-      .fn()
-      .mockResolvedValue({ id: 10, email: 'al@example.com' });
-    const repository = { getByEmail } as unknown as UsersRepository;
-    const emailService = buildEmailService();
-    const magicTokenRepo = new InMemoryMagicTokenRepository();
-    const service = new UsersService(repository, emailService, magicTokenRepo);
-
-    await service.requestMagicLink('al@example.com', 'login');
-    const sentToken = (emailService.sendMagicLinkEmail as Mock).mock
-      .calls[0][1];
-
+    const { service, magicTokenRepo } = buildService();
+    await magicTokenRepo.create(
+      'verify',
+      10,
+      'verify_email',
+      inFifteenMinutes()
+    );
     magicTokenRepo.setNow(new Date(Date.now() + 20 * 60 * 1000));
 
-    const result = await service.verifyMagicToken(sentToken);
-
-    expect(result).toBeNull();
+    expect(await service.consumeEmailVerificationToken('verify')).toBeNull();
   });
 });
 

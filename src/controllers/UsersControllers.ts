@@ -1695,7 +1695,8 @@ class UsersController {
     }
 
     try {
-      const result = await this.userService.verifyMagicToken(token);
+      const result =
+        await this.userService.consumeEmailVerificationToken(token);
       if (result?.purpose !== 'verify_email') {
         return res.redirect(`${base}?verify_error=expired`);
       }

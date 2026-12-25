@@ -541,13 +541,14 @@ describe('UsersController.register', () => {
 
 describe('UsersController.verifyEmail', () => {
   const buildVerifyEmailController = (overrides?: {
-    verifyMagicToken?: Mock;
+    consumeEmailVerificationToken?: Mock;
     markEmailVerified?: Mock;
     authGetUserFrom?: Mock;
   }) => {
     const userService = {
-      verifyMagicToken:
-        overrides?.verifyMagicToken ?? vi.fn().mockResolvedValue(null),
+      consumeEmailVerificationToken:
+        overrides?.consumeEmailVerificationToken ??
+        vi.fn().mockResolvedValue(null),
       markEmailVerified:
         overrides?.markEmailVerified ?? vi.fn().mockResolvedValue(1),
     } as unknown as UsersService;
@@ -571,12 +572,12 @@ describe('UsersController.verifyEmail', () => {
   };
 
   it('redirects to /login?verified=1 when the verify_email token is valid and user is unauthenticated', async () => {
-    const verifyMagicToken = vi
+    const consumeEmailVerificationToken = vi
       .fn()
       .mockResolvedValue({ userId: 7, purpose: 'verify_email' });
     const markEmailVerified = vi.fn().mockResolvedValue(1);
     const { controller } = buildVerifyEmailController({
-      verifyMagicToken,
+      consumeEmailVerificationToken,
       markEmailVerified,
     });
     const req = {
@@ -593,13 +594,13 @@ describe('UsersController.verifyEmail', () => {
   });
 
   it('redirects to /account?verified=1 when the token is valid and user is authenticated', async () => {
-    const verifyMagicToken = vi
+    const consumeEmailVerificationToken = vi
       .fn()
       .mockResolvedValue({ userId: 7, purpose: 'verify_email' });
     const markEmailVerified = vi.fn().mockResolvedValue(false);
     const authGetUserFrom = vi.fn().mockResolvedValue({ id: 7 });
     const { controller } = buildVerifyEmailController({
-      verifyMagicToken,
+      consumeEmailVerificationToken,
       markEmailVerified,
       authGetUserFrom,
     });
@@ -618,7 +619,7 @@ describe('UsersController.verifyEmail', () => {
 
   it('sends a signed-in clicker to /login?verified=1 when the confirmation ended their session', async () => {
     const { controller } = buildVerifyEmailController({
-      verifyMagicToken: vi
+      consumeEmailVerificationToken: vi
         .fn()
         .mockResolvedValue({ userId: 7, purpose: 'verify_email' }),
       markEmailVerified: vi.fn().mockResolvedValue(true),
@@ -640,7 +641,7 @@ describe('UsersController.verifyEmail', () => {
 
   it('keeps a clicker signed in to another account on /account?verified=1', async () => {
     const { controller } = buildVerifyEmailController({
-      verifyMagicToken: vi
+      consumeEmailVerificationToken: vi
         .fn()
         .mockResolvedValue({ userId: 7, purpose: 'verify_email' }),
       markEmailVerified: vi.fn().mockResolvedValue(true),
@@ -690,10 +691,12 @@ describe('UsersController.verifyEmail', () => {
   });
 
   it('redirects to /login?verify_error=expired for non-verify_email purpose tokens when unauthenticated', async () => {
-    const verifyMagicToken = vi
+    const consumeEmailVerificationToken = vi
       .fn()
       .mockResolvedValue({ userId: 7, purpose: 'login' });
-    const { controller } = buildVerifyEmailController({ verifyMagicToken });
+    const { controller } = buildVerifyEmailController({
+      consumeEmailVerificationToken,
+    });
     const req = {
       params: { token: 'login-tok' },
       cookies: {},
@@ -708,8 +711,10 @@ describe('UsersController.verifyEmail', () => {
 
   it('logs the error and forwards it to next() when verification throws', async () => {
     const dbError = new Error('Database connection failed');
-    const verifyMagicToken = vi.fn().mockRejectedValue(dbError);
-    const { controller } = buildVerifyEmailController({ verifyMagicToken });
+    const consumeEmailVerificationToken = vi.fn().mockRejectedValue(dbError);
+    const { controller } = buildVerifyEmailController({
+      consumeEmailVerificationToken,
+    });
     const req = {
       params: { token: 'valid-tok' },
       cookies: {},
