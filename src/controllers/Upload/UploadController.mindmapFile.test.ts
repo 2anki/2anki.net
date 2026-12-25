@@ -55,9 +55,13 @@ vi.mock('../../lib/claude/aiSpendGuard', async (importActual) => {
   };
 });
 
+const recordedEvents = vi.hoisted(() => [] as { name: string }[]);
+
 vi.mock('../../services/events/eventsSinkInstance', () => ({
   getEventsSink: () => ({
-    record: () => undefined,
+    record: (event: { name: string }) => {
+      recordedEvents.push(event);
+    },
     flushDurable: () => Promise.resolve(),
   }),
   resetEventsSinkForTesting: () => undefined,
@@ -470,6 +474,13 @@ describe('the server error log for a mind map upload', () => {
     ['an OPML file with no body', 'Map.opml', '<opml version="2.0"></opml>'],
   ] as const;
 
+  const conversionFailures = () =>
+    recordedEvents.filter((event) => event.name === 'conversion_failed');
+
+  beforeEach(() => {
+    recordedEvents.length = 0;
+  });
+
   function silencedErrorLog() {
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     return vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -495,7 +506,9 @@ describe('the server error log for a mind map upload', () => {
       const result = await postMindmap(filename, content);
 
       expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({ code: 'unknown' });
       expect(errorLog).not.toHaveBeenCalled();
+      expect(conversionFailures()).toEqual([]);
     }
   );
 
@@ -507,7 +520,9 @@ describe('the server error log for a mind map upload', () => {
       const ended = await backgroundJobEnd(filename, content);
 
       expect(ended.status).toBe('failed');
+      expect(ended.reason).not.toContain('mindmap_unreadable');
       expect(errorLog).not.toHaveBeenCalled();
+      expect(conversionFailures()).toEqual([]);
     }
   );
 
@@ -519,6 +534,7 @@ describe('the server error log for a mind map upload', () => {
 
     expect(result.status).not.toBe(200);
     expect(errorLog).toHaveBeenCalled();
+    expect(conversionFailures()).toHaveLength(1);
   });
 
   it('still logs an error when the deck builder crashes on a background job', async () => {
@@ -532,5 +548,6 @@ describe('the server error log for a mind map upload', () => {
       '[UploadService] async job failed',
       expect.objectContaining({ message: 'deck builder exploded' })
     );
+    expect(conversionFailures()).toHaveLength(1);
   });
 });
