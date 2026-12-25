@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-apkg-import-shows-failed",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "Anki to Notion imports that stop partway show as failed with a reason, so you can start them again"
+}

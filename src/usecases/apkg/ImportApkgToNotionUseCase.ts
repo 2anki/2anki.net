@@ -15,6 +15,7 @@ import JobRepository from '../../data_layer/JobRepository';
 import { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
+import { persistJobFailureWithRetry } from '../../lib/storage/jobs/helpers/persistJobFailureWithRetry';
 import {
   RESTARTED_DURING_IMPORT_REASON,
   runInProcessJob,
@@ -246,14 +247,21 @@ export default class ImportApkgToNotionUseCase {
       });
     } catch (error) {
       console.error(`[apkg-import] job=${jobId} failed:`, error);
-      await this.jobRepository
-        .updateJobStatus(jobId, owner, 'failed', resolveFailureMessage(error))
-        .catch((statusError: unknown) => {
-          console.error(
-            `[apkg-import] job=${jobId} could not be marked failed`,
-            statusError
-          );
-        });
+      await persistJobFailureWithRetry(
+        () =>
+          this.jobRepository.updateJobStatus(
+            jobId,
+            owner,
+            'failed',
+            resolveFailureMessage(error)
+          ),
+        { sleepFn: this.delay, logContext: `[apkg-import] job=${jobId}` }
+      ).catch((statusError: unknown) => {
+        console.error(
+          `[apkg-import] job=${jobId} could not be marked failed`,
+          statusError
+        );
+      });
     }
   }
 
