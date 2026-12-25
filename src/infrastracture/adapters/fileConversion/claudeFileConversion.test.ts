@@ -87,6 +87,7 @@ describe('convertWithClaude budget guard', () => {
     );
     expect(result).toBe('<p>ok</p>');
     expect(aiBudgetEdge.balanceReads).toBe(1);
+    expect(aiBudgetEdge.readUserIds).toEqual([7]);
     expect(mock.messages.stream).toHaveBeenCalledTimes(1);
   });
 
@@ -102,6 +103,7 @@ describe('convertWithClaude budget guard', () => {
       )
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(aiBudgetEdge.balanceReads).toBe(1);
+    expect(aiBudgetEdge.readUserIds).toEqual([7]);
     expect(mock.messages.stream).not.toHaveBeenCalled();
     expect(mock.beta.messages.stream).not.toHaveBeenCalled();
   });
@@ -233,6 +235,7 @@ describe('convertWithClaude', () => {
           { anonymousPassId: 7 }
         ).catch(() => undefined);
 
+        expect(aiBudgetEdge.readPassIds).toEqual([7]);
         expect(trackSpy).toHaveBeenCalledTimes(1);
         const props = (
           trackSpy.mock.calls[0][1] as { props: Record<string, unknown> }

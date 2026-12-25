@@ -14,6 +14,8 @@ export const aiBudgetEdge = {
   spentUsd: 0,
   passSpentUsd: 0,
   balanceReads: 0,
+  readUserIds: [] as number[],
+  readPassIds: [] as number[],
 };
 
 export function resetAiBudgetEdge(): void {
@@ -21,6 +23,8 @@ export function resetAiBudgetEdge(): void {
   aiBudgetEdge.spentUsd = 0;
   aiBudgetEdge.passSpentUsd = 0;
   aiBudgetEdge.balanceReads = 0;
+  aiBudgetEdge.readUserIds = [];
+  aiBudgetEdge.readPassIds = [];
 }
 
 export function spendEveryCredit(): void {
@@ -67,8 +71,9 @@ export function unreachableDatabaseModule() {
 
 export function fakeAiCreditReadersModule() {
   const readers: AiCreditBalanceReaders = {
-    getPlanInputs: async () => {
+    getPlanInputs: async (userId) => {
       aiBudgetEdge.balanceReads += 1;
+      aiBudgetEdge.readUserIds.push(userId);
       return {
         passes: [],
         subscriptions: [],
@@ -94,8 +99,9 @@ export function fakeAiCreditReadersModule() {
 
 export function fakeAnonymousPassCreditReadersModule() {
   const readers: AnonymousPassBalanceReaders = {
-    getPass: async () => {
+    getPass: async (anonymousPassId) => {
       aiBudgetEdge.balanceReads += 1;
+      aiBudgetEdge.readPassIds.push(anonymousPassId);
       return { kind: '7d', expiresAt: new Date(Date.now() + DAY_MS) };
     },
     passCostSince: async () => aiBudgetEdge.passSpentUsd,
