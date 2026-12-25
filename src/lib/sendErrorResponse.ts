@@ -7,7 +7,7 @@ import { NotionNotConnectedError } from './notion/NotionNotConnectedError';
 import type { UploadErrorBody } from '../types/UploadErrorBody';
 
 const UNMAPPED_NOTION_ERROR_MESSAGE =
-  "Notion couldn't complete that request. Try again in a minute, and if it keeps happening email support@2anki.net.";
+  'Notion turned that request down. Check that the page is shared with the 2anki integration in Notion, then try again. If it keeps happening, email support@2anki.net.';
 
 function isExpectedUserError(error: unknown): boolean {
   if (error instanceof NotionNotConnectedError) return true;

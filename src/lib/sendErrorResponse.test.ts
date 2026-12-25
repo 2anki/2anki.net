@@ -54,7 +54,6 @@ describe('sendErrorResponse', () => {
     [APIErrorCode.Unauthorized, 401, 'notion_unauthorized'],
     [APIErrorCode.ObjectNotFound, 404, 'notion_object_not_found'],
     [APIErrorCode.RateLimited, 429, 'notion_rate_limit'],
-    [APIErrorCode.RestrictedResource, 403, 'notion_object_not_found'],
   ] as const)(
     'sends %s as status %i with code %s',
     (apiCode, status, uploadCode) => {
@@ -87,6 +86,7 @@ describe('sendErrorResponse', () => {
 
   it.each([
     [APIErrorCode.ValidationError, 400],
+    [APIErrorCode.RestrictedResource, 403],
     [APIErrorCode.ConflictError, 409],
     [APIErrorCode.InvalidRequest, 400],
   ] as const)(
@@ -102,7 +102,7 @@ describe('sendErrorResponse', () => {
       expect(res.statusCode).toBe(status);
       expect(res.json).toHaveBeenCalledWith({
         message:
-          "Notion couldn't complete that request. Try again in a minute, and if it keeps happening email support@2anki.net.",
+          'Notion turned that request down. Check that the page is shared with the 2anki integration in Notion, then try again. If it keeps happening, email support@2anki.net.',
       });
     }
   );

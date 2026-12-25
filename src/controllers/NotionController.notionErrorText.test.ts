@@ -51,7 +51,7 @@ const UNMAPPED_NOTION_ANSWER = {
   status: 400,
   body: {
     message:
-      "Notion couldn't complete that request. Try again in a minute, and if it keeps happening email support@2anki.net.",
+      'Notion turned that request down. Check that the page is shared with the 2anki integration in Notion, then try again. If it keeps happening, email support@2anki.net.',
   },
 };
 
@@ -173,21 +173,21 @@ describe('NotionController — Notion error text never reaches the client', () =
   );
 
   it.each(handlers)(
-    '%s answers a restricted Notion resource with the sharing copy',
-    async (_route, handle) => {
+    '%s answers a restricted Notion resource with fixed copy, not Notion text',
+    async (_route, handle, expected) => {
       notionSdk.fail.mockRejectedValue(
         notionError(APIErrorCode.RestrictedResource, 403)
       );
       const res = makeResponse();
+      const keepsNotionStatus = expected === UNMAPPED_NOTION_ANSWER;
 
       await handle(makeController(), res as unknown as express.Response);
 
-      expect(res.status).toHaveBeenCalledWith(403);
-      expect(res.json).toHaveBeenCalledWith({
-        code: 'notion_object_not_found',
-        message:
-          "We couldn't open that Notion page. Share it with the 2anki integration in Notion, then try again.",
-      });
+      expect(res.status).toHaveBeenCalledWith(
+        keepsNotionStatus ? 403 : expected.status
+      );
+      expect(res.json).toHaveBeenCalledWith(expected.body);
+      expect(JSON.stringify(res.json.mock.calls)).not.toContain('request_id');
     }
   );
 });

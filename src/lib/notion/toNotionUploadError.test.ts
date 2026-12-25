@@ -71,21 +71,6 @@ describe('toNotionUploadError', () => {
     });
   });
 
-  it('answers a restricted Notion resource with the sharing copy as a 403', () => {
-    const result = toNotionUploadError(
-      makeAPIResponseError(APIErrorCode.RestrictedResource, 403)
-    );
-
-    expect(result).toEqual({
-      status: 403,
-      body: {
-        code: 'notion_object_not_found',
-        message:
-          "We couldn't open that Notion page. Share it with the 2anki integration in Notion, then try again.",
-      },
-    });
-  });
-
   it('maps a rate-limited Notion error to 429 notion_rate_limit', () => {
     const result = toNotionUploadError(
       makeAPIResponseError(APIErrorCode.RateLimited, 429)
@@ -139,12 +124,11 @@ describe('toNotionUploadError', () => {
     expect(toNotionUploadError(makeUnknownHttpError(400))).toBeNull();
   });
 
-  it('returns null for other Notion API error codes', () => {
-    expect(
-      toNotionUploadError(
-        makeAPIResponseError(APIErrorCode.ValidationError, 400)
-      )
-    ).toBeNull();
+  it.each([
+    [APIErrorCode.ValidationError, 400],
+    [APIErrorCode.RestrictedResource, 403],
+  ] as const)('returns null for Notion %s', (code, status) => {
+    expect(toNotionUploadError(makeAPIResponseError(code, status))).toBeNull();
   });
 
   it('returns null for non-Notion errors', () => {

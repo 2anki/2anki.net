@@ -316,7 +316,6 @@ describe('ErrorHandler', () => {
     [APIErrorCode.Unauthorized, 401, 'notion_unauthorized'],
     [APIErrorCode.ObjectNotFound, 404, 'notion_object_not_found'],
     [APIErrorCode.RateLimited, 429, 'notion_rate_limit'],
-    [APIErrorCode.RestrictedResource, 403, 'notion_object_not_found'],
   ] as const)(
     'emits %s as status %i with code %s',
     async (apiCode, status, uploadCode) => {
@@ -336,22 +335,28 @@ describe('ErrorHandler', () => {
     }
   );
 
-  test('answers unmapped Notion API errors with code=unknown and our copy, not Notion text', async () => {
-    const res = makeResponse(false);
-    const req = makeRequest();
+  test.each([
+    [APIErrorCode.ConflictError, 409],
+    [APIErrorCode.RestrictedResource, 403],
+  ] as const)(
+    'answers unmapped Notion %s with code=unknown and our copy, not Notion text',
+    async (apiCode, status) => {
+      const res = makeResponse(false);
+      const req = makeRequest();
 
-    await ErrorHandler(
-      res as unknown as express.Response,
-      req,
-      makeAPIResponseError(APIErrorCode.ConflictError, 409)
-    );
+      await ErrorHandler(
+        res as unknown as express.Response,
+        req,
+        makeAPIResponseError(apiCode, status)
+      );
 
-    expect(res.statusCode).toBe(400);
-    expect(res.json).toHaveBeenCalledWith({
-      code: 'unknown',
-      message: INTERNAL_FAULT_MESSAGE,
-    });
-  });
+      expect(res.statusCode).toBe(400);
+      expect(res.json).toHaveBeenCalledWith({
+        code: 'unknown',
+        message: INTERNAL_FAULT_MESSAGE,
+      });
+    }
+  );
 
   test('does not log a stack for a malformed-JSON scanner probe, still returns 400', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});

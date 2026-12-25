@@ -160,32 +160,23 @@ describe('POST /api/image-occlusion/draft/notion-image errors', () => {
     expect(notionSdk.blocksRetrieve).not.toHaveBeenCalled();
   });
 
-  it('answers a restricted Notion block with the sharing copy, not Notion text', async () => {
-    notionSdk.blocksRetrieve.mockRejectedValue(
-      notionError(APIErrorCode.RestrictedResource, 403)
-    );
+  it.each([
+    [APIErrorCode.ConflictError, 409],
+    [APIErrorCode.RestrictedResource, 403],
+  ] as const)(
+    'answers an unmapped Notion %s with our copy, not Notion text',
+    async (code, status) => {
+      notionSdk.blocksRetrieve.mockRejectedValue(notionError(code, status));
 
-    const res = await postBlockIds([VALID_ID]);
-    const body = (await res.json()) as { code: string; message: string };
+      const res = await postBlockIds([VALID_ID]);
+      const body = (await res.json()) as { code: string; message: string };
 
-    expect(res.status).toBe(403);
-    expect(body).toEqual({
-      code: 'notion_object_not_found',
-      message:
-        "We couldn't open that Notion page. Share it with the 2anki integration in Notion, then try again.",
-    });
-  });
-
-  it('answers an unmapped Notion error with our copy, not Notion text', async () => {
-    notionSdk.blocksRetrieve.mockRejectedValue(
-      notionError(APIErrorCode.ConflictError, 409)
-    );
-
-    const res = await postBlockIds([VALID_ID]);
-    const body = (await res.json()) as { code: string; message: string };
-
-    expect(res.status).toBe(400);
-    expect(body).toEqual({ code: 'unknown', message: INTERNAL_FAULT_MESSAGE });
-    expect(JSON.stringify(body)).not.toContain('internal-shard-7');
-  });
+      expect(res.status).toBe(400);
+      expect(body).toEqual({
+        code: 'unknown',
+        message: INTERNAL_FAULT_MESSAGE,
+      });
+      expect(JSON.stringify(body)).not.toContain('internal-shard-7');
+    }
+  );
 });
