@@ -1,6 +1,24 @@
 import { onTestFinished, vi, type Mock } from 'vitest';
 import { Request, Response } from 'express';
 
+vi.mock('../data_layer', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../data_layer/createAiCreditReaders', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../services/events/eventsSinkInstance', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
+
 import ChatController from './ChatController';
 import { ChatUseCase } from '../usecases/chat/ChatUseCase';
 import { InMemoryChatMessagesRepository } from '../data_layer/ChatMessagesRepository';
@@ -16,18 +34,14 @@ import {
   CHAT_DOCX_QUEUE_WAIT_LIMIT_MS,
   type ConversionProcessPool,
 } from '../lib/conversionProcessPool';
-
-vi.mock('../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../lib/claude/aiSpendGuard')
-  >('../lib/claude/aiSpendGuard');
-  return {
-    ...actual,
-    withAiBudget: vi.fn(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    ),
-  };
-});
+import { resetAiSpendClaims } from '../lib/claude/aiSpendGuard';
+import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../test/fakes/aiBudgetEdge';
+import { fakeAnthropicStreaming } from '../test/fakes/anthropicClient';
 
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -38,24 +52,19 @@ const BUSY_MESSAGE =
 const UNREADABLE_MESSAGE =
   "Couldn't read an attached Word file. Try again, or attach it as a PDF.";
 
-function buildAnthropic() {
-  const stream = vi.fn().mockReturnValue({
-    on: vi.fn().mockReturnThis(),
-    finalMessage: vi
-      .fn()
-      .mockResolvedValue({ content: [{ type: 'text', text: 'answer' }] }),
-  });
-  return { messages: { stream } };
-}
-
 function buildController() {
-  const anthropic = buildAnthropic();
+  const { client, stream } = fakeAnthropicStreaming([
+    { type: 'text', text: 'answer' },
+  ]);
   const useCase = new ChatUseCase(
     new InMemoryChatMessagesRepository(),
     new InMemoryConversationsRepository(),
-    anthropic as never
+    client
   );
-  return { anthropic, controller: new ChatController(useCase) };
+  return {
+    anthropic: { messages: { stream } },
+    controller: new ChatController(useCase),
+  };
 }
 
 function buildRes(): Response {
@@ -127,6 +136,9 @@ const CHAT_DOCUMENT = wordDocumentWithText('Mitochondria make ATP.');
 
 describe('ChatController.sendMessage with a Word attachment', () => {
   beforeEach(() => {
+    resetAiSpendClaims();
+    resetInflightReservations();
+    resetAiBudgetEdge();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'info').mockImplementation(() => {});
   });
@@ -149,6 +161,23 @@ describe('ChatController.sendMessage with a Word attachment', () => {
     expect(writtenEvents(res)).toContainEqual(
       expect.objectContaining({ event: 'done' })
     );
+    expect(aiBudgetEdge.balanceReads).toBe(1);
+  });
+
+  it('says the credits are spent and never reads the Word file when the balance is used up', async () => {
+    const { childTasks } = conversionChildInProcess();
+    spendEveryCredit();
+    const { anthropic, controller } = buildController();
+    const res = buildRes();
+
+    await sendWord(controller, res, CHAT_DOCUMENT);
+
+    expect(writtenEvents(res)).toEqual([
+      { event: 'error', data: { type: 'ai_credits_exhausted' } },
+    ]);
+    expect(childTasks).not.toHaveBeenCalled();
+    expect(anthropic.messages.stream).not.toHaveBeenCalled();
+    expect(aiBudgetEdge.balanceReads).toBe(1);
   });
 
   it('says the Word file could not be read when it is corrupt', async () => {

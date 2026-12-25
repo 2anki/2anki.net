@@ -13,32 +13,45 @@ import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRep
 import { InMemoryConversationsRepository } from '../../data_layer/ConversationsRepository';
 import { InMemoryChatAttachmentsRepository } from '../../data_layer/ChatAttachmentsRepository';
 
-vi.mock('../../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../../lib/claude/aiSpendGuard')
-  >('../../lib/claude/aiSpendGuard');
-  return {
-    ...actual,
-    withAiBudget: vi.fn(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    ),
-  };
-});
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../../services/events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
 
 import { ConversionProcessPool } from '../../lib/conversionProcessPool';
 import { resetConversionPoolForTesting } from '../../lib/conversionPool';
 import { ConversionChildCrashedError } from '../../lib/workerTermination';
 import { ChatAttachmentUnreadableError } from './extractAttachmentText';
 import {
-  withAiBudget,
   AiCreditsExhaustedError,
+  resetAiSpendClaims,
 } from '../../lib/claude/aiSpendGuard';
+import { resetInflightReservations } from '../../lib/claude/aiCredits/inflightReservations';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../test/fakes/aiBudgetEdge';
+import { fakeAnthropicStreaming } from '../../test/fakes/anthropicClient';
 
-const withAiBudgetMock = withAiBudget as Mock;
-const runCallbackImpl = (
-  _userId: number | null | undefined,
-  run: () => Promise<unknown>
-) => run();
+beforeEach(() => {
+  resetAiSpendClaims();
+  resetInflightReservations();
+  resetAiBudgetEdge();
+});
 
 const ZIP_MIME = 'application/zip';
 const DOCX_MIME =
@@ -68,15 +81,8 @@ const FREE_USER = { owner: 1 } as const;
 const PATREON_USER = { owner: 2 } as const;
 
 function buildAnthropicMockWithBlocks(content: unknown[]) {
-  const mockStream = {
-    on: vi.fn().mockReturnThis(),
-    finalMessage: vi.fn().mockResolvedValue({ content }),
-  };
-  return {
-    messages: {
-      stream: vi.fn().mockReturnValue(mockStream),
-    },
-  };
+  const { stream } = fakeAnthropicStreaming(content);
+  return { messages: { stream } };
 }
 
 function buildAnthropicMock(responseContent: string) {
@@ -133,8 +139,8 @@ describe('ChatUseCase', () => {
 
   describe('AI budget reservation guard', () => {
     it('refuses execute through withAiBudget without inserting a user message', async () => {
-      const { messagesRepo, useCase } = buildUseCase('unused');
-      withAiBudgetMock.mockRejectedValueOnce(new AiCreditsExhaustedError());
+      const { anthropic, messagesRepo, useCase } = buildUseCase('unused');
+      spendEveryCredit();
 
       await expect(
         useCase.execute({
@@ -145,7 +151,22 @@ describe('ChatUseCase', () => {
       ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
 
       expect(messagesRepo.getAll()).toHaveLength(0);
-      withAiBudgetMock.mockImplementation(runCallbackImpl);
+      expect(anthropic.messages.stream).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(1);
+    });
+
+    it('reads the balance and answers a user with credits left', async () => {
+      const { anthropic, useCase } = buildUseCase('answer');
+
+      const result = await useCase.execute({
+        user: PATREON_USER,
+        content: 'question',
+        conversationHistory: [],
+      });
+
+      expect(result.content).toBe('answer');
+      expect(anthropic.messages.stream).toHaveBeenCalledTimes(1);
+      expect(aiBudgetEdge.balanceReads).toBe(1);
     });
   });
 
@@ -1571,14 +1592,14 @@ describe('ChatUseCase', () => {
     }
 
     it('checks the AI budget before deleting the previous reply', async () => {
-      const { messagesRepo, conversationsRepo, useCase } =
+      const { anthropic, messagesRepo, conversationsRepo, useCase } =
         buildUseCase('unused');
       const conversationId = await seedConversation(
         messagesRepo,
         conversationsRepo,
         PATREON_USER.owner
       );
-      withAiBudgetMock.mockRejectedValueOnce(new AiCreditsExhaustedError());
+      spendEveryCredit();
 
       await expect(
         useCase.regenerate({
@@ -1595,7 +1616,8 @@ describe('ChatUseCase', () => {
         )
         .map((r) => r.content);
       expect(assistantContents).toEqual(['old assistant reply']);
-      withAiBudgetMock.mockImplementation(runCallbackImpl);
+      expect(anthropic.messages.stream).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(1);
     });
 
     it('deletes the last assistant message and streams a fresh turn', async () => {
