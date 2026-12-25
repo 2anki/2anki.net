@@ -1,5 +1,6 @@
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { AnkiConnectFactory } from './GetAnkifyStatsUseCase';
+import { findSoundTags } from '../../lib/anki/soundTags';
 import { inlineReviewMedia } from './inlineReviewMedia';
 import { REVIEW_MEDIA_CSS } from './reviewMediaCss';
 import { buildCardExistsQuery } from './reviewQueries';
@@ -97,7 +98,7 @@ export class GetReviewCardUseCase {
 
     return Object.values(note.fields)
       .sort((a, b) => a.order - b.order)
-      .flatMap((field) => [...field.value.matchAll(/\[sound:([^\]]+)\]/g)])
-      .map((match) => match[1]);
+      .flatMap((field) => findSoundTags(field.value))
+      .map((tag) => tag.filename);
   }
 }

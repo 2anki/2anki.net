@@ -268,3 +268,66 @@ describe('GetReviewCardUseCase', () => {
     expect(retrieveMediaFile).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('GetReviewCardUseCase with sound tags in the note fields', () => {
+  function reviewWithFields(
+    fields: Record<string, { value: string; order: number }>
+  ) {
+    const retrieveMediaFile = vi.fn(async () =>
+      Buffer.from('MP3BYTES', 'utf-8').toString('base64')
+    );
+    const factory = vi.fn(
+      () =>
+        ({
+          ping: vi.fn(async () => 6),
+          findCards: vi.fn(async () => [9001]),
+          cardsInfo: vi.fn(async () => [
+            {
+              cardId: 9001,
+              note: 77,
+              deckName: 'Notion Sync::JP',
+              lapses: 0,
+              queue: 2,
+              question: 'Q [anki:play:q:0] [anki:play:q:1]',
+              answer: 'A',
+              css: '',
+            },
+          ]),
+          notesInfo: vi.fn(async () => [
+            { noteId: 77, modelName: 'Basic', tags: [], fields },
+          ]),
+          retrieveMediaFile,
+        }) as unknown as AnkiConnectClient
+    );
+    const useCase = new GetReviewCardUseCase(
+      clientsRepo(activeClient),
+      factory
+    );
+    return { useCase, retrieveMediaFile };
+  }
+
+  it('collects the sounds of a field of unclosed sound tags in linear time', async () => {
+    const { useCase, retrieveMediaFile } = reviewWithFields({
+      Audio: { value: '[sound:'.repeat(40_000), order: 0 },
+    });
+
+    const started = performance.now();
+    const result = await useCase.execute({ owner: 42, cardId: 9001 });
+    const elapsedMs = performance.now() - started;
+
+    expect(result.card?.questionHtml).toBe('Q  ');
+    expect(retrieveMediaFile).not.toHaveBeenCalled();
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it('plays the field sounds in field order, skipping malformed tags', async () => {
+    const { useCase, retrieveMediaFile } = reviewWithFields({
+      Second: { value: '[sound:] [sound:b.mp3', order: 1 },
+      First: { value: 'x [sound:a.mp3] [sound:b.mp3]', order: 0 },
+    });
+
+    await useCase.execute({ owner: 42, cardId: 9001 });
+
+    expect(retrieveMediaFile.mock.calls).toEqual([['a.mp3'], ['b.mp3']]);
+  });
+});

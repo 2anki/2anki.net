@@ -1,4 +1,5 @@
 import { ownValue } from '../../lib/misc/ownValue';
+import { findSoundTags, replaceSoundTags } from '../../lib/anki/soundTags';
 
 type MediaFetcher = (filename: string) => Promise<string | false>;
 
@@ -103,25 +104,17 @@ const replaceSounds = async (
   fetchMedia: MediaFetcher,
   cache: Map<string, string | null>
 ): Promise<string> => {
-  const refs = [...html.matchAll(/\[sound:([^\]]+)\]/g)];
-  let result = html;
-
-  for (const match of refs) {
-    const token = match[0];
-    const filename = match[1];
-    const dataUri = await resolveDataUri(filename, fetchMedia, cache);
-    if (dataUri == null) {
-      result = result.replace(token, AUDIO_MISSING_CHIP);
-      continue;
-    }
-
-    result = result.replace(
-      token,
-      `<audio controls preload="none" src="${dataUri}"></audio>`
+  const rendered: string[] = [];
+  for (const tag of findSoundTags(html)) {
+    const dataUri = await resolveDataUri(tag.filename, fetchMedia, cache);
+    rendered.push(
+      dataUri == null
+        ? AUDIO_MISSING_CHIP
+        : `<audio controls preload="none" src="${dataUri}"></audio>`
     );
   }
 
-  return result;
+  return replaceSoundTags(html, (_filename, index) => rendered[index]);
 };
 
 const replacePlayDirectives = async (

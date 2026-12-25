@@ -738,3 +738,77 @@ describe('ApkgPreviewService.getEditableCardsPage', () => {
     expect(cards.map((card) => 'editable' in card)).toEqual([false, false]);
   });
 });
+
+describe('ApkgPreviewService.getCardsPage with sound tags', () => {
+  const service = new ApkgPreviewService();
+
+  function basicCollection(front: string): NormalizedCollection {
+    return {
+      noteTypes: new Map([
+        [
+          1,
+          {
+            id: 1,
+            name: 'Basic',
+            type: 0 as const,
+            css: '',
+            fields: [
+              { name: 'Front', ord: 0 },
+              { name: 'Back', ord: 1 },
+            ],
+            templates: [
+              { name: 'Card 1', ord: 0, qfmt: '{{Front}}', afmt: '{{Back}}' },
+            ],
+          },
+        ],
+      ]),
+      notes: new Map([
+        [10, { id: 10, mid: 1, tags: '', fields: [front, 'A'] }],
+      ]),
+      decks: new Map([[2, { id: 2, name: 'A' }]]),
+      cards: [{ id: 100, nid: 10, did: 2, ord: 0 }],
+    };
+  }
+
+  it('renders a field of unclosed sound tags in linear time', () => {
+    const hostileField = '[sound:'.repeat(40_000);
+    const parsed = makeParsed(basicCollection(hostileField));
+
+    const started = performance.now();
+    const [card] = service.getCardsPage(
+      parsed,
+      0,
+      10,
+      'http://example.com/'
+    ).cards;
+    const elapsedMs = performance.now() - started;
+
+    expect(card.front).toContain('[sound:[sound:');
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it.each([
+    [
+      'Q [sound:a.mp3]',
+      'Q <audio controls preload="none" src="http://example.com/a.mp3"></audio>',
+    ],
+    [
+      '[sound:a.mp3][sound:gone.mp3]',
+      '<audio controls preload="none" src="http://example.com/a.mp3"></audio><span class="apkg-missing-media">[missing: gone.mp3]</span>',
+    ],
+    ['Q [sound:] tail', 'Q [sound:] tail'],
+    ['Q [sound:a.mp3', 'Q [sound:a.mp3'],
+  ])('renders the sound tags in %j', (front, expected) => {
+    const parsed = makeParsed(basicCollection(front));
+    parsed.mediaMap.set('a.mp3', '0');
+
+    const [card] = service.getCardsPage(
+      parsed,
+      0,
+      10,
+      'http://example.com/'
+    ).cards;
+
+    expect(card.front).toContain(expected);
+  });
+});

@@ -162,6 +162,48 @@ describe('ExportApkgToPdfUseCase', () => {
     expect(htmlArg).not.toContain('[sound:');
   });
 
+  async function printedHtmlForFront(front: string): Promise<string> {
+    const card = makeCard(1);
+    card.front = front;
+    previewService.parse.mockResolvedValue(makeParsed(1));
+    previewService.getMeta.mockReturnValue(makeMeta(1));
+    previewService.getCardsPage.mockReturnValueOnce({
+      cards: [card],
+      nextCursor: null,
+      total: 1,
+    });
+    pdfRenderService.renderDocument.mockResolvedValue(Buffer.from('%PDF'));
+
+    await useCase.execute(Buffer.from('fake-apkg'));
+
+    return pdfRenderService.renderDocument.mock.calls[0][0].html;
+  }
+
+  it('prints a field of unclosed sound tags in linear time', async () => {
+    const hostileField = '[sound:'.repeat(40_000);
+
+    const started = performance.now();
+    const htmlArg = await printedHtmlForFront(hostileField);
+    const elapsedMs = performance.now() - started;
+
+    expect(htmlArg).toContain(hostileField);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it.each([
+    [
+      '[sound:a.mp3] [sound: b&c.mp3 ]',
+      '<em>[audio: a.mp3]</em> <em>[audio: b&amp;c.mp3]</em>',
+    ],
+    ['Q [sound:] tail', 'Q [sound:] tail'],
+    ['Q [sound:[sound:a.mp3]', 'Q <em>[audio: [sound:a.mp3]</em>'],
+    ['Q [sound:a.mp3', 'Q [sound:a.mp3'],
+  ])('prints the sound tags in %j', async (front, expected) => {
+    const htmlArg = await printedHtmlForFront(front);
+
+    expect(htmlArg).toContain(expected);
+  });
+
   it('hands media to the renderer as files instead of inlining base64', async () => {
     const parsed = makeParsed(2);
     parsed.mediaMap.set('photo.png', '0');

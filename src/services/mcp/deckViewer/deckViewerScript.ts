@@ -83,13 +83,15 @@ function buildDeckTree(decks) {
 
 function splitSoundTokens(text) {
   var out = [];
-  var pattern = /\[sound:[^\]]*\]/g;
   var last = 0;
-  var match;
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > last) out.push({ text: text.slice(last, match.index) });
+  var start = text.indexOf('[sound:');
+  while (start !== -1) {
+    var close = text.indexOf(']', start + 7);
+    if (close === -1) break;
+    if (start > last) out.push({ text: text.slice(last, start) });
     out.push({ sound: true });
-    last = match.index + match[0].length;
+    last = close + 1;
+    start = text.indexOf('[sound:', last);
   }
   if (last < text.length) out.push({ text: text.slice(last) });
   return out;

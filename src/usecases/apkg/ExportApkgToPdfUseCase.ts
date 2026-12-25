@@ -9,12 +9,12 @@ import PdfRenderService, {
   MATHJAX_URL_PREFIX,
 } from '../../services/PdfRenderService';
 import { RenderedCard } from '../../services/ApkgPreviewService/types';
+import { replaceSoundTags } from '../../lib/anki/soundTags';
 
 const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
 
 const MAX_CARDS = 1000;
 
-const SOUND_TAG_REGEX = /\[sound:([^\]]+)\]/g;
 const AUDIO_EXTENSIONS = new Set([
   'mp3',
   'ogg',
@@ -47,7 +47,7 @@ function isAudioOrVideo(name: string): boolean {
 }
 
 function replaceSoundTokens(html: string): string {
-  return html.replace(SOUND_TAG_REGEX, (_match, name: string) => {
+  return replaceSoundTags(html, (name) => {
     const trimmed = name.trim();
     return `<em>[audio: ${escapeHtml(trimmed)}]</em>`;
   });

@@ -82,6 +82,40 @@ describe('inlineReviewMedia', () => {
     expect(out).not.toContain('[sound:');
   });
 
+  it('inlines a field of unclosed sound tags in linear time', async () => {
+    const hostileField = '[sound:'.repeat(40_000);
+    const fetchMedia = vi.fn(async () => base64Of('MP3'));
+
+    const started = performance.now();
+    const out = await inlineReviewMedia(hostileField, fetchMedia, new Map());
+    const elapsedMs = performance.now() - started;
+
+    expect(out).toBe(hostileField);
+    expect(fetchMedia).not.toHaveBeenCalled();
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it.each([
+    [
+      '[sound:a.mp3] [sound:gone.mp3] [sound:a.mp3]',
+      `<audio controls preload="none" src="data:audio/mpeg;base64,${base64Of('MP3')}"></audio> <span class="n2a-review-missing">Audio not in Anki</span> <audio controls preload="none" src="data:audio/mpeg;base64,${base64Of('MP3')}"></audio>`,
+    ],
+    ['Q [sound:] tail', 'Q [sound:] tail'],
+    [
+      'Q [sound:[sound:a.mp3]',
+      'Q <span class="n2a-review-missing">Audio not in Anki</span>',
+    ],
+    ['Q [sound:a.mp3', 'Q [sound:a.mp3'],
+  ])('inlines the sound tags in %j', async (html, expected) => {
+    const fetchMedia = vi.fn(async (name: string) =>
+      name === 'a.mp3' ? base64Of('MP3') : false
+    );
+
+    const out = await inlineReviewMedia(html, fetchMedia, new Map());
+
+    expect(out).toBe(expected);
+  });
+
   it('replaces a missing sound with a muted chip', async () => {
     const cache = new Map<string, string | null>();
     const out = await inlineReviewMedia(
