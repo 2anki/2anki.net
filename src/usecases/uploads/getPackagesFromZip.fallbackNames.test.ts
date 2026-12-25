@@ -37,8 +37,15 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+vi.mock('node:child_process', async (importActual) =>
+  (await import('../../test/fakes/fakeBsdtar')).childProcessWithFakeBsdtar(
+    await importActual()
+  )
+);
+
 import { getPackagesFromZip } from './getPackagesFromZip';
 import { resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
+import { fakeBsdtar, resetFakeBsdtar } from '../../test/fakes/fakeBsdtar';
 import { resetInflightReservations } from '../../lib/claude/aiCredits/inflightReservations';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -92,6 +99,7 @@ describe('getPackagesFromZip: a zip only the fallback reader opens', () => {
   beforeEach(() => {
     setupTests();
     resetAiBudgetEdge();
+    resetFakeBsdtar();
     resetInflightReservations();
     mockStreamFn.mockReset();
     mockStreamFn.mockReturnValue({
@@ -147,6 +155,7 @@ describe('getPackagesFromZip: a zip only the fallback reader opens', () => {
         options
       );
 
+      expect(fakeBsdtar.archives).toHaveLength(1);
       expect(mockStreamFn).toHaveBeenCalledTimes(1);
       expect(JSON.stringify(mockStreamFn.mock.calls[0][0].messages)).toContain(
         'The nucleus'
@@ -172,6 +181,7 @@ describe('getPackagesFromZip: a zip only the fallback reader opens', () => {
         newWorkspace()
       );
 
+      expect(fakeBsdtar.archives).toHaveLength(1);
       expect(mockStreamFn).not.toHaveBeenCalled();
       expect(
         result.packages.map((pkg) => ({ name: pkg.name, cards: pkg.cardCount }))
@@ -194,5 +204,6 @@ describe('getPackagesFromZip: a zip only the fallback reader opens', () => {
     expect(
       result.packages.map((pkg) => ({ name: pkg.name, cards: pkg.cardCount }))
     ).toEqual([{ name: 'Cells.apkg', cards: 1 }]);
+    expect(fakeBsdtar.archives).toHaveLength(1);
   });
 });

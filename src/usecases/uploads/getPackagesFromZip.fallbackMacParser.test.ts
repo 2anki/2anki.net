@@ -36,8 +36,15 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+vi.mock('node:child_process', async (importActual) =>
+  (await import('../../test/fakes/fakeBsdtar')).childProcessWithFakeBsdtar(
+    await importActual()
+  )
+);
+
 import { getPackagesFromZip } from './getPackagesFromZip';
 import { resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
+import { fakeBsdtar, resetFakeBsdtar } from '../../test/fakes/fakeBsdtar';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
 import { setupTests } from '../../test/configure-jest';
@@ -83,6 +90,7 @@ describe('getPackagesFromZip: a damaged Mac zip on the parser path', () => {
   beforeEach(() => {
     setupTests();
     resetAiBudgetEdge();
+    resetFakeBsdtar();
     mockStreamFn.mockReset();
   });
 
@@ -112,5 +120,6 @@ describe('getPackagesFromZip: a damaged Mac zip on the parser path', () => {
     expect(recovered).toEqual(await decksFrom(zipSync(MAC_ZIP_ENTRIES)));
     expect(recovered).toEqual([{ name: expect.any(String), cardCount: 1 }]);
     expect(mockStreamFn).not.toHaveBeenCalled();
+    expect(fakeBsdtar.archives).toHaveLength(1);
   });
 });
