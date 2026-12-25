@@ -113,7 +113,9 @@ describe('SaveNativeDeckUseCase', () => {
     });
 
     expect(storage.uniqify).toHaveBeenCalledWith(
-      '../../etc/passwd.apkg',
+      expect.stringMatching(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+      ),
       '42',
       200,
       'apkg'
