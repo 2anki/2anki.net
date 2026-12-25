@@ -13,6 +13,10 @@ const ERROR_MESSAGE_KEYS = new Map([
   ['notion_email_unverified', 'auth.topMessage.notionEmailUnverified'],
 ]);
 
+const VERIFY_ERROR_MESSAGE_KEYS = new Map([
+  ['expired', 'auth.topMessage.verifyLinkExpired'],
+]);
+
 const EMAIL_INVALID_PROVIDERS = new Map([
   ['google_email_invalid', 'Google'],
   ['microsoft_email_invalid', 'Microsoft'],
@@ -25,12 +29,26 @@ function TopMessage() {
   const query = useQuery();
   const errorCode = query.get('error');
   const verified = query.get('verified');
+  const verifyError = query.get('verify_error');
 
   if (verified === '1') {
     return (
       <output className={styles.alertSuccess}>
         <p>{t('auth.topMessage.emailVerified')}</p>
       </output>
+    );
+  }
+
+  if (verifyError != null) {
+    return (
+      <div className={styles.alertInfo}>
+        <p>
+          {t(
+            VERIFY_ERROR_MESSAGE_KEYS.get(verifyError) ??
+              'auth.topMessage.verifyLinkFallback'
+          )}
+        </p>
+      </div>
     );
   }
 

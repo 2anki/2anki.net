@@ -44,7 +44,9 @@
     "subscribed": "Assinatura ativa.",
     "emailVerified": "E-mail verificado.",
     "dismiss": "Dispensar",
-    "emailChanged": "E-mail atualizado."
+    "emailChanged": "E-mail atualizado.",
+    "verifyLinkExpired": "Este link expirou ou já foi usado.",
+    "verifyLinkFallback": "Este link não funcionou."
   },
   "language": {
     "label": "Idioma",
@@ -522,7 +524,9 @@
       "microsoftExpired": "Esse login com a Microsoft expirou ou já foi usado. Tente de novo, ou use seu e-mail abaixo.",
       "notionExpired": "Esse login com o Notion expirou ou já foi usado. Tente de novo, ou use seu e-mail abaixo.",
       "notionEmailUnverified": "O Notion não confirmou este endereço de e-mail, então não conseguimos fazer seu login com o Notion. Use o link por e-mail abaixo.",
-      "providerEmailInvalid": "Sua conta do {{provider}} não nos passou um endereço de e-mail. Cadastre-se com seu e-mail abaixo."
+      "providerEmailInvalid": "Sua conta do {{provider}} não nos passou um endereço de e-mail. Cadastre-se com seu e-mail abaixo.",
+      "verifyLinkExpired": "Este link expirou ou já foi usado. Entre para continuar.",
+      "verifyLinkFallback": "Este link não funcionou. Entre para continuar."
     }
   },
   "pricing": {

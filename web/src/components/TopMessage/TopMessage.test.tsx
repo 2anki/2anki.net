@@ -119,3 +119,37 @@ describe('TopMessage', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+function renderWithVerifyError(verifyError: string) {
+  queryParams.clear();
+  queryParams.set('verify_error', verifyError);
+  return render(
+    <MemoryRouter>
+      <TopMessage />
+    </MemoryRouter>
+  );
+}
+
+describe('TopMessage after an email confirmation link that did not work', () => {
+  it('tells a visitor whose link expired or was already used to sign in', () => {
+    renderWithVerifyError('expired');
+    expect(
+      screen.getByText(
+        'This link has expired or was already used. Sign in to continue.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it.each(['<script>alert(1)</script>', 'toString', '__proto__', ''])(
+    'shows the general message for the unknown value %j without echoing it',
+    (verifyError) => {
+      renderWithVerifyError(verifyError);
+      expect(
+        screen.getByText("This link didn't work. Sign in to continue.")
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('<script>alert(1)</script>')
+      ).not.toBeInTheDocument();
+    }
+  );
+});

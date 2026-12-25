@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-email-confirmation-link-message",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "Email confirmation links that expired or were already used explain what happened when you land back on 2anki"
+}
