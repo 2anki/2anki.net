@@ -32,6 +32,12 @@ describe('redactEmails', () => {
     );
   });
 
+  it('redacts the whole local part when it has non-ASCII letters', () => {
+    expect(redactEmails('owner ünïcode@example.com left')).toBe(
+      'owner <email> left'
+    );
+  });
+
   it('leaves a long run with no address unchanged', () => {
     const input = 'a'.repeat(4 * 1024 * 1024);
 
