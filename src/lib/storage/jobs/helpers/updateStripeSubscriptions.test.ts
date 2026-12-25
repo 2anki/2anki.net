@@ -469,6 +469,21 @@ describe('updateStripeSubscriptions — does not log raw email or customer id', 
     expect(logged.join(' ')).not.toContain('@');
     expect(logged.join(' ')).not.toContain('cus_test456');
   });
+
+  it('logs only the error class and code when the subscription list fails', async () => {
+    mockStripeInstance.subscriptions.list.mockRejectedValue(
+      Object.assign(new Error("No such subscription: 'sub_SecretTest123abc'"), {
+        code: 'resource_missing',
+      })
+    );
+
+    await expect(updateStripeSubscriptions(db)).rejects.toThrow();
+
+    const logged = errorSpy.mock.calls.flat();
+    expect(logged.every((arg) => typeof arg === 'string')).toBe(true);
+    expect(logged.join(' ')).toContain('code=resource_missing');
+    expect(logged.join(' ')).not.toContain('sub_SecretTest123abc');
+  });
 });
 
 describe('mapWithConcurrency', () => {

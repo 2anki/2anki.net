@@ -7,6 +7,7 @@ import SubscriptionService, {
 } from '../services/SubscriptionService';
 import { pausedResumesAt } from '../lib/subscriptions/isPaused';
 import { track } from '../services/events/track';
+import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
 
 class SubscriptionLifecycleController {
   constructor(
@@ -63,8 +64,10 @@ class SubscriptionLifecycleController {
             : 'Your subscription is scheduled to cancel at the end of the current billing period. A confirmation email is on its way.',
       });
     } catch (error) {
-      console.info('Cancel subscription failed');
-      console.error(error);
+      console.error(
+        'Cancel subscription failed',
+        summarizeOutboundError(error)
+      );
       return res.status(500).json({ message: 'Failed to cancel subscription' });
     }
   }
@@ -105,8 +108,10 @@ class SubscriptionLifecycleController {
       if (error instanceof SubscriptionNotOwnedError) {
         return res.status(403).json({ message: 'Subscription not found' });
       }
-      console.info('Cancel subscription by id failed');
-      console.error(error);
+      console.error(
+        'Cancel subscription by id failed',
+        summarizeOutboundError(error)
+      );
       return res.status(500).json({ message: 'Failed to cancel subscription' });
     }
   }
@@ -165,8 +170,10 @@ class SubscriptionLifecycleController {
           .status(422)
           .json({ message: 'No paused subscription found for this account.' });
       }
-      console.info('Resume subscription failed');
-      console.error(error);
+      console.error(
+        'Resume subscription failed',
+        summarizeOutboundError(error)
+      );
       return res.status(500).json({ message: 'Failed to resume subscription' });
     }
   }
@@ -212,8 +219,10 @@ class SubscriptionLifecycleController {
 
       res.status(200).json({ subscriptions });
     } catch (error) {
-      console.info('Get subscription status failed');
-      console.error(error);
+      console.error(
+        'Get subscription status failed',
+        summarizeOutboundError(error)
+      );
       return res
         .status(500)
         .json({ message: 'Failed to load subscription status' });

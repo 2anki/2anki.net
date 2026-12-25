@@ -96,6 +96,7 @@ import { extractCountryFromRequest } from '../lib/http/extractCountryFromRequest
 import { isBotUserAgent } from '../lib/http/isBotUserAgent';
 import { analyticsAnonId } from '../lib/http/consentRegion';
 import { RecordUserVisibleErrorUseCase } from '../usecases/observability/RecordUserVisibleErrorUseCase';
+import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
 import { mapEntitlement } from './helpers/mapEntitlement';
 import { hasAnkifyAccess } from '../lib/ankify/access';
 import { getOwnerId } from '../lib/User/getOwner';
@@ -753,7 +754,7 @@ class UsersController {
       } catch (cancelError) {
         console.error(
           'Subscription cancellation failed during account deletion:',
-          cancelError
+          summarizeOutboundError(cancelError)
         );
         return res.status(502).json({
           message:

@@ -2,6 +2,7 @@ import express from 'express';
 import type AuthenticationService from '../../services/AuthenticationService';
 import { extractTokenFromCookies } from './extractTokenFromCookies';
 import SubscriptionService from '../../services/SubscriptionService';
+import { summarizeOutboundError } from '../../services/observability/summarizeOutboundError';
 import type { PersistStripeSessionUseCase } from '../../usecases/checkout/PersistStripeSessionUseCase';
 import type { IUserPassRepository } from '../../data_layer/UserPassRepository';
 
@@ -53,7 +54,10 @@ export class StripeController {
         },
       });
     } catch (error) {
-      console.error('Error checking subscription status:', error);
+      console.error(
+        'Error checking subscription status:',
+        summarizeOutboundError(error)
+      );
       return res.status(500).json({
         authenticated: false,
         hasActiveSubscription: false,

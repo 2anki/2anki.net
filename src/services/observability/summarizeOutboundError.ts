@@ -1,3 +1,5 @@
+import { redactLogText } from '../../lib/log/redactLogText';
+
 export interface OutboundErrorSummary {
   message: string;
   status: number | null;
@@ -23,15 +25,19 @@ const providerCodeFrom = (responseData: unknown): string | null => {
   return providerCode?.slice(0, MAX_PROVIDER_CODE_LENGTH) ?? null;
 };
 
+const numberOrNull = (value: unknown): number | null =>
+  typeof value === 'number' ? value : null;
+
 export const summarizeOutboundError = (
   error: unknown
 ): OutboundErrorSummary => {
   const message = error instanceof Error ? error.message : String(error);
   const response = readProperty(error, 'response');
-  const status = readProperty(response, 'status');
   return {
-    message: message.slice(0, MAX_MESSAGE_LENGTH),
-    status: typeof status === 'number' ? status : null,
+    message: redactLogText(message).slice(0, MAX_MESSAGE_LENGTH),
+    status:
+      numberOrNull(readProperty(response, 'status')) ??
+      numberOrNull(readProperty(error, 'statusCode')),
     code: stringOrNull(readProperty(error, 'code')),
     providerCode: providerCodeFrom(readProperty(response, 'data')),
   };

@@ -52,6 +52,7 @@ import { consentedSessionAnonId } from '../usecases/checkout/checkoutMetadata';
 import hashToken from '../lib/misc/hashToken';
 import { purchaseTransactionId } from '../lib/analytics/purchaseTransactionId';
 import { errorName } from '../lib/log/errorName';
+import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
 import { emailHash } from '../lib/emailHash';
 import { track } from '../services/events/track';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
@@ -195,7 +196,10 @@ const WebhooksRouter = () => {
           context: { message: truncatedMessage },
         });
         response.status(401).json({ message: 'invalid signature' });
-        console.error(err);
+        console.error(
+          '[webhook] signature verification failed',
+          summarizeOutboundError(err)
+        );
         return;
       }
 
@@ -836,7 +840,7 @@ const WebhooksRouter = () => {
             } catch (error) {
               console.error(
                 '[webhook] checkout.session.completed: failed to unlock lifetime access',
-                error
+                summarizeOutboundError(error)
               );
               response.status(500).send();
               return;

@@ -1,5 +1,7 @@
 import { vi, type Mock, type MockedClass } from 'vitest';
 import express from 'express';
+import { inspect } from 'node:util';
+import Stripe from 'stripe';
 
 vi.mock('../lib/integrations/stripe', () => ({
   getStripe: vi.fn().mockReturnValue({
@@ -2336,6 +2338,38 @@ describe('UsersController.deleteAccount — Apple token revocation', () => {
 
     expect(deleteUser).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(502);
+  });
+
+  it('keeps the Stripe subscription id out of the cancel failure log', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    SubscriptionServiceMock.cancelUserSubscriptions = vi.fn().mockRejectedValue(
+      new Stripe.errors.StripeInvalidRequestError({
+        message: "No such subscription: 'sub_SecretTest123abc'",
+        type: 'invalid_request_error',
+        code: 'resource_missing',
+        statusCode: 404,
+      })
+    );
+    const { controller } = buildDeleteController();
+    const res = buildDeleteRes();
+
+    try {
+      await controller.deleteAccount(
+        buildDeleteReq(),
+        Object.assign(res, {
+          locals: { owner: '42' },
+        }) as unknown as express.Response
+      );
+
+      const logged = errorSpy.mock.calls
+        .map((args) => inspect(args, { depth: null }))
+        .join('\n');
+      expect(res.status).toHaveBeenCalledWith(502);
+      expect(logged).toContain('resource_missing');
+      expect(logged).not.toContain('sub_SecretTest123abc');
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
 

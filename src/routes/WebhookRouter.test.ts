@@ -1,6 +1,8 @@
 import { vi, type Mock } from 'vitest';
 import express from 'express';
 import http from 'node:http';
+import { inspect } from 'node:util';
+import Stripe from 'stripe';
 import { AddressInfo } from 'node:net';
 import { InMemoryUserPassRepository } from '../data_layer/UserPassRepository';
 import { InMemoryAnonymousPassRepository } from '../data_layer/AnonymousPassRepository';
@@ -1734,6 +1736,31 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
       true
     );
     errorSpy.mockRestore();
+  });
+
+  it('keeps the Stripe customer id out of the log when the line items cannot be read', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockSessionsRetrieve.mockRejectedValueOnce(
+      new Stripe.errors.StripeInvalidRequestError({
+        message: "No such customer: 'cus_SecretTest123abc'",
+        type: 'invalid_request_error',
+        statusCode: 404,
+      })
+    );
+    mockWebhookEvent = makeLifetimeEvent(LIFETIME_PRODUCT_ID);
+
+    try {
+      const res = await postWebhookLifetime();
+
+      const logged = errorSpy.mock.calls
+        .map((args) => inspect(args, { depth: null }))
+        .join('\n');
+      expect(res.status).toBe(500);
+      expect(logged).toContain('failed to unlock lifetime access');
+      expect(logged).not.toContain('cus_SecretTest123abc');
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it('unlocks a guest lifetime purchase from the session email', async () => {

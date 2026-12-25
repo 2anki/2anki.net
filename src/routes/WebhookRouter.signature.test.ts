@@ -12,6 +12,7 @@ vi.mock('../services/EmailService/EmailService', () => ({
 }));
 
 import http from 'node:http';
+import { inspect } from 'node:util';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import knex from 'knex';
@@ -177,6 +178,29 @@ describe('Stripe webhook signature verification over HTTP', () => {
     expect(result.body).not.toContain('No signatures found');
     expect(result.body).not.toContain(ENDPOINT_SECRET);
     expect(result.body).not.toContain(WRONG_SECRET);
+  });
+
+  it('keeps the signature header and the event payload out of the logs', async () => {
+    const buyerEmail = 'buyer_test_123@example.invalid';
+    const payload = JSON.stringify({
+      id: 'evt_signature_log_test',
+      object: 'event',
+      type: UNHANDLED_EVENT_TYPE,
+      data: { object: { id: 'cus_signature_test', email: buyerEmail } },
+    });
+    const signature = signatureFor(payload, WRONG_SECRET);
+    const errorSpy = vi.mocked(console.error);
+
+    const result = await post(payload, signature);
+
+    const logged = errorSpy.mock.calls
+      .map((args) => inspect(args, { depth: null }))
+      .join('\n');
+    expect(result.status).toBe(401);
+    expect(logged).toContain('No signatures found');
+    expect(logged).not.toContain(buyerEmail);
+    expect(logged).not.toContain('cus_signature_test');
+    expect(logged).not.toContain(signature.split(',v1=')[1]);
   });
 
   it('rejects a correctly signed payload once JSON parsing runs before the router', async () => {

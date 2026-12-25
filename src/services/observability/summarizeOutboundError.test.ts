@@ -1,5 +1,6 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { inspect } from 'node:util';
+import Stripe from 'stripe';
 
 import { summarizeOutboundError } from './summarizeOutboundError';
 
@@ -78,6 +79,31 @@ describe('summarizeOutboundError', () => {
       status: null,
       code: null,
       providerCode: null,
+    });
+  });
+
+  describe('a failed Stripe call', () => {
+    const CUSTOMER_ID = 'cus_test123abc456';
+    const stripeError = () =>
+      new Stripe.errors.StripeInvalidRequestError({
+        message: `No such customer: '${CUSTOMER_ID}'`,
+        type: 'invalid_request_error',
+        code: 'resource_missing',
+        statusCode: 404,
+      });
+
+    it('reads the status code and error code', () => {
+      expect(summarizeOutboundError(stripeError())).toMatchObject({
+        status: 404,
+        code: 'resource_missing',
+      });
+    });
+
+    it('keeps the Stripe object id out of the message', () => {
+      const summary = summarizeOutboundError(stripeError());
+
+      expect(summary.message).toBe("No such customer: '<stripe_id>'");
+      expect(inspect(summary, { depth: null })).not.toContain(CUSTOMER_ID);
     });
   });
 });

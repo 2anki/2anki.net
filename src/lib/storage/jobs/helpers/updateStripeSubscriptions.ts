@@ -187,7 +187,10 @@ async function updateStripeSubscriptions(db: Knex = database): Promise<void> {
     await reconcileActiveSubscriptions(db, stripe);
     console.info('Subscription sync completed successfully');
   } catch (error) {
-    console.error('Error in updateStripeSubscriptions:', error);
+    console.error(
+      'Error in updateStripeSubscriptions:',
+      ...errorSummary(error)
+    );
     throw error; // Re-throw to be caught by the caller
   }
 }
