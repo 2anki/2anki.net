@@ -541,7 +541,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
   it('still reports incomplete when the fallback recovers a nested zip that is also truncated', async () => {
     mockedFallback.mockResolvedValueOnce([
       {
-        name: '/tmp/workspaces/x/ExportBlock-abc-Part-1.zip',
+        name: 'ExportBlock-abc-Part-1.zip',
         contents: truncated(buildZip({ 'Inner Page.html': '<p>lost</p>' })),
       },
     ]);
@@ -563,7 +563,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
   it('recurses into a complete nested zip the fallback recovered', async () => {
     const inner = buildZip({ 'Recovered Page.html': '<p>saved</p>' });
     mockedFallback.mockResolvedValue([
-      { name: '/tmp/workspaces/x/ExportBlock-abc-Part-1.zip', contents: inner },
+      { name: 'ExportBlock-abc-Part-1.zip', contents: inner },
     ]);
     const handler = new ZipHandler(10);
 
@@ -585,10 +585,10 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     });
     mockedFallback.mockResolvedValue([
       {
-        name: '/tmp/workspaces/x/ExportBlock-abc-Part-1.zip',
+        name: 'ExportBlock-abc-Part-1.zip',
         contents: crowded,
       },
-      { name: '/tmp/workspaces/x/Top Page.html', contents: '<p>top</p>' },
+      { name: 'Top Page.html', contents: '<p>top</p>' },
     ]);
     const handler = new ZipHandler(
       10,
@@ -605,7 +605,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       makeSpillDir()
     );
 
-    expect(handler.getFileNames()).toEqual(['/tmp/workspaces/x/Top Page.html']);
+    expect(handler.getFileNames()).toEqual(['Top Page.html']);
   });
 
   it('counts recovered text against the upload memory budget', async () => {
@@ -971,7 +971,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
   it('keeps directly recovered supported files without throwing', async () => {
     mockedFallback.mockResolvedValue([
       {
-        name: '/tmp/workspaces/x/Private & Shared/Page abc.html',
+        name: 'Private & Shared/Page abc.html',
         contents: strToU8('<p>recovered</p>'),
       },
     ]);
@@ -985,9 +985,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     );
 
     expect(handler.getFileNames()).toEqual(
-      expect.arrayContaining([
-        '/tmp/workspaces/x/Private & Shared/Page abc.html',
-      ])
+      expect.arrayContaining(['Private & Shared/Page abc.html'])
     );
   });
 });
