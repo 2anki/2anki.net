@@ -71,6 +71,19 @@ describe('mountWebBuild', () => {
     expect(response.status).toBe(404);
   });
 
+  it.each([
+    ['.env', '/.env'],
+    [path.join('web', '.env.production'), '/web/.env.production'],
+    [path.join('.git', 'config'), '/.git/config'],
+  ])('does not serve the dotfile %s', async (relativePath, url) => {
+    const filePath = path.join(buildDir, relativePath);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, 'X=1');
+    const response = await fetch(`${baseUrl}${url}`);
+
+    expect(response.status).toBe(404);
+  });
+
   it('keeps hashed assets immutable for a year', async () => {
     const response = await fetch(`${baseUrl}/assets/app-abc123.css`);
 
