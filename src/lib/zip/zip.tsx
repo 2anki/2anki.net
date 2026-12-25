@@ -315,7 +315,7 @@ class ZipHandler {
         const textMap = unzipSync(zipData, {
           filter: (file) => memoryBound.has(file.name),
         });
-        for (const name in textMap) {
+        for (const name of Object.keys(textMap)) {
           await this.handleFile(
             name,
             textMap[name],
@@ -338,7 +338,7 @@ class ZipHandler {
         const batchMap = unzipSync(zipData, {
           filter: () => batch.has(batchIndex++),
         });
-        for (const name in batchMap) {
+        for (const name of Object.keys(batchMap)) {
           await this.handleFile(
             name,
             batchMap[name],
