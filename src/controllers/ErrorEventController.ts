@@ -33,7 +33,6 @@ function validatePayload(body: unknown): ErrorEventPayload | null {
       typeof b.release === 'string'
         ? b.release.slice(0, MAX_RELEASE_LENGTH)
         : null,
-    userId: typeof b.userId === 'number' ? b.userId : null,
     context:
       b.context != null &&
       typeof b.context === 'object' &&
@@ -102,9 +101,7 @@ export class ErrorEventController {
       return;
     }
 
-    const source = req.body.source === 'server' ? 'server' : 'web';
-
-    await this.ingestUseCase.execute({ source, payload, ipHash });
+    await this.ingestUseCase.execute({ source: 'web', payload, ipHash });
     res.status(202).end();
   }
 }
