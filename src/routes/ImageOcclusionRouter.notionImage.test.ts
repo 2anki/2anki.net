@@ -62,7 +62,7 @@ vi.mock('./middleware/RequireAuthentication', () => {
 
 import ImageOcclusionRouter from './ImageOcclusionRouter';
 import ErrorHandler from './middleware/ErrorHandler';
-import { INTERNAL_FAULT_MESSAGE } from '../lib/errors/internalFault';
+import { UNMAPPED_NOTION_ERROR_MESSAGE } from '../lib/notion/toNotionUploadError';
 
 const VALID_ID = '12345678-1234-1234-1234-123456789012';
 const INTERNAL_TEXT =
@@ -174,7 +174,7 @@ describe('POST /api/image-occlusion/draft/notion-image errors', () => {
       expect(res.status).toBe(400);
       expect(body).toEqual({
         code: 'unknown',
-        message: INTERNAL_FAULT_MESSAGE,
+        message: UNMAPPED_NOTION_ERROR_MESSAGE,
       });
       expect(JSON.stringify(body)).not.toContain('internal-shard-7');
     }

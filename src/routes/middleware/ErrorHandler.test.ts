@@ -6,7 +6,7 @@ import multer from 'multer';
 import ErrorHandler, { sendErrorResponse } from './ErrorHandler';
 import { CLAUDE_REFUSAL_USER_MESSAGE } from '../../lib/claude/ClaudeService';
 import { HttpCodedError } from '../../lib/errors/HttpCodedError';
-import { INTERNAL_FAULT_MESSAGE } from '../../lib/errors/internalFault';
+import { UNMAPPED_NOTION_ERROR_MESSAGE } from '../../lib/notion/toNotionUploadError';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { DAMAGED_ZIP_MESSAGE } from '../../lib/zip/damagedZipMessage';
@@ -353,7 +353,7 @@ describe('ErrorHandler', () => {
       expect(res.statusCode).toBe(400);
       expect(res.json).toHaveBeenCalledWith({
         code: 'unknown',
-        message: INTERNAL_FAULT_MESSAGE,
+        message: UNMAPPED_NOTION_ERROR_MESSAGE,
       });
     }
   );

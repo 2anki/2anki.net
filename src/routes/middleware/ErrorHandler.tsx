@@ -1,4 +1,5 @@
 import express from 'express';
+import { APIResponseError } from '@notionhq/client';
 import fs from 'fs';
 import { inspect } from 'node:util';
 import multer from 'multer';
@@ -35,7 +36,10 @@ import {
   PythonExitError,
   toUploadErrorCode,
 } from '../../lib/anki/buildPythonExitError';
-import { toNotionUploadError } from '../../lib/notion/toNotionUploadError';
+import {
+  toNotionUploadError,
+  UNMAPPED_NOTION_ERROR_MESSAGE,
+} from '../../lib/notion/toNotionUploadError';
 import { isConversionTimedOutError } from '../../lib/workerTermination';
 import { jobFailureReasonFromError } from '../../usecases/jobs/jobFailureReason';
 import { zipErrorCode } from '../../lib/zip/damagedZipMessage';
@@ -229,9 +233,15 @@ export function sendErrorResponse(res: express.Response, err: Error): void {
     return;
   }
   const code: UploadErrorCode = uploadErrorCodeFor(err);
-  const message = isProviderFault(err) ? INTERNAL_FAULT_MESSAGE : err.message;
-  const body: UploadErrorBody = { code, message };
+  const body: UploadErrorBody = { code, message: badRequestMessage(err) };
   res.status(400).json(body);
+}
+
+function badRequestMessage(err: Error): string {
+  if (APIResponseError.isAPIResponseError(err)) {
+    return UNMAPPED_NOTION_ERROR_MESSAGE;
+  }
+  return isProviderFault(err) ? INTERNAL_FAULT_MESSAGE : err.message;
 }
 
 function toMulterErrorBody(err: multer.MulterError): {

@@ -2,12 +2,12 @@ import { Response } from 'express';
 
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 
-import { toNotionUploadError } from './notion/toNotionUploadError';
+import {
+  toNotionUploadError,
+  UNMAPPED_NOTION_ERROR_MESSAGE,
+} from './notion/toNotionUploadError';
 import { NotionNotConnectedError } from './notion/NotionNotConnectedError';
 import type { UploadErrorBody } from '../types/UploadErrorBody';
-
-const UNMAPPED_NOTION_ERROR_MESSAGE =
-  'Notion turned that request down. Check that the page is shared with the 2anki integration in Notion, then try again. If it keeps happening, email support@2anki.net.';
 
 function isExpectedUserError(error: unknown): boolean {
   if (error instanceof NotionNotConnectedError) return true;

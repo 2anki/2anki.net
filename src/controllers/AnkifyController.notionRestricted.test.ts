@@ -24,7 +24,7 @@ vi.mock('@notionhq/client', async (importOriginal) => {
 
 import AnkifyController from './AnkifyController';
 import ErrorHandler from '../routes/middleware/ErrorHandler';
-import { INTERNAL_FAULT_MESSAGE } from '../lib/errors/internalFault';
+import { UNMAPPED_NOTION_ERROR_MESSAGE } from '../lib/notion/toNotionUploadError';
 import { SyncNotionPageToRacUseCase } from '../usecases/ankify/SyncNotionPageToRacUseCase';
 import { notionBlockChildrenFetcherFactory } from '../services/ankify/notionBlockChildrenFetcher';
 import { buildNotionPageMetaFetcher } from '../services/ankify/buildNotionPageMetaFetcher';
@@ -186,7 +186,10 @@ describe('POST /api/ankify/subscriptions when Notion restricts the page', () => 
 
     expect(notionSdk.blocksChildrenList).toHaveBeenCalled();
     expect(res.status).toBe(400);
-    expect(body).toEqual({ code: 'unknown', message: INTERNAL_FAULT_MESSAGE });
+    expect(body).toEqual({
+      code: 'unknown',
+      message: UNMAPPED_NOTION_ERROR_MESSAGE,
+    });
     expect(JSON.stringify(body)).not.toContain('internal-shard-7');
   });
 });

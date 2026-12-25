@@ -7,6 +7,9 @@ import {
 import type { UploadErrorBody } from '../../types/UploadErrorBody';
 import { NotionNotConnectedError } from './NotionNotConnectedError';
 
+export const UNMAPPED_NOTION_ERROR_MESSAGE =
+  'Notion turned that request down. Check that the page is shared with the 2anki integration in Notion, then try again. If it keeps happening, email support@2anki.net.';
+
 export interface NotionUploadError {
   status: number;
   body: UploadErrorBody;
