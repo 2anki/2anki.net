@@ -603,6 +603,49 @@ describe('McpRouter authorization responses (RFC 9207)', () => {
   });
 });
 
+describe('McpRouter authorize redirect_uri matching', () => {
+  it.each([
+    `${REDIRECT_URI}/evil`,
+    `${REDIRECT_URI}.evil.example`,
+    `${REDIRECT_URI}?next=https://evil.example`,
+    'https://chatgpt.com/connector_platform_oauth',
+    'https://chatgpt.com.evil.example/connector_platform_oauth_redirect',
+    'https://chatgpt.com@evil.example/connector_platform_oauth_redirect',
+    `https://evil.example/?u=${REDIRECT_URI}`,
+    ` ${REDIRECT_URI}`,
+    `${REDIRECT_URI} `,
+  ])(
+    'refuses %j without redirecting, since it is not the registered URI',
+    async (redirectUri) => {
+      let status = 0;
+      let location: string | null = null;
+      await withServer(
+        async (base) => {
+          const query = new URLSearchParams({
+            ...AUTHORIZE_QUERY,
+            redirect_uri: redirectUri,
+          });
+          const res = await fetch(`${base}/mcp/authorize?${query.toString()}`, {
+            redirect: 'manual',
+          });
+          status = res.status;
+          location = res.headers.get('location');
+        },
+        undefined,
+        undefined,
+        {
+          provider: providerRedirectingTo(
+            (uri, state) => `${uri}?code=code-1&state=${state ?? ''}`
+          ),
+        }
+      );
+
+      expect(status).toBe(400);
+      expect(location).toBeNull();
+    }
+  );
+});
+
 function registerBody() {
   return JSON.stringify({ redirect_uris: ['https://claude.ai/callback'] });
 }

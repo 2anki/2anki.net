@@ -18,6 +18,7 @@ import Switch from '../../components/input/Switch';
 import TemplateSelect from '../../components/TemplateSelect';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { sanitizeRelativeRedirect } from '../../lib/auth/sanitizeRelativeRedirect';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import sharedStyles from '../../styles/shared.module.css';
 import RuleDefinition from '../SearchPage/components/RuleDefinition';
@@ -153,7 +154,8 @@ export default function RulesPage({ setErrorMessage }: Readonly<Props>) {
   const advancedDeckLabels: Record<string, string> = Object.fromEntries(
     Object.entries(advancedDeckLabelKeys).map(([key, value]) => [key, t(value)])
   );
-  const returnTo = params.get('returnTo') ?? '/notion';
+  const returnTo =
+    sanitizeRelativeRedirect(params.get('returnTo')) ?? '/notion';
 
   const [rules, setRules] = useState<NewRule>(defaultRules);
   const [isLoading, setIsLoading] = useState(true);
