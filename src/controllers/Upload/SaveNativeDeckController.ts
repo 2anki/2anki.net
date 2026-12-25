@@ -2,14 +2,20 @@ import express from 'express';
 
 import { getOwner } from '../../lib/User/getOwner';
 import { BytesToMegaBytes } from '../../lib/misc/file';
+import { getSafeFilename } from '../../lib/getSafeFilename';
 import { SaveNativeDeckUseCase } from '../../usecases/uploads/SaveNativeDeckUseCase';
 
 const APKG_EXTENSION = /\.apkg$/i;
 const MAX_DECK_NAME_LENGTH = 200;
+const INVISIBLE_CONTROL_CHARACTERS = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu;
+
+function toDisplayName(raw: string): string {
+  return getSafeFilename(raw.replace(INVISIBLE_CONTROL_CHARACTERS, '')).trim();
+}
 
 function resolveDeckFilename(rawName: unknown, originalName: string): string {
-  const name = typeof rawName === 'string' ? rawName.trim() : '';
-  const base = name.length > 0 ? name : originalName;
+  const name = typeof rawName === 'string' ? toDisplayName(rawName) : '';
+  const base = name.length > 0 ? name : toDisplayName(originalName);
   const safe = base.slice(0, MAX_DECK_NAME_LENGTH);
   if (APKG_EXTENSION.test(safe)) {
     return safe;

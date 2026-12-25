@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { IUploadRepository } from '../../data_layer/UploadRespository';
 import StorageHandler from '../../lib/storage/StorageHandler';
 
@@ -37,7 +39,7 @@ export class SaveNativeDeckUseCase {
     }
 
     const key = this.storage.uniqify(
-      input.filename,
+      randomUUID(),
       String(input.owner),
       200,
       'apkg'
