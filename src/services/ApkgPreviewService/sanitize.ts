@@ -121,6 +121,89 @@ const printPopupGlyphFilter = (): sanitizeHtml.IOptions => {
   };
 };
 
+const IMAGE_SOURCE_TAGS = new Set(['img', 'image']);
+const IMAGE_SOURCE_ATTRIBUTES = new Set(['src', 'href']);
+const DATA_URI = /^data:/i;
+const IMAGE_DATA_URI = /^data:image\//i;
+const MAX_STYLE_LENGTH = 102_400;
+const CSS_NEWLINE = /\r\n|[\r\f]/g;
+const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|([\s\S]))/gi;
+const SCRIPTABLE_CSS = /expression\(|(?:java|vb)script:|-moz-binding/i;
+const HIGHEST_CODE_POINT = 0x10ffff;
+const LAST_URL_NOISE_CODE_POINT = 0x20;
+
+const withoutUrlNoise = (value: string): string =>
+  [...value]
+    .filter(
+      (character) => (character.codePointAt(0) ?? 0) > LAST_URL_NOISE_CODE_POINT
+    )
+    .join('');
+
+const isNonImageDataUri = (value: string): boolean => {
+  const compact = withoutUrlNoise(value);
+  return DATA_URI.test(compact) && !IMAGE_DATA_URI.test(compact);
+};
+
+const decodeCssHexEscape = (hex: string): string => {
+  const codePoint = Number.parseInt(hex, 16);
+  const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
+  if (codePoint === 0 || isSurrogate || codePoint > HIGHEST_CODE_POINT) {
+    return '\uFFFD';
+  }
+  return String.fromCodePoint(codePoint);
+};
+
+// One pass, as the browser reads it, so an escaped backslash is consumed as
+// a pair and cannot make the next character look like an escape.
+const decodeCssEscape = (
+  _escape: string,
+  hex: string | undefined,
+  lineContinuation: string | undefined,
+  character: string | undefined
+): string => {
+  if (hex != null) return decodeCssHexEscape(hex);
+  if (lineContinuation != null) return '';
+  return character ?? '';
+};
+
+// Comment openers can sit inside strings or come from escapes, so no regex
+// strip agrees with the browser on where a comment ends. Inline card styles
+// never need comments, so a style that holds one is dropped whole.
+const isScriptableStyle = (style: string): boolean => {
+  const decoded = style
+    .replace(CSS_NEWLINE, () => '\n')
+    .replace(CSS_ESCAPE, decodeCssEscape);
+  // URL parsers drop tabs and newlines anywhere in a scheme, so the scheme
+  // check runs on the value with that noise removed.
+  return (
+    decoded.includes('/*') || SCRIPTABLE_CSS.test(withoutUrlNoise(decoded))
+  );
+};
+
+const isUnsafeAttribute = (
+  tagName: string,
+  name: string,
+  value: string
+): boolean => {
+  if (name === 'style') {
+    return value.length > MAX_STYLE_LENGTH || isScriptableStyle(value);
+  }
+  return (
+    IMAGE_SOURCE_TAGS.has(tagName) &&
+    IMAGE_SOURCE_ATTRIBUTES.has(name) &&
+    isNonImageDataUri(value)
+  );
+};
+
+const dropUnsafeAttributes: sanitizeHtml.Transformer = (tagName, attribs) => ({
+  tagName,
+  attribs: Object.fromEntries(
+    Object.entries(attribs).filter(
+      ([name, value]) => !isUnsafeAttribute(tagName, name, value)
+    )
+  ),
+});
+
 export interface SanitizeCardOptions {
   print?: boolean;
 }
@@ -133,8 +216,13 @@ export function sanitizeCardHtml(
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: options.print ? PRINT_ALLOWED_ATTRS : ALLOWED_ATTRS,
     nonTextTags: options.print ? PRINT_NON_TEXT_TAGS : undefined,
-    allowedSchemes: ['http', 'https', 'mailto', 'data'],
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesByTag: {
+      img: ['http', 'https', 'data'],
+      image: ['http', 'https', 'data'],
+    },
     allowedSchemesAppliedToAttributes: ['href', 'src'],
+    transformTags: { '*': dropUnsafeAttributes },
     disallowedTagsMode: 'discard',
     parser: { lowerCaseTags: true, lowerCaseAttributeNames: false },
     ...(options.print ? printPopupGlyphFilter() : {}),

@@ -33,11 +33,22 @@ function richText(items: RichTextItemResponse[] | undefined): string {
   return items.map((item) => applyAnnotations(item, item.plain_text)).join('');
 }
 
+const DISPLAYABLE_IMAGE_SOURCE = /^(?:https?:\/\/|data:image\/)/i;
+
+function displayableImageSource(url: string): string | null {
+  const trimmed = url.trim();
+  return DISPLAYABLE_IMAGE_SOURCE.test(trimmed) ? trimmed : null;
+}
+
 function imageUrl(
   block: Extract<BlockObjectResponse, { type: 'image' }>
 ): string | null {
-  if (block.image.type === 'external') return block.image.external.url;
-  if (block.image.type === 'file') return block.image.file.url;
+  if (block.image.type === 'external') {
+    return displayableImageSource(block.image.external.url);
+  }
+  if (block.image.type === 'file') {
+    return displayableImageSource(block.image.file.url);
+  }
   return null;
 }
 
