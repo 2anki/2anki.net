@@ -39,6 +39,7 @@ export interface UploadGenerationFailure {
   reason?: EmptyDeckReason;
   rescueCandidates?: RescueCandidate[];
   wordLayoutChoice?: WordLayoutChoice;
+  claudeApiError?: boolean;
 }
 
 export type UploadGenerationResult =

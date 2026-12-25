@@ -32,6 +32,17 @@ describe('clientSafeMessage', () => {
     ['a Knex timeout', new Error('Knex: Timeout acquiring a connection')],
     ['a native TypeError', new TypeError("Cannot read 'secret_table'")],
     ['a Claude API error', claudeOverloaded()],
+    [
+      'a Claude API error rebuilt from a worker',
+      Object.assign(new Error('429 org-secret'), { claudeApiError: true }),
+    ],
+    [
+      'an AWS service error',
+      Object.assign(new Error('Access Denied for secret_table'), {
+        $fault: 'client',
+        $metadata: { httpStatusCode: 403 },
+      }),
+    ],
     ['a thrown string', 'relation "secret_table" does not exist'],
   ])('hides the text of %s behind the fallback', (_label, error) => {
     expect(clientSafeMessage(error)).toBe(INTERNAL_FAULT_MESSAGE);

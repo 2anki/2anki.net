@@ -17,8 +17,8 @@ import {
 } from '../../lib/misc/isDatabaseConnectionFault';
 import {
   INTERNAL_FAULT_MESSAGE,
-  isClaudeApiError,
   isInternalFault,
+  isProviderFault,
 } from '../../lib/errors/internalFault';
 import { redactLogText } from '../../lib/log/redactLogText';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
@@ -229,7 +229,7 @@ export function sendErrorResponse(res: express.Response, err: Error): void {
     return;
   }
   const code: UploadErrorCode = uploadErrorCodeFor(err);
-  const message = isClaudeApiError(err) ? INTERNAL_FAULT_MESSAGE : err.message;
+  const message = isProviderFault(err) ? INTERNAL_FAULT_MESSAGE : err.message;
   const body: UploadErrorBody = { code, message };
   res.status(400).json(body);
 }

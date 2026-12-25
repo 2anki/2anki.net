@@ -1,4 +1,5 @@
 import type { ConversionWorkerRequest } from './conversionRequestTypes';
+import { isClaudeApiError, markClaudeApiError } from './errors/claudeApiError';
 import type {
   UploadGenerationResult,
   UploadGenerationTask,
@@ -22,6 +23,7 @@ export interface SerializedTaskError {
   name?: string;
   code?: string;
   sourceFormat?: 'markdown';
+  claudeApiError?: boolean;
 }
 
 // The scheduler is payload-agnostic: it routes by taskId and resolves with
@@ -77,6 +79,7 @@ export function serializeTaskError(err: unknown): SerializedTaskError {
       code: typeof withCode.code === 'string' ? withCode.code : undefined,
       sourceFormat:
         withCode.sourceFormat === 'markdown' ? 'markdown' : undefined,
+      claudeApiError: isClaudeApiError(err) || undefined,
     };
   }
   return { message: cappedMessage(String(err)) };
@@ -90,6 +93,7 @@ export function rebuildTaskError(error: SerializedTaskError): Error {
   if (error.name != null) rebuilt.name = error.name;
   if (error.code != null) rebuilt.code = error.code;
   if (error.sourceFormat != null) rebuilt.sourceFormat = error.sourceFormat;
+  if (error.claudeApiError === true) markClaudeApiError(rebuilt);
   return rebuilt;
 }
 

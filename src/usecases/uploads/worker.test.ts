@@ -1,4 +1,5 @@
 import { AI_FILE_CONCURRENCY } from '../../lib/claude/aiFileConcurrency';
+import { APIError } from '@anthropic-ai/sdk/core/error';
 import { vi, type MockInstance } from 'vitest';
 import fs from 'fs';
 import { strToU8, zipSync } from 'fflate';
@@ -305,6 +306,34 @@ describe('runUploadGenerationInWorker', () => {
       throw new Error('expected a failure result');
     }
     expect(result.error.systemError).toEqual({ code: 'ENOENT', errno: -2 });
+  });
+
+  it('marks a Claude API error so the parent can still hide its text', async () => {
+    mockPrepareDeck.mockRejectedValueOnce(
+      APIError.generate(
+        529,
+        {
+          type: 'error',
+          error: { type: 'overloaded_error', message: 'Overloaded' },
+        },
+        undefined,
+        new Headers({ 'request-id': 'req_011secret' })
+      )
+    );
+    const file = makeFile({
+      originalname: 'lecture.pdf',
+      filename: 'lecture.pdf',
+      key: 'lecture.pdf',
+      path: '',
+      buffer: Buffer.from('%PDF-1.4'),
+    });
+
+    const result = await runUploadGenerationInWorker(makeTask(file));
+
+    if (result.ok) {
+      throw new Error('expected a failure result');
+    }
+    expect(result.error.claudeApiError).toBe(true);
   });
 
   it('sends the exit code and the end of the Python output when deck writing crashes', async () => {

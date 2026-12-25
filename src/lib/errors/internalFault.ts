@@ -1,7 +1,9 @@
-import { AnthropicError } from '@anthropic-ai/sdk/core/error';
-
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { isDatabaseConnectionFault } from '../misc/isDatabaseConnectionFault';
+import { isStripeAccessError } from '../misc/isStripeAccessError';
+import { isClaudeApiError } from './claudeApiError';
+
+export { isClaudeApiError } from './claudeApiError';
 
 export const INTERNAL_FAULT_MESSAGE =
   'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.';
@@ -58,17 +60,31 @@ export function isInternalFault(err: Error): boolean {
   );
 }
 
-// The Claude SDK builds its message from the raw response body, which names
-// the organization, the request id and the rate-limit tier.
-export function isClaudeApiError(err: unknown): boolean {
-  return err instanceof AnthropicError;
+function isAwsServiceError(err: Error): boolean {
+  return '$metadata' in err || '$fault' in err;
+}
+
+function isSqliteError(err: Error): boolean {
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' && code.startsWith('SQLITE_');
+}
+
+// Errors raised by a provider SDK carry the provider's own wording: account
+// ids, request ids, key prefixes and bucket paths.
+export function isProviderFault(err: Error): boolean {
+  return (
+    isClaudeApiError(err) ||
+    isAwsServiceError(err) ||
+    isStripeAccessError(err) ||
+    isSqliteError(err)
+  );
 }
 
 export function clientSafeMessage(
   err: unknown,
   fallback: string = INTERNAL_FAULT_MESSAGE
 ): string {
-  if (err instanceof Error && !isInternalFault(err) && !isClaudeApiError(err)) {
+  if (err instanceof Error && !isInternalFault(err) && !isProviderFault(err)) {
     return err.message;
   }
   return fallback;

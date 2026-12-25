@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { APIError } from '@anthropic-ai/sdk/core/error';
+import type express from 'express';
+import { describe, expect, it, vi } from 'vitest';
+
+import { INTERNAL_FAULT_MESSAGE } from './errors/internalFault';
+import { sendErrorResponse } from '../routes/middleware/ErrorHandler';
 import {
   MAX_SERIALIZED_ERROR_MESSAGE_CHARS,
   rebuildTaskError,
@@ -49,5 +54,36 @@ describe('task errors across the conversion child', () => {
     expect(serializeTaskError(thrown).message).toHaveLength(
       MAX_SERIALIZED_ERROR_MESSAGE_CHARS
     );
+  });
+
+  it('keeps a Claude API error hidden from the client after the round trip', () => {
+    const claudeRefusal = APIError.generate(
+      429,
+      {
+        type: 'error',
+        error: {
+          type: 'rate_limit_error',
+          message: 'Rate limit for organization org-secret-workspace exceeded',
+        },
+      },
+      undefined,
+      new Headers({ 'request-id': 'req_011secret' })
+    );
+    const res = {
+      headersSent: false,
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn().mockReturnThis(),
+    };
+
+    sendErrorResponse(
+      res as unknown as express.Response,
+      rebuildTaskError(serializeTaskError(claudeRefusal))
+    );
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'unknown',
+      message: INTERNAL_FAULT_MESSAGE,
+    });
   });
 });

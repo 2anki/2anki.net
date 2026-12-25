@@ -1,6 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { APIError } from '@anthropic-ai/sdk/core/error';
+import { S3ServiceException } from '@aws-sdk/client-s3';
 import type { Knex } from 'knex';
 import { vi } from 'vitest';
 
@@ -121,6 +122,33 @@ function claudeRateLimit(): Error {
   );
 }
 
+function s3AccessDenied(): Error {
+  return new S3ServiceException({
+    name: 'AccessDenied',
+    $fault: 'client',
+    $metadata: { httpStatusCode: 403, requestId: 'R3QSECRET' },
+    message: `User: arn:aws:iam::123456789012:user/${SECRET_TABLE} is not authorized to perform: s3:GetObject`,
+  });
+}
+
+function sqliteFault(): Error {
+  return Object.assign(
+    new Error(`SQLITE_ERROR: no such table: ${SECRET_TABLE}`),
+    {
+      code: 'SQLITE_ERROR',
+    }
+  );
+}
+
+function stripeKeyRejected(): Error {
+  return Object.assign(
+    new Error(
+      `The provided key 'rk_live_${SECRET_TABLE}' does not have access to customers`
+    ),
+    { type: 'StripePermissionError' }
+  );
+}
+
 const throwingUpload =
   (error: Error): UploadEntrypoint =>
   async () => {
@@ -221,30 +249,38 @@ describe('MCP tools keep internal error text out of the result', () => {
     expect(resultText(result)).not.toContain(SECRET_TABLE);
   });
 
-  it('answers get_deck_preview with its own fallback on a database fault', async () => {
-    const client = await connect({
-      jobLister: {
-        getJobsByOwner: async () => {
-          throw databaseFault();
+  it.each([
+    ['a database fault', databaseFault],
+    ['an S3 access denial', s3AccessDenied],
+    ['a SQLite fault', sqliteFault],
+    ['a rejected Stripe key', stripeKeyRejected],
+  ])(
+    'answers get_deck_preview with its own fallback on %s',
+    async (_label, fault) => {
+      const client = await connect({
+        jobLister: {
+          getJobsByOwner: async () => {
+            throw fault();
+          },
         },
-      },
-    });
+      });
 
-    const result = (await client.callTool({
-      name: 'get_deck_preview',
-      arguments: { jobId: 'job-1' },
-    })) as CallResult;
+      const result = (await client.callTool({
+        name: 'get_deck_preview',
+        arguments: { jobId: 'job-1' },
+      })) as CallResult;
 
-    expect(result.isError).toBe(true);
-    expect(result.structuredContent).toEqual({
-      code: 'preview_failed',
-      message: 'Could not load the deck.',
-    });
-    expect(resultText(result)).not.toContain(SECRET_TABLE);
-    expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining(SECRET_TABLE)
-    );
-  });
+      expect(result.isError).toBe(true);
+      expect(result.structuredContent).toEqual({
+        code: 'preview_failed',
+        message: 'Could not load the deck.',
+      });
+      expect(resultText(result)).not.toContain(SECRET_TABLE);
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining(SECRET_TABLE)
+      );
+    }
+  );
 
   it('keeps the deliberate message when get_deck_preview finds no deck', async () => {
     const client = await connect({});
