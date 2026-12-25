@@ -1510,7 +1510,10 @@ describe('ConversionProcessPool chat Word slot', () => {
   });
 
   it('logs a chat Word task under its own lane', async () => {
-    const { pool, created, logs } = chatPool({ maxChildren: 2 });
+    const { pool, created, logs } = chatPool({
+      maxChildren: 2,
+      now: () => 1_000,
+    });
     pool.start();
     const task = pool.runTask('chat-a', undefined, chatDocx('a'));
     readyAll(created);
@@ -1665,17 +1668,18 @@ describe('ConversionProcessPool Notion hold relay', () => {
 
   it('caps a forwarded deadline at one minute', () => {
     const { created } = relayPool();
-    const now = Date.now();
+    const sentAt = Date.now();
 
     created[0].emit('message', {
       kind: 'notion-hold',
       key: KEY,
-      deadline: now + 3_600_000,
+      deadline: sentAt + 3_600_000,
     });
+    const relayedBy = Date.now();
 
     const [forwarded] = holdsSentTo(created[1]) as Array<{ deadline: number }>;
-    expect(forwarded.deadline - now).toBeLessThanOrEqual(60_000);
-    expect(forwarded.deadline - now).toBeGreaterThan(59_000);
+    expect(forwarded.deadline).toBeGreaterThanOrEqual(sentAt + 60_000);
+    expect(forwarded.deadline).toBeLessThanOrEqual(relayedBy + 60_000);
   });
 
   it('does not forward a hold that is no later than the one the parent has', () => {
