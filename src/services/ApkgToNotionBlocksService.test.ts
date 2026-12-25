@@ -827,6 +827,49 @@ describe('ApkgToNotionBlocksService on fields built to stall a backtracking rege
   });
 });
 
+describe('ApkgToNotionBlocksService on a field of image tags that share one end', () => {
+  it('imports it in linear time', () => {
+    const hostileField = '<img '.repeat(10_000) + '>';
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [hostileField, 'Back'] }],
+      ]),
+    });
+
+    const started = performance.now();
+    const result = service.transform(collection, new Map(), 10000);
+    const elapsedMs = performance.now() - started;
+
+    expect(
+      getToggle(result.deckPages[0].children).heading_3.rich_text[0].plain_text
+    ).toBe('Back');
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+});
+
+describe('ApkgToNotionBlocksService on a field of unterminated tags', () => {
+  it('imports it in linear time', () => {
+    const hostileField = '<img src="a" '.repeat(15_000);
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: ['Front', hostileField] }],
+      ]),
+    });
+
+    const started = performance.now();
+    const result = service.transform(collection, new Map(), 10000);
+    const elapsedMs = performance.now() - started;
+
+    const paragraph = getToggle(result.deckPages[0].children).heading_3
+      .children[0];
+    expect(
+      paragraph.type === 'paragraph' &&
+        paragraph.paragraph.rich_text[0].plain_text
+    ).toBe(hostileField.slice(0, 2000));
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+});
+
 describe('ApkgToNotionBlocksService on unusual cloze and image markup', () => {
   const clozeNoteType: NoteType = {
     id: 2,

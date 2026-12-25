@@ -7,7 +7,6 @@ import { findClozeMarkers } from './ApkgPreviewService/renderCloze';
 import { ownValue } from '../lib/misc/ownValue';
 
 const SOUND_TAG_REGEX = /\[sound:([^\]]+)\]/g;
-const IMG_SRC_REGEX = /<img\s[^>]*?\bsrc=["']([^"']+)["'][^>]*>/gi;
 const BOLD_REGEX = /<b>(.*?)<\/b>/gi;
 const ITALIC_REGEX = /<i>(.*?)<\/i>/gi;
 const STRONG_REGEX = /<strong>(.*?)<\/strong>/gi;
@@ -145,19 +144,142 @@ function decodeMediaFilename(name: string): string {
   }
 }
 
-function throughLastTagEnd(html: string): string {
-  return html.slice(0, html.lastIndexOf('>') + 1);
+interface ImgTagShape {
+  readonly opening: RegExp;
+  readonly sourceAttribute: RegExp;
+  readonly pick: 'first' | 'last';
+}
+
+interface ImgTag {
+  readonly start: number;
+  readonly end: number;
+  readonly source: string;
+}
+
+const STRIPPED_IMG_TAG: ImgTagShape = {
+  opening: /<img\s/gi,
+  sourceAttribute: /\bsrc=["']/gi,
+  pick: 'first',
+};
+
+const EXTRACTED_IMG_TAG: ImgTagShape = {
+  opening: /<img/gi,
+  sourceAttribute: /\bsrc\s*=\s*["']/gi,
+  pick: 'last',
+};
+
+const NO_QUOTE = -1;
+
+function createNextQuoteLookup(html: string): (from: number) => number {
+  const quote = /["']/g;
+  let searchedFrom = 0;
+  let found: number | undefined;
+  return (from) => {
+    if (found !== undefined && from >= searchedFrom) {
+      if (found === NO_QUOTE || found >= from) {
+        return found;
+      }
+    }
+    quote.lastIndex = from;
+    searchedFrom = from;
+    found = quote.exec(html)?.index ?? NO_QUOTE;
+    return found;
+  };
+}
+
+function findImgSourceQuotes(
+  html: string,
+  attributesStart: number,
+  tagEnd: number,
+  shape: ImgTagShape,
+  isValidOpeningQuote: (openingQuote: number) => boolean
+): number | undefined {
+  const tagOffset = attributesStart - 1;
+  const sourceAttribute = new RegExp(shape.sourceAttribute);
+  const attributes = html.slice(tagOffset, tagEnd);
+  let picked: number | undefined;
+  let candidate = sourceAttribute.exec(attributes);
+  while (candidate !== null) {
+    const openingQuote = tagOffset + candidate.index + candidate[0].length - 1;
+    if (isValidOpeningQuote(openingQuote)) {
+      picked = openingQuote;
+      if (shape.pick === 'first') {
+        return picked;
+      }
+    }
+    candidate = sourceAttribute.exec(attributes);
+  }
+  return picked;
+}
+
+function findImgTags(html: string, shape: ImgTagShape): ImgTag[] {
+  const tags: ImgTag[] = [];
+  const lastTagEnd = html.lastIndexOf('>');
+  const nextQuote = createNextQuoteLookup(html);
+  const closingQuoteAfter = (openingQuote: number) =>
+    nextQuote(openingQuote + 1);
+  const isValidOpeningQuote = (openingQuote: number) => {
+    const closingQuote = closingQuoteAfter(openingQuote);
+    return (
+      closingQuote !== NO_QUOTE &&
+      closingQuote > openingQuote + 1 &&
+      closingQuote < lastTagEnd
+    );
+  };
+  const opening = new RegExp(shape.opening);
+  let open = opening.exec(html);
+  while (open !== null) {
+    const attributesStart = open.index + open[0].length;
+    const tagEnd = html.indexOf('>', attributesStart);
+    if (tagEnd === -1) {
+      break;
+    }
+    const openingQuote = findImgSourceQuotes(
+      html,
+      attributesStart,
+      tagEnd,
+      shape,
+      isValidOpeningQuote
+    );
+    if (openingQuote === undefined) {
+      opening.lastIndex = tagEnd + 1;
+    } else {
+      const closingQuote = closingQuoteAfter(openingQuote);
+      const end = html.indexOf('>', closingQuote + 1) + 1;
+      tags.push({
+        start: open.index,
+        end,
+        source: html.slice(openingQuote + 1, closingQuote),
+      });
+      opening.lastIndex = end;
+    }
+    open = opening.exec(html);
+  }
+  return tags;
+}
+
+function removeHtmlTags(text: string): string {
+  const throughLastTagEnd = text.lastIndexOf('>') + 1;
+  return (
+    text.slice(0, throughLastTagEnd).replace(ALL_HTML_TAGS_REGEX, '') +
+    text.slice(throughLastTagEnd)
+  );
 }
 
 function extractImageFilenames(html: string): string[] {
-  const filenames: string[] = [];
-  let match: RegExpExecArray | null;
-  const regex = /<img[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
-  const searchable = throughLastTagEnd(html);
-  while ((match = regex.exec(searchable)) !== null) {
-    filenames.push(decodeMediaFilename(match[1]));
+  return findImgTags(html, EXTRACTED_IMG_TAG).map((tag) =>
+    decodeMediaFilename(tag.source)
+  );
+}
+
+function removeImgTags(html: string): string {
+  let kept = '';
+  let consumed = 0;
+  for (const tag of findImgTags(html, STRIPPED_IMG_TAG)) {
+    kept += html.slice(consumed, tag.start);
+    consumed = tag.end;
   }
-  return filenames;
+  return kept + html.slice(consumed);
 }
 
 function extractSoundFilenames(html: string): string[] {
@@ -176,9 +298,7 @@ function isImageFile(filename: string): boolean {
 }
 
 function stripMediaRefs(html: string): string {
-  const searchable = throughLastTagEnd(html);
-  let result =
-    searchable.replace(IMG_SRC_REGEX, '') + html.slice(searchable.length);
+  let result = removeImgTags(html);
   result = result.replace(SOUND_TAG_REGEX, '');
   return result;
 }
@@ -194,7 +314,7 @@ function stripClozeMarkers(text: string): string {
 }
 
 function getPlainText(html: string): string {
-  return stripMediaRefs(html).replace(ALL_HTML_TAGS_REGEX, '').trim();
+  return removeHtmlTags(stripMediaRefs(html)).trim();
 }
 
 const NOTION_RICH_TEXT_LIMIT = 2000;
@@ -281,7 +401,7 @@ function parseHtmlToRichText(html: string): RichTextSegment[] {
 
   while ((match = tagPattern.exec(withNewlines)) !== null) {
     const tag = match[1].toLowerCase();
-    const innerText = match[2].replace(ALL_HTML_TAGS_REGEX, '');
+    const innerText = removeHtmlTags(match[2]);
     const isBold = tag === 'b' || tag === 'strong';
     const isItalic = tag === 'i' || tag === 'em';
     allMatches.push({
@@ -294,7 +414,7 @@ function parseHtmlToRichText(html: string): RichTextSegment[] {
   }
 
   if (allMatches.length === 0) {
-    const plain = withNewlines.replace(ALL_HTML_TAGS_REGEX, '').trim();
+    const plain = removeHtmlTags(withNewlines).trim();
     if (plain.length > 0) {
       segments.push(...makeRichText(plain));
     }
@@ -302,9 +422,7 @@ function parseHtmlToRichText(html: string): RichTextSegment[] {
   }
 
   for (const m of allMatches) {
-    const before = withNewlines
-      .slice(lastIndex, m.index)
-      .replace(ALL_HTML_TAGS_REGEX, '');
+    const before = removeHtmlTags(withNewlines.slice(lastIndex, m.index));
     if (before.length > 0) {
       segments.push(...makeRichText(before));
     }
@@ -314,7 +432,7 @@ function parseHtmlToRichText(html: string): RichTextSegment[] {
     lastIndex = m.end;
   }
 
-  const after = withNewlines.slice(lastIndex).replace(ALL_HTML_TAGS_REGEX, '');
+  const after = removeHtmlTags(withNewlines.slice(lastIndex));
   if (after.length > 0) {
     segments.push(...makeRichText(after));
   }
@@ -367,7 +485,7 @@ function findSummaryText(note: Note, isCloze: boolean): string {
     if (isCloze) {
       text = stripClozeMarkers(text);
     }
-    const plain = text.replace(ALL_HTML_TAGS_REGEX, '').trim();
+    const plain = removeHtmlTags(text).trim();
     if (plain.length > 0) {
       return plain;
     }
@@ -382,9 +500,7 @@ function isImageFirstNote(note: Note, noteType: NoteType): boolean {
   const front = note.fields[0] ?? '';
   const hasImage = extractImageFilenames(front).length > 0;
   if (!hasImage) return false;
-  const textOnly = stripMediaRefs(front)
-    .replace(ALL_HTML_TAGS_REGEX, '')
-    .trim();
+  const textOnly = removeHtmlTags(stripMediaRefs(front)).trim();
   return textOnly.length <= IMAGE_FIRST_TEXT_THRESHOLD;
 }
 
@@ -519,7 +635,7 @@ function noteToToggle(
 }
 
 function parseClozeToRichText(html: string): RichTextSegment[] {
-  const cleaned = html.replace(ALL_HTML_TAGS_REGEX, '');
+  const cleaned = removeHtmlTags(html);
   const segments: RichTextSegment[] = [];
   let lastIndex = 0;
 

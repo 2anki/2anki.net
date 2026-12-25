@@ -383,4 +383,16 @@ describe('walkEpub on a chapter built to stall a backtracking regex', () => {
     expect(result.highlights.map((h) => h.highlight)).toEqual(['kept note']);
     expect(elapsedMs).toBeLessThan(1_000);
   });
+
+  it('reads a chapter of nested annotation openings with no close in linear time', () => {
+    const chapter = `<html><body><span epub:type="annotation">kept note</span>${'<span '.repeat(80_000)}epub:type="annotation"></body></html>`;
+    const epub = buildEpub({ xhtml: { 'OEBPS/Text/chapter1.xhtml': chapter } });
+
+    const started = performance.now();
+    const result = walkEpub(epub);
+    const elapsedMs = performance.now() - started;
+
+    expect(result.highlights.map((h) => h.highlight)).toEqual(['kept note']);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
 });

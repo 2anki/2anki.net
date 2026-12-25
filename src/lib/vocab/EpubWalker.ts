@@ -93,7 +93,7 @@ function extractOpfMetadata(opfXml: string): {
   };
 }
 
-const ANNOTATION_OPEN_TAG_PATTERN = /<(span|aside)\b([^>]*)(>?)/gi;
+const ANNOTATION_OPEN_TAG_PATTERN = /<(span|aside)\b/gi;
 const ANNOTATION_TYPE_ATTRIBUTE_PATTERN = /\bepub:type=["']annotation["']/i;
 const ANNOTATION_CLOSE_TAG_PATTERNS = new Map([
   ['span', /<\/span>/gi],
@@ -182,25 +182,47 @@ function findCloseTag(
   return found;
 }
 
+function createTagEndLookup(xhtml: string): (from: number) => number {
+  let found = NOT_FOUND;
+  return (from) => {
+    if (found < from) {
+      found = xhtml.indexOf('>', from);
+    }
+    return found;
+  };
+}
+
 function extractAnnotationsFromXhtml(xhtml: string): string[] {
   const out: string[] = [];
   const nextCloseByTag = new Map<string, number>();
+  const tagEndFrom = createTagEndLookup(xhtml);
   const openTagPattern = new RegExp(ANNOTATION_OPEN_TAG_PATTERN);
   let open: RegExpExecArray | null = openTagPattern.exec(xhtml);
-  while (open !== null && open[3] === '>') {
-    const openTagEnd = open.index + open[0].length;
-    if (ANNOTATION_TYPE_ATTRIBUTE_PATTERN.test(open[2])) {
-      const tagName = open[1].toLowerCase();
-      const closeAt = findCloseTag(xhtml, tagName, openTagEnd, nextCloseByTag);
-      if (closeAt === NOT_FOUND) {
-        openTagPattern.lastIndex = open.index + 1;
-      } else {
-        const text = stripHtml(xhtml.slice(openTagEnd, closeAt));
+  while (open !== null) {
+    const tagName = open[1].toLowerCase();
+    const attributesStart = open.index + open[0].length;
+    const openTagEnd = tagEndFrom(attributesStart);
+    if (openTagEnd === NOT_FOUND) {
+      break;
+    }
+    const bodyStart = openTagEnd + 1;
+    const closeIsAbsent = nextCloseByTag.get(tagName) === NOT_FOUND;
+    const isAnnotation =
+      !closeIsAbsent &&
+      ANNOTATION_TYPE_ATTRIBUTE_PATTERN.test(
+        xhtml.slice(attributesStart, openTagEnd)
+      );
+    if (isAnnotation) {
+      const closeAt = findCloseTag(xhtml, tagName, bodyStart, nextCloseByTag);
+      if (closeAt !== NOT_FOUND) {
+        const text = stripHtml(xhtml.slice(bodyStart, closeAt));
         if (text.length > 0) {
           out.push(text);
         }
         openTagPattern.lastIndex = closeAt + tagName.length + 3;
       }
+    } else if (!closeIsAbsent) {
+      openTagPattern.lastIndex = bodyStart;
     }
     open = openTagPattern.exec(xhtml);
   }
