@@ -48,6 +48,12 @@
   color: var(--color-text-secondary);
 }
 
+.fileCapNote {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
 .fileList {
   list-style: none;
   margin: 0.5rem 0 0;

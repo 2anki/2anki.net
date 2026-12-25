@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-contact-attachment-cap",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "The contact form keeps up to 10 attachments and says so, instead of failing to send your message"
+}

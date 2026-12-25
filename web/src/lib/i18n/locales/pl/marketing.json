@@ -92,6 +92,7 @@
     "attachments": "Załączniki",
     "optional": "(opcjonalnie)",
     "removeFile": "Usuń {{name}}",
+    "attachmentCap": "Możesz dołączyć maksymalnie {{max}} plików, więc dodano tylko pierwsze {{max}}.",
     "sending": "Wysyłanie…",
     "sendMessage": "Wyślij wiadomość",
     "emailDirectTitle": "Napisz do nas bezpośrednio",

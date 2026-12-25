@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { vi } from 'vitest';
 
 import IndexController from '../controllers/IndexController/IndexController';
@@ -65,5 +66,12 @@ describe('POST /api/contact-us part limits', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: 'unknown' });
     expect(contactUs).not.toHaveBeenCalled();
+  });
+
+  it('matches the cap the contact page applies before sending', async () => {
+    const webLimits: Record<string, unknown> = await import(
+      join(__dirname, '../../web/src/pages/ContactPage/contactLimits.ts')
+    );
+    expect(webLimits.CONTACT_MAX_ATTACHMENTS).toBe(CONTACT_MAX_ATTACHMENTS);
   });
 });

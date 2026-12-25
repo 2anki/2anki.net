@@ -22,6 +22,7 @@ import {
   UPLOAD_FIELD_ALIAS,
 } from '../../lib/misc/GetUploadHandler';
 import { getMaxUploadCount } from '../../lib/misc/getMaxUploadCount';
+import { MAX_FORM_FIELDS } from '../../lib/misc/multipartCountLimits';
 import { isLimitError } from '../../lib/misc/isLimitError';
 import { uploadFieldTooLongBody } from '../../lib/upload/fieldTooLongMessage';
 import { handleUploadLimitError } from './helpers/handleUploadLimitError';
@@ -57,8 +58,8 @@ const GOOGLE_DRIVE_PAGE_SIZE = 10;
 const GOOGLE_DRIVE_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 // `.fields([{ name, maxCount }])` reports an over-count file as
-// LIMIT_UNEXPECTED_FILE on that field; LIMIT_FILE_COUNT only fires from `limits.files`, which the
-// upload handler does not set. Both mean "more files than the plan takes".
+// LIMIT_UNEXPECTED_FILE on that field, and `limits.files` (set to the same
+// plan cap) as LIMIT_FILE_COUNT. Both mean "more files than the plan takes".
 function isFileCountError(error: unknown): boolean {
   if (!(error instanceof multer.MulterError)) return false;
   return (
@@ -80,6 +81,18 @@ function isUnacceptedFieldError(error: unknown): error is multer.MulterError {
 const UNACCEPTED_FIELD_BODY = {
   code: 'wrong_upload_field',
   message: `Upload failed — send the file in a form field named “${UPLOAD_FIELD}” or “${UPLOAD_FIELD_ALIAS}”.`,
+} as const;
+
+function isFormPartCountError(error: unknown): error is multer.MulterError {
+  return (
+    error instanceof multer.MulterError &&
+    (error.code === 'LIMIT_FIELD_COUNT' || error.code === 'LIMIT_PART_COUNT')
+  );
+}
+
+const TOO_MANY_FIELDS_BODY = {
+  code: 'too_many_fields',
+  message: `That upload sent more than ${MAX_FORM_FIELDS} form fields, so nothing was converted. Send the file again with fewer fields.`,
 } as const;
 
 const MIXED_FIELDS_BODY = {
@@ -217,6 +230,13 @@ class UploadController {
         code: 'too_many_files',
         message: `Upload failed — that’s more than ${cap} files at once. Send them in smaller batches.`,
       });
+    }
+    if (isFormPartCountError(error)) {
+      console.info('[upload] form over the field or part cap', {
+        requestId: res.locals.requestId,
+        limit: error.code,
+      });
+      return res.status(400).json(TOO_MANY_FIELDS_BODY);
     }
     if (isUnacceptedFieldError(error)) {
       console.info('[upload] file sent under an unaccepted field', {

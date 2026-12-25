@@ -86,6 +86,7 @@
     "attachments": "Anexos",
     "optional": "(opcional)",
     "removeFile": "Remover {{name}}",
+    "attachmentCap": "Você pode anexar até {{max}} arquivos, então só os primeiros {{max}} foram adicionados.",
     "sending": "Enviando…",
     "sendMessage": "Enviar mensagem",
     "emailDirectTitle": "Envie um e-mail diretamente",

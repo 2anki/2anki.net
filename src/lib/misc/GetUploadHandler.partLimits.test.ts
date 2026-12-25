@@ -24,10 +24,12 @@ function formWithFields(fieldCount: number, fileCount = 1): FormData {
   return form;
 }
 
-async function send(form: FormData, paying: boolean) {
+type Visitor = 'signed-out' | 'free' | 'paying';
+
+async function send(form: FormData, visitor: Visitor) {
   const res = await fetch(`${baseUrl}/upload`, {
     method: 'POST',
-    headers: { 'x-paying': paying ? 'yes' : 'no' },
+    headers: { 'x-visitor': visitor },
     body: form,
   });
   return res.json() as Promise<{
@@ -42,7 +44,11 @@ beforeAll(async () => {
   vi.stubEnv('UPLOAD_BASE', uploadBase);
   const app = express();
   app.post('/upload', (req, res) => {
-    res.locals.subscriber = req.headers['x-paying'] === 'yes';
+    const visitor = req.headers['x-visitor'];
+    if (visitor !== 'signed-out') {
+      res.locals.owner = 42;
+      res.locals.subscriber = visitor === 'paying';
+    }
     getUploadHandler(res)(req, res, (error) => {
       const files = Array.isArray(req.files) ? req.files.length : 0;
       res.json({
@@ -64,10 +70,10 @@ afterAll(async () => {
 });
 
 describe('getUploadHandler part limits', () => {
-  it.each([false, true])(
-    'takes a file with %s paying and every allowed form field',
-    async (paying) => {
-      expect(await send(formWithFields(MAX_FORM_FIELDS), paying)).toEqual({
+  it.each(['free', 'paying'] as const)(
+    'takes a file from a %s account and every allowed form field',
+    async (visitor) => {
+      expect(await send(formWithFields(MAX_FORM_FIELDS), visitor)).toEqual({
         error: null,
         files: 1,
         fields: MAX_FORM_FIELDS,
@@ -75,10 +81,10 @@ describe('getUploadHandler part limits', () => {
     }
   );
 
-  it.each([false, true])(
-    'refuses one form field past the cap with %s paying',
-    async (paying) => {
-      expect(await send(formWithFields(MAX_FORM_FIELDS + 1), paying)).toEqual(
+  it.each(['free', 'paying'] as const)(
+    'refuses one form field past the cap from a %s account',
+    async (visitor) => {
+      expect(await send(formWithFields(MAX_FORM_FIELDS + 1), visitor)).toEqual(
         expect.objectContaining({ error: 'LIMIT_FIELD_COUNT' })
       );
     }
@@ -86,7 +92,7 @@ describe('getUploadHandler part limits', () => {
 
   it('still takes a paying batch larger than the free file cap', async () => {
     const batch = getMaxUploadCount(false) + 1;
-    expect(await send(formWithFields(0, batch), true)).toEqual({
+    expect(await send(formWithFields(0, batch), 'paying')).toEqual({
       error: null,
       files: batch,
       fields: 0,
@@ -96,8 +102,39 @@ describe('getUploadHandler part limits', () => {
   it('still refuses a free batch past the free file cap', async () => {
     const result = await send(
       formWithFields(0, getMaxUploadCount(false) + 1),
-      false
+      'free'
     );
     expect(result.error).toBe('LIMIT_FILE_COUNT');
+  });
+
+  describe('signed out, with nothing on res.locals', () => {
+    it('takes a file and every allowed form field', async () => {
+      expect(await send(formWithFields(MAX_FORM_FIELDS), 'signed-out')).toEqual(
+        { error: null, files: 1, fields: MAX_FORM_FIELDS }
+      );
+    });
+
+    it('refuses one form field past the cap', async () => {
+      expect(
+        await send(formWithFields(MAX_FORM_FIELDS + 1), 'signed-out')
+      ).toEqual(expect.objectContaining({ error: 'LIMIT_FIELD_COUNT' }));
+    });
+
+    it('takes the free file cap', async () => {
+      const batch = getMaxUploadCount(false);
+      expect(await send(formWithFields(0, batch), 'signed-out')).toEqual({
+        error: null,
+        files: batch,
+        fields: 0,
+      });
+    });
+
+    it('refuses one file past the free file cap', async () => {
+      const result = await send(
+        formWithFields(0, getMaxUploadCount(false) + 1),
+        'signed-out'
+      );
+      expect(result.error).toBe('LIMIT_FILE_COUNT');
+    });
   });
 });

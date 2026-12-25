@@ -6,6 +6,7 @@ import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import styles from '../../styles/shared.module.css';
 import contactStyles from './ContactPage.module.css';
+import { CONTACT_MAX_ATTACHMENTS } from './contactLimits';
 
 type FormStatus = 'idle' | 'sending' | 'sent' | 'error';
 
@@ -17,6 +18,7 @@ export function ContactPage() {
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [filesOverCap, setFilesOverCap] = useState(false);
   const [status, setStatus] = useState<FormStatus>('idle');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -27,11 +29,14 @@ export function ContactPage() {
     message.trim().length > 0;
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setFiles(Array.from(e.target.files ?? []));
+    const picked = Array.from(e.target.files ?? []);
+    setFilesOverCap(picked.length > CONTACT_MAX_ATTACHMENTS);
+    setFiles(picked.slice(0, CONTACT_MAX_ATTACHMENTS));
   }
 
   function removeFile(index: number) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
+    setFilesOverCap(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
@@ -46,6 +51,7 @@ export function ContactPage() {
       setMessage('');
       setWebsite('');
       setFiles([]);
+      setFilesOverCap(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch {
       setStatus('error');
@@ -135,6 +141,13 @@ export function ContactPage() {
                 onChange={handleFileChange}
                 className={contactStyles.fileInput}
               />
+              {filesOverCap && (
+                <p className={contactStyles.fileCapNote} role="status">
+                  {t('contact.attachmentCap', {
+                    max: CONTACT_MAX_ATTACHMENTS,
+                  })}
+                </p>
+              )}
               {files.length > 0 && (
                 <ul className={contactStyles.fileList}>
                   {files.map((f, i) => (
