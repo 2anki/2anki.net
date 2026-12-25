@@ -374,6 +374,28 @@ function convertInputProps(input: {
   };
 }
 
+const MAX_DECK_NAME_CHARS = 512;
+const MAX_DECK_NESTING = 20;
+const MAX_TAGS = 100;
+const MAX_TAG_CHARS = 100;
+const MAX_FILENAME_CHARS = 255;
+const MAX_URL_CHARS = 8192;
+const MAX_VOICE_LANGUAGE_CHARS = 35;
+const MAX_DECK_IDENTIFIER_CHARS = 512;
+
+function deckNameSchema() {
+  return z
+    .string()
+    .max(MAX_DECK_NAME_CHARS)
+    .refine((name) => name.split('::').length <= MAX_DECK_NESTING, {
+      message: `Use at most ${MAX_DECK_NESTING} levels of :: nesting.`,
+    });
+}
+
+function tagsSchema() {
+  return z.array(z.string().max(MAX_TAG_CHARS)).max(MAX_TAGS);
+}
+
 const PLANS_URL_INSTRUCTION =
   'When a result includes next_step.plans_url, show that link to the user exactly as written;';
 const LINK_INSTRUCTION =
@@ -520,10 +542,12 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
       inputSchema: {
         jobId: z
           .string()
+          .max(MAX_DECK_IDENTIFIER_CHARS)
           .optional()
           .describe('The jobId of the deck, as returned by list_my_decks.'),
         key: z
           .string()
+          .max(MAX_DECK_IDENTIFIER_CHARS)
           .optional()
           .describe('The .apkg storage key of the deck.'),
         page: z
@@ -632,12 +656,10 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
         .describe(
           'The Anki note type. Cloze also needs {{c1::}} markup in the text.'
         ),
-      tags: z
-        .array(z.string())
+      tags: tagsSchema()
         .optional()
         .describe('Anki tags applied to every card in the deck.'),
-      deckName: z
-        .string()
+      deckName: deckNameSchema()
         .optional()
         .describe('Name the deck. Use :: to nest subdecks, e.g. MS3::Cardio.'),
       splitByHeadings: z
@@ -659,6 +681,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
           enabled: z.boolean(),
           language: z
             .string()
+            .max(MAX_VOICE_LANGUAGE_CHARS)
             .optional()
             .describe(
               'A fixed voice language, e.g. ja-JP. Omit to auto-detect.'
@@ -693,6 +716,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
       inputSchema: {
         url: z
           .string()
+          .max(MAX_URL_CHARS)
           .url()
           .optional()
           .describe('A public URL to a file to convert.'),
@@ -704,6 +728,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
           ),
         filename: z
           .string()
+          .max(MAX_FILENAME_CHARS)
           .optional()
           .describe(
             'Filename whose extension selects the parser — n5.csv parses as CSV, notes.md as Markdown. For CSV or TSV, name the first two columns front,back (or question,answer) so the header row is skipped; any other header becomes a stray first card.'
@@ -784,8 +809,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
                 .min(1)
                 .describe('The question or prompt shown first.'),
               back: z.string().describe('The answer shown after.'),
-              deck: z
-                .string()
+              deck: deckNameSchema()
                 .optional()
                 .describe(
                   'Optional leaf subdeck name under deckName, e.g. Vocabulary under JLPT N5 makes JLPT N5::Vocabulary. Use :: to nest deeper (Verbs::Irregular). Omit to keep the card in deckName.'
@@ -797,8 +821,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
           .describe(
             "The Basic front/back cards to put in the deck. Preserve the source's own card boundaries: a table row or a question/answer pair is ONE card — keep its whole answer (bullet lists included) together on the back, never one card per bullet."
           ),
-        deckName: z
-          .string()
+        deckName: deckNameSchema()
           .optional()
           .describe('Optional deck name, e.g. Pharmacology.'),
         options: z
@@ -809,8 +832,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
               .describe(
                 "The Anki note type. Cloze also needs {{c1::}} markup in a card's front; without it, cloze falls back to basic. input works automatically for a short, single-line, plain-text back (the learner types it to answer); a longer, multi-line, or link/image back falls back to basic for that card — see the response's ignored list. Not available for mcq — use convert_to_deck for that. Applies only to cards with no deck field — cards sorted into a subdeck always build as Basic."
               ),
-            tags: z
-              .array(z.string())
+            tags: tagsSchema()
               .optional()
               .describe(
                 'Anki tags applied to every card in the deck. Applies only to cards with no deck field.'
