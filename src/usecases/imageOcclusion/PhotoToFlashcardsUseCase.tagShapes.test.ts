@@ -205,5 +205,6 @@ describe('PhotoToFlashcardsUseCase with wrong-shaped tags', () => {
     expect(result.cards).toEqual([
       { front: 'What is an enzyme?', back: 'A catalyst' },
     ]);
+    expect(result.decks[0].cards[0]).not.toHaveProperty('tags');
   });
 });

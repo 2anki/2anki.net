@@ -456,10 +456,6 @@ function logVisionParseOutcome(raw: string, reason: VisionParseOutcome): void {
   );
 }
 
-// The model's own field set is wider than the shared parser's: an MCQ card
-// carries options, correct_index, and rationale, which sanitizeCompactDecks
-// drops. Cards keep their shape here; only entries that would crash the caller
-// are removed — a deck with no cards array, or a card with no usable front.
 function withStringTagsOnly(card: object): object {
   const { tags, ...rest } = card as { tags?: unknown };
   if (!Array.isArray(tags)) return rest;
@@ -469,6 +465,11 @@ function withStringTagsOnly(card: object): object {
   };
 }
 
+// The model's own field set is wider than the shared parser's: an MCQ card
+// carries options, correct_index, and rationale, which sanitizeCompactDecks
+// drops. Cards keep their shape here; only entries that would crash the caller
+// are removed — a deck with no cards array, a card with no usable front, or
+// tags that are not an array of strings.
 function sanitizeVisionDecks(parsed: unknown[]): CompactDeck[] {
   const decks: CompactDeck[] = [];
   for (const entry of parsed) {
