@@ -31,7 +31,7 @@ const EventsRouter = () => {
    * @swagger
    * /api/events/errors:
    *   post:
-   *     summary: Ingest a client or server error event
+   *     summary: Ingest a browser error event
    *     description: |
    *       Anonymous endpoint. Rate-limited to 10 req/min per IP and 1 000/min globally.
    *       Payload must be ≤ 10 KB. Duplicate messages (same hash + IP within 5 min) return 202 with no insert.
@@ -54,11 +54,9 @@ const EventsRouter = () => {
    *                 type: string
    *               release:
    *                 type: string
-   *               userId:
-   *                 type: number
    *               source:
    *                 type: string
-   *                 enum: [web, server]
+   *                 description: Ignored; every event from this endpoint is stored as web.
    *               context:
    *                 type: object
    *     responses:

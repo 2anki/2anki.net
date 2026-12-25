@@ -11,7 +11,6 @@ export interface ErrorEventPayload {
   url?: string | null;
   userAgent?: string | null;
   release?: string | null;
-  userId?: number | null;
   context?: Record<string, unknown> | null;
 }
 
@@ -84,7 +83,7 @@ export class IngestErrorEventUseCase {
       url: input.payload.url == null ? null : redactPageUrl(input.payload.url),
       user_agent: input.payload.userAgent ?? null,
       release: input.payload.release ?? null,
-      user_id: input.payload.userId ?? null,
+      user_id: null,
       ip_hash: input.ipHash,
       context:
         input.payload.context == null
