@@ -139,7 +139,12 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-function requestChange(cookie: string, password: string, ip = ATTACKER_IP) {
+function requestChange(
+  cookie: string,
+  password: string,
+  ip = ATTACKER_IP,
+  newEmail = 'new-address@example.com'
+) {
   return fetch(`${base}/api/users/email-change/request`, {
     method: 'POST',
     headers: {
@@ -147,7 +152,7 @@ function requestChange(cookie: string, password: string, ip = ATTACKER_IP) {
       'content-type': 'application/json',
       'x-forwarded-for': ip,
     },
-    body: JSON.stringify({ new_email: 'new-address@example.com', password }),
+    body: JSON.stringify({ new_email: newEmail, password }),
   });
 }
 
@@ -205,6 +210,47 @@ describe('POST /api/users/email-change/request password throttling', () => {
     expect((await requestChange(session, RIGHT_PW)).status).toBe(200);
 
     expect(await guessTimes(10, session)).toEqual(Array(10).fill(401));
+  });
+
+  it('lets only 10 of 15 parallel guesses reach the password check', async () => {
+    const session = await addAccount('learner@example.com');
+
+    const responses = await Promise.all(
+      Array.from({ length: 15 }, () => requestChange(session, WRONG_PW))
+    );
+    const statuses = responses.map((res) => res.status).sort();
+
+    expect(statuses).toEqual([...Array(10).fill(401), ...Array(5).fill(429)]);
+  });
+
+  it('counts set_password_first refusals toward the limit', async () => {
+    const session = await addAccount('learner@example.com');
+    const { id } = await holder.db!('users')
+      .where({ email: 'learner@example.com' })
+      .first('id');
+    await holder.db!('oauth_identities').insert({
+      provider: 'google',
+      subject: 'google-subject-1',
+      user_id: id,
+    });
+
+    expect(await guessTimes(10, session)).toEqual(Array(10).fill(403));
+    expect((await requestChange(session, WRONG_PW)).status).toBe(429);
+  });
+
+  it('does not clear the count on a 400 that comes before the password check', async () => {
+    const session = await addAccount('learner@example.com');
+    await guessTimes(9, session);
+
+    const sameAddress = await requestChange(
+      session,
+      RIGHT_PW,
+      ATTACKER_IP,
+      'learner@example.com'
+    );
+
+    expect(sameAddress.status).toBe(400);
+    expect((await requestChange(session, WRONG_PW)).status).toBe(429);
   });
 
   it('opens again once the 15-minute window has passed', async () => {
