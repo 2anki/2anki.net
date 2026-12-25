@@ -643,8 +643,11 @@ const NotionRouter = () => {
     controller.createBlock(req, res)
   );
 
-  router.delete('/api/notion/block/:id', RequirePaying, (req, res) =>
-    controller.deleteBlock(req, res)
+  router.delete(
+    '/api/notion/block/:id',
+    RequireAuthentication,
+    RequirePaying,
+    (req, res) => controller.deleteBlock(req, res)
   );
 
   /**
@@ -691,8 +694,11 @@ const NotionRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    */
-  router.get('/api/notion/render-block/:id', RequirePaying, (req, res) =>
-    controller.renderBlock(req, res)
+  router.get(
+    '/api/notion/render-block/:id',
+    RequireAuthentication,
+    RequirePaying,
+    (req, res) => controller.renderBlock(req, res)
   );
 
   /**
