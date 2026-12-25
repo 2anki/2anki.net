@@ -1,3 +1,5 @@
+import { replaceSoundTags } from '../../lib/anki/soundTags';
+
 const AUDIO_EXTENSIONS = new Set([
   'mp3',
   'ogg',
@@ -11,7 +13,6 @@ const AUDIO_EXTENSIONS = new Set([
 
 const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov']);
 
-const SOUND_TOKEN_REGEX = /\[sound:([^\]]+)\]/g;
 const SRC_ATTR_REGEX = /\b(src|poster)="([^"]+)"/g;
 
 function isLocalRef(value: string): boolean {
@@ -81,7 +82,7 @@ export function rewriteMediaRefs(
   mediaMap: Map<string, string>,
   baseUrl: string
 ): string {
-  let out = html.replace(
+  const out = html.replace(
     SRC_ATTR_REGEX,
     (_match, attr: string, value: string) => {
       if (!isLocalRef(value)) return `${attr}="${value}"`;
@@ -91,8 +92,7 @@ export function rewriteMediaRefs(
       return `${attr}="${url}"`;
     }
   );
-  out = out.replace(SOUND_TOKEN_REGEX, (_match, name: string) =>
+  return replaceSoundTags(out, (name) =>
     renderSoundToken(name.trim(), mediaMap, baseUrl)
   );
-  return out;
 }

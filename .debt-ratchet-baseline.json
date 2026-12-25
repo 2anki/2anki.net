@@ -79,7 +79,7 @@
     "src/routes/knownRoutes.appRoutes.test.ts": 1,
     "src/services/EmailService/EmailService.ts": 66,
     "src/services/NotionService/blocks/BlockCallout.tsx": 1,
-    "src/usecases/ankify/inlineReviewMedia.ts": 4,
+    "src/usecases/ankify/inlineReviewMedia.ts": 3,
     "src/usecases/chat/ChatDeckUseCase.ts": 1,
     "src/usecases/ops/PopulateShowcaseUseCase.ts": 1,
     "web/src/pages/ImportPage/components/ImportProgress.tsx": 1,

@@ -97,6 +97,27 @@ describe('deck viewer helpers', () => {
     ]);
   });
 
+  it.each([
+    ['[sound:a.mp3][sound:b.mp3]', [{ sound: true }, { sound: true }]],
+    ['Q [sound:] tail', [{ text: 'Q ' }, { sound: true }, { text: ' tail' }]],
+    ['Q [sound:[sound:a.mp3]', [{ text: 'Q ' }, { sound: true }]],
+    ['Q [sound:a.mp3', [{ text: 'Q [sound:a.mp3' }]],
+    ['[sound:a]]', [{ sound: true }, { text: ']' }]],
+  ])('splits the sound tags in %j', (text, expected) => {
+    expect(helpers.splitSoundTokens(text)).toEqual(expected);
+  });
+
+  it('splits a field of unclosed sound tags in linear time', () => {
+    const hostileField = '[sound:'.repeat(40_000);
+
+    const started = performance.now();
+    const parts = helpers.splitSoundTokens(hostileField);
+    const elapsedMs = performance.now() - started;
+
+    expect(parts).toEqual([{ text: hostileField }]);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
   it('writes the summary line with numerals and no fanfare', () => {
     expect(
       helpers.summaryLine({
