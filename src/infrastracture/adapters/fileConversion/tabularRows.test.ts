@@ -1,6 +1,9 @@
 import { strToU8, zipSync } from 'fflate';
 import * as XLSX from 'xlsx';
+import { handBuiltZip } from '../../../test/fakes/workbookArchives';
 import { rowsFromBuffer, sheetsFromBuffer } from './tabularRows';
+
+const MB = 1024 * 1024;
 
 const SHEET_HIDDEN = 1;
 const SHEET_VERY_HIDDEN = 2;
@@ -244,6 +247,25 @@ describe('rowsFromBuffer with a zip archive named like a text file', () => {
     expect(
       rowsFromBuffer(workbook.subarray(0, workbook.length / 2), 'cards.csv')
     ).toEqual([]);
+  });
+
+  it('finds no rows in an archive that declares more than the workbook limit', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const bomb = handBuiltZip([
+      {
+        name: 'xl/media/image1.bin',
+        content: Buffer.from('x'),
+        declaredSize: 600 * MB,
+      },
+    ]);
+
+    expect(rowsFromBuffer(bomb, 'cards.csv')).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(
+      '[csv] zip archive has no readable table',
+      { kind: 'ZipDecompressedTooLargeError' }
+    );
+    vi.restoreAllMocks();
   });
 
   it('keeps the rows of a spreadsheet saved with a text name', () => {
