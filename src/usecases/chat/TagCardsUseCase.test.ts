@@ -1,29 +1,81 @@
-import { vi, type Mock } from 'vitest';
-import { parseTagsResponse, TagCardsUseCase } from './TagCardsUseCase';
-import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
+import { vi } from 'vitest';
 
-vi.mock('../../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../../lib/claude/aiSpendGuard')
-  >('../../lib/claude/aiSpendGuard');
-  return {
-    ...actual,
-    withAiBudget: vi.fn(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    ),
-  };
+const budgetEdge = vi.hoisted(() => ({
+  grantCredits: 250,
+  spentUsd: 0,
+  balanceReads: 0,
+}));
+
+vi.mock('../../data_layer', () => ({ getDatabase: () => ({}) }));
+
+vi.mock('../../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => ({
+    getPlanInputs: async () => {
+      budgetEdge.balanceReads += 1;
+      return {
+        passes: [],
+        subscriptions: [],
+        patreon: false,
+        ankifyAccess: false,
+      };
+    },
+    sumActiveCredits: async () => budgetEdge.grantCredits,
+    sumActivePurchasedCredits: async () => budgetEdge.grantCredits,
+    activeGrantWindow: async () => ({
+      windowStart: new Date('2026-11-20T00:00:00.000Z'),
+      windowEnd: new Date('2027-02-18T00:00:00.000Z'),
+    }),
+    activeGrantsLeft: async () => [],
+    userCostSince: async () => budgetEdge.spentUsd,
+    userCostSplitSince: async () => ({
+      costUsd: budgetEdge.spentUsd,
+      boughtCredits: 0,
+    }),
+  }),
+}));
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) => {
+  const actual =
+    await importActual<
+      typeof import('../../data_layer/AiUsageMetricsRepository')
+    >();
+  class QuietUsageReader {
+    userRecordedCostSince = async () => 0;
+    eventCountSince = async () => 0;
+    anonymousPassRecordedCostSince = async () => 0;
+    anonymousPassEventCountSince = async () => 0;
+  }
+  return { ...actual, AiUsageMetricsRepository: QuietUsageReader };
 });
 
-import {
-  withAiBudget,
-  AiCreditsExhaustedError,
-} from '../../lib/claude/aiSpendGuard';
+vi.mock('../../services/events/eventsSinkInstance', () => ({
+  getEventsSink: () => ({
+    record: () => undefined,
+    flushDurable: () => Promise.resolve(),
+  }),
+  resetEventsSinkForTesting: () => undefined,
+}));
 
-const withAiBudgetMock = withAiBudget as Mock;
-const runCallbackImpl = (
-  _userId: number | null | undefined,
-  run: () => Promise<unknown>
-) => run();
+import { parseTagsResponse, TagCardsUseCase } from './TagCardsUseCase';
+import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
+import {
+  AiCreditsExhaustedError,
+  resetAiSpendClaims,
+} from '../../lib/claude/aiSpendGuard';
+import { CREDIT_UNIT_USD } from '../../lib/claude/aiCredits/balance';
+import { resetInflightReservations } from '../../lib/claude/aiCredits/inflightReservations';
+import {
+  fakeAnthropicReplying,
+  fakeAnthropicReturning,
+} from '../../test/fakes/anthropicClient';
+
+beforeEach(() => {
+  resetAiSpendClaims();
+  resetInflightReservations();
+  budgetEdge.grantCredits = 250;
+  budgetEdge.spentUsd = 0;
+  budgetEdge.balanceReads = 0;
+});
 
 describe('parseTagsResponse', () => {
   it('returns one normalized list per card', () => {
@@ -73,40 +125,44 @@ describe('parseTagsResponse', () => {
 });
 
 describe('TagCardsUseCase', () => {
-  function makeAnthropic(text: string) {
-    return {
-      messages: {
-        create: vi.fn().mockResolvedValue({
-          content: [{ type: 'text', text }],
-          usage: { input_tokens: 5, output_tokens: 5 },
-        }),
-      },
-    } as unknown as ConstructorParameters<typeof TagCardsUseCase>[0];
-  }
-
   it('returns empty tags array when no cards are passed', async () => {
-    const anthropic = makeAnthropic('');
-    const useCase = new TagCardsUseCase(anthropic);
+    const { client } = fakeAnthropicReplying('');
+    const useCase = new TagCardsUseCase(client);
     const result = await useCase.execute({ cards: [] });
     expect(result).toEqual({ tags: [] });
   });
 
   it('refuses the tagging call when the reservation guard is exhausted', async () => {
-    const anthropic = makeAnthropic('[["geography"]]');
-    const create = (anthropic.messages as unknown as { create: Mock }).create;
-    withAiBudgetMock.mockRejectedValueOnce(new AiCreditsExhaustedError());
-    const useCase = new TagCardsUseCase(anthropic);
+    budgetEdge.spentUsd = budgetEdge.grantCredits * CREDIT_UNIT_USD;
+    const { client, create } = fakeAnthropicReplying('[["geography"]]');
+    const useCase = new TagCardsUseCase(client);
 
     await expect(
       useCase.execute({ cards: [{ front: 'q', back: 'a' }], userId: 7 })
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(create).not.toHaveBeenCalled();
-    withAiBudgetMock.mockImplementation(runCallbackImpl);
+    expect(budgetEdge.balanceReads).toBe(1);
+  });
+
+  it('reads the balance and runs the tagging call for a user with credits left', async () => {
+    const { client, create } = fakeAnthropicReplying('[["geography"]]');
+    const useCase = new TagCardsUseCase(client);
+
+    const result = await useCase.execute({
+      cards: [{ front: 'q', back: 'a' }],
+      userId: 7,
+    });
+
+    expect(result).toEqual({ tags: [['geography']] });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(budgetEdge.balanceReads).toBe(1);
   });
 
   it('calls Anthropic with haiku and returns parsed tags', async () => {
-    const anthropic = makeAnthropic('[["geography"],["math"]]');
-    const useCase = new TagCardsUseCase(anthropic);
+    const { client, create } = fakeAnthropicReplying(
+      '[["geography"],["math"]]'
+    );
+    const useCase = new TagCardsUseCase(client);
     const result = await useCase.execute({
       cards: [
         { front: 'Capital of Norway?', back: 'Oslo' },
@@ -114,13 +170,12 @@ describe('TagCardsUseCase', () => {
       ],
     });
     expect(result.tags).toEqual([['geography'], ['math']]);
-    const create = (anthropic.messages as unknown as { create: Mock }).create;
     const call = create.mock.calls[0][0];
     expect(call.model).toBe('claude-haiku-4-5-20251001');
   });
 
   it('persists tags by rewriting the latest assistant message when repo + conversation are provided', async () => {
-    const anthropic = makeAnthropic('[["geography","norway"]]');
+    const { client } = fakeAnthropicReplying('[["geography","norway"]]');
     const stored =
       'Here you go:\n\n```json\n[{"front":"Capital?","back":"Oslo"}]\n```\n\nLet me know.';
     const repo = {
@@ -133,7 +188,7 @@ describe('TagCardsUseCase', () => {
       deleteById: vi.fn().mockResolvedValue(true),
       deleteAllForUser: vi.fn().mockResolvedValue(0),
     };
-    const useCase = new TagCardsUseCase(anthropic, repo);
+    const useCase = new TagCardsUseCase(client, repo);
     await useCase.execute({
       cards: [{ front: 'Capital?', back: 'Oslo' }],
       userId: 7,
@@ -157,7 +212,7 @@ describe('TagCardsUseCase', () => {
   });
 
   it('does not touch the DB when conversationId is omitted', async () => {
-    const anthropic = makeAnthropic('[["geography"]]');
+    const { client } = fakeAnthropicReplying('[["geography"]]');
     const repo = {
       insert: vi.fn(),
       listForConversation: vi.fn().mockResolvedValue([]),
@@ -166,7 +221,7 @@ describe('TagCardsUseCase', () => {
       deleteById: vi.fn(),
       deleteAllForUser: vi.fn(),
     };
-    const useCase = new TagCardsUseCase(anthropic, repo);
+    const useCase = new TagCardsUseCase(client, repo);
     await useCase.execute({
       cards: [{ front: 'q', back: 'a' }],
       userId: 7,
@@ -176,8 +231,7 @@ describe('TagCardsUseCase', () => {
   });
 
   it('tags cards regardless of how many messages the user has sent', async () => {
-    const anthropic = makeAnthropic('[["geography"]]');
-    const create = (anthropic.messages as unknown as { create: Mock }).create;
+    const { client, create } = fakeAnthropicReplying('[["geography"]]');
     const repo = new InMemoryChatMessagesRepository();
     for (let i = 0; i < 50; i++) {
       await repo.insert({
@@ -187,7 +241,7 @@ describe('TagCardsUseCase', () => {
         content: `msg ${i}`,
       });
     }
-    const useCase = new TagCardsUseCase(anthropic, repo);
+    const useCase = new TagCardsUseCase(client, repo);
 
     const result = await useCase.execute({
       cards: [{ front: 'q', back: 'a' }],
@@ -196,6 +250,87 @@ describe('TagCardsUseCase', () => {
 
     expect(result.tags).toEqual([['geography']]);
     expect(create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TagCardsUseCase persisting tags to the conversation', () => {
+  async function conversationWithAssistantReply(content: string) {
+    const repo = new InMemoryChatMessagesRepository();
+    const messageId = await repo.insert({
+      userId: 7,
+      conversationId: 13,
+      role: 'assistant',
+      content,
+    });
+    return { repo, messageId };
+  }
+
+  async function storedContent(
+    repo: InMemoryChatMessagesRepository
+  ): Promise<string | undefined> {
+    const latest = await repo.findLatestAssistantInConversation({
+      userId: 7,
+      conversationId: 13,
+    });
+    return latest?.content;
+  }
+
+  it('returns the tags and writes nothing when the conversation has no assistant reply', async () => {
+    const { client } = fakeAnthropicReplying('[["geography"]]');
+    const repo = new InMemoryChatMessagesRepository();
+    await repo.insert({
+      userId: 7,
+      conversationId: 13,
+      role: 'user',
+      content: 'make me cards',
+    });
+    const updateContent = vi.spyOn(repo, 'updateContent');
+
+    const result = await new TagCardsUseCase(client, repo).execute({
+      cards: [{ front: 'q', back: 'a' }],
+      userId: 7,
+      conversationId: 13,
+    });
+
+    expect(result).toEqual({ tags: [['geography']] });
+    expect(updateContent).not.toHaveBeenCalled();
+  });
+
+  it('returns the tags and leaves the reply as it was when it holds no cards', async () => {
+    const { client } = fakeAnthropicReplying('[["geography"]]');
+    const reply = 'Which topic should the cards cover?';
+    const { repo } = await conversationWithAssistantReply(reply);
+    const updateContent = vi.spyOn(repo, 'updateContent');
+
+    const result = await new TagCardsUseCase(client, repo).execute({
+      cards: [{ front: 'q', back: 'a' }],
+      userId: 7,
+      conversationId: 13,
+    });
+
+    expect(result).toEqual({ tags: [['geography']] });
+    expect(updateContent).not.toHaveBeenCalled();
+    expect(await storedContent(repo)).toBe(reply);
+  });
+
+  it('gives stored cards beyond the tagged ones an empty tag list', async () => {
+    const { client } = fakeAnthropicReplying('[["geography"]]');
+    const { repo } = await conversationWithAssistantReply(
+      '```json\n[{"front":"Capital?","back":"Oslo"},{"front":"2 + 2","back":"4"}]\n```'
+    );
+
+    await new TagCardsUseCase(client, repo).execute({
+      cards: [{ front: 'Capital?', back: 'Oslo' }],
+      userId: 7,
+      conversationId: 13,
+    });
+
+    const content = await storedContent(repo);
+    const json = /```json\n([\s\S]*?)\n```/.exec(content ?? '')?.[1];
+    expect(JSON.parse(json ?? 'null')).toEqual([
+      { front: 'Capital?', back: 'Oslo', tags: ['geography'] },
+      { front: '2 + 2', back: '4', tags: [] },
+    ]);
   });
 });
 
@@ -256,17 +391,6 @@ describe('parseTagsResponse guard for malformed and wrong-shaped output', () => 
 });
 
 describe('TagCardsUseCase with bad model output', () => {
-  function makeAnthropic(text: string) {
-    return {
-      messages: {
-        create: vi.fn().mockResolvedValue({
-          content: [{ type: 'text', text }],
-          usage: { input_tokens: 5, output_tokens: 5 },
-        }),
-      },
-    } as unknown as ConstructorParameters<typeof TagCardsUseCase>[0];
-  }
-
   const cards = [
     { front: 'q1', back: 'a1' },
     { front: 'q2', back: 'a2' },
@@ -277,21 +401,16 @@ describe('TagCardsUseCase with bad model output', () => {
     ['an object', '{"tags":[["a"],["b"]]}'],
     ['an array of strings', '["a","b"]'],
   ])('returns empty tags per card for %s', async (_name, text) => {
-    const useCase = new TagCardsUseCase(makeAnthropic(text));
+    const useCase = new TagCardsUseCase(fakeAnthropicReplying(text).client);
     const result = await useCase.execute({ cards });
     expect(result).toEqual({ tags: [[], []] });
   });
 
   it('returns empty tags when the response has no text block', async () => {
-    const anthropic = {
-      messages: {
-        create: vi.fn().mockResolvedValue({
-          content: [{ type: 'tool_use', id: 't', name: 'n', input: {} }],
-          usage: { input_tokens: 5, output_tokens: 5 },
-        }),
-      },
-    } as unknown as ConstructorParameters<typeof TagCardsUseCase>[0];
-    const result = await new TagCardsUseCase(anthropic).execute({ cards });
+    const { client } = fakeAnthropicReturning([
+      { type: 'tool_use', id: 't', name: 'n', input: {} },
+    ]);
+    const result = await new TagCardsUseCase(client).execute({ cards });
     expect(result).toEqual({ tags: [[], []] });
   });
 });

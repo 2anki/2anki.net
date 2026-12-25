@@ -1,19 +1,8 @@
-import { vi } from 'vitest';
 import type { Request, Response } from 'express';
 import TagCardsController from './TagCardsController';
 import { TagCardsUseCase } from '../usecases/chat/TagCardsUseCase';
 import { InMemoryChatMessagesRepository } from '../data_layer/ChatMessagesRepository';
-
-function makeAnthropic(text: string) {
-  return {
-    messages: {
-      create: vi.fn().mockResolvedValue({
-        content: [{ type: 'text', text }],
-        usage: { input_tokens: 5, output_tokens: 5 },
-      }),
-    },
-  } as unknown as ConstructorParameters<typeof TagCardsUseCase>[0];
-}
+import { fakeAnthropicReplying } from '../test/fakes/anthropicClient';
 
 function makeRes(locals: Record<string, unknown>) {
   const res = {
@@ -37,7 +26,7 @@ function makeRes(locals: Record<string, unknown>) {
 
 describe('TagCardsController', () => {
   it('returns tags without any monthly cap on message history', async () => {
-    const anthropic = makeAnthropic('[["geography"]]');
+    const { client: anthropic } = fakeAnthropicReplying('[["geography"]]');
     const repo = new InMemoryChatMessagesRepository();
     for (let i = 0; i < 50; i++) {
       await repo.insert({
@@ -61,7 +50,7 @@ describe('TagCardsController', () => {
   });
 
   it('rejects a request with no cards array', async () => {
-    const anthropic = makeAnthropic('[]');
+    const { client: anthropic } = fakeAnthropicReplying('[]');
     const controller = new TagCardsController(
       new TagCardsUseCase(anthropic, new InMemoryChatMessagesRepository())
     );
