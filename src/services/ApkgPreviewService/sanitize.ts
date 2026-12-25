@@ -125,7 +125,8 @@ const IMAGE_SOURCE_TAGS = new Set(['img', 'image']);
 const IMAGE_SOURCE_ATTRIBUTES = new Set(['src', 'href']);
 const DATA_URI = /^data:/i;
 const IMAGE_DATA_URI = /^data:image\//i;
-const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
+const CSS_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/g;
+const MAX_STYLE_LENGTH = 10_240;
 const CSS_HEX_ESCAPE = /\\([0-9a-f]{1,6})[ \t\r\n\f]?/gi;
 const CSS_CHARACTER_ESCAPE = /\\([^0-9a-f\r\n\f])/gi;
 const SCRIPTABLE_CSS = /expression\s*\(|(?:java|vb)script\s*:|-moz-binding/i;
@@ -153,11 +154,15 @@ const decodeCssHexEscape = (_escape: string, hex: string): string => {
   return String.fromCodePoint(codePoint);
 };
 
+export const stripCssComments = (css: string): string =>
+  css.replace(CSS_COMMENT, () => '');
+
 const isScriptableStyle = (style: string): boolean => {
-  const decoded = style
-    .replace(CSS_HEX_ESCAPE, decodeCssHexEscape)
-    .replace(CSS_CHARACTER_ESCAPE, (_escape, character: string) => character)
-    .replace(CSS_COMMENT, () => '');
+  const decoded = stripCssComments(
+    style
+      .replace(CSS_HEX_ESCAPE, decodeCssHexEscape)
+      .replace(CSS_CHARACTER_ESCAPE, (_escape, character: string) => character)
+  );
   return SCRIPTABLE_CSS.test(decoded);
 };
 
@@ -166,7 +171,9 @@ const isUnsafeAttribute = (
   name: string,
   value: string
 ): boolean => {
-  if (name === 'style') return isScriptableStyle(value);
+  if (name === 'style') {
+    return value.length > MAX_STYLE_LENGTH || isScriptableStyle(value);
+  }
   return (
     IMAGE_SOURCE_TAGS.has(tagName) &&
     IMAGE_SOURCE_ATTRIBUTES.has(name) &&
