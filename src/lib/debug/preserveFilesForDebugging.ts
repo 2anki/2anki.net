@@ -8,7 +8,7 @@ import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { UploadedFile } from '../storage/types';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
 import { redactLogText } from '../log/redactLogText';
-import { redactEmailRequestBody } from './redactRequestBody';
+import { redactSavedRequestBody } from './redactRequestBody';
 
 export function preserveFilesForDebugging(
   request: express.Request,
@@ -27,7 +27,7 @@ export function preserveFilesForDebugging(
 
     fs.writeFileSync(
       `${debugDirectory}/request.json`,
-      redactEmailRequestBody(request.body)
+      redactSavedRequestBody(request.body)
     );
 
     const timestamp = new Date().toISOString();

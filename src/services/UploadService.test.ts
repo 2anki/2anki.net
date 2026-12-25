@@ -8854,6 +8854,7 @@ describe('UploadService.handleUpload — in-flight duplicate guard', () => {
 
     afterEach(async () => {
       releaseJobs();
+      await Promise.allSettled(jobReads);
       await new Promise((resolve) => server.close(resolve));
       fs.rmSync(uploadDir, { recursive: true, force: true });
     });
