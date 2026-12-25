@@ -13,7 +13,7 @@ import {
 } from '../../../data_layer/GoogleDriveRepository';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
-import { isPickedByteCount, isPlainRecord } from './pickShape';
+import { isBoundedText, isPickedByteCount, isPlainRecord } from './pickShape';
 import { ownValue } from '../../../lib/misc/ownValue';
 import {
   createGoogleDriveDownloadLink,
@@ -33,11 +33,13 @@ interface DownloadedDriveFile {
 class DriveDownloadTooLargeError extends Error {}
 
 const DRIVE_FILE_ID = /^[A-Za-z0-9_-]+$/;
+const LONGEST_DRIVE_FILE_ID = 256;
+const LONGEST_DRIVE_ACCESS_TOKEN = 4096;
 
 function isGoogleDrivePick(value: unknown): value is GoogleDriveFile {
   return (
     isPlainRecord(value) &&
-    typeof value.id === 'string' &&
+    isBoundedText(value.id, LONGEST_DRIVE_FILE_ID) &&
     DRIVE_FILE_ID.test(value.id) &&
     typeof value.name === 'string' &&
     typeof value.mimeType === 'string' &&
@@ -140,10 +142,9 @@ export async function handleGoogleDrive(
       return;
     }
 
-    const googleDriveAuth = req.body.googleDriveAuth;
+    const googleDriveAuth: unknown = req.body.googleDriveAuth;
     if (
-      googleDriveAuth === undefined ||
-      googleDriveAuth === null ||
+      !isBoundedText(googleDriveAuth, LONGEST_DRIVE_ACCESS_TOKEN) ||
       googleDriveAuth === 'undefined' ||
       googleDriveAuth === 'null'
     ) {

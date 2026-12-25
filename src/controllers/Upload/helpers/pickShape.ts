@@ -14,3 +14,12 @@ export function isPickedByteCount(value: unknown): value is number {
     value <= LARGEST_CLOUD_FILE_BYTES
   );
 }
+
+export function isBoundedText(
+  value: unknown,
+  maxLength: number
+): value is string {
+  return (
+    typeof value === 'string' && value.length > 0 && value.length <= maxLength
+  );
+}

@@ -762,3 +762,95 @@ describe('handleGoogleDrive — the picked file id and size', () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 });
+
+describe('handleGoogleDrive — the Drive access token and id length', () => {
+  const realLookingToken = 'ya29.a0AfB_byC1-2.3_4~5+6/7=';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedAxios.get.mockResolvedValue({
+      data: Buffer.from('fake content'),
+    } as never);
+  });
+
+  async function importWith(picks: object[], googleDriveAuth: unknown) {
+    const req = {
+      body: { files: JSON.stringify(picks), googleDriveAuth },
+    } as unknown as express.Request;
+    const res = makeRes();
+    const handleUpload = vi.fn();
+    await handleGoogleDrive(
+      req,
+      res as unknown as express.Response,
+      handleUpload
+    );
+    return { res, handleUpload };
+  }
+
+  it('sends a real access token unchanged as the bearer token', async () => {
+    const { handleUpload } = await importWith([basePdfFile], realLookingToken);
+
+    expect(configOfCall(0).headers).toEqual({
+      Authorization: `Bearer ${realLookingToken}`,
+    });
+    expect(handleUpload).toHaveBeenCalled();
+  });
+
+  it('accepts a token at the 4096-character cap', async () => {
+    const { handleUpload } = await importWith([basePdfFile], 'a'.repeat(4096));
+
+    expect(mockedAxios.get).toHaveBeenCalledTimes(1);
+    expect(handleUpload).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a list, as a repeated form field arrives', ['token-a', 'token-b']],
+    ['a number', 12345],
+    ['an object', { token: 'x' }],
+    ['a boolean', true],
+    ['an empty string', ''],
+    ['over the 4096-character cap', 'a'.repeat(4097)],
+  ])(
+    'answers a token that is %s with the auth-missing 400 and fetches nothing',
+    async (_label, googleDriveAuth) => {
+      const { res, handleUpload } = await importWith(
+        [basePdfFile],
+        googleDriveAuth
+      );
+
+      expect(res.statusCode).toBe(400);
+      expect(res.sentBody).toBe('Google Drive authentication is missing.');
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
+
+  it('accepts an id at the 256-character cap', async () => {
+    const id = 'a'.repeat(256);
+    const { handleUpload } = await importWith(
+      [{ ...basePdfFile, id }],
+      realLookingToken
+    );
+
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      'google_drive',
+      `https://www.googleapis.com/drive/v3/files/${id}?alt=media`,
+      expect.anything()
+    );
+    expect(handleUpload).toHaveBeenCalled();
+  });
+
+  it('answers an id over the 256-character cap with the no-files 400 and fetches nothing', async () => {
+    const { res, handleUpload } = await importWith(
+      [{ ...basePdfFile, id: 'a'.repeat(257) }],
+      realLookingToken
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(res.sentBody).toBe(
+      'No Google Drive files selected, one is required.'
+    );
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+});
