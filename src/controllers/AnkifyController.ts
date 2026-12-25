@@ -44,6 +44,7 @@ import {
   SubscriptionNotFoundError,
 } from '../usecases/ankify/RefreshAnkifySubscriptionUseCase';
 import { ListNotionSubscriptionsUseCase } from '../usecases/ankify/ListNotionSubscriptionsUseCase';
+import { toSubscriptionResponse } from '../usecases/ankify/subscriptionResponse';
 import { DeleteNotionSubscriptionUseCase } from '../usecases/ankify/DeleteNotionSubscriptionUseCase';
 import { ListConflictsUseCase } from '../usecases/ankify/ListConflictsUseCase';
 import {
@@ -81,6 +82,7 @@ import {
 } from '../usecases/ankify/OpenDeckInAnkiUseCase';
 import { GetDeckMaturityUseCase } from '../usecases/ankify/GetDeckMaturityUseCase';
 import { track } from '../services/events/track';
+import { INTERNAL_FAULT_MESSAGE } from '../lib/errors/internalFault';
 import {
   ApkgTooLargeError,
   InvalidApkgError,
@@ -256,7 +258,8 @@ class AnkifyController {
       }
       console.error('[ankify-controller] unhandled provision error:', error);
       res.status(500).json({
-        message: `Provision failed: ${(error as Error).message ?? 'unknown'}`,
+        code: 'provision_failed',
+        message: INTERNAL_FAULT_MESSAGE,
       });
     }
   }
@@ -451,7 +454,7 @@ class AnkifyController {
   async listSubscriptions(_req: Request, res: Response) {
     const owner = res.locals.owner as number;
     const subs = await this.listSubscriptionsUseCase.execute(owner);
-    res.status(200).json(subs);
+    res.status(200).json(subs.map(toSubscriptionResponse));
   }
 
   async subscribeNotionPage(req: Request, res: Response) {
@@ -500,7 +503,7 @@ class AnkifyController {
         return;
       }
       res.status(200).json({
-        subscription: result.subscription,
+        subscription: toSubscriptionResponse(result.subscription),
         created: result.created,
         updated: result.updated,
         conflicts: result.conflicts,
@@ -555,7 +558,7 @@ class AnkifyController {
         owner,
       });
       res.status(200).json({
-        subscription: result.subscription,
+        subscription: toSubscriptionResponse(result.subscription),
         created: result.created,
         updated: result.updated,
         conflicts: result.conflicts,
