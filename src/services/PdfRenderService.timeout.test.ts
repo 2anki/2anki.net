@@ -163,6 +163,15 @@ describe('PdfRenderService browser crashes', () => {
     expect(await renderError()).toBeInstanceOf(PdfRenderCrashedError);
   });
 
+  it('does not retry a page crash once printing has started', async () => {
+    stubBrowser(
+      stubPage({ pdf: vi.fn().mockRejectedValue(new Error('Page crashed!')) })
+    );
+
+    expect(await renderError()).toBeInstanceOf(PdfRenderCrashedError);
+    expect(launchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('retries once on a fresh browser when goto hits a detached frame', async () => {
     const detached = stubPage({
       goto: vi

@@ -264,12 +264,18 @@ export default class PdfRenderService {
     dir: string,
     produce: (page: Page) => Promise<Buffer>
   ): Promise<Buffer> {
+    let reachedProduce = false;
+    const produceAfterLoad = (page: Page) => {
+      reachedProduce = true;
+      return produce(page);
+    };
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.renderOnFreshBrowser(htmlPath, dir, produce);
+        return await this.renderOnFreshBrowser(htmlPath, dir, produceAfterLoad);
       } catch (error) {
         const retry =
           attempt < RENDER_ATTEMPTS &&
+          !reachedProduce &&
           isBrowserGoneError(error) &&
           !isRenderTimeout(error);
         if (!retry) throw toRenderError(error);
