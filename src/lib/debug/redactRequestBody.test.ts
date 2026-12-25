@@ -33,6 +33,63 @@ describe('redactRequestBody', () => {
     });
   });
 
+  const SID_PWD_VARIANT_KEYS = [
+    'sid2',
+    'sids',
+    'userSIDs',
+    'USERSID',
+    'user_sid2',
+    'pwd1',
+    'PWDs',
+    'usersid',
+    'pwdHint',
+  ];
+
+  it.each(SID_PWD_VARIANT_KEYS)(
+    'hides the %s session id or password variant at the top level, nested and in an array',
+    (field) => {
+      expect(
+        redactRequestBody({
+          [field]: SAMPLE,
+          settings: { [field]: SAMPLE, deck: 'Biology' },
+          files: [{ [field]: SAMPLE }],
+        })
+      ).toEqual({
+        [field]: '[redacted]',
+        settings: { [field]: '[redacted]', deck: 'Biology' },
+        files: [{ [field]: '[redacted]' }],
+      });
+    }
+  );
+
+  it.each(SID_PWD_VARIANT_KEYS.map((field) => `user[${field}]`))(
+    'hides the bracketed %s key',
+    (field) => {
+      expect(redactRequestBody({ [field]: SAMPLE, deck: 'Biology' })).toEqual({
+        [field]: '[redacted]',
+        deck: 'Biology',
+      });
+    }
+  );
+
+  it.each([
+    'side',
+    'sides',
+    'consider',
+    'inside',
+    'sidebar',
+    'residual',
+    'sidekick',
+    'subsidy',
+    'insider',
+    'pwdx',
+    'user[sidebar]',
+  ])('keeps the ordinary word %s readable', (field) => {
+    const body = { [field]: 'left', settings: { [field]: 'left' } };
+
+    expect(redactRequestBody(body)).toEqual(body);
+  });
+
   it('leaves the original body alone', () => {
     const body = { credential: SAMPLE };
 
