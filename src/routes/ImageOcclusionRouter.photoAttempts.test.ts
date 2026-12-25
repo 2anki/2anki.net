@@ -18,7 +18,7 @@ const photoTerms = vi.hoisted(() => ({
   ankifyComp: false,
   boughtCreditReads: 0,
   creditReadUserIds: [] as number[],
-  apkgDir: '',
+  deckWorkspaces: [] as string[],
 }));
 
 const mockMessageCreate = vi.hoisted(() => vi.fn());
@@ -88,13 +88,18 @@ vi.mock('../lib/claude/ClaudeService', async (importActual) => ({
 
 vi.mock('node:child_process', async (importActual) => {
   const actual = await importActual<typeof import('node:child_process')>();
-  const spawn = () => {
+  const spawn = (
+    _command: string,
+    _args: string[],
+    options: { cwd: string }
+  ) => {
     const proc = Object.assign(new EventEmitter(), {
       stdout: new EventEmitter(),
       stderr: new EventEmitter(),
     });
+    photoTerms.deckWorkspaces.push(options.cwd);
     setImmediate(() => {
-      const apkgPath = path.join(photoTerms.apkgDir, 'Photo deck.apkg');
+      const apkgPath = path.join(options.cwd, 'Photo deck.apkg');
       fs.writeFileSync(apkgPath, 'apkg');
       proc.stdout.emit('data', apkgPath);
       proc.emit('close', 0);
@@ -212,7 +217,6 @@ describe('POST /api/image-occlusion/photo-to-deck — photos that could not be r
     vi.clearAllMocks();
     mockLocals = freshFreeAccount();
     photoTerms.photosThisMonth = 0;
-    photoTerms.apkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'photo-tries-'));
     mockCountByNameForUser.mockImplementation(async () =>
       Promise.resolve(photoTerms.photosThisMonth)
     );
@@ -225,8 +229,10 @@ describe('POST /api/image-occlusion/photo-to-deck — photos that could not be r
 
   afterEach(() => {
     vi.restoreAllMocks();
-    if (photoTerms.apkgDir.startsWith(os.tmpdir())) {
-      fs.rmSync(photoTerms.apkgDir, { recursive: true, force: true });
+    for (const workspace of photoTerms.deckWorkspaces.splice(0)) {
+      if (workspace.startsWith(os.tmpdir())) {
+        fs.rmSync(workspace, { recursive: true, force: true });
+      }
     }
   });
 
