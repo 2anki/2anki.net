@@ -42,6 +42,7 @@ import { getDatabase } from '../../data_layer';
 import { sendWithRetry } from './sendWithRetry';
 import { sendMail } from './sendMail';
 import { htmlToPlainText } from './htmlToPlainText';
+import { summarizeOutboundError } from '../observability/summarizeOutboundError';
 import SuppressionEventsRepository from '../../data_layer/SuppressionEventsRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
 import EmailOptOutRepository from '../../data_layer/EmailOptOutRepository';
@@ -1047,7 +1048,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     try {
       await this.deliver(msg, EMAIL_CATEGORIES.anonymousPassClaim);
     } catch (error) {
-      console.error('Failed to send anonymous pass claim email:', error);
+      console.error(
+        'Failed to send anonymous pass claim email:',
+        summarizeOutboundError(error)
+      );
       throw error;
     }
   }

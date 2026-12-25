@@ -11,6 +11,7 @@ import { InMemoryAiCreditGrantsRepository } from '../data_layer/AiCreditGrantsRe
 import { emailHash } from '../lib/emailHash';
 import { purchaseTransactionId } from '../lib/analytics/purchaseTransactionId';
 import * as stripeIntegrationMock from '../lib/integrations/stripe';
+import { EmailSendError } from '../services/EmailService/sendMail';
 
 process.env.THE_HASHING_SECRET = 'test-secret-for-jest';
 
@@ -333,6 +334,36 @@ function makePassSessionEvent(overrides: Record<string, unknown> = {}) {
       },
     },
   };
+}
+
+const LOGGED_BUYER_EMAIL = 'logged.buyer@example.invalid';
+const LOGGED_CUSTOMER_ID = 'cus_LoggedTest123abc';
+
+function uniqueViolationError() {
+  return Object.assign(
+    new Error(
+      `insert into "anonymous_passes" ("buyer_email", "stripe_customer") values ('${LOGGED_BUYER_EMAIL}', '${LOGGED_CUSTOMER_ID}') - duplicate key value violates unique constraint "anonymous_passes_pkey"`
+    ),
+    {
+      code: '23505',
+      detail: `Key (email)=(${LOGGED_BUYER_EMAIL}) already exists.`,
+      where: `customer ${LOGGED_CUSTOMER_ID}`,
+      parameters: [LOGGED_BUYER_EMAIL, LOGGED_CUSTOMER_ID],
+    }
+  );
+}
+
+function sendGridRefusal() {
+  return new EmailSendError(
+    `Bad Request: Invalid recipient ${LOGGED_BUYER_EMAIL} for ${LOGGED_CUSTOMER_ID}`,
+    400
+  );
+}
+
+function renderedErrorLogs(errorSpy: { mock: { calls: unknown[][] } }) {
+  return errorSpy.mock.calls
+    .map((args) => inspect(args, { depth: null }))
+    .join('\n');
 }
 
 describe('WebhookRouter — pass grant', () => {
@@ -894,7 +925,113 @@ describe('WebhookRouter — pass grant', () => {
       ).toHaveLength(1);
       expect(mockSendAnonymousPassClaimEmail).not.toHaveBeenCalled();
     });
+
+    it('keeps the buyer email and customer id out of the auto-link failure log', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockWebhookEvent = makeAnonPassWithAccountEmail('owner@example.com');
+      mockAnonInsert.mockResolvedValue({
+        pass: grantedAnonPass,
+        inserted: true,
+      });
+      mockAnonFindById.mockResolvedValue(grantedAnonPass);
+      mockGetByEmail.mockRejectedValueOnce(uniqueViolationError());
+
+      try {
+        const res = await postWebhook();
+
+        const logged = renderedErrorLogs(errorSpy);
+        expect(res.status).toBe(200);
+        expect(mockSendAnonymousPassClaimEmail).toHaveBeenCalled();
+        expect(logged).toContain('pass.autolink.failed');
+        expect(logged).toContain('23505');
+        expect(logged).not.toContain(LOGGED_BUYER_EMAIL);
+        expect(logged).not.toContain(LOGGED_CUSTOMER_ID);
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+
+    it.each([
+      [
+        'the claim token cannot be stored',
+        () =>
+          mockPassClaimTokenInsert.mockRejectedValueOnce(
+            uniqueViolationError()
+          ),
+        '23505',
+      ],
+      [
+        'SendGrid refuses the claim email',
+        () =>
+          mockSendAnonymousPassClaimEmail.mockRejectedValueOnce(
+            sendGridRefusal()
+          ),
+        'Bad Request',
+      ],
+    ])(
+      'keeps the buyer email and customer id out of the claim email failure log when %s',
+      async (_case, failClaimEmail, debugDetail) => {
+        const errorSpy = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {});
+        mockWebhookEvent = makeAnonPassWithAccountEmail(undefined);
+        mockAnonInsert.mockResolvedValue({
+          pass: grantedAnonPass,
+          inserted: true,
+        });
+        failClaimEmail();
+
+        try {
+          const res = await postWebhook();
+
+          const logged = renderedErrorLogs(errorSpy);
+          expect(res.status).toBe(200);
+          expect(logged).toContain('pass.claim_email.send_failed');
+          expect(logged).toContain(debugDetail);
+          expect(logged).not.toContain(LOGGED_BUYER_EMAIL);
+          expect(logged).not.toContain(LOGGED_CUSTOMER_ID);
+        } finally {
+          errorSpy.mockRestore();
+        }
+      }
+    );
   });
+
+  it.each([
+    [
+      'account',
+      () => mockUpsert.mockRejectedValueOnce(uniqueViolationError()),
+      makePassSessionEvent,
+    ],
+    [
+      'anonymous',
+      () => mockAnonInsert.mockRejectedValueOnce(uniqueViolationError()),
+      () =>
+        makePassSessionEvent({
+          metadata: { pass_kind: '24h', pass_anonymous: '1' },
+        }),
+    ],
+  ])(
+    'keeps the buyer email and customer id out of the %s pass grant failure log',
+    async (_kind, failGrant, makeEvent) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockWebhookEvent = makeEvent();
+      failGrant();
+
+      try {
+        const res = await postWebhook();
+
+        const logged = renderedErrorLogs(errorSpy);
+        expect(res.status).toBe(500);
+        expect(logged).toContain('pass.webhook.grant_failed');
+        expect(logged).toContain('23505');
+        expect(logged).not.toContain(LOGGED_BUYER_EMAIL);
+        expect(logged).not.toContain(LOGGED_CUSTOMER_ID);
+      } finally {
+        errorSpy.mockRestore();
+      }
+    }
+  );
 });
 
 describe('WebhookRouter — checkout_completed funnel join', () => {
@@ -1480,9 +1617,28 @@ describe('WebhookRouter — credit pack grant', () => {
     expect(redelivered.status).toBe(200);
     expect(errorSpy).toHaveBeenCalledWith(
       'credits.webhook.grant_failed',
-      expect.any(Error)
+      expect.objectContaining({ message: 'db down' })
     );
     errorSpy.mockRestore();
+  });
+
+  it('keeps the buyer email and customer id out of the grant failure log', async () => {
+    mockWebhookEvent = makeCreditPackEvent();
+    mockInsertPackGrant.mockRejectedValueOnce(uniqueViolationError());
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const res = await postWebhook();
+
+      const logged = renderedErrorLogs(errorSpy);
+      expect(res.status).toBe(500);
+      expect(logged).toContain('credits.webhook.grant_failed');
+      expect(logged).toContain('23505');
+      expect(logged).not.toContain(LOGGED_BUYER_EMAIL);
+      expect(logged).not.toContain(LOGGED_CUSTOMER_ID);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it('skips the grant when user_id metadata is missing', async () => {
