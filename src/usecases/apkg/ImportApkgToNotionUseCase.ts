@@ -248,7 +248,12 @@ export default class ImportApkgToNotionUseCase {
       console.error(`[apkg-import] job=${jobId} failed:`, error);
       await this.jobRepository
         .updateJobStatus(jobId, owner, 'failed', resolveFailureMessage(error))
-        .catch(() => {});
+        .catch((statusError: unknown) => {
+          console.error(
+            `[apkg-import] job=${jobId} could not be marked failed`,
+            statusError
+          );
+        });
     }
   }
 

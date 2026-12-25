@@ -72,6 +72,10 @@ const buildSubscription = (
 interface Harness {
   useCase: ResolveConflictUseCase;
   upserted: NewAnkifySyncMapping[];
+  logs: { log: ReturnType<typeof vi.fn> };
+  conflicts: { resolve: ReturnType<typeof vi.fn> };
+  anki: { sync: ReturnType<typeof vi.fn> };
+  notion: { updateBlockContent: ReturnType<typeof vi.fn> };
 }
 
 const buildHarness = (
@@ -96,40 +100,44 @@ const buildHarness = (
     }),
   } as unknown as AnkifySyncMappingsRepositoryInterface;
 
-  const conflicts: AnkifySyncConflictsRepositoryInterface = {
+  const conflicts = {
     findById: vi.fn().mockResolvedValue(buildConflict()),
     resolve: vi.fn().mockResolvedValue(undefined),
-  } as unknown as AnkifySyncConflictsRepositoryInterface;
+  };
 
   const subscriptions: AnkifyNotionSubscriptionsRepositoryInterface = {
     findById: vi.fn().mockResolvedValue(subscription),
   } as unknown as AnkifyNotionSubscriptionsRepositoryInterface;
 
-  const logs: AnkifySyncLogsRepositoryInterface = {
+  const logs = {
     log: vi.fn().mockResolvedValue(undefined),
-  } as unknown as AnkifySyncLogsRepositoryInterface;
+  };
 
-  const notionRepo = {} as unknown as INotionRepository;
+  const notionRepo = {
+    getNotionToken: vi.fn().mockResolvedValue('notion-token'),
+  } as unknown as INotionRepository;
 
-  const ankiConnect = vi.fn().mockReturnValue({
+  const anki = {
     updateNoteFields: vi.fn().mockResolvedValue(undefined),
     sync: vi.fn().mockResolvedValue(null),
-  });
+  };
+  const ankiConnect = vi.fn().mockReturnValue(anki);
 
-  const notionUpdater = vi.fn();
+  const notion = { updateBlockContent: vi.fn().mockResolvedValue(undefined) };
+  const notionUpdater = vi.fn().mockReturnValue(notion);
 
   const useCase = new ResolveConflictUseCase(
     clients,
     mappings,
-    conflicts,
+    conflicts as unknown as AnkifySyncConflictsRepositoryInterface,
     subscriptions,
-    logs,
+    logs as unknown as AnkifySyncLogsRepositoryInterface,
     notionRepo,
     ankiConnect as never,
     notionUpdater as never
   );
 
-  return { useCase, upserted };
+  return { useCase, upserted, logs, conflicts, anki, notion };
 };
 
 describe('ResolveConflictUseCase deck name', () => {
@@ -165,5 +173,98 @@ describe('ResolveConflictUseCase deck name', () => {
 
     expect(upserted).toHaveLength(1);
     expect(upserted[0].deck_name).toBe('Notion Sync::Untitled');
+  });
+});
+
+describe('ResolveConflictUseCase when a step after the note update fails', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('records a partial log when the AnkiWeb sync fails after keeping Notion', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const harness = buildHarness(buildSubscription());
+    harness.anki.sync.mockRejectedValue(new Error('AnkiWeb unreachable'));
+
+    await harness.useCase.execute({
+      id: 1,
+      owner: 99,
+      resolution: 'keep_notion',
+    });
+
+    expect(harness.conflicts.resolve).toHaveBeenCalledWith(
+      1,
+      99,
+      'keep_notion'
+    );
+    expect(harness.logs.log).toHaveBeenCalledWith({
+      owner: 99,
+      kind: 'dispatch',
+      status: 'partial',
+      message: 'conflict keep_notion for source block-abc; AnkiWeb sync failed',
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[ankify-conflict] AnkiWeb sync failed after keeping Notion',
+      { owner: 99, conflictId: 1 }
+    );
+  });
+
+  it('records an info log when the AnkiWeb sync succeeds', async () => {
+    const harness = buildHarness(buildSubscription());
+
+    await harness.useCase.execute({
+      id: 1,
+      owner: 99,
+      resolution: 'keep_notion',
+    });
+
+    expect(harness.logs.log).toHaveBeenCalledWith({
+      owner: 99,
+      kind: 'dispatch',
+      status: 'info',
+      message: 'conflict keep_notion for source block-abc',
+    });
+  });
+
+  it('records an info log and skips AnkiWeb when keeping the Anki version', async () => {
+    const harness = buildHarness(buildSubscription());
+
+    await harness.useCase.execute({
+      id: 1,
+      owner: 99,
+      resolution: 'keep_anki',
+    });
+
+    expect(harness.notion.updateBlockContent).toHaveBeenCalledTimes(1);
+    expect(harness.anki.sync).not.toHaveBeenCalled();
+    expect(harness.logs.log).toHaveBeenCalledWith({
+      owner: 99,
+      kind: 'dispatch',
+      status: 'info',
+      message: 'conflict keep_anki for source block-abc',
+    });
+  });
+
+  it('still resolves and reports the failure when the sync log write fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const harness = buildHarness(buildSubscription());
+    const failure = new Error('connection terminated');
+    harness.logs.log.mockRejectedValue(failure);
+
+    await expect(
+      harness.useCase.execute({ id: 1, owner: 99, resolution: 'dismissed' })
+    ).resolves.toBeUndefined();
+
+    expect(harness.conflicts.resolve).toHaveBeenCalledWith(1, 99, 'dismissed');
+    expect(harness.logs.log).toHaveBeenCalledWith({
+      owner: 99,
+      kind: 'dispatch',
+      status: 'info',
+      message: 'conflict dismissed for source block-abc',
+    });
+    expect(error).toHaveBeenCalledWith(
+      '[ankify-sync-log] failed to record conflict resolution',
+      failure
+    );
   });
 });

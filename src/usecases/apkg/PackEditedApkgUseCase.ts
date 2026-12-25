@@ -275,7 +275,7 @@ async function packApkg(entries: Map<string, Buffer>): Promise<Buffer> {
       archive.append(data, { name });
     }
 
-    archive.finalize();
+    archive.finalize().catch(reject);
   });
 }
 

@@ -50,7 +50,11 @@ export class ResolveConflictUseCase {
 
     if (input.resolution === 'dismissed' || input.resolution == null) {
       await this.conflicts.resolve(input.id, input.owner, 'dismissed');
-      await this.recordLog(input.owner, 'dismissed', conflict.source_id);
+      await this.recordLog(
+        input.owner,
+        'info',
+        `conflict dismissed for source ${conflict.source_id}`
+      );
       return;
     }
 
@@ -73,12 +77,22 @@ export class ResolveConflictUseCase {
       back?: string;
     } | null;
 
+    let ankiWebSyncFailed = false;
     if (input.resolution === 'keep_notion') {
       await ac.updateNoteFields(conflict.anki_note_id, {
         Front: notionSnapshot?.front ?? '',
         Back: notionSnapshot?.back ?? '',
       });
-      await ac.sync().catch(() => undefined);
+      ankiWebSyncFailed = await ac.sync().then(
+        () => false,
+        () => {
+          console.warn(
+            '[ankify-conflict] AnkiWeb sync failed after keeping Notion',
+            { owner: input.owner, conflictId: input.id }
+          );
+          return true;
+        }
+      );
     } else if (input.resolution === 'keep_anki') {
       const token = await this.notionRepo.getNotionToken(String(input.owner));
       if (token == null) {
@@ -111,21 +125,30 @@ export class ResolveConflictUseCase {
     });
 
     await this.conflicts.resolve(input.id, input.owner, input.resolution);
-    await this.recordLog(input.owner, input.resolution, conflict.source_id);
+    const resolvedMessage = `conflict ${input.resolution} for source ${conflict.source_id}`;
+    if (ankiWebSyncFailed) {
+      await this.recordLog(
+        input.owner,
+        'partial',
+        `${resolvedMessage}; AnkiWeb sync failed`
+      );
+    } else {
+      await this.recordLog(input.owner, 'info', resolvedMessage);
+    }
   }
 
   private async recordLog(
     owner: number,
-    resolution: string,
-    sourceId: string
+    status: 'info' | 'partial',
+    message: string
   ): Promise<void> {
     await this.logs
-      .log({
-        owner,
-        kind: 'dispatch',
-        status: 'info',
-        message: `conflict ${resolution} for source ${sourceId}`,
-      })
-      .catch(() => undefined);
+      .log({ owner, kind: 'dispatch', status, message })
+      .catch((error: unknown) => {
+        console.error(
+          '[ankify-sync-log] failed to record conflict resolution',
+          error
+        );
+      });
   }
 }

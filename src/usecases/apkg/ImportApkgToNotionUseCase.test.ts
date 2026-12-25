@@ -301,6 +301,35 @@ describe('ImportApkgToNotionUseCase', () => {
     );
   });
 
+  it('logs when the job cannot be marked failed, instead of leaving it silently processing', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    previewService.parse.mockResolvedValue(makeParsed(1));
+    notionApi.createPage.mockRejectedValue(new Error('Notion rate limit'));
+    const statusFailure = new Error('connection terminated');
+    jobRepository.updateJobStatus.mockImplementation((_id, _owner, status) =>
+      status === 'failed'
+        ? Promise.reject(statusFailure)
+        : Promise.resolve(undefined)
+    );
+
+    await expect(
+      useCase.execute(
+        Buffer.from('fake'),
+        'parent-page',
+        'user-1',
+        notionApi,
+        'job-1',
+        { maxNotes: 10000 }
+      )
+    ).resolves.toBeUndefined();
+
+    expect(error).toHaveBeenCalledWith(
+      '[apkg-import] job=job-1 could not be marked failed',
+      statusFailure
+    );
+    error.mockRestore();
+  });
+
   function makeNotionError(code: string, status: number): APIResponseError {
     return new APIResponseError({
       code: code as APIErrorCode,
