@@ -3,9 +3,9 @@ import {
   Note,
   NoteType,
 } from './ApkgPreviewService/types';
+import { findClozeMarkers } from './ApkgPreviewService/renderCloze';
 import { ownValue } from '../lib/misc/ownValue';
 
-const CLOZE_REGEX = /\{\{c\d+::([^}]*?)(?:::[^}]*)?\}\}/g;
 const SOUND_TAG_REGEX = /\[sound:([^\]]+)\]/g;
 const IMG_SRC_REGEX = /<img\s[^>]*?\bsrc=["']([^"']+)["'][^>]*>/gi;
 const BOLD_REGEX = /<b>(.*?)<\/b>/gi;
@@ -145,11 +145,16 @@ function decodeMediaFilename(name: string): string {
   }
 }
 
+function throughLastTagEnd(html: string): string {
+  return html.slice(0, html.lastIndexOf('>') + 1);
+}
+
 function extractImageFilenames(html: string): string[] {
   const filenames: string[] = [];
   let match: RegExpExecArray | null;
   const regex = /<img[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
-  while ((match = regex.exec(html)) !== null) {
+  const searchable = throughLastTagEnd(html);
+  while ((match = regex.exec(searchable)) !== null) {
     filenames.push(decodeMediaFilename(match[1]));
   }
   return filenames;
@@ -171,13 +176,21 @@ function isImageFile(filename: string): boolean {
 }
 
 function stripMediaRefs(html: string): string {
-  let result = html.replace(IMG_SRC_REGEX, '');
+  const searchable = throughLastTagEnd(html);
+  let result =
+    searchable.replace(IMG_SRC_REGEX, '') + html.slice(searchable.length);
   result = result.replace(SOUND_TAG_REGEX, '');
   return result;
 }
 
 function stripClozeMarkers(text: string): string {
-  return text.replace(CLOZE_REGEX, '$1');
+  let stripped = '';
+  let consumed = 0;
+  for (const marker of findClozeMarkers(text)) {
+    stripped += text.slice(consumed, marker.index) + marker.answer;
+    consumed = marker.index + marker.length;
+  }
+  return stripped + text.slice(consumed);
 }
 
 function getPlainText(html: string): string {
@@ -509,16 +522,14 @@ function parseClozeToRichText(html: string): RichTextSegment[] {
   const cleaned = html.replace(ALL_HTML_TAGS_REGEX, '');
   const segments: RichTextSegment[] = [];
   let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  const regex = /\{\{c\d+::([^}]*?)(?:::[^}]*)?\}\}/g;
 
-  while ((match = regex.exec(cleaned)) !== null) {
-    const before = cleaned.slice(lastIndex, match.index);
+  for (const marker of findClozeMarkers(cleaned)) {
+    const before = cleaned.slice(lastIndex, marker.index);
     if (before.length > 0) {
       segments.push(...makeRichText(before));
     }
-    segments.push(...makeRichText(match[1], true, false));
-    lastIndex = match.index + match[0].length;
+    segments.push(...makeRichText(marker.answer, true, false));
+    lastIndex = marker.index + marker.length;
   }
 
   const after = cleaned.slice(lastIndex);

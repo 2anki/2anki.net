@@ -1,13 +1,56 @@
-// Operates on note field content stored in the .apkg SQLite — already
-// authenticated-user-scoped and bounded by Anki's export size. The
-// negated `[^}]` classes can't backtrack across the closing `}}`.
-const CLOZE_REGEX = /\{\{c(\d+)::([^}]*?)(?:::([^}]*?))?\}\}/g; // NOSONAR
+const CLOZE_CANDIDATE_REGEX = /\{\{c(\d+)::([^}]*)(\}\}?)?/g;
+const CLOZE_CLOSE = '}}';
+const HINT_SEPARATOR = '::';
 
 export type ClozeSide = 'front' | 'back';
 
+export interface ClozeMarker {
+  readonly index: number;
+  readonly length: number;
+  readonly number: number;
+  readonly answer: string;
+  readonly hint: string | undefined;
+}
+
+export function findClozeMarkers(value: string): ClozeMarker[] {
+  const markers: ClozeMarker[] = [];
+  for (const match of value.matchAll(CLOZE_CANDIDATE_REGEX)) {
+    if (match[3] === CLOZE_CLOSE) {
+      const body = match[2];
+      const separatorAt = body.indexOf(HINT_SEPARATOR);
+      markers.push({
+        index: match.index,
+        length: match[0].length,
+        number: Number.parseInt(match[1], 10),
+        answer: separatorAt === -1 ? body : body.slice(0, separatorAt),
+        hint:
+          separatorAt === -1
+            ? undefined
+            : body.slice(separatorAt + HINT_SEPARATOR.length),
+      });
+    }
+  }
+  return markers;
+}
+
 export function hasClozeMarkers(value: string): boolean {
-  CLOZE_REGEX.lastIndex = 0;
-  return CLOZE_REGEX.test(value);
+  return findClozeMarkers(value).length > 0;
+}
+
+function renderMarker(
+  marker: ClozeMarker,
+  activeNumber: number,
+  side: ClozeSide
+): string {
+  if (marker.number !== activeNumber) {
+    return marker.answer;
+  }
+  if (side === 'front') {
+    const placeholder =
+      marker.hint && marker.hint.length > 0 ? marker.hint : '…';
+    return `<span class="cloze">[${placeholder}]</span>`;
+  }
+  return `<span class="cloze">${marker.answer}</span>`;
 }
 
 export function applyCloze(
@@ -15,20 +58,14 @@ export function applyCloze(
   activeNumber: number,
   side: ClozeSide
 ): string {
-  return value.replace(
-    CLOZE_REGEX,
-    (_full, numRaw: string, answer: string, hint?: string) => {
-      const num = Number.parseInt(numRaw, 10);
-      if (num === activeNumber) {
-        if (side === 'front') {
-          const placeholder = hint && hint.length > 0 ? hint : '…';
-          return `<span class="cloze">[${placeholder}]</span>`;
-        }
-        return `<span class="cloze">${answer}</span>`;
-      }
-      return answer;
-    }
-  );
+  let rendered = '';
+  let consumed = 0;
+  for (const marker of findClozeMarkers(value)) {
+    rendered += value.slice(consumed, marker.index);
+    rendered += renderMarker(marker, activeNumber, side);
+    consumed = marker.index + marker.length;
+  }
+  return rendered + value.slice(consumed);
 }
 
 export function applyClozeToFields(
