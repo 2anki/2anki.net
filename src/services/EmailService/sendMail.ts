@@ -1,4 +1,5 @@
 import sgMail from '@sendgrid/mail';
+import { normalizeEmail } from '../../lib/email/isValidEmailShape';
 
 // On a transport failure SendGrid rejects with the raw axios error, whose
 // request config holds the API key (Authorization header) and the recipient
@@ -55,11 +56,48 @@ export function providerRefusedBeforeAccepting(error: unknown): boolean {
   );
 }
 
+type SendGridMessage = Exclude<Parameters<typeof sgMail.send>[0], unknown[]>;
+
+const HEADER_LINE_BREAKS = /[\p{Cc}\u2028\u2029]+/gu;
+
+function singleLineSubject(subject: SendGridMessage['subject']) {
+  return typeof subject === 'string'
+    ? subject.replace(HEADER_LINE_BREAKS, () => ' ')
+    : subject;
+}
+
+function singleReplyTo(replyTo: unknown): string | null {
+  if (typeof replyTo !== 'string') {
+    return null;
+  }
+  return normalizeEmail(replyTo) == null ? null : replyTo.trim();
+}
+
+function withSafeHeaderValues(msg: SendGridMessage): SendGridMessage {
+  const { replyTo, ...rest } = msg;
+  const safe = { ...rest, subject: singleLineSubject(msg.subject) };
+  if (replyTo == null) {
+    return safe;
+  }
+  const address = singleReplyTo(replyTo);
+  if (address == null) {
+    console.warn('email.send.reply_to_dropped', {
+      categories: msg.categories,
+    });
+    return safe;
+  }
+  return { ...safe, replyTo: address };
+}
+
 export async function sendMail(
   msg: Parameters<typeof sgMail.send>[0]
 ): ReturnType<typeof sgMail.send> {
   try {
-    return await sgMail.send(msg);
+    return await sgMail.send(
+      Array.isArray(msg)
+        ? msg.map(withSafeHeaderValues)
+        : withSafeHeaderValues(msg)
+    );
   } catch (error) {
     throw toEmailSendError(error);
   }
