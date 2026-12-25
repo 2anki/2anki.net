@@ -207,6 +207,19 @@ describe('POST /api/users/login account-wide cap', () => {
     expect((await login(EMAIL, SAMPLE_PW, '203.0.113.99')).status).toBe(200);
   });
 
+  it('does not count attempts the per-network throttle refuses', async () => {
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < ACCOUNT_WIDE_LIMIT + 5; attempt += 1) {
+      statuses.push((await login(EMAIL, WRONG_PW, '192.0.2.10')).status);
+    }
+
+    expect(statuses).toEqual([
+      ...Array(10).fill(401),
+      ...Array(ACCOUNT_WIDE_LIMIT - 5).fill(429),
+    ]);
+    expect((await login(EMAIL, SAMPLE_PW, '203.0.113.99')).status).toBe(200);
+  });
+
   it('answers an unknown address exactly like a known one', async () => {
     const known = await failFromManyNetworks(ACCOUNT_WIDE_LIMIT, EMAIL);
     const unknown = await failFromManyNetworks(

@@ -5,10 +5,7 @@ import RequireAuthentication, {
   OptionalAuthentication,
 } from './middleware/RequireAuthentication';
 import { throttlePasswordConfirmation } from './middleware/passwordConfirmThrottle';
-import {
-  capAccountPasswordConfirmations,
-  capLoginPasswordAttempts,
-} from './middleware/accountPasswordAttemptCap';
+import { capAccountPasswordConfirmations } from './middleware/accountPasswordAttemptCap';
 import UsersController from '../controllers/UsersControllers';
 import SubscriptionLifecycleController from '../controllers/SubscriptionLifecycleController';
 import { EmailPreferencesController } from '../controllers/EmailPreferencesController';
@@ -58,12 +55,14 @@ const UserRouter = () => {
     emailService,
     magicTokenRepository
   );
+  const passwordAttemptCap = createPasswordAttemptCap(database);
   const controller = new UsersController(
     usersService,
     authService,
     database,
     recordErrorUseCase,
-    emailService
+    emailService,
+    passwordAttemptCap
   );
   const subscriptionController = new SubscriptionLifecycleController(
     usersService,
@@ -85,7 +84,6 @@ const UserRouter = () => {
   const heardAboutController = new HeardAboutController(
     createHeardAboutUseCases(database)
   );
-  const passwordAttemptCap = createPasswordAttemptCap(database);
 
   // No authentication required for new password since user has reset token
   /**
@@ -371,15 +369,8 @@ const UserRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    */
-  router.post(
-    '/api/users/login',
-    capLoginPasswordAttempts({
-      cap: passwordAttemptCap,
-      isPasswordAttempt: (email, password) =>
-        authService.isValidLogin(email, password),
-      foldIdentifier: (email) => usersService.foldedLoginIdentifier(email),
-    }),
-    (req, res, next) => controller.login(req, res, next)
+  router.post('/api/users/login', (req, res, next) =>
+    controller.login(req, res, next)
   );
 
   /**

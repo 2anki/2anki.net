@@ -300,6 +300,19 @@ describe('POST /api/users/email-change/request account-wide cap', () => {
     expect((await requestChange(session, RIGHT_PW, HOME_IP)).status).toBe(200);
   });
 
+  it('does not count attempts the per-network throttle refuses', async () => {
+    const session = await addAccount('learner@example.com');
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      statuses.push(
+        (await requestChange(session, WRONG_PW, '192.0.2.10')).status
+      );
+    }
+
+    expect(statuses).toEqual([...Array(10).fill(401), ...Array(15).fill(429)]);
+    expect((await requestChange(session, RIGHT_PW, HOME_IP)).status).toBe(200);
+  });
+
   it('does not cap another account', async () => {
     const attacked = await addAccount('learner@example.com');
     const classmate = await addAccount('classmate@example.com');
