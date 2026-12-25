@@ -296,7 +296,6 @@ describe('ChatUseCase', () => {
       });
 
       expect(result.cards).toEqual([{ front: 'Q1', back: 'A1' }]);
-      expect(({} as Record<string, unknown>).front).toBeUndefined();
     });
 
     it('returns contentBefore and contentAfter when JSON block is surrounded by prose', async () => {

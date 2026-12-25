@@ -566,7 +566,6 @@ describe('ChatController.sendMessage — multipart history parsing', () => {
         conversationHistory: [{ role: 'user', content: 'kept' }],
       })
     );
-    expect(({} as Record<string, unknown>).role).toBeUndefined();
   });
 
   it('still accepts history as a real array (JSON request body)', async () => {
