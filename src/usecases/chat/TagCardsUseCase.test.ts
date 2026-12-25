@@ -141,7 +141,7 @@ describe('TagCardsUseCase', () => {
       useCase.execute({ cards: [{ front: 'q', back: 'a' }], userId: 7 })
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(create).not.toHaveBeenCalled();
-    expect(budgetEdge.balanceReads).toBeGreaterThan(0);
+    expect(budgetEdge.balanceReads).toBe(1);
   });
 
   it('reads the balance and runs the tagging call for a user with credits left', async () => {
@@ -155,7 +155,7 @@ describe('TagCardsUseCase', () => {
 
     expect(result).toEqual({ tags: [['geography']] });
     expect(create).toHaveBeenCalledTimes(1);
-    expect(budgetEdge.balanceReads).toBeGreaterThan(0);
+    expect(budgetEdge.balanceReads).toBe(1);
   });
 
   it('calls Anthropic with haiku and returns parsed tags', async () => {
