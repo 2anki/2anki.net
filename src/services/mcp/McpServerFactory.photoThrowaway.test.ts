@@ -13,7 +13,10 @@ import {
   makeThrowawayEmailPhotoError,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { buildPhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
-import { freshPhotoTermsAccount } from '../../test/fakes/photoTermsAccount';
+import {
+  creditReaderUserIds,
+  freshPhotoTermsAccount,
+} from '../../test/fakes/photoTermsAccount';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
 import { McpToolsService, type UploadEntrypoint } from './McpToolsService';
@@ -36,6 +39,7 @@ const account = vi.hoisted(() => ({
   creditReadFails: false,
   ankifyComp: false,
   boughtCreditReads: 0,
+  creditReadUserIds: [] as number[],
 }));
 
 vi.mock('../../data_layer', async () =>
@@ -302,6 +306,7 @@ describe('photo_to_deck for a throwaway-email account', () => {
       success: false,
       errorCode: 'photo_failed',
     });
+    expect(creditReaderUserIds(account)).toEqual([7]);
     expect(anthropicCreate).not.toHaveBeenCalled();
   });
 

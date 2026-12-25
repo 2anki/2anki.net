@@ -15,6 +15,7 @@ const photoTerms = vi.hoisted(() => ({
   creditReadFails: false,
   ankifyComp: false,
   boughtCreditReads: 0,
+  creditReadUserIds: [] as number[],
   apkgDir: '',
 }));
 
@@ -85,7 +86,10 @@ vi.mock('node:child_process', async (importActual) => {
 import UploadService from './UploadService';
 import { track } from './events/track';
 import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
-import { freshPhotoTermsAccount } from '../test/fakes/photoTermsAccount';
+import {
+  creditReaderUserIds,
+  freshPhotoTermsAccount,
+} from '../test/fakes/photoTermsAccount';
 import type JobRepository from '../data_layer/JobRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type { IUploadRepository } from '../data_layer/UploadRespository';
@@ -310,6 +314,7 @@ describe('UploadService — a single photo dropped on the upload page, free phot
 
     expect(status).toBe(402);
     expect(json).toMatchObject({ code: 'ai_credits_exhausted' });
+    expect(creditReaderUserIds(photoTerms)).toEqual([42]);
     expect(mockMessageCreate).not.toHaveBeenCalled();
   });
 

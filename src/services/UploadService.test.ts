@@ -206,6 +206,7 @@ import {
 } from '../usecases/jobs/jobFailureReason';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
 import {
+  aiBudgetEdge,
   resetAiBudgetEdge,
   spendEveryCredit,
 } from '../test/fakes/aiBudgetEdge';
@@ -9265,6 +9266,7 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
 
       expect(capturedStatus()).toBe(402);
       expect(capturedJson()).toMatchObject({ code: 'ai_credits_exhausted' });
+      expect(aiBudgetEdge.readUserIds).toEqual(expect.arrayContaining([42]));
       expect(mockVisionCreate).not.toHaveBeenCalled();
     });
 

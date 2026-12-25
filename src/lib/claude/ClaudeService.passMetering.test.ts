@@ -66,6 +66,7 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
 import { CHUNK_SIZE, generateDeckInfo } from './ClaudeService';
 import { AiCreditsExhaustedError } from './aiSpendGuard';
 import {
+  aiBudgetEdge,
   resetAiBudgetEdge,
   spendEveryCredit,
 } from '../../test/fakes/aiBudgetEdge';
@@ -134,6 +135,7 @@ describe('generateDeckInfo — anonymous pass metering (floor v1 top-up)', () =>
         { isPaying: true, comprehensive: true, anonymousPassId: 7 }
       )
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    expect(aiBudgetEdge.readPassIds).toEqual(expect.arrayContaining([7]));
     expect(mockStreamFn).not.toHaveBeenCalled();
     expect(mockCreateFn).not.toHaveBeenCalled();
   });

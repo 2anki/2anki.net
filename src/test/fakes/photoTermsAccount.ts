@@ -13,6 +13,7 @@ export interface PhotoTermsAccount {
   creditReadFails: boolean;
   ankifyComp: boolean;
   boughtCreditReads: number;
+  creditReadUserIds: number[];
 }
 
 export function freshPhotoTermsAccount(): PhotoTermsAccount {
@@ -25,6 +26,7 @@ export function freshPhotoTermsAccount(): PhotoTermsAccount {
     creditReadFails: false,
     ankifyComp: false,
     boughtCreditReads: 0,
+    creditReadUserIds: [],
   };
 }
 
@@ -51,11 +53,19 @@ function packsLeft(account: PhotoTermsAccount): GrantCreditsLeft[] {
   ];
 }
 
+export function creditReaderUserIds(account: PhotoTermsAccount): number[] {
+  return [...new Set(account.creditReadUserIds)];
+}
+
 export function fakeCreditReaders(
   account: PhotoTermsAccount
 ): AiCreditBalanceReaders {
+  const recordRead = (userId: number) => {
+    account.creditReadUserIds.push(userId);
+  };
   return {
-    getPlanInputs: async () => {
+    getPlanInputs: async (userId) => {
+      recordRead(userId);
       if (account.creditReadFails) throw new DatabaseUnavailableError();
       return {
         passes: [],
@@ -64,19 +74,36 @@ export function fakeCreditReaders(
         ankifyAccess: account.ankifyComp,
       };
     },
-    sumActiveCredits: async () => account.boughtCredits,
-    sumActivePurchasedCredits: async () => {
+    sumActiveCredits: async (userId) => {
+      recordRead(userId);
+      return account.boughtCredits;
+    },
+    sumActivePurchasedCredits: async (userId) => {
+      recordRead(userId);
       account.boughtCreditReads += 1;
       return account.boughtCredits;
     },
-    activeGrantsLeft: async () => packsLeft(account),
-    activePurchasedGrantsLeft: async () => {
+    activeGrantsLeft: async (userId) => {
+      recordRead(userId);
+      return packsLeft(account);
+    },
+    activePurchasedGrantsLeft: async (userId) => {
+      recordRead(userId);
       account.boughtCreditReads += 1;
       return packsLeft(account);
     },
-    activeGrantWindow: async () => WINDOW,
-    userCostSince: async () => account.creditsSpent * CREDIT_UNIT_USD,
-    userCostSplitSince: async () => ({ costUsd: 0, boughtCredits: 0 }),
+    activeGrantWindow: async (userId) => {
+      recordRead(userId);
+      return WINDOW;
+    },
+    userCostSince: async (userId) => {
+      recordRead(userId);
+      return account.creditsSpent * CREDIT_UNIT_USD;
+    },
+    userCostSplitSince: async (userId) => {
+      recordRead(userId);
+      return { costUsd: 0, boughtCredits: 0 };
+    },
   };
 }
 

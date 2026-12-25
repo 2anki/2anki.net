@@ -16,6 +16,7 @@ const photoTerms = vi.hoisted(() => ({
   creditReadFails: false,
   ankifyComp: false,
   boughtCreditReads: 0,
+  creditReadUserIds: [] as number[],
   apkgDir: '',
 }));
 
@@ -149,8 +150,12 @@ vi.mock('./middleware/RequireAuthentication', () => {
 
 import ImageOcclusionRouter from './ImageOcclusionRouter';
 import { defaultJsonBody } from './middleware/jsonBodyLimits';
+import ErrorHandler from './middleware/ErrorHandler';
 import { track } from '../services/events/track';
-import { readCardUsage } from '../test/fakes/photoTermsAccount';
+import {
+  creditReaderUserIds,
+  readCardUsage,
+} from '../test/fakes/photoTermsAccount';
 
 const ONE_BY_ONE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -179,6 +184,20 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     const app = express();
     app.use(defaultJsonBody());
     app.use(ImageOcclusionRouter());
+    app.use(
+      (
+        err: Error,
+        req: express.Request,
+        res: express.Response,
+        next: express.NextFunction
+      ) => {
+        if (!err) {
+          next();
+          return;
+        }
+        void ErrorHandler(res, req, err);
+      }
+    );
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address() as AddressInfo;
@@ -205,6 +224,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     photoTerms.creditReadFails = false;
     photoTerms.ankifyComp = false;
     photoTerms.boughtCreditReads = 0;
+    photoTerms.creditReadUserIds = [];
     photoTerms.apkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'photo-terms-'));
     mockCountByNameForUser.mockImplementation(async () =>
       Promise.resolve(photoTerms.photosThisMonth)
@@ -502,9 +522,11 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     photoTerms.boughtCredits = 250;
     photoTerms.creditsSpent = 250;
 
-    const { status } = await postPhoto('web');
+    const { status, body } = await postPhoto('web');
 
     expect(status).toBe(402);
+    expect(body).toMatchObject({ code: 'ai_credits_exhausted' });
+    expect(creditReaderUserIds(photoTerms)).toEqual([42]);
     expect(mockMessageCreate).not.toHaveBeenCalled();
   });
 
