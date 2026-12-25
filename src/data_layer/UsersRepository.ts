@@ -138,20 +138,24 @@ class UsersRepository {
   // the same token must never redeem twice, and an abandoned link must stop
   // working rather than staying valid indefinitely.
   buildUpdatePasswordQuery(hashPassword: string, reset_token: string) {
-    return this.database(this.table)
+    return this.redeemResetTokenQuery(this.database, hashPassword, reset_token);
+  }
+
+  private redeemResetTokenQuery(
+    db: Knex,
+    hashPassword: string,
+    reset_token: string
+  ) {
+    return db(this.table)
       .where({ reset_token })
       .whereNotNull('reset_token_expires_at')
-      .where('reset_token_expires_at', '>', this.database.fn.now())
+      .where('reset_token_expires_at', '>', db.fn.now())
       .whereNull('reset_token_used_at')
       .update({
         password: hashPassword,
         reset_token: null,
-        reset_token_used_at: this.database.fn.now(),
+        reset_token_used_at: db.fn.now(),
       });
-  }
-
-  updatePassword(hashPassword: string, reset_token: string) {
-    return this.buildUpdatePasswordQuery(hashPassword, reset_token);
   }
 
   getByResetToken(token: string) {
@@ -774,12 +778,46 @@ class UsersRepository {
       .update({ password: retiredPassword(account.password) });
   }
 
+  resetPasswordEndingAccess(
+    hashPassword: string,
+    resetToken: string
+  ): Promise<number> {
+    return this.database.transaction(async (trx) => {
+      const owner = await trx(this.table)
+        .where({ reset_token: resetToken })
+        .forUpdate()
+        .first('id');
+      if (owner?.id == null) {
+        return 0;
+      }
+      const updated = await this.redeemResetTokenQuery(
+        trx,
+        hashPassword,
+        resetToken
+      );
+      if (updated === 0) {
+        return 0;
+      }
+      await this.endAccessOf(trx, String(owner.id));
+      return updated;
+    });
+  }
+
+  endEveryAccessOf(userId: string): Promise<void> {
+    return this.database.transaction(async (trx) => {
+      await this.endAccessOf(trx, userId);
+      await trx(this.table).where({ id: userId }).update(CLEARED_RESET_TOKEN);
+    });
+  }
+
   private async endAccessOf(
     trx: Knex.Transaction,
     userId: string
   ): Promise<void> {
+    await trx(this.table).where({ id: userId }).forUpdate().first('id');
     const now = trx.fn.now();
     await trx('access_tokens').where({ owner: userId }).del();
+    await this.spendUnusedMagicTokensQuery(trx, [Number(userId)]);
     await trx('mcp_access_tokens')
       .where({ user_id: userId })
       .whereNull('revoked_at')

@@ -95,6 +95,20 @@ async function makeDatabase(): Promise<Knex> {
   await db.schema.createTable('deleted_user_usage', (t) => {
     t.string('email_sha256').primary();
   });
+  for (const [table, ownerColumn, closedColumn] of [
+    ['mcp_access_tokens', 'user_id', 'revoked_at'],
+    ['mcp_refresh_tokens', 'user_id', 'revoked_at'],
+    ['mcp_authorization_codes', 'user_id', 'consumed_at'],
+    ['email_change_tokens', 'user_id', 'consumed_at'],
+    ['ankify_session_tokens', 'owner', 'revoked_at'],
+    ['api_keys', 'user_id', 'revoked_at'],
+  ]) {
+    await db.schema.createTable(table, (t) => {
+      t.increments('id');
+      t.integer(ownerColumn);
+      t.timestamp(closedColumn);
+    });
+  }
   return db;
 }
 

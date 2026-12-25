@@ -415,16 +415,8 @@ class AuthenticationService {
     return this.tokenRepository.deleteAccessToken(token);
   }
 
-  logOutEverywhere(owner: string | number): Promise<number> {
-    return this.tokenRepository.deleteAllForOwner(owner.toString());
-  }
-
-  async revokeSessionsByResetToken(resetToken: string): Promise<number> {
-    const user = await this.usersRepository.getByResetToken(resetToken);
-    if (user?.id == null) {
-      return 0;
-    }
-    return this.tokenRepository.deleteAllForOwner(user.id.toString());
+  logOutEverywhere(owner: string | number): Promise<void> {
+    return this.usersRepository.endEveryAccessOf(owner.toString());
   }
 
   isValidLogin(email: unknown, password: unknown): boolean {

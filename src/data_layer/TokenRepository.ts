@@ -36,10 +36,6 @@ class TokenRepository {
     });
   }
 
-  deleteAllForOwner(id: string): Promise<number> {
-    return this.database(this.table).where({ owner: id }).del();
-  }
-
   deleteExpired(): Promise<number> {
     return this.database(this.table)
       .where('created_at', '<', this.expiryCutoff())

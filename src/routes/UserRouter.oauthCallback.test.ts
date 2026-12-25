@@ -150,6 +150,10 @@ async function makeDatabase(): Promise<Knex> {
     t.integer('owner');
     t.timestamp('revoked_at');
   });
+  await db.schema.createTable('magic_tokens', (t) => {
+    t.integer('owner');
+    t.timestamp('used_at');
+  });
   for (const table of ['mcp_authorization_codes', 'email_change_tokens']) {
     await db.schema.createTable(table, (t) => {
       t.integer('user_id');

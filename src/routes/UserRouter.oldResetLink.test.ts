@@ -51,6 +51,21 @@ beforeEach(async () => {
     t.string('token', 1024);
     t.integer('owner');
   });
+  for (const [table, ownerColumn, closedColumn] of [
+    ['mcp_access_tokens', 'user_id', 'revoked_at'],
+    ['mcp_refresh_tokens', 'user_id', 'revoked_at'],
+    ['mcp_authorization_codes', 'user_id', 'consumed_at'],
+    ['email_change_tokens', 'user_id', 'consumed_at'],
+    ['ankify_session_tokens', 'owner', 'revoked_at'],
+    ['api_keys', 'user_id', 'revoked_at'],
+    ['magic_tokens', 'owner', 'used_at'],
+  ]) {
+    await holder.db!.schema.createTable(table, (t) => {
+      t.increments('id');
+      t.integer(ownerColumn);
+      t.timestamp(closedColumn);
+    });
+  }
   [userId] = await holder.db('users').insert({
     name: 'Learner',
     email: EMAIL,

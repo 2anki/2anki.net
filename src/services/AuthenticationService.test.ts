@@ -1670,87 +1670,6 @@ describe('isNewPasswordValid', () => {
   });
 });
 
-describe('revokeSessionsByResetToken', () => {
-  let database: Knex;
-  let service: AuthenticationService;
-
-  beforeEach(async () => {
-    database = knex({
-      client: 'better-sqlite3',
-      connection: { filename: ':memory:' },
-      useNullAsDefault: true,
-    });
-    await database.schema.createTable('users', (t) => {
-      t.increments('id').primary();
-      t.text('email').notNullable();
-      t.text('reset_token').nullable();
-    });
-    await database.schema.createTable('access_tokens', (t) => {
-      t.integer('owner').notNullable().index();
-      t.text('token').notNullable().index();
-      t.timestamp('created_at').defaultTo(database.fn.now());
-    });
-    service = new AuthenticationService(
-      new TokenRepository(database),
-      new UsersRepository(database)
-    );
-  });
-
-  afterEach(async () => {
-    await database.destroy();
-  });
-
-  it('deletes every session of the user matching the reset token', async () => {
-    const [{ id }] = await database('users')
-      .insert({ email: 'a@example.com', reset_token: 'reset-1' })
-      .returning('id');
-    await database('access_tokens').insert([
-      { token: 'web', owner: id },
-      { token: 'app', owner: id },
-    ]);
-
-    const deleted = await service.revokeSessionsByResetToken('reset-1');
-
-    expect(deleted).toBe(2);
-    expect(await database('access_tokens').select('token')).toEqual([]);
-  });
-
-  it('leaves other users sessions untouched', async () => {
-    const [{ id: resetUserId }] = await database('users')
-      .insert({ email: 'a@example.com', reset_token: 'reset-1' })
-      .returning('id');
-    const [{ id: otherUserId }] = await database('users')
-      .insert({ email: 'b@example.com' })
-      .returning('id');
-    await database('access_tokens').insert([
-      { token: 'reset-user-session', owner: resetUserId },
-      { token: 'other-user-session', owner: otherUserId },
-    ]);
-
-    await service.revokeSessionsByResetToken('reset-1');
-
-    const tokens = (await database('access_tokens').select('token')).map(
-      (row) => row.token
-    );
-    expect(tokens).toEqual(['other-user-session']);
-  });
-
-  it('deletes nothing when the reset token matches no user', async () => {
-    const [{ id }] = await database('users')
-      .insert({ email: 'a@example.com', reset_token: 'reset-1' })
-      .returning('id');
-    await database('access_tokens').insert({ token: 'web', owner: id });
-
-    const deleted = await service.revokeSessionsByResetToken('wrong-token');
-
-    expect(deleted).toBe(0);
-    const tokens = (await database('access_tokens').select('token')).map(
-      (row) => row.token
-    );
-    expect(tokens).toEqual(['web']);
-  });
-});
-
 describe('logOutEverywhere', () => {
   let database: Knex;
   let service: AuthenticationService;
@@ -1766,6 +1685,30 @@ describe('logOutEverywhere', () => {
       t.text('token').notNullable().index();
       t.timestamp('created_at').defaultTo(database.fn.now());
     });
+    for (const [table, ownerColumn, closedColumn] of [
+      ['mcp_access_tokens', 'user_id', 'revoked_at'],
+      ['mcp_refresh_tokens', 'user_id', 'revoked_at'],
+      ['mcp_authorization_codes', 'user_id', 'consumed_at'],
+      ['email_change_tokens', 'user_id', 'consumed_at'],
+      ['ankify_session_tokens', 'owner', 'revoked_at'],
+      ['api_keys', 'user_id', 'revoked_at'],
+      ['magic_tokens', 'owner', 'used_at'],
+    ]) {
+      await database.schema.createTable(table, (t) => {
+        t.increments('id');
+        t.integer(ownerColumn);
+        t.timestamp(closedColumn);
+      });
+    }
+    await database.schema.createTable('users', (t) => {
+      t.increments('id');
+      t.string('reset_token');
+      t.timestamp('reset_token_expires_at');
+    });
+    await database('users').insert([
+      { id: 7, reset_token: 'pending-7' },
+      { id: 8, reset_token: 'pending-8' },
+    ]);
     service = new AuthenticationService(
       new TokenRepository(database),
       new UsersRepository(database)
@@ -1783,9 +1726,8 @@ describe('logOutEverywhere', () => {
       { token: 'other', owner: 8 },
     ]);
 
-    const deleted = await service.logOutEverywhere(7);
+    await service.logOutEverywhere(7);
 
-    expect(deleted).toBe(2);
     const tokens = (await database('access_tokens').select('token')).map(
       (row) => row.token
     );
@@ -1795,9 +1737,32 @@ describe('logOutEverywhere', () => {
   it('accepts a numeric owner and coerces it for the lookup', async () => {
     await database('access_tokens').insert({ token: 'web', owner: 7 });
 
-    const deleted = await service.logOutEverywhere(7);
+    await service.logOutEverywhere(7);
 
-    expect(deleted).toBe(1);
+    expect(await database('access_tokens').where({ owner: 7 })).toEqual([]);
+  });
+
+  it('revokes the connector grants of the given owner only', async () => {
+    await database('mcp_refresh_tokens').insert([
+      { user_id: 7 },
+      { user_id: 8 },
+    ]);
+
+    await service.logOutEverywhere(7);
+
+    const open = await database('mcp_refresh_tokens')
+      .whereNull('revoked_at')
+      .select('user_id');
+    expect(open).toEqual([{ user_id: 8 }]);
+  });
+
+  it('ends the pending reset of the given owner only', async () => {
+    await service.logOutEverywhere(7);
+
+    const pending = await database('users')
+      .whereNotNull('reset_token')
+      .select('id');
+    expect(pending).toEqual([{ id: 8 }]);
   });
 });
 

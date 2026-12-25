@@ -117,8 +117,8 @@ class UsersService {
     private readonly magicTokenRepository?: IMagicTokenRepository
   ) {}
 
-  updatePassword(password: string, resetToken: string) {
-    return this.repository.updatePassword(password, resetToken);
+  resetPasswordEndingAccess(password: string, resetToken: string) {
+    return this.repository.resetPasswordEndingAccess(password, resetToken);
   }
 
   updateResetToken(userId: string, resetToken: string) {

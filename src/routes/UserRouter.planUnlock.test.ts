@@ -110,6 +110,7 @@ async function makeDatabase(): Promise<Knex> {
     ['email_change_tokens', 'user_id', 'consumed_at'],
     ['ankify_session_tokens', 'owner', 'revoked_at'],
     ['api_keys', 'user_id', 'revoked_at'],
+    ['magic_tokens', 'owner', 'used_at'],
   ]) {
     await db.schema.createTable(table, (t) => {
       t.increments('id');
