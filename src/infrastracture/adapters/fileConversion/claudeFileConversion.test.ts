@@ -1,19 +1,47 @@
 import { vi, type Mock } from 'vitest';
 import type Anthropic from '@anthropic-ai/sdk';
 import { convertWithClaude, FileConversionError } from './claudeFileConversion';
-import { withAiBudget } from '../../../lib/claude/aiSpendGuard';
+import {
+  AiCreditsExhaustedError,
+  resetAiSpendClaims,
+} from '../../../lib/claude/aiSpendGuard';
+import { resetInflightReservations } from '../../../lib/claude/aiCredits/inflightReservations';
 import * as trackModule from '../../../services/events/track';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../../test/fakes/aiBudgetEdge';
 
-vi.mock('../../../lib/claude/aiSpendGuard', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../../lib/claude/aiSpendGuard')
-  >()),
-  withAiBudget: vi.fn(
-    (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-  ),
-}));
+vi.mock('../../../data_layer', async () =>
+  (await import('../../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
 
-const withAiBudgetMock = withAiBudget as Mock;
+vi.mock('../../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../../../data_layer/createAnonymousPassCreditReaders', async () =>
+  (
+    await import('../../../test/fakes/aiBudgetEdge')
+  ).fakeAnonymousPassCreditReadersModule()
+);
+
+vi.mock('../../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../../../services/events/eventsSinkInstance', async () =>
+  (await import('../../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
+
+beforeEach(() => {
+  resetAiSpendClaims();
+  resetInflightReservations();
+  resetAiBudgetEdge();
+});
 
 // The SDK rejects a non-streaming request whose max_tokens implies more than
 // ten minutes of work: 60min * max_tokens / 128000 > 10min. Anything above this
@@ -49,25 +77,33 @@ const makeFailingMock = (message: string) => {
 };
 
 describe('convertWithClaude budget guard', () => {
-  beforeEach(() => {
-    withAiBudgetMock.mockReset();
-    withAiBudgetMock.mockImplementation(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    );
-  });
-
-  it('reserves credits for the concurrent call via withAiBudget (never disabled)', async () => {
+  it('reads the balance of the signed-in user before converting', async () => {
     const mock = makeAnthropicMock('<p>ok</p>');
-    await convertWithClaude(
+    const result = await convertWithClaude(
       mock as unknown as Anthropic,
       'system prompt',
       [{ type: 'text', text: 'user text' }],
       { userId: 7 }
     );
-    expect(withAiBudgetMock).toHaveBeenCalledWith(
-      { userId: 7, anonymousPassId: undefined },
-      expect.any(Function)
-    );
+    expect(result).toBe('<p>ok</p>');
+    expect(aiBudgetEdge.balanceReads).toBe(1);
+    expect(mock.messages.stream).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a user with no credits left before Claude is called', async () => {
+    const mock = makeAnthropicMock('<p>ok</p>');
+    spendEveryCredit();
+    await expect(
+      convertWithClaude(
+        mock as unknown as Anthropic,
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        { userId: 7 }
+      )
+    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    expect(aiBudgetEdge.balanceReads).toBe(1);
+    expect(mock.messages.stream).not.toHaveBeenCalled();
+    expect(mock.beta.messages.stream).not.toHaveBeenCalled();
   });
 });
 
