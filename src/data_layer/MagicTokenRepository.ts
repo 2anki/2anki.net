@@ -5,6 +5,7 @@ import type MagicTokens from './public/MagicTokens';
 export type MagicTokenPurpose = 'login' | 'password_reset' | 'verify_email';
 
 const SIGN_IN_PURPOSES: MagicTokenPurpose[] = ['login', 'password_reset'];
+const EMAIL_VERIFICATION_PURPOSES: MagicTokenPurpose[] = ['verify_email'];
 
 export interface MagicTokenRecord {
   token: string;
@@ -25,6 +26,9 @@ export interface IMagicTokenRepository {
   findValidToken(token: string): Promise<MagicTokenRecord | null>;
   findByToken(token: string): Promise<MagicTokenRecord | null>;
   consumeValidToken(token: string): Promise<MagicTokenRecord | null>;
+  consumeEmailVerificationToken(
+    token: string
+  ): Promise<MagicTokenRecord | null>;
   markUsed(token: string): Promise<void>;
   countRecentByOwner(owner: number, since: Date): Promise<number>;
   deleteExpired(): Promise<number>;
@@ -81,21 +85,44 @@ export class MagicTokenRepository implements IMagicTokenRepository {
     return toRecord(row);
   }
 
-  consumeQuery(token: string, at: Date = now()) {
+  private spendQuery(token: string, purposes: MagicTokenPurpose[], at: Date) {
     return this.database(this.table)
       .where({ token })
       .whereNull('used_at')
       .where('expires_at', '>', at)
-      .whereIn('purpose', SIGN_IN_PURPOSES)
+      .whereIn('purpose', purposes)
       .update({ used_at: at });
   }
 
-  async consumeValidToken(token: string): Promise<MagicTokenRecord | null> {
-    const spent = await this.consumeQuery(token);
+  consumeQuery(token: string, at: Date = now()) {
+    return this.spendQuery(token, SIGN_IN_PURPOSES, at);
+  }
+
+  emailVerificationConsumeQuery(token: string, at: Date = now()) {
+    return this.spendQuery(token, EMAIL_VERIFICATION_PURPOSES, at);
+  }
+
+  private async readSpent(
+    spent: number,
+    token: string
+  ): Promise<MagicTokenRecord | null> {
     if (spent !== 1) {
       return null;
     }
     return this.findByToken(token);
+  }
+
+  async consumeValidToken(token: string): Promise<MagicTokenRecord | null> {
+    return this.readSpent(await this.consumeQuery(token), token);
+  }
+
+  async consumeEmailVerificationToken(
+    token: string
+  ): Promise<MagicTokenRecord | null> {
+    return this.readSpent(
+      await this.emailVerificationConsumeQuery(token),
+      token
+    );
   }
 
   async markUsed(token: string): Promise<void> {
@@ -167,19 +194,32 @@ export class InMemoryMagicTokenRepository implements IMagicTokenRepository {
     return row == null ? null : { ...row };
   }
 
-  async consumeValidToken(token: string): Promise<MagicTokenRecord | null> {
+  private spend(
+    token: string,
+    purposes: MagicTokenPurpose[]
+  ): MagicTokenRecord | null {
     const row = this.rows.find(
       (r) =>
         r.token === token &&
         r.used_at == null &&
         r.expires_at > this.now &&
-        SIGN_IN_PURPOSES.includes(r.purpose)
+        purposes.includes(r.purpose)
     );
     if (row == null) {
       return null;
     }
     row.used_at = new Date(this.now);
     return { ...row };
+  }
+
+  async consumeValidToken(token: string): Promise<MagicTokenRecord | null> {
+    return this.spend(token, SIGN_IN_PURPOSES);
+  }
+
+  async consumeEmailVerificationToken(
+    token: string
+  ): Promise<MagicTokenRecord | null> {
+    return this.spend(token, EMAIL_VERIFICATION_PURPOSES);
   }
 
   async markUsed(token: string): Promise<void> {
