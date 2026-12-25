@@ -1,5 +1,6 @@
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import os from 'os';
 import crypto from 'crypto';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { getPageCount } from '../../../lib/pdf/getPageCount';
@@ -61,11 +62,43 @@ export async function renderPdfPageImages(
     throw new Error(PDF_EXCEEDS_MAX_PAGE_LIMIT);
   }
 
-  const imagePaths = await Promise.all(
-    Array.from({ length: pageCount }, (_, i) =>
-      convertPage(pdfPath, i + 1, pageCount, credential)
-    )
+  const imagePaths = await renderPagesInOrder(pageCount, (pageNumber) =>
+    convertPage(pdfPath, pageNumber, pageCount, credential)
   );
 
   return { imagePaths, title };
+}
+
+const PDF_RENDER_CONCURRENCY = Math.min(4, Math.max(1, os.cpus().length));
+
+async function renderPagesInOrder(
+  pageCount: number,
+  renderPage: (pageNumber: number) => Promise<string>
+): Promise<string[]> {
+  const imagePaths: string[] = Array.from({ length: pageCount });
+  let nextPageNumber = 1;
+  let failure: { error: unknown } | undefined;
+
+  const renderUntilDoneOrFailed = async (): Promise<void> => {
+    while (failure == null && nextPageNumber <= pageCount) {
+      const pageNumber = nextPageNumber;
+      nextPageNumber += 1;
+      try {
+        imagePaths[pageNumber - 1] = await renderPage(pageNumber);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(PDF_RENDER_CONCURRENCY, pageCount) },
+      renderUntilDoneOrFailed
+    )
+  );
+  if (failure != null) {
+    throw failure.error;
+  }
+  return imagePaths;
 }
