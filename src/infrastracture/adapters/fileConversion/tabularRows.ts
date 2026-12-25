@@ -1,5 +1,7 @@
 import * as XLSX from 'xlsx';
 
+import { refuseOversizedWorkbookArchive } from './workbookArchiveLimits';
+
 export type TabularRow = unknown[];
 
 const isTsvFile = (fileName: string): boolean => /\.tsv$/i.test(fileName);
@@ -56,6 +58,7 @@ function withoutByteOrderMark(buffer: Buffer): Buffer {
 
 function readWorkbook(buffer: Buffer, fileName: string): XLSX.WorkBook {
   const bytes = withoutByteOrderMark(buffer);
+  if (startsWithZipSignature(bytes)) refuseOversizedWorkbookArchive(bytes);
   return XLSX.read(bytes, {
     type: 'buffer',
     codepage: 65001,
@@ -151,13 +154,16 @@ const ZIP_SIGNATURE_LETTERS = Buffer.from('PK');
 const HIGHEST_ZIP_RECORD_BYTE = 0x08;
 
 // The same four bytes SheetJS looks at before it opens its input as a zip.
-export function opensAsZipArchive(buffer: Buffer): boolean {
-  const bytes = withoutByteOrderMark(buffer);
+function startsWithZipSignature(bytes: Buffer): boolean {
   return (
     bytes.subarray(0, 2).equals(ZIP_SIGNATURE_LETTERS) &&
     bytes[2] <= HIGHEST_ZIP_RECORD_BYTE &&
     bytes[3] <= HIGHEST_ZIP_RECORD_BYTE
   );
+}
+
+export function opensAsZipArchive(buffer: Buffer): boolean {
+  return startsWithZipSignature(withoutByteOrderMark(buffer));
 }
 
 // SheetJS reads any input opening with "<" as an XML or HTML workbook, once it
