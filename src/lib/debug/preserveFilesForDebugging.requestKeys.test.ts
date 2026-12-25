@@ -95,6 +95,56 @@ describe('preserveFilesForDebugging saved request', () => {
     });
   });
 
+  it.each([
+    'jws',
+    'csrf',
+    'cookie',
+    'jwt',
+    'authorization',
+    'session',
+    'refresh_token',
+    'access_token',
+    'api_key',
+    'apikey',
+    'client_secret',
+    'X-CSRF-Token',
+    'Cookie',
+    'JWT',
+  ])('masks the %s session or API value', (key) => {
+    const value = 'fAkEsEsSiOnSaVeD2w3x4y';
+
+    const saved = saveAndRead({ deck: 'Biology', [key]: value });
+
+    expect(saved).not.toContain(value);
+    expect(JSON.parse(saved)).toEqual({ deck: 'Biology', [key]: '[redacted]' });
+  });
+
+  it('masks a key that only contains cookie, as cookieConsent, by design', () => {
+    expect(
+      JSON.parse(saveAndRead({ cookieConsent: 'accepted', deck: 'Biology' }))
+    ).toEqual({ cookieConsent: '[redacted]', deck: 'Biology' });
+  });
+
+  it('indents the saved request by two spaces', () => {
+    const saved = saveAndRead({
+      deck: 'Biology',
+      token: 'fAkEiNdEnTtOkEn6z7a8b',
+      settings: { tags: ['cell'] },
+    });
+
+    expect(saved).toBe(
+      JSON.stringify(
+        {
+          deck: 'Biology',
+          token: '[redacted]',
+          settings: { tags: ['cell'] },
+        },
+        null,
+        2
+      )
+    );
+  });
+
   it('keeps ordinary body keys readable', () => {
     const body = {
       'share-files-for-debugging': 'true',

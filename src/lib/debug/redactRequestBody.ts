@@ -4,7 +4,8 @@ import { URL_CREDENTIAL_QUERY_KEYS } from '../log/redactUrlCredentials';
 
 // A match by name, not a fixed list, so a new secret field is hidden by default.
 // Hiding a harmless field from a debug copy costs nothing.
-const SECRET_FIELD = /credential|pass|token|secret|auth|key|session/i;
+const SECRET_FIELD =
+  /credential|pass|token|secret|auth|key|session|cookie|csrf|jwt|jws/i;
 
 // The keys the access log already hides in a URL, so a query value that log
 // would not write does not reach a debug copy either.
@@ -62,15 +63,21 @@ function withoutOneTimeValues(fields: unknown): unknown {
   );
 }
 
-function redactedJson(fields: unknown): string {
+function redactedJson(fields: unknown, indent = 0): string {
   const json: string | undefined = JSON.stringify(
-    redactRequestBody(withoutOneTimeValues(fields))
+    redactRequestBody(withoutOneTimeValues(fields)),
+    null,
+    indent
   );
   return json == null ? String(json) : redactLogText(json);
 }
 
 export function redactEmailRequestBody(body: unknown): string {
   return redactedJson(body);
+}
+
+export function redactSavedRequestBody(body: unknown): string {
+  return redactedJson(body, 2);
 }
 
 // A query also carries sign-in codes, OAuth state and return addresses that
