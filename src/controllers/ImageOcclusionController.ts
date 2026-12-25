@@ -73,7 +73,7 @@ function parseRect(
   const r: RawRect = requireEntry(
     value,
     () =>
-      `Box ${rectIndex + 1} on image ${imageIndex + 1} can't be read. Send each box as an object with x, y, w and h.`
+      `Box ${rectIndex + 1} on image ${imageIndex + 1} can't be read. Send each box as an object with x, y, w, and h.`
   );
   const base: OcclusionRect = {
     x: Number(r.x),

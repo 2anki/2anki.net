@@ -288,7 +288,7 @@ describe('ImageOcclusionRouter — POST /api/image-occlusion paying gate', () =>
         expect(body).toEqual({
           code: 'invalid_image_entry',
           message:
-            "Box 2 on image 2 can't be read. Send each box as an object with x, y, w and h.",
+            "Box 2 on image 2 can't be read. Send each box as an object with x, y, w, and h.",
         });
         expect(mockExecute).not.toHaveBeenCalled();
       }
