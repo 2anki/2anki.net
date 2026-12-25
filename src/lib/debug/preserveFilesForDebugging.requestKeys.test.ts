@@ -151,6 +151,15 @@ describe('preserveFilesForDebugging saved request', () => {
     'user[sid2]',
     'user[SIDs]',
     'user[pwd1]',
+    'SIDHash',
+    'SIDValue',
+    'PWDHash',
+    'sidToken',
+    'pwdHash',
+    'xsrfValue',
+    'sessionIdHash',
+    'sid2hash',
+    '\uff33\uff29\uff24\uff28\uff41\uff53\uff48',
   ])('masks the %s xsrf, session id or password value', (key) => {
     const value = 'fAkExSrFsIdSaVeD8w9x0y';
 
@@ -182,6 +191,11 @@ describe('preserveFilesForDebugging saved request', () => {
     'sides',
     'subsidy',
     'insider',
+    'considered',
+    'Considered',
+    'INSIDE',
+    'side2',
+    '\uff53\uff49\uff44\uff45',
   ])('keeps the %s value readable', (key) => {
     const body = { [key]: 'left', items: [{ [key]: 'left' }] };
 

@@ -9,9 +9,11 @@ const SECRET_FIELD =
 
 const SECRET_FIELD_WORD_ENDING = /(?:sid|pwd)s?\d*$/i;
 
-const FIELD_WORD_BOUNDARY = /[._\-[\]\s:]|(?<=[a-z\d])(?=[A-Z])/;
+const FIELD_WORD_BOUNDARY =
+  /[._\-[\]\s:]|(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z](?!s(?![a-z]))[a-z])|(?<=\d)(?=[a-z])/;
 
-function isSecretField(key: string): boolean {
+function isSecretField(rawKey: string): boolean {
+  const key = rawKey.normalize('NFKC');
   return (
     SECRET_FIELD.test(key) ||
     key
