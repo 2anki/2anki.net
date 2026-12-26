@@ -59,3 +59,54 @@ describe('photo choice view i18n key parity', () => {
     expect(keys.expectedHint).toContain('500');
   });
 });
+
+const accountx = import.meta.glob('./locales/*/accountx.json', {
+  eager: true,
+}) as Record<string, { default: { limit: Record<string, string> } }>;
+
+const PHOTO_REFUSAL_KEYS = [
+  'notAvailable',
+  'signIn',
+  'tooLarge',
+  'quotaReached',
+  'attemptsLimited',
+  'noCardsGenerated',
+  'genericReadError',
+];
+
+const THROWAWAY_PHOTO_REFUSAL_KEYS = [
+  'disposableEmailPhoto',
+  'disposableEmailPhotoHint',
+];
+
+function photoStrings(lang: string): [string, string][] {
+  const photo = tools[`./locales/${lang}/tools.json`].default.photo as Record<
+    string,
+    unknown
+  >;
+  return Object.entries(photo).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string'
+  );
+}
+
+describe('photo to deck refusal copy', () => {
+  it.each(LANGS)('%s writes its photo refusals without dashes', (lang) => {
+    const photo = Object.fromEntries(photoStrings(lang));
+    const limit = accountx[`./locales/${lang}/accountx.json`].default.limit;
+    const refusals = [
+      ...PHOTO_REFUSAL_KEYS.map((key) => photo[key]),
+      ...THROWAWAY_PHOTO_REFUSAL_KEYS.map((key) => limit[key]),
+    ];
+    for (const refusal of refusals) {
+      expect(typeof refusal).toBe('string');
+      expect(refusal).not.toMatch(/[—–]/);
+    }
+  });
+
+  it.each(LANGS)('%s joins no photo page clause with a dash', (lang) => {
+    const offenders = photoStrings(lang)
+      .filter(([, text]) => /—| – /.test(text))
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+});

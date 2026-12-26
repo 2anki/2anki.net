@@ -140,7 +140,7 @@
     "includeMcq": "Incluir perguntas de múltipla escolha",
     "mcqPayingHint": "Quando a fonte parece um quiz, a IA escreve as opções A–D.",
     "upgrade": "Fazer upgrade",
-    "mcqUpgradeHint": " para cartões de múltipla escolha — opções A–D quando a fonte parece um quiz.",
+    "mcqUpgradeHint": " para cartões de múltipla escolha, com opções A–D quando a fonte parece um quiz.",
     "noQuestionsFound": "Nenhuma pergunta pronta encontrada nesta foto.",
     "switchToGenerate": "Experimente Gerar cartões",
     "switchSuffix": " para criar cartões com este conteúdo.",

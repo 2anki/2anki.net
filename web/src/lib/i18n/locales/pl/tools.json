@@ -148,7 +148,7 @@
     "includeMcq": "Dołącz pytania wielokrotnego wyboru",
     "mcqPayingHint": "Gdy źródło wygląda jak quiz, AI pisze opcje A–D.",
     "upgrade": "Ulepsz plan",
-    "mcqUpgradeHint": ", aby mieć karty wielokrotnego wyboru — opcje A–D, gdy źródło wygląda jak quiz.",
+    "mcqUpgradeHint": ", aby mieć karty wielokrotnego wyboru z opcjami A–D, gdy źródło wygląda jak quiz.",
     "noQuestionsFound": "Nie znaleziono gotowych pytań na tym zdjęciu.",
     "switchToGenerate": "Wypróbuj Generuj karty",
     "switchSuffix": ", aby utworzyć karty z tej treści.",

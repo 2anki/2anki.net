@@ -9176,7 +9176,7 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
 
   it('answers a photo deck-builder crash on a signed-in image upload with its fixed message', async () => {
     const crash = new PythonExitError(
-      'Something broke on our end building this deck. Try again — if it keeps failing, email support@2anki.net.',
+      'Something broke on our end building this deck. Try again. If it keeps failing, email support@2anki.net.',
       {
         kind: 'unknown',
         rawOutput: "FileNotFoundError: '/tmp/ws/What is photosynthesis.png'",
@@ -9198,7 +9198,7 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
     expect(capturedJson()).toEqual({
       code: 'deck_builder_crash',
       message:
-        'Something broke on our end building this deck. Try again — if it keeps failing, email support@2anki.net.',
+        'Something broke on our end building this deck. Try again. If it keeps failing, email support@2anki.net.',
     });
     expect(logged.join('\n')).not.toContain('photosynthesis');
   });

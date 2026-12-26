@@ -25,7 +25,7 @@ describe('resolveDownloadError', () => {
       resolveDownloadError(500, {
         code: 'deck_builder_crash',
         message:
-          'Something broke on our end building this deck. Try again — if it keeps failing, email support@2anki.net.',
+          'Something broke on our end building this deck. Try again. If it keeps failing, email support@2anki.net.',
       })
     ).toEqual({
       kind: 'failed',

@@ -140,7 +140,7 @@
     "includeMcq": "Include multiple-choice questions",
     "mcqPayingHint": "When the source looks like a quiz, the AI writes options A–D.",
     "upgrade": "Upgrade",
-    "mcqUpgradeHint": " for multiple-choice cards — A–D options when the source looks like a quiz.",
+    "mcqUpgradeHint": " for multiple-choice cards, with A–D options when the source looks like a quiz.",
     "noQuestionsFound": "No ready-made questions found in this photo.",
     "switchToGenerate": "Try Generate cards",
     "switchSuffix": " to make cards from this content.",

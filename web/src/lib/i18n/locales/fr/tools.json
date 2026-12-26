@@ -140,7 +140,7 @@
     "includeMcq": "Inclure des questions à choix multiple",
     "mcqPayingHint": "Quand la source ressemble à un quiz, l'IA écrit les options A–D.",
     "upgrade": "Mettre à niveau",
-    "mcqUpgradeHint": " pour des cartes à choix multiple — options A–D quand la source ressemble à un quiz.",
+    "mcqUpgradeHint": " pour des cartes à choix multiple, avec des options A–D quand la source ressemble à un quiz.",
     "noQuestionsFound": "Aucune question toute prête trouvée dans cette photo.",
     "switchToGenerate": "Essaie Générer des cartes",
     "switchSuffix": " pour créer des cartes à partir de ce contenu.",
