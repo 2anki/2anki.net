@@ -44,6 +44,7 @@ vi.mock('./middleware/RequireAllowedOrigin', () => ({
 }));
 
 import UploadRouter from './UploadRouter';
+import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
 
 const HOSTILE_NAMES: [string, string][] = [
   ['parent traversal', '../../etc/passwd'],
@@ -104,13 +105,13 @@ describe('POST /api/upload/save storage key', () => {
     await db.destroy();
   });
 
-  async function save(name: string, fileName = 'deck.apkg') {
+  async function save(
+    name: string,
+    fileName = 'deck.apkg',
+    bytes: Buffer = Buffer.from('PK\u0003\u0004apkg')
+  ) {
     const form = new FormData();
-    form.append(
-      'file',
-      new Blob([Buffer.from('PK\u0003\u0004apkg')]),
-      fileName
-    );
+    form.append('file', new Blob([new Uint8Array(bytes)]), fileName);
     form.append('name', name);
     return fetch(`${baseUrl}/api/upload/save`, {
       method: 'POST',
@@ -171,5 +172,29 @@ describe('POST /api/upload/save storage key', () => {
 
     expect(response.status).toBe(400);
     expect(putKeys()).toEqual([]);
+  });
+
+  it.each([
+    ['HTML', Buffer.from('<!doctype html><html></html>')],
+    ['a PNG', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+  ])(
+    'refuses an .apkg whose bytes are %s with the not-a-deck answer and stores nothing',
+    async (_label, bytes) => {
+      const response = await save('Deck', 'deck.apkg', bytes);
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: 'Only .apkg decks can be saved.',
+      });
+      expect(putKeys()).toEqual([]);
+      expect(await db('uploads').count({ n: '*' })).toEqual([{ n: 0 }]);
+    }
+  );
+
+  it('stores a real deck built by the exporter', async () => {
+    const response = await save('Arithmetic', 'deck.apkg', buildTinyApkg());
+
+    expect(response.status).toBe(200);
+    expect(putKeys()).toHaveLength(1);
   });
 });

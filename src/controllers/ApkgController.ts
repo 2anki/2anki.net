@@ -55,6 +55,7 @@ import {
   resolveDeckUpload,
 } from '../lib/anki/resolveDeckUpload';
 import { ownValue } from '../lib/misc/ownValue';
+import { hasZipSignature } from '../lib/zip/hasZipSignature';
 
 type DeckTool = 'print' | 'print_preview' | 'csv';
 
@@ -501,6 +502,18 @@ class ApkgController {
         return;
       }
 
+      const fs = await import('node:fs/promises');
+      let fileBuffer: Buffer;
+      try {
+        fileBuffer = await fs.readFile(file.path);
+      } finally {
+        await fs.unlink(file.path).catch(() => {});
+      }
+      if (!hasZipSignature(fileBuffer)) {
+        res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
+        return;
+      }
+
       const userIsPaying =
         res.locals.patreon === true || res.locals.subscriber === true;
       const maxNotes = getApkgImportNoteCap(userIsPaying);
@@ -519,14 +532,6 @@ class ApkgController {
       } else {
         const resolver = new ResolveImportParentPageUseCase();
         parentPageId = await resolver.execute(notionApi);
-      }
-
-      const fs = await import('node:fs/promises');
-      let fileBuffer: Buffer;
-      try {
-        fileBuffer = await fs.readFile(file.path);
-      } finally {
-        await fs.unlink(file.path).catch(() => {});
       }
 
       const jobId = randomUUID();

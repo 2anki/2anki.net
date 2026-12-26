@@ -3,6 +3,7 @@ import express from 'express';
 
 import { SaveNativeDeckController } from './SaveNativeDeckController';
 import { SaveNativeDeckUseCase } from '../../usecases/uploads/SaveNativeDeckUseCase';
+import { buildTinyApkg } from '../../test/fixtures/apkg/buildTinyApkg';
 
 function makeResponse(locals: Record<string, unknown>) {
   const res = {
@@ -39,7 +40,7 @@ function makeUseCase() {
 
 const apkgFile: Partial<Express.Multer.File> = {
   originalname: 'Pharmacology.apkg',
-  buffer: Buffer.from('apkg-bytes'),
+  buffer: buildTinyApkg(),
   size: 2 * 1024 * 1024,
 };
 

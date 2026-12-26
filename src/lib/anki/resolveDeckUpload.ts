@@ -2,8 +2,10 @@ import { zipSync } from 'fflate';
 import path from 'path';
 import yauzl from 'yauzl';
 
+import { UNREADABLE_APKG_MESSAGE } from '../../services/ApkgPreviewService/extractApkg';
 import { isAnkiPackageZip } from '../../usecases/uploads/isAnkiPackageZip';
 import { isHiddenFileOrDirectory } from '../storage/checks';
+import { hasZipSignature } from '../zip/hasZipSignature';
 import { isSafeZipEntryName } from '../zip/isSafeZipEntryName';
 
 export type DeckUpload =
@@ -93,6 +95,13 @@ function packBareCollection(collection: Buffer, filename: string): Buffer {
     { level: 0 }
   );
   return Buffer.from(packed.buffer, packed.byteOffset, packed.length);
+}
+
+function packageBytes(deck: Buffer): Buffer {
+  if (!hasZipSignature(deck)) {
+    throw new DeckUploadError(UNREADABLE_APKG_MESSAGE);
+  }
+  return deck;
 }
 
 function isInnerDeck(name: string): boolean {
@@ -196,7 +205,7 @@ export async function resolveDeckUpload(
   if (/\.apkg$/i.test(filename)) {
     return {
       kind: 'deck',
-      deck: upload,
+      deck: packageBytes(upload),
       deckName: stripExtension(filename),
       shape: 'apkg',
     };
@@ -204,7 +213,7 @@ export async function resolveDeckUpload(
   if (/\.colpkg$/i.test(filename)) {
     return {
       kind: 'deck',
-      deck: upload,
+      deck: packageBytes(upload),
       deckName: stripExtension(filename),
       shape: 'colpkg',
     };
@@ -218,6 +227,9 @@ export async function resolveDeckUpload(
     };
   }
   if (!/\.zip$/i.test(filename)) return { kind: 'not_a_deck' };
+  if (!hasZipSignature(upload)) {
+    throw new DeckUploadError(UNREADABLE_ZIP_MESSAGE);
+  }
 
   const zipfile = await openZip(upload);
   try {
@@ -245,7 +257,7 @@ export async function resolveDeckUpload(
     const entry = entries.get(name) as yauzl.Entry;
     return {
       kind: 'deck',
-      deck: await readDeck(zipfile, entry, upload.length),
+      deck: packageBytes(await readDeck(zipfile, entry, upload.length)),
       deckName: stripExtension(name),
       shape: picked == null ? 'zip_one_deck' : 'zip_chosen_deck',
     };
