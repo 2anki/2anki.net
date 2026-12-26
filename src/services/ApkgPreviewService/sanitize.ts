@@ -129,7 +129,8 @@ const MAX_STYLE_LENGTH = 102_400;
 const CSS_NEWLINE = /\r\n|[\r\f]/g;
 const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|([\s\S]))/gi;
 const SCRIPTABLE_CSS =
-  /expression\(|(?:java|vb)script:|-moz-binding|(?<!-)behavior:|@import/i;
+  /expression\(|(?:java|vb)script:|-moz-binding|(?<!-)(?:-ms-)?behavior\s*:|@import/i;
+const NON_ASCII = /[^\p{ASCII}]/u;
 const HIGHEST_CODE_POINT = 0x10ffff;
 const LAST_URL_NOISE_CODE_POINT = 0x20;
 
@@ -211,15 +212,29 @@ const withoutCssComments = (style: string): string => {
 // The check runs on the comment-free text and that same text is what the card
 // keeps. A `/*` still left (inside a string, or built from an escape) means
 // the browser and this scan could disagree, so the style is dropped whole.
+const decodeCss = (value: string): string =>
+  value.replace(CSS_NEWLINE, () => '\n').replace(CSS_ESCAPE, decodeCssEscape);
+
+// URL parsers drop tabs and newlines anywhere in a scheme, so the scheme
+// check runs on the value with that noise removed. Escapes are already
+// decoded, so string boundaries cannot be trusted: any `/*` refuses.
+const hasScriptableForm = (form: string): boolean =>
+  form.includes('/*') || SCRIPTABLE_CSS.test(withoutUrlNoise(form));
+
 const isScriptableStyle = (style: string): boolean => {
-  const decoded = style
-    .replace(CSS_NEWLINE, () => '\n')
-    .replace(CSS_ESCAPE, decodeCssEscape);
-  // URL parsers drop tabs and newlines anywhere in a scheme, so the scheme
-  // check runs on the value with that noise removed.
-  return (
-    decoded.includes('/*') || SCRIPTABLE_CSS.test(withoutUrlNoise(decoded))
-  );
+  const decoded = decodeCss(style);
+  if (hasScriptableForm(decoded)) return true;
+  if (!NON_ASCII.test(decoded)) return false;
+  // NFKC catches fullwidth and other confusable spellings, including a
+  // fullwidth backslash that only forms an escape once folded, so the folded
+  // text is decoded and folded once more. Folding can grow a value up to
+  // 18-fold, so an oversized result is refused rather than scanned.
+  const normalized = decoded.normalize('NFKC');
+  if (normalized.length > MAX_STYLE_LENGTH) return true;
+  if (hasScriptableForm(normalized)) return true;
+  const refolded = decodeCss(normalized).normalize('NFKC');
+  if (refolded.length > MAX_STYLE_LENGTH) return true;
+  return hasScriptableForm(refolded);
 };
 
 const safeStyle = (style: string): string | null => {
