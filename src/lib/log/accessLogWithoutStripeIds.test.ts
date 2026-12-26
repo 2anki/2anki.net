@@ -133,6 +133,23 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain(token);
   });
 
+  it('writes a request without a password in its query or in a referrer encoded twice', async () => {
+    const fakeValue = 'fAkEvAlUe0aB1cD2eF3gH4iJ5';
+
+    const line = await logRequest(
+      `/api/upload/jobs?password=${fakeValue}`,
+      `https://2anki.net/login?redirect=%252Fupload%2526password%253D${fakeValue}`
+    );
+
+    expect(line).toContain(
+      '"GET /api/upload/jobs?password=<redacted> HTTP/1.1"'
+    );
+    expect(line).toContain(
+      '"https://2anki.net/login?redirect=%252Fupload%2526password%253D<redacted>"'
+    );
+    expect(line).not.toContain(fakeValue);
+  });
+
   it('writes a password reset page without its token', async () => {
     const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
 

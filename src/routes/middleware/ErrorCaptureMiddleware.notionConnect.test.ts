@@ -83,6 +83,11 @@ describe('makeErrorCaptureMiddleware on the native Notion connect URLs', () => {
       '/api/mcp/decks/aB3_-cD4eF5gH6iJ7kL8mN9oP0qR1sT2uV3wX4yZ5a6/download',
       '/api/mcp/decks/<redacted>/download',
     ],
+    [
+      'a password nested in a return address encoded twice',
+      `/login?redirect=%252Fupload%2526password%253D${NATIVE_SECRET}`,
+      '/login?redirect=%252Fupload%2526password%253D<redacted>',
+    ],
   ])(
     'stores the request URL without the secret for %s',
     async (_shape, url, stored) => {
@@ -95,4 +100,19 @@ describe('makeErrorCaptureMiddleware on the native Notion connect URLs', () => {
       expect(repo.inserts[0].url).not.toContain(NATIVE_SECRET);
     }
   );
+
+  it('stores the message and stack without a token in escaped JSON', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const error = new Error(
+      `Upstream said {"error":"{\\"access_token\\":\\"${NATIVE_SECRET}\\"}"}`
+    );
+
+    await middleware(error, makeReq('/api/upload'), makeRes(), makeNext());
+
+    expect(repo.inserts[0].message).toBe(
+      'Upstream said {"error":"{\\"access_token\\":\\"<redacted>\\"}"}'
+    );
+    expect(repo.inserts[0].stack).not.toContain(NATIVE_SECRET);
+  });
 });
