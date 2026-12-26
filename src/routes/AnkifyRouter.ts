@@ -861,8 +861,11 @@ const AnkifyRouter = () => {
    *     description: "Allowlisted endpoint. Returns { ok: true }. 409 when no active client, 503 when AnkiConnect is unreachable."
    *     tags: [Ankify]
    */
-  router.post('/api/ankify/sync-to-ankiweb', RequireAnkifyAccess, (req, res) =>
-    controller.syncToAnkiWeb(req, res)
+  router.post(
+    '/api/ankify/sync-to-ankiweb',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.syncToAnkiWeb(req, res)
   );
 
   /**
