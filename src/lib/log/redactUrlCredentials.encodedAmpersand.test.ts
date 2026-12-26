@@ -45,11 +45,27 @@ describe('redactUrlCredentials with an & encoded inside the value', () => {
   });
 
   it.each([
-    ['encoded equals with no &', `?password%253D${'%25'.repeat(50_000)}`],
-    ['deep & runs', `?password%3D${'%252525'.repeat(30_000)}26`],
-    ['repeated keys', '%26password%3Da'.repeat(20_000)],
-    ['an unterminated deep &', `?code%3D%${'25'.repeat(100_000)}`],
-  ])('completes on a hostile input of %s', (_shape, text) => {
-    expect(typeof redactUrlCredentials(text)).toBe('string');
+    [
+      'encoded equals with no &',
+      `?password%253D${'%25'.repeat(50_000)}`,
+      '?password%253D<redacted>',
+    ],
+    [
+      'deep & runs',
+      `?password%3D${'%252525'.repeat(30_000)}26`,
+      '?password%3D<redacted>',
+    ],
+    [
+      'repeated keys',
+      '%26password%3Da'.repeat(20_000),
+      '%26password%3D<redacted>'.repeat(20_000),
+    ],
+    [
+      'an unterminated deep &',
+      `?code%3D%${'25'.repeat(100_000)}`,
+      '?code%3D<redacted>',
+    ],
+  ])('completes on a hostile input of %s', (_shape, text, expected) => {
+    expect(redactUrlCredentials(text)).toBe(expected);
   });
 });

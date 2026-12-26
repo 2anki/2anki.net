@@ -22,36 +22,48 @@ morgan.token('capped-user-agent', (req: IncomingMessage) =>
   cappedHeader(req, 'user-agent')
 );
 
+// Each field a client controls is redacted on its own, before morgan's token
+// wrapper escapes it: a pass over the whole line let an unterminated secret
+// erase the status and user agent (CWE-117), and redacting after escaping
+// could strip the backslash from an escaped quote.
+function redactedField(value: string | undefined): string | undefined {
+  return value == null ? undefined : redactLogText(value);
+}
+
+const BASIC_CREDENTIALS = /^ *basic +([\w.~+/-]+=*) *$/i;
+
+function basicAuthUser(req: IncomingMessage): string | undefined {
+  const header = req.headers.authorization;
+  const encoded = header == null ? null : BASIC_CREDENTIALS.exec(header);
+  if (encoded == null) {
+    return undefined;
+  }
+  const decoded = Buffer.from(encoded[1], 'base64').toString();
+  const separator = decoded.indexOf(':');
+  return separator === -1 ? undefined : decoded.slice(0, separator);
+}
+
+type LoggedRequest = IncomingMessage & { originalUrl?: string; ip?: string };
+
+morgan.token('redacted-url', (req: LoggedRequest) =>
+  redactedField(req.originalUrl || req.url)
+);
+morgan.token('redacted-remote-user', (req: IncomingMessage) =>
+  redactedField(basicAuthUser(req))
+);
+morgan.token('redacted-remote-addr', (req: LoggedRequest) =>
+  redactedField(req.ip || req.socket?.remoteAddress)
+);
+
 const COMBINED_FORMAT =
   ':redacted-remote-addr - :redacted-remote-user [:date[clf]] ":method :redacted-url HTTP/:http-version" :status :res[content-length] ":capped-referrer" ":capped-user-agent"';
 
 const combined = morgan.compile(COMBINED_FORMAT);
-
-function redactedToken(
-  tokens: morgan.TokenIndexer,
-  name: string
-): morgan.TokenCallbackFn {
-  return (req, res, arg) => {
-    const value = tokens[name](req, res, arg);
-    return value == null ? undefined : redactLogText(value);
-  };
-}
-
-function withClientFieldsRedacted(
-  tokens: morgan.TokenIndexer
-): morgan.TokenIndexer {
-  return {
-    ...tokens,
-    'redacted-remote-addr': redactedToken(tokens, 'remote-addr'),
-    'redacted-remote-user': redactedToken(tokens, 'remote-user'),
-    'redacted-url': redactedToken(tokens, 'url'),
-  };
-}
 
 export function accessLogWithoutStripeIds(
   tokens: morgan.TokenIndexer,
   req: IncomingMessage,
   res: ServerResponse
 ): string | null {
-  return combined(withClientFieldsRedacted(tokens), req, res) ?? null;
+  return combined(tokens, req, res) ?? null;
 }
