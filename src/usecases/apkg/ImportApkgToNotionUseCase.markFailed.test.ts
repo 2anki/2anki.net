@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { vi, type Mocked } from 'vitest';
 import type { Request, Response } from 'express';
 import knex, { Knex } from 'knex';
@@ -241,5 +242,187 @@ describe('ImportApkgToNotionUseCase when an import step rejects', () => {
       status: 'failed',
       job_reason_failure: GENERIC_IMPORT_FAILURE,
     });
+  });
+});
+
+describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
+  const PRIVATE_DECK_TITLE = 'private-deck-title-7f3a';
+  const PRIVATE_NOTE_FRONT = 'private-front-field-9c1e';
+  const PRIVATE_NOTE_BACK = 'private-back-field-2b8d';
+  const PRIVATE_PARENT_PAGE = 'private-parent-page-5e4f';
+  const BACKOFF_TOTAL_MS = 5_000 + 10_000 + 15_000;
+  const CONSOLE_METHODS = ['error', 'warn', 'log', 'info', 'debug'] as const;
+
+  type DriverQuery = (connection: unknown, query: { sql: string }) => unknown;
+
+  let db: Knex;
+  let repo: JobRepository;
+  let databaseDown: boolean;
+  let updatesWhileDown: number;
+  let unhandledRejections: unknown[];
+  const recordUnhandled = (reason: unknown) => {
+    unhandledRejections.push(reason);
+  };
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    resetInProcessJobsForTesting();
+    db = await makeDb();
+    repo = new JobRepository(db);
+    databaseDown = false;
+    updatesWhileDown = 0;
+    unhandledRejections = [];
+    process.on('unhandledRejection', recordUnhandled);
+    for (const method of CONSOLE_METHODS) {
+      vi.spyOn(console, method).mockImplementation(() => {});
+    }
+    const driver = db.client as { _query: DriverQuery };
+    const realQuery = driver._query.bind(driver);
+    vi.spyOn(driver, '_query').mockImplementation((connection, query) => {
+      if (databaseDown) {
+        if (query.sql.startsWith('update')) updatesWhileDown += 1;
+        return Promise.reject(
+          Object.assign(new Error('Connection terminated unexpectedly'), {
+            code: 'ECONNRESET',
+          })
+        );
+      }
+      return realQuery(connection, query);
+    });
+  });
+
+  afterEach(async () => {
+    process.off('unhandledRejection', recordUnhandled);
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    await db.destroy();
+  });
+
+  function deckWithPrivateContent(): ParsedApkg {
+    const deck = parsedDeck();
+    deck.collection.notes = new Map([
+      [
+        1,
+        {
+          id: 1,
+          mid: 1,
+          tags: '',
+          fields: [PRIVATE_NOTE_FRONT, PRIVATE_NOTE_BACK],
+        },
+      ],
+    ]);
+    deck.collection.decks = new Map([[1, { id: 1, name: PRIVATE_DECK_TITLE }]]);
+    return deck;
+  }
+
+  function startImportWhoseDatabaseDiesWithTheNotionCall(jobId: string) {
+    const notionApi = {
+      createPage: vi.fn().mockImplementation(() => {
+        databaseDown = true;
+        return Promise.reject(new Error(INTERNAL_ERROR_TEXT));
+      }),
+      appendBlocks: vi.fn(),
+      getPage: vi.fn(),
+      uploadFile: vi.fn(),
+    } as unknown as Mocked<NotionAPIWrapper>;
+    const useCase = new ImportApkgToNotionUseCase(
+      {
+        parse: vi.fn().mockResolvedValue(deckWithPrivateContent()),
+      } as unknown as Mocked<ApkgPreviewService>,
+      new ApkgToNotionBlocksService(),
+      repo
+    );
+    let settled = false;
+    const run = useCase
+      .execute(
+        Buffer.from('apkg'),
+        PRIVATE_PARENT_PAGE,
+        '1',
+        notionApi,
+        jobId,
+        { maxNotes: 100 }
+      )
+      .then(() => {
+        settled = true;
+      });
+    return { run, isSettled: () => settled };
+  }
+
+  function everyLoggedLine(): string {
+    return CONSOLE_METHODS.flatMap(
+      (method) => vi.mocked(console[method]).mock.calls
+    )
+      .map((args) => args.map((arg) => inspect(arg, { depth: 10 })).join(' '))
+      .join('\n');
+  }
+
+  it('stops after four write attempts and three backoff waits', async () => {
+    await repo.create('import-exhausted', '1', 'Deck', 'apkg_import');
+    const importRun =
+      startImportWhoseDatabaseDiesWithTheNotionCall('import-exhausted');
+
+    await vi.advanceTimersByTimeAsync(BACKOFF_TOTAL_MS + 60_000);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    await importRun.run;
+
+    expect(updatesWhileDown).toBe(4);
+    expect(
+      vi
+        .mocked(console.warn)
+        .mock.calls.map(([line]) => String(line))
+        .filter((line) => line.includes('retrying'))
+    ).toEqual([
+      '[apkg-import] job=import-exhausted failure write hit a connection error; retrying in 5000ms',
+      '[apkg-import] job=import-exhausted failure write hit a connection error; retrying in 10000ms',
+      '[apkg-import] job=import-exhausted failure write hit a connection error; retrying in 15000ms',
+    ]);
+  });
+
+  it('finishes the import run once the backoff runs out, without an unhandled rejection', async () => {
+    await repo.create('import-ends', '1', 'Deck', 'apkg_import');
+    const importRun =
+      startImportWhoseDatabaseDiesWithTheNotionCall('import-ends');
+
+    await vi.advanceTimersByTimeAsync(BACKOFF_TOTAL_MS - 1);
+    const settledBeforeBackoffEnds = importRun.isSettled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const settledAfterBackoffEnds = importRun.isSettled();
+    await importRun.run;
+
+    expect({ settledBeforeBackoffEnds, settledAfterBackoffEnds }).toEqual({
+      settledBeforeBackoffEnds: false,
+      settledAfterBackoffEnds: true,
+    });
+    expect(unhandledRejections).toEqual([]);
+    databaseDown = false;
+    expect(await failInProcessJobs(repo)).toBe(0);
+  });
+
+  it('logs that the job could not be marked failed, without deck content or the Notion page', async () => {
+    await repo.create('import-logged', '1', 'Deck', 'apkg_import');
+    const importRun =
+      startImportWhoseDatabaseDiesWithTheNotionCall('import-logged');
+
+    await vi.advanceTimersByTimeAsync(BACKOFF_TOTAL_MS + 60_000);
+    await importRun.run;
+
+    expect(
+      vi
+        .mocked(console.error)
+        .mock.calls.filter(
+          ([line]) =>
+            line ===
+            '[apkg-import] job=import-logged could not be marked failed'
+        )
+    ).toHaveLength(1);
+    const logged = everyLoggedLine();
+    for (const privateValue of [
+      PRIVATE_DECK_TITLE,
+      PRIVATE_NOTE_FRONT,
+      PRIVATE_NOTE_BACK,
+      PRIVATE_PARENT_PAGE,
+    ]) {
+      expect(logged).not.toContain(privateValue);
+    }
   });
 });
