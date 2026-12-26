@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { vi, type Mocked } from 'vitest';
 import type { Request, Response } from 'express';
 import knex, { Knex } from 'knex';
@@ -250,6 +251,7 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
   const PRIVATE_NOTE_BACK = 'private-back-field-2b8d';
   const PRIVATE_PARENT_PAGE = 'private-parent-page-5e4f';
   const BACKOFF_TOTAL_MS = 5_000 + 10_000 + 15_000;
+  const CONSOLE_METHODS = ['error', 'warn', 'log', 'info', 'debug'] as const;
 
   type DriverQuery = (connection: unknown, query: { sql: string }) => unknown;
 
@@ -271,8 +273,9 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
     updatesWhileDown = 0;
     unhandledRejections = [];
     process.on('unhandledRejection', recordUnhandled);
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const method of CONSOLE_METHODS) {
+      vi.spyOn(console, method).mockImplementation(() => {});
+    }
     const driver = db.client as { _query: DriverQuery };
     const realQuery = driver._query.bind(driver);
     vi.spyOn(driver, '_query').mockImplementation((connection, query) => {
@@ -346,18 +349,10 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
   }
 
   function everyLoggedLine(): string {
-    const calls = [
-      ...vi.mocked(console.error).mock.calls,
-      ...vi.mocked(console.warn).mock.calls,
-    ];
-    return calls
-      .map((args) =>
-        args
-          .map((arg) =>
-            arg instanceof Error ? `${arg.message}\n${arg.stack}` : String(arg)
-          )
-          .join(' ')
-      )
+    return CONSOLE_METHODS.flatMap(
+      (method) => vi.mocked(console[method]).mock.calls
+    )
+      .map((args) => args.map((arg) => inspect(arg, { depth: 10 })).join(' '))
       .join('\n');
   }
 
