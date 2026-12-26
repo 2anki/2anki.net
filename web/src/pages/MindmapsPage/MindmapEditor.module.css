@@ -457,7 +457,7 @@
 
 .unsavedNotice {
   position: fixed;
-  top: 1rem;
+  top: calc(60px + 1rem);
   left: 50%;
   transform: translateX(-50%);
   display: flex;

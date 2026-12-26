@@ -457,11 +457,8 @@ export function MindmapEditor() {
           { data },
           {
             onSuccess: () => blockSavesByNodeLimit(false),
-            onError: (error) => {
-              if (error instanceof MindmapNodeLimitError) {
-                blockSavesByNodeLimit(true);
-              }
-            },
+            onError: (error) =>
+              blockSavesByNodeLimit(error instanceof MindmapNodeLimitError),
           }
         );
       }, 800);

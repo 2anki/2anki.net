@@ -168,7 +168,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function waitPastTheSaveDebounce() {
-  return new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 300));
+  return vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
 }
 
 async function renderLoadedEditor() {
@@ -204,6 +204,7 @@ describe('MindmapEditor autosave over the node limit', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -214,7 +215,7 @@ describe('MindmapEditor autosave over the node limit', () => {
 
     const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
     expect(notice).toHaveTextContent(
-      'This map has more than 50 nodes, so your changes are not saved. Delete nodes to save again.'
+      "This map has more than 50 nodes, so your changes aren't saved. Delete nodes to save again."
     );
     expect(
       within(notice).getByRole('link', { name: 'Upgrade' })
@@ -230,7 +231,7 @@ describe('MindmapEditor autosave over the node limit', () => {
 
     const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
     expect(notice).toHaveTextContent(
-      'This map has more than 250 nodes, so your changes are not saved.'
+      "This map has more than 250 nodes, so your changes aren't saved."
     );
     expect(within(notice).queryByRole('link')).toBeNull();
   });
@@ -248,6 +249,7 @@ describe('MindmapEditor autosave over the node limit', () => {
   });
 
   it('keeps the unsaved edit in the editor after a 402', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const canvas = await renderLoadedEditor();
 
     renameFirstNode(canvas, 'Beta blocker');
@@ -260,6 +262,7 @@ describe('MindmapEditor autosave over the node limit', () => {
   });
 
   it('sends no more saves while the map is still over the limit', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const canvas = await renderLoadedEditor();
 
     renameFirstNode(canvas, 'Beta blocker');
@@ -272,6 +275,26 @@ describe('MindmapEditor autosave over the node limit', () => {
   });
 
   it('saves again and clears the notice once nodes are deleted back under the limit', async () => {
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    fireEvent.click(
+      within(canvas).getAllByRole('button', { name: 'Delete' })[1]
+    );
+
+    await waitFor(() => expect(patchedNodeCounts).toEqual([51, 50]), {
+      timeout: 3000,
+    });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(canvas).toHaveTextContent('Beta blocker');
+  });
+
+  it('drops the limit notice when the save back under the limit fails with a 500', async () => {
+    patchReply = (nodeCount) =>
+      nodeCount > access.maxNodesPerMap
+        ? overLimitIs402(nodeCount)
+        : jsonResponse(500, { message: 'Internal error' });
     const canvas = await renderLoadedEditor();
 
     renameFirstNode(canvas, 'Beta blocker');
