@@ -225,6 +225,9 @@ const isScriptableStyle = (style: string): boolean => {
   // up to 18-fold, so an oversized result is refused rather than scanned.
   const normalized = decoded.normalize('NFKC');
   if (normalized.length > MAX_STYLE_LENGTH) return true;
+  // A fullwidth comment outside a string folds into one that could split a
+  // keyword in the normalized form; one inside a string stays harmless text.
+  if (withoutCssComments(normalized) !== normalized) return true;
   return SCRIPTABLE_CSS.test(withoutUrlNoise(normalized));
 };
 
