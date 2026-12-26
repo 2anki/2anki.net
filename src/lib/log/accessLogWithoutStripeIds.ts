@@ -1,10 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import morgan from 'morgan';
 
-import { redactConnectorDeckIds } from './redactConnectorDeckIds';
-import { redactNotionConnectSecrets } from './redactNotionConnectSecrets';
-import { redactStripeIds } from './redactStripeIds';
-import { redactUrlCredentials } from './redactUrlCredentials';
+import { redactLogText } from './redactLogText';
 
 export const LOGGED_HEADER_MAX_LENGTH = 2048;
 
@@ -13,7 +10,7 @@ function cappedHeader(req: IncomingMessage, name: string): string | undefined {
   const text = Array.isArray(value) ? value.join(', ') : value;
   return text == null
     ? undefined
-    : redactUrlCredentials(text).slice(0, LOGGED_HEADER_MAX_LENGTH);
+    : redactLogText(text).slice(0, LOGGED_HEADER_MAX_LENGTH);
 }
 
 morgan.token(
@@ -36,11 +33,5 @@ export function accessLogWithoutStripeIds(
   res: ServerResponse
 ): string | null {
   const line = combined(tokens, req, res);
-  return line == null
-    ? null
-    : redactUrlCredentials(
-        redactConnectorDeckIds(
-          redactNotionConnectSecrets(redactStripeIds(line))
-        )
-      );
+  return line == null ? null : redactLogText(line);
 }

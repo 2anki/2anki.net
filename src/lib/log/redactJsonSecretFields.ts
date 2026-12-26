@@ -1,4 +1,4 @@
-import { COLON, QUOTE, QUOTED_VALUE_CHAR } from './encodedUrlSeparators';
+import { COLON, QUOTE, quotedValueChar } from './encodedUrlSeparators';
 
 // An upstream error message, a logged request body or a state value in an
 // address can carry JSON, and that JSON can itself sit inside a JSON string or
@@ -10,9 +10,10 @@ const KEY_AFFIX = `[\\w-]{0,${MAX_KEY_AFFIX_LENGTH}}`;
 const SECRET_KEY = `${KEY_AFFIX}(?:password|secret|token)${KEY_AFFIX}`;
 const SPACING = `\\s{0,${MAX_SPACING}}`;
 const ALREADY_MASKED = String.raw`(?:\[redacted\]|<redacted>)`;
+const VALUE_QUOTE = 'valueQuote';
 
 const SECRET_FIELD = new RegExp(
-  `(${QUOTE}${SECRET_KEY}${QUOTE}${SPACING}${COLON}${SPACING}${QUOTE})(?!${ALREADY_MASKED})(?:${QUOTED_VALUE_CHAR})+`,
+  `(${QUOTE}${SECRET_KEY}${QUOTE}${SPACING}${COLON}${SPACING}(?<${VALUE_QUOTE}>${QUOTE}))(?!${ALREADY_MASKED})(?:${quotedValueChar(VALUE_QUOTE)})+`,
   'gi'
 );
 

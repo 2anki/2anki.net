@@ -150,6 +150,33 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain(fakeValue);
   });
 
+  it('writes a request without a secret field in percent-encoded JSON in its query or its referrer', async () => {
+    const fakeValue = 'fAkEvAlUe0aB1cD2eF3gH4iJ5';
+
+    const line = await logRequest(
+      `/api/upload/jobs?state=%7B%22password%22%3A%22${fakeValue}%22%7D`,
+      `https://2anki.net/login?state=%257B%255C%2522secret%255C%2522%253A%255C%2522${fakeValue}%255C%2522%257D`
+    );
+
+    expect(line).toContain(
+      '"GET /api/upload/jobs?state=%7B%22password%22%3A%22<redacted>%22%7D HTTP/1.1"'
+    );
+    expect(line).toContain(
+      '"https://2anki.net/login?state=%257B%255C%2522secret%255C%2522%253A%255C%2522<redacted>%255C%2522%257D"'
+    );
+    expect(line).not.toContain(fakeValue);
+  });
+
+  it('writes a request without an email address in its query or its referrer', async () => {
+    const line = await logRequest(
+      '/api/upload/jobs?email=reader@example.com',
+      'https://2anki.net/login?email=reader@example.com'
+    );
+
+    expect(line).toContain('"GET /api/upload/jobs?email=<email> HTTP/1.1"');
+    expect(line).toContain('"https://2anki.net/login?email=<email>"');
+  });
+
   it('writes a password reset page without its token', async () => {
     const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
 

@@ -11,8 +11,15 @@ export const SEGMENT_CHAR = `(?!${anyDepthEscape('(?:2F|3F|23|26)')})[^/?#&\\s"]
 export const QUERY_VALUE_CHAR = `(?!${anyDepthEscape('26')})[^&#\\s"]`;
 
 // JSON written into a JSON string escapes its quotes once per level (\", \\\",
-// …). The run is capped so a long run of backslashes stays linear (CWE-1333).
-const MAX_ESCAPE_BACKSLASHES = 31;
-const ESCAPED_QUOTE = `\\\\{0,${MAX_ESCAPE_BACKSLASHES}}"`;
-export const QUOTE = `(?:${ESCAPED_QUOTE}|${anyDepthEscape('22')})`;
-export const QUOTED_VALUE_CHAR = `(?:\\\\(?!${ESCAPED_QUOTE})|(?!${anyDepthEscape('22')})[^"\\\\\\r\\n])`;
+// …), and a query can percent-encode the backslashes as well as the quote
+// (%5C%22). The run is capped so a long run of backslashes stays linear
+// (CWE-1333).
+const MAX_QUOTE_ESCAPES = 31;
+const BACKSLASH = `(?:\\\\|${anyDepthEscape('5C')})`;
+export const QUOTE = `(?:${BACKSLASH}{0,${MAX_QUOTE_ESCAPES}}(?:"|${anyDepthEscape('22')}))`;
+
+// A quoted value ends only at a quote escaped exactly like the one that opened
+// it. A quote escaped one level deeper is part of the value, and a value with
+// no such quote runs to the end of its line, so no tail of a secret is left.
+export const quotedValueChar = (openingQuoteGroup: string): string =>
+  `(?:(?!\\k<${openingQuoteGroup}>)[^\\r\\n]|(?<=${BACKSLASH})\\k<${openingQuoteGroup}>)`;
