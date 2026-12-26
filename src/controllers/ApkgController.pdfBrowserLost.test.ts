@@ -22,16 +22,26 @@ vi.mock('puppeteer', () => {
 import ApkgController from './ApkgController';
 import ApkgPreviewService from '../services/ApkgPreviewService/ApkgPreviewService';
 import type DownloadService from '../services/DownloadService';
-import { PDF_TOO_BIG_MESSAGE } from '../services/PdfRenderService';
+import {
+  PDF_RENDERER_LOST_MESSAGE,
+  PDF_TOO_BIG_MESSAGE,
+} from '../services/PdfRenderService';
+import { track } from '../services/events/track';
 import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
 
 const launchMock = puppeteer.launch as unknown as Mock;
+const trackMock = track as unknown as Mock;
+
+const RENDERER_LOST_BODY = {
+  message: PDF_RENDERER_LOST_MESSAGE,
+  code: 'renderer_lost',
+};
 
 function detachedFrame(): Error {
   return new Error("Attempted to use detached Frame 'F00D'.");
 }
 
-function stubBrowser(goto: Mock) {
+function stubBrowser(goto: Mock, pdf?: Mock) {
   const page = {
     setRequestInterception: vi.fn().mockResolvedValue(undefined),
     on: vi.fn(),
@@ -41,7 +51,7 @@ function stubBrowser(goto: Mock) {
     evaluate: vi.fn().mockResolvedValue(undefined),
     setViewport: vi.fn().mockResolvedValue(undefined),
     screenshot: vi.fn().mockResolvedValue(new Uint8Array([137, 80, 78, 71])),
-    pdf: vi.fn().mockResolvedValue(new Uint8Array([37, 80, 68, 70])),
+    pdf: pdf ?? vi.fn().mockResolvedValue(new Uint8Array([37, 80, 68, 70])),
   };
   return {
     newPage: vi.fn().mockResolvedValue(page),
@@ -94,6 +104,7 @@ function controller(recordServerError: Mock) {
 describe('PDF preview and print when Chrome is gone before the page loads', () => {
   beforeEach(() => {
     launchMock.mockReset();
+    trackMock.mockReset();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -126,7 +137,7 @@ describe('PDF preview and print when Chrome is gone before the page loads', () =
     expect(recordServerError).not.toHaveBeenCalled();
   });
 
-  it('answers the preview with the render failure copy when the retry loses its browser too', async () => {
+  it('answers the preview with the try-again copy when the retry loses its browser too', async () => {
     launchMock
       .mockResolvedValueOnce(deadBrowser())
       .mockResolvedValueOnce(deadBrowser());
@@ -139,9 +150,13 @@ describe('PDF preview and print when Chrome is gone before the page loads', () =
     );
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ message: PDF_TOO_BIG_MESSAGE });
+    expect(res.json).toHaveBeenCalledWith(RENDERER_LOST_BODY);
     expect(launchMock).toHaveBeenCalledTimes(2);
     expect(recordServerError).not.toHaveBeenCalled();
+    expect(trackMock).not.toHaveBeenCalledWith(
+      'pdf_export_failed',
+      expect.anything()
+    );
   });
 
   it.each([
@@ -167,20 +182,59 @@ describe('PDF preview and print when Chrome is gone before the page loads', () =
     }
   );
 
-  it('answers the print with the render failure copy when the retry loses its browser too', async () => {
-    launchMock
-      .mockResolvedValueOnce(deadBrowser())
-      .mockResolvedValueOnce(deadBrowser());
-    const res = response();
-    const recordServerError = vi.fn();
+  it.each([
+    ['a free user', { owner: 1 }],
+    ['a subscriber', { owner: 1, subscriber: true }],
+  ])(
+    'answers the print for %s with the try-again copy when the retry loses its browser too',
+    async (_label, locals) => {
+      launchMock
+        .mockResolvedValueOnce(deadBrowser())
+        .mockResolvedValueOnce(deadBrowser());
+      const res = response(locals);
+      const recordServerError = vi.fn();
 
-    await controller(recordServerError).exportPdf(
-      await uploadedDeckRequest(),
-      res as unknown as Response
-    );
+      await controller(recordServerError).exportPdf(
+        await uploadedDeckRequest(),
+        res as unknown as Response
+      );
 
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ message: PDF_TOO_BIG_MESSAGE });
-    expect(recordServerError).not.toHaveBeenCalled();
-  });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith(RENDERER_LOST_BODY);
+      expect(recordServerError).not.toHaveBeenCalled();
+      expect(trackMock).toHaveBeenCalledWith('pdf_export_failed', {
+        userId: 1,
+        props: { reason: 'renderer_lost', card_count_bucket: '1-100' },
+      });
+    }
+  );
+
+  it.each([
+    ['a free user', { owner: 1 }],
+    ['a subscriber', { owner: 1, subscriber: true }],
+  ])(
+    'keeps the too big copy for %s when Chrome crashes while printing',
+    async (_label, locals) => {
+      launchMock.mockResolvedValueOnce(
+        stubBrowser(
+          vi.fn().mockResolvedValue(null),
+          vi.fn().mockRejectedValue(new Error('Page crashed!'))
+        )
+      );
+      const res = response(locals);
+
+      await controller(vi.fn()).exportPdf(
+        await uploadedDeckRequest(),
+        res as unknown as Response
+      );
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: PDF_TOO_BIG_MESSAGE });
+      expect(launchMock).toHaveBeenCalledTimes(1);
+      expect(trackMock).toHaveBeenCalledWith('pdf_export_failed', {
+        userId: 1,
+        props: { reason: 'render_crashed', card_count_bucket: '1-100' },
+      });
+    }
+  );
 });

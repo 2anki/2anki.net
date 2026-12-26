@@ -50,7 +50,8 @@
     "tooLarge": "Questo mazzo è troppo grande per essere stampato. Dividilo in mazzi più piccoli in Anki e riprova.",
     "tooManyPreviews": "Troppe anteprime in corso. Riprova tra un momento.",
     "networkError": "Impossibile raggiungere 2anki. Controlla la connessione e riprova.",
-    "serverError": "Qualcosa si è rotto da parte nostra durante la creazione dell'anteprima. Riprova tra un momento."
+    "serverError": "Qualcosa si è rotto da parte nostra durante la creazione dell'anteprima. Riprova tra un momento.",
+    "rendererLost": "La stampa si è interrotta da parte nostra prima che il mazzo fosse caricato. Riprova tra un momento."
   },
   "import": {
     "title": "Importa in Notion",

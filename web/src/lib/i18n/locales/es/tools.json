@@ -50,7 +50,8 @@
     "tooLarge": "Este mazo es demasiado grande para imprimirlo. Divídelo en mazos más pequeños en Anki e inténtalo de nuevo.",
     "tooManyPreviews": "Hay demasiadas vistas previas a la vez. Inténtalo de nuevo en un momento.",
     "networkError": "No se pudo conectar con 2anki. Revisa tu conexión e inténtalo de nuevo.",
-    "serverError": "Algo falló por nuestra parte al crear la vista previa. Inténtalo de nuevo en un momento."
+    "serverError": "Algo falló por nuestra parte al crear la vista previa. Inténtalo de nuevo en un momento.",
+    "rendererLost": "La impresión se detuvo por nuestra parte antes de que se cargara tu mazo. Inténtalo de nuevo en un momento."
   },
   "import": {
     "title": "Importar a Notion",

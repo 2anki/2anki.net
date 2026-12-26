@@ -5,8 +5,10 @@ import path from 'node:path';
 import puppeteer, { ProtocolError, TimeoutError } from 'puppeteer';
 import type { HTTPRequest } from 'puppeteer';
 import PdfRenderService, {
+  PDF_RENDERER_LOST_MESSAGE,
   PDF_TOO_BIG_MESSAGE,
   PdfRenderCrashedError,
+  PdfRendererLostError,
   PdfRenderTimeoutError,
   guardLocalFiles,
   withConnectBlock,
@@ -135,7 +137,7 @@ describe('PdfRenderService browser crashes', () => {
     return error;
   }
 
-  it('maps a TargetCloseError during load to PdfRenderCrashedError', async () => {
+  it('maps a TargetCloseError on both loads to PdfRendererLostError', async () => {
     const cause = targetClosed();
     const close = stubBrowser(
       stubPage({ goto: vi.fn().mockRejectedValue(cause) })
@@ -143,14 +145,78 @@ describe('PdfRenderService browser crashes', () => {
 
     const error = await renderError();
 
-    expect(error).toBeInstanceOf(PdfRenderCrashedError);
+    expect(error).toBeInstanceOf(PdfRendererLostError);
     expect(error).toMatchObject({
-      name: 'PdfRenderCrashedError',
-      message: PDF_TOO_BIG_MESSAGE,
+      name: 'PdfRendererLostError',
+      message: PDF_RENDERER_LOST_MESSAGE,
       cause,
     });
     expect(launchMock).toHaveBeenCalledTimes(2);
     expect(close).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the too big copy when the deck crashes its page on both loads', async () => {
+    stubBrowser(
+      stubPage({ goto: vi.fn().mockRejectedValue(new Error('Page crashed!')) })
+    );
+
+    expect(await renderError()).toMatchObject({
+      name: 'PdfRenderCrashedError',
+      message: PDF_TOO_BIG_MESSAGE,
+    });
+    expect(launchMock).toHaveBeenCalledTimes(2);
+  });
+
+  function crashingPage(): Record<string, Mock> {
+    const listeners = new Map<string, (error: Error) => void>();
+    return stubPage({
+      on: vi.fn((event: string, listener: (error: Error) => void) => {
+        listeners.set(event, listener);
+      }),
+      goto: vi.fn().mockImplementation(async () => {
+        listeners.get('error')?.(new Error('Page crashed!'));
+        throw new Error('Navigating frame was detached');
+      }),
+    });
+  }
+
+  it('keeps the too big copy when the page emits a crash and goto then fails on a detached frame', async () => {
+    launchMock.mockImplementation(async () => ({
+      newPage: vi.fn().mockResolvedValue(crashingPage()),
+      close: vi.fn().mockResolvedValue(undefined),
+    }));
+
+    expect(await renderError()).toMatchObject({
+      name: 'PdfRenderCrashedError',
+      message: PDF_TOO_BIG_MESSAGE,
+    });
+    expect(launchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the too big copy when the first load crashes its page and the retry loses its target', async () => {
+    launchMock
+      .mockResolvedValueOnce({
+        newPage: vi.fn().mockResolvedValue(
+          stubPage({
+            goto: vi.fn().mockRejectedValue(new Error('Page crashed!')),
+          })
+        ),
+        close: vi.fn().mockResolvedValue(undefined),
+      })
+      .mockResolvedValueOnce({
+        newPage: vi
+          .fn()
+          .mockResolvedValue(
+            stubPage({ goto: vi.fn().mockRejectedValue(targetClosed()) })
+          ),
+        close: vi.fn().mockResolvedValue(undefined),
+      });
+
+    expect(await renderError()).toMatchObject({
+      name: 'PdfRenderCrashedError',
+      message: PDF_TOO_BIG_MESSAGE,
+    });
+    expect(launchMock).toHaveBeenCalledTimes(2);
   });
 
   it('maps a closed connection during printing to PdfRenderCrashedError', async () => {
@@ -168,7 +234,10 @@ describe('PdfRenderService browser crashes', () => {
       stubPage({ pdf: vi.fn().mockRejectedValue(new Error('Page crashed!')) })
     );
 
-    expect(await renderError()).toBeInstanceOf(PdfRenderCrashedError);
+    expect(await renderError()).toMatchObject({
+      name: 'PdfRenderCrashedError',
+      message: PDF_TOO_BIG_MESSAGE,
+    });
     expect(launchMock).toHaveBeenCalledTimes(1);
   });
 

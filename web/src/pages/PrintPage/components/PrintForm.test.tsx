@@ -730,6 +730,15 @@ describe('PrintForm preview failures', () => {
       'Something went wrong while generating the PDF. Try again.',
     ],
     [
+      'a renderer lost before the deck loaded',
+      jsonResponse(400, {
+        message:
+          'Printing stopped on our end before your deck loaded. Try again in a moment.',
+        code: 'renderer_lost',
+      }),
+      'Printing stopped on our end before your deck loaded. Try again in a moment.',
+    ],
+    [
       'a refused origin',
       htmlResponse(403),
       'Something went wrong while generating the PDF. Try again.',
@@ -801,6 +810,23 @@ describe('PrintForm preview failures', () => {
     expect((retried.get('file') as File).name).toBe('Biology.apkg');
   });
 
+  test('offers a retry when the renderer was lost before the deck loaded', async () => {
+    routeFetch({
+      preview: jsonResponse(400, {
+        message: 'Server copy the page does not show.',
+        code: 'renderer_lost',
+      }),
+    });
+    renderForm();
+
+    pickApkg();
+
+    await screen.findByText(/Printing stopped on our end/i);
+    expect(
+      screen.getByRole('button', { name: 'Try again' })
+    ).toBeInTheDocument();
+  });
+
   test('offers no retry for an invalid deck', async () => {
     routeFetch({
       preview: jsonResponse(400, {
@@ -865,6 +891,38 @@ describe('PrintForm download failures', () => {
     expect(
       screen.getByRole('button', { name: /Get a day pass/i })
     ).toBeInTheDocument();
+  });
+
+  test.each([
+    [
+      'a renderer lost before the deck loaded',
+      {
+        message: 'Server copy the page does not show.',
+        code: 'renderer_lost',
+      },
+      'Printing stopped on our end before your deck loaded. Try again in a moment.',
+    ],
+    [
+      'a deck too big to print',
+      {
+        message:
+          'This deck is too big to print in one go. Split it into smaller decks in Anki and print them one at a time.',
+      },
+      'This deck is too big to print in one go. Split it into smaller decks in Anki and print them one at a time.',
+    ],
+  ])('says what happened for %s', async (_case, body, message) => {
+    routeFetch({
+      preview: jsonResponse(200, PREVIEW_OK),
+      download: jsonResponse(400, body),
+    });
+    renderForm();
+
+    pickApkg();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Download the full PDF/i })
+    );
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
   });
 
   test('reloads the session when the quota is reached so the page status line updates', async () => {

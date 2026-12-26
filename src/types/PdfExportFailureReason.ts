@@ -9,6 +9,7 @@ export const PDF_EXPORT_FAILURE_REASONS = [
   'card_limit',
   'render_timeout',
   'render_crashed',
+  'renderer_lost',
   'invalid_apkg',
   'unexpected',
 ] as const;

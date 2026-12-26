@@ -83,4 +83,36 @@ describe('PrintForm in German', () => {
       screen.getByRole('button', { name: 'Erneut versuchen' })
     ).toBeInTheDocument();
   });
+
+  it('shows the translated try-again copy when the renderer was lost', async () => {
+    const body = {
+      message:
+        'Printing stopped on our end before your deck loaded. Try again in a moment.',
+      code: 'renderer_lost',
+    };
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => body,
+      clone: () => ({ json: async () => body }),
+    });
+    render(
+      <MemoryRouter>
+        <PrintForm />
+      </MemoryRouter>
+    );
+
+    const input = screen.getByLabelText(/Anki-Stapel/i, {
+      selector: 'input[type="file"]',
+    });
+    fireEvent.change(input, {
+      target: { files: [new File(['fake'], 'deck.apkg')] },
+    });
+
+    expect(
+      await screen.findByText(
+        'Der Druck wurde bei uns unterbrochen, bevor dein Stapel geladen war. Versuch es gleich erneut.'
+      )
+    ).toBeInTheDocument();
+  });
 });
