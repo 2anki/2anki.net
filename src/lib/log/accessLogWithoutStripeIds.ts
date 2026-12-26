@@ -23,15 +23,35 @@ morgan.token('capped-user-agent', (req: IncomingMessage) =>
 );
 
 const COMBINED_FORMAT =
-  ':remote-addr - :remote-user [:date[clf]] ":method :url HTTP/:http-version" :status :res[content-length] ":capped-referrer" ":capped-user-agent"';
+  ':redacted-remote-addr - :redacted-remote-user [:date[clf]] ":method :redacted-url HTTP/:http-version" :status :res[content-length] ":capped-referrer" ":capped-user-agent"';
 
 const combined = morgan.compile(COMBINED_FORMAT);
+
+function redactedToken(
+  tokens: morgan.TokenIndexer,
+  name: string
+): morgan.TokenCallbackFn {
+  return (req, res, arg) => {
+    const value = tokens[name](req, res, arg);
+    return value == null ? undefined : redactLogText(value);
+  };
+}
+
+function withClientFieldsRedacted(
+  tokens: morgan.TokenIndexer
+): morgan.TokenIndexer {
+  return {
+    ...tokens,
+    'redacted-remote-addr': redactedToken(tokens, 'remote-addr'),
+    'redacted-remote-user': redactedToken(tokens, 'remote-user'),
+    'redacted-url': redactedToken(tokens, 'url'),
+  };
+}
 
 export function accessLogWithoutStripeIds(
   tokens: morgan.TokenIndexer,
   req: IncomingMessage,
   res: ServerResponse
 ): string | null {
-  const line = combined(tokens, req, res);
-  return line == null ? null : redactLogText(line);
+  return combined(withClientFieldsRedacted(tokens), req, res) ?? null;
 }
