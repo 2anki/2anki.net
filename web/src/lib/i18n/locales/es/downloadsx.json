@@ -37,7 +37,7 @@
     "tryAgain": "Intentar de nuevo",
     "sendToAnki": "Enviar a Anki",
     "setupHint": "Configura tu Anki primero en la página de Ankify",
-    "syncFailedTitle": "AnkiWeb no aceptó la sincronización. Abre Anki en tu navegador e inicia sesión en AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb no aceptó la sincronización. Abre Anki en tu navegador e inicia sesión en AnkiWeb.",
     "sendingTitle": "Estás enviando {{deck}} a tu Anki alojado y a AnkiWeb. Tarda un momento.",
     "thisDeck": "este mazo"
   },

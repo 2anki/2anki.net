@@ -35,7 +35,7 @@
     "tryAgain": "再試行",
     "sendToAnki": "Anki に送信",
     "setupHint": "先に Ankify ページで Anki を設定してください",
-    "syncFailedTitle": "AnkiWeb が同期を受け付けませんでした。ブラウザで Anki を開き、AnkiWeb にサインインしてください。{{error}}",
+    "syncFailedTitle": "AnkiWeb が同期を受け付けませんでした。ブラウザで Anki を開き、AnkiWeb にサインインしてください。",
     "sendingTitle": "{{deck}} をホスト型の Anki と AnkiWeb に送信しています。少し時間がかかります。",
     "thisDeck": "このデッキ"
   },

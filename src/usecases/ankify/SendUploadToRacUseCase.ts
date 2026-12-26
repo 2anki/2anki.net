@@ -92,9 +92,21 @@ export interface SendUploadToRacResult {
   created: number;
   updated: number;
   errors: string[];
+  errorCodes: AnkifySendErrorCode[];
   ankiWebSync: AnkiWebSyncStatus;
   ankiWebSyncError: string | null;
 }
+
+export type AnkifySendErrorCode = 'card_failed' | 'media_failed';
+
+const recordSendError = (
+  result: SendUploadToRacResult,
+  code: AnkifySendErrorCode,
+  detail: string
+): void => {
+  result.errors.push(detail);
+  result.errorCodes.push(code);
+};
 
 export type AnkiConnectFactory = (
   host: string,
@@ -247,6 +259,7 @@ export class SendUploadToRacUseCase {
       created: 0,
       updated: 0,
       errors: [],
+      errorCodes: [],
       ankiWebSync: 'skipped',
       ankiWebSyncError: null,
     };
@@ -401,7 +414,11 @@ export class SendUploadToRacUseCase {
       if (isTransportFailure(error)) {
         throw error;
       }
-      result.errors.push(`Note ${noteId}: ${(error as Error).message}`);
+      recordSendError(
+        result,
+        'card_failed',
+        `Note ${noteId}: ${(error as Error).message}`
+      );
     }
   }
 
@@ -428,7 +445,9 @@ export class SendUploadToRacUseCase {
         if (isTransportFailure(error)) {
           throw error;
         }
-        result.errors.push(
+        recordSendError(
+          result,
+          'media_failed',
           `Media ${originalName}: ${(error as Error).message}`
         );
       }

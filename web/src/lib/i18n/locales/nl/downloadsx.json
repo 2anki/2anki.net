@@ -37,7 +37,7 @@
     "tryAgain": "Opnieuw proberen",
     "sendToAnki": "Naar Anki sturen",
     "setupHint": "Stel je Anki eerst in op de Ankify-pagina",
-    "syncFailedTitle": "AnkiWeb accepteerde de synchronisatie niet. Open Anki in je browser en meld je aan bij AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb accepteerde de synchronisatie niet. Open Anki in je browser en meld je aan bij AnkiWeb.",
     "sendingTitle": "Je verstuurt {{deck}} naar je gehoste Anki en AnkiWeb. Dit duurt even.",
     "thisDeck": "dit pakket"
   },

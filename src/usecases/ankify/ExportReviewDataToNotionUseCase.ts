@@ -1,3 +1,4 @@
+import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { INotionRepository } from '../../data_layer/NotionRespository';
 import {
@@ -49,12 +50,20 @@ export interface ExportReviewDataInput {
   ankiConnectHost?: string;
 }
 
+export type ExportDayErrorCode = 'tracker_property_invalid' | 'day_failed';
+
 export interface ExportReviewDataResult {
   exported: number;
   skipped: number;
-  errors: string[];
+  errors: ExportDayErrorCode[];
   totalDays: number;
 }
+
+const exportDayErrorCode = (error: unknown): ExportDayErrorCode =>
+  APIResponseError.isAPIResponseError(error) &&
+  error.code === APIErrorCode.ValidationError
+    ? 'tracker_property_invalid'
+    : 'day_failed';
 
 export interface NotionPagesClient {
   create(params: {
@@ -244,7 +253,13 @@ export class ExportReviewDataToNotionUseCase {
       });
       result.exported += 1;
     } catch (error) {
-      result.errors.push(`${date}: ${(error as Error).message}`);
+      const code = exportDayErrorCode(error);
+      console.warn('[ankify-export] day not exported', {
+        date,
+        code,
+        error: (error as Error).message,
+      });
+      result.errors.push(code);
     }
   }
 }

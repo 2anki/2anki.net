@@ -37,7 +37,7 @@
     "tryAgain": "Réessayer",
     "sendToAnki": "Envoyer vers Anki",
     "setupHint": "Configurez d'abord votre Anki sur la page Ankify",
-    "syncFailedTitle": "AnkiWeb n'a pas accepté la synchronisation. Ouvrez Anki dans votre navigateur et connectez-vous à AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb n'a pas accepté la synchronisation. Ouvrez Anki dans votre navigateur et connectez-vous à AnkiWeb.",
     "sendingTitle": "Vous envoyez {{deck}} vers votre Anki hébergé et AnkiWeb. Cela prend un instant.",
     "thisDeck": "ce paquet"
   },

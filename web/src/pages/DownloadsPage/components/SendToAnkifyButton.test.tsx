@@ -98,4 +98,27 @@ describe('SendToAnkifyButton', () => {
     await waitFor(() => expect(dispatchMock).toHaveBeenCalledWith(42));
     expect(navigateMock).not.toHaveBeenCalled();
   });
+
+  it('explains a failed AnkiWeb sync in words, never the code', async () => {
+    mockLocalsData = { locals: { patreon: true }, autoSyncActive: false };
+    dispatchMock.mockResolvedValue({
+      deck_names: ['Pharmacology'],
+      created: 1,
+      updated: 0,
+      errors: [],
+      anki_web_sync: 'failed',
+      anki_web_sync_error: 'anki_web_sync_failed',
+    });
+    renderButton();
+    const button = await screen.findByRole('button', { name: /send to anki/i });
+    await waitFor(() => expect(button).not.toBeDisabled());
+    fireEvent.click(button);
+
+    await waitFor(() =>
+      expect(button).toHaveAttribute(
+        'title',
+        "AnkiWeb didn't accept the sync. Open Anki in your browser and sign in to AnkiWeb."
+      )
+    );
+  });
 });

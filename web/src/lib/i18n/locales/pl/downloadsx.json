@@ -41,7 +41,7 @@
     "tryAgain": "Spróbuj ponownie",
     "sendToAnki": "Wyślij do Anki",
     "setupHint": "Najpierw skonfiguruj Anki na stronie Ankify",
-    "syncFailedTitle": "AnkiWeb nie przyjął synchronizacji. Otwórz Anki w przeglądarce i zaloguj się do AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb nie przyjął synchronizacji. Otwórz Anki w przeglądarce i zaloguj się do AnkiWeb.",
     "sendingTitle": "Wysyłasz {{deck}} do swojego hostowanego Anki i AnkiWeb. Zajmie to chwilę.",
     "thisDeck": "tę talię"
   },

@@ -41,7 +41,7 @@
     "tryAgain": "Повторить",
     "sendToAnki": "Отправить в Anki",
     "setupHint": "Сначала настройте Anki на странице Ankify",
-    "syncFailedTitle": "AnkiWeb не принял синхронизацию. Откройте Anki в браузере и войдите в AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb не принял синхронизацию. Откройте Anki в браузере и войдите в AnkiWeb.",
     "sendingTitle": "Вы отправляете {{deck}} в свой размещённый Anki и AnkiWeb. Это займёт минуту.",
     "thisDeck": "эту колоду"
   },
