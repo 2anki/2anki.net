@@ -33,12 +33,30 @@ async function logRequest(
 describe('accessLogWithoutStripeIds escaping', () => {
   it('writes no morgan deprecation warning', async () => {
     const stderr = vi.spyOn(process.stderr, 'write');
+    let written: string;
+    try {
+      await logRequest('/api/upload/jobs');
+      written = stderr.mock.calls.map(([chunk]) => String(chunk)).join('');
+    } finally {
+      stderr.mockRestore();
+    }
 
-    await logRequest('/api/upload/jobs');
-
-    const written = stderr.mock.calls.map(([chunk]) => String(chunk)).join('');
-    stderr.mockRestore();
     expect(written).not.toContain('morgan deprecated');
+  });
+
+  it('escapes line breaks and separators in a Basic auth username', async () => {
+    const credentials = Buffer.from(
+      'a\r\n1.2.3.4 - - [x] "GET /fake" 200\u2028q:pw'
+    ).toString('base64');
+
+    const line = await logRequest('/api/upload/jobs', {
+      authorization: `Basic ${credentials}`,
+    });
+
+    expect(line).toContain('a\\r\\n1.2.3.4');
+    expect(line).toContain('\\u2028');
+    expect(line.match(/\n/g)).toEqual(['\n']);
+    expect(line.endsWith('\n')).toBe(true);
   });
 
   it('escapes a quote left after a masked Basic auth username', async () => {
