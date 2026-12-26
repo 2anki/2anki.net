@@ -6,6 +6,7 @@ import { getImageUrl } from '../../services/NotionService/helpers/getImageUrl';
 import { isValidNotionId } from '../../services/NotionService/isValidNotionId';
 import StorageHandler from '../../lib/storage/StorageHandler';
 import instrumentedAxios from '../../services/observability/instrumentedAxios';
+import { withDeadline } from '../../services/NotionService/blocks/media/BlockBookmark/hooks/withDeadline';
 
 const ALLOWED_MIMES = new Set([
   'image/jpeg',
@@ -14,6 +15,7 @@ const ALLOWED_MIMES = new Set([
   'image/gif',
 ]);
 const SIZE_CAP = 10 * 1024 * 1024;
+export const NOTION_IMAGE_FETCH_DEADLINE_MS = 30_000;
 
 const MIME_EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -65,10 +67,15 @@ export class ImportNotionImagesUseCase {
       const url = getImageUrl(block as ImageBlockObjectResponse);
       if (url == null) continue;
 
-      const response = await instrumentedAxios.get<ArrayBuffer>('notion', url, {
-        responseType: 'arraybuffer',
-        maxContentLength: SIZE_CAP,
-      });
+      const response = await withDeadline(
+        NOTION_IMAGE_FETCH_DEADLINE_MS,
+        (signal) =>
+          instrumentedAxios.get<ArrayBuffer>('notion', url, {
+            responseType: 'arraybuffer',
+            maxContentLength: SIZE_CAP,
+            signal,
+          })
+      );
 
       const contentType = String(response.headers['content-type'] ?? '')
         .split(';')[0]

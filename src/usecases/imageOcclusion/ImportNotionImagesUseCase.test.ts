@@ -1,5 +1,15 @@
-import { vi, type Mock, type Mocked, type MockedClass } from 'vitest';
-import { ImportNotionImagesUseCase } from './ImportNotionImagesUseCase';
+import {
+  onTestFinished,
+  vi,
+  type Mock,
+  type Mocked,
+  type MockedClass,
+} from 'vitest';
+import {
+  ImportNotionImagesUseCase,
+  NOTION_IMAGE_FETCH_DEADLINE_MS,
+} from './ImportNotionImagesUseCase';
+import { DeadlineExceededError } from '../../services/NotionService/blocks/media/BlockBookmark/hooks/withDeadline';
 import NotionAPIWrapper from '../../services/NotionService/NotionAPIWrapper';
 import instrumentedAxios from '../../services/observability/instrumentedAxios';
 import StorageHandler from '../../lib/storage/StorageHandler';
@@ -139,5 +149,31 @@ describe('ImportNotionImagesUseCase', () => {
 
     expect(results).toHaveLength(0);
     expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('gives up on an image host that never answers and stores nothing', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const useCase = new ImportNotionImagesUseCase(mockStorage);
+    mockGetBlock.mockResolvedValue(
+      makeImageBlock('https://slow-images.example.com/img.png')
+    );
+    mockGet.mockReturnValue(new Promise(() => {}));
+
+    const outcome = useCase.execute([VALID_ID], USER_ID, TOKEN);
+    const settled = expect(outcome).rejects.toBeInstanceOf(
+      DeadlineExceededError
+    );
+    await vi.advanceTimersByTimeAsync(NOTION_IMAGE_FETCH_DEADLINE_MS);
+
+    await settled;
+    expect(mockGet).toHaveBeenCalledWith(
+      'notion',
+      'https://slow-images.example.com/img.png',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    expect(mockStorage.uploadFile).not.toHaveBeenCalled();
   });
 });
