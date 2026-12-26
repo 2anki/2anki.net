@@ -665,6 +665,35 @@ describe('KnexOAuthProvider token exchange', () => {
     ).rejects.toThrow(/already used/);
   });
 
+  it('a second exchange of a code revokes the pair the first exchange issued', async () => {
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    seedCode(codeRepo, 'twice');
+    const first = await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'twice',
+      undefined,
+      'https://claude.ai/callback'
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(
+      provider.exchangeAuthorizationCode(
+        CLIENT,
+        'twice',
+        undefined,
+        'https://claude.ai/callback'
+      )
+    ).rejects.toThrow(/already used/);
+
+    expect(
+      tokenRepo.access.get(hashSecret(first.access_token))?.revoked_at
+    ).toBeInstanceOf(Date);
+    expect(
+      tokenRepo.refresh.get(hashSecret(first.refresh_token!))?.revoked_at
+    ).toBeInstanceOf(Date);
+    warn.mockRestore();
+  });
+
   it('rejects an expired code', async () => {
     const { provider, codeRepo } = makeProvider();
     seedCode(codeRepo, 'stale', {

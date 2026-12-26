@@ -382,6 +382,66 @@ function pkcePair(): { verifier: string; challenge: string } {
       expect(await mcpCallStatus(legacyAccess)).toBe(200);
     });
 
+    it('two simultaneous exchanges of one code issue one pair and then revoke it', async () => {
+      const userId = await createUser();
+      const clientId = METADATA_DOCUMENT_CLIENT_ID;
+      const { verifier, challenge } = pkcePair();
+      const code = await authorizationCode(
+        userId,
+        clientId,
+        CLAUDE_AI_REDIRECT,
+        challenge
+      );
+
+      const responses = await Promise.all([
+        exchangeCode(clientId, CLAUDE_AI_REDIRECT, code, verifier),
+        exchangeCode(clientId, CLAUDE_AI_REDIRECT, code, verifier),
+      ]);
+      expect(responses.map((res) => res.status).sort()).toEqual([200, 400]);
+      const winner = responses.find((res) => res.status === 200);
+      const tokens = (await winner?.json()) as {
+        access_token: string;
+        refresh_token: string;
+      };
+
+      expect(await mcpCallStatus(tokens.access_token)).toBe(401);
+      expect((await refresh(clientId, tokens.refresh_token)).status).toBe(400);
+    });
+
+    it('a replayed code leaves another user holding the same family id alone', async () => {
+      const userA = await createUser();
+      const userB = await createUser();
+      const clientId = METADATA_DOCUMENT_CLIENT_ID;
+      const connection = await connect(userA, clientId, CLAUDE_AI_REDIRECT);
+      const issuedToA = (await db('mcp_access_tokens')
+        .where({ token_hash: hashSecret(connection.access_token) })
+        .first('family_id', 'client_id')) as {
+        family_id: string;
+        client_id: string;
+      };
+      const otherAccess = `mcp_at_other-user-${runTag}`;
+      await db('mcp_access_tokens').insert({
+        token_hash: hashSecret(otherAccess),
+        client_id: issuedToA.client_id,
+        user_id: userB,
+        scopes: JSON.stringify(['mcp']),
+        resource: RESOURCE,
+        expires_at: new Date(Date.now() + 60 * 60 * 1000),
+        family_id: issuedToA.family_id,
+      });
+
+      const replay = await exchangeCode(
+        clientId,
+        CLAUDE_AI_REDIRECT,
+        connection.code,
+        connection.verifier
+      );
+      expect(replay.status).toBe(400);
+
+      expect(await mcpCallStatus(connection.access_token)).toBe(401);
+      expect(await mcpCallStatus(otherAccess)).toBe(200);
+    });
+
     it('a replayed code with the wrong verifier is refused and revokes nothing', async () => {
       const userId = await createUser();
       const clientId = await registerClient(CLAUDE_AI_REDIRECT);

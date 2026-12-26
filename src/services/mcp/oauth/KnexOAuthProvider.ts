@@ -541,7 +541,7 @@ export class KnexOAuthProvider implements OAuthServerProvider {
       console.warn('[mcp-oauth] grant lost a concurrent claim', {
         grantType: 'authorization_code',
       });
-      throw new InvalidGrantError('Authorization code already used');
+      await this.revokeTokensOfReplayedCode(stored.user_id, familyId);
     }
     recordCompletedConnection(stored);
     return minted.tokens;
@@ -551,7 +551,10 @@ export class KnexOAuthProvider implements OAuthServerProvider {
   // so the tokens issued from it, and every pair rotated from those, are
   // revoked. The SDK checks the PKCE verifier first, so only a holder of both
   // the code and its verifier gets here. A code consumed by a revocation
-  // issued no tokens, and its family matches none.
+  // issued no tokens, and its family matches none. The losing side of two
+  // simultaneous exchanges revokes too: its claim fails only after the
+  // winner's tokens commit. The replay check runs before the expiry check on
+  // purpose, so a replay of an expired code still revokes.
   private async revokeTokensOfReplayedCode(
     userId: number,
     familyId: string
