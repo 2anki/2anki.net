@@ -109,6 +109,8 @@ export type AnkiWebSyncErrorCode = 'anki_web_sync_failed';
 
 export type ExportDayErrorCode = 'tracker_property_invalid' | 'day_failed';
 
+export type AnkifySendErrorCode = 'card_failed' | 'media_failed';
+
 export type ReviewQueue =
   | { connected: true; cardIds: number[] }
   | { connected: false; reason: 'offline' }
@@ -1585,7 +1587,7 @@ export class Backend {
     deck_names: string[];
     created: number;
     updated: number;
-    errors: string[];
+    errors: AnkifySendErrorCode[];
     anki_web_sync: AnkiWebSyncStatus;
     anki_web_sync_error: AnkiWebSyncErrorCode | null;
   }> {
