@@ -38,8 +38,7 @@ import { createPasswordAttemptCap } from '../usecases/users/createPasswordAttemp
 const isRegisterPagePath = (path: string) =>
   path === '/register' || path === '/register/';
 
-const ACCOUNT_REQUESTS_PER_MINUTE = 10;
-const MAGIC_LINK_OPENS_PER_MINUTE = 20;
+const ACCOUNT_REQUESTS_PER_MINUTE = 60;
 
 const UserRouter = () => {
   const router = express.Router();
@@ -207,7 +206,7 @@ const UserRouter = () => {
    */
   router.get(
     '/api/users/magic/:token',
-    ipRateLimit(MAGIC_LINK_OPENS_PER_MINUTE),
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
     (req, res, next) => controller.verifyMagicLink(req, res, next)
   );
 

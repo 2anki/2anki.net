@@ -47,7 +47,7 @@ import {
 } from '../test/rateLimitProbe';
 
 const PER_NETWORK: Array<[string, number, string]> = [
-  ['/api/upload/file', 30, 'file'],
+  ['/api/upload/file', 60, 'file'],
   ['/api/upload/google_drive', 10, 'googleDrive'],
 ];
 
@@ -67,6 +67,20 @@ describe('UploadRouter limits on uploads and job restarts', () => {
       const server = await startProbeServer(UploadRouter());
       try {
         await expectLimitedAfter(server.url, post(path), limit, handler);
+      } finally {
+        await server.close();
+      }
+    }
+  );
+
+  it.each(PER_NETWORK)(
+    'POST %s shares one budget across accounts on one network',
+    async (path, limit) => {
+      const server = await startProbeServer(UploadRouter());
+      try {
+        await sendTimes(server.url, asOwner(post(path), 1), limit);
+        const [other] = await sendTimes(server.url, asOwner(post(path), 2), 1);
+        expect(other.status).toBe(429);
       } finally {
         await server.close();
       }

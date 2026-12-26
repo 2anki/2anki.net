@@ -53,4 +53,18 @@ describe('TemplatesRouter per-network limit on template export', () => {
       }
     }
   );
+
+  it.each(PER_NETWORK)(
+    'POST %s shares one budget across accounts on one network',
+    async (path, limit) => {
+      const server = await startProbeServer(TemplatesRouter());
+      try {
+        await sendTimes(server.url, asOwner(post(path), 1), limit);
+        const [other] = await sendTimes(server.url, asOwner(post(path), 2), 1);
+        expect(other.status).toBe(429);
+      } finally {
+        await server.close();
+      }
+    }
+  );
 });

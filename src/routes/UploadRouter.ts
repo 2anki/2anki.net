@@ -69,7 +69,7 @@ import { PDF_UNLOCK_MAX_UPLOAD_BYTES } from '../lib/upload/uploadSizeLimits';
 
 const PDF_RETRY_UPLOAD_DIR = '/tmp';
 
-const FILE_UPLOADS_PER_MINUTE = 30;
+const FILE_UPLOADS_PER_MINUTE = 60;
 const LINKED_UPLOADS_PER_MINUTE = 10;
 const JOB_RESTARTS_PER_MINUTE = 10;
 
