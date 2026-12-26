@@ -2,5 +2,5 @@
   "id": "2026-12-26-account-link-tokens",
   "date": "2026-12-26",
   "type": "fix",
-  "title": "Claim, email change and password reset links leave the address bar once opened, with a Try again button if the connection drops"
+  "title": "Claim, email change, and password reset links clear their token from the address bar once opened"
 }
