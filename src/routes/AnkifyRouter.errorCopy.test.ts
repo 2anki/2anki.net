@@ -13,6 +13,10 @@ import { APIErrorCode, APIResponseError } from '@notionhq/client';
 const notionSdk = vi.hoisted(() => ({
   blocksChildrenList: vi.fn(),
   pagesRetrieve: vi.fn(),
+  pagesCreate: vi.fn(),
+  databasesRetrieve: vi.fn(),
+  dataSourcesRetrieve: vi.fn(),
+  dataSourcesQuery: vi.fn(),
 }));
 
 const docker = vi.hoisted(() => ({
@@ -30,7 +34,15 @@ vi.mock('@notionhq/client', async (importOriginal) => {
     Client: vi.fn(function () {
       return {
         blocks: { children: { list: notionSdk.blocksChildrenList } },
-        pages: { retrieve: notionSdk.pagesRetrieve },
+        pages: {
+          retrieve: notionSdk.pagesRetrieve,
+          create: notionSdk.pagesCreate,
+        },
+        databases: { retrieve: notionSdk.databasesRetrieve },
+        dataSources: {
+          retrieve: notionSdk.dataSourcesRetrieve,
+          query: notionSdk.dataSourcesQuery,
+        },
       };
     }),
   };
@@ -64,6 +76,8 @@ const NOTION_INTERNAL_TEXT =
   'Could not find block with ID: 5f2c. Make sure the relevant pages and databases are shared with your integration. request_id 9f1c-secret';
 const ANKI_CONNECT_INTERNAL_TEXT =
   'cannot create note: collection.media at /home/anki/.local/share/Anki2/7c1e-secret is locked';
+const ANKI_WEB_INTERNAL_TEXT =
+  'sync failed: https://sync.ankiweb.net/msync/5d7a-secret answered 500';
 const DOCKER_INTERNAL_TEXT =
   '(HTTP code 500) server error - failed to create task: /var/lib/docker/overlay2/3f9c-secret';
 const BOOLEAN_COLUMNS = [
@@ -237,6 +251,14 @@ const ANKI_CONNECT_RESULTS = new Map<string, unknown>([
   ['apiReflect', []],
   ['createDeck', 1],
   ['createModel', {}],
+  ['addNote', 1],
+  [
+    'getNumCardsReviewedByDay',
+    [
+      ['2026-12-01', 5],
+      ['2026-12-02', 3],
+    ],
+  ],
 ]);
 
 async function startFakeAnkiConnect(
@@ -369,6 +391,10 @@ describe('Ankify routes answer with coded copy, not raw error text', () => {
     testDatabase.current = database;
     notionSdk.blocksChildrenList.mockReset();
     notionSdk.pagesRetrieve.mockReset();
+    notionSdk.pagesCreate.mockReset();
+    notionSdk.databasesRetrieve.mockReset();
+    notionSdk.dataSourcesRetrieve.mockReset();
+    notionSdk.dataSourcesQuery.mockReset();
     docker.listContainers.mockReset();
     docker.createContainer.mockReset();
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
@@ -572,9 +598,11 @@ describe('Ankify routes answer with coded copy, not raw error text', () => {
       user: { owner: number },
       response: Response
     ) => {
-      const body = (await response.json()) as {
+      const text = await response.text();
+      const body = JSON.parse(text) as {
         subscription: Record<string, unknown>;
         created: number;
+        errors: string[];
       };
       const stored = await database('ankify_notion_subscriptions')
         .where({ owner: user.owner })
@@ -591,7 +619,9 @@ describe('Ankify routes answer with coded copy, not raw error text', () => {
         notion_page_id: PAGE_WITH_ONE_CARD,
         last_error: 'sync_failed',
       });
-      expect(JSON.stringify(body.subscription)).not.toContain('7c1e-secret');
+      expect(body.errors).toEqual(['card_failed']);
+      expect(text).not.toContain('7c1e-secret');
+      expect(text).not.toContain(CARD_BLOCK_ID);
     };
 
     const subscribe = (token: string) =>
@@ -622,6 +652,181 @@ describe('Ankify routes answer with coded copy, not raw error text', () => {
 
       await expectCodedSubscription(user, refresh);
     });
+  });
+
+  describe('a sync whose AnkiWeb step fails', () => {
+    let anki: FakeAnkiConnect;
+
+    beforeEach(async () => {
+      anki = await startFakeAnkiConnect('sync', ANKI_WEB_INTERNAL_TEXT);
+      notionPageWithOneCard();
+    });
+
+    afterEach(async () => {
+      await anki.close();
+    });
+
+    const signInWithFakeAnki = async () => {
+      const user = await signIn(database, 'lifetime');
+      await database('ankify_clients')
+        .where({ id: user.clientId })
+        .update({ anki_port: anki.port });
+      return user;
+    };
+
+    const expectCodedAnkiWebFailure = async (
+      route: 'subscribe' | 'refresh',
+      response: Response
+    ) => {
+      const text = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(anki.actions).toContain('sync');
+      expect(text).not.toContain('5d7a-secret');
+      expect(JSON.parse(text)).toMatchObject({
+        created: 1,
+        errors: [],
+        anki_web_sync: 'failed',
+        anki_web_sync_error: 'anki_web_sync_failed',
+      });
+      expect(console.warn).toHaveBeenCalledWith(
+        '[ankify-controller] AnkiWeb sync failed',
+        { route, error: expect.stringContaining('5d7a-secret') }
+      );
+    };
+
+    it('answers a subscribe with the anki_web_sync_failed code and logs the raw error', async () => {
+      const user = await signInWithFakeAnki();
+
+      const subscribe = await request(
+        'POST',
+        '/api/ankify/subscriptions',
+        user.token,
+        { notion_page_id: PAGE_WITH_ONE_CARD }
+      );
+
+      await expectCodedAnkiWebFailure('subscribe', subscribe);
+    });
+
+    it('answers a refresh with the anki_web_sync_failed code and logs the raw error', async () => {
+      const user = await signInWithFakeAnki();
+      const [{ id }] = await database('ankify_notion_subscriptions')
+        .insert({
+          owner: user.owner,
+          ankify_client_id: user.clientId,
+          notion_page_id: PAGE_WITH_ONE_CARD,
+        })
+        .returning('id');
+
+      const refresh = await request(
+        'POST',
+        `/api/ankify/subscriptions/${id}/refresh`,
+        user.token
+      );
+
+      await expectCodedAnkiWebFailure('refresh', refresh);
+    });
+  });
+
+  describe('a review export to a Notion tracker', () => {
+    let anki: FakeAnkiConnect;
+
+    beforeEach(async () => {
+      anki = await startFakeAnkiConnect('none', '');
+      notionSdk.databasesRetrieve.mockResolvedValue({
+        data_sources: [{ id: 'tracker-source' }],
+      });
+      notionSdk.dataSourcesRetrieve.mockResolvedValue({
+        properties: {
+          Date: { type: 'date', name: 'Date' },
+          Reviews: { type: 'number', name: 'Reviews' },
+        },
+      });
+      notionSdk.dataSourcesQuery.mockResolvedValue({ results: [] });
+    });
+
+    afterEach(async () => {
+      await anki.close();
+    });
+
+    const exportReviews = async () => {
+      const user = await signIn(database, 'auto_sync');
+      await database('ankify_clients')
+        .where({ id: user.clientId })
+        .update({ anki_port: anki.port });
+      return request('POST', '/api/ankify/exports/review-data', user.token, {
+        database_id: 'tracker-db',
+      });
+    };
+
+    it('answers a clean export with exactly the pre-code response body', async () => {
+      notionSdk.pagesCreate.mockResolvedValue({});
+
+      const response = await exportReviews();
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(
+        '{"exported":2,"skipped":0,"errors":[],"totalDays":2}'
+      );
+    });
+
+    it('answers days Notion refused with codes and logs the raw errors', async () => {
+      notionSdk.pagesCreate
+        .mockRejectedValueOnce(notionValidationError())
+        .mockRejectedValueOnce(new Error(NOTION_INTERNAL_TEXT));
+
+      const response = await exportReviews();
+      const text = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(text).not.toContain('9f1c-secret');
+      expect(JSON.parse(text)).toEqual({
+        exported: 0,
+        skipped: 0,
+        errors: ['tracker_property_invalid', 'day_failed'],
+        totalDays: 2,
+      });
+      expect(console.warn).toHaveBeenCalledWith(
+        '[ankify-export] day not exported',
+        expect.objectContaining({
+          date: '2026-12-01',
+          code: 'tracker_property_invalid',
+          error: NOTION_INTERNAL_TEXT,
+        })
+      );
+    });
+  });
+
+  it('lists sync log entries without their stored messages or payloads', async () => {
+    const user = await signIn(database, 'comp');
+    await database('ankify_sync_logs').insert({
+      owner: user.owner,
+      kind: 'dispatch',
+      status: 'partial',
+      message: `notion-page sync manual for ${PAGE_WITH_ONE_CARD} (created 1, updated 0, conflicts 0)`,
+      payload: JSON.stringify({
+        errors: [`Block ${CARD_BLOCK_ID}: ${ANKI_CONNECT_INTERNAL_TEXT}`],
+      }),
+      created_at: '2026-12-01T12:00:00.000Z',
+    });
+    const [row] = await database('ankify_sync_logs').where({
+      owner: user.owner,
+    });
+
+    const logs = await request('GET', '/api/ankify/sync-logs', user.token);
+    const text = await logs.text();
+
+    expect(logs.status).toBe(200);
+    expect(text).not.toContain('7c1e-secret');
+    expect(text).not.toContain(CARD_BLOCK_ID);
+    expect(JSON.parse(text)).toEqual([
+      {
+        id: row.id,
+        kind: 'dispatch',
+        status: 'partial',
+        created_at: row.created_at,
+      },
+    ]);
   });
 
   it('answers a failed provision with coded copy and logs the raw error', async () => {

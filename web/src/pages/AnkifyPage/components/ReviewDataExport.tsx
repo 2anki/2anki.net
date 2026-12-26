@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 import sharedStyles from '../../../styles/shared.module.css';
 import styles from '../AnkifyPage.module.css';
 import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
-import { Backend, TrackerSchemaError } from '../../../lib/backend/Backend';
+import {
+  Backend,
+  ExportDayErrorCode,
+  TrackerSchemaError,
+} from '../../../lib/backend/Backend';
 import NotionDatabasePicker, {
   NotionDatabaseOption,
 } from './NotionDatabasePicker';
@@ -22,6 +26,11 @@ const TRACKER_TITLE_LOCAL_KEY = 'ankify-export-database-title';
 const TRACKER_URL_LOCAL_KEY = 'ankify-export-database-url';
 
 type WizardStep = 'idle' | 'pickParent' | 'confirm';
+
+const exportDayErrorKey = (code: ExportDayErrorCode): string =>
+  code === 'tracker_property_invalid'
+    ? 'export.dayErrorTrackerProperty'
+    : 'export.dayErrorFailed';
 
 const readLocal = (key: string): string => {
   try {
@@ -56,7 +65,6 @@ export default function ReviewDataExport({ backend }: Props) {
   const [dateRangeDays, setDateRangeDays] = useState('');
   const [wizard, setWizard] = useState<WizardStep>('idle');
   const [pendingParent, setPendingParent] = useState<NotionObject | null>(null);
-  const [showAllErrors, setShowAllErrors] = useState(false);
   const [showChange, setShowChange] = useState(false);
 
   const subsQuery = useQuery({
@@ -77,7 +85,6 @@ export default function ReviewDataExport({ backend }: Props) {
         dateRangeDays:
           dateRangeDays.trim().length > 0 ? Number(dateRangeDays) : undefined,
       }),
-    onSuccess: () => setShowAllErrors(false),
   });
 
   const createTracker = useMutation({
@@ -111,11 +118,11 @@ export default function ReviewDataExport({ backend }: Props) {
 
   const result = exportMutation.data;
   const errorList = result?.errors ?? [];
-  const visibleErrors = showAllErrors ? errorList : errorList.slice(0, 3);
+  const errorReasons = Array.from(new Set(errorList.map(exportDayErrorKey)));
   const allFailed =
     result != null && result.totalDays > 0 && result.exported === 0;
-  const looksLikeMissingProperty = errorList.some((line) =>
-    /property|date|reviews|schema/i.test(line)
+  const looksLikeMissingProperty = errorList.includes(
+    'tracker_property_invalid'
   );
 
   const firstRunLead = t('export.firstRunLead');
@@ -195,21 +202,12 @@ export default function ReviewDataExport({ backend }: Props) {
               {t('export.whatWentWrong')}
             </p>
             <ul className={styles.errorList}>
-              {visibleErrors.map((line) => (
-                <li key={line} className={styles.errorListItem}>
-                  {line}
+              {errorReasons.map((reasonKey) => (
+                <li key={reasonKey} className={styles.errorListItem}>
+                  {t(reasonKey)}
                 </li>
               ))}
             </ul>
-            {errorList.length > visibleErrors.length && (
-              <button
-                type="button"
-                className={`${sharedStyles.btnSmall} ${styles.inlineButton}`}
-                onClick={() => setShowAllErrors(true)}
-              >
-                {t('export.showAll', { count: errorList.length })}
-              </button>
-            )}
           </div>
         )}
       </div>

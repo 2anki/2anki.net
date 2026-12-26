@@ -601,7 +601,7 @@ describe('NotionSubscriptions sync copy', () => {
       unchanged: number;
       errors: string[];
       anki_web_sync: 'synced' | 'failed' | 'skipped';
-      anki_web_sync_error: string | null;
+      anki_web_sync_error: 'anki_web_sync_failed' | null;
       diagnostic: null;
     }) => void = () => undefined;
     const refresh = vi.fn(
@@ -613,7 +613,7 @@ describe('NotionSubscriptions sync copy', () => {
           unchanged: number;
           errors: string[];
           anki_web_sync: 'synced' | 'failed' | 'skipped';
-          anki_web_sync_error: string | null;
+          anki_web_sync_error: 'anki_web_sync_failed' | null;
           diagnostic: null;
         }>((resolve) => {
           resolveRefresh = resolve;

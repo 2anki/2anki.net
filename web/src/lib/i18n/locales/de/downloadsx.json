@@ -37,7 +37,7 @@
     "tryAgain": "Erneut versuchen",
     "sendToAnki": "An Anki senden",
     "setupHint": "Richte dein Anki zuerst auf der Ankify-Seite ein",
-    "syncFailedTitle": "AnkiWeb hat die Synchronisierung nicht angenommen. Öffne Anki in deinem Browser und melde dich bei AnkiWeb an. {{error}}",
+    "syncFailedTitle": "AnkiWeb hat die Synchronisierung nicht angenommen. Öffne Anki in deinem Browser und melde dich bei AnkiWeb an.",
     "sendingTitle": "Du sendest {{deck}} an dein gehostetes Anki und AnkiWeb. Dauert einen Moment.",
     "thisDeck": "diesen Stapel"
   },

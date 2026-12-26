@@ -5,9 +5,11 @@ import ListAnkifyClientsUseCase from '../usecases/ankify/ListAnkifyClientsUseCas
 import StopAnkifyClientUseCase from '../usecases/ankify/StopAnkifyClientUseCase';
 import RespinAnkifyClientUseCase from '../usecases/ankify/RespinAnkifyClientUseCase';
 import {
+  AnkifySendErrorCode,
   NoActiveAnkifyClientError,
   SendAlreadyRunningError,
   SendDeadlineExceededError,
+  SendUploadToRacResult,
   SendUploadToRacUseCase,
   UploadNotFoundError,
 } from '../usecases/ankify/SendUploadToRacUseCase';
@@ -47,6 +49,7 @@ import {
 } from '../usecases/ankify/RefreshAnkifySubscriptionUseCase';
 import { ListNotionSubscriptionsUseCase } from '../usecases/ankify/ListNotionSubscriptionsUseCase';
 import { toSubscriptionResponse } from '../usecases/ankify/subscriptionResponse';
+import { toSyncLogResponse } from '../usecases/ankify/syncLogResponse';
 import { DeleteNotionSubscriptionUseCase } from '../usecases/ankify/DeleteNotionSubscriptionUseCase';
 import { ListConflictsUseCase } from '../usecases/ankify/ListConflictsUseCase';
 import {
@@ -131,6 +134,33 @@ function clientSyncErrors(
   if (result.errorCodes.length > 0) {
     console.warn('[ankify-controller] sync answered with card errors', {
       route,
+      codes: result.errorCodes,
+    });
+  }
+  return result.errorCodes;
+}
+
+type AnkiWebSyncErrorCode = 'anki_web_sync_failed';
+
+function clientAnkiWebSyncError(
+  route: 'subscribe' | 'refresh' | 'send',
+  result: { ankiWebSyncError: string | null }
+): AnkiWebSyncErrorCode | null {
+  if (result.ankiWebSyncError == null) {
+    return null;
+  }
+  console.warn('[ankify-controller] AnkiWeb sync failed', {
+    route,
+    error: result.ankiWebSyncError,
+  });
+  return 'anki_web_sync_failed';
+}
+
+function clientSendErrors(
+  result: SendUploadToRacResult
+): AnkifySendErrorCode[] {
+  if (result.errorCodes.length > 0) {
+    console.warn('[ankify-controller] send answered with card errors', {
       codes: result.errorCodes,
     });
   }
@@ -526,7 +556,7 @@ class AnkifyController {
         unchanged: result.unchanged,
         errors: clientSyncErrors('subscribe', result),
         anki_web_sync: result.ankiWebSync,
-        anki_web_sync_error: result.ankiWebSyncError,
+        anki_web_sync_error: clientAnkiWebSyncError('subscribe', result),
         diagnostic: result.diagnostic,
       });
     } catch (error) {
@@ -581,7 +611,7 @@ class AnkifyController {
         unchanged: result.unchanged,
         errors: clientSyncErrors('refresh', result),
         anki_web_sync: result.ankiWebSync,
-        anki_web_sync_error: result.ankiWebSyncError,
+        anki_web_sync_error: clientAnkiWebSyncError('refresh', result),
         diagnostic: result.diagnostic,
       });
     } catch (error) {
@@ -786,7 +816,7 @@ class AnkifyController {
       limit,
       status,
     });
-    res.status(200).json(logs);
+    res.status(200).json(logs.map(toSyncLogResponse));
   }
 
   async sendUpload(req: Request, res: Response) {
@@ -806,9 +836,9 @@ class AnkifyController {
         deck_names: result.deckNames,
         created: result.created,
         updated: result.updated,
-        errors: result.errors,
+        errors: clientSendErrors(result),
         anki_web_sync: result.ankiWebSync,
-        anki_web_sync_error: result.ankiWebSyncError,
+        anki_web_sync_error: clientAnkiWebSyncError('send', result),
       });
     } catch (error) {
       if (error instanceof UploadNotFoundError) {

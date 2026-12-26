@@ -105,6 +105,12 @@ export type {
   ReviewQueueCard,
 };
 
+export type AnkiWebSyncErrorCode = 'anki_web_sync_failed';
+
+export type ExportDayErrorCode = 'tracker_property_invalid' | 'day_failed';
+
+export type AnkifySendErrorCode = 'card_failed' | 'media_failed';
+
 export type ReviewQueue =
   | { connected: true; cardIds: number[] }
   | { connected: false; reason: 'offline' }
@@ -1187,7 +1193,7 @@ export class Backend {
     unchanged: number;
     errors: string[];
     anki_web_sync: AnkiWebSyncStatus;
-    anki_web_sync_error: string | null;
+    anki_web_sync_error: AnkiWebSyncErrorCode | null;
     diagnostic: {
       blocks_scanned: number;
       blocks_matched: number;
@@ -1231,7 +1237,7 @@ export class Backend {
     unchanged: number;
     errors: string[];
     anki_web_sync: AnkiWebSyncStatus;
-    anki_web_sync_error: string | null;
+    anki_web_sync_error: AnkiWebSyncErrorCode | null;
     diagnostic: {
       blocks_scanned: number;
       blocks_matched: number;
@@ -1555,7 +1561,7 @@ export class Backend {
   }): Promise<{
     exported: number;
     skipped: number;
-    errors: string[];
+    errors: ExportDayErrorCode[];
     totalDays: number;
   }> {
     const response = await post(`${this.baseURL}ankify/exports/review-data`, {
@@ -1581,9 +1587,9 @@ export class Backend {
     deck_names: string[];
     created: number;
     updated: number;
-    errors: string[];
+    errors: AnkifySendErrorCode[];
     anki_web_sync: AnkiWebSyncStatus;
-    anki_web_sync_error: string | null;
+    anki_web_sync_error: AnkiWebSyncErrorCode | null;
   }> {
     const response = await post(`${this.baseURL}ankify/dispatch`, {
       upload_id: uploadId,

@@ -37,7 +37,7 @@
     "tryAgain": "Try again",
     "sendToAnki": "Send to Anki",
     "setupHint": "Set up your Anki on the Ankify page first",
-    "syncFailedTitle": "AnkiWeb didn't accept the sync. Open Anki in your browser and sign in to AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb didn't accept the sync. Open Anki in your browser and sign in to AnkiWeb.",
     "sendingTitle": "You're sending {{deck}} to your hosted Anki and AnkiWeb. Takes a moment.",
     "thisDeck": "this deck"
   },

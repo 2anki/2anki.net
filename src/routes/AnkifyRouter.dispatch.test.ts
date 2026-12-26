@@ -10,6 +10,9 @@ import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
 const send = vi.hoisted(() => vi.fn());
 const addNote = vi.hoisted(() => vi.fn());
 const modelNames = vi.hoisted(() => vi.fn());
+const storeMediaFile = vi.hoisted(() => vi.fn());
+const ankiWebSync = vi.hoisted(() => vi.fn());
+const syncLog = vi.hoisted(() => vi.fn());
 
 vi.mock('@aws-sdk/client-s3', async () => {
   const actual =
@@ -80,7 +83,7 @@ vi.mock('../data_layer/ankify/AnkifySyncMappingsRepository', () => ({
 
 vi.mock('../data_layer/ankify/AnkifySyncLogsRepository', () => ({
   AnkifySyncLogsRepository: vi.fn().mockImplementation(function () {
-    return { log: vi.fn().mockResolvedValue(undefined) };
+    return { log: syncLog };
   }),
 }));
 
@@ -95,11 +98,11 @@ vi.mock('../services/ankify/buildAnkiConnectClient', () => {
   const ankiConnectStub = () => ({
     modelNames,
     createModel: vi.fn().mockResolvedValue(undefined),
-    storeMediaFile: vi.fn().mockResolvedValue('picture.png'),
+    storeMediaFile,
     createDeck: vi.fn().mockResolvedValue(1),
     addNote,
     updateNoteFields: vi.fn().mockResolvedValue(null),
-    sync: vi.fn().mockResolvedValue(null),
+    sync: ankiWebSync,
   });
   return {
     ankiConnectFactory: ankiConnectStub,
@@ -120,6 +123,8 @@ import {
 } from '../services/ApkgPreviewService/previewMemoryLimits';
 
 const MIB = 1024 * 1024;
+const ANKI_INTERNAL_TEXT =
+  'cannot store: /home/anki/.local/share/Anki2/4b8e-secret/collection.media is locked';
 
 function storageReports(
   size: number | undefined,
@@ -197,6 +202,87 @@ describe('AnkifyRouter sending an upload to Ankify', () => {
     send.mockReset();
     addNote.mockReset().mockResolvedValue(101);
     modelNames.mockReset().mockResolvedValue([]);
+    storeMediaFile.mockReset().mockResolvedValue('picture.png');
+    ankiWebSync.mockReset().mockResolvedValue(null);
+    syncLog.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('answers a clean send with exactly the pre-code response body', async () => {
+    storageReports(4096);
+
+    const res = await dispatch();
+
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe(
+      '{"deck_names":["Arithmetic"],"created":1,"updated":0,"errors":[],"anki_web_sync":"synced","anki_web_sync_error":null}'
+    );
+  });
+
+  it.each([
+    [
+      'a note Anki refused',
+      () => addNote.mockRejectedValueOnce(new Error(ANKI_INTERNAL_TEXT)),
+      'card_failed',
+      `Note 10: ${ANKI_INTERNAL_TEXT}`,
+    ],
+    [
+      'a media file Anki refused',
+      () => storeMediaFile.mockRejectedValueOnce(new Error(ANKI_INTERNAL_TEXT)),
+      'media_failed',
+      `Media picture.png: ${ANKI_INTERNAL_TEXT}`,
+    ],
+  ])(
+    'answers %s with its code and keeps the raw error in the sync log',
+    async (_label, fail, code, detail) => {
+      storageReports(4096);
+      fail();
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const res = await dispatch();
+      const text = await res.text();
+
+      expect(res.status).toBe(200);
+      expect(text).not.toContain('4b8e-secret');
+      expect(JSON.parse(text).errors).toEqual([code]);
+      expect(syncLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({ errors: [detail] }),
+        })
+      );
+      expect(warn).toHaveBeenCalledWith(
+        '[ankify-controller] send answered with card errors',
+        { codes: [code] }
+      );
+      warn.mockRestore();
+    }
+  );
+
+  it('answers a failed AnkiWeb sync with the anki_web_sync_failed code and logs the raw error', async () => {
+    storageReports(4096);
+    ankiWebSync.mockRejectedValueOnce(new Error(ANKI_INTERNAL_TEXT));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const res = await dispatch();
+    const text = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(text).not.toContain('4b8e-secret');
+    expect(JSON.parse(text)).toMatchObject({
+      created: 1,
+      errors: [],
+      anki_web_sync: 'failed',
+      anki_web_sync_error: 'anki_web_sync_failed',
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[ankify-controller] AnkiWeb sync failed',
+      {
+        route: 'send',
+        error: ANKI_INTERNAL_TEXT,
+      }
+    );
+    warn.mockRestore();
   });
 
   it('sends a 200 MiB upload', async () => {

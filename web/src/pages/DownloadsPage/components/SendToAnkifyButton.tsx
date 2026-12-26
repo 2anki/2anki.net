@@ -59,9 +59,7 @@ export default function SendToAnkifyButton({ uploadId, filename }: Props) {
     if (!hasActive) return t('ankify.setupHint');
     if (dispatch.isError) return (dispatch.error as Error).message;
     if (dispatch.isSuccess && dispatch.data.anki_web_sync === 'failed') {
-      return t('ankify.syncFailedTitle', {
-        error: dispatch.data.anki_web_sync_error ?? '',
-      });
+      return t('ankify.syncFailedTitle');
     }
     return t('ankify.sendingTitle', {
       deck: filename ?? t('ankify.thisDeck'),
