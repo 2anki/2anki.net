@@ -119,6 +119,38 @@ describe('UpdateMindmapUseCase', () => {
     expect(repo.update).toHaveBeenCalled();
   });
 
+  it.each([
+    ['lifetime', { patreon: true }],
+    ['ankify_access', { patreon: false, ankify_access: true }],
+  ])(
+    'lets a %s user save past the subscriber node cap',
+    async (_label, user) => {
+      const nodeCount = SUBSCRIBER_NODE_LIMIT + 1;
+      const repo = makeRepo(makeMap(nodeCount));
+      const useCase = new UpdateMindmapUseCase(repo);
+
+      const data: MindmapData = {
+        nodes: Array.from({ length: nodeCount }, (_, i) => ({
+          id: String(i),
+          label: `N${i}`,
+        })),
+        edges: [],
+      };
+
+      const result = await useCase.execute({
+        id: 'map-1' as MindmapsId,
+        userId: 1 as UsersId,
+        data,
+        user,
+        subscriptions: [],
+        isPaying: false,
+      });
+
+      expect((result?.data as MindmapData).nodes.length).toBe(nodeCount);
+      expect(repo.update).toHaveBeenCalled();
+    }
+  );
+
   it('allows exactly 50 nodes for free user', async () => {
     const map50 = makeMap(50);
     const repo = makeRepo(map50);

@@ -472,6 +472,10 @@
   font-size: var(--text-sm);
 }
 
+.unsavedNoticeClearOfHandle {
+  padding-left: 2.75rem;
+}
+
 .unsavedNoticeLink {
   flex-shrink: 0;
   color: var(--color-text-link);

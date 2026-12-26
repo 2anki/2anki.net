@@ -1214,7 +1214,14 @@ export function MindmapEditor() {
           </div>
         )}
         {savesBlockedByNodeLimit && (
-          <div role="alert" className={styles.unsavedNotice}>
+          <div
+            role="alert"
+            className={
+              !isMobile && sidebarCollapsed
+                ? `${styles.unsavedNotice} ${styles.unsavedNoticeClearOfHandle}`
+                : styles.unsavedNotice
+            }
+          >
             <span>
               {t('mindmaps.unsavedOverNodeLimit', { count: nodeLimit })}
             </span>
