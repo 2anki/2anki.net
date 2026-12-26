@@ -19,7 +19,7 @@ export async function seed(knex: Knex): Promise<void> {
     {
       id: 21,
       name: 'Alexander Alemayhu',
-      password: auth.getHashPassword('ichiban'),
+      password: await auth.getHashPassword('ichiban'),
       email: 'alexander@alemayhu.com',
     },
   ]);

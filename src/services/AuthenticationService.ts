@@ -428,12 +428,8 @@ class AuthenticationService {
     );
   }
 
-  getHashPassword(password: string) {
-    return bcrypt.hashSync(password, 12);
-  }
-
-  comparePassword(password: string, hash: string): boolean {
-    return bcrypt.compareSync(password, hash);
+  getHashPassword(password: string): Promise<string> {
+    return bcrypt.hash(password, 12);
   }
 
   comparePasswordYielding(password: string, hash: string): Promise<boolean> {

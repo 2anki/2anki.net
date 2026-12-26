@@ -186,3 +186,44 @@ describe('a rate-limited password reset', () => {
     expect(cookieAttributes(limited)).toEqual(cookieAttributes(unknown));
   });
 });
+
+const EXPIRED_LINK_STATUS = 400;
+
+function confirmFrom(network: string): Promise<Response> {
+  return fetch(`${base}/api/users/magic/confirm`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'sec-fetch-site': 'same-origin',
+      'x-forwarded-for': network,
+    },
+    body: JSON.stringify({ token: 'a-link-nobody-was-sent' }),
+  });
+}
+
+describe('a rate-limited magic link confirm', () => {
+  it('answers the first 10 confirms from one network and refuses the 11th', async () => {
+    const answered: number[] = [];
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      answered.push((await confirmFrom('198.51.100.50')).status);
+    }
+
+    const limited = await confirmFrom('198.51.100.50');
+
+    expect(answered).toEqual(Array(10).fill(EXPIRED_LINK_STATUS));
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({
+      message: 'Too many attempts. Try again in a few minutes.',
+    });
+  });
+
+  it('still answers another network once one network is limited', async () => {
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      await confirmFrom('198.51.100.50');
+    }
+
+    const elsewhere = await confirmFrom('203.0.113.80');
+
+    expect(elsewhere.status).toBe(EXPIRED_LINK_STATUS);
+  });
+});

@@ -57,7 +57,7 @@ describe('RequestEmailChangeUseCase', () => {
       makeUsersRepo({ current: currentUser }),
       makeOauthRepo(false),
       emailService,
-      () => true,
+      async () => true,
       'https://2anki.net'
     );
 
@@ -89,7 +89,7 @@ describe('RequestEmailChangeUseCase', () => {
       makeUsersRepo({ current: currentUser }),
       makeOauthRepo(false),
       makeEmailService(),
-      () => true
+      async () => true
     );
 
     const outcome = await useCase.execute({
@@ -107,7 +107,7 @@ describe('RequestEmailChangeUseCase', () => {
       makeUsersRepo({ current: currentUser }),
       makeOauthRepo(false),
       makeEmailService(),
-      () => true
+      async () => true
     );
 
     const outcome = await useCase.execute({
@@ -126,7 +126,7 @@ describe('RequestEmailChangeUseCase', () => {
       makeUsersRepo({ current: currentUser }),
       makeOauthRepo(false),
       emailService,
-      () => false
+      async () => false
     );
 
     const outcome = await useCase.execute({
@@ -147,7 +147,7 @@ describe('RequestEmailChangeUseCase', () => {
       makeUsersRepo({ current: currentUser }),
       makeOauthRepo(true),
       makeEmailService(),
-      () => false
+      async () => false
     );
 
     const outcome = await useCase.execute({
@@ -170,7 +170,7 @@ describe('RequestEmailChangeUseCase', () => {
       }),
       makeOauthRepo(false),
       emailService,
-      () => true
+      async () => true
     );
 
     const outcome = await useCase.execute({
@@ -208,7 +208,7 @@ describe('RequestEmailChangeUseCase', () => {
       makeUsersRepo({ current: currentUser }),
       makeOauthRepo(false),
       makeEmailService(),
-      () => true
+      async () => true
     );
 
     const outcome = await useCase.execute({
@@ -235,7 +235,7 @@ describe('RequestEmailChangeUseCase', () => {
       makeUsersRepo({ current: currentUser }),
       makeOauthRepo(false),
       makeEmailService(),
-      () => true
+      async () => true
     );
 
     const outcome = await useCase.execute({
@@ -263,7 +263,7 @@ describe('RequestEmailChangeUseCase', () => {
         }),
         makeOauthRepo(hasOauth),
         emailService,
-        () => true
+        async () => true
       );
 
       const outcome = await useCase.execute({
@@ -292,7 +292,7 @@ describe('RequestEmailChangeUseCase', () => {
       usersRepo,
       makeOauthRepo(false),
       makeEmailService(),
-      () => true
+      async () => true
     );
 
     await useCase.execute({

@@ -65,7 +65,7 @@ const buildController = (
   authOverrides: Partial<AuthenticationService> = {}
 ) => {
   const authService = {
-    comparePassword: vi.fn().mockReturnValue(true),
+    comparePasswordYielding: vi.fn().mockResolvedValue(true),
     logOutEverywhere: vi.fn().mockResolvedValue(1),
     ...authOverrides,
   } as unknown as AuthenticationService;
@@ -133,7 +133,7 @@ describe('UsersController.requestEmailChange', () => {
 
   it('returns 401 on a wrong password for a password account', async () => {
     const { controller } = buildController({
-      comparePassword: vi.fn().mockReturnValue(false),
+      comparePasswordYielding: vi.fn().mockResolvedValue(false),
     } as Partial<AuthenticationService>);
     const res = buildRes(7);
     await controller.requestEmailChange(
@@ -146,7 +146,7 @@ describe('UsersController.requestEmailChange', () => {
   it('returns 403 set_password_first for an OAuth-only account', async () => {
     oauthRepoMock.hasIdentityForUser.mockResolvedValue(true);
     const { controller } = buildController({
-      comparePassword: vi.fn().mockReturnValue(false),
+      comparePasswordYielding: vi.fn().mockResolvedValue(false),
     } as Partial<AuthenticationService>);
     const res = buildRes(7);
     await controller.requestEmailChange(

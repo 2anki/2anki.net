@@ -12,14 +12,14 @@ import {
 const earlierHash = bcrypt.hashSync('the earlier password', 4);
 
 describe('DUMMY_PASSWORD_HASH', () => {
-  it('costs what a stored password costs to compare', () => {
+  it('costs what a stored password costs to compare', async () => {
     const auth = new AuthenticationService(
       {} as TokenRepository,
       {} as UsersRepository
     );
 
     expect(bcrypt.getRounds(DUMMY_PASSWORD_HASH)).toBe(
-      bcrypt.getRounds(auth.getHashPassword('any password at all'))
+      bcrypt.getRounds(await auth.getHashPassword('any password at all'))
     );
   });
 
