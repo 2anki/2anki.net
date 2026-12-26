@@ -37,7 +37,7 @@ import {
   MindmapNodeActionsContext,
   mindmapNodeTypes,
 } from './mindmapNodeTypes';
-import type { MindmapData } from './useMindmap';
+import type { MindmapAccessInfo, MindmapData } from './useMindmap';
 import {
   exportMindmap,
   type MindmapCardType,
@@ -49,6 +49,13 @@ import {
 } from './useMindmap';
 
 const FREE_NODE_LIMIT = 50;
+
+function enforcedNodeLimitFor(
+  access: MindmapAccessInfo | undefined
+): number | null {
+  if (access == null || access.hasUnlimited) return null;
+  return access.maxNodesPerMap;
+}
 
 function canvasColorModeFor(theme: Theme): ColorMode {
   return theme === 'dark' ? 'dark' : 'light';
@@ -287,7 +294,7 @@ export function MindmapEditor() {
   const { data: mindmapList } = useMindmapList();
   const nodeLimit = mindmapList?.access.maxNodesPerMap ?? FREE_NODE_LIMIT;
   const canUpgrade = mindmapList?.access.canUpgrade ?? false;
-  const hasUnlimitedNodes = mindmapList?.access.hasUnlimited ?? false;
+  const enforcedNodeLimit = enforcedNodeLimitFor(mindmapList?.access);
   const updateMindmap = useUpdateMindmap(id ?? '');
   const canvasColorMode = canvasColorModeFor(useTheme());
 
@@ -321,12 +328,14 @@ export function MindmapEditor() {
   }, []);
   const refuseIfAtNodeLimit = useCallback(
     (nodeCount: number): boolean => {
-      if (hasUnlimitedNodes || nodeCount < nodeLimit) return false;
-      setToast(t('mindmaps.nodeLimitReached', { count: nodeLimit }));
+      if (enforcedNodeLimit == null || nodeCount < enforcedNodeLimit) {
+        return false;
+      }
+      setToast(t('mindmaps.nodeLimitReached', { count: enforcedNodeLimit }));
       setTimeout(() => setToast(null), 4000);
       return true;
     },
-    [hasUnlimitedNodes, nodeLimit, t]
+    [enforcedNodeLimit, t]
   );
 
   const setRfInstance = useCallback((instance: ReactFlowInstance) => {
@@ -459,8 +468,8 @@ export function MindmapEditor() {
         };
         if (
           savesBlockedByNodeLimitRef.current &&
-          !hasUnlimitedNodes &&
-          data.nodes.length > nodeLimit
+          enforcedNodeLimit != null &&
+          data.nodes.length > enforcedNodeLimit
         ) {
           return;
         }
@@ -474,7 +483,7 @@ export function MindmapEditor() {
         );
       }, 800);
     },
-    [updateMindmap, nodeLimit, hasUnlimitedNodes, blockSavesByNodeLimit]
+    [updateMindmap, enforcedNodeLimit, blockSavesByNodeLimit]
   );
 
   const commitLabel = useCallback(

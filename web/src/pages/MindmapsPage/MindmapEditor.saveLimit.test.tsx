@@ -99,6 +99,7 @@ function accessFor(maxNodesPerMap: number, canUpgrade: boolean) {
 }
 
 let access = accessFor(FREE_NODE_LIMIT, true);
+let limitsLoaded = true;
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -143,6 +144,7 @@ function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
     return Promise.resolve(jsonResponse(200, storedMap));
   }
   if (url === '/api/mindmaps') {
+    if (!limitsLoaded) return new Promise<Response>(() => {});
     return Promise.resolve(jsonResponse(200, { maps: [storedMap], access }));
   }
   return Promise.resolve(jsonResponse(404, {}));
@@ -197,6 +199,7 @@ describe('MindmapEditor autosave over the node limit', () => {
   beforeEach(() => {
     access = accessFor(FREE_NODE_LIMIT, true);
     storedMap = mapWithNodes(FREE_NODE_LIMIT + 1);
+    limitsLoaded = true;
     patchReply = overLimitIs402;
     patchedNodeCounts = [];
     patchedTitles = [];
@@ -313,6 +316,29 @@ describe('MindmapEditor autosave over the node limit', () => {
     });
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
+
+  it('saves again under the subscriber cap after a 402 while the limits have not loaded', async () => {
+    limitsLoaded = false;
+    access = accessFor(SUBSCRIBER_NODE_LIMIT, false);
+    storedMap = mapWithNodes(SUBSCRIBER_NODE_LIMIT + 1);
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    fireEvent.click(
+      within(canvas).getAllByRole('button', { name: 'Delete' })[1]
+    );
+
+    await waitFor(
+      () =>
+        expect(patchedNodeCounts).toEqual([
+          SUBSCRIBER_NODE_LIMIT + 1,
+          SUBSCRIBER_NODE_LIMIT,
+        ]),
+      { timeout: 3000 }
+    );
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  }, 10000);
 
   it('drops the limit notice when the save back under the limit fails with a 500', async () => {
     patchReply = (nodeCount) =>
