@@ -28,8 +28,8 @@
     "successBody": "Il tuo abbonamento è ora collegato a questo account.",
     "expiredTitle": "Link non valido o scaduto.",
     "expiredBody": "Questo link di conferma non è più valido. Ricomincia dal tuo account per richiederne uno nuovo.",
-    "reopenTitle": "Riapri il link dalla tua email.",
-    "reopenBody": "Questa pagina non ha più il tuo link, quindi non è stato confermato nulla. Riapri il link dalla tua email per completare il riscatto.",
+    "reopenTitle": "Il tuo link non è più su questa pagina.",
+    "reopenBody": "Se hai già confermato, hai finito. Altrimenti riapri il link dalla tua email per completare il riscatto.",
     "alreadyUsedTitle": "Link già utilizzato.",
     "alreadyUsedBody": "Questo link è già stato utilizzato. Accedi e riprova dalla pagina del tuo account se devi reclamarlo.",
     "activeSubTitle": "L'account ha già un abbonamento.",
@@ -144,8 +144,8 @@
     "successBody": "La tua email di accesso è stata cambiata. Per la tua sicurezza ti abbiamo disconnesso ovunque: accedi con la nuova email per continuare.",
     "invalidTitle": "Link scaduto o non valido.",
     "invalidBody": "Questo link di conferma non è più valido. Avvia un nuovo cambio email dal tuo account.",
-    "reopenTitle": "Riapri il link dalla tua email.",
-    "reopenBody": "Questa pagina non ha più il tuo link, quindi non è stato confermato nulla. Riapri il link dalla tua email per confermare il nuovo indirizzo.",
+    "reopenTitle": "Il tuo link non è più su questa pagina.",
+    "reopenBody": "Se hai già confermato, hai finito. Altrimenti riapri il link dalla tua email per confermare il nuovo indirizzo.",
     "takenTitle": "Questa email è già in uso.",
     "takenBody": "Un altro account usa già questa email, quindi la modifica non è andata a buon fine. Prova con un altro indirizzo dal tuo account."
   }

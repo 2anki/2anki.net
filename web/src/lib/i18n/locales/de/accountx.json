@@ -28,8 +28,8 @@
     "successBody": "Dein Abo ist jetzt mit diesem Konto verknüpft.",
     "expiredTitle": "Ungültiger oder abgelaufener Link.",
     "expiredBody": "Dieser Bestätigungslink ist nicht mehr gültig. Beginne von deinem Konto aus neu, um einen neuen anzufordern.",
-    "reopenTitle": "Öffne den Link aus deiner E-Mail erneut.",
-    "reopenBody": "Diese Seite hat deinen Link nicht mehr, daher wurde nichts bestätigt. Öffne den Link aus deiner E-Mail erneut, um die Übernahme abzuschließen.",
+    "reopenTitle": "Dein Link ist nicht mehr auf dieser Seite.",
+    "reopenBody": "Wenn du schon bestätigt hast, ist alles erledigt. Wenn nicht, öffne den Link aus deiner E-Mail erneut, um die Übernahme abzuschließen.",
     "alreadyUsedTitle": "Link bereits verwendet.",
     "alreadyUsedBody": "Dieser Link wurde bereits verwendet. Melde dich an und versuche es erneut von deiner Kontoseite, wenn du erneut übernehmen möchtest.",
     "activeSubTitle": "Konto hat bereits ein Abo.",
@@ -144,8 +144,8 @@
     "successBody": "Deine Anmelde-E-Mail wurde geändert. Zu deiner Sicherheit haben wir dich überall abgemeldet. Melde dich mit der neuen E-Mail-Adresse an, um fortzufahren.",
     "invalidTitle": "Link abgelaufen oder ungültig.",
     "invalidBody": "Dieser Bestätigungslink ist nicht mehr gültig. Starte die E-Mail-Änderung erneut über dein Konto.",
-    "reopenTitle": "Öffne den Link aus deiner E-Mail erneut.",
-    "reopenBody": "Diese Seite hat deinen Link nicht mehr, daher wurde nichts bestätigt. Öffne den Link aus deiner E-Mail erneut, um die neue Adresse zu bestätigen.",
+    "reopenTitle": "Dein Link ist nicht mehr auf dieser Seite.",
+    "reopenBody": "Wenn du schon bestätigt hast, ist alles erledigt. Wenn nicht, öffne den Link aus deiner E-Mail erneut, um die neue Adresse zu bestätigen.",
     "takenTitle": "Diese E-Mail-Adresse ist vergeben.",
     "takenBody": "Ein anderes Konto verwendet diese E-Mail-Adresse bereits, daher konnte die Änderung nicht abgeschlossen werden. Versuche es mit einer anderen Adresse über dein Konto."
   }

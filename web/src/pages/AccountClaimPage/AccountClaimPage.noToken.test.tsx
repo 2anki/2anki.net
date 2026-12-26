@@ -31,17 +31,17 @@ describe('AccountClaimPage without a token', () => {
   });
 
   it.each(['/account/claim', '/account/claim?kind=pass'])(
-    'asks to reopen the emailed link at %s and sends no confirm',
+    'says the link left the page at %s and sends no confirm',
     async (path) => {
       renderAt(path);
       await waitFor(() => {
         expect(
-          screen.getByText('Open the link from your email again.')
+          screen.getByText('Your link is no longer on this page.')
         ).toBeInTheDocument();
       });
       expect(
         screen.getByText(
-          'This page no longer has your link, so nothing was confirmed. Open the link from your email again to finish the claim.'
+          "If you already confirmed, you're done. If not, open the link from your email again to finish the claim."
         )
       ).toBeInTheDocument();
       expect(screen.queryByText('Invalid or expired link.')).toBeNull();

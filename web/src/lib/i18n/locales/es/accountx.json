@@ -28,8 +28,8 @@
     "successBody": "Tu suscripción ahora está vinculada a esta cuenta.",
     "expiredTitle": "Enlace no válido o caducado.",
     "expiredBody": "Este enlace de confirmación ya no es válido. Empieza de nuevo desde tu cuenta para solicitar uno nuevo.",
-    "reopenTitle": "Vuelve a abrir el enlace de tu correo.",
-    "reopenBody": "Esta página ya no tiene tu enlace, así que no se confirmó nada. Vuelve a abrir el enlace de tu correo para terminar de reclamarlo.",
+    "reopenTitle": "Tu enlace ya no está en esta página.",
+    "reopenBody": "Si ya confirmaste, no tienes que hacer nada más. Si no, vuelve a abrir el enlace de tu correo para reclamar tu suscripción.",
     "alreadyUsedTitle": "Enlace ya utilizado.",
     "alreadyUsedBody": "Este enlace ya se ha utilizado. Inicia sesión e inténtalo de nuevo desde tu página de cuenta si necesitas reclamarla.",
     "activeSubTitle": "La cuenta ya tiene una suscripción.",
@@ -144,8 +144,8 @@
     "successBody": "Tu correo de inicio de sesión ha cambiado. Por tu seguridad, cerramos tu sesión en todas partes; inicia sesión con el nuevo correo para continuar.",
     "invalidTitle": "Enlace caducado o no válido.",
     "invalidBody": "Este enlace de confirmación ya no es válido. Inicia un nuevo cambio de correo desde tu cuenta.",
-    "reopenTitle": "Vuelve a abrir el enlace de tu correo.",
-    "reopenBody": "Esta página ya no tiene tu enlace, así que no se confirmó nada. Vuelve a abrir el enlace de tu correo para confirmar la nueva dirección.",
+    "reopenTitle": "Tu enlace ya no está en esta página.",
+    "reopenBody": "Si ya confirmaste, no tienes que hacer nada más. Si no, vuelve a abrir el enlace de tu correo para confirmar la nueva dirección.",
     "takenTitle": "Ese correo ya está en uso.",
     "takenBody": "Otra cuenta ya usa este correo, así que el cambio no se completó. Prueba con otra dirección desde tu cuenta."
   }

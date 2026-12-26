@@ -28,8 +28,8 @@
     "successBody": "Votre abonnement est maintenant associé à ce compte.",
     "expiredTitle": "Lien invalide ou expiré.",
     "expiredBody": "Ce lien de confirmation n'est plus valide. Recommencez depuis votre compte pour en demander un nouveau.",
-    "reopenTitle": "Rouvre le lien de ton e-mail.",
-    "reopenBody": "Cette page n'a plus ton lien, donc rien n'a été confirmé. Rouvre le lien de ton e-mail pour terminer la récupération.",
+    "reopenTitle": "Votre lien n'est plus sur cette page.",
+    "reopenBody": "Si vous avez déjà confirmé, c'est terminé. Sinon, rouvrez le lien de votre e-mail pour terminer la récupération.",
     "alreadyUsedTitle": "Lien déjà utilisé.",
     "alreadyUsedBody": "Ce lien a déjà été utilisé. Connectez-vous et réessayez depuis votre page de compte si vous devez le récupérer.",
     "activeSubTitle": "Le compte a déjà un abonnement.",
@@ -144,8 +144,8 @@
     "successBody": "Ton e-mail de connexion a été changé. Pour ta sécurité, nous t'avons déconnecté partout. Connecte-toi avec le nouvel e-mail pour continuer.",
     "invalidTitle": "Lien expiré ou invalide.",
     "invalidBody": "Ce lien de confirmation n'est plus valide. Relance un changement d'e-mail depuis ton compte.",
-    "reopenTitle": "Rouvre le lien de ton e-mail.",
-    "reopenBody": "Cette page n'a plus ton lien, donc rien n'a été confirmé. Rouvre le lien de ton e-mail pour confirmer la nouvelle adresse.",
+    "reopenTitle": "Ton lien n'est plus sur cette page.",
+    "reopenBody": "Si tu as déjà confirmé, c'est terminé. Sinon, rouvre le lien de ton e-mail pour confirmer la nouvelle adresse.",
     "takenTitle": "Cet e-mail est déjà pris.",
     "takenBody": "Un autre compte utilise déjà cet e-mail, le changement n'a donc pas abouti. Essaie une autre adresse depuis ton compte."
   }

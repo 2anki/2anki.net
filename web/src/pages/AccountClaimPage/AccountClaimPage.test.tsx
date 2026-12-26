@@ -66,11 +66,11 @@ describe('AccountClaimPage', () => {
     mockPost.mockReset();
   });
 
-  it('asks to reopen the emailed link when no token in URL', async () => {
+  it('says the link left the page when no token in URL', async () => {
     renderWithToken();
     await waitFor(() => {
       expect(
-        screen.getByText('Open the link from your email again.')
+        screen.getByText('Your link is no longer on this page.')
       ).toBeInTheDocument();
     });
   });

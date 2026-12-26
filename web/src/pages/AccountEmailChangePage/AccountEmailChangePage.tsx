@@ -95,13 +95,15 @@ function EmailChangeConfirmation() {
       body: t('emailChangeConfirm.reopenBody'),
     },
   }[state];
+  const accountHref =
+    state === 'success' ? '/account?email_changed=1' : '/account';
 
   return (
     <div className={sharedStyles.pageNarrow}>
       <div className={sharedStyles.card}>
         <h1 className={sharedStyles.title}>{copy.title}</h1>
         <p>{copy.body}</p>
-        <a href="/account?email_changed=1" className={sharedStyles.btnPrimary}>
+        <a href={accountHref} className={sharedStyles.btnPrimary}>
           {t('claim.goToAccount')}
         </a>
       </div>

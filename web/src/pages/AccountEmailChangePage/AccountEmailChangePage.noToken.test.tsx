@@ -20,7 +20,7 @@ describe('AccountEmailChangePage without a token', () => {
     mockPost.mockReset();
   });
 
-  it('asks to reopen the emailed link and sends no confirm', async () => {
+  it('says the link left the page and sends no confirm', async () => {
     render(
       <MemoryRouter initialEntries={['/account/email-change']}>
         <Routes>
@@ -33,12 +33,12 @@ describe('AccountEmailChangePage without a token', () => {
     );
     await waitFor(() => {
       expect(
-        screen.getByText('Open the link from your email again.')
+        screen.getByText('Your link is no longer on this page.')
       ).toBeInTheDocument();
     });
     expect(
       screen.getByText(
-        'This page no longer has your link, so nothing was confirmed. Open the link from your email again to confirm the new email.'
+        "If you already confirmed, you're done. If not, open the link from your email again to confirm the new email."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText('Link expired or invalid.')).toBeNull();

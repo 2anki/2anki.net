@@ -143,11 +143,11 @@ describe('AccountEmailChangePage', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
-  it('asks to reopen the emailed link without a token', async () => {
+  it('says the link left the page without a token', async () => {
     renderAt('/account/email-change');
     await waitFor(() => {
       expect(
-        screen.getByText('Open the link from your email again.')
+        screen.getByText('Your link is no longer on this page.')
       ).toBeInTheDocument();
     });
     expect(mockPost).not.toHaveBeenCalled();
