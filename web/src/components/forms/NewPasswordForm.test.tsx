@@ -104,4 +104,47 @@ describe('NewPasswordForm', () => {
       expect(globalThis.location.href).toBe('/login');
     });
   });
+
+  it('takes the reset token out of the address once it is read', () => {
+    const replaceState = vi.spyOn(globalThis.history, 'replaceState');
+    renderForm();
+
+    expect(replaceState).toHaveBeenCalledWith(
+      globalThis.history.state,
+      '',
+      '/forgot'
+    );
+    replaceState.mockRestore();
+  });
+
+  it('still sends the reset token after the address no longer holds it', async () => {
+    mockNewPassword.mockResolvedValue({ status: 400 });
+    const { rerender } = renderForm();
+    globalThis.location.pathname = '/forgot';
+    rerender(<NewPasswordForm setErrorMessage={mockSetErrorMessage} />);
+
+    fireEvent.change(screen.getByPlaceholderText('New password'), {
+      target: { value: 'validpassword' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Re-enter new password'), {
+      target: { value: 'validpassword' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset password' }));
+
+    await waitFor(() => {
+      expect(mockNewPassword).toHaveBeenCalledWith(
+        'validpassword',
+        'test-uuid-token'
+      );
+    });
+  });
+
+  it('leaves the address alone when it holds no reset token', () => {
+    globalThis.location.pathname = '/forgot';
+    const replaceState = vi.spyOn(globalThis.history, 'replaceState');
+    renderForm();
+
+    expect(replaceState).not.toHaveBeenCalled();
+    replaceState.mockRestore();
+  });
 });

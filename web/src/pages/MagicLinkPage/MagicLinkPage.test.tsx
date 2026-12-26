@@ -563,4 +563,17 @@ describe('MagicLinkPage', () => {
     });
     expect(globalThis.location.pathname).toBe('/auth/magic');
   });
+
+  it('tells the page not to send its address as a referrer', async () => {
+    mockValidateMagicToken.mockReturnValue(new Promise(() => {}));
+    renderMagicLinkPage('?token=secret-value');
+
+    await waitFor(() => {
+      expect(
+        document.head
+          .querySelector('meta[name="referrer"]')
+          ?.getAttribute('content')
+      ).toBe('no-referrer');
+    });
+  });
 });

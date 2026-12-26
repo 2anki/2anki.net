@@ -5,6 +5,7 @@ import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { sanitizeRelativeRedirect } from '../../lib/auth/sanitizeRelativeRedirect';
 import { stripUrlParam } from '../../lib/stripUrlParam';
 import { NoIndex } from '../../components/NoIndex/NoIndex';
+import { NoReferrer } from '../../components/NoReferrer/NoReferrer';
 import styles from '../../styles/auth.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 
@@ -407,6 +408,7 @@ function MagicLinkPage() {
   return (
     <>
       <NoIndex />
+      <NoReferrer />
       <MagicLinkVerification />
     </>
   );

@@ -1,4 +1,4 @@
-import { SyntheticEvent, useState } from 'react';
+import { SyntheticEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
@@ -10,6 +10,25 @@ interface Props {
 }
 
 const MIN_PASSWORD_LENGTH = 8;
+const RESET_ADDRESS_PREFIX = '/users/r/';
+const ADDRESS_AFTER_RESET_TOKEN_READ = '/forgot';
+
+function readResetToken(): string {
+  const { pathname } = globalThis.location;
+  if (!pathname.startsWith(RESET_ADDRESS_PREFIX)) {
+    return '';
+  }
+  return pathname.slice(RESET_ADDRESS_PREFIX.length);
+}
+
+function leaveResetAddress(): void {
+  const { search = '', hash = '' } = globalThis.location;
+  globalThis.history?.replaceState?.(
+    globalThis.history.state,
+    '',
+    `${ADDRESS_AFTER_RESET_TOKEN_READ}${search}${hash}`
+  );
+}
 
 function NewPasswordForm({ setErrorMessage }: Readonly<Props>) {
   const { t } = useTranslation();
@@ -17,6 +36,13 @@ function NewPasswordForm({ setErrorMessage }: Readonly<Props>) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [resetToken] = useState(readResetToken);
+
+  useEffect(() => {
+    if (resetToken.length > 0) {
+      leaveResetAddress();
+    }
+  }, [resetToken]);
 
   const passwordTouched = password.length > 0;
   const passwordMeetsMinimum = password.length >= MIN_PASSWORD_LENGTH;
@@ -43,8 +69,6 @@ function NewPasswordForm({ setErrorMessage }: Readonly<Props>) {
     setLoading(true);
 
     try {
-      const paths = globalThis.location.pathname.split('/');
-      const resetToken = paths.at(-1) ?? '';
       const res = await get2ankiApi().newPassword(password, resetToken);
       if (res.status === 200) {
         globalThis.location.href = '/login';

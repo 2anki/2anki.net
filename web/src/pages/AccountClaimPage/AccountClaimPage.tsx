@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { post } from '../../lib/backend/api';
+import { stripUrlParam } from '../../lib/stripUrlParam';
 import { SkeletonPage } from '../../components/Skeleton/Skeleton';
+import { NoReferrer } from '../../components/NoReferrer/NoReferrer';
 import sharedStyles from '../../styles/shared.module.css';
 
 type State =
@@ -22,10 +24,10 @@ interface PassResult {
   expiresAt: string;
 }
 
-export default function AccountClaimPage() {
+function ClaimConfirmation() {
   const { t, i18n } = useTranslation('accountx');
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  const [token] = useState(() => searchParams.get('token') ?? '');
   const isPassClaim = searchParams.get('kind') === 'pass';
   const [state, setState] = useState<State>('loading');
   const [passResult, setPassResult] = useState<PassResult | null>(null);
@@ -35,6 +37,7 @@ export default function AccountClaimPage() {
       setState('expired');
       return;
     }
+    stripUrlParam('token');
 
     const redirectToLogin = () => {
       const kindParam = isPassClaim ? '&kind=pass' : '';
@@ -192,5 +195,14 @@ export default function AccountClaimPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AccountClaimPage() {
+  return (
+    <>
+      <NoReferrer />
+      <ClaimConfirmation />
+    </>
   );
 }

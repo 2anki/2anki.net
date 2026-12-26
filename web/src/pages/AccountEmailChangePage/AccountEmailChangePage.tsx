@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { post } from '../../lib/backend/api';
 import { track } from '../../lib/analytics/track';
+import { stripUrlParam } from '../../lib/stripUrlParam';
 import { SkeletonPage } from '../../components/Skeleton/Skeleton';
 import { NoIndex } from '../../components/NoIndex/NoIndex';
+import { NoReferrer } from '../../components/NoReferrer/NoReferrer';
 import sharedStyles from '../../styles/shared.module.css';
 
 type State = 'loading' | 'success' | 'invalid' | 'taken';
@@ -12,7 +14,7 @@ type State = 'loading' | 'success' | 'invalid' | 'taken';
 function EmailChangeConfirmation() {
   const { t } = useTranslation('accountx');
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  const [token] = useState(() => searchParams.get('token') ?? '');
   const [state, setState] = useState<State>('loading');
 
   useEffect(() => {
@@ -20,6 +22,7 @@ function EmailChangeConfirmation() {
       setState('invalid');
       return;
     }
+    stripUrlParam('token');
 
     post('/api/users/email-change/confirm', { token })
       .then(async (res) => {
@@ -70,6 +73,7 @@ export default function AccountEmailChangePage() {
   return (
     <>
       <NoIndex />
+      <NoReferrer />
       <EmailChangeConfirmation />
     </>
   );

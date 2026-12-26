@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import '@testing-library/jest-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import AccountClaimPage from './AccountClaimPage';
 
 vi.mock('../../lib/backend/api', () => ({
@@ -136,6 +137,80 @@ describe('AccountClaimPage', () => {
     renderWithToken('pass-token', '&kind=pass');
     await waitFor(() => {
       expect(screen.getByText('This pass has expired.')).toBeTruthy();
+    });
+  });
+});
+
+describe('AccountClaimPage address bar', () => {
+  function renderAt(address: string) {
+    globalThis.history.pushState(null, '', address);
+    const tree = (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/account/claim" element={<AccountClaimPage />} />
+        </Routes>
+      </BrowserRouter>
+    );
+    return { tree, ...render(tree) };
+  }
+
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
+
+  afterEach(() => {
+    globalThis.history.replaceState(null, '', '/');
+  });
+
+  it('takes the claim token out of the address and still confirms it', async () => {
+    mockPost.mockResolvedValue({ ok: true, status: 200 });
+    renderAt('/account/claim?token=claim-secret');
+    await waitFor(() => {
+      expect(screen.getByText('Subscription claimed.')).toBeInTheDocument();
+    });
+    expect(globalThis.location.pathname).toBe('/account/claim');
+    expect(globalThis.location.search).toBe('');
+    expect(mockPost).toHaveBeenCalledWith('/api/subscriptions/claim/confirm', {
+      token: 'claim-secret',
+    });
+  });
+
+  it('keeps the pass kind param while dropping the token', async () => {
+    mockPost.mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: vi.fn().mockResolvedValue({ reason: 'already_claimed' }),
+    });
+    renderAt('/account/claim?token=pass-secret&kind=pass');
+    await waitFor(() => {
+      expect(screen.getByText('Pass already claimed.')).toBeInTheDocument();
+    });
+    expect(globalThis.location.search).toBe('?kind=pass');
+    expect(mockPost).toHaveBeenCalledWith('/api/passes/claim/confirm', {
+      token: 'pass-secret',
+    });
+  });
+
+  it('keeps the confirmed state on a re-render after the token is gone', async () => {
+    mockPost.mockResolvedValue({ ok: true, status: 200 });
+    const { tree, rerender } = renderAt('/account/claim?token=claim-secret');
+    await waitFor(() => {
+      expect(screen.getByText('Subscription claimed.')).toBeInTheDocument();
+    });
+    rerender(tree);
+    expect(screen.getByText('Subscription claimed.')).toBeInTheDocument();
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the page not to send its address as a referrer', async () => {
+    mockPost.mockResolvedValue({ ok: true, status: 200 });
+    renderAt('/account/claim?token=claim-secret');
+    await waitFor(() => {
+      expect(
+        document.head
+          .querySelector('meta[name="referrer"]')
+          ?.getAttribute('content')
+      ).toBe('no-referrer');
     });
   });
 });
