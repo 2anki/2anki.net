@@ -23,7 +23,10 @@ import type { VisionMediaType } from '../lib/claude/countVisionTokens';
 import { buildContentDisposition } from '../lib/buildContentDisposition';
 import { detectFileMime } from '../lib/detectFileMime';
 import { isPaying } from '../lib/isPaying';
-import { clientSafeMessage } from '../lib/errors/internalFault';
+import {
+  clientSafeMessage,
+  isClaudeApiError,
+} from '../lib/errors/internalFault';
 import { sanitizeForLog } from '../lib/log/sanitizeForLog';
 
 const ALLOWED_MEDIA_TYPES: VisionMediaType[] = [
@@ -169,6 +172,23 @@ function parseClientSurface(value: unknown): string {
   return PHOTO_CLIENT_SURFACE.get(value) ?? UNATTRIBUTED_SURFACE;
 }
 
+// Claude's own 403 and 429 must not reach the client as 403 and 429: the web
+// page reads those as "sign in" and "free photos used up", and the native app
+// reads 403 as "upgrade". 503 is a status none of our own refusals use, and
+// every client already treats it as "try again".
+const UPSTREAM_AI_STATUSES_TO_REMAP = new Set([403, 429]);
+const AI_UNAVAILABLE_CODE = 'ai_unavailable';
+const AI_UNAVAILABLE_MESSAGE =
+  "Couldn't reach the AI that reads your photo. Try again in a few minutes.";
+
+function isUpstreamAiOutage(error: Error & { status?: number }): boolean {
+  return (
+    isClaudeApiError(error) &&
+    error.status != null &&
+    UPSTREAM_AI_STATUSES_TO_REMAP.has(error.status)
+  );
+}
+
 function refusalMessage(error: Error & { status?: number }): string {
   const message = clientSafeMessage(error);
   if (message !== error.message) {
@@ -274,6 +294,15 @@ export class PhotoToFlashcardsController {
         limit?: number;
         code?: string;
       };
+      if (isUpstreamAiOutage(e)) {
+        console.error(
+          `[photo-to-deck] ai unavailable upstream_status=${String(e.status)}: ${sanitizeForLog(e.message)}`
+        );
+        res
+          .status(503)
+          .json({ message: AI_UNAVAILABLE_MESSAGE, code: AI_UNAVAILABLE_CODE });
+        return;
+      }
       if (e.status === 403) {
         res.status(403).json({ message: refusalMessage(e) });
         return;

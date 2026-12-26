@@ -322,6 +322,46 @@ describe('PhotoToFlashcardsPage', () => {
     });
   });
 
+  it.each([
+    ['a free', false],
+    ['a paying', true],
+  ])(
+    'tells %s user to try again, not to sign in or that photos are used up, on a 503 ai_unavailable',
+    async (_label, paying) => {
+      setLocals({ paying });
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            code: 'ai_unavailable',
+            message: 'server wording',
+          }),
+          { status: 503, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+      vi.stubGlobal('fetch', fetchMock);
+
+      renderPage();
+      const input = document.getElementById(
+        'photo-file-input'
+      ) as HTMLInputElement;
+      fireEvent.change(input, { target: { files: [makePhoto()] } });
+      fireEvent.click(screen.getByText('Get cards'));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(
+            "Couldn't reach the AI that reads your photo. Try again in a few minutes."
+          )
+        ).toBeTruthy();
+      });
+      expect(screen.queryByText(/Sign in to use photo to deck/)).toBeNull();
+      expect(
+        screen.queryByText(/Free plan is \d+ photos per month/)
+      ).toBeNull();
+      expect(screen.queryByText('server wording')).toBeNull();
+    }
+  );
+
   it('shows the out-of-credits message and refreshes the credits badge on 402', async () => {
     setLocals({ paying: true });
     const fetchMock = vi.fn().mockResolvedValue(

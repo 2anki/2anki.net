@@ -103,6 +103,7 @@
     "quotaReached": "L'offre gratuite est de {{limit}} photos par mois. Les offres payantes incluent des crédits IA pour en faire plus.",
     "attemptsLimited": "L'offre gratuite permet {{limit}} essais par mois sur des photos qu'on ne peut pas lire, et tu les as tous utilisés. Les offres payantes incluent des crédits IA pour en faire plus.",
     "genericReadError": "Impossible de lire cette photo. Réessaie.",
+    "aiUnavailable": "Impossible de joindre l'IA qui lit ta photo. Réessaie dans quelques minutes.",
     "addFirst": "Ajoute d'abord une photo.",
     "somethingBroke": "Une erreur est survenue de notre côté. Réessaie dans un instant.",
     "cardCount_one": "{{count}} carte",
