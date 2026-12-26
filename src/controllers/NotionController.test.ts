@@ -65,6 +65,7 @@ function buildNotionRepo(
     markTokenInvalid: vi.fn().mockResolvedValue(undefined),
     clearTokenInvalid: vi.fn(),
     setReconnectEmailSent: vi.fn().mockResolvedValue(true),
+    isBotHeldByAnotherOwner: vi.fn().mockResolvedValue(false),
     ...overrides,
   };
 }

@@ -9,6 +9,7 @@ import UsersRepository from '../data_layer/UsersRepository';
 import Users from '../data_layer/public/Users';
 import StorageHandler from '../lib/storage/StorageHandler';
 import { UserDeletionService } from './UserDeletionService';
+import type { NotionGrantReader } from './NotionService/revokeNotionGrant';
 import { IEmailService } from './EmailService/EmailService';
 import type {
   IMagicTokenRepository,
@@ -263,10 +264,11 @@ class UsersService {
     }
   }
 
-  deleteUser(owner: any) {
+  deleteUser(owner: any, notionConnections: NotionGrantReader) {
     return new UserDeletionService(
       this.repository,
-      new StorageHandler()
+      new StorageHandler(),
+      notionConnections
     ).deleteUser(owner);
   }
 

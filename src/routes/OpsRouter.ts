@@ -202,7 +202,8 @@ const OpsRouter = () => {
       new InactivityEmailRepository(database),
       new UserDeletionService(
         new UsersRepository(database),
-        new StorageHandler()
+        new StorageHandler(),
+        new NotionRepository(database)
       ),
       new SuppressionEventsRepository(database)
     ),
@@ -732,7 +733,8 @@ const OpsRouter = () => {
       },
       deleter: new UserDeletionService(
         new UsersRepository(database),
-        new StorageHandler()
+        new StorageHandler(),
+        new NotionRepository(database)
       ),
     })
   );

@@ -761,7 +761,7 @@ class UsersController {
 
       await this.#revokeAppleTokenForOwner(user.id);
 
-      await this.userService.deleteUser(owner);
+      await this.userService.deleteUser(owner, new NotionRepository(this.db));
       res.clearCookie('token', clearSessionCookieOptions());
       res.status(200).json({});
     } catch (error) {

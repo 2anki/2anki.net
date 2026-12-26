@@ -1,6 +1,12 @@
 import { vi } from 'vitest';
 import { UserDeletionService } from './UserDeletionService';
 
+const notConnectedToNotion = {
+  getNotionData: async () => null,
+  getNotionToken: async () => null,
+  isBotHeldByAnotherOwner: async () => false,
+};
+
 describe('UserDeletionService', () => {
   it('sweeps the user attachment prefix before deleting the user', async () => {
     const calls: string[] = [];
@@ -16,7 +22,8 @@ describe('UserDeletionService', () => {
           calls.push(`sweep:${prefix}`);
           return 3;
         },
-      }
+      },
+      notConnectedToNotion
     );
 
     await service.deleteUser('42');
@@ -30,7 +37,8 @@ describe('UserDeletionService', () => {
       { deleteUser },
       {
         deleteByPrefix: vi.fn().mockRejectedValue(new Error('storage down')),
-      }
+      },
+      notConnectedToNotion
     );
 
     await service.deleteUser('42');
@@ -41,7 +49,8 @@ describe('UserDeletionService', () => {
   it('propagates a repository failure', async () => {
     const service = new UserDeletionService(
       { deleteUser: vi.fn().mockRejectedValue(new Error('db down')) },
-      { deleteByPrefix: vi.fn().mockResolvedValue(0) }
+      { deleteByPrefix: vi.fn().mockResolvedValue(0) },
+      notConnectedToNotion
     );
 
     await expect(service.deleteUser('42')).rejects.toThrow('db down');

@@ -21,6 +21,10 @@ import {
   setTopLevelPagesCache,
 } from './topLevelPagesCache';
 import { releaseRefresh, tryClaimRefresh } from './topLevelPagesRefreshGate';
+import {
+  readRevocableNotionGrant,
+  revokeNotionGrant,
+} from './revokeNotionGrant';
 
 export interface NotionLinkInfo {
   link: string;
@@ -374,6 +378,11 @@ export class NotionService {
   }
 
   async disconnect(owner: number) {
+    const revocableGrant = await readRevocableNotionGrant(
+      this.notionRepository,
+      owner,
+      'disconnect'
+    );
     invalidateTopLevelPagesForOwner(owner);
     if (this.topLevelPagesRepository) {
       try {
@@ -382,7 +391,16 @@ export class NotionService {
         console.error('[notion] tier2 disconnect cleanup failed', error);
       }
     }
-    return this.notionRepository.deleteNotionData(owner);
+    const deletion = await this.notionRepository.deleteNotionData(owner);
+    if (revocableGrant != null) {
+      await revokeNotionGrant(
+        this.notionRepository,
+        revocableGrant,
+        owner,
+        'disconnect'
+      );
+    }
+    return deletion;
   }
 }
 

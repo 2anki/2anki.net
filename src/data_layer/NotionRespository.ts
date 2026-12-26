@@ -22,6 +22,7 @@ export interface INotionRepository {
     hash: (token: string) => string
   ): Promise<boolean>;
   getNotionToken(owner: string): Promise<string | null>;
+  isBotHeldByAnotherOwner(owner: number, botId: string): Promise<boolean>;
   deleteBlocksByOwner(owner: number): Promise<number>;
   deleteNotionData(owner: number): Promise<boolean>;
   markTokenInvalid(owner: number): Promise<void>;
@@ -33,6 +34,8 @@ class NotionRepository implements INotionRepository {
   notionTokensTable = 'notion_tokens';
 
   notionBlocksTable = 'blocks';
+
+  nativeConnectAttemptsTable = 'notion_native_connect_attempts';
 
   constructor(private readonly database: Knex) {}
 
@@ -112,6 +115,27 @@ class NotionRepository implements INotionRepository {
     return unHashToken(row.token);
   }
 
+  async isBotHeldByAnotherOwner(
+    owner: number,
+    botId: string
+  ): Promise<boolean> {
+    const row = await this.database(this.notionTokensTable)
+      .where({ bot_id: botId })
+      .whereNot({ owner })
+      .first('owner');
+    if (row != null) {
+      return true;
+    }
+    const pendingGrants = (await this.database(this.nativeConnectAttemptsTable)
+      .whereNot({ owner })
+      .whereNotNull('pending_grant')
+      .where('expires_at', '>', new Date())
+      .select('pending_grant')) as { pending_grant: string }[];
+    return pendingGrants.some(({ pending_grant }) =>
+      pendingGrantMayHoldBot(pending_grant, botId)
+    );
+  }
+
   deleteBlocksByOwner(owner: number): Promise<number> {
     return this.database(this.notionBlocksTable).del().where({ owner });
   }
@@ -141,6 +165,19 @@ class NotionRepository implements INotionRepository {
       .whereNull('reconnect_email_sent_at')
       .update({ reconnect_email_sent_at: this.database.fn.now() });
     return affected === 1;
+  }
+}
+
+function pendingGrantMayHoldBot(sealedGrant: string, botId: string): boolean {
+  try {
+    const grant: unknown = JSON.parse(unHashToken(sealedGrant));
+    const pendingBotId =
+      grant != null && typeof grant === 'object'
+        ? (grant as { bot_id?: unknown }).bot_id
+        : undefined;
+    return typeof pendingBotId !== 'string' || pendingBotId === botId;
+  } catch {
+    return true;
   }
 }
 
