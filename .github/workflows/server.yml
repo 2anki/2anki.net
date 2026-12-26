@@ -117,3 +117,38 @@ jobs:
         run: |
           jq -r '"pg integration: total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-integration-results.json
           jq -e '.numTotalTests == 26 and .numPassedTests == 26 and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-integration-results.json > /dev/null
+      - name: Database-gated integration tests
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/ci_${{ github.run_id }}_${{ github.run_attempt }}
+          SKIP_CREATE_DECK: true
+        run: >-
+          pnpm exec vitest run
+          src/data_layer/AiCreditGiftsRepository.disposableEmail.test.ts
+          src/data_layer/AnonymousPassRepository.concurrency.test.ts
+          src/data_layer/DeletedUserUsageRepository.test.ts
+          src/data_layer/InactivityEmailRepository.everPaid.integration.test.ts
+          src/data_layer/McpTokenRepository.concurrency.test.ts
+          src/data_layer/McpTokenRepository.confirmationVariants.concurrency.test.ts
+          src/data_layer/McpTokenRepository.familyRevocation.concurrency.test.ts
+          src/data_layer/MindmapRepository.test.ts
+          src/data_layer/UserPassRepository.concurrency.test.ts
+          src/data_layer/UsersRepository.endEveryAccess.concurrency.test.ts
+          src/data_layer/UsersRepository.test.ts
+          src/data_layer/ankify/AnkifySessionTokensRepository.concurrency.test.ts
+          src/routes/mcp/createMcpRouter.codeReplay.test.ts
+          src/routes/mcp/createMcpRouter.registration.test.ts
+          src/routes/mcp/createMcpRouter.registrationPayloads.test.ts
+          src/services/PasswordAttemptCap.integration.test.ts
+          src/services/mcp/oauth/KnexOAuthProvider.concurrency.test.ts
+          src/services/mcp/oauth/KnexOAuthProvider.expiredReplay.test.ts
+          src/services/mcp/oauth/KnexOAuthProvider.lostClaim.test.ts
+          src/services/mcp/oauth/KnexOAuthProvider.mixedFamilies.concurrency.test.ts
+          src/usecases/ankify/SyncNotionPageToRacUseCase.concurrency.test.ts
+          src/usecases/ankify/SyncNotionPageToRacUseCase.syncCost.test.ts
+          src/usecases/passes/ConfirmPassClaimUseCase.integration.test.ts
+          --reporter=default --reporter=json
+          --outputFile.json=pg-gated-results.json
+      - name: Refuse a skipped or partial database-gated run
+        run: |
+          jq -r '"pg gated: files=\(.testResults | length) total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-gated-results.json
+          jq -e '(.testResults | length) == 23 and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-gated-results.json > /dev/null
