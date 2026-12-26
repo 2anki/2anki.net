@@ -5,6 +5,10 @@ import imageSize from 'image-size';
 import StorageHandler from '../../lib/storage/StorageHandler';
 import { HttpCodedError } from '../../lib/errors/HttpCodedError';
 import { detectFileMime } from '../../lib/detectFileMime';
+import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
+import { MindmapsId } from '../../data_layer/public/Mindmaps';
+import { UsersId } from '../../data_layer/public/Users';
+import { MindmapNotFoundError } from './ExportMindmapUseCase';
 
 export const MINDMAP_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([
@@ -31,8 +35,8 @@ export class MindmapImageTypeError extends HttpCodedError {
 }
 
 interface UploadInput {
-  userId: string;
-  mapId: string;
+  userId: UsersId;
+  mapId: MindmapsId;
   file: {
     buffer: Buffer;
     size: number;
@@ -47,10 +51,18 @@ export interface MindmapImageResult {
 }
 
 export class UploadMindmapImageUseCase {
-  constructor(private readonly storage: StorageHandler) {}
+  constructor(
+    private readonly repo: MindmapRepositoryInterface,
+    private readonly storage: StorageHandler
+  ) {}
 
   async execute(input: UploadInput): Promise<MindmapImageResult> {
     const { userId, mapId, file } = input;
+
+    const map = await this.repo.findById(mapId, userId);
+    if (map == null) {
+      throw new MindmapNotFoundError();
+    }
 
     if (file.size > MINDMAP_IMAGE_MAX_BYTES) {
       throw new MindmapImageTooLargeError();

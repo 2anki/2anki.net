@@ -45,9 +45,10 @@ function post(path: string): ProbeRequest {
 
 const PER_ACCOUNT: Array<[string, number, string]> = [
   ['/api/mindmaps/map-1/export', 10, 'exportDeck'],
+  ['/api/mindmaps/map-1/images', 30, 'uploadImage'],
 ];
 
-describe('MindmapRouter per-account limit on deck export', () => {
+describe('MindmapRouter per-account limit on deck export and image upload', () => {
   it.each(PER_ACCOUNT)(
     'POST %s answers normally up to %i a minute, then 429',
     async (path, limit, handler) => {
