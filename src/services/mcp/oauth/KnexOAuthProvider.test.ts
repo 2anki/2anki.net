@@ -221,6 +221,20 @@ class FakeTokenRepo implements IMcpTokenRepository {
       }
     }
   }
+  async revokeExactFamily(userId: number, familyId: string): Promise<number> {
+    let revoked = 0;
+    for (const token of [...this.access.values(), ...this.refresh.values()]) {
+      if (
+        token.user_id === userId &&
+        token.family_id === familyId &&
+        token.revoked_at == null
+      ) {
+        token.revoked_at = new Date();
+        revoked++;
+      }
+    }
+    return revoked;
+  }
   async deleteExpiredAccessTokens(now: Date): Promise<number> {
     return this.deleteExpiredFrom(this.access, now);
   }
@@ -649,6 +663,35 @@ describe('KnexOAuthProvider token exchange', () => {
         'https://claude.ai/callback'
       )
     ).rejects.toThrow(/already used/);
+  });
+
+  it('a second exchange of a code revokes the pair the first exchange issued', async () => {
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    seedCode(codeRepo, 'twice');
+    const first = await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'twice',
+      undefined,
+      'https://claude.ai/callback'
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(
+      provider.exchangeAuthorizationCode(
+        CLIENT,
+        'twice',
+        undefined,
+        'https://claude.ai/callback'
+      )
+    ).rejects.toThrow(/already used/);
+
+    expect(
+      tokenRepo.access.get(hashSecret(first.access_token))?.revoked_at
+    ).toBeInstanceOf(Date);
+    expect(
+      tokenRepo.refresh.get(hashSecret(first.refresh_token!))?.revoked_at
+    ).toBeInstanceOf(Date);
+    warn.mockRestore();
   });
 
   it('rejects an expired code', async () => {

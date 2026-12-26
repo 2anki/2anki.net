@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import Knex from 'knex';
 import { vi } from 'vitest';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
@@ -499,6 +500,34 @@ function barrier(parties: number): () => Promise<void> {
         )
       ).rejects.toBeInstanceOf(InvalidGrantError);
       expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('a code consumed by an email confirmation and then presented is refused and revokes nothing', async () => {
+      await seedCode('confirmed-code');
+      await confirmEmail();
+      const otherFamily = crypto.randomUUID();
+      for (const table of ['mcp_access_tokens', 'mcp_refresh_tokens']) {
+        await db(table).insert({
+          token_hash: hashSecret(unique(table)),
+          client_id: client.client_id,
+          user_id: userId,
+          scopes: JSON.stringify(['mcp']),
+          resource: RESOURCE,
+          expires_at: LATER,
+          family_id: otherFamily,
+        });
+      }
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await expect(
+        providerWith({}).exchangeAuthorizationCode(
+          client,
+          'confirmed-code',
+          undefined,
+          REDIRECT_URI
+        )
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+      expect(await liveTokenCount()).toBe(2);
     });
   }
 );
