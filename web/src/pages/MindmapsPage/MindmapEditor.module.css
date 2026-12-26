@@ -456,22 +456,20 @@
 }
 
 .unsavedNotice {
-  position: fixed;
-  top: calc(60px + 1rem);
-  left: 50%;
-  transform: translateX(-50%);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
-  max-width: min(36rem, calc(100vw - 2rem));
   background: var(--color-warning-light);
   color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
-  padding: 0.625rem 1rem;
-  border-radius: var(--radius-md);
+  border-bottom: 1px solid var(--color-warning-border);
+  padding: 0.5rem 0.875rem;
   font-size: var(--text-sm);
-  z-index: 2000;
-  box-shadow: var(--shadow-md);
 }
 
 .unsavedNoticeLink {

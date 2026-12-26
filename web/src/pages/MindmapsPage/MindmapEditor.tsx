@@ -1213,6 +1213,21 @@ export function MindmapEditor() {
             </button>
           </div>
         )}
+        {savesBlockedByNodeLimit && (
+          <div role="alert" className={styles.unsavedNotice}>
+            <span>
+              {t('mindmaps.unsavedOverNodeLimit', { count: nodeLimit })}
+            </span>
+            {canUpgrade && (
+              <Link
+                to="/pricing/?source=mindmap-limit"
+                className={styles.unsavedNoticeLink}
+              >
+                {t('mindmaps.upgrade')}
+              </Link>
+            )}
+          </div>
+        )}
         {!isMobile && sidebarCollapsed && (
           <button
             type="button"
@@ -1337,22 +1352,6 @@ export function MindmapEditor() {
 
       {showMarkdownModal && (
         <MindmapMarkdownModal onClose={() => setShowMarkdownModal(false)} />
-      )}
-
-      {savesBlockedByNodeLimit && (
-        <div role="alert" className={styles.unsavedNotice}>
-          <span>
-            {t('mindmaps.unsavedOverNodeLimit', { count: nodeLimit })}
-          </span>
-          {canUpgrade && (
-            <Link
-              to="/pricing/?source=mindmap-limit"
-              className={styles.unsavedNoticeLink}
-            >
-              {t('mindmaps.upgrade')}
-            </Link>
-          )}
-        </div>
       )}
 
       {toast != null && (
