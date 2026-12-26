@@ -104,7 +104,6 @@ const SubscriptionClaimRouter = () => {
   router.post(
     '/api/subscriptions/claim/confirm',
     RequireAuthentication,
-    claimRateLimit,
     (req, res) => controller.confirm(req, res)
   );
 
@@ -134,11 +133,8 @@ const SubscriptionClaimRouter = () => {
    *       410:
    *         description: The pass has expired
    */
-  router.post(
-    '/api/passes/claim/confirm',
-    RequireAuthentication,
-    claimRateLimit,
-    (req, res) => controller.confirmPass(req, res)
+  router.post('/api/passes/claim/confirm', RequireAuthentication, (req, res) =>
+    controller.confirmPass(req, res)
   );
 
   return router;

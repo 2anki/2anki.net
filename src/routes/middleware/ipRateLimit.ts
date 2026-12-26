@@ -1,5 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
-import { resolveClientIp } from '../../lib/rateLimit/ipHelpers';
+import {
+  ipRateLimitBucket,
+  resolveClientIp,
+} from '../../lib/rateLimit/ipHelpers';
 
 interface Counter {
   count: number;
@@ -23,7 +26,7 @@ export function ipRateLimit(limitPerMinute: number, maxTrackedIps = 5000) {
     }
   };
   return function limit(req: Request, res: Response, next: NextFunction) {
-    const ip = resolveClientIp(req);
+    const ip = ipRateLimitBucket(resolveClientIp(req));
     const now = Date.now();
     // The map is keyed by caller ip, so a scan from many addresses would grow
     // it without bound; drop expired windows once it gets large.

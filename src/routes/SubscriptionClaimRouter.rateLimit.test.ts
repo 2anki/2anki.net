@@ -44,8 +44,11 @@ function post(path: string): ProbeRequest {
 
 const PER_ACCOUNT: Array<[string, number, string]> = [
   ['/api/subscriptions/claim', 10, 'initiate'],
-  ['/api/subscriptions/claim/confirm', 10, 'confirm'],
-  ['/api/passes/claim/confirm', 10, 'confirmPass'],
+];
+
+const CONFIRM_ROUTES: Array<[string, string]> = [
+  ['/api/subscriptions/claim/confirm', 'confirm'],
+  ['/api/passes/claim/confirm', 'confirmPass'],
 ];
 
 describe('SubscriptionClaimRouter per-account limit on claim routes', () => {
@@ -75,18 +78,32 @@ describe('SubscriptionClaimRouter per-account limit on claim routes', () => {
     }
   );
 
-  it('shares one budget across the three claim routes', async () => {
-    const server = await startProbeServer(SubscriptionClaimRouter());
-    try {
-      await sendTimes(server.url, post('/api/subscriptions/claim'), 10);
-      const [confirm] = await sendTimes(
-        server.url,
-        post('/api/passes/claim/confirm'),
-        1
-      );
-      expect(confirm.status).toBe(429);
-    } finally {
-      await server.close();
+  it.each(CONFIRM_ROUTES)(
+    'POST %s is never limited, so a paid claim cannot be refused',
+    async (path, handler) => {
+      const server = await startProbeServer(SubscriptionClaimRouter());
+      try {
+        const responses = await sendTimes(server.url, post(path), 30);
+        expect(responses).toEqual(
+          Array(30).fill({ status: 200, body: { reached: handler } })
+        );
+      } finally {
+        await server.close();
+      }
     }
-  });
+  );
+
+  it.each(CONFIRM_ROUTES)(
+    'POST %s still answers after the claim email budget is used up',
+    async (path, handler) => {
+      const server = await startProbeServer(SubscriptionClaimRouter());
+      try {
+        await sendTimes(server.url, post('/api/subscriptions/claim'), 11);
+        const [confirm] = await sendTimes(server.url, post(path), 1);
+        expect(confirm).toEqual({ status: 200, body: { reached: handler } });
+      } finally {
+        await server.close();
+      }
+    }
+  );
 });
