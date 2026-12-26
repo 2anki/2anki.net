@@ -51,6 +51,18 @@ describe('accessLogWithoutStripeIds header cap', () => {
     expect(line).toContain('aTAIL"');
   });
 
+  it('masks a JSON secret field in the referrer before cutting it to the cap', async () => {
+    const longSecret = 'fAkEvAlUe'.repeat(300);
+    const referer = `https://2anki.net/login?state=%7B%22password%22%3A%22${longSecret}%22%7DTAIL`;
+
+    const line = await logRequest(referer, 'vitest');
+
+    expect(line).toContain(
+      '%22password%22%3A%22<redacted>%22%7DTAIL" "vitest"'
+    );
+    expect(line).not.toContain('fAkEvAlUe');
+  });
+
   it('redacts the user agent before cutting it to the cap', async () => {
     const userAgent = overCapWithTail(
       `Mozilla/5.0 (from https://2anki.net/users/r/${FAKE_TOKEN}?p=`

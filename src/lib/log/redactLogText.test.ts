@@ -59,4 +59,43 @@ describe('redactLogText', () => {
 
     expect(redactLogText(text)).toBe(text);
   });
+
+  it.each([
+    [
+      'a password in escaped JSON inside an error message',
+      'Upstream said {"error":"{\\"password\\":\\"fAkEpAsSwOrD0aB1cD2eF3\\"}"}',
+      'Upstream said {"error":"{\\"password\\":\\"<redacted>\\"}"}',
+    ],
+    [
+      'a password query value encoded twice in a request address',
+      '/login?redirect=%252Fupload%2526password%253DfAkEpAsSwOrD0aB1cD2eF3',
+      '/login?redirect=%252Fupload%2526password%253D<redacted>',
+    ],
+    [
+      'a code and a JSON secret in one address encoded twice',
+      '/login?redirect=%252Fcallback%253Fcode%253DfAkEcOdE0aB1cD2%2526state%253D%257B%2522secret%2522%253A%2522fAkEsEcReT3eF4gH5%2522%257D',
+      '/login?redirect=%252Fcallback%253Fcode%253D<redacted>%2526state%253D%257B%2522secret%2522%253A%2522<redacted>%2522%257D',
+    ],
+  ])('masks %s', (_shape, text, redacted) => {
+    expect(redactLogText(text)).toBe(redacted);
+  });
+
+  it.each([
+    [
+      'an error message that quotes JSON with no secret',
+      'Upstream said {"error":"{\\"type\\":\\"overloaded\\",\\"retry\\":2}"}',
+    ],
+    ['a query with no secret', '/upload?step=2&lang=en&redirect=%252Fhome'],
+  ])('keeps %s byte for byte', (_shape, text) => {
+    expect(redactLogText(text)).toBe(text);
+  });
+
+  it('masks a secret field ahead of a long hostile tail without stalling', () => {
+    const tail = `&${'%25'.repeat(50_000)}${'\\"token'.repeat(20_000)}`;
+    const text = `{\\"password\\":\\"fAkEpAsSwOrD0aB1cD2eF3\\"}${tail}`;
+
+    expect(redactLogText(text)).toBe(
+      `{\\"password\\":\\"<redacted>\\"}${tail}`
+    );
+  });
 });
