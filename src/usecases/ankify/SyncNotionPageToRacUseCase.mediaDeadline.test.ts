@@ -312,6 +312,7 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     expect(result.errors).toEqual([
       'image img-ext: a remote file took longer than its 50 ms download limit',
     ]);
+    expect(result.errorCodes).toEqual(['media_failed']);
     expect(slots.tryTake({ owner: OWNER, background: false }).taken).toBe(true);
   });
 
@@ -352,6 +353,10 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     expect(result.errors).toEqual([
       'image img-a: skipped, this sync has used its media download time',
       'image img-b: skipped, this sync has used its media download time',
+    ]);
+    expect(result.errorCodes).toEqual([
+      'media_budget_spent',
+      'media_budget_spent',
     ]);
     expect(slots.tryTake({ owner: OWNER, background: false }).taken).toBe(true);
   });
@@ -675,6 +680,10 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     expect(third.errors).toEqual([
       'image img-a: skipped, this sync has used its media download time',
       "Block block-1: media still missing after 3 syncs; it is fetched again only when the card's text changes in Notion",
+    ]);
+    expect(third.errorCodes).toEqual([
+      'media_budget_spent',
+      'media_still_missing',
     ]);
 
     mockAxiosGet.mockClear();

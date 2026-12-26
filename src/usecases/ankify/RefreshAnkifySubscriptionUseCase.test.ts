@@ -61,6 +61,7 @@ const makeSyncUseCase = (): Mocked<
     conflicts: 0,
     unchanged: 5,
     errors: [],
+    errorCodes: [],
     ankiWebSync: 'synced' as const,
     ankiWebSyncError: null,
     diagnostic: null,

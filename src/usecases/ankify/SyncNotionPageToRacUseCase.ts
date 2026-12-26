@@ -159,10 +159,26 @@ export interface SyncNotionPageResult {
   conflicts: number;
   unchanged: number;
   errors: string[];
+  errorCodes: AnkifySyncErrorCode[];
   ankiWebSync: AnkiWebSyncStatus;
   ankiWebSyncError: string | null;
   diagnostic: SyncDiagnostic | null;
 }
+
+export type AnkifySyncErrorCode =
+  | 'card_failed'
+  | 'media_failed'
+  | 'media_budget_spent'
+  | 'media_still_missing';
+
+const recordCardError = (
+  result: SyncNotionPageResult,
+  code: AnkifySyncErrorCode,
+  detail: string
+): void => {
+  result.errors.push(detail);
+  result.errorCodes.push(code);
+};
 
 export type SyncNotionPageOutcome =
   | SyncNotionPageResult
@@ -525,6 +541,7 @@ export class SyncNotionPageToRacUseCase {
       conflicts: 0,
       unchanged: 0,
       errors: [],
+      errorCodes: [],
       ankiWebSync: 'skipped',
       ankiWebSyncError: null,
       diagnostic: null,
@@ -1268,7 +1285,9 @@ export class SyncNotionPageToRacUseCase {
   ): Promise<MediaUploadOutcome> {
     const remainingBudgetMs = mediaBudget.endsAt - Date.now();
     if (remainingBudgetMs <= 0) {
-      result.errors.push(
+      recordCardError(
+        result,
+        'media_budget_spent',
         `${ref.kind} ${ref.block_id}: ${MEDIA_BUDGET_SPENT_MESSAGE}`
       );
       return 'retry_next_sync';
@@ -1284,12 +1303,17 @@ export class SyncNotionPageToRacUseCase {
       });
       return 'stored';
     } catch (error) {
-      const budgetSpent = Date.now() >= mediaBudget.endsAt;
-      const message =
-        budgetSpent && error instanceof RemoteMediaDeadlineError
-          ? MEDIA_BUDGET_SPENT_MESSAGE
-          : (error as Error).message;
-      result.errors.push(`${ref.kind} ${ref.block_id}: ${message}`);
+      const budgetSpent =
+        Date.now() >= mediaBudget.endsAt &&
+        error instanceof RemoteMediaDeadlineError;
+      const message = budgetSpent
+        ? MEDIA_BUDGET_SPENT_MESSAGE
+        : (error as Error).message;
+      recordCardError(
+        result,
+        budgetSpent ? 'media_budget_spent' : 'media_failed',
+        `${ref.kind} ${ref.block_id}: ${message}`
+      );
       return isTransientMediaFailure(error) ? 'retry_next_sync' : 'failed';
     }
   }
@@ -1454,7 +1478,9 @@ export class SyncNotionPageToRacUseCase {
         placedBlockIds: args.placedBlockIds,
       });
     } catch (error) {
-      result.errors.push(
+      recordCardError(
+        result,
+        'card_failed',
         `Block ${card.notion_block_id}: ${(error as Error).message}`
       );
     }
@@ -1483,7 +1509,9 @@ export class SyncNotionPageToRacUseCase {
       mediaPending
     );
     if (failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS) {
-      result.errors.push(
+      recordCardError(
+        result,
+        'media_still_missing',
         `Block ${card.notion_block_id}: media still missing after ${failedMediaSyncs} syncs; it is fetched again only when the card's text changes in Notion`
       );
     }
