@@ -5,7 +5,7 @@ import {
   type Page,
   type Route,
 } from '@playwright/test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { COOKIE_CONSENT_COOKIE } from '../../src/lib/consent/cookies';
 import {
   VISITOR_STATES,
@@ -608,49 +608,62 @@ test('the upload drop zone keeps its invariants under random visitor actions', a
 }) => {
   test.setTimeout(BUDGET_MS + 60_000);
   console.info(`[property] seed=${SEED} runs=${RUNS} budget=${BUDGET_MS}ms`);
-  const details = await fc.check(
-    fc.asyncProperty(
-      sessionArb,
-      landingArb,
-      fc.commands(stepArbs, {
-        maxCommands: 10,
-        replayPath: STEPS_REPLAY_PATH,
-      }),
-      (sessionName, landing, steps) =>
-        runSequence(
-          browser,
-          baseURL ?? '',
-          visitorState(sessionName),
-          landing,
-          steps
-        )
-    ),
-    {
-      seed: SEED,
-      path: REPLAY_PATH,
-      numRuns: REPLAY_PATH == null ? RUNS : 1,
-      interruptAfterTimeLimit: BUDGET_MS,
-      markInterruptAsFailure: false,
-      endOnFailure: REPLAY_PATH != null,
-    }
-  );
-  console.info(
-    `[property] ran ${details.numRuns} of ${RUNS}` +
-      (details.interrupted ? ` (stopped at the ${BUDGET_MS}ms budget)` : '')
-  );
-  if (details.failed) {
-    const replay =
-      details.counterexample == null || details.counterexamplePath == null
-        ? `PROPERTY_SEED=${SEED}`
-        : replayCommand(
-            SEED,
-            details.counterexamplePath,
-            details.counterexample[2]
-          );
-    console.info(`[property] replay: ${replay}`);
-    throw new Error(
-      `${await fc.asyncDefaultReportMessage(details)}\nReplay: ${replay}`,
-      { cause: details.errorInstance }
+  let replay = `PROPERTY_SEED=${SEED}`;
+  try {
+    await fc.assert(
+      fc.asyncProperty(
+        sessionArb,
+        landingArb,
+        fc.commands(stepArbs, {
+          maxCommands: 10,
+          replayPath: STEPS_REPLAY_PATH,
+        }),
+        (sessionName, landing, steps) =>
+          runSequence(
+            browser,
+            baseURL ?? '',
+            visitorState(sessionName),
+            landing,
+            steps
+          )
+      ),
+      {
+        seed: SEED,
+        path: REPLAY_PATH,
+        numRuns: REPLAY_PATH == null ? RUNS : 1,
+        endOnFailure: REPLAY_PATH != null,
+        plugins: [
+          fc.interruptAfterTimeLimit(BUDGET_MS),
+          () => ({
+            onAllRunsComplete: (details) => {
+              console.info(
+                `[property] ran ${details.numRuns} of ${RUNS}` +
+                  (details.interrupted
+                    ? ` (stopped at the ${BUDGET_MS}ms budget)`
+                    : '')
+              );
+              if (
+                details.counterexample != null &&
+                details.counterexamplePath != null
+              ) {
+                replay = replayCommand(
+                  SEED,
+                  details.counterexamplePath,
+                  details.counterexample[2]
+                );
+              }
+            },
+          }),
+        ],
+      }
     );
+  } catch (error) {
+    if (error instanceof Error) {
+      console.info(`[property] replay: ${replay}`);
+      throw new Error(`${error.message}\nReplay: ${replay}`, {
+        cause: error.cause,
+      });
+    }
+    throw error;
   }
 });
