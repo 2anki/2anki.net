@@ -28,6 +28,8 @@
     "successBody": "Sua assinatura agora está vinculada a esta conta.",
     "expiredTitle": "Link inválido ou expirado.",
     "expiredBody": "Este link de confirmação não é mais válido. Comece de novo pela sua conta para solicitar um novo.",
+    "reopenTitle": "Seu link não está mais nesta página.",
+    "reopenBody": "Se você já confirmou, está tudo certo. Se não, abra de novo o link do seu e-mail para concluir o resgate.",
     "alreadyUsedTitle": "Link já utilizado.",
     "alreadyUsedBody": "Este link já foi utilizado. Faça login e tente novamente na página da sua conta se precisar reivindicar de novo.",
     "activeSubTitle": "A conta já tem uma assinatura.",
@@ -142,6 +144,8 @@
     "successBody": "Seu e-mail de login foi alterado. Por segurança, desconectamos você de todos os lugares. Entre com o novo e-mail para continuar.",
     "invalidTitle": "Link expirado ou inválido.",
     "invalidBody": "Este link de confirmação não é mais válido. Inicie uma nova alteração de e-mail na sua conta.",
+    "reopenTitle": "Seu link não está mais nesta página.",
+    "reopenBody": "Se você já confirmou, está tudo certo. Se não, abra de novo o link do seu e-mail para confirmar o novo endereço.",
     "takenTitle": "Esse e-mail já está em uso.",
     "takenBody": "Outra conta já usa este e-mail, então a alteração não foi concluída. Tente outro endereço na sua conta."
   }

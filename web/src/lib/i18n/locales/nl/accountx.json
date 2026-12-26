@@ -28,6 +28,8 @@
     "successBody": "Je abonnement is nu gekoppeld aan dit account.",
     "expiredTitle": "Ongeldige of verlopen link.",
     "expiredBody": "Deze bevestigingslink is niet meer geldig. Begin opnieuw vanuit je account om een nieuwe aan te vragen.",
+    "reopenTitle": "Je link staat niet meer op deze pagina.",
+    "reopenBody": "Heb je al bevestigd, dan ben je klaar. Zo niet, open de link uit je e-mail opnieuw om het ophalen af te ronden.",
     "alreadyUsedTitle": "Link al gebruikt.",
     "alreadyUsedBody": "Deze link is al gebruikt. Meld je aan en probeer het opnieuw vanaf je accountpagina als je opnieuw wilt claimen.",
     "activeSubTitle": "Account heeft al een abonnement.",
@@ -142,6 +144,8 @@
     "successBody": "Je aanmeld-e-mailadres is gewijzigd. Voor je veiligheid hebben we je overal afgemeld. Meld je aan met het nieuwe e-mailadres om verder te gaan.",
     "invalidTitle": "Link verlopen of ongeldig.",
     "invalidBody": "Deze bevestigingslink is niet meer geldig. Start een nieuwe e-mailwijziging vanuit je account.",
+    "reopenTitle": "Je link staat niet meer op deze pagina.",
+    "reopenBody": "Heb je al bevestigd, dan ben je klaar. Zo niet, open de link uit je e-mail opnieuw om het nieuwe adres te bevestigen.",
     "takenTitle": "Dat e-mailadres is al in gebruik.",
     "takenBody": "Een ander account gebruikt dit e-mailadres al, dus de wijziging is niet doorgevoerd. Probeer een ander adres vanuit je account."
   }

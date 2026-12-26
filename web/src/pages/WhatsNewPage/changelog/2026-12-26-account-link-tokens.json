@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-account-link-tokens",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "Claim, email change, and password reset links clear their token from the address bar once opened"
+}

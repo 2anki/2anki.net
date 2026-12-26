@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-account-link-retry",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "Account claim and email change pages show a Try again button when the connection drops or our server fails"
+}

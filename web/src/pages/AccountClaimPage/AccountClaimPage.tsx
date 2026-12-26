@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { post } from '../../lib/backend/api';
+import { stripUrlParam } from '../../lib/stripUrlParam';
 import { SkeletonPage } from '../../components/Skeleton/Skeleton';
+import { NoReferrer } from '../../components/NoReferrer/NoReferrer';
 import sharedStyles from '../../styles/shared.module.css';
 
 type State =
   | 'loading'
   | 'success'
   | 'expired'
+  | 'reopen_email'
   | 'already_claimed'
   | 'active_sub'
   | 'unauthenticated'
@@ -22,19 +25,23 @@ interface PassResult {
   expiresAt: string;
 }
 
-export default function AccountClaimPage() {
-  const { t, i18n } = useTranslation('accountx');
+const isServerFailure = (status: number) => status >= 500;
+
+function ClaimConfirmation() {
+  const { t, i18n } = useTranslation(['accountx', 'account', 'common']);
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  const [token] = useState(() => searchParams.get('token') ?? '');
   const isPassClaim = searchParams.get('kind') === 'pass';
   const [state, setState] = useState<State>('loading');
   const [passResult, setPassResult] = useState<PassResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!token) {
-      setState('expired');
+      setState('reopen_email');
       return;
     }
+    stripUrlParam('token');
 
     const redirectToLogin = () => {
       const kindParam = isPassClaim ? '&kind=pass' : '';
@@ -49,6 +56,10 @@ export default function AccountClaimPage() {
         .then(async (res) => {
           if (res.status === 401) {
             redirectToLogin();
+            return;
+          }
+          if (isServerFailure(res.status)) {
+            setState('error');
             return;
           }
           const body = (await res.json().catch(() => ({}))) as {
@@ -86,6 +97,10 @@ export default function AccountClaimPage() {
           setState('success');
           return;
         }
+        if (isServerFailure(res.status)) {
+          setState('error');
+          return;
+        }
         const body = (await res.json().catch(() => ({}))) as {
           message?: string;
         };
@@ -99,7 +114,12 @@ export default function AccountClaimPage() {
         }
       })
       .catch(() => setState('error'));
-  }, [token, isPassClaim]);
+  }, [token, isPassClaim, attempt]);
+
+  const retryConfirm = () => {
+    setState('loading');
+    setAttempt((previous) => previous + 1);
+  };
 
   if (state === 'loading') return <SkeletonPage rows={2} />;
 
@@ -161,10 +181,33 @@ export default function AccountClaimPage() {
             </a>
           </>
         )}
-        {(state === 'expired' || state === 'error') && (
+        {state === 'error' && (
+          <>
+            <h1 className={sharedStyles.title}>
+              {t('account:claimSubscription.error')}
+            </h1>
+            <button
+              type="button"
+              className={sharedStyles.btnPrimary}
+              onClick={retryConfirm}
+            >
+              {t('common:upload.form.tryAgain')}
+            </button>
+          </>
+        )}
+        {state === 'expired' && (
           <>
             <h1 className={sharedStyles.title}>{t('claim.expiredTitle')}</h1>
             <p>{t('claim.expiredBody')}</p>
+            <a href="/account" className={sharedStyles.btnPrimary}>
+              {t('claim.goToAccount')}
+            </a>
+          </>
+        )}
+        {state === 'reopen_email' && (
+          <>
+            <h1 className={sharedStyles.title}>{t('claim.reopenTitle')}</h1>
+            <p>{t('claim.reopenBody')}</p>
             <a href="/account" className={sharedStyles.btnPrimary}>
               {t('claim.goToAccount')}
             </a>
@@ -192,5 +235,14 @@ export default function AccountClaimPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AccountClaimPage() {
+  return (
+    <>
+      <NoReferrer />
+      <ClaimConfirmation />
+    </>
   );
 }
