@@ -9,6 +9,7 @@ import PdfRenderService, {
   MATHJAX_URL_PREFIX,
 } from '../../services/PdfRenderService';
 import { RenderedCard } from '../../services/ApkgPreviewService/types';
+import { findImgTag } from '../../lib/anki/imgTags';
 import { replaceSoundTags } from '../../lib/anki/soundTags';
 
 const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
@@ -118,12 +119,53 @@ function processCardHtml(side: string, assets: PdfAssets): string {
 
 const HR_REGEX = /<hr\b[^>]*>/i;
 
+function replaceImgTagsWithSources(html: string): string {
+  let kept = '';
+  let consumed = 0;
+  let tag = findImgTag(html, 0);
+  while (tag !== null) {
+    const attribute = /\bsrc="/i.exec(html.slice(tag.start, tag.end));
+    if (attribute === null) {
+      tag = findImgTag(html, tag.end);
+      continue;
+    }
+    const valueStart = tag.start + attribute.index + attribute[0].length;
+    const valueEnd = html.indexOf('"', valueStart);
+    const end = valueEnd === -1 ? -1 : html.indexOf('>', valueEnd + 1);
+    if (end === -1) {
+      break;
+    }
+    kept += `${html.slice(consumed, tag.start)} [img:${html.slice(valueStart, valueEnd)}] `;
+    consumed = end + 1;
+    tag = findImgTag(html, consumed);
+  }
+  return kept + html.slice(consumed);
+}
+
+function replaceTagsWithSpaces(html: string): string {
+  let kept = '';
+  let consumed = 0;
+  let open = html.indexOf('<');
+  while (open !== -1) {
+    const close = html.indexOf('>', open + 1);
+    if (close === -1) {
+      break;
+    }
+    if (close === open + 1) {
+      open = html.indexOf('<', close);
+      continue;
+    }
+    kept += `${html.slice(consumed, open)} `;
+    consumed = close + 1;
+    open = html.indexOf('<', consumed);
+  }
+  return kept + html.slice(consumed);
+}
+
 // Text plus image sources, whitespace-collapsed: enough to tell whether the
 // part of the back before its first <hr> is the {{FrontSide}} copy.
 function visibleSignature(html: string): string {
-  return html
-    .replace(/<img\b[^>]*?\bsrc="([^"]*)"[^>]*>/gi, ' [img:$1] ')
-    .replace(/<[^>]+>/g, ' ')
+  return replaceTagsWithSpaces(replaceImgTagsWithSources(html))
     .replace(/\s+/g, ' ')
     .trim();
 }

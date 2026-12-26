@@ -179,6 +179,89 @@ describe('ExportApkgToPdfUseCase', () => {
     return pdfRenderService.renderDocument.mock.calls[0][0].html;
   }
 
+  async function printedHtmlForCard(
+    front: string,
+    back: string
+  ): Promise<string> {
+    const card = makeCard(1);
+    card.front = front;
+    card.back = back;
+    previewService.parse.mockResolvedValue(makeParsed(1));
+    previewService.getMeta.mockReturnValue(makeMeta(1));
+    previewService.getCardsPage.mockReturnValueOnce({
+      cards: [card],
+      nextCursor: null,
+      total: 1,
+    });
+    pdfRenderService.renderDocument.mockResolvedValue(Buffer.from('%PDF'));
+
+    await useCase.execute(Buffer.from('fake-apkg'));
+
+    return pdfRenderService.renderDocument.mock.calls[0][0].html;
+  }
+
+  it.each([
+    ['<img src="a.png">', '<img src="a.png">', true],
+    ['<img src="a.png">', '<img src="b.png">', false],
+    ['<IMG alt="x" SRC="a.png"/>', '<img src="a.png" >', true],
+    [
+      '<img src="a.png"><img src="b.png">',
+      '<img src="a.png"><img src="b.png">',
+      true,
+    ],
+    [
+      '<img src="a.png"><img src="b.png">',
+      '<img src="a.png"><img src="c.png">',
+      false,
+    ],
+    ["<img src='a.png'>", "<img src='b.png'>", true],
+    ['<img src=a.png>', '<img src=b.png>', true],
+    ['<img src="a>b.png">', '<img src="a>c.png">', false],
+    ['<img alt=x>Q', '<img alt=y>Q', true],
+    ['Q <img src="a.png"', 'Q <img src="b.png"', false],
+    ['a <> b', 'a <> b', true],
+    ['a <> b', 'a b', false],
+    ['<<b>Q', 'Q', true],
+  ])(
+    'compares the front %j with the back copy %j (trimmed: %s)',
+    async (front, backCopy, trimmed) => {
+      const htmlArg = await printedHtmlForCard(
+        front,
+        `${backCopy}<hr id=answer>Answer`
+      );
+
+      expect(htmlArg.includes('<hr id=answer>')).toBe(!trimmed);
+    }
+  );
+
+  it('compares a front of unclosed img tags in linear time', async () => {
+    const hostileField = '<img'.repeat(40_000);
+
+    const started = performance.now();
+    const htmlArg = await printedHtmlForCard(
+      hostileField,
+      `${hostileField}<hr id=answer>Answer`
+    );
+    const elapsedMs = performance.now() - started;
+
+    expect(htmlArg).not.toContain('<hr id=answer>');
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it('compares a front of unclosed img sources in linear time', async () => {
+    const hostileField = '<img src=""'.repeat(15_000);
+
+    const started = performance.now();
+    const htmlArg = await printedHtmlForCard(
+      hostileField,
+      `${hostileField}<hr id=answer>Answer`
+    );
+    const elapsedMs = performance.now() - started;
+
+    expect(htmlArg).not.toContain('<hr id=answer>');
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
   it('prints a field of unclosed sound tags in linear time', async () => {
     const hostileField = '[sound:'.repeat(40_000);
 

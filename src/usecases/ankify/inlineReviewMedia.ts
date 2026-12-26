@@ -1,3 +1,4 @@
+import { findImgTag } from '../../lib/anki/imgTags';
 import { ownValue } from '../../lib/misc/ownValue';
 import { findSoundTags, replaceSoundTags } from '../../lib/anki/soundTags';
 
@@ -75,28 +76,32 @@ const replaceImages = async (
   fetchMedia: MediaFetcher,
   cache: Map<string, string | null>
 ): Promise<string> => {
-  const tags = [...html.matchAll(/<img\b[^>]*?>/gi)];
-  let result = html;
+  let kept = '';
+  let consumed = 0;
 
-  for (const match of tags) {
-    const tag = match[0];
+  for (
+    let imgTag = findImgTag(html, 0);
+    imgTag !== null;
+    imgTag = findImgTag(html, imgTag.end)
+  ) {
+    const tag = html.slice(imgTag.start, imgTag.end);
     const srcMatch = /\bsrc\s*=\s*["']([^"']*)["']/i.exec(tag);
     if (srcMatch == null || !isBareFilename(srcMatch[1])) {
       continue;
     }
 
-    const srcAttr = srcMatch[0];
     const dataUri = await resolveDataUri(srcMatch[1], fetchMedia, cache);
-    if (dataUri == null) {
-      result = result.replace(tag, IMAGE_MISSING_CHIP);
-      continue;
-    }
-
-    const rewritten = tag.replace(srcAttr, `src="${dataUri}"`);
-    result = result.replace(tag, rewritten);
+    const rendered =
+      dataUri == null
+        ? IMAGE_MISSING_CHIP
+        : tag.slice(0, srcMatch.index) +
+          `src="${dataUri}"` +
+          tag.slice(srcMatch.index + srcMatch[0].length);
+    kept += html.slice(consumed, imgTag.start) + rendered;
+    consumed = imgTag.end;
   }
 
-  return result;
+  return kept + html.slice(consumed);
 };
 
 const replaceSounds = async (

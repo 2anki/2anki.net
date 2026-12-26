@@ -116,6 +116,64 @@ describe('inlineReviewMedia', () => {
     expect(out).toBe(expected);
   });
 
+  it('inlines a field of unclosed img tags in linear time', async () => {
+    const hostileField = '<img'.repeat(40_000);
+    const fetchMedia = vi.fn(async () => base64Of('PNG'));
+
+    const started = performance.now();
+    const out = await inlineReviewMedia(hostileField, fetchMedia, new Map());
+    const elapsedMs = performance.now() - started;
+
+    expect(out).toBe(hostileField);
+    expect(fetchMedia).not.toHaveBeenCalled();
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it('inlines a field of many images in linear time', async () => {
+    const field = '<img src="a.png">'.repeat(10_000);
+    const fetchMedia = vi.fn(async () => base64Of('PNG'));
+
+    const started = performance.now();
+    const out = await inlineReviewMedia(field, fetchMedia, new Map());
+    const elapsedMs = performance.now() - started;
+
+    expect(out).toBe(
+      `<img src="data:image/png;base64,${base64Of('PNG')}">`.repeat(10_000)
+    );
+    expect(fetchMedia).toHaveBeenCalledTimes(1);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
+  it.each([
+    [
+      'Q <img src="a.png"> A',
+      `Q <img src="data:image/png;base64,${base64Of('PNG')}"> A`,
+    ],
+    [
+      "<img alt='x' src='a.png' />",
+      `<img alt='x' src="data:image/png;base64,${base64Of('PNG')}" />`,
+    ],
+    [
+      '<img src = "a.png">',
+      `<img src="data:image/png;base64,${base64Of('PNG')}">`,
+    ],
+    ['<img src=a.png>', '<img src=a.png>'],
+    [
+      '<IMG SRC="a.png"><img src="gone.png"><img src="https://x/a.png">',
+      `<IMG src="data:image/png;base64,${base64Of('PNG')}"><span class="n2a-review-missing">Image not in Anki</span><img src="https://x/a.png">`,
+    ],
+    ['<img src="a.png"', '<img src="a.png"'],
+    ['<imgx src="a.png">', '<imgx src="a.png">'],
+  ])('inlines the images in %j', async (html, expected) => {
+    const fetchMedia = vi.fn(async (name: string) =>
+      name === 'a.png' ? base64Of('PNG') : false
+    );
+
+    const out = await inlineReviewMedia(html, fetchMedia, new Map());
+
+    expect(out).toBe(expected);
+  });
+
   it('replaces a missing sound with a muted chip', async () => {
     const cache = new Map<string, string | null>();
     const out = await inlineReviewMedia(
