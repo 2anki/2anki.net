@@ -470,6 +470,8 @@
     "imageUploadError": "Não foi possível enviar essa imagem. Tente de novo.",
     "nodeLimitReached_one": "{{count}} nó atingido. Faça upgrade para adicionar mais.",
     "nodeLimitReached_other": "{{count}} nós atingidos. Faça upgrade para adicionar mais.",
+    "unsavedOverNodeLimit_one": "Este mapa tem mais de {{count}} nó, então suas alterações não são salvas. Exclua nós para salvar de novo.",
+    "unsavedOverNodeLimit_other": "Este mapa tem mais de {{count}} nós, então suas alterações não são salvas. Exclua nós para salvar de novo.",
     "deleteNodeConfirm": "Este nó tem filhos. Excluir ele e todas as conexões ligadas?",
     "layoutUpdated": "Layout atualizado",
     "deckDownloaded": "Baralho baixado. Abra no Anki para começar a estudar.",

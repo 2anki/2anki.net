@@ -41,6 +41,7 @@ import type { MindmapData } from './useMindmap';
 import {
   exportMindmap,
   type MindmapCardType,
+  MindmapNodeLimitError,
   uploadMindmapImage,
   useMindmapById,
   useMindmapList,
@@ -285,6 +286,7 @@ export function MindmapEditor() {
   const { data: map } = useMindmapById(id ?? null);
   const { data: mindmapList } = useMindmapList();
   const nodeLimit = mindmapList?.access.maxNodesPerMap ?? FREE_NODE_LIMIT;
+  const canUpgrade = mindmapList?.access.canUpgrade ?? false;
   const updateMindmap = useUpdateMindmap(id ?? '');
   const canvasColorMode = canvasColorModeFor(useTheme());
 
@@ -310,6 +312,12 @@ export function MindmapEditor() {
     useState<boolean>(readSidebarCollapsed);
   const [showMarkdownModal, setShowMarkdownModal] = useState(false);
   const [showMobileHint, setShowMobileHint] = useState(true);
+  const [savesBlockedByNodeLimit, setSavesBlockedByNodeLimit] = useState(false);
+  const savesBlockedByNodeLimitRef = useRef(false);
+  const blockSavesByNodeLimit = useCallback((blocked: boolean) => {
+    savesBlockedByNodeLimitRef.current = blocked;
+    setSavesBlockedByNodeLimit(blocked);
+  }, []);
 
   const setRfInstance = useCallback((instance: ReactFlowInstance) => {
     setRfInstanceState(instance);
@@ -439,10 +447,26 @@ export function MindmapEditor() {
           })),
           edges: es.map((e) => ({ source: e.source, target: e.target })),
         };
-        updateMindmap.mutate({ data });
+        if (
+          savesBlockedByNodeLimitRef.current &&
+          data.nodes.length > nodeLimit
+        ) {
+          return;
+        }
+        updateMindmap.mutate(
+          { data },
+          {
+            onSuccess: () => blockSavesByNodeLimit(false),
+            onError: (error) => {
+              if (error instanceof MindmapNodeLimitError) {
+                blockSavesByNodeLimit(true);
+              }
+            },
+          }
+        );
       }, 800);
     },
-    [updateMindmap]
+    [updateMindmap, nodeLimit, blockSavesByNodeLimit]
   );
 
   const commitLabel = useCallback(
@@ -1316,6 +1340,22 @@ export function MindmapEditor() {
 
       {showMarkdownModal && (
         <MindmapMarkdownModal onClose={() => setShowMarkdownModal(false)} />
+      )}
+
+      {savesBlockedByNodeLimit && (
+        <div role="alert" className={styles.unsavedNotice}>
+          <span>
+            {t('mindmaps.unsavedOverNodeLimit', { count: nodeLimit })}
+          </span>
+          {canUpgrade && (
+            <Link
+              to="/pricing/?source=mindmap-limit"
+              className={styles.unsavedNoticeLink}
+            >
+              {t('mindmaps.upgrade')}
+            </Link>
+          )}
+        </div>
       )}
 
       {toast != null && (

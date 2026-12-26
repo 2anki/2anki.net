@@ -470,6 +470,8 @@
     "imageUploadError": "Couldn't upload that image. Try again.",
     "nodeLimitReached_one": "{{count}} node reached. Upgrade to add more.",
     "nodeLimitReached_other": "{{count}} nodes reached. Upgrade to add more.",
+    "unsavedOverNodeLimit_one": "This map has more than {{count}} node, so your changes are not saved. Delete nodes to save again.",
+    "unsavedOverNodeLimit_other": "This map has more than {{count}} nodes, so your changes are not saved. Delete nodes to save again.",
     "deleteNodeConfirm": "This node has children. Delete it and all connected edges?",
     "layoutUpdated": "Layout updated",
     "deckDownloaded": "Deck downloaded. Open it in Anki to start studying.",

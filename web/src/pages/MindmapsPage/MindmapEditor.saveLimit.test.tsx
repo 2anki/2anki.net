@@ -1,0 +1,319 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import {
+  createElement,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+
+interface FlowNode {
+  id: string;
+  type: string;
+  data: Record<string, unknown>;
+}
+
+vi.mock('@xyflow/react', () => ({
+  ReactFlow: ({
+    nodes,
+    nodeTypes,
+    children,
+  }: {
+    nodes: FlowNode[];
+    nodeTypes: Record<string, ComponentType<Record<string, unknown>>>;
+    children?: ReactNode;
+  }) =>
+    createElement(
+      'div',
+      { 'data-testid': 'react-flow' },
+      nodes.map((node) =>
+        createElement(nodeTypes[node.type], {
+          key: node.id,
+          id: node.id,
+          data: node.data,
+          selected: true,
+        })
+      ),
+      children
+    ),
+  Controls: () => null,
+  Background: () => null,
+  Handle: () => null,
+  NodeResizer: () => null,
+  NodeToolbar: ({ children }: { children?: ReactNode }) =>
+    createElement('div', null, children),
+  Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
+  useNodesState: (initial: FlowNode[]) => {
+    const [nodes, setNodes] = useState(initial);
+    return [nodes, setNodes, vi.fn()];
+  },
+  useEdgesState: (initial: unknown[]) => {
+    const [edges, setEdges] = useState(initial);
+    return [edges, setEdges, vi.fn()];
+  },
+  addEdge: vi.fn(),
+  ConnectionMode: { Loose: 'loose' },
+}));
+
+const FREE_NODE_LIMIT = 50;
+const SAVE_DEBOUNCE_MS = 800;
+
+function mapWithNodes(nodeCount: number) {
+  return {
+    id: 'map-1',
+    user_id: 42,
+    title: 'Pharmacology',
+    data: {
+      nodes: Array.from({ length: nodeCount }, (_, index) => ({
+        id: `n${index + 1}`,
+        label: `Node ${index + 1}`,
+        position: { x: index * 10, y: 0 },
+      })),
+      edges: [],
+    },
+    created_at: '2026-12-01T00:00:00.000Z',
+    updated_at: '2026-12-01T00:00:00.000Z',
+  };
+}
+
+let storedMap = mapWithNodes(FREE_NODE_LIMIT + 1);
+
+const SUBSCRIBER_NODE_LIMIT = 250;
+
+function accessFor(maxNodesPerMap: number, canUpgrade: boolean) {
+  return {
+    hasUnlimited: false,
+    currentCount: 1,
+    freeMapLimit: canUpgrade ? 3 : 25,
+    maxNodesPerMap,
+    canUpgrade,
+  };
+}
+
+let access = accessFor(FREE_NODE_LIMIT, true);
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+type PatchReply = (nodeCount: number) => Response | Promise<Response>;
+
+function overLimitIs402(nodeCount: number): Response {
+  if (nodeCount > access.maxNodesPerMap) {
+    return jsonResponse(402, {
+      code: 'mindmap_limit',
+      message: `Mind map limit reached (${access.maxNodesPerMap})`,
+    });
+  }
+  return jsonResponse(200, storedMap);
+}
+
+let patchReply: PatchReply = overLimitIs402;
+let patchedNodeCounts: number[] = [];
+let patchedTitles: string[] = [];
+
+function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
+  const url = String(input);
+  const method = init?.method ?? 'GET';
+  if (method === 'PATCH' && url === '/api/mindmaps/map-1') {
+    const body = JSON.parse(String(init?.body)) as {
+      title?: string;
+      data?: { nodes: unknown[] };
+    };
+    if (body.data == null) {
+      patchedTitles.push(String(body.title));
+      return Promise.resolve(jsonResponse(200, storedMap));
+    }
+    const nodeCount = body.data.nodes.length;
+    patchedNodeCounts.push(nodeCount);
+    return Promise.resolve(patchReply(nodeCount));
+  }
+  if (url === '/api/mindmaps/map-1') {
+    return Promise.resolve(jsonResponse(200, storedMap));
+  }
+  if (url === '/api/mindmaps') {
+    return Promise.resolve(jsonResponse(200, { maps: [storedMap], access }));
+  }
+  return Promise.resolve(jsonResponse(404, {}));
+}
+
+function wrapper({ children }: { children: ReactNode }) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return createElement(
+    QueryClientProvider,
+    { client: queryClient },
+    createElement(
+      MemoryRouter,
+      { initialEntries: ['/mindmaps/map-1'] },
+      createElement(
+        Routes,
+        null,
+        createElement(Route, { path: '/mindmaps/:id', element: children })
+      )
+    )
+  );
+}
+
+function waitPastTheSaveDebounce() {
+  return new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 300));
+}
+
+async function renderLoadedEditor() {
+  const { MindmapEditor } = await import('./MindmapEditor');
+  render(createElement(MindmapEditor), { wrapper });
+  const canvas = await screen.findByTestId('react-flow');
+  const lastNode = `Node ${storedMap.data.nodes.length}`;
+  await waitFor(() => expect(canvas).toHaveTextContent(lastNode));
+  await waitFor(() =>
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(
+      '/api/mindmaps',
+      expect.anything()
+    )
+  );
+  return canvas;
+}
+
+function renameFirstNode(canvas: HTMLElement, label: string) {
+  fireEvent.click(within(canvas).getAllByRole('button', { name: 'Rename' })[0]);
+  const renameBox = within(canvas).getByRole('textbox');
+  fireEvent.change(renameBox, { target: { value: label } });
+  fireEvent.keyDown(renameBox, { key: 'Enter' });
+}
+
+describe('MindmapEditor autosave over the node limit', () => {
+  beforeEach(() => {
+    access = accessFor(FREE_NODE_LIMIT, true);
+    storedMap = mapWithNodes(FREE_NODE_LIMIT + 1);
+    patchReply = overLimitIs402;
+    patchedNodeCounts = [];
+    patchedTitles = [];
+    vi.stubGlobal('fetch', vi.fn(fakeServer));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('says the changes are not saved and links to the upgrade page on a 402', async () => {
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+    expect(notice).toHaveTextContent(
+      'This map has more than 50 nodes, so your changes are not saved. Delete nodes to save again.'
+    );
+    expect(
+      within(notice).getByRole('link', { name: 'Upgrade' })
+    ).toHaveAttribute('href', '/pricing/?source=mindmap-limit');
+  });
+
+  it('names the subscriber cap and offers no upgrade link to a subscriber', async () => {
+    access = accessFor(SUBSCRIBER_NODE_LIMIT, false);
+    storedMap = mapWithNodes(SUBSCRIBER_NODE_LIMIT + 1);
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+    expect(notice).toHaveTextContent(
+      'This map has more than 250 nodes, so your changes are not saved.'
+    );
+    expect(within(notice).queryByRole('link')).toBeNull();
+  });
+
+  it('still saves a title rename while the map is over the limit', async () => {
+    const canvas = await renderLoadedEditor();
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+
+    const title = screen.getAllByTitle('Click to rename')[0];
+    title.innerText = 'Cardiology';
+    fireEvent.blur(title);
+
+    await waitFor(() => expect(patchedTitles).toEqual(['Cardiology']));
+  });
+
+  it('keeps the unsaved edit in the editor after a 402', async () => {
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+    await waitFor(() => expect(patchedNodeCounts).toEqual([51]), {
+      timeout: 3000,
+    });
+    await waitPastTheSaveDebounce();
+
+    expect(canvas).toHaveTextContent('Beta blocker');
+  });
+
+  it('sends no more saves while the map is still over the limit', async () => {
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    renameFirstNode(canvas, 'Beta blocker 2');
+    await waitPastTheSaveDebounce();
+
+    expect(patchedNodeCounts).toEqual([51]);
+    expect(canvas).toHaveTextContent('Beta blocker 2');
+  });
+
+  it('saves again and clears the notice once nodes are deleted back under the limit', async () => {
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    fireEvent.click(
+      within(canvas).getAllByRole('button', { name: 'Delete' })[1]
+    );
+
+    await waitFor(() => expect(patchedNodeCounts).toEqual([51, 50]), {
+      timeout: 3000,
+    });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(canvas).toHaveTextContent('Beta blocker');
+  });
+
+  it.each([
+    ['a 500', () => jsonResponse(500, { message: 'Internal error' })],
+    ['a network failure', () => Promise.reject(new TypeError('offline'))],
+  ])(
+    'keeps saving on the next edit after %s, without the limit notice',
+    async (_label, firstReply) => {
+      let calls = 0;
+      patchReply = (nodeCount) => {
+        calls += 1;
+        return calls === 1 ? firstReply() : overLimitIs402(nodeCount);
+      };
+      storedMap = mapWithNodes(FREE_NODE_LIMIT);
+      const { MindmapEditor } = await import('./MindmapEditor');
+      render(createElement(MindmapEditor), { wrapper });
+      const canvas = await screen.findByTestId('react-flow');
+      await waitFor(() => expect(canvas).toHaveTextContent('Node 50'));
+
+      renameFirstNode(canvas, 'First try');
+      await waitFor(() => expect(patchedNodeCounts).toEqual([50]), {
+        timeout: 3000,
+      });
+      renameFirstNode(canvas, 'Second try');
+
+      await waitFor(() => expect(patchedNodeCounts).toEqual([50, 50]), {
+        timeout: 3000,
+      });
+      expect(screen.queryByRole('alert')).toBeNull();
+    }
+  );
+});

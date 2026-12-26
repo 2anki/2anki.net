@@ -456,6 +456,7 @@
     "actionEdgeMenu": "エッジメニュー",
     "imageUploadError": "その画像をアップロードできませんでした。もう一度お試しください。",
     "nodeLimitReached_other": "{{count}} ノードに達しました。さらに追加するにはアップグレードしてください。",
+    "unsavedOverNodeLimit_other": "このマップは {{count}} ノードを超えているため、変更は保存されません。ノードを削除すると再び保存されます。",
     "deleteNodeConfirm": "このノードには子があります。このノードと接続されたすべてのエッジを削除しますか？",
     "layoutUpdated": "レイアウトを更新しました",
     "deckDownloaded": "デッキをダウンロードしました。Anki で開いて学習を始めましょう。",

@@ -470,6 +470,8 @@
     "imageUploadError": "Non siamo riusciti a caricare quell'immagine. Riprova.",
     "nodeLimitReached_one": "{{count}} nodo raggiunto. Fai l'upgrade per aggiungerne altri.",
     "nodeLimitReached_other": "{{count}} nodi raggiunti. Fai l'upgrade per aggiungerne altri.",
+    "unsavedOverNodeLimit_one": "Questa mappa ha più di {{count}} nodo, quindi le tue modifiche non vengono salvate. Elimina dei nodi per salvare di nuovo.",
+    "unsavedOverNodeLimit_other": "Questa mappa ha più di {{count}} nodi, quindi le tue modifiche non vengono salvate. Elimina dei nodi per salvare di nuovo.",
     "deleteNodeConfirm": "Questo nodo ha dei figli. Eliminarlo insieme a tutti i collegamenti connessi?",
     "layoutUpdated": "Layout aggiornato",
     "deckDownloaded": "Mazzo scaricato. Aprilo in Anki per iniziare a studiare.",
