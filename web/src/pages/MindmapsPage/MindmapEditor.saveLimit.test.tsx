@@ -302,13 +302,9 @@ describe('MindmapEditor autosave over the node limit', () => {
     const canvas = await renderLoadedEditor();
 
     renameFirstNode(canvas, 'Beta blocker');
-    await screen.findByRole('alert', {}, { timeout: 3000 });
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
     await waitFor(() =>
-      expect(
-        vi
-          .mocked(fetch)
-          .mock.calls.filter(([url]) => String(url) === '/api/mindmaps')
-      ).toHaveLength(2)
+      expect(within(notice).queryByRole('link', { name: 'Upgrade' })).toBeNull()
     );
     renameFirstNode(canvas, 'Beta blocker 2');
 
