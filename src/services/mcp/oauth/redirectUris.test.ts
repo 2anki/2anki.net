@@ -18,6 +18,8 @@ describe('assertValidRedirectUris', () => {
     ['a fragment', ['https://claude.ai/cb#frag']],
     ['plain http off loopback', ['http://claude.ai/cb']],
     ['a custom scheme', ['javascript:alert(1)']],
+    ['a data URL', ['data:text/html,hi']],
+    ['one over 2048 characters', [`https://claude.ai/${'a'.repeat(2048)}`]],
   ])('rejects %s', (_, uris) => {
     expect(() => assertValidRedirectUris(uris)).toThrow(InvalidRequestError);
   });

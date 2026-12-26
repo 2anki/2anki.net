@@ -12,6 +12,7 @@ import type {
   OAuthTokens,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
 import {
+  InvalidClientMetadataError,
   InvalidGrantError,
   InvalidScopeError,
   InvalidTargetError,
@@ -65,6 +66,7 @@ import {
 } from './clientMetadataDocument';
 
 const MAX_CLIENT_NAME_LENGTH = 255;
+const MAX_CLIENT_METADATA_BYTES = 16 * 1024;
 
 export interface McpOAuthConfig {
   resourceUrl: URL;
@@ -232,6 +234,9 @@ class KnexClientsStore implements OAuthRegisteredClientsStore {
     >
   ): Promise<OAuthClientInformationFull> {
     assertValidRedirectUris(client.redirect_uris);
+    if (Buffer.byteLength(JSON.stringify(client)) > MAX_CLIENT_METADATA_BYTES) {
+      throw new InvalidClientMetadataError('Client metadata is too large');
+    }
     const clientName =
       client.client_name != null
         ? client.client_name.slice(0, MAX_CLIENT_NAME_LENGTH)
