@@ -2,5 +2,5 @@
   "id": "2026-12-26-claim-after-sign-in",
   "date": "2026-12-26",
   "type": "fix",
-  "title": "Claim links that ask you to sign in finish the claim once you are back, without reopening the email"
+  "title": "Claim links that ask you to sign in finish the claim after you sign in with a password or a provider"
 }
