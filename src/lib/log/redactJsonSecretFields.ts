@@ -8,7 +8,7 @@ const MAX_KEY_AFFIX_LENGTH = 40;
 const MAX_SPACING = 8;
 const KEY_AFFIX = `[\\w-]{0,${MAX_KEY_AFFIX_LENGTH}}`;
 const SECRET_KEY = `${KEY_AFFIX}(?:password|secret|token)${KEY_AFFIX}`;
-const SPACING = `\\s{0,${MAX_SPACING}}`;
+const SPACING = `(?:\\s|\\+|%(?:25)*20){0,${MAX_SPACING}}`;
 const ALREADY_MASKED = String.raw`(?:\[redacted\]|<redacted>)`;
 const VALUE_QUOTE = 'valueQuote';
 

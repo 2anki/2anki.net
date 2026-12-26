@@ -8,7 +8,27 @@ export const EQUALS = `(?:=|${anyDepthEscape('3D')})`;
 export const COLON = `(?::|${anyDepthEscape('3A')})`;
 export const QUERY_START = `(?:[?&]|${anyDepthEscape('(?:3F|26)')})`;
 export const SEGMENT_CHAR = `(?!${anyDepthEscape('(?:2F|3F|23|26)')})[^/?#&\\s"]`;
-export const QUERY_VALUE_CHAR = `(?!${anyDepthEscape('26')})[^&#\\s"]`;
+
+// A query value ends only at an & encoded no deeper than the = that opened it.
+// After a raw = every encoded & is part of the value; after %253D a %252526
+// is too. Masking a little more is safe, leaving a tail of a secret is not.
+const QUERY_VALUE_CHAR_AFTER_RAW_EQUALS = '[^&#\\s"]';
+const EQUALS_DEPTH = 'equalsDepth';
+const QUERY_VALUE_CHAR_AFTER_ENCODED_EQUALS = `(?:%\\k<${EQUALS_DEPTH}>(?:25)+26|(?!${anyDepthEscape('26')})[^&#\\s"])`;
+
+export const queryValuePatterns = (
+  keyPattern: string,
+  afterEquals = ''
+): RegExp[] => [
+  new RegExp(
+    `(${QUERY_START}${keyPattern}=${afterEquals})${QUERY_VALUE_CHAR_AFTER_RAW_EQUALS}+`,
+    'gi'
+  ),
+  new RegExp(
+    `(${QUERY_START}${keyPattern}%(?<${EQUALS_DEPTH}>(?:25)*)3D${afterEquals})${QUERY_VALUE_CHAR_AFTER_ENCODED_EQUALS}+`,
+    'gi'
+  ),
+];
 
 // JSON written into a JSON string escapes its quotes once per level (\", \\\",
 // …), and a query can percent-encode the backslashes as well as the quote

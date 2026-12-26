@@ -1,9 +1,4 @@
-import {
-  COLON,
-  EQUALS,
-  QUERY_START,
-  QUERY_VALUE_CHAR,
-} from './encodedUrlSeparators';
+import { COLON, queryValuePatterns } from './encodedUrlSeparators';
 
 // A connect started in the iOS or Mac app puts its challenge on the
 // get-notion-link URL, and Notion returns the one-time state on the callback
@@ -14,17 +9,14 @@ const STATE_KEY = 'state';
 
 export const NOTION_CONNECT_QUERY_KEYS = [CHALLENGE_KEY, STATE_KEY];
 
-const CHALLENGE = new RegExp(
-  `(${QUERY_START}${CHALLENGE_KEY}${EQUALS})(?:${QUERY_VALUE_CHAR})+`,
-  'gi'
-);
-const NATIVE_STATE = new RegExp(
-  `(${QUERY_START}${STATE_KEY}${EQUALS}native${COLON})(?:${QUERY_VALUE_CHAR})+`,
-  'gi'
-);
+const NOTION_CONNECT_SECRETS = [
+  ...queryValuePatterns(CHALLENGE_KEY),
+  ...queryValuePatterns(STATE_KEY, `native${COLON}`),
+];
 
 export function redactNotionConnectSecrets(text: string): string {
-  return text
-    .replace(CHALLENGE, '$1<redacted>')
-    .replace(NATIVE_STATE, '$1<redacted>');
+  return NOTION_CONNECT_SECRETS.reduce(
+    (redacted, pattern) => redacted.replace(pattern, '$1<redacted>'),
+    text
+  );
 }

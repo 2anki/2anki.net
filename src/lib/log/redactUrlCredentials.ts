@@ -2,9 +2,9 @@ import {
   COLON,
   EQUALS,
   QUERY_START,
-  QUERY_VALUE_CHAR,
   SEGMENT_CHAR,
   SLASH,
+  queryValuePatterns,
 } from './encodedUrlSeparators';
 
 // Sign-in, password reset, claim, email-change and unsubscribe links carry
@@ -36,14 +36,15 @@ export const URL_CREDENTIAL_QUERY_KEYS = [
   'secret',
 ];
 
-const TOKEN_IN_QUERY = new RegExp(
-  `(${QUERY_START}(?:${URL_CREDENTIAL_QUERY_KEYS.join('|')})${EQUALS})(?:${QUERY_VALUE_CHAR})+`,
-  'gi'
+const TOKENS_IN_QUERY = queryValuePatterns(
+  `(?:${URL_CREDENTIAL_QUERY_KEYS.join('|')})`
 );
 
 export function redactUrlCredentials(text: string): string {
-  return text
-    .replace(TOKEN_IN_PATH, '$1<redacted>')
-    .replace(BEARER_TOKEN_IN_PATH, '$1<redacted>')
-    .replace(TOKEN_IN_QUERY, '$1<redacted>');
+  return TOKENS_IN_QUERY.reduce(
+    (redacted, pattern) => redacted.replace(pattern, '$1<redacted>'),
+    text
+      .replace(TOKEN_IN_PATH, '$1<redacted>')
+      .replace(BEARER_TOKEN_IN_PATH, '$1<redacted>')
+  );
 }
