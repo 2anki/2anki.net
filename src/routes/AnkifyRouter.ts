@@ -436,8 +436,11 @@ const AnkifyRouter = () => {
    *       503:
    *         description: Docker daemon unavailable or no available host ports
    */
-  router.post('/api/ankify/clients', RequireAnkifyAccess, (req, res) =>
-    controller.provision(req, res)
+  router.post(
+    '/api/ankify/clients',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.provision(req, res)
   );
 
   /**
@@ -500,8 +503,11 @@ const AnkifyRouter = () => {
    *       504:
    *         description: Send stopped at its time limit; the message gives the counts
    */
-  router.post('/api/ankify/dispatch', RequireAnkifyAccess, (req, res) =>
-    controller.sendUpload(req, res)
+  router.post(
+    '/api/ankify/dispatch',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.sendUpload(req, res)
   );
 
   /**
@@ -517,8 +523,11 @@ const AnkifyRouter = () => {
    *       503:
    *         description: Docker daemon unavailable or no available host ports
    */
-  router.post('/api/ankify/clients/respin', RequireAnkifyAccess, (req, res) =>
-    controller.respin(req, res)
+  router.post(
+    '/api/ankify/clients/respin',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.respin(req, res)
   );
 
   /**
@@ -531,6 +540,7 @@ const AnkifyRouter = () => {
    */
   router.post(
     '/api/ankify/clients/:id/reissue-session',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.reissueSessionUrl(req, res)
   );
@@ -577,6 +587,7 @@ const AnkifyRouter = () => {
    */
   router.post(
     '/api/ankify/exports/review-data',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.exportReviewData(req, res)
   );
@@ -618,8 +629,11 @@ const AnkifyRouter = () => {
   router.get('/api/ankify/exports/schedule', RequireAnkifyAccess, (req, res) =>
     controller.getSchedule(req, res)
   );
-  router.post('/api/ankify/exports/schedule', RequireAnkifyAccess, (req, res) =>
-    controller.configureSchedule(req, res)
+  router.post(
+    '/api/ankify/exports/schedule',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.configureSchedule(req, res)
   );
   router.delete(
     '/api/ankify/exports/schedule',
@@ -662,8 +676,11 @@ const AnkifyRouter = () => {
   router.get('/api/ankify/subscriptions', RequireAnkifyAccess, (req, res) =>
     controller.listSubscriptions(req, res)
   );
-  router.post('/api/ankify/subscriptions', RequireAnkifyAccess, (req, res) =>
-    controller.subscribeNotionPage(req, res)
+  router.post(
+    '/api/ankify/subscriptions',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.subscribeNotionPage(req, res)
   );
   router.delete(
     '/api/ankify/subscriptions/:id',
@@ -700,6 +717,7 @@ const AnkifyRouter = () => {
    */
   router.post(
     '/api/ankify/subscriptions/:id/refresh',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.refreshSubscription(req, res)
   );
@@ -731,6 +749,7 @@ const AnkifyRouter = () => {
   );
   router.post(
     '/api/ankify/conflicts/:id/resolve',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.resolveConflict(req, res)
   );
@@ -758,6 +777,7 @@ const AnkifyRouter = () => {
    */
   router.post(
     '/api/ankify/conflicts/:id/open-in-anki',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.openConflictInAnki(req, res)
   );
@@ -789,8 +809,11 @@ const AnkifyRouter = () => {
   router.get('/api/ankify/notion/databases', RequireAnkifyAccess, (req, res) =>
     controller.listNotionDatabases(req, res)
   );
-  router.post('/api/ankify/notion/databases', RequireAnkifyAccess, (req, res) =>
-    controller.createReviewTracker(req, res)
+  router.post(
+    '/api/ankify/notion/databases',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.createReviewTracker(req, res)
   );
 
   /**
@@ -861,8 +884,11 @@ const AnkifyRouter = () => {
    *     description: "Allowlisted endpoint. Returns { ok: true }. 409 when no active client, 503 when AnkiConnect is unreachable."
    *     tags: [Ankify]
    */
-  router.post('/api/ankify/sync-to-ankiweb', RequireAnkifyAccess, (req, res) =>
-    controller.syncToAnkiWeb(req, res)
+  router.post(
+    '/api/ankify/sync-to-ankiweb',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.syncToAnkiWeb(req, res)
   );
 
   /**
@@ -885,6 +911,7 @@ const AnkifyRouter = () => {
    */
   router.post(
     '/api/ankify/gui-deck-overview',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.openDeckInAnki(req, res)
   );
@@ -960,8 +987,11 @@ const AnkifyRouter = () => {
    *         schema:
    *           type: integer
    */
-  router.patch('/api/ankify/leeches/:noteId', RequireAnkifyAccess, (req, res) =>
-    controller.editLeech(req, res)
+  router.patch(
+    '/api/ankify/leeches/:noteId',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.editLeech(req, res)
   );
   router.delete(
     '/api/ankify/leeches/:noteId',
@@ -985,6 +1015,7 @@ const AnkifyRouter = () => {
    */
   router.post(
     '/api/ankify/leeches/:noteId/return-to-review',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.returnLeechToReview(req, res)
   );
@@ -1067,8 +1098,11 @@ const AnkifyRouter = () => {
    *       503:
    *         description: AnkiConnect unreachable
    */
-  router.post('/api/ankify/review-grade', RequireAnkifyAccess, (req, res) =>
-    controller.gradeReviewCard(req, res)
+  router.post(
+    '/api/ankify/review-grade',
+    requireSameOriginJson,
+    RequireAnkifyAccess,
+    (req, res) => controller.gradeReviewCard(req, res)
   );
 
   return router;
