@@ -1,20 +1,25 @@
 import { sanitizeCardHtml } from './sanitize';
 
 describe('sanitizeCardHtml — style comment and size limits', () => {
-  it('drops a 100 KB run of unterminated comment openers', () => {
+  it('keeps the style before a 100 KB run of unterminated comment openers', () => {
     const style = 'color: red; ' + '/* '.repeat(34_000);
 
     expect(sanitizeCardHtml(`<div style="${style}">a</div>`)).toBe(
-      '<div>a</div>'
+      '<div style="color:red">a</div>'
     );
   });
 
+  it('drops a style whose comment splits an expression', () => {
+    expect(
+      sanitizeCardHtml('<div style="width: expr/**/ession(mk)">a</div>')
+    ).toBe('<div>a</div>');
+  });
+
   it.each([
-    '<div style="width: expr/**/ession(mk)">a</div>',
     '<div style="color: red /* note */">a</div>',
     '<div style="color: red; /* width: expression(mk)">a</div>',
-  ])('drops a style holding a comment, harmless or not, in %s', (html) => {
-    expect(sanitizeCardHtml(html)).toBe('<div>a</div>');
+  ])('keeps the style outside the comment in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe('<div style="color:red">a</div>');
   });
 
   it('keeps an ordinary style', () => {

@@ -128,7 +128,8 @@ const IMAGE_DATA_URI = /^data:image\//i;
 const MAX_STYLE_LENGTH = 102_400;
 const CSS_NEWLINE = /\r\n|[\r\f]/g;
 const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|([\s\S]))/gi;
-const SCRIPTABLE_CSS = /expression\(|(?:java|vb)script:|-moz-binding/i;
+const SCRIPTABLE_CSS =
+  /expression\(|(?:java|vb)script:|-moz-binding|(?<!-)behavior:|@import/i;
 const HIGHEST_CODE_POINT = 0x10ffff;
 const LAST_URL_NOISE_CODE_POINT = 0x20;
 
@@ -166,9 +167,50 @@ const decodeCssEscape = (
   return character ?? '';
 };
 
-// Comment openers can sit inside strings or come from escapes, so no regex
-// strip agrees with the browser on where a comment ends. Inline card styles
-// never need comments, so a style that holds one is dropped whole.
+const CSS_QUOTES = new Set(['"', "'"]);
+const CSS_STRING_ENDING_NEWLINES = new Set(['\n', '\r', '\f']);
+
+const cssEscapeLength = (style: string, backslashAt: number): number =>
+  style.startsWith('\r\n', backslashAt + 1) ? 3 : 2;
+
+// One linear pass, as the browser tokenizes: escapes and strings are skipped
+// so a `/*` inside them is not taken for a comment, and each comment becomes
+// a space so the text around it cannot join into a new token.
+const withoutCssComments = (style: string): string => {
+  const kept: string[] = [];
+  let openQuote: string | null = null;
+  let index = 0;
+  while (index < style.length) {
+    const character = style[index];
+    if (character === '\\') {
+      const escapeLength = cssEscapeLength(style, index);
+      kept.push(style.slice(index, index + escapeLength));
+      index += escapeLength;
+    } else if (openQuote != null) {
+      if (
+        character === openQuote ||
+        CSS_STRING_ENDING_NEWLINES.has(character)
+      ) {
+        openQuote = null;
+      }
+      kept.push(character);
+      index++;
+    } else if (character === '/' && style[index + 1] === '*') {
+      const commentEnd = style.indexOf('*/', index + 2);
+      kept.push(' ');
+      index = commentEnd === -1 ? style.length : commentEnd + 2;
+    } else {
+      if (CSS_QUOTES.has(character)) openQuote = character;
+      kept.push(character);
+      index++;
+    }
+  }
+  return kept.join('');
+};
+
+// The check runs on the comment-free text and that same text is what the card
+// keeps. A `/*` still left (inside a string, or built from an escape) means
+// the browser and this scan could disagree, so the style is dropped whole.
 const isScriptableStyle = (style: string): boolean => {
   const decoded = style
     .replace(CSS_NEWLINE, () => '\n')
@@ -180,29 +222,38 @@ const isScriptableStyle = (style: string): boolean => {
   );
 };
 
-const isUnsafeAttribute = (
+const safeStyle = (style: string): string | null => {
+  if (style.length > MAX_STYLE_LENGTH) return null;
+  const commentFree = withoutCssComments(style);
+  return isScriptableStyle(commentFree) ? null : commentFree;
+};
+
+const isUnsafeImageSource = (
   tagName: string,
   name: string,
   value: string
-): boolean => {
-  if (name === 'style') {
-    return value.length > MAX_STYLE_LENGTH || isScriptableStyle(value);
-  }
-  return (
-    IMAGE_SOURCE_TAGS.has(tagName) &&
-    IMAGE_SOURCE_ATTRIBUTES.has(name) &&
-    isNonImageDataUri(value)
-  );
+): boolean =>
+  IMAGE_SOURCE_TAGS.has(tagName) &&
+  IMAGE_SOURCE_ATTRIBUTES.has(name) &&
+  isNonImageDataUri(value);
+
+const safeAttributeValue = (
+  tagName: string,
+  name: string,
+  value: string
+): string | null => {
+  if (name === 'style') return safeStyle(value);
+  return isUnsafeImageSource(tagName, name, value) ? null : value;
 };
 
-const dropUnsafeAttributes: sanitizeHtml.Transformer = (tagName, attribs) => ({
-  tagName,
-  attribs: Object.fromEntries(
-    Object.entries(attribs).filter(
-      ([name, value]) => !isUnsafeAttribute(tagName, name, value)
-    )
-  ),
-});
+const dropUnsafeAttributes: sanitizeHtml.Transformer = (tagName, attribs) => {
+  const safeAttribs: sanitizeHtml.Attributes = {};
+  for (const [name, value] of Object.entries(attribs)) {
+    const safeValue = safeAttributeValue(tagName, name, value);
+    if (safeValue != null) safeAttribs[name] = safeValue;
+  }
+  return { tagName, attribs: safeAttribs };
+};
 
 export interface SanitizeCardOptions {
   print?: boolean;

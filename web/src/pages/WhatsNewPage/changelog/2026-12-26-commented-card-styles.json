@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-commented-card-styles",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "Deck previews, review and printed decks keep card styling that carries CSS comments"
+}

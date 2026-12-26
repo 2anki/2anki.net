@@ -31,4 +31,12 @@ describe('parseAnkiAppXml — data links and scriptable styles', () => {
       '<span style="color:red">c</span><img src="data:image/png;base64,iVBORw0KGgo=" />'
     );
   });
+
+  it('keeps a commented inline style without its comment', () => {
+    const deck = parseAnkiAppXml(
+      deckWithFront('<span style="color:red /* accent */">c</span>')
+    );
+
+    expect(deck.notes[0].name).toBe('<span style="color:red">c</span>');
+  });
 });

@@ -25,4 +25,14 @@ describe('styled tags a connector card sends — unsafe styles', () => {
 
     expect(span.attr('style')).toBe('color:red;font-weight:bold');
   });
+
+  it('keeps a style that carries a CSS comment, without the comment', () => {
+    const span = cheerio.load(
+      connectorBlock('<span style="color:red /* accent */">t</span>'),
+      null,
+      false
+    )('span');
+
+    expect(span.attr('style')).toBe('color:red');
+  });
 });
