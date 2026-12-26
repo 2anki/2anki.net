@@ -470,6 +470,8 @@
     "imageUploadError": "Impossible de téléverser cette image. Réessaie.",
     "nodeLimitReached_one": "{{count}} nœud atteint. Passe à une offre payante pour en ajouter plus.",
     "nodeLimitReached_other": "{{count}} nœuds atteints. Passe à une offre payante pour en ajouter plus.",
+    "unsavedOverNodeLimit_one": "Cette carte a plus de {{count}} nœud, tes modifications ne sont donc pas enregistrées. Supprime des nœuds pour enregistrer à nouveau.",
+    "unsavedOverNodeLimit_other": "Cette carte a plus de {{count}} nœuds, tes modifications ne sont donc pas enregistrées. Supprime des nœuds pour enregistrer à nouveau.",
     "deleteNodeConfirm": "Ce nœud a des enfants. Le supprimer avec toutes les arêtes connectées ?",
     "layoutUpdated": "Disposition mise à jour",
     "deckDownloaded": "Paquet téléchargé. Ouvre-le dans Anki pour commencer à étudier.",

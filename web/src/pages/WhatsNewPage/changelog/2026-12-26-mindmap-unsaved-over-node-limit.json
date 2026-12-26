@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-mindmap-unsaved-over-node-limit",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "Mind maps over your plan's node limit say your changes aren't saved and save again once you delete nodes"
+}

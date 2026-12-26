@@ -470,6 +470,8 @@
     "imageUploadError": "Kon die afbeelding niet uploaden. Probeer het opnieuw.",
     "nodeLimitReached_one": "{{count}} node bereikt. Upgrade om er meer toe te voegen.",
     "nodeLimitReached_other": "{{count}} nodes bereikt. Upgrade om er meer toe te voegen.",
+    "unsavedOverNodeLimit_one": "Deze map heeft meer dan {{count}} node, dus je wijzigingen worden niet opgeslagen. Verwijder nodes om weer op te slaan.",
+    "unsavedOverNodeLimit_other": "Deze map heeft meer dan {{count}} nodes, dus je wijzigingen worden niet opgeslagen. Verwijder nodes om weer op te slaan.",
     "deleteNodeConfirm": "Deze node heeft onderliggende nodes. Hem en alle verbonden verbindingen verwijderen?",
     "layoutUpdated": "Lay-out bijgewerkt",
     "deckDownloaded": "Deck gedownload. Open het in Anki om te beginnen met leren.",

@@ -470,6 +470,8 @@
     "imageUploadError": "No se pudo subir esa imagen. Inténtalo de nuevo.",
     "nodeLimitReached_one": "Has alcanzado {{count}} nodo. Mejora para añadir más.",
     "nodeLimitReached_other": "Has alcanzado los {{count}} nodos. Mejora para añadir más.",
+    "unsavedOverNodeLimit_one": "Este mapa tiene más de {{count}} nodo, así que tus cambios no se guardan. Borra nodos para volver a guardar.",
+    "unsavedOverNodeLimit_other": "Este mapa tiene más de {{count}} nodos, así que tus cambios no se guardan. Borra nodos para volver a guardar.",
     "deleteNodeConfirm": "Este nodo tiene hijos. ¿Eliminarlo junto con todas las conexiones vinculadas?",
     "layoutUpdated": "Disposición actualizada",
     "deckDownloaded": "Mazo descargado. Ábrelo en Anki para empezar a estudiar.",

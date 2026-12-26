@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get, post, patch, del } from '../../lib/backend/api';
+import { PAYMENT_REQUIRED } from '../../lib/backend/http';
 
 export interface MindmapImageMeta {
   url: string;
@@ -77,14 +78,34 @@ export function useCreateMindmap() {
   });
 }
 
+export class MindmapNodeLimitError extends Error {
+  constructor() {
+    super('Mind map is over its node limit');
+    this.name = 'MindmapNodeLimitError';
+  }
+}
+
 export function useUpdateMindmap(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (updates: { title?: string; data?: MindmapData }) =>
-      patch(`/api/mindmaps/${id}`, updates).then((r) => r.json()),
+    mutationFn: async (updates: { title?: string; data?: MindmapData }) => {
+      const response = await patch(`/api/mindmaps/${id}`, updates);
+      if (response.status === PAYMENT_REQUIRED) {
+        throw new MindmapNodeLimitError();
+      }
+      if (!response.ok) {
+        throw new Error(`Saving the mind map failed (${response.status})`);
+      }
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, id] });
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+    },
+    onError: (error) => {
+      if (error instanceof MindmapNodeLimitError) {
+        queryClient.invalidateQueries({ queryKey: [QUERY_KEY], exact: true });
+      }
     },
   });
 }
