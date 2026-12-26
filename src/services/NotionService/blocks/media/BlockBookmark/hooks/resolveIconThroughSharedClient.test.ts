@@ -31,7 +31,7 @@ const mockedAxios = axios as Mocked<typeof axios>;
 const mockedLookup = dns.promises.lookup as Mock;
 
 const ICON_URL = 'https://icons.example.com/icon.png';
-const PNG_TYPES = ['png', ['image/png']];
+const PNG_TYPES = Object.freeze(['image/png']);
 
 const respondWith = (headers: Record<string, string>, data: unknown) => {
   mockedAxios.get.mockResolvedValueOnce({ status: 200, headers, data });
@@ -176,6 +176,7 @@ describe('resolveIconThroughSharedClient', () => {
     ['an image of the expected type', 'image/png', [0x89], ICON_URL],
     ['a type with parameters', 'image/png; charset=binary', [0x89], ICON_URL],
     ['an unexpected type', 'text/html', [0x89], undefined],
+    ['a text type naming the extension', 'text/x-png', [0x89], undefined],
     ['markup served as an image', 'image/png', [0x3c], undefined],
     ['an empty body', 'image/png', [], undefined],
   ])('judges %s', async (_label, type, bytes, expected) => {
