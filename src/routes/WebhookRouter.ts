@@ -983,7 +983,9 @@ const WebhooksRouter = () => {
    *                     patreon:
    *                       type: boolean
    *       401:
-   *         description: Not authenticated
+   *         description: Not authenticated, body `{ message: 'Authentication required' }`
+   *       404:
+   *         description: The signed-in account no longer exists, body `{ message: 'User not found' }`
    *       500:
    *         description: Server error
    */
