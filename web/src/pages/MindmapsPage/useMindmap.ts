@@ -79,9 +79,23 @@ export function useCreateMindmap() {
 }
 
 export class MindmapNodeLimitError extends Error {
-  constructor() {
+  constructor(readonly limit: number | null) {
     super('Mind map is over its node limit');
     this.name = 'MindmapNodeLimitError';
+  }
+}
+
+async function readRefusedNodeLimit(
+  response: Response
+): Promise<number | null> {
+  try {
+    const body: unknown = await response.json();
+    if (typeof body !== 'object' || body == null || !('limit' in body)) {
+      return null;
+    }
+    return typeof body.limit === 'number' ? body.limit : null;
+  } catch {
+    return null;
   }
 }
 
@@ -91,7 +105,7 @@ export function useUpdateMindmap(id: string) {
     mutationFn: async (updates: { title?: string; data?: MindmapData }) => {
       const response = await patch(`/api/mindmaps/${id}`, updates);
       if (response.status === PAYMENT_REQUIRED) {
-        throw new MindmapNodeLimitError();
+        throw new MindmapNodeLimitError(await readRefusedNodeLimit(response));
       }
       if (!response.ok) {
         throw new Error(`Saving the mind map failed (${response.status})`);

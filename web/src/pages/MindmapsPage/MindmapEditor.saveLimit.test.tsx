@@ -100,6 +100,7 @@ function accessFor(maxNodesPerMap: number, canUpgrade: boolean) {
 
 let access = accessFor(FREE_NODE_LIMIT, true);
 let limitsLoaded = true;
+let limitsFail = false;
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -111,6 +112,17 @@ function jsonResponse(status: number, body: unknown): Response {
 type PatchReply = (nodeCount: number) => Response | Promise<Response>;
 
 function overLimitIs402(nodeCount: number): Response {
+  if (nodeCount > access.maxNodesPerMap) {
+    return jsonResponse(402, {
+      code: 'mindmap_limit',
+      message: `Mind map limit reached (${access.maxNodesPerMap})`,
+      limit: access.maxNodesPerMap,
+    });
+  }
+  return jsonResponse(200, storedMap);
+}
+
+function overLimitIs402WithoutCap(nodeCount: number): Response {
   if (nodeCount > access.maxNodesPerMap) {
     return jsonResponse(402, {
       code: 'mindmap_limit',
@@ -144,6 +156,9 @@ function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
     return Promise.resolve(jsonResponse(200, storedMap));
   }
   if (url === '/api/mindmaps') {
+    if (limitsFail) {
+      return Promise.resolve(jsonResponse(500, { message: 'Internal error' }));
+    }
     if (!limitsLoaded) return new Promise<Response>(() => {});
     return Promise.resolve(jsonResponse(200, { maps: [storedMap], access }));
   }
@@ -200,6 +215,7 @@ describe('MindmapEditor autosave over the node limit', () => {
     access = accessFor(FREE_NODE_LIMIT, true);
     storedMap = mapWithNodes(FREE_NODE_LIMIT + 1);
     limitsLoaded = true;
+    limitsFail = false;
     patchReply = overLimitIs402;
     patchedNodeCounts = [];
     patchedTitles = [];
@@ -237,6 +253,49 @@ describe('MindmapEditor autosave over the node limit', () => {
       "This map has more than 250 nodes, so your changes aren't saved."
     );
     expect(within(notice).queryByRole('link')).toBeNull();
+  });
+
+  it.each([
+    {
+      population: 'subscriber',
+      limitsState: 'have failed',
+      cap: SUBSCRIBER_NODE_LIMIT,
+    },
+    {
+      population: 'subscriber',
+      limitsState: 'are still loading',
+      cap: SUBSCRIBER_NODE_LIMIT,
+    },
+    { population: 'free', limitsState: 'have failed', cap: FREE_NODE_LIMIT },
+  ])(
+    'names the $population cap from the 402 when the limits $limitsState',
+    async ({ limitsState, cap }) => {
+      limitsFail = limitsState === 'have failed';
+      limitsLoaded = false;
+      access = accessFor(cap, cap === FREE_NODE_LIMIT);
+      storedMap = mapWithNodes(cap + 1);
+      const canvas = await renderLoadedEditor();
+
+      renameFirstNode(canvas, 'Beta blocker');
+
+      const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+      expect(notice).toHaveTextContent(
+        `This map has more than ${cap} nodes, so your changes aren't saved.`
+      );
+    }
+  );
+
+  it('falls back to the free cap when the limits failed and the 402 names no cap', async () => {
+    limitsFail = true;
+    patchReply = overLimitIs402WithoutCap;
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+    expect(notice).toHaveTextContent(
+      "This map has more than 50 nodes, so your changes aren't saved."
+    );
   });
 
   it('still saves a title rename while the map is over the limit', async () => {
