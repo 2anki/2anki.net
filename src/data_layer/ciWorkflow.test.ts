@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -10,6 +10,27 @@ const MIGRATE_ENTRY = 'src/data_layer/ciMigrate.ts';
 const INTEGRATION_TEST_COUNT = 26;
 const RUN_DATABASE = 'ci_${{ github.run_id }}_${{ github.run_attempt }}';
 const SERVICE_URL = `postgresql://ci:ci@127.0.0.1:\${{ job.services.postgres.ports['5432'] }}/${RUN_DATABASE}`;
+const DATABASE_URL_GATE =
+  /^const RUN_INTEGRATION = process\.env\.DATABASE_URL != null;$/m;
+
+function databaseGatedSuites(): string[] {
+  return readdirSync(path.join(REPO_ROOT, 'src'), {
+    recursive: true,
+    encoding: 'utf8',
+  })
+    .filter((file) => file.endsWith('.test.ts'))
+    .map((file) => path.posix.join('src', file.split(path.sep).join('/')))
+    .filter((file) =>
+      DATABASE_URL_GATE.test(readFileSync(path.join(REPO_ROOT, file), 'utf8'))
+    )
+    .sort();
+}
+
+function listedSuites(step: string): string[] {
+  return [...step.matchAll(/^ {10}(src\/\S+\.test\.ts)$/gm)].map(
+    ([, file]) => file
+  );
+}
 
 function jobBlock(workflow: string, job: string): string {
   const lines = workflow.split('\n');
@@ -76,7 +97,7 @@ describe('test-pg workflow job', () => {
       ([, url]) => url
     );
 
-    expect(urls).toEqual([SERVICE_URL, SERVICE_URL]);
+    expect(urls).toEqual([SERVICE_URL, SERVICE_URL, SERVICE_URL]);
   });
 
   it('reads the cluster identity from inside the service container first', () => {
@@ -109,6 +130,8 @@ describe('test-pg workflow job', () => {
       'Apply migrations',
       'Renewal audience integration test',
       'Refuse a skipped or empty run',
+      'Database-gated integration tests',
+      'Refuse a skipped or partial database-gated run',
     ].map((name) => steps(TEST_PG).indexOf(stepNamed(TEST_PG, name)));
 
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -120,6 +143,27 @@ describe('test-pg workflow job', () => {
 
     expect(gate).toContain(
       `jq -e '.numTotalTests == ${INTEGRATION_TEST_COUNT} and .numPassedTests == ${INTEGRATION_TEST_COUNT} and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0'`
+    );
+  });
+
+  it('runs every suite gated on DATABASE_URL against the service', () => {
+    const gated = stepNamed(TEST_PG, 'Database-gated integration tests');
+
+    expect(listedSuites(gated)).toEqual(databaseGatedSuites());
+  });
+
+  it('pins the database-gated gate to the listed file count with no skips', () => {
+    const listed = listedSuites(
+      stepNamed(TEST_PG, 'Database-gated integration tests')
+    );
+    const gate = stepNamed(
+      TEST_PG,
+      'Refuse a skipped or partial database-gated run'
+    );
+
+    expect(listed.length).toBeGreaterThan(0);
+    expect(gate).toContain(
+      `jq -e '(.testResults | length) == ${listed.length} and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0'`
     );
   });
 });
