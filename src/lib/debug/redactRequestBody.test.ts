@@ -1,4 +1,8 @@
-import { redactRequestBody } from './redactRequestBody';
+import {
+  redactRequestBody,
+  redactRequestQuery,
+  redactSavedRequestBody,
+} from './redactRequestBody';
 
 const SAMPLE = 'sample-value';
 
@@ -151,6 +155,26 @@ describe('redactRequestBody', () => {
     redactRequestBody(body);
 
     expect(body.credential).toBe(SAMPLE);
+  });
+
+  it('hides a password in JSON carried inside a string field of a saved body', () => {
+    const saved = redactSavedRequestBody({
+      deck: 'Biology',
+      payload: JSON.stringify({ password: SAMPLE, page: 2 }),
+    });
+
+    expect(JSON.parse(saved)).toEqual({
+      deck: 'Biology',
+      payload: '{"password":"<redacted>","page":2}',
+    });
+  });
+
+  it('hides a password encoded in a query return address', () => {
+    const query = redactRequestQuery({
+      redirect: `%2Fupload%26password%3D${SAMPLE}`,
+    });
+
+    expect(query).toBe('{"redirect":"%2Fupload%26password%3D<redacted>"}');
   });
 
   it.each([[null], [undefined], ['text'], [[1, 2]]])(

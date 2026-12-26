@@ -77,6 +77,17 @@ describe('summarizeOutboundError', () => {
     });
   });
 
+  it('keeps a secret field of escaped JSON out of the message', () => {
+    const secret = 'fAkEsEcReT0aB1cD2eF3gH4';
+    const error = new Error(
+      `Upstream rejected {"body":"{\\"client_secret\\":\\"${secret}\\"}"}`
+    );
+
+    expect(summarizeOutboundError(error).message).toBe(
+      'Upstream rejected {"body":"{\\"client_secret\\":\\"<redacted>\\"}"}'
+    );
+  });
+
   it('summarizes a thrown non-error value', () => {
     expect(summarizeOutboundError('boom')).toEqual({
       message: 'boom',

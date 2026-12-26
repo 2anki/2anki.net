@@ -27,7 +27,14 @@ const BEARER_TOKEN_IN_PATH = new RegExp(
   `(${SLASH}api${SLASH}shares${SLASH}|(?:^|[\\s"]|${EQUALS}|${COLON}${SLASH}${SLASH}(?:${SEGMENT_CHAR}){1,255})${SLASH}(?:[sv]|download)${SLASH})${TOKEN_SEGMENT}`,
   'gi'
 );
-export const URL_CREDENTIAL_QUERY_KEYS = ['token', 't', 'uid', 'code'];
+export const URL_CREDENTIAL_QUERY_KEYS = [
+  'token',
+  't',
+  'uid',
+  'code',
+  'password',
+  'secret',
+];
 
 const TOKEN_IN_QUERY = new RegExp(
   `(${QUERY_START}(?:${URL_CREDENTIAL_QUERY_KEYS.join('|')})${EQUALS})(?:${QUERY_VALUE_CHAR})+`,
