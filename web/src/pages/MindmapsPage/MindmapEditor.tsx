@@ -1205,6 +1205,7 @@ export function MindmapEditor() {
             f.type.startsWith('image/')
           );
           if (file == null) return;
+          if (refuseIfAtNodeLimit(nodes.length)) return;
           const position = rfInstance.screenToFlowPosition({
             x: e.clientX,
             y: e.clientY,

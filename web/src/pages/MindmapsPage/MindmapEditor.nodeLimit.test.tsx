@@ -265,6 +265,30 @@ describe('MindmapEditor node limit on add and paste', () => {
     expect(paste.defaultPrevented).toBe(true);
   });
 
+  it('refuses a dropped image past the cap without uploading it for a capped user', async () => {
+    await renderLoadedEditor();
+
+    fireEvent.drop(screen.getAllByTestId('flow-node')[0], {
+      dataTransfer: { files: [pngFile()], types: ['Files'] },
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent(LIMIT_TOAST);
+    expect(nodeCount()).toBe(FREE_NODE_LIMIT);
+    expect(imageUploads).toBe(0);
+  });
+
+  it('uploads a dropped image as a node under the cap', async () => {
+    storedMap = mapWithNodes(FREE_NODE_LIMIT - 1);
+    await renderLoadedEditor();
+
+    fireEvent.drop(screen.getAllByTestId('flow-node')[0], {
+      dataTransfer: { files: [pngFile()], types: ['Files'] },
+    });
+
+    await waitFor(() => expect(imageUploads).toBe(1));
+    expect(screen.queryByText(LIMIT_TOAST)).toBeNull();
+  });
+
   it('adds pasted text as a node under the cap', async () => {
     storedMap = mapWithNodes(FREE_NODE_LIMIT - 1);
     await renderLoadedEditor();
