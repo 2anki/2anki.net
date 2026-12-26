@@ -29,6 +29,7 @@ export class MindmapController {
     private readonly listUseCase: ListMindmapsUseCase,
     private readonly getUseCase: GetMindmapUseCase,
     private readonly exportUseCase: ExportMindmapUseCase,
+    private readonly uploadImageUseCase: UploadMindmapImageUseCase,
     private readonly storage: StorageHandler
   ) {}
 
@@ -161,8 +162,8 @@ export class MindmapController {
   }
 
   async uploadImage(req: Request, res: Response) {
-    const userId = String(res.locals.owner as UsersId);
-    const mapId = req.params.id;
+    const userId = res.locals.owner as UsersId;
+    const mapId = req.params.id as MindmapsId;
     const file = req.file;
 
     if (file == null) {
@@ -170,9 +171,7 @@ export class MindmapController {
       return;
     }
 
-    const useCase = new UploadMindmapImageUseCase(this.storage);
-
-    const result = await useCase.execute({
+    const result = await this.uploadImageUseCase.execute({
       userId,
       mapId,
       file: { buffer: file.buffer, size: file.size },

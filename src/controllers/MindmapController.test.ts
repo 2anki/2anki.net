@@ -27,6 +27,7 @@ describe('MindmapController.exportDeck', () => {
       {} as never,
       {} as never,
       exportUseCase as never,
+      {} as never,
       {} as never
     );
     const res = buildRes();

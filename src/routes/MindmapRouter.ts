@@ -10,6 +10,7 @@ import { DeleteMindmapUseCase } from '../usecases/mindmaps/DeleteMindmapUseCase'
 import { ListMindmapsUseCase } from '../usecases/mindmaps/ListMindmapsUseCase';
 import { GetMindmapUseCase } from '../usecases/mindmaps/GetMindmapUseCase';
 import { ExportMindmapUseCase } from '../usecases/mindmaps/ExportMindmapUseCase';
+import { UploadMindmapImageUseCase } from '../usecases/mindmaps/UploadMindmapImageUseCase';
 import StorageHandler from '../lib/storage/StorageHandler';
 import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import RequireAuthentication from './middleware/RequireAuthentication';
@@ -23,6 +24,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
 ]);
 
 const DECK_EXPORTS_PER_MINUTE = 10;
+const IMAGE_UPLOADS_PER_MINUTE = 30;
 
 const MindmapRouter = () => {
   const router = express.Router();
@@ -37,6 +39,7 @@ const MindmapRouter = () => {
     new ListMindmapsUseCase(repo),
     new GetMindmapUseCase(repo, storage),
     new ExportMindmapUseCase(repo, storage),
+    new UploadMindmapImageUseCase(repo, storage),
     storage
   );
 
@@ -285,14 +288,19 @@ const MindmapRouter = () => {
    *         description: No image provided
    *       401:
    *         description: Not authenticated
+   *       404:
+   *         description: No mind map with this id belongs to the user
    *       413:
    *         description: File too large
    *       415:
    *         description: Unsupported image type
+   *       429:
+   *         description: Too many uploads this minute
    */
   router.post(
     '/api/mindmaps/:id/images',
     RequireAuthentication,
+    ownerRateLimit(IMAGE_UPLOADS_PER_MINUTE),
     imageUpload.single('image'),
     (req, res) => controller.uploadImage(req, res)
   );

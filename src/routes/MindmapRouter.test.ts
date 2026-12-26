@@ -489,6 +489,64 @@ describe('MindmapRouter', () => {
       'base64'
     );
 
+    function pngForm() {
+      const form = new FormData();
+      form.append(
+        'image',
+        new Blob([TINY_PNG], { type: 'image/png' }),
+        'test.png'
+      );
+      return form;
+    }
+
+    beforeEach(() => {
+      const maps = [
+        { id: 'map-1', user_id: 42, data: { nodes: [], edges: [] } },
+        { id: 'map-of-99', user_id: 99, data: { nodes: [], edges: [] } },
+      ];
+      mockGetById.mockImplementation(async (id: string, userId: number) => {
+        return (
+          maps.find((map) => map.id === id && map.user_id === userId) ?? null
+        );
+      });
+    });
+
+    it.each([
+      ['a map another user owns', 'map-of-99'],
+      ['a map that does not exist', 'no-such-map'],
+    ])(
+      'answers 404 and stores nothing for an upload to %s',
+      async (_label, mapId) => {
+        const res = await fetch(`${url}/api/mindmaps/${mapId}/images`, {
+          method: 'POST',
+          body: pngForm(),
+        });
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({
+          code: 'not_found',
+          message: 'Mind map not found',
+        });
+        expect(mockGetById).toHaveBeenCalledWith(mapId, 42);
+        expect(mockUploadFile).not.toHaveBeenCalled();
+        expect(mockGetPresignedUrl).not.toHaveBeenCalled();
+      }
+    );
+
+    it('stores the image under the uploader for their own map', async () => {
+      const res = await fetch(`${url}/api/mindmaps/map-1/images`, {
+        method: 'POST',
+        body: pngForm(),
+      });
+
+      expect(res.status).toBe(201);
+      expect(mockGetById).toHaveBeenCalledWith('map-1', 42);
+      expect(mockUploadFile).toHaveBeenCalledWith(
+        expect.stringMatching(/^mindmaps\/42\/map-1\/.+\.png$/),
+        TINY_PNG
+      );
+    });
+
     it('returns 201 with url, width, height for a valid PNG', async () => {
       const form = new FormData();
       form.append(
