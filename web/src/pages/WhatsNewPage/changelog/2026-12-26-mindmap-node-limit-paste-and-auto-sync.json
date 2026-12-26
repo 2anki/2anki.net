@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-mindmap-node-limit-paste-and-auto-sync",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "Mind maps have no node limit on every Auto Sync plan, and a paste past your node limit says so"
+}

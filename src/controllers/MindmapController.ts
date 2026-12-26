@@ -47,6 +47,7 @@ export class MindmapController {
       userId: res.locals.owner as UsersId,
       user: {
         patreon: (res.locals.patreon as boolean | null | undefined) ?? null,
+        ankify_access: res.locals.ankify_access === true,
       },
       subscriptions,
       autoSyncProductId: process.env.AUTO_SYNC_PRODUCT_ID ?? '',

@@ -63,6 +63,7 @@ vi.mock('../services/SubscriptionService', () => ({
 }));
 
 let mockAuthOwner: number | null = 42;
+let mockAuthLocals: Record<string, unknown> = {};
 
 vi.mock('./middleware/RequireAuthentication', () => {
   const middleware = (
@@ -77,12 +78,24 @@ vi.mock('./middleware/RequireAuthentication', () => {
     res.locals.owner = mockAuthOwner;
     res.locals.email = 'tester@example.com';
     res.locals.patreon = null;
+    Object.assign(res.locals, mockAuthLocals);
     next();
   };
   return { __esModule: true, default: middleware };
 });
 
 process.env.SKIP_CREATE_DECK = '1';
+
+import { isPaying } from '../lib/isPaying';
+import type {
+  PopulationSkips,
+  VisitorPopulation,
+} from '../test/visitorPopulations';
+import {
+  VISITOR_AUTO_SYNC_PRODUCT_ID,
+  eachVisitor,
+  type ServerVisitorState,
+} from '../test/visitorStates';
 
 async function buildServer() {
   const { default: MindmapRouter } = await import('./MindmapRouter');
@@ -125,6 +138,7 @@ describe('MindmapRouter', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuthOwner = 42;
+    mockAuthLocals = {};
     mockGetUserActiveSubscriptions.mockResolvedValue([]);
     mockGetPresignedUrl.mockResolvedValue(
       'https://spaces.example.com/presigned'
@@ -222,6 +236,118 @@ describe('MindmapRouter', () => {
         process.env.AUTO_SYNC_PRODUCT_ID = previousProductId;
       }
     });
+  });
+
+  describe('node cap per visitor', () => {
+    const ANKIFY: ReadonlySet<VisitorPopulation> = new Set([
+      'comp',
+      'auto-sync',
+      'lifetime',
+    ]);
+    const SKIPS: PopulationSkips = {
+      'signed-out':
+        'unreachable: RequireAuthentication on /api/mindmaps refuses a request with no session',
+    };
+
+    function nodeCapFor(state: ServerVisitorState): number | null {
+      if (ANKIFY.has(state.population)) return null;
+      return isPaying(state.locals) ? 250 : 50;
+    }
+
+    function graphOf(count: number) {
+      return {
+        nodes: Array.from({ length: count }, (_, i) => ({
+          id: `n${i}`,
+          label: `Node ${i}`,
+        })),
+        edges: [],
+      };
+    }
+
+    async function saveNodes(count: number) {
+      return fetch(`${url}/api/mindmaps/uuid-1`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: graphOf(count) }),
+      });
+    }
+
+    let previousProductId: string | undefined;
+
+    beforeEach(() => {
+      previousProductId = process.env.AUTO_SYNC_PRODUCT_ID;
+      process.env.AUTO_SYNC_PRODUCT_ID = VISITOR_AUTO_SYNC_PRODUCT_ID;
+      mockUpdate.mockImplementation(async (id: string) => ({ id }));
+    });
+
+    afterEach(() => {
+      process.env.AUTO_SYNC_PRODUCT_ID = previousProductId;
+    });
+
+    function signInAs(state: ServerVisitorState) {
+      mockAuthLocals = state.locals;
+      mockGetUserActiveSubscriptions.mockResolvedValue(state.subscriptions);
+    }
+
+    eachVisitor(SKIPS)(
+      'saves up to the plan cap and refuses one past it for %s',
+      async (_name, state) => {
+        signInAs(state);
+        const cap = nodeCapFor(state);
+
+        if (cap == null) {
+          const res = await saveNodes(300);
+          expect(res.status).toBe(200);
+          expect(mockUpdate).toHaveBeenCalledTimes(1);
+          return;
+        }
+
+        expect((await saveNodes(cap)).status).toBe(200);
+        const over = await saveNodes(cap + 1);
+        expect(over.status).toBe(402);
+        expect(await over.json()).toEqual({
+          code: 'mindmap_limit',
+          message: `Mind map limit reached (${cap})`,
+        });
+        expect(mockUpdate).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    eachVisitor(SKIPS)(
+      'creates a map at the plan map cap only when %s is unlimited',
+      async (_name, state) => {
+        signInAs(state);
+        const mapCap = isPaying(state.locals) ? 25 : 3;
+        mockCount.mockResolvedValue(mapCap);
+        mockCreate.mockResolvedValue({ id: 'uuid-new' });
+
+        const res = await fetch(`${url}/api/mindmaps`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: 'One more' }),
+        });
+
+        expect(res.status).toBe(ANKIFY.has(state.population) ? 201 : 402);
+      }
+    );
+
+    eachVisitor(SKIPS)(
+      'tells the editor the node cap the save enforces for %s',
+      async (_name, state) => {
+        signInAs(state);
+        mockList.mockResolvedValue([]);
+        mockCount.mockResolvedValue(0);
+        const cap = nodeCapFor(state);
+
+        const res = await fetch(`${url}/api/mindmaps`);
+
+        expect((await res.json()).access).toMatchObject({
+          hasUnlimited: cap == null,
+          maxNodesPerMap: cap ?? 50,
+          canUpgrade: cap === 50,
+        });
+      }
+    );
   });
 
   describe('DELETE /api/mindmaps/:id', () => {

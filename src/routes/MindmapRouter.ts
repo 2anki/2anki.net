@@ -107,8 +107,8 @@ const MindmapRouter = () => {
    *         description: Map created
    *       401:
    *         description: Not authenticated
-   *       403:
-   *         description: Free-tier map limit reached
+   *       402:
+   *         description: Map limit for the user's plan reached
    */
   router.post('/api/mindmaps', RequireAuthentication, (req, res) =>
     controller.create(req, res)
@@ -176,8 +176,8 @@ const MindmapRouter = () => {
    *         description: Updated map
    *       401:
    *         description: Not authenticated
-   *       403:
-   *         description: Free-tier node limit reached
+   *       402:
+   *         description: Node limit for the user's plan reached
    *       404:
    *         description: Not found
    */

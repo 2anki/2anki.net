@@ -421,6 +421,7 @@ async function seed(database: Knex, population: Population) {
     id: 7,
     email: accountEmail,
     patreon: population.patreon === true,
+    ankify_access: population.ankifyAccess === true,
   } as unknown as UserWithOwner;
   return { passes, user, accountEmail };
 }
@@ -451,6 +452,7 @@ describe('applyUserLocals per population, against the real subscriptions reads',
       owner: 7,
       email: accountEmail,
       patreon: population.patreon === true,
+      ankify_access: population.ankifyAccess === true,
       chat_consent_at: null,
       ...population.locals,
       subscriptionInfo: population.subscriptionInfo,
