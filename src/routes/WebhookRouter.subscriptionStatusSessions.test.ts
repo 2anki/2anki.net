@@ -94,6 +94,16 @@ async function makeDatabase(): Promise<Knex> {
   await db.schema.createTable('refunded_payment_intents', (t) => {
     t.string('payment_intent_id').primary();
   });
+  await db.schema.createTable('anonymous_passes', (t) => {
+    t.increments('id');
+    t.string('stripe_session_id');
+    t.string('kind');
+    t.timestamp('expires_at');
+    t.string('payment_intent_id');
+    t.integer('claimed_by_user_id');
+    t.string('buyer_email_hash');
+    t.timestamp('activated_at');
+  });
   return db;
 }
 
@@ -184,6 +194,25 @@ describe('GET /api/stripe/subscription-status session cases through the real rou
         user: { email, name: `Name of ${email}`, patreon: false },
       })
     );
+  });
+
+  it('answers 401 to an anonymous pass holder sending X-Pass-Token without an account', async () => {
+    await holder.db!('anonymous_passes').insert({
+      stripe_session_id: 'cs_anonymous_pass',
+      kind: '24h',
+      expires_at: new Date('2999-01-01T00:00:00Z'),
+      payment_intent_id: 'pi_anonymous_pass',
+      activated_at: new Date('2026-01-01T00:00:00Z'),
+    });
+
+    const response = await fetch(`${base}/api/stripe/subscription-status`, {
+      headers: { 'x-pass-token': 'cs_anonymous_pass' },
+    });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      message: 'Authentication required',
+    });
   });
 
   it('answers 401 and clears the cookie for an expired session token', async () => {
