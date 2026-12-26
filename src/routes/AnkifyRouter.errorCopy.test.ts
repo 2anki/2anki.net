@@ -62,6 +62,8 @@ const SECRET = 'ankify-error-copy-test-secret';
 const AUTO_SYNC_PRODUCT_ID = 'prod_test_auto_sync';
 const NOTION_INTERNAL_TEXT =
   'Could not find block with ID: 5f2c. Make sure the relevant pages and databases are shared with your integration. request_id 9f1c-secret';
+const ANKI_CONNECT_INTERNAL_TEXT =
+  'cannot create note: collection.media at /home/anki/.local/share/Anki2/7c1e-secret is locked';
 const DOCKER_INTERNAL_TEXT =
   '(HTTP code 500) server error - failed to create task: /var/lib/docker/overlay2/3f9c-secret';
 const BOOLEAN_COLUMNS = [
@@ -191,10 +193,130 @@ async function createDatabase(filename: string): Promise<Knex> {
     t.text('payload').nullable();
     t.timestamp('created_at').defaultTo(database.fn.now());
   });
+  await database.schema.createTable('ankify_sync_mappings', (t) => {
+    t.increments('id').primary();
+    t.integer('ankify_client_id').notNullable();
+    t.text('source_id').notNullable();
+    t.text('source_type').notNullable();
+    t.integer('anki_note_id').notNullable();
+    t.text('deck_name').nullable();
+    t.text('content_hash').nullable();
+    t.timestamp('last_synced_at').defaultTo(database.fn.now());
+    t.unique(['ankify_client_id', 'source_id']);
+  });
+  await database.schema.createTable('ankify_sync_conflicts', (t) => {
+    t.increments('id').primary();
+    t.integer('ankify_client_id').notNullable();
+    t.text('source_id').notNullable();
+    t.text('status').notNullable().defaultTo('pending');
+  });
+  await database.schema.createTable('settings', (t) => {
+    t.increments('id').primary();
+    t.text('owner').notNullable();
+    t.text('object_id').notNullable();
+    t.text('payload').nullable();
+    t.text('title').nullable();
+    t.timestamp('updated_at').defaultTo(database.fn.now());
+  });
   return database;
 }
 
-type Population = 'lifetime' | 'comp' | 'auto_sync';
+interface FakeAnkiConnect {
+  port: number;
+  actions: string[];
+  close: () => Promise<void>;
+}
+
+const ANKI_CONNECT_RESULTS = new Map<string, unknown>([
+  ['version', 6],
+  ['deckNames', []],
+  ['deckNamesAndIds', {}],
+  ['modelNames', []],
+  ['modelFieldNames', []],
+  ['getMediaFilesNames', []],
+  ['apiReflect', []],
+  ['createDeck', 1],
+  ['createModel', {}],
+]);
+
+async function startFakeAnkiConnect(
+  failingAction: string,
+  failure: string
+): Promise<FakeAnkiConnect> {
+  const actions: string[] = [];
+  const fake = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk: Buffer) => {
+      body += chunk.toString();
+    });
+    req.on('end', () => {
+      const { action } = JSON.parse(body) as { action: string };
+      actions.push(action);
+      const reply =
+        action === failingAction
+          ? { result: null, error: failure }
+          : { result: ANKI_CONNECT_RESULTS.get(action) ?? null, error: null };
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(reply));
+    });
+  });
+  await new Promise<void>((resolve) => fake.listen(0, resolve));
+  const { port } = fake.address() as AddressInfo;
+  return {
+    port,
+    actions,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        fake.close((err) => (err ? reject(err) : resolve()));
+      }),
+  };
+}
+
+const PAGE_WITH_ONE_CARD = 'page-with-one-card';
+const CARD_BLOCK_ID = 'card-toggle-block';
+
+const notionPageWithOneCard = () => {
+  notionSdk.pagesRetrieve.mockResolvedValue({
+    object: 'page',
+    id: PAGE_WITH_ONE_CARD,
+    url: null,
+    icon: null,
+    last_edited_time: '2026-12-01T12:00:00.000Z',
+    properties: {
+      title: { type: 'title', title: [{ plain_text: 'One card' }] },
+    },
+  });
+  notionSdk.blocksChildrenList.mockImplementation(
+    async ({ block_id }: { block_id: string }) => ({
+      results:
+        block_id === PAGE_WITH_ONE_CARD
+          ? [
+              {
+                object: 'block',
+                id: CARD_BLOCK_ID,
+                type: 'toggle',
+                has_children: true,
+                last_edited_time: '2026-12-01T12:00:00.000Z',
+                toggle: { rich_text: [{ plain_text: 'Question' }] },
+              },
+            ]
+          : [
+              {
+                object: 'block',
+                id: 'card-answer-block',
+                type: 'paragraph',
+                has_children: false,
+                last_edited_time: '2026-12-01T12:00:00.000Z',
+                paragraph: { rich_text: [{ plain_text: 'Answer' }] },
+              },
+            ],
+      next_cursor: null,
+      has_more: false,
+    })
+  );
+};
+
+type Population = 'lifetime' | 'comp' | 'auto_sync' | 'free';
 
 async function signIn(database: Knex, population: Population) {
   const email = `${population}@example.com`;
@@ -409,6 +531,97 @@ describe('Ankify routes answer with coded copy, not raw error text', () => {
 
     expect(list.status).toBe(401);
     expect(await list.json()).toEqual({ message: 'Authentication required' });
+  });
+
+  it('refuses a signed-in caller without Ankify access with 403', async () => {
+    const user = await signIn(database, 'free');
+    await database('ankify_notion_subscriptions').insert({
+      owner: user.owner,
+      ankify_client_id: user.clientId,
+      notion_page_id: 'page-id',
+      last_error: NOTION_INTERNAL_TEXT,
+    });
+
+    const list = await request('GET', '/api/ankify/subscriptions', user.token);
+
+    expect(list.status).toBe(403);
+    expect(await list.json()).toEqual({ message: 'Forbidden' });
+  });
+
+  describe('a sync that finishes with a card AnkiConnect refused', () => {
+    let anki: FakeAnkiConnect;
+
+    beforeEach(async () => {
+      anki = await startFakeAnkiConnect('addNote', ANKI_CONNECT_INTERNAL_TEXT);
+      notionPageWithOneCard();
+    });
+
+    afterEach(async () => {
+      await anki.close();
+    });
+
+    const signInWithFakeAnki = async () => {
+      const user = await signIn(database, 'lifetime');
+      await database('ankify_clients')
+        .where({ id: user.clientId })
+        .update({ anki_port: anki.port });
+      return user;
+    };
+
+    const expectCodedSubscription = async (
+      user: { owner: number },
+      response: Response
+    ) => {
+      const body = (await response.json()) as {
+        subscription: Record<string, unknown>;
+        created: number;
+      };
+      const stored = await database('ankify_notion_subscriptions')
+        .where({ owner: user.owner })
+        .first();
+
+      expect(response.status).toBe(200);
+      expect(anki.actions).toContain('addNote');
+      expect(stored.last_error).toBe(
+        `1 card failed: Block ${CARD_BLOCK_ID}: ${ANKI_CONNECT_INTERNAL_TEXT}`
+      );
+      expect(body.created).toBe(0);
+      expect(body.subscription).toMatchObject({
+        id: stored.id,
+        notion_page_id: PAGE_WITH_ONE_CARD,
+        last_error: 'sync_failed',
+      });
+      expect(JSON.stringify(body.subscription)).not.toContain('7c1e-secret');
+    };
+
+    const subscribe = (token: string) =>
+      request('POST', '/api/ankify/subscriptions', token, {
+        notion_page_id: PAGE_WITH_ONE_CARD,
+      });
+
+    it('answers a repeat subscribe with the coded status, not the stored card error', async () => {
+      const user = await signInWithFakeAnki();
+      await subscribe(user.token);
+
+      const again = await subscribe(user.token);
+
+      await expectCodedSubscription(user, again);
+    });
+
+    it('answers a refresh with the coded status, not the stored card error', async () => {
+      const user = await signInWithFakeAnki();
+      const first = (await (await subscribe(user.token)).json()) as {
+        subscription: { id: number };
+      };
+
+      const refresh = await request(
+        'POST',
+        `/api/ankify/subscriptions/${first.subscription.id}/refresh`,
+        user.token
+      );
+
+      await expectCodedSubscription(user, refresh);
+    });
   });
 
   it('answers a failed provision with coded copy and logs the raw error', async () => {
