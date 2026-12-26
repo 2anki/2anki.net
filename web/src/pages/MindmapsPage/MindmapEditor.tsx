@@ -292,7 +292,9 @@ export function MindmapEditor() {
   const { id } = useParams<{ id: string }>();
   const { data: map } = useMindmapById(id ?? null);
   const { data: mindmapList } = useMindmapList();
-  const nodeLimit = mindmapList?.access.maxNodesPerMap ?? FREE_NODE_LIMIT;
+  const [refusedNodeLimit, setRefusedNodeLimit] = useState<number | null>(null);
+  const nodeLimit =
+    mindmapList?.access.maxNodesPerMap ?? refusedNodeLimit ?? FREE_NODE_LIMIT;
   const canUpgrade = mindmapList?.access.canUpgrade ?? false;
   const enforcedNodeLimit = enforcedNodeLimitFor(mindmapList?.access);
   const updateMindmap = useUpdateMindmap(id ?? '');
@@ -477,8 +479,11 @@ export function MindmapEditor() {
           { data },
           {
             onSuccess: () => blockSavesByNodeLimit(false),
-            onError: (error) =>
-              blockSavesByNodeLimit(error instanceof MindmapNodeLimitError),
+            onError: (error) => {
+              const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
+              if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
+              blockSavesByNodeLimit(refusedByNodeLimit);
+            },
           }
         );
       }, 800);

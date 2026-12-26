@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-mindmap-unsaved-notice-plan-cap",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "The mind map unsaved-changes notice names your plan's node limit, even when your limits fail to load"
+}

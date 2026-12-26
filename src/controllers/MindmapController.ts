@@ -2,7 +2,10 @@ import { Request, Response } from 'express';
 
 import StorageHandler from '../lib/storage/StorageHandler';
 import { CreateMindmapUseCase } from '../usecases/mindmaps/CreateMindmapUseCase';
-import { UpdateMindmapUseCase } from '../usecases/mindmaps/UpdateMindmapUseCase';
+import {
+  MindmapLimitError,
+  UpdateMindmapUseCase,
+} from '../usecases/mindmaps/UpdateMindmapUseCase';
 import { DeleteMindmapUseCase } from '../usecases/mindmaps/DeleteMindmapUseCase';
 import { ListMindmapsUseCase } from '../usecases/mindmaps/ListMindmapsUseCase';
 import { GetMindmapUseCase } from '../usecases/mindmaps/GetMindmapUseCase';
@@ -20,6 +23,18 @@ import {
 } from '../lib/ankify/access';
 import { isPaying } from '../lib/isPaying';
 import SubscriptionService from '../services/SubscriptionService';
+
+interface MindmapLimitErrorBody {
+  code: string;
+  message: string;
+  limit: number;
+}
+
+function toMindmapLimitErrorBody(
+  error: MindmapLimitError
+): MindmapLimitErrorBody {
+  return { code: error.code, message: error.message, limit: error.limit };
+}
 
 export class MindmapController {
   constructor(
@@ -113,16 +128,25 @@ export class MindmapController {
       req.body?.title != null ? String(req.body.title).trim() : undefined;
     const data = req.body?.data ?? undefined;
 
-    const map = await this.updateUseCase.execute({
-      id,
-      userId,
-      title,
-      data,
-      user,
-      subscriptions,
-      autoSyncProductId,
-      isPaying,
-    });
+    let map: Awaited<ReturnType<UpdateMindmapUseCase['execute']>>;
+    try {
+      map = await this.updateUseCase.execute({
+        id,
+        userId,
+        title,
+        data,
+        user,
+        subscriptions,
+        autoSyncProductId,
+        isPaying,
+      });
+    } catch (error) {
+      if (error instanceof MindmapLimitError) {
+        res.status(error.status).json(toMindmapLimitErrorBody(error));
+        return;
+      }
+      throw error;
+    }
     if (map == null) {
       res.status(404).json({ message: 'Mind map not found' });
       return;
