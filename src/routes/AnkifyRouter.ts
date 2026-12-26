@@ -6,6 +6,7 @@ import { AnkifyClientsRepository } from '../data_layer/ankify/AnkifyClientsRepos
 import { AnkifySyncMappingsRepository } from '../data_layer/ankify/AnkifySyncMappingsRepository';
 import UploadRepository from '../data_layer/UploadRespository';
 import { getDatabase } from '../data_layer';
+import { requireSameOriginJson } from './middleware/requireSameOriginJson';
 import { RacService } from '../services/ankify/RacService';
 import {
   ankiConnectFactory,
@@ -811,11 +812,12 @@ const AnkifyRouter = () => {
    * /api/ankify/clients/active/anki-web-status:
    *   post:
    *     summary: Probe whether the active hosted Anki is signed in to AnkiWeb
-   *     description: Allowlisted endpoint. Triggers ac.sync() and reports status as 'linked' (signed in and sync succeeded), 'unlinked' (sign-in needed), 'unreachable' (AnkiConnect down), 'error' (other), or 'no_active_client'. POST only, since it starts a sync; a GET is not routed.
+   *     description: Allowlisted endpoint. Triggers ac.sync() and reports status as 'linked' (signed in and sync succeeded), 'unlinked' (sign-in needed), 'unreachable' (AnkiConnect down), 'error' (other), or 'no_active_client'. POST only, since it starts a sync; a GET is not routed. The body must be JSON from the same origin, so a form on another subdomain is refused.
    *     tags: [Ankify]
    */
   router.post(
     '/api/ankify/clients/active/anki-web-status',
+    requireSameOriginJson,
     RequireAnkifyAccess,
     (req, res) => controller.checkAnkiWebStatus(req, res)
   );
