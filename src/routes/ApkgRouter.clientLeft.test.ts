@@ -220,7 +220,11 @@ describe('what the log says when someone leaves while the preview renders', () =
     );
     const controller = new AbortController();
     const form = new FormData();
-    form.append('file', new Blob([Buffer.from('deck')]), 'deck.apkg');
+    form.append(
+      'file',
+      new Blob([Buffer.from('PK\u0003\u0004deck')]),
+      'deck.apkg'
+    );
     const pending = fetch(`${baseUrl}/api/apkg/pdf/preview`, {
       method: 'POST',
       headers: { origin: 'http://localhost:3000' },
@@ -255,7 +259,11 @@ describe('a request that gets its answer', () => {
       deckName: 'deck',
     });
     const form = new FormData();
-    form.append('file', new Blob([Buffer.from('deck')]), 'deck.apkg');
+    form.append(
+      'file',
+      new Blob([Buffer.from('PK\u0003\u0004deck')]),
+      'deck.apkg'
+    );
 
     const res = await fetch(`${baseUrl}/api/apkg/pdf/preview`, {
       method: 'POST',

@@ -3,6 +3,7 @@ import express from 'express';
 import { getOwner } from '../../lib/User/getOwner';
 import { BytesToMegaBytes } from '../../lib/misc/file';
 import { getSafeFilename } from '../../lib/getSafeFilename';
+import { hasZipSignature } from '../../lib/zip/hasZipSignature';
 import { SaveNativeDeckUseCase } from '../../usecases/uploads/SaveNativeDeckUseCase';
 
 const APKG_EXTENSION = /\.apkg$/i;
@@ -47,7 +48,10 @@ export class SaveNativeDeckController {
       return;
     }
 
-    if (!APKG_EXTENSION.test(file.originalname)) {
+    if (
+      !APKG_EXTENSION.test(file.originalname) ||
+      !hasZipSignature(file.buffer)
+    ) {
       res.status(400).json({ error: 'Only .apkg decks can be saved.' });
       return;
     }

@@ -59,7 +59,7 @@ vi.mock('../lib/storage/StorageHandler', () => ({
   }),
 }));
 vi.mock('node:fs/promises', () => ({
-  readFile: vi.fn().mockResolvedValue(Buffer.from('fake')),
+  readFile: vi.fn().mockResolvedValue(Buffer.from('PK\u0003\u0004fake')),
   unlink: vi.fn().mockResolvedValue(undefined),
 }));
 

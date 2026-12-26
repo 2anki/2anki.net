@@ -8,6 +8,8 @@ import {
   resolveDeckUpload,
   UNREADABLE_ZIP_MESSAGE,
 } from './resolveDeckUpload';
+import { behindPrefix } from '../../test/behindPrefix';
+import { UNREADABLE_APKG_MESSAGE } from '../../services/ApkgPreviewService/extractApkg';
 
 function zip(entries: Record<string, Uint8Array | string>): Buffer {
   const files: Record<string, Uint8Array> = {};
@@ -170,6 +172,27 @@ describe('resolveDeckUpload', () => {
     const broken = resolveDeckUpload(Buffer.from('nope'), 'broken.zip');
     await expect(broken).rejects.toBeInstanceOf(DeckUploadError);
     await expect(broken).rejects.toThrow(UNREADABLE_ZIP_MESSAGE);
+  });
+
+  it.each(['Biology.apkg', 'Profile.colpkg'])(
+    'refuses a %s whose bytes are not a zip with the unreadable-deck message',
+    async (name) => {
+      const html = resolveDeckUpload(Buffer.from('<html></html>'), name);
+      await expect(html).rejects.toBeInstanceOf(DeckUploadError);
+      await expect(html).rejects.toThrow(UNREADABLE_APKG_MESSAGE);
+    }
+  );
+
+  it('refuses a .zip that only ends in a zip, as one that cannot be opened', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const result = resolveDeckUpload(behindPrefix(png, APKG), 'deck.zip');
+    await expect(result).rejects.toThrow(UNREADABLE_ZIP_MESSAGE);
+  });
+
+  it('refuses a deck inside a zip whose bytes are not a zip', async () => {
+    const upload = zip({ 'Biology.apkg': '<html></html>', 'notes.txt': 'x' });
+    const result = resolveDeckUpload(upload, 'export.zip');
+    await expect(result).rejects.toThrow(UNREADABLE_APKG_MESSAGE);
   });
 
   it('refuses a tiny zip that claims billions of entries, quickly', async () => {

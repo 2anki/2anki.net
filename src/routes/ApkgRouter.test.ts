@@ -63,7 +63,11 @@ async function postDeck(route: string): Promise<Response> {
   const { port } = server.address() as AddressInfo;
   try {
     const form = new FormData();
-    form.append('file', new Blob([Buffer.from('deck')]), 'deck.apkg');
+    form.append(
+      'file',
+      new Blob([Buffer.from('PK\u0003\u0004deck')]),
+      'deck.apkg'
+    );
     return await fetch(`http://127.0.0.1:${port}${route}`, {
       method: 'POST',
       body: form,
