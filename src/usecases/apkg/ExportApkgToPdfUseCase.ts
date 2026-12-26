@@ -9,6 +9,7 @@ import PdfRenderService, {
   MATHJAX_URL_PREFIX,
 } from '../../services/PdfRenderService';
 import { RenderedCard } from '../../services/ApkgPreviewService/types';
+import { findTag } from '../../lib/anki/htmlTags';
 import { findImgTag } from '../../lib/anki/imgTags';
 import { replaceSoundTags } from '../../lib/anki/soundTags';
 
@@ -117,8 +118,6 @@ function processCardHtml(side: string, assets: PdfAssets): string {
   return result;
 }
 
-const HR_REGEX = /<hr\b[^>]*>/i;
-
 function replaceImgTagsWithSources(html: string): string {
   let kept = '';
   let consumed = 0;
@@ -175,11 +174,11 @@ function visibleSignature(html: string): string {
 // Backs that do not start with the front (AnKing's cloze back puts the
 // revealed text before its <hr>) are printed whole.
 function answerSide(front: string, back: string): string {
-  const hrIndex = back.search(HR_REGEX);
-  if (hrIndex === -1) return back;
-  const beforeHr = back.substring(0, hrIndex);
+  const answerRule = findTag(back, 'hr', 0);
+  if (answerRule === null) return back;
+  const beforeHr = back.substring(0, answerRule.start);
   if (visibleSignature(beforeHr) !== visibleSignature(front)) return back;
-  return back.substring(hrIndex).replace(HR_REGEX, '');
+  return back.substring(answerRule.end);
 }
 
 function buildCardRow(

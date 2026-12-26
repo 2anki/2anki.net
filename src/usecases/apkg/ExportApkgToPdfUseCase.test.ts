@@ -262,6 +262,46 @@ describe('ExportApkgToPdfUseCase', () => {
     expect(elapsedMs).toBeLessThan(1_000);
   });
 
+  function printedBackCell(html: string): string {
+    const cells = html.split('<div class="card-content deck-css-0">');
+    return cells[2].slice(0, cells[2].lastIndexOf('</div></td>'));
+  }
+
+  it.each([
+    ['Q', 'Q<hr id=answer>Answer', 'Answer'],
+    ['Q', 'Q\n<hr id="answer">\nAnswer', '\nAnswer'],
+    ['Q', 'Q<HR ID=answer>Answer', 'Answer'],
+    ['Q', 'Q<hr/>Answer', 'Answer'],
+    ['Q', 'Q<hr>Answer', 'Answer'],
+    ['Q', 'Q<hr\nid=answer\n>Answer', 'Answer'],
+    ['Q', 'Q<hr id=answer>A<hr>B', 'A<hr>B'],
+    ['Q', 'Q<hra>x<hr id=answer>Answer', 'Q<hra>x<hr id=answer>Answer'],
+    ['Q', 'Q<hra>x<hr>Answer', 'Q<hra>x<hr>Answer'],
+    ['Q<hra>x', 'Q<hra>x<hr>Answer', 'Answer'],
+    ['Q', 'Q<hr id=answer', 'Q<hr id=answer'],
+    ['Q', 'Q<hr<hr>Answer', 'Answer'],
+    ['Q', 'Other<hr id=answer>Answer', 'Other<hr id=answer>Answer'],
+    ['Q', 'Answer only', 'Answer only'],
+  ])(
+    'prints the answer side of front %j and back %j as %j',
+    async (front, back, expected) => {
+      const htmlArg = await printedHtmlForCard(front, back);
+
+      expect(printedBackCell(htmlArg)).toBe(expected);
+    }
+  );
+
+  it('finds the answer rule of a back of unclosed hr tags in linear time', async () => {
+    const hostileField = '<hr'.repeat(100_000);
+
+    const started = performance.now();
+    const htmlArg = await printedHtmlForCard('Q', hostileField);
+    const elapsedMs = performance.now() - started;
+
+    expect(printedBackCell(htmlArg)).toBe(hostileField);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
+
   it('prints a field of unclosed sound tags in linear time', async () => {
     const hostileField = '[sound:'.repeat(40_000);
 
@@ -512,6 +552,38 @@ describe('ExportApkgToPdfUseCase print preview, parse then render', () => {
     expect(pdfRenderService.renderPreviewImage).toHaveBeenCalledTimes(1);
     expect(pdfRenderService.renderDocument).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a FrontSide copy and answer rule', 'Q<hr id=answer>Answer', true],
+    ['unclosed hr tags', '<hr'.repeat(100_000), false],
+  ])(
+    'previews a back of %s in linear time (trimmed: %s)',
+    async (_shape, back, trimmed) => {
+      const card = makeCard(1);
+      card.front = 'Q';
+      card.back = back;
+      previewService.parse.mockResolvedValue(makeParsed(1));
+      previewService.getMeta.mockReturnValue(makeMeta(1));
+      previewService.getCardsPage.mockReturnValueOnce({
+        cards: [card],
+        nextCursor: null,
+        total: 1,
+      });
+      pdfRenderService.renderPreviewImage.mockResolvedValue(
+        Buffer.from('fake-png')
+      );
+
+      const started = performance.now();
+      await previewOf(Buffer.from('fake-apkg'));
+      const elapsedMs = performance.now() - started;
+
+      const html: string =
+        pdfRenderService.renderPreviewImage.mock.calls[0][0].html;
+      const backCell = html.split('<div class="card-content deck-css-0">')[2];
+      expect(backCell.startsWith(trimmed ? 'Answer</div>' : back)).toBe(true);
+      expect(elapsedMs).toBeLessThan(1_000);
+    }
+  );
 
   it('previews every card when the deck has fewer than the limit', async () => {
     const parsed = makeParsed(2);
