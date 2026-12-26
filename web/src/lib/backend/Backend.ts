@@ -1330,6 +1330,10 @@ export class Backend {
       `${this.baseURL}ankify/clients/active/anki-web-status`,
       {}
     );
+    if (response.status === UNAUTHORIZED) {
+      redirectToLogin();
+      throw this.authRequiredError('POST');
+    }
     if (!response.ok) {
       const body = await response
         .json()

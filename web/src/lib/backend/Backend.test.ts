@@ -466,6 +466,15 @@ describe('Backend', () => {
       );
     });
 
+    it('checkAnkifyAnkiWebStatus redirects to login and throws a tagged 401 on an expired session', async () => {
+      vi.mocked(api.post).mockResolvedValue(createMockResponse(401, false));
+
+      const error = await backend.checkAnkifyAnkiWebStatus().catch((e) => e);
+
+      expect((error as { status?: number }).status).toBe(401);
+      expect(api.redirectToLogin).toHaveBeenCalledTimes(1);
+    });
+
     it('listAnkifyNotionDatabases returns the resolved array', async () => {
       const databases = [
         { id: 'db-1', title: 'Reviews', url: null, has_review_shape: true },
