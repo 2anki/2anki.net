@@ -29,7 +29,7 @@
     "expiredTitle": "Nieprawidłowy lub wygasły link.",
     "expiredBody": "Ten link potwierdzający nie jest już ważny. Zacznij od nowa ze swojego konta, aby poprosić o nowy.",
     "reopenTitle": "Twojego linku nie ma już na tej stronie.",
-    "reopenBody": "Jeśli już potwierdziłeś, wszystko gotowe. Jeśli nie, otwórz ponownie link z e-maila, aby dokończyć odbiór.",
+    "reopenBody": "Jeśli potwierdzenie już się udało, wszystko gotowe. Jeśli nie, otwórz ponownie link z e-maila, aby dokończyć odbiór.",
     "alreadyUsedTitle": "Link został już użyty.",
     "alreadyUsedBody": "Ten link został już użyty. Zaloguj się i spróbuj ponownie ze strony konta, jeśli chcesz go ponownie przypisać.",
     "activeSubTitle": "Konto ma już subskrypcję.",
@@ -151,7 +151,7 @@
     "invalidTitle": "Link wygasł lub jest nieprawidłowy.",
     "invalidBody": "Ten link potwierdzający już nie działa. Rozpocznij nową zmianę adresu e-mail w swoim koncie.",
     "reopenTitle": "Twojego linku nie ma już na tej stronie.",
-    "reopenBody": "Jeśli już potwierdziłeś, wszystko gotowe. Jeśli nie, otwórz ponownie link z e-maila, aby potwierdzić nowy adres.",
+    "reopenBody": "Jeśli potwierdzenie już się udało, wszystko gotowe. Jeśli nie, otwórz ponownie link z e-maila, aby potwierdzić nowy adres.",
     "takenTitle": "Ten adres e-mail jest zajęty.",
     "takenBody": "Inne konto już używa tego adresu e-mail, więc zmiana się nie powiodła. Spróbuj innego adresu w swoim koncie."
   }
