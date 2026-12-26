@@ -64,6 +64,29 @@ describe('getRedirect security tests', () => {
     });
   });
 
+  describe('returning to a claim after sign-in', () => {
+    it('allows the bare claim page', () => {
+      expect(getRedirect(createMockRequest('/account/claim'))).toBe(
+        '/account/claim'
+      );
+    });
+
+    it.each([
+      '/account/claim?token=claim-token',
+      '/account/claim?token=claim-token&kind=pass',
+      '/account/claim#token=claim-token',
+    ])('never carries a claim token, so %s falls back to /upload', (path) => {
+      expect(getRedirect(createMockRequest(path))).toBe('/upload');
+    });
+
+    it.each(['/account', '/account/email-change'])(
+      'keeps the rest of the account section off the list: %s',
+      (path) => {
+        expect(getRedirect(createMockRequest(path))).toBe('/upload');
+      }
+    );
+  });
+
   describe('should block malicious redirects', () => {
     const maliciousUrls = [
       'http://evil.com',

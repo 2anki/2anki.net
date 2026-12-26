@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { post } from '../../lib/backend/api';
 import { stripUrlParam } from '../../lib/stripUrlParam';
 import { SkeletonPage } from '../../components/Skeleton/Skeleton';
 import { NoReferrer } from '../../components/NoReferrer/NoReferrer';
 import sharedStyles from '../../styles/shared.module.css';
+import {
+  CLAIM_SIGN_IN_PATH,
+  forgetHeldClaim,
+  holdClaimForSignIn,
+  readHeldClaim,
+} from './heldClaim';
 
 type State =
   | 'loading'
@@ -30,8 +36,19 @@ const isServerFailure = (status: number) => status >= 500;
 function ClaimConfirmation() {
   const { t, i18n } = useTranslation(['accountx', 'account', 'common']);
   const [searchParams] = useSearchParams();
-  const [token] = useState(() => searchParams.get('token') ?? '');
-  const isPassClaim = searchParams.get('kind') === 'pass';
+  const navigate = useNavigate();
+  const [claim] = useState(() => {
+    const addressToken = searchParams.get('token');
+    if (addressToken != null && addressToken !== '') {
+      return {
+        token: addressToken,
+        isPassClaim: searchParams.get('kind') === 'pass',
+      };
+    }
+    return readHeldClaim();
+  });
+  const token = claim?.token ?? '';
+  const isPassClaim = claim?.isPassClaim === true;
   const [state, setState] = useState<State>('loading');
   const [passResult, setPassResult] = useState<PassResult | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -42,13 +59,11 @@ function ClaimConfirmation() {
       return;
     }
     stripUrlParam('token');
+    forgetHeldClaim();
 
     const redirectToLogin = () => {
-      const kindParam = isPassClaim ? '&kind=pass' : '';
-      const next = encodeURIComponent(
-        `/account/claim?token=${encodeURIComponent(token)}${kindParam}`
-      );
-      globalThis.location.href = `/login?next=${next}`;
+      holdClaimForSignIn({ token, isPassClaim });
+      navigate(CLAIM_SIGN_IN_PATH, { replace: true });
     };
 
     if (isPassClaim) {
@@ -114,7 +129,7 @@ function ClaimConfirmation() {
         }
       })
       .catch(() => setState('error'));
-  }, [token, isPassClaim, attempt]);
+  }, [token, isPassClaim, attempt, navigate]);
 
   const retryConfirm = () => {
     setState('loading');

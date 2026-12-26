@@ -428,6 +428,33 @@ describe('LoginForm', () => {
     });
   });
 
+  it('sends a claim bounce back to the bare claim page by link or provider', async () => {
+    renderLoginForm('/login?redirect=%2Faccount%2Fclaim');
+
+    const providerHrefs = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter((href) => href.includes('/auth/'));
+    expect(providerHrefs.length).toBeGreaterThanOrEqual(3);
+    for (const href of providerHrefs) {
+      expect(href).toMatch(/\?redirect=%2Faccount%2Fclaim$/);
+    }
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), {
+      target: { value: 'test@example.com' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Email me a sign-in link' })
+    );
+
+    await waitFor(() => {
+      expect(mockRequestMagicLink).toHaveBeenCalledWith(
+        'test@example.com',
+        'login',
+        '/account/claim'
+      );
+    });
+  });
+
   it('drops an unsafe redirect from the URL before requesting the link', async () => {
     renderLoginForm('/login?redirect=https://evil.example');
     fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), {
