@@ -198,6 +198,22 @@ describe('POST /api/users/email-change/request password throttling', () => {
     expect(holder.sendConfirmation).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['the right password', RIGHT_PW, 200],
+    ['a wrong password', WRONG_PW, 401],
+  ])(
+    'checks %s without comparing on the main thread',
+    async (_label, password, status) => {
+      const blockingCompare = vi.spyOn(bcrypt, 'compareSync');
+      const session = await addAccount('learner@example.com');
+
+      const res = await requestChange(session, password, HOME_IP);
+
+      expect(res.status).toBe(status);
+      expect(blockingCompare).not.toHaveBeenCalled();
+    }
+  );
+
   it('does not throttle a different account on the same network', async () => {
     const attacked = await addAccount('learner@example.com');
     const classmate = await addAccount('classmate@example.com');

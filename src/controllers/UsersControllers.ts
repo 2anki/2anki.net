@@ -221,7 +221,7 @@ class UsersController {
       // token.
       const owner = await this.userService.getUserByLiveResetToken(resetToken);
       const updated = await this.userService.resetPasswordEndingAccess(
-        this.authService.getHashPassword(password),
+        await this.authService.getHashPassword(password),
         resetToken
       );
       // No row matched: the token is unknown, already used, or past its
@@ -439,7 +439,7 @@ class UsersController {
       });
     }
 
-    const password = this.authService.getHashPassword(req.body.password);
+    const password = await this.authService.getHashPassword(req.body.password);
     const { name } = req.body;
     const firstTouch = readFirstTouchCookie(req);
     const signupOrigin =
@@ -663,7 +663,7 @@ class UsersController {
       new UsersRepository(this.db),
       new OauthIdentitiesRepository(this.db),
       this.emailService,
-      (plain, hash) => this.authService.comparePassword(plain, hash)
+      (plain, hash) => this.authService.comparePasswordYielding(plain, hash)
     );
 
     const outcome = await useCase.execute({
@@ -1022,7 +1022,8 @@ class UsersController {
       if (normalizeEmail(email) == null) {
         return this.#refuseNonEmailSignup(res, 'oauth_google');
       }
-      const hashedPassword = this.authService.getHashPassword(getRandomUUID());
+      const hashedPassword =
+        await this.authService.getHashPassword(getRandomUUID());
       await this.userService.registerVerifiedIdentity(
         name ?? email,
         hashedPassword,
@@ -1155,7 +1156,7 @@ class UsersController {
           return this.#refuseNonEmailSignup(res, 'oauth_microsoft');
         }
         const hashedPassword =
-          this.authService.getHashPassword(getRandomUUID());
+          await this.authService.getHashPassword(getRandomUUID());
         await this.userService.registerVerifiedIdentity(
           name ?? email,
           hashedPassword,
@@ -1414,7 +1415,7 @@ class UsersController {
           return 'email_invalid';
         }
         const hashedPassword =
-          this.authService.getHashPassword(getRandomUUID());
+          await this.authService.getHashPassword(getRandomUUID());
         await this.userService.registerVerifiedIdentity(
           rawName ?? email,
           hashedPassword,
@@ -1566,7 +1567,8 @@ class UsersController {
       if (normalizeEmail(email) == null) {
         return this.#refuseNonEmailSignup(res, 'oauth_notion');
       }
-      const hashedPassword = this.authService.getHashPassword(getRandomUUID());
+      const hashedPassword =
+        await this.authService.getHashPassword(getRandomUUID());
       await this.userService.registerVerifiedIdentity(
         name,
         hashedPassword,

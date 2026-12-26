@@ -21,6 +21,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import bcrypt from 'bcryptjs';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
@@ -28,6 +29,7 @@ import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
 
 const PASSWORD = crypto.randomUUID();
 const STORED_HASH = 'hash';
+const PASSWORD_COST = 12;
 
 async function makeDatabase(): Promise<Knex> {
   const db = knex({
@@ -93,6 +95,7 @@ afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await holder.db?.destroy();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 const post = (path: string, body: Record<string, string>) =>
@@ -136,6 +139,18 @@ describe('POST /api/users/register', () => {
     expect(await res.json()).toEqual({ message: 'ok' });
     expect(res.headers.get('set-cookie')).toMatch(/^token=[^;]+;/);
     expect(await storedEmails()).toEqual(['learner.new@example.com']);
+  });
+
+  it('stores a cost-12 hash of the password without hashing on the main thread', async () => {
+    const blockingHash = vi.spyOn(bcrypt, 'hashSync');
+
+    const res = await register('learner.new@example.com');
+    const { password } = await holder.db!('users').first('password');
+
+    expect(res.status).toBe(200);
+    expect(blockingHash).not.toHaveBeenCalled();
+    expect(bcrypt.getRounds(password)).toBe(PASSWORD_COST);
+    await expect(bcrypt.compare(PASSWORD, password)).resolves.toBe(true);
   });
 
   it('refuses a second account for a mailbox stored in a different case', async () => {

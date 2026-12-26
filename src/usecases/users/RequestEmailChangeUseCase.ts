@@ -34,7 +34,10 @@ export class RequestEmailChangeUseCase {
     private readonly usersRepo: UsersRepository,
     private readonly oauthRepo: OauthIdentitiesRepository,
     private readonly emailService: IEmailService,
-    private readonly comparePassword: (plain: string, hash: string) => boolean,
+    private readonly comparePassword: (
+      plain: string,
+      hash: string
+    ) => Promise<boolean>,
     private readonly domain: string = process.env.DOMAIN ?? 'https://2anki.net'
   ) {}
 
@@ -56,7 +59,7 @@ export class RequestEmailChangeUseCase {
       return { ok: false, reason: 'same_as_current' };
     }
 
-    if (!this.comparePassword(input.password, user.password)) {
+    if (!(await this.comparePassword(input.password, user.password))) {
       return this.refusePassword(input.userId);
     }
 

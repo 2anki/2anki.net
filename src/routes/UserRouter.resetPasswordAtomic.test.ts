@@ -19,6 +19,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
@@ -27,6 +28,7 @@ import UserRouter from './UserRouter';
 const SECRET = 'reset-atomic-route-secret';
 const OLD_PASSWORD_HASH = 'old-hash';
 const NEW_PASSWORD = ['eight', 'or', 'more'].join('-');
+const PASSWORD_COST = 12;
 
 const GRANT_TABLES: Array<[string, string, string]> = [
   ['mcp_access_tokens', 'user_id', 'revoked_at'],
@@ -299,6 +301,20 @@ describe('a password reset changes the password and ends access together', () =>
     expect(row.password).not.toBe(OLD_PASSWORD_HASH);
     expect(row.reset_token).toBeNull();
     expect(row.reset_token_used_at).not.toBeNull();
+  });
+
+  it('stores a cost-12 hash of the new password without hashing on the main thread', async () => {
+    const blockingHash = vi.spyOn(bcrypt, 'hashSync');
+    const owner = await addAccount('learner@example.com');
+    const resetToken = await pendingResetToken(owner);
+
+    const res = await setNewPassword(resetToken);
+    const { password } = await accountRow(owner);
+
+    expect(res.status).toBe(200);
+    expect(blockingHash).not.toHaveBeenCalled();
+    expect(bcrypt.getRounds(password)).toBe(PASSWORD_COST);
+    await expect(bcrypt.compare(NEW_PASSWORD, password)).resolves.toBe(true);
   });
 
   it('refuses the same reset link a second time', async () => {
