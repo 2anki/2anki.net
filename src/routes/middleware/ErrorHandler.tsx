@@ -28,6 +28,10 @@ import {
   redactEmailRequestBody,
   redactRequestQuery,
 } from '../../lib/debug/redactRequestBody';
+import {
+  errorEmailSignature,
+  errorEmailThrottle,
+} from '../../lib/debug/errorEmailThrottle';
 import { shouldShareFilesForDebugging } from './shouldShareFilesForDebugging';
 import * as cheerio from 'cheerio';
 import { HttpCodedError } from '../../lib/errors/HttpCodedError';
@@ -86,6 +90,13 @@ async function sendErrorEmail(error: Error, req: express.Request) {
   const loggable = withoutQueryText(error);
   const $ = cheerio.load(loggable.message);
   const plainTextMessage = redactLogText($.root().text());
+  const verdict = errorEmailThrottle.check(
+    errorEmailSignature(loggable.name, plainTextMessage)
+  );
+  if (verdict !== 'send') {
+    console.info(`Error email throttled: ${verdict}`);
+    return;
+  }
   const subject = `[ERROR] [2anki.net] - ${plainTextMessage}`;
   const uploadedFiles = req.files as UploadedFile[];
   const stack =
