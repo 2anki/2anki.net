@@ -29,6 +29,7 @@ export type UploadErrorCode =
   | 'owner_changed'
   | 'deck_builder_crash'
   | 'claude_refusal'
+  | 'not_a_powerpoint'
   | 'no_cards_generated'
   | 'disposable_email'
   | 'unknown';

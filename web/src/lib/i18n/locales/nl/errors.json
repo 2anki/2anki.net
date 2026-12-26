@@ -167,6 +167,10 @@
       "title": "Claude weigerde kaarten te maken van dit bestand.",
       "detail": "Heb je gebruikersinstructies voor PDF-conversie toegevoegd, verwijder ze dan onder PDF en AI in Instellingen en probeer het opnieuw. Blijft het gebeuren, mail dan naar support@2anki.net."
     },
+    "not_a_powerpoint": {
+      "title": "Dit bestand is geen PowerPoint-presentatie.",
+      "detail": "Exporteer het als .pptx vanuit PowerPoint, Keynote of Google Slides en upload het opnieuw."
+    },
     "no_cards_generated": {
       "title": "Foto gelezen, maar er staat niets in om kaarten van te maken.",
       "detail": "Probeer een foto met meer om te leren."

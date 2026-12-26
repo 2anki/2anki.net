@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-not-a-powerpoint-in-your-language",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "When a file you upload as a slide deck isn't a PowerPoint, the message now shows in your language"
+}

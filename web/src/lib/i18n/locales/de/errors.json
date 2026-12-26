@@ -167,6 +167,10 @@
       "title": "Claude hat abgelehnt, aus dieser Datei Karten zu erstellen.",
       "detail": "Wenn du Benutzeranweisungen für die PDF-Umwandlung hinzugefügt hast, entferne sie unter PDF & KI in den Einstellungen und versuch es erneut. Wenn es weiter passiert, schreib an support@2anki.net."
     },
+    "not_a_powerpoint": {
+      "title": "Diese Datei ist keine PowerPoint-Präsentation.",
+      "detail": "Exportiere sie in PowerPoint, Keynote oder Google Slides als .pptx und lade sie dann erneut hoch."
+    },
     "no_cards_generated": {
       "title": "Foto gelesen, aber nichts darin gefunden, woraus sich Karten machen lassen.",
       "detail": "Versuch es mit einem Foto mit mehr Lernstoff."

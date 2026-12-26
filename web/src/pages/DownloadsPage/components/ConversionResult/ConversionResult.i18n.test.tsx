@@ -84,6 +84,24 @@ describe('ConversionResult in German', () => {
     expect(screen.queryByText(/time budget/)).toBeNull();
   });
 
+  it('translates a file refused as not a PowerPoint', () => {
+    renderResult(
+      <ConversionResult
+        variant="failed"
+        title={null}
+        failureReason="This file isn't a PowerPoint presentation. Export it as .pptx from PowerPoint, Keynote, or Google Slides, then upload it again."
+        source="upload"
+        onMapColumns={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'Diese Datei ist keine PowerPoint-Präsentation. Exportiere sie in PowerPoint, Keynote oder Google Slides als .pptx und lade sie dann erneut hoch.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/isn't a PowerPoint/)).toBeNull();
+  });
+
   it('translates the paywall headline for an exhausted free limit', () => {
     renderResult(
       <ConversionResult

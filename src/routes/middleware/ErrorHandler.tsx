@@ -178,6 +178,7 @@ function uploadErrorCodeFor(err: Error): UploadErrorCode {
   if (err instanceof PythonExitError) return toUploadErrorCode(err.kind);
   // Matched by name: the upload worker rebuilds errors as plain ones.
   if (err.name === 'ClaudeRefusalError') return 'claude_refusal';
+  if (err.name === 'NotAPowerPointFileError') return 'not_a_powerpoint';
   return zipErrorCode(err) ?? 'unknown';
 }
 

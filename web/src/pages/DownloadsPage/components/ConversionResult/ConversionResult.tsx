@@ -68,6 +68,9 @@ const INCOMPLETE_ZIP_MARKER = 'This zip file is incomplete';
 const ZIP_TOO_LARGE_MARKER = 'too large to process. Split';
 const PDF_PAGE_LIMIT_MARKER = 'pages, over the limit without a plan';
 const TIME_BUDGET_MARKER = 'longer than the time budget';
+// src/infrastracture/adapters/fileConversion/notAPowerPoint.parity.test.ts
+// fails if the server copy drifts.
+const NOT_A_POWERPOINT_MARKER = "isn't a PowerPoint presentation";
 const TOGGLES_DOCS_HREF = '/documentation/cards/notion-blocks/';
 const FILE_FORMATS_DOCS_HREF = '/documentation/reference/file-formats/';
 const CONNECT_NOTION_DOCS_HREF = '/documentation/start-here/connect-notion/';
@@ -87,6 +90,9 @@ function reasonCode(failureReason: string): UploadErrorCode {
   }
   if (failureReason.includes(TIME_BUDGET_MARKER)) {
     return 'worker_timeout';
+  }
+  if (failureReason.includes(NOT_A_POWERPOINT_MARKER)) {
+    return 'not_a_powerpoint';
   }
   const isTooLarge =
     failureReason.includes('too large') ||
