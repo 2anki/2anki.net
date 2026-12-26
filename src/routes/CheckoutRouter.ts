@@ -7,6 +7,7 @@ import { resolveStripeCustomer } from './middleware/ResolveStripeCustomer';
 import PassCheckoutController from '../controllers/PassCheckoutController';
 import CheckoutReceiptController from '../controllers/CheckoutReceiptController';
 import { ipRateLimit } from './middleware/ipRateLimit';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
 import { GetCheckoutReceiptUseCase } from '../usecases/checkout/GetCheckoutReceiptUseCase';
 import ResumeCheckoutController from '../controllers/ResumeCheckoutController';
 import UnlimitedCheckoutController from '../controllers/UnlimitedCheckoutController';
@@ -30,8 +31,12 @@ import PassPricingController from '../controllers/PassPricingController';
 import PricingController from '../controllers/PricingController';
 import { checkoutPassFirstArmFromHolds } from '../usecases/checkout/ResolveCheckoutPassFirstArmUseCase';
 
+const CHECKOUTS_PER_MINUTE = 10;
+
 const CheckoutRouter = () => {
   const router = express.Router();
+  const signedInCheckoutLimit = ownerRateLimit(CHECKOUTS_PER_MINUTE);
+  const passCheckoutLimit = ipRateLimit(CHECKOUTS_PER_MINUTE);
 
   const staleCustomerRefresher = new StaleCheckoutCustomerRefresher(
     new UsersRepository(getDatabase()),
@@ -54,6 +59,7 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/credit-pack',
     RequireAuthentication,
+    signedInCheckoutLimit,
     async (req, res) => {
       if (creditPackPriceId === '') {
         return res
@@ -77,6 +83,7 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/unlimited',
     RequireAuthentication,
+    signedInCheckoutLimit,
     RejectDuplicatePurchase('subscription'),
     async (req, res) => {
       await resolveStripeCustomer(res);
@@ -145,6 +152,7 @@ const CheckoutRouter = () => {
 
   router.post(
     '/api/checkout/pass/24h',
+    passCheckoutLimit,
     optionalAuthMiddleware,
     resolveConnectorClaim,
     RejectDuplicatePurchase('pass'),
@@ -174,6 +182,7 @@ const CheckoutRouter = () => {
 
   router.post(
     '/api/checkout/pass/7d',
+    passCheckoutLimit,
     optionalAuthMiddleware,
     resolveConnectorClaim,
     RejectDuplicatePurchase('pass'),
@@ -203,6 +212,7 @@ const CheckoutRouter = () => {
 
   router.post(
     '/api/checkout/pass/120d',
+    passCheckoutLimit,
     optionalAuthMiddleware,
     resolveConnectorClaim,
     RejectDuplicatePurchase('semester_pass'),

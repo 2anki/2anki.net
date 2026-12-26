@@ -12,6 +12,11 @@ const mockPriceRetrieve = vi.fn();
 const mockPriceList = vi.fn();
 const mockSubscriptionList = vi.fn().mockResolvedValue({ data: [] });
 
+vi.mock('./middleware/ipRateLimit', async () => {
+  const { passThrough } = await import('../test/rateLimitProbe');
+  return { ipRateLimit: () => passThrough };
+});
+
 vi.mock('../lib/integrations/stripe', () => ({
   isDeveloperTierProduct: async () => false,
   extractProductId: () => 'prod_pro',

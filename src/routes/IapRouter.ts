@@ -2,6 +2,7 @@ import express from 'express';
 
 import RequireAuthentication from './middleware/RequireAuthentication';
 import RequireAllowedOrigin from './middleware/RequireAllowedOrigin';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
 import { getDatabase } from '../data_layer';
 import UserPassRepository from '../data_layer/UserPassRepository';
 import AppleTransactionsRepository from '../data_layer/AppleTransactionsRepository';
@@ -12,6 +13,8 @@ import {
   type IAppleStoreKitService,
 } from '../services/AppleStoreKitService';
 import IapController from '../controllers/IapController';
+
+const REDEEMS_PER_MINUTE = 30;
 
 const IapRouter = () => {
   const router = express.Router();
@@ -66,6 +69,7 @@ const IapRouter = () => {
     '/api/iap/redeem',
     RequireAllowedOrigin,
     RequireAuthentication,
+    ownerRateLimit(REDEEMS_PER_MINUTE),
     async (req, res, next) => {
       try {
         const useCase = new RedeemAppleTransactionUseCase(

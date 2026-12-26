@@ -5,6 +5,11 @@ import type { AddressInfo } from 'node:net';
 
 const signedIn = vi.hoisted(() => ({ owner: null as number | null }));
 
+vi.mock('./middleware/ipRateLimit', async () => {
+  const { passThrough } = await import('../test/rateLimitProbe');
+  return { ipRateLimit: () => passThrough };
+});
+
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
 }));

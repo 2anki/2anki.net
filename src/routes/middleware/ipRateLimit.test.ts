@@ -1,10 +1,6 @@
 import { vi } from 'vitest';
 import { ipRateLimit } from './ipRateLimit';
 
-vi.mock('../../lib/rateLimit/ipHelpers', () => ({
-  resolveClientIp: (req: { ip: string }) => req.ip,
-}));
-
 function run(limit: ReturnType<typeof ipRateLimit>, ip: string) {
   const json = vi.fn();
   const res = { status: vi.fn().mockReturnValue({ json }) };
@@ -36,6 +32,26 @@ describe('ipRateLimit', () => {
     const limit = ipRateLimit(1);
     run(limit, '1.1.1.1');
     expect(run(limit, '2.2.2.2').next).toHaveBeenCalled();
+  });
+
+  it('makes two addresses in one IPv6 /64 share one budget', () => {
+    const limit = ipRateLimit(1);
+    expect(run(limit, '2001:db8:1:2::1').next).toHaveBeenCalled();
+    const rotated = run(limit, '2001:db8:1:2:abcd:ef01:2345:6789');
+    expect(rotated.next).not.toHaveBeenCalled();
+    expect(rotated.status).toHaveBeenCalledWith(429);
+  });
+
+  it('keeps a separate budget for a different IPv6 /64', () => {
+    const limit = ipRateLimit(1);
+    run(limit, '2001:db8:1:2::1');
+    expect(run(limit, '2001:db8:1:3::1').next).toHaveBeenCalled();
+  });
+
+  it('keeps IPv4 addresses in one /24 on separate budgets', () => {
+    const limit = ipRateLimit(1);
+    run(limit, '203.0.113.1');
+    expect(run(limit, '203.0.113.2').next).toHaveBeenCalled();
   });
 
   it('resets after a minute', () => {

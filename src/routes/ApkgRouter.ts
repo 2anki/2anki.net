@@ -6,6 +6,7 @@ import RequireAllowedOrigin from './middleware/RequireAllowedOrigin';
 import { printQuotaMiddleware } from './middleware/PrintQuotaMiddleware';
 import { ipRateLimit } from './middleware/ipRateLimit';
 import { ownerRateLimit } from './middleware/previewRenderLimit';
+import { ownerRateLimit as ownerPerMinuteLimit } from './middleware/ownerRateLimit';
 import { InMemoryRateLimiter } from '../lib/rateLimit/InMemoryRateLimiter';
 import ApkgController from '../controllers/ApkgController';
 import ApkgPreviewService from '../services/ApkgPreviewService/ApkgPreviewService';
@@ -30,6 +31,8 @@ import {
   DOWNLOAD_EDITED_APKG_PATH,
   routeJsonBody,
 } from './middleware/jsonBodyLimits';
+
+const APKG_BUILDS_PER_MINUTE = 10;
 
 const ApkgRouter = () => {
   const database = getDatabase();
@@ -238,6 +241,7 @@ const ApkgRouter = () => {
   router.post(
     DOWNLOAD_EDITED_APKG_PATH,
     RequireAuthentication,
+    ownerPerMinuteLimit(APKG_BUILDS_PER_MINUTE),
     routeJsonBody('post', DOWNLOAD_EDITED_APKG_PATH),
     (req, res) => controller.downloadEdited(req, res)
   );
@@ -252,6 +256,7 @@ const ApkgRouter = () => {
     '/api/apkg/import',
     RequireAllowedOrigin,
     RequireAuthentication,
+    ownerPerMinuteLimit(APKG_BUILDS_PER_MINUTE),
     removeUnclaimedUploads(apkgUploadDir),
     importUpload.single('file'),
     normalizeUploadFilenames,

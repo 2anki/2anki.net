@@ -13,6 +13,7 @@ import { ExportMindmapUseCase } from '../usecases/mindmaps/ExportMindmapUseCase'
 import StorageHandler from '../lib/storage/StorageHandler';
 import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import RequireAuthentication from './middleware/RequireAuthentication';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/png',
@@ -20,6 +21,8 @@ const ALLOWED_IMAGE_TYPES = new Set([
   'image/gif',
   'image/webp',
 ]);
+
+const DECK_EXPORTS_PER_MINUTE = 10;
 
 const MindmapRouter = () => {
   const router = express.Router();
@@ -243,8 +246,11 @@ const MindmapRouter = () => {
    *       404:
    *         description: Not found
    */
-  router.post('/api/mindmaps/:id/export', RequireAuthentication, (req, res) =>
-    controller.exportDeck(req, res)
+  router.post(
+    '/api/mindmaps/:id/export',
+    RequireAuthentication,
+    ownerRateLimit(DECK_EXPORTS_PER_MINUTE),
+    (req, res) => controller.exportDeck(req, res)
   );
 
   /**
