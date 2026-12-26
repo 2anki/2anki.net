@@ -178,4 +178,47 @@ describe('disconnecting Notion without revoking a connection still in use', () =
     );
     expect(await repository.getNotionToken(String(BOB))).toBeNull();
   });
+
+  it('does not revoke when the second shared-connection check fails, and still disconnects', async () => {
+    await connectNotion(repository, BOB, 'notion-grant-bob', 'bot-bob');
+    class SecondHeldCheckFails extends NotionRepository {
+      private heldChecks = 0;
+
+      async isBotHeldByAnotherOwner(
+        owner: number,
+        botId: string
+      ): Promise<boolean> {
+        this.heldChecks += 1;
+        if (this.heldChecks > 1) {
+          throw new Error('database unavailable');
+        }
+        return super.isBotHeldByAnotherOwner(owner, botId);
+      }
+    }
+
+    const res = await disconnect(BOB, new SecondHeldCheckFails(database));
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(revokeCalls()).toEqual([]);
+    expect(await repository.getNotionToken(String(BOB))).toBeNull();
+    expect(loggedText()).toContain('read_failed');
+    expect(loggedText()).not.toContain('notion-grant-bob');
+  });
+
+  it('does not revoke when the connection cannot be read, and still disconnects', async () => {
+    await connectNotion(repository, BOB, 'notion-grant-bob', 'bot-bob');
+    class ConnectionReadFails extends NotionRepository {
+      async getNotionData(): Promise<never> {
+        throw new Error('database unavailable');
+      }
+    }
+
+    const res = await disconnect(BOB, new ConnectionReadFails(database));
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(revokeCalls()).toEqual([]);
+    expect(await repository.getNotionToken(String(BOB))).toBeNull();
+    expect(loggedText()).toContain('read_failed');
+    expect(loggedText()).not.toContain('notion-grant-bob');
+  });
 });
