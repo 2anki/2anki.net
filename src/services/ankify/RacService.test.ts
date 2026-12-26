@@ -19,6 +19,8 @@ import {
   makeTokens,
 } from '../../test/fakes/ankifyRac';
 
+const SESSION = 'signed-in-session';
+
 const makeService = (
   repo = makeRepo(),
   docker = makeDocker(),
@@ -35,7 +37,7 @@ describe('RacService.provision', () => {
   test('allocates anki + novnc ports (no vnc), persists vnc_port=0', async () => {
     const { service, repo, docker } = makeService();
 
-    const { client, created } = await service.provision(42);
+    const { client, created } = await service.provision(42, SESSION);
 
     expect(docker.listContainers).toHaveBeenCalledWith({ all: false });
     expect(docker.createContainer).toHaveBeenCalledTimes(1);
@@ -59,7 +61,7 @@ describe('RacService.provision', () => {
     try {
       const { service, repo } = makeService();
 
-      await service.provision(42);
+      await service.provision(42, SESSION);
 
       const { anki_connect_api_key: key } = (repo.create as Mock).mock
         .calls[0][0] as { anki_connect_api_key: string };
@@ -77,7 +79,7 @@ describe('RacService.provision', () => {
   test('binds host ports on 127.0.0.1 only and does not publish 5900', async () => {
     const { service, docker } = makeService();
 
-    await service.provision(42);
+    await service.provision(42, SESSION);
 
     const args = (docker.createContainer as Mock).mock.calls[0][0] as {
       ExposedPorts: Record<string, unknown>;
@@ -101,10 +103,14 @@ describe('RacService.provision', () => {
   test('mints a token and returns a session_url containing the plaintext', async () => {
     const { service, tokens } = makeService();
 
-    const { client } = await service.provision(42);
+    const { client } = await service.provision(42, SESSION);
 
     expect(client.session_url).not.toBeNull();
-    expect(tokens.insert).toHaveBeenCalledTimes(1);
+    expect(tokens.insertForSession).toHaveBeenCalledTimes(1);
+    expect(tokens.insertForSession).toHaveBeenCalledWith(
+      expect.objectContaining({ owner: 42 }),
+      SESSION
+    );
     expect(tokens.store.rows).toHaveLength(1);
     const stored = tokens.store.rows[0];
     expect(stored.ankify_client_id).toBe(client.id);
@@ -134,7 +140,7 @@ describe('RacService.provision', () => {
     });
     const { service, docker, tokens } = makeService(repo);
 
-    const { client, created } = await service.provision(42);
+    const { client, created } = await service.provision(42, SESSION);
 
     expect(created).toBe(false);
     expect(client).toEqual({
@@ -145,7 +151,7 @@ describe('RacService.provision', () => {
     expect(docker.listContainers).not.toHaveBeenCalled();
     expect(docker.createContainer).not.toHaveBeenCalled();
     expect(repo.create).not.toHaveBeenCalled();
-    expect(tokens.insert).not.toHaveBeenCalled();
+    expect(tokens.insertForSession).not.toHaveBeenCalled();
   });
 
   test('skips ports already exposed by other containers', async () => {
@@ -156,7 +162,7 @@ describe('RacService.provision', () => {
     });
     const { service, repo } = makeService(makeRepo(), docker);
 
-    await service.provision(42);
+    await service.provision(42, SESSION);
 
     expect(repo.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -172,7 +178,7 @@ describe('RacService.provision', () => {
     });
     const { service } = makeService(repo);
 
-    await service.provision(42);
+    await service.provision(42, SESSION);
 
     expect(repo.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -190,7 +196,7 @@ describe('RacService.provision', () => {
     });
     const { service } = makeService(makeRepo(), docker);
 
-    await expect(service.provision(42)).rejects.toBeInstanceOf(
+    await expect(service.provision(42, SESSION)).rejects.toBeInstanceOf(
       DockerUnavailableError
     );
   });
@@ -208,7 +214,7 @@ describe('RacService.provision', () => {
     });
     const { service } = makeService(makeRepo(), docker);
 
-    await expect(service.provision(42)).rejects.toBeInstanceOf(
+    await expect(service.provision(42, SESSION)).rejects.toBeInstanceOf(
       NoAvailablePortError
     );
   });
@@ -218,7 +224,7 @@ describe('RacService.respin', () => {
   test('falls through to provision when no active client exists', async () => {
     const { service, repo, docker } = makeService();
 
-    const { created } = await service.respin(42);
+    const { created } = await service.respin(42, SESSION);
 
     expect(created).toBe(true);
     expect(docker.createContainer).toHaveBeenCalledTimes(1);
@@ -245,10 +251,10 @@ describe('RacService.respin', () => {
     });
     const { service, tokens } = makeService(repo);
 
-    const { client } = await service.respin(42);
+    const { client } = await service.respin(42, SESSION);
 
     expect(client.session_url).not.toBeNull();
-    expect(tokens.insert).toHaveBeenCalledTimes(1);
+    expect(tokens.insertForSession).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -440,7 +446,9 @@ describe('RacService.provision start failure', () => {
     (fresh.start as Mock).mockRejectedValueOnce(new Error('image missing'));
     const { service, repo } = makeService(makeRepo(), makeDocker({}, fresh));
 
-    await expect(service.provision(42)).rejects.toThrow('image missing');
+    await expect(service.provision(42, SESSION)).rejects.toThrow(
+      'image missing'
+    );
     expect(fresh.remove).toHaveBeenCalledWith({ force: true });
     expect(repo.create).not.toHaveBeenCalled();
   });
@@ -949,7 +957,7 @@ describe('RacService.respin racing a restart', () => {
     });
     const { service, docker } = makeService(repo);
 
-    const { client, created } = await service.respin(42);
+    const { client, created } = await service.respin(42, SESSION);
 
     expect(created).toBe(false);
     expect(client.container_id).toBe('container-new');
@@ -963,7 +971,7 @@ describe('RacService.resolveTokenForProxy', () => {
     const repo = makeRepo();
     const { service, tokens } = makeService(repo);
 
-    const { client } = await service.provision(42);
+    const { client } = await service.provision(42, SESSION);
     const plaintext = client.session_url!.match(/[A-Za-z0-9_-]{43}/)![0];
 
     repo.findActiveById = vi.fn(async (_id: number, _owner: number) => ({
@@ -998,7 +1006,7 @@ describe('RacService.resolveTokenForProxy', () => {
     const repo = makeRepo();
     const { service } = makeService(repo);
 
-    const { client } = await service.provision(42);
+    const { client } = await service.provision(42, SESSION);
     const plaintext = client.session_url!.match(/[A-Za-z0-9_-]{43}/)![0];
 
     // Simulate the client being torn down (DB row gone)
@@ -1014,7 +1022,7 @@ describe('RacService.reissueSessionUrl', () => {
     const repo = makeRepo();
     const { service, tokens } = makeService(repo);
 
-    const { client: provisioned } = await service.provision(42);
+    const { client: provisioned } = await service.provision(42, SESSION);
     const firstPlaintext =
       provisioned.session_url!.match(/[A-Za-z0-9_-]{43}/)![0];
 
@@ -1032,7 +1040,11 @@ describe('RacService.reissueSessionUrl', () => {
       last_active_at: new Date(),
     }));
 
-    const reissued = await service.reissueSessionUrl(provisioned.id, 42);
+    const reissued = await service.reissueSessionUrl(
+      provisioned.id,
+      42,
+      SESSION
+    );
 
     expect(reissued).not.toBeNull();
     expect(reissued!.session_url).not.toBeNull();
@@ -1056,7 +1068,7 @@ describe('RacService.reissueSessionUrl', () => {
     const repo = makeRepo({ findActiveById: vi.fn(async () => null) });
     const { service } = makeService(repo);
 
-    const result = await service.reissueSessionUrl(999, 42);
+    const result = await service.reissueSessionUrl(999, 42, SESSION);
 
     expect(result).toBeNull();
   });
@@ -1134,7 +1146,7 @@ describe('RacService session_url construction', () => {
     process.env.ANKIFY_SESSION_URL_BASE = 'https://2anki.net';
     try {
       const { service } = makeService();
-      const { client } = await service.provision(42);
+      const { client } = await service.provision(42, SESSION);
       expect(client.session_url).toMatch(
         /^https:\/\/2anki\.net\/v\/[A-Za-z0-9_-]{43}\/vnc\.html$/
       );
@@ -1152,7 +1164,7 @@ describe('RacService session_url construction', () => {
     delete process.env.ANKIFY_SESSION_URL_BASE;
     try {
       const { service } = makeService();
-      const { client } = await service.provision(42);
+      const { client } = await service.provision(42, SESSION);
       expect(client.session_url).toMatch(
         /^http:\/\/localhost:22000\/vnc\.html\?token=[A-Za-z0-9_-]{43}$/
       );
@@ -1168,7 +1180,7 @@ describe('RacService container hardening (slice 2)', () => {
   test('drops all caps, sets no-new-privileges, mounts a read-only rootfs with tmpfs', async () => {
     const { service, docker } = makeService();
 
-    await service.provision(42);
+    await service.provision(42, SESSION);
 
     const args = (docker.createContainer as Mock).mock.calls[0][0] as {
       HostConfig: {
@@ -1201,7 +1213,7 @@ describe('RacService container hardening (slice 2)', () => {
   test('generates a per-container AnkiConnect API key, env-injects, persists', async () => {
     const { service, repo, docker } = makeService();
 
-    const { client } = await service.provision(42);
+    const { client } = await service.provision(42, SESSION);
 
     const createArgs = (docker.createContainer as Mock).mock.calls[0][0] as {
       Env: string[];
@@ -1238,7 +1250,7 @@ describe('RacService container hardening (slice 2)', () => {
       })
     );
 
-    await service.respin(42);
+    await service.respin(42, SESSION);
 
     const createArgs = (docker.createContainer as Mock).mock.calls[0][0] as {
       Env: string[];

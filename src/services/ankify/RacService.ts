@@ -78,6 +78,16 @@ export class AnkifyClientChangedError extends Error {
   }
 }
 
+export class AnkifySessionEndedError extends HttpCodedError {
+  constructor() {
+    super(
+      'Your session ended. Sign in again to open Anki.',
+      401,
+      'session_ended'
+    );
+  }
+}
+
 export class AnkifyClientStopConflictError extends HttpCodedError {
   constructor() {
     super(
@@ -122,7 +132,10 @@ export class RacService {
     private readonly clock: () => Date = () => new Date()
   ) {}
 
-  async provision(owner: number): Promise<ProvisionResult> {
+  async provision(
+    owner: number,
+    sessionToken: string
+  ): Promise<ProvisionResult> {
     console.info('[ankify-provision] start owner=%d', owner);
     let existing: AnkifyClient | null;
     try {
@@ -244,7 +257,7 @@ export class RacService {
       throw error;
     }
 
-    const sessionUrl = await this.mintSessionUrl(client);
+    const sessionUrl = await this.mintSessionUrl(client, sessionToken);
 
     return {
       client: { ...client, session_url: sessionUrl, has_active_session: true },
@@ -252,10 +265,10 @@ export class RacService {
     };
   }
 
-  async respin(owner: number): Promise<ProvisionResult> {
+  async respin(owner: number, sessionToken: string): Promise<ProvisionResult> {
     const existing = await this.repo.findActiveByOwner(owner);
     if (existing == null) {
-      return this.provision(owner);
+      return this.provision(owner, sessionToken);
     }
 
     try {
@@ -270,7 +283,7 @@ export class RacService {
       existing.container_id
     );
     if (deleted === 0) {
-      return this.provision(owner);
+      return this.provision(owner, sessionToken);
     }
 
     const usedPorts = await this.collectUsedPorts();
@@ -299,7 +312,7 @@ export class RacService {
       anki_connect_api_key: ankiConnectApiKey,
     });
 
-    const sessionUrl = await this.mintSessionUrl(client);
+    const sessionUrl = await this.mintSessionUrl(client, sessionToken);
 
     return {
       client: { ...client, session_url: sessionUrl, has_active_session: true },
@@ -496,13 +509,14 @@ export class RacService {
 
   async reissueSessionUrl(
     id: number,
-    owner: number
+    owner: number,
+    sessionToken: string
   ): Promise<AnkifyClientView | null> {
     const client = await this.repo.findActiveById(id, owner);
     if (client == null) {
       return null;
     }
-    const sessionUrl = await this.mintSessionUrl(client);
+    const sessionUrl = await this.mintSessionUrl(client, sessionToken);
     return { ...client, session_url: sessionUrl, has_active_session: true };
   }
 
@@ -582,18 +596,31 @@ export class RacService {
     await this.tokens.touchLastUsed(tokenId);
   }
 
-  private async mintSessionUrl(client: AnkifyClient): Promise<string> {
+  private async mintSessionUrl(
+    client: AnkifyClient,
+    sessionToken: string
+  ): Promise<string> {
     const plaintext = generateTokenPlaintext();
     const tokenHash = hashToken(plaintext);
     const expiresAt = new Date(
       this.clock().getTime() + SESSION_TOKEN_TTL_HOURS * 60 * 60 * 1000
     );
-    await this.tokens.insert({
-      ankify_client_id: client.id,
-      owner: client.owner,
-      token_hash: tokenHash,
-      expires_at: expiresAt,
-    });
+    const minted = await this.tokens.insertForSession(
+      {
+        ankify_client_id: client.id,
+        owner: client.owner,
+        token_hash: tokenHash,
+        expires_at: expiresAt,
+      },
+      sessionToken
+    );
+    if (minted == null) {
+      console.warn(
+        '[ankify-session] refused a session link for owner=%d: sign-in session ended',
+        client.owner
+      );
+      throw new AnkifySessionEndedError();
+    }
     return buildSessionUrl(plaintext, client.novnc_port);
   }
 
