@@ -1,6 +1,5 @@
 import express from 'express';
-import type AuthenticationService from '../../services/AuthenticationService';
-import { extractTokenFromCookies } from './extractTokenFromCookies';
+import type UsersService from '../../services/UsersService';
 import SubscriptionService from '../../services/SubscriptionService';
 import { summarizeOutboundError } from '../../services/observability/summarizeOutboundError';
 import type { PersistStripeSessionUseCase } from '../../usecases/checkout/PersistStripeSessionUseCase';
@@ -8,19 +7,18 @@ import type { IUserPassRepository } from '../../data_layer/UserPassRepository';
 
 export class StripeController {
   constructor(
-    private readonly authService: AuthenticationService,
+    private readonly usersService: UsersService,
     private readonly persistStripeSessionUseCase: PersistStripeSessionUseCase,
     private readonly userPassRepository: IUserPassRepository
   ) {}
 
   async checkSubscriptionStatus(req: express.Request, res: express.Response) {
     try {
-      const token = extractTokenFromCookies(req.get('cookie'));
-      const user = token ? await this.authService.getUserFrom(token) : null;
-      if (!user) {
-        return res
-          .status(401)
-          .json({ authenticated: false, hasActiveSubscription: false });
+      const user = await this.usersService.getUserById(
+        String(res.locals.owner)
+      );
+      if (user == null) {
+        return res.status(404).json({ message: 'User not found' });
       }
 
       const activeSubscriptions =

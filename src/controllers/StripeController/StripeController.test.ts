@@ -6,18 +6,13 @@ import type StripeTypes from 'stripe';
 
 import { StripeController } from './StripeController';
 
-vi.mock('./extractTokenFromCookies', () => ({
-  extractTokenFromCookies: vi.fn(),
-}));
-
 vi.mock('../../services/SubscriptionService', () => ({
   __esModule: true,
   default: { getUserActiveSubscriptions: vi.fn() },
 }));
 
-import { extractTokenFromCookies } from './extractTokenFromCookies';
 import SubscriptionService from '../../services/SubscriptionService';
-import type AuthenticationService from '../../services/AuthenticationService';
+import type UsersService from '../../services/UsersService';
 import type { UserWithOwner } from '../../services/AuthenticationService';
 import type { PersistStripeSessionUseCase } from '../../usecases/checkout/PersistStripeSessionUseCase';
 import type { IUserPassRepository } from '../../data_layer/UserPassRepository';
@@ -25,9 +20,6 @@ import type Subscriptions from '../../data_layer/public/Subscriptions';
 import type { SubscriptionsId } from '../../data_layer/public/Subscriptions';
 import type { UsersId } from '../../data_layer/public/Users';
 
-const mockedExtractToken = extractTokenFromCookies as MockedFunction<
-  typeof extractTokenFromCookies
->;
 const mockedGetActiveSubscriptions =
   SubscriptionService.getUserActiveSubscriptions as MockedFunction<
     typeof SubscriptionService.getUserActiveSubscriptions
@@ -106,14 +98,8 @@ function buildSession(
   };
 }
 
-function mockRequest(
-  query: Record<string, string> = {},
-  cookies?: string
-): express.Request {
-  return {
-    get: vi.fn().mockReturnValue(cookies || 'token=abc'),
-    query,
-  } as unknown as express.Request;
+function mockRequest(query: Record<string, string> = {}): express.Request {
+  return { query } as unknown as express.Request;
 }
 
 function mockResponse(): express.Response {
@@ -122,19 +108,20 @@ function mockResponse(): express.Response {
     json: vi.fn().mockReturnThis(),
     send: vi.fn().mockReturnThis(),
     set: vi.fn().mockReturnThis(),
+    locals: { owner: 1 },
   } as unknown as express.Response;
 }
 
 interface ControllerHarness {
   controller: StripeController;
-  authService: { getUserFrom: Mock };
+  usersService: { getUserById: Mock };
   persistStripeSessionUseCase: { execute: Mock };
   userPassRepository: { findActive: Mock };
 }
 
 function buildController(): ControllerHarness {
-  const authService = {
-    getUserFrom: vi.fn(),
+  const usersService = {
+    getUserById: vi.fn(),
   };
   const persistStripeSessionUseCase = {
     execute: vi.fn(),
@@ -143,13 +130,13 @@ function buildController(): ControllerHarness {
     findActive: vi.fn().mockResolvedValue(null),
   };
   const controller = new StripeController(
-    authService as unknown as AuthenticationService,
+    usersService as unknown as UsersService,
     persistStripeSessionUseCase as unknown as PersistStripeSessionUseCase,
     userPassRepository as unknown as IUserPassRepository
   );
   return {
     controller,
-    authService,
+    usersService,
     persistStripeSessionUseCase,
     userPassRepository,
   };
@@ -163,8 +150,7 @@ describe('StripeController', () => {
   describe('checkSubscriptionStatus', () => {
     it('returns hasActiveSubscription true when session_id is provided and the use case reports paid', async () => {
       const h = buildController();
-      mockedExtractToken.mockReturnValue('abc');
-      h.authService.getUserFrom.mockResolvedValue(buildUser());
+      h.usersService.getUserById.mockResolvedValue(buildUser());
       mockedGetActiveSubscriptions.mockResolvedValue([]);
       h.persistStripeSessionUseCase.execute.mockResolvedValue(true);
 
@@ -184,8 +170,7 @@ describe('StripeController', () => {
 
     it('returns hasActiveSubscription true when the user holds an active pass', async () => {
       const h = buildController();
-      mockedExtractToken.mockReturnValue('abc');
-      h.authService.getUserFrom.mockResolvedValue(
+      h.usersService.getUserById.mockResolvedValue(
         buildUser({ patreon: false })
       );
       mockedGetActiveSubscriptions.mockResolvedValue([]);
@@ -209,8 +194,9 @@ describe('StripeController', () => {
 
     it('returns hasActiveSubscription true when user has patreon flag', async () => {
       const h = buildController();
-      mockedExtractToken.mockReturnValue('abc');
-      h.authService.getUserFrom.mockResolvedValue(buildUser({ patreon: true }));
+      h.usersService.getUserById.mockResolvedValue(
+        buildUser({ patreon: true })
+      );
       mockedGetActiveSubscriptions.mockResolvedValue([]);
 
       const req = mockRequest();
@@ -225,8 +211,7 @@ describe('StripeController', () => {
 
     it('returns hasActiveSubscription true when DB has active subscription', async () => {
       const h = buildController();
-      mockedExtractToken.mockReturnValue('abc');
-      h.authService.getUserFrom.mockResolvedValue(buildUser());
+      h.usersService.getUserById.mockResolvedValue(buildUser());
       mockedGetActiveSubscriptions.mockResolvedValue([buildSubscription()]);
 
       const req = mockRequest();
@@ -239,10 +224,31 @@ describe('StripeController', () => {
       );
     });
 
+    it('looks the user up by the owner the authentication middleware set', async () => {
+      const h = buildController();
+      h.usersService.getUserById.mockResolvedValue(buildUser());
+      mockedGetActiveSubscriptions.mockResolvedValue([]);
+
+      await h.controller.checkSubscriptionStatus(mockRequest(), mockResponse());
+
+      expect(h.usersService.getUserById).toHaveBeenCalledWith('1');
+    });
+
+    it('answers 404 when the account behind the session no longer exists', async () => {
+      const h = buildController();
+      h.usersService.getUserById.mockResolvedValue(undefined);
+
+      const res = mockResponse();
+      await h.controller.checkSubscriptionStatus(mockRequest(), res);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({ message: 'User not found' });
+      expect(mockedGetActiveSubscriptions).not.toHaveBeenCalled();
+    });
+
     it('returns hasActiveSubscription false when no subscription found anywhere', async () => {
       const h = buildController();
-      mockedExtractToken.mockReturnValue('abc');
-      h.authService.getUserFrom.mockResolvedValue(buildUser());
+      h.usersService.getUserById.mockResolvedValue(buildUser());
       mockedGetActiveSubscriptions.mockResolvedValue([]);
 
       const req = mockRequest();
@@ -259,8 +265,7 @@ describe('StripeController', () => {
   it('keeps the checkout session id out of the failure log', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const h = buildController();
-    mockedExtractToken.mockReturnValue('abc');
-    h.authService.getUserFrom.mockResolvedValue(buildUser());
+    h.usersService.getUserById.mockResolvedValue(buildUser());
     mockedGetActiveSubscriptions.mockResolvedValue([]);
     h.persistStripeSessionUseCase.execute.mockRejectedValue(
       new Stripe.errors.StripeInvalidRequestError({

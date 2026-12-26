@@ -10,7 +10,7 @@ import { getDatabase } from '../../data_layer';
 import { getStripe } from '../../lib/integrations/stripe';
 import { InMemoryUserPassRepository } from '../../data_layer/UserPassRepository';
 import { PersistStripeSessionUseCase } from '../../usecases/checkout/PersistStripeSessionUseCase';
-import type AuthenticationService from '../../services/AuthenticationService';
+import type UsersService from '../../services/UsersService';
 import { StripeController } from './StripeController';
 
 const CALLER_ID = 7;
@@ -38,15 +38,8 @@ function paidSession(metadata: Record<string, string> | null) {
   };
 }
 
-function requestWith(
-  cookie: string | null,
-  sessionId: string
-): express.Request {
-  return {
-    get: (header: string) =>
-      header.toLowerCase() === 'cookie' ? (cookie ?? undefined) : undefined,
-    query: { session_id: sessionId },
-  } as unknown as express.Request;
+function requestWith(sessionId: string): express.Request {
+  return { query: { session_id: sessionId } } as unknown as express.Request;
 }
 
 function captureResponse() {
@@ -60,6 +53,7 @@ function captureResponse() {
       sent.body = body;
       return res;
     }),
+    locals: { owner: CALLER_ID },
   };
   return { res: res as unknown as express.Response, sent };
 }
@@ -73,32 +67,26 @@ describe('StripeController.checkSubscriptionStatus and whose checkout session it
   };
   const heldPlanLookup = vi.spyOn(getStripe().subscriptions, 'retrieve');
 
-  const askAbout = async (
-    session: unknown,
-    cookie: string | null = 'token=caller-token'
-  ) => {
+  const askAbout = async (session: unknown) => {
     stripe.checkout.sessions.retrieve.mockResolvedValue(session);
     const controller = new StripeController(
       {
-        getUserFrom: vi.fn(async (token: string) =>
-          token === 'caller-token'
+        getUserById: vi.fn(async (owner: string) =>
+          owner === String(CALLER_ID)
             ? {
                 id: CALLER_ID,
                 email: CALLER_EMAIL,
                 name: 'Caller',
                 patreon: false,
               }
-            : null
+            : undefined
         ),
-      } as unknown as AuthenticationService,
+      } as unknown as UsersService,
       new PersistStripeSessionUseCase(stripe as never, db),
       new InMemoryUserPassRepository()
     );
     const { res, sent } = captureResponse();
-    await controller.checkSubscriptionStatus(
-      requestWith(cookie, 'cs_paid'),
-      res
-    );
+    await controller.checkSubscriptionStatus(requestWith('cs_paid'), res);
     return sent;
   };
 
@@ -179,16 +167,6 @@ describe('StripeController.checkSubscriptionStatus and whose checkout session it
     expect(sent.body).toMatchObject({ hasActiveSubscription: true });
     const row = await db('subscriptions').where({ email: PAYER_EMAIL }).first();
     expect(row.stripe_product_id).toBe('prod_pro');
-  });
-
-  it('refuses a signed-out caller before looking the session up', async () => {
-    const sent = await askAbout(paidSession({ user_id: '8' }), null);
-
-    expect(sent).toEqual({
-      status: 401,
-      body: { authenticated: false, hasActiveSubscription: false },
-    });
-    expect(stripe.checkout.sessions.retrieve).not.toHaveBeenCalled();
   });
 
   it("answers false for the caller's own session while it is unpaid", async () => {

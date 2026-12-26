@@ -3815,20 +3815,6 @@
   {
     "type": "dependency",
     "from": "src/routes/WebhookRouter.ts",
-    "to": "src/data_layer/TokenRepository.ts",
-    "unresolvedTo": "../data_layer/TokenRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/WebhookRouter.ts",
     "to": "src/data_layer/UserPassRepository.ts",
     "unresolvedTo": "../data_layer/UserPassRepository",
     "dependencyTypes": [
