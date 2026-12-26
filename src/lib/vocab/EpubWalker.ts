@@ -335,13 +335,11 @@ export function walkEpub(
   const highlights: EpubHighlight[] = [];
   for (const [name, bytes] of Object.entries(entries)) {
     const lower = name.toLowerCase();
-    if (
-      !(
-        lower.endsWith('.xhtml') ||
-        lower.endsWith('.html') ||
-        lower.endsWith('.htm')
-      )
-    ) {
+    if (!(
+      lower.endsWith('.xhtml') ||
+      lower.endsWith('.html') ||
+      lower.endsWith('.htm')
+    )) {
       continue;
     }
     const xhtml = decode(bytes);
