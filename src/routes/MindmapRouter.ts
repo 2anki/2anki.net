@@ -9,12 +9,16 @@ import { UpdateMindmapUseCase } from '../usecases/mindmaps/UpdateMindmapUseCase'
 import { DeleteMindmapUseCase } from '../usecases/mindmaps/DeleteMindmapUseCase';
 import { ListMindmapsUseCase } from '../usecases/mindmaps/ListMindmapsUseCase';
 import { GetMindmapUseCase } from '../usecases/mindmaps/GetMindmapUseCase';
-import { ExportMindmapUseCase } from '../usecases/mindmaps/ExportMindmapUseCase';
+import {
+  ExportMindmapUseCase,
+  MindmapNotFoundError,
+} from '../usecases/mindmaps/ExportMindmapUseCase';
 import { UploadMindmapImageUseCase } from '../usecases/mindmaps/UploadMindmapImageUseCase';
 import StorageHandler from '../lib/storage/StorageHandler';
 import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import RequireAuthentication from './middleware/RequireAuthentication';
 import { ownerRateLimit } from './middleware/ownerRateLimit';
+import { requireUuidParam } from './middleware/requireUuidParam';
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/png',
@@ -25,6 +29,8 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 const DECK_EXPORTS_PER_MINUTE = 10;
 const IMAGE_UPLOADS_PER_MINUTE = 30;
+
+const requireMapId = requireUuidParam('id', () => new MindmapNotFoundError());
 
 const MindmapRouter = () => {
   const router = express.Router();
@@ -140,8 +146,11 @@ const MindmapRouter = () => {
    *       404:
    *         description: Not found
    */
-  router.get('/api/mindmaps/:id', RequireAuthentication, (req, res) =>
-    controller.getById(req, res)
+  router.get(
+    '/api/mindmaps/:id',
+    RequireAuthentication,
+    requireMapId,
+    (req, res) => controller.getById(req, res)
   );
 
   /**
@@ -184,8 +193,11 @@ const MindmapRouter = () => {
    *       404:
    *         description: Not found
    */
-  router.patch('/api/mindmaps/:id', RequireAuthentication, (req, res) =>
-    controller.update(req, res)
+  router.patch(
+    '/api/mindmaps/:id',
+    RequireAuthentication,
+    requireMapId,
+    (req, res) => controller.update(req, res)
   );
 
   /**
@@ -208,9 +220,14 @@ const MindmapRouter = () => {
    *         description: Deleted
    *       401:
    *         description: Not authenticated
+   *       404:
+   *         description: The id is not a uuid
    */
-  router.delete('/api/mindmaps/:id', RequireAuthentication, (req, res) =>
-    controller.remove(req, res)
+  router.delete(
+    '/api/mindmaps/:id',
+    RequireAuthentication,
+    requireMapId,
+    (req, res) => controller.remove(req, res)
   );
 
   /**
@@ -252,6 +269,7 @@ const MindmapRouter = () => {
   router.post(
     '/api/mindmaps/:id/export',
     RequireAuthentication,
+    requireMapId,
     ownerRateLimit(DECK_EXPORTS_PER_MINUTE),
     (req, res) => controller.exportDeck(req, res)
   );
@@ -300,6 +318,7 @@ const MindmapRouter = () => {
   router.post(
     '/api/mindmaps/:id/images',
     RequireAuthentication,
+    requireMapId,
     ownerRateLimit(IMAGE_UPLOADS_PER_MINUTE),
     imageUpload.single('image'),
     (req, res) => controller.uploadImage(req, res)

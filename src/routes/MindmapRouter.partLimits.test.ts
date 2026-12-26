@@ -50,10 +50,13 @@ describe('POST /api/mindmaps/:id/images part limits', () => {
   });
 
   const post = (form: FormData) =>
-    fetch(`${probe.url}/api/mindmaps/map-1/images`, {
-      method: 'POST',
-      body: form,
-    });
+    fetch(
+      `${probe.url}/api/mindmaps/11111111-1111-4111-8111-111111111111/images`,
+      {
+        method: 'POST',
+        body: form,
+      }
+    );
 
   it('takes one image and every allowed form field', async () => {
     const res = await post(

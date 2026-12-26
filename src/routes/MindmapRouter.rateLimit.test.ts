@@ -44,8 +44,16 @@ function post(path: string): ProbeRequest {
 }
 
 const PER_ACCOUNT: Array<[string, number, string]> = [
-  ['/api/mindmaps/map-1/export', 10, 'exportDeck'],
-  ['/api/mindmaps/map-1/images', 30, 'uploadImage'],
+  [
+    '/api/mindmaps/11111111-1111-4111-8111-111111111111/export',
+    10,
+    'exportDeck',
+  ],
+  [
+    '/api/mindmaps/11111111-1111-4111-8111-111111111111/images',
+    30,
+    'uploadImage',
+  ],
 ];
 
 describe('MindmapRouter per-account limit on deck export and image upload', () => {
