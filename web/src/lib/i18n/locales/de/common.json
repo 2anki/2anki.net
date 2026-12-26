@@ -44,7 +44,9 @@
     "subscribed": "Abonniert.",
     "emailVerified": "E-Mail bestätigt.",
     "dismiss": "Schließen",
-    "emailChanged": "E-Mail-Adresse aktualisiert."
+    "emailChanged": "E-Mail-Adresse aktualisiert.",
+    "verifyLinkExpired": "Dieser Link ist abgelaufen oder wurde schon benutzt.",
+    "verifyLinkFallback": "Dieser Link hat nicht funktioniert."
   },
   "language": {
     "label": "Sprache",
@@ -522,7 +524,9 @@
       "microsoftExpired": "Diese Anmeldung mit Microsoft ist abgelaufen oder wurde schon verwendet. Versuch es erneut oder verwende unten deine E-Mail.",
       "notionExpired": "Diese Anmeldung mit Notion ist abgelaufen oder wurde schon verwendet. Versuch es erneut oder verwende unten deine E-Mail.",
       "notionEmailUnverified": "Notion hat diese E-Mail-Adresse nicht bestätigt, deshalb können wir dich nicht mit Notion anmelden. Nutze stattdessen unten den Link per E-Mail.",
-      "providerEmailInvalid": "Dein {{provider}}-Konto hat uns keine E-Mail-Adresse gegeben. Registriere dich stattdessen unten mit deiner E-Mail."
+      "providerEmailInvalid": "Dein {{provider}}-Konto hat uns keine E-Mail-Adresse gegeben. Registriere dich stattdessen unten mit deiner E-Mail.",
+      "verifyLinkExpired": "Dieser Link ist abgelaufen oder wurde schon benutzt. Melde dich an, um weiterzumachen.",
+      "verifyLinkFallback": "Dieser Link hat nicht funktioniert. Melde dich an, um weiterzumachen."
     }
   },
   "pricing": {

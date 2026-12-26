@@ -442,3 +442,42 @@ describe('AccountPage after the Day Pass credit offer was retired', () => {
     }
   );
 });
+
+describe('AccountPage after an email confirmation link that did not work', () => {
+  beforeEach(() => {
+    mockUseUserLocals.mockReturnValue({
+      isLoading: false,
+      data: { user: { email: 'learner@example.com' }, locals: {} },
+      refetch: vi.fn(),
+    });
+    mockUseSubscriptionStatus.mockReturnValue({
+      plan: 'free',
+      hasActivePlan: false,
+    });
+  });
+
+  it('tells a signed-in user the link expired or was already used', () => {
+    renderAccountPage('/account?verify_error=expired');
+    expect(
+      screen.getByText('This link has expired or was already used.')
+    ).toBeInTheDocument();
+  });
+
+  it.each(['<script>alert(1)</script>', 'toString', ''])(
+    'shows the general message for the unknown value %j without echoing it',
+    (verifyError) => {
+      renderAccountPage(
+        `/account?verify_error=${encodeURIComponent(verifyError)}`
+      );
+      expect(screen.getByText("This link didn't work.")).toBeInTheDocument();
+      expect(
+        screen.queryByText('<script>alert(1)</script>')
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it('shows no link message without the parameter', () => {
+    renderAccountPage('/account');
+    expect(screen.queryByText(/This link/)).toBeNull();
+  });
+});

@@ -44,7 +44,9 @@
     "subscribed": "Geabonneerd.",
     "emailVerified": "E-mail geverifieerd.",
     "dismiss": "Sluiten",
-    "emailChanged": "E-mailadres bijgewerkt."
+    "emailChanged": "E-mailadres bijgewerkt.",
+    "verifyLinkExpired": "Deze link is verlopen of al gebruikt.",
+    "verifyLinkFallback": "Deze link werkte niet."
   },
   "language": {
     "label": "Taal",
@@ -522,7 +524,9 @@
       "microsoftExpired": "Die inlogpoging met Microsoft is verlopen of al gebruikt. Probeer het opnieuw, of gebruik hieronder je e-mail.",
       "notionExpired": "Die inlogpoging met Notion is verlopen of al gebruikt. Probeer het opnieuw, of gebruik hieronder je e-mail.",
       "notionEmailUnverified": "Notion heeft dit e-mailadres niet bevestigd, dus we kunnen je niet met Notion laten inloggen. Gebruik hieronder de link per e-mail.",
-      "providerEmailInvalid": "Je {{provider}}-account gaf ons geen e-mailadres. Meld je in plaats daarvan hieronder aan met je e-mail."
+      "providerEmailInvalid": "Je {{provider}}-account gaf ons geen e-mailadres. Meld je in plaats daarvan hieronder aan met je e-mail.",
+      "verifyLinkExpired": "Deze link is verlopen of al gebruikt. Log in om verder te gaan.",
+      "verifyLinkFallback": "Deze link werkte niet. Log in om verder te gaan."
     }
   },
   "pricing": {

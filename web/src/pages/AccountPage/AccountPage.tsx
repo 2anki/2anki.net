@@ -23,6 +23,10 @@ import { SemesterRenewalBanner } from './components/SemesterRenewalBanner';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './AccountPage.module.css';
 
+const VERIFY_ERROR_MESSAGE_KEYS = new Map([
+  ['expired', 'account.verifyLinkExpired'],
+]);
+
 export default function AccountPage() {
   const { t } = useTranslation();
   const { t: tCredits, i18n } = useTranslation('aicredits');
@@ -46,6 +50,7 @@ export default function AccountPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const justSubscribed = searchParams.get('subscribed') === '1';
   const justVerified = searchParams.get('verified') === '1';
+  const verifyError = searchParams.get('verify_error');
   const justChangedEmail = searchParams.get('email_changed') === '1';
   const justBoughtCredits = searchParams.get('credits') === 'added';
 
@@ -128,6 +133,28 @@ export default function AccountPage() {
             type="button"
             className={sharedStyles.btnGhost}
             onClick={() => dismissParam('verified')}
+          >
+            {t('account.dismiss')}
+          </button>
+        </div>
+      )}
+
+      {verifyError != null && (
+        <div
+          className={sharedStyles.alertInfo}
+          role="status"
+          aria-live="polite"
+        >
+          <p>
+            {t(
+              VERIFY_ERROR_MESSAGE_KEYS.get(verifyError) ??
+                'account.verifyLinkFallback'
+            )}
+          </p>
+          <button
+            type="button"
+            className={sharedStyles.btnGhost}
+            onClick={() => dismissParam('verify_error')}
           >
             {t('account.dismiss')}
           </button>

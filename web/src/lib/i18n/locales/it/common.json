@@ -44,7 +44,9 @@
     "subscribed": "Abbonamento attivo.",
     "emailVerified": "Email verificata.",
     "dismiss": "Chiudi",
-    "emailChanged": "Email aggiornata."
+    "emailChanged": "Email aggiornata.",
+    "verifyLinkExpired": "Questo link è scaduto o è già stato usato.",
+    "verifyLinkFallback": "Questo link non ha funzionato."
   },
   "language": {
     "label": "Lingua",
@@ -522,7 +524,9 @@
       "microsoftExpired": "Questo accesso con Microsoft è scaduto o è già stato usato. Riprova, oppure usa la tua email qui sotto.",
       "notionExpired": "Questo accesso con Notion è scaduto o è già stato usato. Riprova, oppure usa la tua email qui sotto.",
       "notionEmailUnverified": "Notion non ha confermato questo indirizzo email, quindi non possiamo farti accedere con Notion. Usa invece il link via email qui sotto.",
-      "providerEmailInvalid": "Il tuo account {{provider}} non ci ha fornito un indirizzo email. Registrati invece con la tua email qui sotto."
+      "providerEmailInvalid": "Il tuo account {{provider}} non ci ha fornito un indirizzo email. Registrati invece con la tua email qui sotto.",
+      "verifyLinkExpired": "Questo link è scaduto o è già stato usato. Accedi per continuare.",
+      "verifyLinkFallback": "Questo link non ha funzionato. Accedi per continuare."
     }
   },
   "pricing": {

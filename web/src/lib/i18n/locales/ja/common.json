@@ -44,7 +44,9 @@
     "subscribed": "登録済みです。",
     "emailVerified": "メールを確認しました。",
     "dismiss": "閉じる",
-    "emailChanged": "メールアドレスを更新しました。"
+    "emailChanged": "メールアドレスを更新しました。",
+    "verifyLinkExpired": "このリンクは有効期限が切れているか、すでに使用されています。",
+    "verifyLinkFallback": "このリンクは使えませんでした。"
   },
   "language": {
     "label": "言語",
@@ -497,7 +499,9 @@
       "microsoftExpired": "この Microsoft でのサインインは期限切れか、すでに使用済みです。もう一度お試しいただくか、下のメールアドレスをご利用ください。",
       "notionExpired": "この Notion でのサインインは期限切れか、すでに使用済みです。もう一度お試しいただくか、下のメールアドレスをご利用ください。",
       "notionEmailUnverified": "Notion がこのメールアドレスを確認していないため、Notion でサインインできません。代わりに下のメールリンクをご利用ください。",
-      "providerEmailInvalid": "{{provider}} アカウントからメールアドレスを受け取れませんでした。代わりに下のメールアドレスで登録してください。"
+      "providerEmailInvalid": "{{provider}} アカウントからメールアドレスを受け取れませんでした。代わりに下のメールアドレスで登録してください。",
+      "verifyLinkExpired": "このリンクは有効期限が切れているか、すでに使用されています。続けるにはサインインしてください。",
+      "verifyLinkFallback": "このリンクは使えませんでした。続けるにはサインインしてください。"
     }
   },
   "pricing": {
