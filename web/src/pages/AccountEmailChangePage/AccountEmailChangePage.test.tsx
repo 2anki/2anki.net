@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import {
+  BrowserRouter,
+  MemoryRouter,
+  Route,
+  Routes,
+  useNavigate,
+} from 'react-router-dom';
 import AccountEmailChangePage from './AccountEmailChangePage';
 
 vi.mock('../../lib/backend/api', () => ({
@@ -17,7 +23,7 @@ const mockPost = post as ReturnType<typeof vi.fn>;
 
 function renderAt(address: string) {
   globalThis.history.pushState(null, '', address);
-  const tree = (
+  return render(
     <BrowserRouter>
       <Routes>
         <Route
@@ -27,7 +33,36 @@ function renderAt(address: string) {
       </Routes>
     </BrowserRouter>
   );
-  return { tree, ...render(tree) };
+}
+
+function NavigateAwayFromToken() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/account/email-change', { replace: true })}
+    >
+      leave token address
+    </button>
+  );
+}
+
+function renderWithNavigation(address: string) {
+  return render(
+    <MemoryRouter initialEntries={[address]}>
+      <Routes>
+        <Route
+          path="/account/email-change"
+          element={
+            <>
+              <AccountEmailChangePage />
+              <NavigateAwayFromToken />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
 }
 
 describe('AccountEmailChangePage', () => {
@@ -52,17 +87,60 @@ describe('AccountEmailChangePage', () => {
     });
   });
 
-  it('keeps the confirmed state on a re-render after the token is gone', async () => {
+  it('keeps the confirmed state after the router moves to the stripped address', async () => {
     mockPost.mockResolvedValue({ ok: true, status: 200 });
-    const { tree, rerender } = renderAt(
-      '/account/email-change?token=change-secret'
+    renderWithNavigation('/account/email-change?token=change-secret');
+    await waitFor(() => {
+      expect(screen.getByText('Email updated.')).toBeInTheDocument();
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'leave token address' })
     );
     await waitFor(() => {
       expect(screen.getByText('Email updated.')).toBeInTheDocument();
     });
-    rerender(tree);
-    expect(screen.getByText('Email updated.')).toBeInTheDocument();
+    expect(screen.queryByText('Link expired or invalid.')).toBeNull();
     expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a network error', () => Promise.reject(new TypeError('offline'))],
+    ['a server error', () => Promise.resolve({ ok: false, status: 502 })],
+  ])(
+    'offers a retry that resends the held token after %s',
+    async (_label, failOnce) => {
+      mockPost
+        .mockImplementationOnce(failOnce)
+        .mockResolvedValueOnce({ ok: true, status: 200 });
+      renderWithNavigation('/account/email-change?token=change-secret');
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      expect(screen.queryByText('Link expired or invalid.')).toBeNull();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'leave token address' })
+      );
+      fireEvent.click(retry);
+      await waitFor(() => {
+        expect(screen.getByText('Email updated.')).toBeInTheDocument();
+      });
+      expect(mockPost).toHaveBeenCalledTimes(2);
+      expect(mockPost).toHaveBeenLastCalledWith(
+        '/api/users/email-change/confirm',
+        { token: 'change-secret' }
+      );
+    }
+  );
+
+  it('keeps the invalid state without a retry for a 4xx rejection', async () => {
+    mockPost.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: vi.fn().mockResolvedValue({ reason: 'invalid_token' }),
+    });
+    renderAt('/account/email-change?token=change-secret');
+    await waitFor(() => {
+      expect(screen.getByText('Link expired or invalid.')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('shows the invalid link state without a token', async () => {

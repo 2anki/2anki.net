@@ -24,13 +24,16 @@ interface PassResult {
   expiresAt: string;
 }
 
+const isServerFailure = (status: number) => status >= 500;
+
 function ClaimConfirmation() {
-  const { t, i18n } = useTranslation('accountx');
+  const { t, i18n } = useTranslation(['accountx', 'account', 'common']);
   const [searchParams] = useSearchParams();
   const [token] = useState(() => searchParams.get('token') ?? '');
   const isPassClaim = searchParams.get('kind') === 'pass';
   const [state, setState] = useState<State>('loading');
   const [passResult, setPassResult] = useState<PassResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!token) {
@@ -52,6 +55,10 @@ function ClaimConfirmation() {
         .then(async (res) => {
           if (res.status === 401) {
             redirectToLogin();
+            return;
+          }
+          if (isServerFailure(res.status)) {
+            setState('error');
             return;
           }
           const body = (await res.json().catch(() => ({}))) as {
@@ -89,6 +96,10 @@ function ClaimConfirmation() {
           setState('success');
           return;
         }
+        if (isServerFailure(res.status)) {
+          setState('error');
+          return;
+        }
         const body = (await res.json().catch(() => ({}))) as {
           message?: string;
         };
@@ -102,7 +113,12 @@ function ClaimConfirmation() {
         }
       })
       .catch(() => setState('error'));
-  }, [token, isPassClaim]);
+  }, [token, isPassClaim, attempt]);
+
+  const retryConfirm = () => {
+    setState('loading');
+    setAttempt((previous) => previous + 1);
+  };
 
   if (state === 'loading') return <SkeletonPage rows={2} />;
 
@@ -164,7 +180,21 @@ function ClaimConfirmation() {
             </a>
           </>
         )}
-        {(state === 'expired' || state === 'error') && (
+        {state === 'error' && (
+          <>
+            <h1 className={sharedStyles.title}>
+              {t('account:claimSubscription.error')}
+            </h1>
+            <button
+              type="button"
+              className={sharedStyles.btnPrimary}
+              onClick={retryConfirm}
+            >
+              {t('common:upload.form.tryAgain')}
+            </button>
+          </>
+        )}
+        {state === 'expired' && (
           <>
             <h1 className={sharedStyles.title}>{t('claim.expiredTitle')}</h1>
             <p>{t('claim.expiredBody')}</p>

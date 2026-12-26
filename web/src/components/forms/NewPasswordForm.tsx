@@ -18,7 +18,8 @@ function readResetToken(): string {
   if (!pathname.startsWith(RESET_ADDRESS_PREFIX)) {
     return '';
   }
-  return pathname.slice(RESET_ADDRESS_PREFIX.length);
+  const [token = ''] = pathname.slice(RESET_ADDRESS_PREFIX.length).split('/');
+  return token;
 }
 
 function leaveResetAddress(): void {
