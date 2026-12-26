@@ -31,9 +31,11 @@ import { CheckAnkiWebStatusUseCase } from '../usecases/ankify/CheckAnkiWebStatus
 import ReissueAnkifySessionUrlUseCase from '../usecases/ankify/ReissueAnkifySessionUrlUseCase';
 import { ValidateAnkifySessionTokenUseCase } from '../usecases/ankify/ValidateAnkifySessionTokenUseCase';
 import {
+  AnkifySyncErrorCode,
   isAnkifyClientOfflineSkip,
   isAnkifySyncAlreadyRunning,
   isAnkifySyncAtCapacity,
+  SyncNotionPageResult,
   SyncNotionPageToRacUseCase,
 } from '../usecases/ankify/SyncNotionPageToRacUseCase';
 import {
@@ -120,6 +122,19 @@ function respondSyncAtCapacity(res: Response): void {
     message: 'Too many syncs are running right now. Try again in a moment.',
     code: 'sync_capacity',
   });
+}
+
+function clientSyncErrors(
+  route: 'subscribe' | 'refresh',
+  result: SyncNotionPageResult
+): AnkifySyncErrorCode[] {
+  if (result.errorCodes.length > 0) {
+    console.warn('[ankify-controller] sync answered with card errors', {
+      route,
+      codes: result.errorCodes,
+    });
+  }
+  return result.errorCodes;
 }
 
 const todayUtcDayKey = (): string => new Date().toISOString().slice(0, 10);
@@ -509,7 +524,7 @@ class AnkifyController {
         updated: result.updated,
         conflicts: result.conflicts,
         unchanged: result.unchanged,
-        errors: result.errors,
+        errors: clientSyncErrors('subscribe', result),
         anki_web_sync: result.ankiWebSync,
         anki_web_sync_error: result.ankiWebSyncError,
         diagnostic: result.diagnostic,
@@ -564,7 +579,7 @@ class AnkifyController {
         updated: result.updated,
         conflicts: result.conflicts,
         unchanged: result.unchanged,
-        errors: result.errors,
+        errors: clientSyncErrors('refresh', result),
         anki_web_sync: result.ankiWebSync,
         anki_web_sync_error: result.ankiWebSyncError,
         diagnostic: result.diagnostic,
