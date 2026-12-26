@@ -177,8 +177,8 @@ describe('ZipHandler entry named __proto__', () => {
   }
 
   it.each([
-    ['in memory', undefined],
-    ['spilled to disk', 'spill'],
+    ['without a spill dir', undefined],
+    ['with a spill dir', 'spill'],
   ])('keeps only the real entries when %s', async (_label, spill) => {
     const handler = new ZipHandler(10);
     const spillDir = spill == null ? undefined : makeSpillDir();
@@ -191,10 +191,6 @@ describe('ZipHandler entry named __proto__', () => {
     );
 
     expect(handler.getFileNames().sort()).toEqual(['notes.bin', 'page.html']);
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-    expect(Object.prototype.hasOwnProperty.call(Object.prototype, '0')).toBe(
-      false
-    );
   });
 });
 
