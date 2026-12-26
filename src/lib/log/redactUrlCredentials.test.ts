@@ -61,6 +61,26 @@ describe('redactUrlCredentials', () => {
       '/api/users/auth/google/callback?state=login&code=<redacted>',
     ],
     [
+      'a password in the query',
+      `/api/upload?password=${FAKE_TOKEN}&deck=Biology`,
+      '/api/upload?password=<redacted>&deck=Biology',
+    ],
+    [
+      'a secret in the query',
+      `/hook?SECRET=${FAKE_TOKEN}`,
+      '/hook?SECRET=<redacted>',
+    ],
+    [
+      'a password nested in a return address encoded twice',
+      `/login?redirect=%252Fupload%253Fstep%253D2%2526password%253D${FAKE_TOKEN}%2526lang%253Den`,
+      '/login?redirect=%252Fupload%253Fstep%253D2%2526password%253D<redacted>%2526lang%253Den',
+    ],
+    [
+      'a secret nested in a return address encoded three times',
+      `/login?redirect=%25252Fhook%25253Fsecret%25253D${FAKE_TOKEN}`,
+      '/login?redirect=%25252Fhook%25253Fsecret%25253D<redacted>',
+    ],
+    [
       'a sign-in link nested in an encoded return address',
       `/login?redirect=%2Fauth%2Fmagic%3Ftoken%3D${FAKE_TOKEN}%26redirect%3D%252Fupload`,
       '/login?redirect=%2Fauth%2Fmagic%3Ftoken%3D<redacted>%26redirect%3D%252Fupload',
@@ -144,6 +164,8 @@ describe('redactUrlCredentials', () => {
     '/api/users/magic-link',
     '/pricing?ref=mcp&k=pass&a=control',
     '/api/notion/pages?start=10&dt=2',
+    '/account?password_reset=sent&secrets=3',
+    '/login?redirect=%252Fupload%253Fpasswords%253D2',
   ])('leaves %s as it is', (url) => {
     expect(redactUrlCredentials(url)).toBe(url);
   });
