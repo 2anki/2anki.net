@@ -393,7 +393,12 @@ export class NotionService {
     }
     const deletion = await this.notionRepository.deleteNotionData(owner);
     if (revocableGrant != null) {
-      await revokeNotionGrant(revocableGrant, owner, 'disconnect');
+      await revokeNotionGrant(
+        this.notionRepository,
+        revocableGrant,
+        owner,
+        'disconnect'
+      );
     }
     return deletion;
   }

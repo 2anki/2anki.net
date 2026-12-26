@@ -1,5 +1,4 @@
 import { chatAttachmentsUserPrefix } from '../lib/storage/chatAttachmentKeys';
-import { notionConnectionsOnDefaultDatabase } from '../data_layer/NotionRespository';
 import {
   NotionGrantReader,
   readRevocableNotionGrant,
@@ -23,7 +22,7 @@ export class UserDeletionService {
   constructor(
     private readonly usersRepository: IUserDeletionRepository,
     private readonly storage: IUserStorageSweeper,
-    private readonly notionConnections: NotionGrantReader = notionConnectionsOnDefaultDatabase()
+    private readonly notionConnections: NotionGrantReader
   ) {}
 
   async deleteUser(owner: string): Promise<unknown> {
@@ -45,7 +44,12 @@ export class UserDeletionService {
     );
     const deleted = await this.usersRepository.deleteUser(owner);
     if (notionGrant != null) {
-      await revokeNotionGrant(notionGrant, Number(owner), 'account_deletion');
+      await revokeNotionGrant(
+        this.notionConnections,
+        notionGrant,
+        Number(owner),
+        'account_deletion'
+      );
     }
     return deleted;
   }

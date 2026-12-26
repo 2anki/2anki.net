@@ -1,10 +1,13 @@
-import knex, { type Knex } from 'knex';
+import type { Knex } from 'knex';
 import { vi, type Mock } from 'vitest';
 
 import { UserDeletionService } from './UserDeletionService';
 import NotionRepository from '../data_layer/NotionRespository';
-import hashToken from '../lib/misc/hashToken';
 import instrumentedAxios from './observability/instrumentedAxios';
+import {
+  connectNotion,
+  createNotionConnectionsDatabase,
+} from '../test/notionConnectionsDatabase';
 
 vi.mock('./observability/instrumentedAxios', () => ({
   default: { post: vi.fn() },
@@ -20,40 +23,8 @@ const post = instrumentedAxios.post as Mock;
 let database: Knex;
 let repository: NotionRepository;
 
-async function createDatabase(): Promise<Knex> {
-  const db = knex({
-    client: 'better-sqlite3',
-    connection: { filename: ':memory:' },
-    useNullAsDefault: true,
-  });
-  await db.schema.createTable('notion_tokens', (t) => {
-    t.integer('owner').primary();
-    t.text('token').notNullable();
-    t.string('token_type').nullable();
-    t.string('bot_id').nullable();
-    t.string('workspace_name').nullable();
-    t.string('workspace_icon').nullable();
-    t.string('workspace_id').nullable();
-    t.text('notion_owner').nullable();
-    t.timestamp('invalidated_at').nullable();
-    t.timestamp('reconnect_email_sent_at').nullable();
-  });
-  await db.schema.createTable('ankify_notion_subscriptions', (t) => {
-    t.increments('id').primary();
-    t.integer('owner').notNullable();
-    t.boolean('enabled').notNullable();
-    t.string('last_error').nullable();
-    t.timestamp('updated_at').nullable();
-  });
-  return db;
-}
-
 const connect = (owner: number, accessToken: string, botId: string) =>
-  repository.saveNotionToken(
-    owner,
-    { access_token: accessToken, token_type: 'bearer', bot_id: botId },
-    hashToken
-  );
+  connectNotion(repository, owner, accessToken, botId);
 
 const accountRows = {
   deleteUser: vi.fn(async (owner: string) =>
@@ -83,7 +54,7 @@ beforeEach(async () => {
   post.mockReset();
   post.mockResolvedValue({ status: 200, data: {} });
   accountRows.deleteUser.mockClear();
-  database = await createDatabase();
+  database = await createNotionConnectionsDatabase();
   repository = new NotionRepository(database);
 });
 

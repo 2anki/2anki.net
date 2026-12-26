@@ -1,5 +1,4 @@
 import { Knex } from 'knex';
-import { getDatabase } from './index';
 import NotionTokens from './public/NotionTokens';
 import unHashToken from '../lib/misc/unHashToken';
 import { NOTION_RECONNECT_NEEDED } from '../lib/ankify/notionReconnectNeeded';
@@ -35,6 +34,8 @@ class NotionRepository implements INotionRepository {
   notionTokensTable = 'notion_tokens';
 
   notionBlocksTable = 'blocks';
+
+  nativeConnectAttemptsTable = 'notion_native_connect_attempts';
 
   constructor(private readonly database: Knex) {}
 
@@ -122,7 +123,17 @@ class NotionRepository implements INotionRepository {
       .where({ bot_id: botId })
       .whereNot({ owner })
       .first('owner');
-    return row != null;
+    if (row != null) {
+      return true;
+    }
+    const pendingGrants = (await this.database(this.nativeConnectAttemptsTable)
+      .whereNot({ owner })
+      .whereNotNull('pending_grant')
+      .where('expires_at', '>', new Date())
+      .select('pending_grant')) as { pending_grant: string }[];
+    return pendingGrants.some(({ pending_grant }) =>
+      pendingGrantMayHoldBot(pending_grant, botId)
+    );
   }
 
   deleteBlocksByOwner(owner: number): Promise<number> {
@@ -157,7 +168,17 @@ class NotionRepository implements INotionRepository {
   }
 }
 
-export const notionConnectionsOnDefaultDatabase = (): INotionRepository =>
-  new NotionRepository(getDatabase());
+function pendingGrantMayHoldBot(sealedGrant: string, botId: string): boolean {
+  try {
+    const grant: unknown = JSON.parse(unHashToken(sealedGrant));
+    const pendingBotId =
+      grant != null && typeof grant === 'object'
+        ? (grant as { bot_id?: unknown }).bot_id
+        : undefined;
+    return typeof pendingBotId !== 'string' || pendingBotId === botId;
+  } catch {
+    return true;
+  }
+}
 
 export default NotionRepository;

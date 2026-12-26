@@ -13,46 +13,83 @@ export type NotionGrantReader = Pick<
   'getNotionData' | 'getNotionToken' | 'isBotHeldByAnotherOwner'
 >;
 
+export interface RevocableNotionGrant {
+  grant: string;
+  botId: string;
+}
+
+function logSkipped(
+  owner: number,
+  reason: NotionRevokeReason,
+  cause: string
+): void {
+  console.info('[notion] upstream token revoke skipped', {
+    owner,
+    reason,
+    cause,
+  });
+}
+
+function logReadFailed(
+  owner: number,
+  reason: NotionRevokeReason,
+  error: unknown
+): void {
+  console.warn('[notion] upstream token revoke skipped', {
+    owner,
+    reason,
+    cause: 'read_failed',
+    error: error instanceof Error ? error.name : 'unknown',
+  });
+}
+
 export async function readRevocableNotionGrant(
   store: NotionGrantReader,
   owner: number,
   reason: NotionRevokeReason
-): Promise<string | null> {
+): Promise<RevocableNotionGrant | null> {
   try {
     const connection = await store.getNotionData(owner);
     if (connection == null) {
       return null;
     }
     if (connection.bot_id == null) {
-      console.info('[notion] upstream token revoke skipped', {
-        owner,
-        reason,
-        cause: 'no_bot_id',
-      });
+      logSkipped(owner, reason, 'no_bot_id');
       return null;
     }
     if (await store.isBotHeldByAnotherOwner(owner, connection.bot_id)) {
-      console.info('[notion] upstream token revoke skipped', {
-        owner,
-        reason,
-        cause: 'connection_shared',
-      });
+      logSkipped(owner, reason, 'connection_shared');
       return null;
     }
-    return await store.getNotionToken(String(owner));
+    const grant = await store.getNotionToken(String(owner));
+    return grant == null ? null : { grant, botId: connection.bot_id };
   } catch (error) {
-    console.warn('[notion] upstream token revoke skipped', {
-      owner,
-      reason,
-      cause: 'read_failed',
-      error: error instanceof Error ? error.name : 'unknown',
-    });
+    logReadFailed(owner, reason, error);
     return null;
   }
 }
 
+async function heldByAnotherOwnerSinceRead(
+  store: NotionGrantReader,
+  revocable: RevocableNotionGrant,
+  owner: number,
+  reason: NotionRevokeReason
+): Promise<boolean> {
+  try {
+    if (await store.isBotHeldByAnotherOwner(owner, revocable.botId)) {
+      logSkipped(owner, reason, 'connection_shared');
+      return true;
+    }
+    return false;
+  } catch (error) {
+    logReadFailed(owner, reason, error);
+    return true;
+  }
+}
+
 export async function revokeNotionGrant(
-  grant: string,
+  store: NotionGrantReader,
+  revocable: RevocableNotionGrant,
   owner: number,
   reason: NotionRevokeReason
 ): Promise<void> {
@@ -66,11 +103,14 @@ export async function revokeNotionGrant(
     });
     return;
   }
+  if (await heldByAnotherOwnerSinceRead(store, revocable, owner, reason)) {
+    return;
+  }
   try {
     await instrumentedAxios.post(
       'notion',
       NOTION_REVOKE_URL,
-      { token: grant },
+      { token: revocable.grant },
       {
         auth: { username: clientId, password: clientSecret },
         headers: {

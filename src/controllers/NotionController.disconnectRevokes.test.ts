@@ -1,12 +1,15 @@
-import knex, { type Knex } from 'knex';
+import type { Knex } from 'knex';
 import { vi, type Mock } from 'vitest';
 import type { Request, Response } from 'express';
 
 import NotionController from './NotionController';
 import { NotionService } from '../services/NotionService/NotionService';
 import NotionRepository from '../data_layer/NotionRespository';
-import hashToken from '../lib/misc/hashToken';
 import instrumentedAxios from '../services/observability/instrumentedAxios';
+import {
+  connectNotion,
+  createNotionConnectionsDatabase,
+} from '../test/notionConnectionsDatabase';
 
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
 vi.mock('../services/observability/instrumentedAxios', () => ({
@@ -29,50 +32,12 @@ function fakeRes(owner: number): FakeRes {
   return res as unknown as FakeRes;
 }
 
-async function createDatabase(): Promise<Knex> {
-  const database = knex({
-    client: 'better-sqlite3',
-    connection: { filename: ':memory:' },
-    useNullAsDefault: true,
-  });
-  await database.schema.createTable('notion_tokens', (t) => {
-    t.integer('owner').primary();
-    t.text('token').notNullable();
-    t.string('token_type').nullable();
-    t.string('bot_id').nullable();
-    t.string('workspace_name').nullable();
-    t.string('workspace_icon').nullable();
-    t.string('workspace_id').nullable();
-    t.text('notion_owner').nullable();
-    t.timestamp('invalidated_at').nullable();
-    t.timestamp('reconnect_email_sent_at').nullable();
-  });
-  await database.schema.createTable('ankify_notion_subscriptions', (t) => {
-    t.increments('id').primary();
-    t.integer('owner').notNullable();
-    t.boolean('enabled').notNullable();
-    t.string('last_error').nullable();
-    t.timestamp('updated_at').nullable();
-  });
-  return database;
-}
-
 let database: Knex;
 let repository: NotionRepository;
 let controller: NotionController;
 
 const connect = (owner: number, accessToken: string, botId: string | null) =>
-  repository.saveNotionToken(
-    owner,
-    {
-      access_token: accessToken,
-      token_type: 'bearer',
-      bot_id: botId as string,
-      workspace_id: 'ws-1',
-      workspace_name: 'Workspace',
-    },
-    hashToken
-  );
+  connectNotion(repository, owner, accessToken, botId);
 
 async function disconnect(owner: number) {
   const res = fakeRes(owner);
@@ -99,7 +64,7 @@ beforeEach(async () => {
   post.mockReset();
   post.mockResolvedValue({ status: 200, data: {} });
 
-  database = await createDatabase();
+  database = await createNotionConnectionsDatabase();
   repository = new NotionRepository(database);
   controller = new NotionController(new NotionService(repository), repository);
 });
@@ -153,6 +118,9 @@ describe('disconnecting Notion', () => {
     expect(await repository.getNotionToken(String(ALICE))).toBe(
       'notion-grant-alice'
     );
+    expect(revokeCalls().map(([, , body]) => body)).toEqual([
+      { token: 'notion-grant-bob' },
+    ]);
   });
 
   it('still disconnects when Notion refuses the revoke, without logging the token', async () => {

@@ -2279,7 +2279,7 @@ describe('UsersController.deleteAccount — Apple token revocation', () => {
     );
 
     expect(revokeAppleToken).not.toHaveBeenCalled();
-    expect(deleteUser).toHaveBeenCalledWith('42');
+    expect(deleteUser).toHaveBeenCalledWith('42', expect.anything());
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
@@ -2302,7 +2302,7 @@ describe('UsersController.deleteAccount — Apple token revocation', () => {
       }) as unknown as express.Response
     );
 
-    expect(deleteUser).toHaveBeenCalledWith('42');
+    expect(deleteUser).toHaveBeenCalledWith('42', expect.anything());
     expect(res.status).toHaveBeenCalledWith(200);
   });
 

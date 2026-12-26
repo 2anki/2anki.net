@@ -132,6 +132,7 @@ import PassEndingRepository from './data_layer/PassEndingRepository';
 import { emailHash } from './lib/emailHash';
 import { DeleteInactiveUsersUseCase } from './usecases/ops/DeleteInactiveUsersUseCase';
 import UsersRepository from './data_layer/UsersRepository';
+import NotionRepository from './data_layer/NotionRespository';
 import { ChatAttachmentsRepository } from './data_layer/ChatAttachmentsRepository';
 import { chatAttachmentRetentionCutoff } from './lib/storage/chatAttachmentKeys';
 import StorageHandler from './lib/storage/StorageHandler';
@@ -410,7 +411,8 @@ const serve = async () => {
     inactivityEmailRepo,
     new UserDeletionService(
       new UsersRepository(database),
-      new StorageHandler()
+      new StorageHandler(),
+      new NotionRepository(database)
     ),
     new SuppressionEventsRepository(database)
   );
