@@ -132,6 +132,9 @@ import PassEndingRepository from './data_layer/PassEndingRepository';
 import { emailHash } from './lib/emailHash';
 import { DeleteInactiveUsersUseCase } from './usecases/ops/DeleteInactiveUsersUseCase';
 import UsersRepository from './data_layer/UsersRepository';
+import OauthIdentitiesRepository from './data_layer/OauthIdentitiesRepository';
+import AuthenticationService from './services/AuthenticationService';
+import { AppleTokenRevocationService } from './services/AppleTokenRevocationService';
 import NotionRepository from './data_layer/NotionRespository';
 import { ChatAttachmentsRepository } from './data_layer/ChatAttachmentsRepository';
 import { chatAttachmentRetentionCutoff } from './lib/storage/chatAttachmentKeys';
@@ -414,7 +417,12 @@ const serve = async () => {
       new StorageHandler(),
       new NotionRepository(database)
     ),
-    new SuppressionEventsRepository(database)
+    new SuppressionEventsRepository(database),
+    new AppleTokenRevocationService(
+      new OauthIdentitiesRepository(database),
+      new AuthenticationService(accessTokens, new UsersRepository(database)),
+      'inactive_deletion'
+    )
   );
   scheduleInactiveUserDeletions(deleteInactiveUsersUseCase, {
     eventsSink,

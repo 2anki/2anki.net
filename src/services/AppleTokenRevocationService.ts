@@ -1,9 +1,4 @@
-import { getDatabase } from '../data_layer';
-import OauthIdentitiesRepository from '../data_layer/OauthIdentitiesRepository';
-import TokenRepository from '../data_layer/TokenRepository';
-import UsersRepository from '../data_layer/UsersRepository';
 import type { UsersId } from '../data_layer/public/Users';
-import AuthenticationService from './AuthenticationService';
 import { summarizeOutboundError } from './observability/summarizeOutboundError';
 
 export const APPLE_REVOKE_TIMEOUT_MS = 5000;
@@ -79,17 +74,3 @@ export class AppleTokenRevocationService implements AppleTokenRevocation {
     }
   }
 }
-
-export const appleTokenRevocationOnDefaultDatabase = (
-  trigger: AppleRevokeTrigger
-): AppleTokenRevocation => {
-  const database = getDatabase();
-  return new AppleTokenRevocationService(
-    new OauthIdentitiesRepository(database),
-    new AuthenticationService(
-      new TokenRepository(database),
-      new UsersRepository(database)
-    ),
-    trigger
-  );
-};
