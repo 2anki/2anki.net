@@ -312,10 +312,24 @@ describe('MindmapRouter', () => {
         expect(await over.json()).toEqual({
           code: 'mindmap_limit',
           message: `Mind map limit reached (${cap})`,
+          limit: cap,
         });
         expect(mockUpdate).toHaveBeenCalledTimes(1);
       }
     );
+
+    it('lets a failed save reach the error handler, not the 402 limit body', async () => {
+      mockUpdate.mockRejectedValueOnce(
+        new Error('connection reset by db host')
+      );
+
+      const res = await saveNodes(1);
+
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.code).toBe('unknown');
+      expect(body).not.toHaveProperty('limit');
+    });
 
     eachVisitor(SKIPS)(
       'creates a map at the plan map cap only when %s is unlimited',
