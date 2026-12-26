@@ -337,8 +337,14 @@ describe('sanitizeCardHtml — confusable and legacy scriptable styles', () => {
     `<span style="font-family:'Helvetica Neue', Arial, sans-serif;font-size:1.2em;color:rgb(51, 51, 51)">a</span>`,
     '<span style="color:hsl(210 50% 40%);background-color:#fffbe6">a</span>',
     `<span style="content:'→ ✓ é 日本語 😀'">a</span>`,
+    `<span style="content:'Ａ／＊Ｂ'">a</span>`,
   ])('keeps an ordinary style in %s', (html) => {
     expect(sanitizeCardHtml(html)).toBe(html);
+  });
+
+  it('drops a style whose NFKC form outgrows the length cap', () => {
+    const html = `<div style="content:'${'\uFDFA'.repeat(100_000)}'">a</div>`;
+    expect(sanitizeCardHtml(html)).toBe('<div>a</div>');
   });
 });
 

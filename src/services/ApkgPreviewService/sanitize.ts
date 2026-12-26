@@ -130,6 +130,7 @@ const CSS_NEWLINE = /\r\n|[\r\f]/g;
 const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|([\s\S]))/gi;
 const SCRIPTABLE_CSS =
   /expression\(|(?:java|vb)script:|-moz-binding|(?<!-)(?:-ms-)?behavior\s*:|@import/i;
+const NON_ASCII = /[^\p{ASCII}]/u;
 const HIGHEST_CODE_POINT = 0x10ffff;
 const LAST_URL_NOISE_CODE_POINT = 0x20;
 
@@ -217,9 +218,14 @@ const isScriptableStyle = (style: string): boolean => {
     .replace(CSS_ESCAPE, decodeCssEscape);
   // URL parsers drop tabs and newlines anywhere in a scheme, so the scheme
   // check runs on the value with that noise removed.
-  return [decoded, decoded.normalize('NFKC')].some(
-    (form) => form.includes('/*') || SCRIPTABLE_CSS.test(withoutUrlNoise(form))
-  );
+  if (decoded.includes('/*')) return true;
+  if (SCRIPTABLE_CSS.test(withoutUrlNoise(decoded))) return true;
+  if (!NON_ASCII.test(decoded)) return false;
+  // NFKC catches fullwidth and other confusable spellings. It can grow a value
+  // up to 18-fold, so an oversized result is refused rather than scanned.
+  const normalized = decoded.normalize('NFKC');
+  if (normalized.length > MAX_STYLE_LENGTH) return true;
+  return SCRIPTABLE_CSS.test(withoutUrlNoise(normalized));
 };
 
 const safeStyle = (style: string): string | null => {
