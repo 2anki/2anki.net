@@ -105,6 +105,26 @@ describe('rememberLoginReturn', () => {
     expect(LOGIN_RETURN_MAX_AGE_MS).toBe(10 * 60 * 1000);
   });
 
+  it('remembers the bare claim page for a provider sign-in', () => {
+    const res = fakeRes();
+
+    rememberLoginReturn(loginRequest('/account/claim'), res);
+
+    expect(res.cookie).toHaveBeenCalledWith(
+      LOGIN_RETURN_COOKIE,
+      '/account/claim',
+      expect.objectContaining({ maxAge: LOGIN_RETURN_MAX_AGE_MS })
+    );
+  });
+
+  it('never remembers a claim address that carries its token', () => {
+    const res = fakeRes();
+
+    rememberLoginReturn(loginRequest('/account/claim?token=claim-token'), res);
+
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+
   it.each(['https://evil.com', '//evil.com', '/\\evil.com', ['/pricing'], 7])(
     'never sets the cookie for %s',
     (redirect) => {

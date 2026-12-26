@@ -26,6 +26,7 @@ const ALLOWED_REDIRECT_PATHS = [
   '/card-options',
   '/print',
   '/photo-to-deck',
+  '/account/claim',
 ];
 
 const ALLOWED_REDIRECT_ORIGINS = ALLOWED_ORIGINS.map((origin) => {

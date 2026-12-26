@@ -584,10 +584,7 @@ function AppContent({
             />
             <Route path="/limit" element={<LimitPage />} />
             <Route path="/account" element={requireAuth(<AccountPage />)} />
-            <Route
-              path="/account/claim"
-              element={requireAuth(<AccountClaimPage />)}
-            />
+            <Route path="/account/claim" element={<AccountClaimPage />} />
             <Route
               path="/account/email-change"
               element={<AccountEmailChangePage />}
