@@ -319,6 +319,15 @@ export function MindmapEditor() {
     savesBlockedByNodeLimitRef.current = blocked;
     setSavesBlockedByNodeLimit(blocked);
   }, []);
+  const refuseIfAtNodeLimit = useCallback(
+    (nodeCount: number): boolean => {
+      if (hasUnlimitedNodes || nodeCount < nodeLimit) return false;
+      setToast(t('mindmaps.nodeLimitReached', { count: nodeLimit }));
+      setTimeout(() => setToast(null), 4000);
+      return true;
+    },
+    [hasUnlimitedNodes, nodeLimit, t]
+  );
 
   const setRfInstance = useCallback((instance: ReactFlowInstance) => {
     setRfInstanceState(instance);
@@ -626,6 +635,7 @@ export function MindmapEditor() {
         e.preventDefault();
         const file = imageItem.getAsFile();
         if (file == null) return;
+        if (refuseIfAtNodeLimit(nodes.length)) return;
         const center =
           rfInstance == null
             ? { x: 0, y: 0 }
@@ -641,6 +651,7 @@ export function MindmapEditor() {
       const text = e.clipboardData?.getData('text/plain')?.trim();
       if (text == null || text.length === 0) return;
       e.preventDefault();
+      if (refuseIfAtNodeLimit(nodes.length)) return;
       const center = rfInstance.screenToFlowPosition({
         x: window.innerWidth / 2,
         y: window.innerHeight / 2,
@@ -662,7 +673,15 @@ export function MindmapEditor() {
     }
     document.addEventListener('paste', handlePaste);
     return () => document.removeEventListener('paste', handlePaste);
-  }, [rfInstance, setNodes, persistData, edges, handleImageFile]);
+  }, [
+    rfInstance,
+    setNodes,
+    persistData,
+    edges,
+    handleImageFile,
+    nodes.length,
+    refuseIfAtNodeLimit,
+  ]);
 
   const setNodeSize = useCallback(
     (nodeId: string, width: number, height: number) => {
@@ -727,10 +746,7 @@ export function MindmapEditor() {
   }
 
   function addChildNode(parentId: string) {
-    if (nodes.length >= nodeLimit) {
-      showToast(t('mindmaps.nodeLimitReached', { count: nodeLimit }));
-      return;
-    }
+    if (refuseIfAtNodeLimit(nodes.length)) return;
     const newId = crypto.randomUUID();
     const parentNode = nodes.find((n) => n.id === parentId);
     const newNode: Node = {
@@ -757,10 +773,7 @@ export function MindmapEditor() {
   }
 
   function addSiblingNode(siblingId: string) {
-    if (nodes.length >= nodeLimit) {
-      showToast(t('mindmaps.nodeLimitReached', { count: nodeLimit }));
-      return;
-    }
+    if (refuseIfAtNodeLimit(nodes.length)) return;
     const parentEdge = edges.find((e) => e.target === siblingId);
     const parentId = parentEdge?.source ?? null;
     const newId = crypto.randomUUID();
@@ -855,10 +868,7 @@ export function MindmapEditor() {
     position: { x: number; y: number },
     parentId?: string | null
   ) {
-    if (nodes.length >= nodeLimit) {
-      showToast(t('mindmaps.nodeLimitReached', { count: nodeLimit }));
-      return;
-    }
+    if (refuseIfAtNodeLimit(nodes.length)) return;
     const newId = crypto.randomUUID();
     const newNode: Node = {
       id: newId,

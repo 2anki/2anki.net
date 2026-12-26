@@ -101,6 +101,7 @@ function account(
       owner: VISITOR_OWNER,
       email,
       patreon,
+      ankify_access: inputs.ankifyAccess === true,
       ...(stripeSubscriber ? { subscriber: true } : passLocals(activePass)),
       planSource: planSourceOf({ ...inputs, activePass }),
     },

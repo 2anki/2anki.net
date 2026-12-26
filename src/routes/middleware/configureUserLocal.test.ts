@@ -422,6 +422,49 @@ describe('configureUserLocal — planSource', () => {
   });
 });
 
+describe('configureUserLocal — Auto Sync comp grant', () => {
+  function authServiceFor(ankifyAccess: boolean | undefined) {
+    return {
+      getUserFrom: async () => ({
+        owner: 1,
+        email: 'learner@example.com',
+        patreon: false,
+        ankify_access: ankifyAccess,
+        chat_consent_at: null,
+      }),
+      getSubscriptionState: async () => ({
+        isSubscriber: false,
+        subscriptionInfo: null,
+      }),
+      holdsUnprovenPlan: async () => false,
+    } as never;
+  }
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])(
+    'sets ankify_access %s from the account as %s',
+    async (stored, expected) => {
+      const res = makeRes();
+
+      await configureUserLocal(
+        makeReq({}, { token: 't' }),
+        res,
+        authServiceFor(stored),
+        noDatabase,
+        new InMemoryAnonymousPassRepository(),
+        new Date('2026-06-01T12:00:00Z'),
+        undefined,
+        new InMemoryUserPassRepository()
+      );
+
+      expect(res.locals.ankify_access).toBe(expected);
+    }
+  );
+});
+
 describe('configureUserLocal — pass bought before signing up', () => {
   const now = new Date('2026-10-22T00:30:00Z');
   const signedIn = {
