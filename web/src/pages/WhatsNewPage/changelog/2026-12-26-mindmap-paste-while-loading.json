@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-mindmap-paste-while-loading",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "Pasting or dropping into a mind map right after it opens no longer shows a false node limit"
+}

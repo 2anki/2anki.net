@@ -109,8 +109,20 @@ const unlimitedAccess = {
   canUpgrade: false,
 };
 
+const SUBSCRIBER_NODE_LIMIT = 250;
+const SUBSCRIBER_LIMIT_TOAST = '250 nodes reached. Upgrade to add more.';
+
+const subscriberAccess = {
+  hasUnlimited: false,
+  currentCount: 1,
+  freeMapLimit: 25,
+  maxNodesPerMap: SUBSCRIBER_NODE_LIMIT,
+  canUpgrade: false,
+};
+
 let storedMap = mapWithNodes(FREE_NODE_LIMIT);
 let access = freeAccess;
+let limitsLoaded = true;
 let imageUploads = 0;
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -140,6 +152,7 @@ function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
     return Promise.resolve(jsonResponse(200, storedMap));
   }
   if (url === '/api/mindmaps') {
+    if (!limitsLoaded) return new Promise<Response>(() => {});
     return Promise.resolve(jsonResponse(200, { maps: [storedMap], access }));
   }
   return Promise.resolve(jsonResponse(404, {}));
@@ -216,6 +229,7 @@ describe('MindmapEditor node limit on add and paste', () => {
   beforeEach(() => {
     storedMap = mapWithNodes(FREE_NODE_LIMIT);
     access = freeAccess;
+    limitsLoaded = true;
     imageUploads = 0;
     vi.stubGlobal('fetch', vi.fn(fakeServer));
   });
@@ -324,5 +338,97 @@ describe('MindmapEditor node limit on add and paste', () => {
     ).toBeInTheDocument();
     expect(nodeCount()).toBe(FREE_NODE_LIMIT + 1);
     expect(screen.queryByText(LIMIT_TOAST)).toBeNull();
+  });
+
+  it('refuses pasted text past the subscriber cap with the limit toast', async () => {
+    access = subscriberAccess;
+    storedMap = mapWithNodes(SUBSCRIBER_NODE_LIMIT);
+    await renderLoadedEditor();
+
+    pasteIntoCanvas({ text: 'Beta blockers' });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      SUBSCRIBER_LIMIT_TOAST
+    );
+    expect(nodeCount()).toBe(SUBSCRIBER_NODE_LIMIT);
+  });
+
+  it('adds pasted text past the free cap for a subscriber', async () => {
+    access = subscriberAccess;
+    await renderLoadedEditor();
+
+    pasteIntoCanvas({ text: 'Beta blockers' });
+
+    expect(nodeCount()).toBe(FREE_NODE_LIMIT + 1);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('MindmapEditor node limit before the limits have loaded', () => {
+  beforeEach(() => {
+    storedMap = mapWithNodes(FREE_NODE_LIMIT);
+    access = freeAccess;
+    limitsLoaded = false;
+    imageUploads = 0;
+    vi.stubGlobal('fetch', vi.fn(fakeServer));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('adds pasted text past the free cap with no limit toast', async () => {
+    await renderLoadedEditor();
+
+    pasteIntoCanvas({ text: 'Beta blockers' });
+
+    expect(
+      screen.getByRole('button', { name: 'Beta blockers' })
+    ).toBeInTheDocument();
+    expect(nodeCount()).toBe(FREE_NODE_LIMIT + 1);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('uploads a pasted image past the free cap with no limit toast', async () => {
+    await renderLoadedEditor();
+
+    pasteIntoCanvas({ image: pngFile() });
+
+    expect(nodeCount()).toBe(FREE_NODE_LIMIT + 1);
+    await waitFor(() => expect(imageUploads).toBe(1));
+    expect(screen.queryByText(LIMIT_TOAST)).toBeNull();
+  });
+
+  it('uploads a dropped image past the free cap with no limit toast', async () => {
+    await renderLoadedEditor();
+
+    fireEvent.drop(screen.getAllByTestId('flow-node')[0], {
+      dataTransfer: { files: [pngFile()], types: ['Files'] },
+    });
+
+    await waitFor(() => expect(imageUploads).toBe(1));
+    expect(screen.queryByText(LIMIT_TOAST)).toBeNull();
+  });
+
+  it.each([
+    ['a child node with Tab', addChildToFirstNode],
+    [
+      'a sibling node with Enter',
+      () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Node 1' }));
+        fireEvent.keyDown(document.body, { key: 'Enter' });
+      },
+    ],
+    [
+      'a node with a canvas double-click',
+      () => fireEvent.doubleClick(screen.getByTestId('react-flow')),
+    ],
+  ])('adds %s past the free cap with no limit toast', async (_label, add) => {
+    await renderLoadedEditor();
+
+    add();
+
+    expect(nodeCount()).toBe(FREE_NODE_LIMIT + 1);
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
