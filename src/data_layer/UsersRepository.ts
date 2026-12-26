@@ -134,13 +134,6 @@ class UsersRepository {
     return row?.email;
   }
 
-  // A reset token is single-use and time-boxed, matching MagicTokenRepository:
-  // the same token must never redeem twice, and an abandoned link must stop
-  // working rather than staying valid indefinitely.
-  buildUpdatePasswordQuery(hashPassword: string, reset_token: string) {
-    return this.redeemResetTokenQuery(this.database, hashPassword, reset_token);
-  }
-
   private redeemResetTokenQuery(
     db: Knex,
     hashPassword: string,

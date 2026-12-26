@@ -298,6 +298,7 @@ describe('a password reset changes the password and ends access together', () =>
     const row = await accountRow(owner);
     expect(row.password).not.toBe(OLD_PASSWORD_HASH);
     expect(row.reset_token).toBeNull();
+    expect(row.reset_token_used_at).not.toBeNull();
   });
 
   it('refuses the same reset link a second time', async () => {
