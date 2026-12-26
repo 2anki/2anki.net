@@ -154,6 +154,46 @@ describe('ZipHandler entry-name safety', () => {
   });
 });
 
+describe('ZipHandler entry named __proto__', () => {
+  function zipWithProtoEntry(): Uint8Array {
+    const placeholder = 'zzproto__';
+    const zip = Buffer.from(
+      zipSync(
+        {
+          'page.html': strToU8('<p>real deck</p>'),
+          'notes.bin': new Uint8Array([7, 7]),
+          [placeholder]: new Uint8Array([1, 2, 3]),
+        },
+        { level: 0 }
+      )
+    );
+    const renamed = Buffer.from('__proto__');
+    let at = zip.indexOf(placeholder);
+    while (at !== -1) {
+      renamed.copy(zip, at);
+      at = zip.indexOf(placeholder, at + 1);
+    }
+    return new Uint8Array(zip);
+  }
+
+  it.each([
+    ['without a spill dir', undefined],
+    ['with a spill dir', 'spill'],
+  ])('keeps only the real entries when %s', async (_label, spill) => {
+    const handler = new ZipHandler(10);
+    const spillDir = spill == null ? undefined : makeSpillDir();
+
+    await handler.build(
+      zipWithProtoEntry(),
+      false,
+      new CardOption({}),
+      spillDir
+    );
+
+    expect(handler.getFileNames().sort()).toEqual(['notes.bin', 'page.html']);
+  });
+});
+
 describe('ZipHandler in-memory text guard', () => {
   it('rejects a zip that holds more decoded text than the cap', async () => {
     const big = 'x'.repeat(3 * 1024);
