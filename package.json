@@ -83,7 +83,7 @@
     "metascraper-description": "^5.50.1",
     "metascraper-image": "^5.50.1",
     "metascraper-logo-favicon": "^5.50.1",
-    "metascraper-title": "^5.50.1",
+    "metascraper-title": "^6.0.7",
     "metascraper-url": "^5.50.1",
     "morgan": "^1.11.0",
     "multer": "^2.0.1",
