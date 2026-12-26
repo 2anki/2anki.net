@@ -2,5 +2,5 @@
   "id": "2026-12-26-photo-to-deck-ai-busy-copy",
   "date": "2026-12-26",
   "type": "fix",
-  "title": "Photo to deck asks you to try again when the AI can't be reached, instead of asking you to sign in or saying your free photos are used up"
+  "title": "Photo to deck asks you to try again when the AI that reads your photo can't be reached"
 }
