@@ -45,6 +45,7 @@ vi.mock('./middleware/RequireAllowedOrigin', () => ({
 
 import UploadRouter from './UploadRouter';
 import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
+import { behindPrefix } from '../test/behindPrefix';
 
 const HOSTILE_NAMES: [string, string][] = [
   ['parent traversal', '../../etc/passwd'],
@@ -190,6 +191,18 @@ describe('POST /api/upload/save storage key', () => {
       expect(await db('uploads').count({ n: '*' })).toEqual([{ n: 0 }]);
     }
   );
+
+  it('stores a real deck that starts with the spanning marker', async () => {
+    const deck = behindPrefix(
+      Buffer.from([0x50, 0x4b, 0x07, 0x08]),
+      buildTinyApkg()
+    );
+
+    const response = await save('Arithmetic', 'deck.apkg', deck);
+
+    expect(response.status).toBe(200);
+    expect(putKeys()).toHaveLength(1);
+  });
 
   it('stores a real deck built by the exporter', async () => {
     const response = await save('Arithmetic', 'deck.apkg', buildTinyApkg());

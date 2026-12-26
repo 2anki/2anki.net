@@ -67,29 +67,11 @@ vi.mock('./middleware/RequireAuthentication', () => ({
 import ApkgRouter from './ApkgRouter';
 import { UNREADABLE_APKG_MESSAGE } from '../services/ApkgPreviewService/extractApkg';
 import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
+import { behindPrefix } from '../test/behindPrefix';
 
 const FREE = { owner: 7 };
 const PAYING = { owner: 7, subscriber: true };
 const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-
-// The zip's own offsets are moved past the prefix, so a reader that looks
-// only at the end of the file opens it as the deck.
-function behindPrefix(prefix: Buffer, zip: Buffer): Buffer {
-  const out = Buffer.concat([prefix, zip]);
-  const end = out.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  const directory = out.readUInt32LE(end + 16) + prefix.length;
-  out.writeUInt32LE(directory, end + 16);
-  let at = directory;
-  while (out.readUInt32LE(at) === 0x02014b50) {
-    out.writeUInt32LE(out.readUInt32LE(at + 42) + prefix.length, at + 42);
-    at +=
-      46 +
-      out.readUInt16LE(at + 28) +
-      out.readUInt16LE(at + 30) +
-      out.readUInt16LE(at + 32);
-  }
-  return out;
-}
 
 const NOT_A_ZIP: [string, Buffer][] = [
   ['HTML', Buffer.from('<!doctype html><html><body>deck</body></html>')],
@@ -247,10 +229,25 @@ describe('apkg uploads are checked for a zip signature before any work', () => {
         const res = await post('/api/apkg/import', bytes, 'deck.apkg');
 
         expect(res.status).toBe(400);
-        expect(await res.json()).toEqual({ message: UNREADABLE_APKG_MESSAGE });
+        expect(await res.json()).toEqual({
+          message: UNREADABLE_APKG_MESSAGE,
+          error: UNREADABLE_APKG_MESSAGE,
+        });
         expect(await db('jobs').count({ n: '*' })).toEqual([{ n: 0 }]);
       }
     );
+
+    it('passes a real deck that starts with the spanning marker on to the Notion step', async () => {
+      const deck = behindPrefix(
+        Buffer.from([0x50, 0x4b, 0x07, 0x08]),
+        buildTinyApkg()
+      );
+
+      const res = await post('/api/apkg/import', deck, 'deck.apkg');
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ message: 'Notion is not connected.' });
+    });
 
     it.each([
       ['free', FREE],

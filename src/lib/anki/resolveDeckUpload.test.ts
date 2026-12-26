@@ -8,6 +8,7 @@ import {
   resolveDeckUpload,
   UNREADABLE_ZIP_MESSAGE,
 } from './resolveDeckUpload';
+import { behindPrefix } from '../../test/behindPrefix';
 import { UNREADABLE_APKG_MESSAGE } from '../../services/ApkgPreviewService/extractApkg';
 
 function zip(entries: Record<string, Uint8Array | string>): Buffer {
@@ -184,7 +185,7 @@ describe('resolveDeckUpload', () => {
 
   it('refuses a .zip that only ends in a zip, as one that cannot be opened', async () => {
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    const result = resolveDeckUpload(Buffer.concat([png, APKG]), 'deck.zip');
+    const result = resolveDeckUpload(behindPrefix(png, APKG), 'deck.zip');
     await expect(result).rejects.toThrow(UNREADABLE_ZIP_MESSAGE);
   });
 

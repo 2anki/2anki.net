@@ -510,7 +510,10 @@ class ApkgController {
         await fs.unlink(file.path).catch(() => {});
       }
       if (!hasZipSignature(fileBuffer)) {
-        res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
+        res.status(400).json({
+          message: UNREADABLE_APKG_MESSAGE,
+          error: UNREADABLE_APKG_MESSAGE,
+        });
         return;
       }
 
