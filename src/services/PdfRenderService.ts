@@ -101,6 +101,20 @@ export class PdfRenderCrashedError extends Error {
   }
 }
 
+export const PDF_RENDERER_LOST_MESSAGE =
+  'Printing stopped on our end before your deck loaded. Try again in a moment.';
+
+// Chrome was lost before the deck loaded, on the first attempt and the retry.
+// The deck never ran, so it is not the cause: the user should try again.
+export class PdfRendererLostError extends Error {
+  cardCount?: number;
+
+  constructor(public readonly cause?: unknown) {
+    super(PDF_RENDERER_LOST_MESSAGE);
+    this.name = 'PdfRendererLostError';
+  }
+}
+
 export function isBrowserGoneError(error: unknown): boolean {
   if (error instanceof ProtocolError) return true;
   if (!(error instanceof Error)) return false;
@@ -108,6 +122,11 @@ export function isBrowserGoneError(error: unknown): boolean {
     BROWSER_GONE_NAMES.has(error.name) ||
     BROWSER_GONE_MESSAGE.test(error.message)
   );
+}
+
+// The deck's own renderer died loading it, which points at the deck's size.
+function isPageCrash(error: unknown): boolean {
+  return error instanceof Error && /Page crashed/i.test(error.message);
 }
 
 function isProtocolTimeout(error: unknown): boolean {
@@ -273,12 +292,16 @@ export default class PdfRenderService {
       try {
         return await this.renderOnFreshBrowser(htmlPath, dir, produceAfterLoad);
       } catch (error) {
-        const retry =
-          attempt < RENDER_ATTEMPTS &&
+        const lostBeforeLoad =
           !reachedProduce &&
           isBrowserGoneError(error) &&
           !isRenderTimeout(error);
-        if (!retry) throw toRenderError(error);
+        if (lostBeforeLoad && attempt >= RENDER_ATTEMPTS) {
+          throw isPageCrash(error)
+            ? new PdfRenderCrashedError(error)
+            : new PdfRendererLostError(error);
+        }
+        if (!lostBeforeLoad) throw toRenderError(error);
         console.warn(
           `PDF render lost its browser (${errorName(error)}), retrying on a fresh one`
         );

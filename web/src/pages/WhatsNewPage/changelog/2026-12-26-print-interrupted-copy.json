@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-26-print-interrupted-copy",
+  "date": "2026-12-26",
+  "type": "fix",
+  "title": "Printing a deck that stops on our end asks you to try again instead of saying the deck is too big"
+}

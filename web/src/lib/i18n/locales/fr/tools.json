@@ -50,7 +50,8 @@
     "tooLarge": "Ce paquet est trop volumineux pour être imprimé. Divise-le en paquets plus petits dans Anki et réessaie.",
     "tooManyPreviews": "Trop d'aperçus en même temps. Réessaie dans un instant.",
     "networkError": "Impossible de joindre 2anki. Vérifie ta connexion et réessaie.",
-    "serverError": "Un problème est survenu de notre côté pendant la création de l'aperçu. Réessaie dans un instant."
+    "serverError": "Un problème est survenu de notre côté pendant la création de l'aperçu. Réessaie dans un instant.",
+    "rendererLost": "L'impression s'est arrêtée de notre côté avant le chargement de ton paquet. Réessaie dans un instant."
   },
   "import": {
     "title": "Importer dans Notion",

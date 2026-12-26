@@ -8,6 +8,7 @@ import ApkgPreviewService from '../services/ApkgPreviewService/ApkgPreviewServic
 import ApkgToNotionBlocksService from '../services/ApkgToNotionBlocksService';
 import PdfRenderService, {
   PdfRenderCrashedError,
+  PdfRendererLostError,
   PdfRenderTimeoutError,
 } from '../services/PdfRenderService';
 import ExportApkgToPdfUseCase, {
@@ -736,6 +737,10 @@ function trackPdfExportFailed(
   });
 }
 
+function sendRendererLost(res: Response, error: PdfRendererLostError): void {
+  res.status(400).json({ message: error.message, code: 'renderer_lost' });
+}
+
 async function sendPdfExportError(
   req: Request,
   res: Response,
@@ -758,6 +763,12 @@ async function sendPdfExportError(
     });
     trackPdfExportFailed(res, 'render_timeout', error.cardCount);
     res.status(400).json({ message: error.message });
+    return;
+  }
+  if (error instanceof PdfRendererLostError) {
+    console.warn('PDF render lost its browser twice:', error.cause);
+    trackPdfExportFailed(res, 'renderer_lost', error.cardCount);
+    sendRendererLost(res, error);
     return;
   }
   if (error instanceof PdfRenderCrashedError) {
@@ -792,6 +803,11 @@ async function sendPdfPreviewError(
   recordServerError?: ServerErrorRecorder
 ): Promise<void> {
   if (sendApkgTooLarge(res, error)) return;
+  if (error instanceof PdfRendererLostError) {
+    console.warn('PDF preview lost its browser twice:', error.cause);
+    sendRendererLost(res, error);
+    return;
+  }
   if (
     error instanceof PdfRenderTimeoutError ||
     error instanceof PdfRenderCrashedError

@@ -100,7 +100,7 @@ describe('EventsMetricsRepository generated SQL', () => {
       .toString();
 
     expect(sql).toContain(
-      "props->>'reason' in ('no_file', 'not_apkg', 'invalid_options', 'apkg_too_large', 'card_limit', 'render_timeout', 'render_crashed', 'invalid_apkg', 'unexpected')"
+      "props->>'reason' in ('no_file', 'not_apkg', 'invalid_options', 'apkg_too_large', 'card_limit', 'render_timeout', 'render_crashed', 'renderer_lost', 'invalid_apkg', 'unexpected')"
     );
   });
 

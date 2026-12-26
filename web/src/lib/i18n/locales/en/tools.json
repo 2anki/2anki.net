@@ -50,7 +50,8 @@
     "tooLarge": "This deck is too large to print. Split it into smaller decks in Anki and try again.",
     "tooManyPreviews": "Too many previews at once. Try again in a moment.",
     "networkError": "Couldn't reach 2anki. Check your connection and try again.",
-    "serverError": "Something broke on our end while making the preview. Try again in a moment."
+    "serverError": "Something broke on our end while making the preview. Try again in a moment.",
+    "rendererLost": "Printing stopped on our end before your deck loaded. Try again in a moment."
   },
   "import": {
     "title": "Import to Notion",

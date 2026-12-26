@@ -56,6 +56,7 @@ interface PrintMessages {
   tooManyPreviews: string;
   networkError: string;
   serverError: string;
+  rendererLost: string;
 }
 
 interface DownloadError {
@@ -71,6 +72,7 @@ interface PreviewError {
 const CARD_LIMIT_PATTERN = /PDF export supports up to/i;
 const INVALID_DECK_PATTERN = /Couldn't read this \.apkg file/i;
 const SIGN_IN_RETURN = '/print';
+const RENDERER_LOST_CODE = 'renderer_lost';
 
 function optionsKey(options: PrintOptions): string {
   return `${options.backgroundColor}|${options.paperSize}|${options.orientation}|${options.margins}`;
@@ -86,33 +88,45 @@ function sessionOf(
   return failed ? 'unreadable' : 'loading';
 }
 
-async function readServerMessage(response: Response): Promise<string | null> {
+interface ServerError {
+  message: string | null;
+  code: string | null;
+}
+
+async function readServerError(response: Response): Promise<ServerError> {
   try {
     const body = await response.clone().json();
-    if (typeof body?.message === 'string' && body.message.trim().length > 0) {
-      return body.message;
-    }
+    const hasMessage =
+      typeof body?.message === 'string' && body.message.trim().length > 0;
+    return {
+      message: hasMessage ? body.message : null,
+      code: typeof body?.code === 'string' ? body.code : null,
+    };
   } catch {
-    /* response not JSON */
+    return { message: null, code: null };
   }
-  return null;
 }
 
 function toUserMessage(
   serverMessage: string,
   status: number,
+  code: string | null,
   messages: PrintMessages
 ): string {
   if (status === 403) return messages.upgrade;
+  if (code === RENDERER_LOST_CODE) return messages.rendererLost;
   if (INVALID_DECK_PATTERN.test(serverMessage)) return messages.corrupted;
   return serverMessage;
 }
 
 function toPreviewError(
   status: number,
-  serverMessage: string | null,
+  { message: serverMessage, code }: ServerError,
   messages: PrintMessages
 ): PreviewError {
+  if (code === RENDERER_LOST_CODE) {
+    return { message: messages.rendererLost, retry: true };
+  }
   if (status === 413) return { message: messages.tooLarge, retry: false };
   if (status === 429 || status === 503) {
     return { message: messages.tooManyPreviews, retry: true };
@@ -153,6 +167,7 @@ export default function PrintForm() {
     tooManyPreviews: t('print.tooManyPreviews'),
     networkError: t('print.networkError'),
     serverError: t('print.serverError'),
+    rendererLost: t('print.rendererLost'),
   };
 
   const {
@@ -282,7 +297,7 @@ export default function PrintForm() {
         setPreviewError(
           toPreviewError(
             response.status,
-            await readServerMessage(response),
+            await readServerError(response),
             messages
           )
         );
@@ -417,11 +432,15 @@ export default function PrintForm() {
       } else if (await answerDeckUpload(response)) {
         return;
       } else {
-        const raw =
-          (await readServerMessage(response)) ?? messages.genericError;
+        const serverError = await readServerError(response);
         setDownloadError({
           status: response.status,
-          message: toUserMessage(raw, response.status, messages),
+          message: toUserMessage(
+            serverError.message ?? messages.genericError,
+            response.status,
+            serverError.code,
+            messages
+          ),
         });
       }
     } catch {

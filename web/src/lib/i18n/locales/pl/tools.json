@@ -52,7 +52,8 @@
     "tooLarge": "Ta talia jest za duża do wydruku. Podziel ją w Anki na mniejsze talie i spróbuj ponownie.",
     "tooManyPreviews": "Za dużo podglądów naraz. Spróbuj ponownie za chwilę.",
     "networkError": "Nie udało się połączyć z 2anki. Sprawdź połączenie i spróbuj ponownie.",
-    "serverError": "Coś poszło nie tak po naszej stronie podczas tworzenia podglądu. Spróbuj ponownie za chwilę."
+    "serverError": "Coś poszło nie tak po naszej stronie podczas tworzenia podglądu. Spróbuj ponownie za chwilę.",
+    "rendererLost": "Drukowanie zatrzymało się po naszej stronie, zanim talia się wczytała. Spróbuj ponownie za chwilę."
   },
   "import": {
     "title": "Importuj do Notion",

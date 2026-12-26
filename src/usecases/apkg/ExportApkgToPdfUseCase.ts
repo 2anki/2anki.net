@@ -5,6 +5,7 @@ import ApkgPreviewService, {
 } from '../../services/ApkgPreviewService/ApkgPreviewService';
 import PdfRenderService, {
   PdfRenderCrashedError,
+  PdfRendererLostError,
   PdfRenderTimeoutError,
   MATHJAX_URL_PREFIX,
 } from '../../services/PdfRenderService';
@@ -381,6 +382,7 @@ export default class ExportApkgToPdfUseCase {
     } catch (error) {
       if (
         error instanceof PdfRenderCrashedError ||
+        error instanceof PdfRendererLostError ||
         error instanceof PdfRenderTimeoutError
       ) {
         error.cardCount = cards.length;
