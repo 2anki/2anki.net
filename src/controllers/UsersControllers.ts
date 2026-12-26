@@ -65,6 +65,11 @@ import {
   knownAccountLoginAttempt,
   unknownAccountLoginAttempt,
 } from '../lib/auth/passwordLoginThrottle';
+import { errorName } from '../lib/log/errorName';
+import {
+  loginAttemptSubject,
+  type PasswordAttemptCap,
+} from '../services/PasswordAttemptCap';
 
 import { sendIndex } from './IndexController/sendIndex';
 import { consentRegionForRequest } from '../lib/http/consentRegion';
@@ -191,7 +196,8 @@ class UsersController {
     private readonly authService: AuthenticationService,
     private readonly db: ReturnType<typeof import('../data_layer').getDatabase>,
     private readonly recordError: RecordUserVisibleErrorUseCase | null = null,
-    private readonly emailService: IEmailService | null = null
+    private readonly emailService: IEmailService | null = null,
+    private readonly passwordAttemptCap: PasswordAttemptCap | null = null
   ) {}
 
   async newPassword(
@@ -319,6 +325,14 @@ class UsersController {
         return res.status(429).json(PASSWORD_LOGIN_THROTTLED);
       }
       this.#passwordLoginThrottle.recordFailure(attempt);
+      const accountWide = await this.claimAccountWideLoginAttempt(email);
+      if (accountWide?.claim.allowed === false) {
+        console.info('auth.password_login', {
+          outcome: 'throttled_account_wide',
+        });
+        res.set('Retry-After', String(accountWide.claim.retryAfterSeconds));
+        return res.status(429).json(PASSWORD_LOGIN_THROTTLED);
+      }
 
       if (!user) {
         await this.authService.comparePasswordYielding(
@@ -354,6 +368,7 @@ class UsersController {
           return this.refuseLogin(res);
         }
         this.#passwordLoginThrottle.recordSuccess(attempt);
+        this.clearAccountWideLoginAttempts(accountWide?.subject);
         await this.userService.updateLastLoginAt(user.id.toString());
         res.cookie('token', token, sessionCookieOptions());
         const redirect = await this.landingForUser(
@@ -371,6 +386,28 @@ class UsersController {
         new Error('Failed to login, please try again or register your account.')
       );
     }
+  }
+
+  private async claimAccountWideLoginAttempt(email: string) {
+    if (this.passwordAttemptCap == null) {
+      return null;
+    }
+    const subject = loginAttemptSubject(
+      await this.userService.foldedLoginIdentifier(email)
+    );
+    return { subject, claim: await this.passwordAttemptCap.claim(subject) };
+  }
+
+  private clearAccountWideLoginAttempts(subject: string | undefined) {
+    if (subject == null) {
+      return;
+    }
+    this.passwordAttemptCap?.clear(subject).catch((error: unknown) => {
+      console.error('auth.password_login', {
+        outcome: 'account_wide_clear_failed',
+        error: errorName(error),
+      });
+    });
   }
 
   async register(

@@ -22,6 +22,7 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
 
 const SECRET = 'login-redirect-secret';
 const EMAIL = 'learner@example.com';
@@ -64,6 +65,7 @@ async function makeDatabase(): Promise<Knex> {
     t.integer('owner');
     t.timestamp('created_at').defaultTo(db.fn.now());
   });
+  await createPasswordAttemptsTable(db);
   return db;
 }
 
@@ -73,6 +75,7 @@ let userId: number;
 
 beforeEach(async () => {
   vi.stubEnv('SECRET', SECRET);
+  vi.stubEnv('THE_HASHING_SECRET', 'login-redirect-hashing-secret');
   holder.db = await makeDatabase();
   [userId] = await holder.db('users').insert({
     name: 'Learner',

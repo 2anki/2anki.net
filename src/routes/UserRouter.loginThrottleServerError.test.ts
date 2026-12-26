@@ -30,6 +30,7 @@ import bcrypt from 'bcryptjs';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
 import { answerDummyPasswordComparesInstantly } from '../test/fastDummyPasswordCompare';
 import ErrorHandler from './middleware/ErrorHandler';
 
@@ -113,6 +114,7 @@ async function makeDatabase(): Promise<Knex> {
     t.integer('owner').primary();
     t.text('token');
   });
+  await createPasswordAttemptsTable(db);
   return db;
 }
 

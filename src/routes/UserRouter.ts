@@ -5,6 +5,7 @@ import RequireAuthentication, {
   OptionalAuthentication,
 } from './middleware/RequireAuthentication';
 import { throttlePasswordConfirmation } from './middleware/passwordConfirmThrottle';
+import { capAccountPasswordConfirmations } from './middleware/accountPasswordAttemptCap';
 import UsersController from '../controllers/UsersControllers';
 import SubscriptionLifecycleController from '../controllers/SubscriptionLifecycleController';
 import { EmailPreferencesController } from '../controllers/EmailPreferencesController';
@@ -31,6 +32,7 @@ import { isLockedOutOfPlan } from '../lib/subscriptions/payerAddressProof';
 import { addressProofMethods } from '../lib/auth/addressProofMethods';
 import { HeardAboutController } from '../controllers/HeardAboutController';
 import { createHeardAboutUseCases } from '../usecases/heardAbout/createHeardAboutUseCases';
+import { createPasswordAttemptCap } from '../usecases/users/createPasswordAttemptCap';
 
 const isRegisterPagePath = (path: string) =>
   path === '/register' || path === '/register/';
@@ -53,12 +55,14 @@ const UserRouter = () => {
     emailService,
     magicTokenRepository
   );
+  const passwordAttemptCap = createPasswordAttemptCap(database);
   const controller = new UsersController(
     usersService,
     authService,
     database,
     recordErrorUseCase,
-    emailService
+    emailService,
+    passwordAttemptCap
   );
   const subscriptionController = new SubscriptionLifecycleController(
     usersService,
@@ -359,7 +363,7 @@ const UserRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    *       429:
-   *         description: Too many failed attempts, 10 per account (or unknown address) per network (IPv4 address or IPv6 /64) or 200 per network, each per 15 minutes. Retry-After gives the seconds left; a successful sign-in clears the address count.
+   *         description: Too many failed attempts, 10 per account (or unknown address) per network (IPv4 address or IPv6 /64), 20 per account (or unknown address) from any network, or 200 per network, each per 15 minutes. Retry-After gives the seconds left; a successful sign-in clears the address counts.
    *         content:
    *           application/json:
    *             schema:
@@ -499,12 +503,13 @@ const UserRouter = () => {
    *       409:
    *         description: Email already in use
    *       429:
-   *         description: Too many attempts
+   *         description: Too many attempts, 10 per account per network or 20 per account from any network, each per 15 minutes
    */
   router.post(
     '/api/users/email-change/request',
     RequireAuthentication,
     throttlePasswordConfirmation(),
+    capAccountPasswordConfirmations(passwordAttemptCap),
     (req, res) => controller.requestEmailChange(req, res)
   );
 
