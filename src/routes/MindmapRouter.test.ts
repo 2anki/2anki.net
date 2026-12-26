@@ -86,6 +86,10 @@ vi.mock('./middleware/RequireAuthentication', () => {
 
 process.env.SKIP_CREATE_DECK = '1';
 
+const MAP_ID = '3f1c2b9a-4d5e-4f60-8a7b-1c2d3e4f5a6b';
+const OTHER_USERS_MAP_ID = '9e8d7c6b-5a49-4382-9716-0f1e2d3c4b5a';
+const MISSING_MAP_ID = '00000000-0000-4000-8000-000000000000';
+
 import { isPaying } from '../lib/isPaying';
 import type {
   PopulationSkips,
@@ -265,7 +269,7 @@ describe('MindmapRouter', () => {
     }
 
     async function saveNodes(count: number) {
-      return fetch(`${url}/api/mindmaps/uuid-1`, {
+      return fetch(`${url}/api/mindmaps/${MAP_ID}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: graphOf(count) }),
@@ -354,17 +358,17 @@ describe('MindmapRouter', () => {
     it('deletes and returns 204', async () => {
       mockDelete.mockResolvedValue(undefined);
 
-      const res = await fetch(`${url}/api/mindmaps/uuid-1`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
         method: 'DELETE',
       });
       expect(res.status).toBe(204);
-      expect(mockDelete).toHaveBeenCalledWith('uuid-1', 42);
+      expect(mockDelete).toHaveBeenCalledWith(MAP_ID, 42);
     });
   });
 
   describe('POST /api/mindmaps/:id/export', () => {
     const baseMap = {
-      id: 'export-id',
+      id: MAP_ID,
       user_id: 42,
       title: 'Test deck',
       data: {
@@ -381,7 +385,7 @@ describe('MindmapRouter', () => {
     it('returns application/octet-stream', async () => {
       mockGetById.mockResolvedValue(baseMap);
 
-      const res = await fetch(`${url}/api/mindmaps/export-id/export`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_name: 'Test deck' }),
@@ -396,7 +400,7 @@ describe('MindmapRouter', () => {
     it('defaults to basic card type when card_type is omitted', async () => {
       mockGetById.mockResolvedValue(baseMap);
 
-      const res = await fetch(`${url}/api/mindmaps/export-id/export`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_name: 'Test deck' }),
@@ -408,7 +412,7 @@ describe('MindmapRouter', () => {
     it('accepts card_type basic and returns a deck', async () => {
       mockGetById.mockResolvedValue(baseMap);
 
-      const res = await fetch(`${url}/api/mindmaps/export-id/export`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_name: 'Test deck', card_type: 'basic' }),
@@ -423,7 +427,7 @@ describe('MindmapRouter', () => {
     it('accepts card_type markmap and returns a deck', async () => {
       mockGetById.mockResolvedValue(baseMap);
 
-      const res = await fetch(`${url}/api/mindmaps/export-id/export`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_name: 'Test deck', card_type: 'markmap' }),
@@ -438,7 +442,7 @@ describe('MindmapRouter', () => {
     it('treats unknown card_type as basic', async () => {
       mockGetById.mockResolvedValue(baseMap);
 
-      const res = await fetch(`${url}/api/mindmaps/export-id/export`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_name: 'Test deck', card_type: 'unknown' }),
@@ -450,7 +454,7 @@ describe('MindmapRouter', () => {
     it('reports zero excluded nodes for a fully connected map', async () => {
       mockGetById.mockResolvedValue(baseMap);
 
-      const res = await fetch(`${url}/api/mindmaps/export-id/export`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_name: 'Test deck', card_type: 'basic' }),
@@ -472,7 +476,7 @@ describe('MindmapRouter', () => {
         },
       });
 
-      const res = await fetch(`${url}/api/mindmaps/export-id/export`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/export`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_name: 'Test deck', card_type: 'basic' }),
@@ -501,8 +505,8 @@ describe('MindmapRouter', () => {
 
     beforeEach(() => {
       const maps = [
-        { id: 'map-1', user_id: 42, data: { nodes: [], edges: [] } },
-        { id: 'map-of-99', user_id: 99, data: { nodes: [], edges: [] } },
+        { id: MAP_ID, user_id: 42, data: { nodes: [], edges: [] } },
+        { id: OTHER_USERS_MAP_ID, user_id: 99, data: { nodes: [], edges: [] } },
       ];
       mockGetById.mockImplementation(async (id: string, userId: number) => {
         return (
@@ -512,8 +516,8 @@ describe('MindmapRouter', () => {
     });
 
     it.each([
-      ['a map another user owns', 'map-of-99'],
-      ['a map that does not exist', 'no-such-map'],
+      ['a map another user owns', OTHER_USERS_MAP_ID],
+      ['a map that does not exist', MISSING_MAP_ID],
     ])(
       'answers 404 and stores nothing for an upload to %s',
       async (_label, mapId) => {
@@ -534,15 +538,15 @@ describe('MindmapRouter', () => {
     );
 
     it('stores the image under the uploader for their own map', async () => {
-      const res = await fetch(`${url}/api/mindmaps/map-1/images`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/images`, {
         method: 'POST',
         body: pngForm(),
       });
 
       expect(res.status).toBe(201);
-      expect(mockGetById).toHaveBeenCalledWith('map-1', 42);
+      expect(mockGetById).toHaveBeenCalledWith(MAP_ID, 42);
       expect(mockUploadFile).toHaveBeenCalledWith(
-        expect.stringMatching(/^mindmaps\/42\/map-1\/.+\.png$/),
+        expect.stringMatching(new RegExp(`^mindmaps/42/${MAP_ID}/.+\\.png$`)),
         TINY_PNG
       );
     });
@@ -555,7 +559,7 @@ describe('MindmapRouter', () => {
         'test.png'
       );
 
-      const res = await fetch(`${url}/api/mindmaps/map-1/images`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/images`, {
         method: 'POST',
         body: form,
       });
@@ -566,13 +570,13 @@ describe('MindmapRouter', () => {
       expect(typeof body.width).toBe('number');
       expect(typeof body.height).toBe('number');
       expect(mockUploadFile).toHaveBeenCalledWith(
-        expect.stringMatching(/^mindmaps\/42\/map-1\/.+\.png$/),
+        expect.stringMatching(new RegExp(`^mindmaps/42/${MAP_ID}/.+\\.png$`)),
         TINY_PNG
       );
     });
 
     it('returns 400 when no file is provided', async () => {
-      const res = await fetch(`${url}/api/mindmaps/map-1/images`, {
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}/images`, {
         method: 'POST',
         body: new FormData(),
       });
@@ -647,6 +651,70 @@ describe('MindmapRouter', () => {
       expect(res.status).toBe(403);
       expect(mockObjectExists).not.toHaveBeenCalled();
       expect(mockGetPresignedUrl).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a map id that is not a uuid', () => {
+    const MALFORMED_IDS = ['not-a-uuid', '123', `${MAP_ID}x`, 'undefined'];
+    const ROUTES: Array<[string, (id: string) => string]> = [
+      ['GET', (id) => `/api/mindmaps/${id}`],
+      ['PATCH', (id) => `/api/mindmaps/${id}`],
+      ['DELETE', (id) => `/api/mindmaps/${id}`],
+      ['POST', (id) => `/api/mindmaps/${id}/export`],
+      ['POST', (id) => `/api/mindmaps/${id}/images`],
+    ];
+    const CASES = ROUTES.flatMap(([method, path]) =>
+      MALFORMED_IDS.map((id) => [method, path(id)] as const)
+    );
+
+    it.each(CASES)(
+      'answers %s %s with 404 without reading the map or storage',
+      async (method, path) => {
+        const consoleError = vi
+          .spyOn(console, 'error')
+          .mockImplementation(() => {});
+        const res = await fetch(`${url}${path}`, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: method === 'GET' ? undefined : JSON.stringify({}),
+        });
+
+        expect(consoleError).not.toHaveBeenCalled();
+        consoleError.mockRestore();
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({
+          code: 'not_found',
+          message: 'Mind map not found',
+        });
+        expect(mockGetById).not.toHaveBeenCalled();
+        expect(mockUpdate).not.toHaveBeenCalled();
+        expect(mockDelete).not.toHaveBeenCalled();
+        expect(mockCount).not.toHaveBeenCalled();
+        expect(mockListByPrefix).not.toHaveBeenCalled();
+        expect(mockUploadFile).not.toHaveBeenCalled();
+      }
+    );
+
+    it('still answers 401 to a signed-out caller', async () => {
+      mockAuthOwner = null;
+
+      const res = await fetch(`${url}/api/mindmaps/not-a-uuid`);
+
+      expect(res.status).toBe(401);
+    });
+
+    it('reads a map whose id is an uppercase uuid', async () => {
+      const upper = MAP_ID.toUpperCase();
+      mockGetById.mockResolvedValue({
+        id: upper,
+        user_id: 42,
+        data: { nodes: [], edges: [] },
+      });
+
+      const res = await fetch(`${url}/api/mindmaps/${upper}`);
+
+      expect(res.status).toBe(200);
+      expect(mockGetById).toHaveBeenCalledWith(upper, 42);
     });
   });
 });
