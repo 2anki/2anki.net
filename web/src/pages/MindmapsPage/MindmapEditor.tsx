@@ -287,6 +287,7 @@ export function MindmapEditor() {
   const { data: mindmapList } = useMindmapList();
   const nodeLimit = mindmapList?.access.maxNodesPerMap ?? FREE_NODE_LIMIT;
   const canUpgrade = mindmapList?.access.canUpgrade ?? false;
+  const hasUnlimitedNodes = mindmapList?.access.hasUnlimited ?? false;
   const updateMindmap = useUpdateMindmap(id ?? '');
   const canvasColorMode = canvasColorModeFor(useTheme());
 
@@ -449,6 +450,7 @@ export function MindmapEditor() {
         };
         if (
           savesBlockedByNodeLimitRef.current &&
+          !hasUnlimitedNodes &&
           data.nodes.length > nodeLimit
         ) {
           return;
@@ -463,7 +465,7 @@ export function MindmapEditor() {
         );
       }, 800);
     },
-    [updateMindmap, nodeLimit, blockSavesByNodeLimit]
+    [updateMindmap, nodeLimit, hasUnlimitedNodes, blockSavesByNodeLimit]
   );
 
   const commitLabel = useCallback(

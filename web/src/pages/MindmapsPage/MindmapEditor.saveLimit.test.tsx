@@ -290,6 +290,34 @@ describe('MindmapEditor autosave over the node limit', () => {
     expect(canvas).toHaveTextContent('Beta blocker');
   });
 
+  it('saves again over the old cap once the user has upgraded to unlimited', async () => {
+    patchReply = (nodeCount) => {
+      if (access.hasUnlimited) {
+        return jsonResponse(200, storedMap);
+      }
+      const refused = overLimitIs402(nodeCount);
+      access = { ...access, hasUnlimited: true, canUpgrade: false };
+      return refused;
+    };
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(([url]) => String(url) === '/api/mindmaps')
+      ).toHaveLength(2)
+    );
+    renameFirstNode(canvas, 'Beta blocker 2');
+
+    await waitFor(() => expect(patchedNodeCounts).toEqual([51, 51]), {
+      timeout: 3000,
+    });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
   it('drops the limit notice when the save back under the limit fails with a 500', async () => {
     patchReply = (nodeCount) =>
       nodeCount > access.maxNodesPerMap
