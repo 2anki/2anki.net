@@ -426,7 +426,10 @@ describe('PhotoToFlashcardsUseCase', () => {
           isPaying: true,
           tokenCeilingOverride: 1,
         })
-      ).rejects.toMatchObject({ status: 413 });
+      ).rejects.toMatchObject({
+        status: 413,
+        message: 'Photo is too large. Try a smaller or lower-resolution image.',
+      });
       expect(mockMessageCreate).not.toHaveBeenCalled();
     });
   });
@@ -1876,7 +1879,7 @@ describe('PhotoToFlashcardsUseCase', () => {
         expect(err).toMatchObject({
           kind: 'unknown',
           message:
-            'Something broke on our end building this deck. Try again — if it keeps failing, email support@2anki.net.',
+            'Something broke on our end building this deck. Try again. If it keeps failing, email support@2anki.net.',
         });
         expect(inspect(err)).not.toContain('photosynthesis');
       }

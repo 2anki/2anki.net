@@ -276,7 +276,7 @@ function findPython(): string {
 }
 
 const DECK_BUILDER_FAILED_MESSAGE =
-  'Something broke on our end building this deck. Try again — if it keeps failing, email support@2anki.net.';
+  'Something broke on our end building this deck. Try again. If it keeps failing, email support@2anki.net.';
 
 // The builder's output carries the card text, so it rides on a
 // PythonExitError: the response never carries it, and logs get only a
@@ -331,7 +331,7 @@ function makeForbiddenError(): Error & { status: number } {
 
 function makePayloadTooLargeError(): Error & { status: number } {
   const err = new Error(
-    'Photo is too large — try a smaller or lower-resolution image'
+    'Photo is too large. Try a smaller or lower-resolution image.'
   ) as Error & { status: number };
   err.status = 413;
   return err;

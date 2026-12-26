@@ -355,7 +355,7 @@ describe('CreateImageOcclusionDeckUseCase', () => {
         expect(err).toMatchObject({
           kind: 'unknown',
           message:
-            'Something broke on our end building this deck. Try again — if it keeps failing, email support@2anki.net.',
+            'Something broke on our end building this deck. Try again. If it keeps failing, email support@2anki.net.',
         });
         expect(inspect(err)).not.toContain('Cardiac Anatomy');
       }
