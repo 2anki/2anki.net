@@ -320,6 +320,14 @@ describe('sanitizeCardHtml — confusable and legacy scriptable styles', () => {
     '<div style="-ms-behavior: url(mk.htc)">a</div>',
     '<div style="width:ｅｘｐｒｅ／＊＊／ｓｓｉｏｎ(mk)">a</div>',
     '<div style="width:expre／＊＊／ssion(mk)">a</div>',
+    String.raw`<div style="width:\22 ｅｘｐｒｅ／＊＊／ｓｓｉｏｎ(mk)">a</div>`,
+    String.raw`<div style="width:\27 expre／＊＊／ssion(mk)">a</div>`,
+    '<div style="width:＂expre／＊＊／ssion(mk)">a</div>',
+    `<div style="content:'Ａ／＊Ｂ'">a</div>`,
+    '<div style="width:express＼69on(mk)">a</div>',
+    '<div style="width:ｅｘｐｒｅｓｓ＼６９ｏｎ(mk)">a</div>',
+    '<div style="beh＼61vior:url(mk.htc)">a</div>',
+    '<div style="background:url(java＼73 cript:void(0))">a</div>',
     '<div style="color:red; behavior :url(mk.htc)">a</div>',
     String.raw`<div style="beh\61vior: url(mk.htc)">a</div>`,
     String.raw`<div style="\62 ehavior: url(mk.htc)">a</div>`,
@@ -339,7 +347,6 @@ describe('sanitizeCardHtml — confusable and legacy scriptable styles', () => {
     `<span style="font-family:'Helvetica Neue', Arial, sans-serif;font-size:1.2em;color:rgb(51, 51, 51)">a</span>`,
     '<span style="color:hsl(210 50% 40%);background-color:#fffbe6">a</span>',
     `<span style="content:'→ ✓ é 日本語 😀'">a</span>`,
-    `<span style="content:'Ａ／＊Ｂ'">a</span>`,
   ])('keeps an ordinary style in %s', (html) => {
     expect(sanitizeCardHtml(html)).toBe(html);
   });
