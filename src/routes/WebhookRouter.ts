@@ -1,4 +1,5 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import {
   adClickEventProps,
   pickAdClickMetadata,
@@ -44,8 +45,8 @@ import {
   PASS_DURATION_MS,
   isAnonymousPassKind,
 } from '../usecases/passes/passDurations';
-import TokenRepository from '../data_layer/TokenRepository';
-import AuthenticationService from '../services/AuthenticationService';
+import UsersService from '../services/UsersService';
+import RequireAuthentication from './middleware/RequireAuthentication';
 import { getDefaultEmailService } from '../services/EmailService/EmailService';
 import { PersistStripeSessionUseCase } from '../usecases/checkout/PersistStripeSessionUseCase';
 import { consentedSessionAnonId } from '../usecases/checkout/checkoutMetadata';
@@ -80,17 +81,12 @@ const WebhooksRouter = () => {
   const database = getDatabase();
   const stripe = getStripe();
   const usersRepository = new UsersRepository(database);
-  const tokenRepository = new TokenRepository(database);
-  const authService = new AuthenticationService(
-    tokenRepository,
-    usersRepository
-  );
   const persistStripeSessionUseCase = new PersistStripeSessionUseCase(
     stripe,
     database
   );
   const controller = new StripeController(
-    authService,
+    new UsersService(usersRepository, getDefaultEmailService()),
     persistStripeSessionUseCase,
     new UserPassRepository(database)
   );
@@ -991,8 +987,11 @@ const WebhooksRouter = () => {
    *       500:
    *         description: Server error
    */
-  router.get('/api/stripe/subscription-status', (req, res) =>
-    controller.checkSubscriptionStatus(req, res)
+  router.get(
+    '/api/stripe/subscription-status',
+    cookieParser(),
+    RequireAuthentication,
+    (req, res) => controller.checkSubscriptionStatus(req, res)
   );
 
   return router;
