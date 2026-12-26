@@ -173,6 +173,10 @@
       "title": "Claude odmówił utworzenia kart z tego pliku.",
       "detail": "Jeśli dodałeś instrukcje do konwersji PDF, usuń je w sekcji PDF i AI w Ustawieniach i spróbuj ponownie. Jeśli to się powtórzy, napisz na support@2anki.net."
     },
+    "not_a_powerpoint": {
+      "title": "Ten plik nie jest prezentacją PowerPoint.",
+      "detail": "Wyeksportuj go jako .pptx z PowerPointa, Keynote lub Google Slides, a potem prześlij ponownie."
+    },
     "no_cards_generated": {
       "title": "Zdjęcie odczytane, ale nie ma na nim nic, z czego dałoby się zrobić karty.",
       "detail": "Spróbuj zdjęcia z większą ilością materiału do nauki."

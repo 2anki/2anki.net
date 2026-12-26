@@ -27,7 +27,7 @@ function makeResponse() {
 }
 
 describe('a file refused as not a PowerPoint on the upload request', () => {
-  it('answers 400 with the export advice when the error is rebuilt across the upload worker', () => {
+  it('answers 400 with the not_a_powerpoint code and the export advice when the error is rebuilt across the upload worker', () => {
     const res = makeResponse();
     const refusal = new NotAPowerPointFileError();
     const rebuilt = Object.assign(new Error(refusal.message), {
@@ -37,6 +37,9 @@ describe('a file refused as not a PowerPoint on the upload request', () => {
     sendErrorResponse(res as unknown as express.Response, rebuilt);
 
     expect(res.statusCode).toBe(400);
-    expect(res.body).toEqual({ code: 'unknown', message: refusal.message });
+    expect(res.body).toEqual({
+      code: 'not_a_powerpoint',
+      message: refusal.message,
+    });
   });
 });

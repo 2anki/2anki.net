@@ -167,6 +167,10 @@
       "title": "Claude se negó a crear tarjetas con este archivo.",
       "detail": "Si añadiste instrucciones para la conversión de PDF, quítalas en PDF e IA dentro de Ajustes y vuelve a intentarlo. Si sigue pasando, escribe a support@2anki.net."
     },
+    "not_a_powerpoint": {
+      "title": "Este archivo no es una presentación de PowerPoint.",
+      "detail": "Expórtalo como .pptx desde PowerPoint, Keynote o Google Slides y vuelve a subirlo."
+    },
     "no_cards_generated": {
       "title": "Foto leída, pero no hay nada en ella que convertir en tarjetas.",
       "detail": "Prueba con una foto con más contenido para estudiar."

@@ -373,6 +373,11 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     detail:
       'If you added user instructions for PDF conversion, remove them under PDF & AI in Settings and try again. If it keeps happening, email support@2anki.net.',
   },
+  not_a_powerpoint: {
+    title: "This file isn't a PowerPoint presentation.",
+    detail:
+      'Export it as .pptx from PowerPoint, Keynote, or Google Slides, then upload it again.',
+  },
   ai_credits_exhausted: {
     title: "You're out of AI credits.",
     detail:

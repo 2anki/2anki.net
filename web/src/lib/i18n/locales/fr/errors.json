@@ -167,6 +167,10 @@
       "title": "Claude a refusé de créer des cartes à partir de ce fichier.",
       "detail": "Si tu as ajouté des instructions pour la conversion des PDF, retire-les sous PDF et IA dans les Réglages et réessaie. Si ça se reproduit, écris à support@2anki.net."
     },
+    "not_a_powerpoint": {
+      "title": "Ce fichier n'est pas une présentation PowerPoint.",
+      "detail": "Exporte-le en .pptx depuis PowerPoint, Keynote ou Google Slides, puis importe-le à nouveau."
+    },
     "no_cards_generated": {
       "title": "Photo lue, mais rien dedans à transformer en cartes.",
       "detail": "Essaie une photo avec plus de contenu à étudier."
