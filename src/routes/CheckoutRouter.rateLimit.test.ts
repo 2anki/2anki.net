@@ -110,6 +110,21 @@ describe('CheckoutRouter limits on creating Stripe checkout sessions', () => {
     }
   });
 
+  it('shares one pass checkout budget across accounts on one network', async () => {
+    const server = await startProbeServer(CheckoutRouter());
+    try {
+      await sendTimes(server.url, asOwner(post(PASS_ROUTES[0]), 1), 10);
+      const [other] = await sendTimes(
+        server.url,
+        asOwner(post(PASS_ROUTES[0]), 2),
+        1
+      );
+      expect(other.status).toBe(429);
+    } finally {
+      await server.close();
+    }
+  });
+
   it('shares one signed-in budget across credit-pack and unlimited', async () => {
     const server = await startProbeServer(CheckoutRouter());
     try {
