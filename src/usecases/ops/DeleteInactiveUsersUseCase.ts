@@ -1,6 +1,7 @@
 import type { IInactivityEmailRepository } from '../../data_layer/InactivityEmailRepository';
 import type { ISuppressionEventsRepository } from '../../data_layer/SuppressionEventsRepository';
 import { emailHash } from '../../lib/emailHash';
+import type { AppleTokenRevocation } from '../../services/AppleTokenRevocationService';
 
 export interface IInactiveUserDeleter {
   deleteUser(owner: string): Promise<unknown>;
@@ -20,7 +21,8 @@ export class DeleteInactiveUsersUseCase {
   constructor(
     private readonly repo: IInactivityEmailRepository,
     private readonly userDeleter: IInactiveUserDeleter,
-    private readonly suppressionRepo: ISuppressionEventsRepository
+    private readonly suppressionRepo: ISuppressionEventsRepository,
+    private readonly appleTokens: AppleTokenRevocation
   ) {}
 
   async execute(
@@ -36,6 +38,7 @@ export class DeleteInactiveUsersUseCase {
     let deleted = 0;
     for (const candidate of candidates) {
       try {
+        await this.appleTokens.revokeForUser(candidate.id);
         await this.userDeleter.deleteUser(String(candidate.id));
         deleted++;
       } catch (error) {

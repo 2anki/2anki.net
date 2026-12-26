@@ -24,6 +24,8 @@ import type {
   LastUpload,
 } from '../../data_layer/UploadRespository';
 
+const noAppleSignIns = { revokeForUser: async () => undefined };
+
 function makeEmailService(
   overrides: Partial<IEmailService> = {}
 ): IEmailService {
@@ -583,7 +585,8 @@ describe('SendInactivityWarningsUseCase: suppressed addresses', () => {
     const deletion = await new DeleteInactiveUsersUseCase(
       repo,
       { deleteUser },
-      suppressions
+      suppressions,
+      noAppleSignIns
     ).execute(false);
 
     expect(sgSend).not.toHaveBeenCalled();
@@ -649,7 +652,8 @@ describe('Inactivity runs: suppressed accounts never take up the batch', () => {
     const deletion = await new DeleteInactiveUsersUseCase(
       repo,
       { deleteUser },
-      suppressions
+      suppressions,
+      noAppleSignIns
     ).execute(false, 2);
 
     expect(deleteUser).toHaveBeenCalledWith('3');

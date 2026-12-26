@@ -79,6 +79,7 @@ import {
 } from '../usecases/ai/GetAiCreditsUseCase';
 import UsersRepository from '../data_layer/UsersRepository';
 import OauthIdentitiesRepository from '../data_layer/OauthIdentitiesRepository';
+import { AppleTokenRevocationService } from '../services/AppleTokenRevocationService';
 import { UsersId } from '../data_layer/public/Users';
 import { isPaying } from '../lib/isPaying';
 import NotionRepository from '../data_layer/NotionRespository';
@@ -759,7 +760,11 @@ class UsersController {
         });
       }
 
-      await this.#revokeAppleTokenForOwner(user.id);
+      await new AppleTokenRevocationService(
+        new OauthIdentitiesRepository(this.db),
+        this.authService,
+        'account_deletion'
+      ).revokeForUser(user.id);
 
       await this.userService.deleteUser(owner, new NotionRepository(this.db));
       res.clearCookie('token', clearSessionCookieOptions());
@@ -768,26 +773,6 @@ class UsersController {
       console.info('Delete account failed');
       console.error(error);
       return res.status(500).json({ message: 'Failed to delete account' });
-    }
-  }
-
-  async #revokeAppleTokenForOwner(userId: UsersId) {
-    try {
-      const oauthIdentitiesRepo = new OauthIdentitiesRepository(this.db);
-      const refreshToken =
-        await oauthIdentitiesRepo.findRefreshTokenByUserAndProvider(
-          userId,
-          'apple'
-        );
-      if (refreshToken == null) {
-        return;
-      }
-      await this.authService.revokeAppleToken(refreshToken);
-    } catch (revokeError) {
-      console.error(
-        'Apple token revocation failed during account deletion:',
-        revokeError
-      );
     }
   }
 

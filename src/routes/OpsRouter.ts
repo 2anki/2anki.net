@@ -42,6 +42,7 @@ import OauthIdentitiesRepository from '../data_layer/OauthIdentitiesRepository';
 import type { UsersId } from '../data_layer/public/Users';
 import TokenRepository from '../data_layer/TokenRepository';
 import AuthenticationService from '../services/AuthenticationService';
+import { AppleTokenRevocationService } from '../services/AppleTokenRevocationService';
 import { SubscriptionService } from '../services/SubscriptionService';
 import { UserDeletionService } from '../services/UserDeletionService';
 import { SubscriptionsSourceRepository } from '../data_layer/SubscriptionsSourceRepository';
@@ -113,6 +114,10 @@ const OpsRouter = () => {
     next();
   });
   const database = getDatabase();
+  const opsAuthService = new AuthenticationService(
+    new TokenRepository(database),
+    new UsersRepository(database)
+  );
   const repo = new ObservabilityRepository(database);
   const queryService = new ObservabilityQueryService(
     repo,
@@ -205,7 +210,12 @@ const OpsRouter = () => {
         new StorageHandler(),
         new NotionRepository(database)
       ),
-      new SuppressionEventsRepository(database)
+      new SuppressionEventsRepository(database),
+      new AppleTokenRevocationService(
+        new OauthIdentitiesRepository(database),
+        opsAuthService,
+        'inactive_deletion'
+      )
     ),
     new SyncStripeSubscriptionsUseCase(() => updateStripeSubscriptions()),
     new ListFeatureFlagsUseCase(new FeatureFlagsRepository(database)),
@@ -696,10 +706,6 @@ const OpsRouter = () => {
     controller.changeUserEmail(req, res)
   );
 
-  const opsAuthService = new AuthenticationService(
-    new TokenRepository(database),
-    new UsersRepository(database)
-  );
   const deleteAccountController = new OpsDeleteAccountController(
     new DeleteAccountByEmailUseCase({
       accounts: new AccountDeletionPreviewRepository(database),
