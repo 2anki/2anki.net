@@ -277,6 +277,8 @@ const ImageOcclusionRouter = () => {
    *         description: Ankify access required
    *       413:
    *         description: Image too large
+   *       503:
+   *         description: The AI could not be reached (code ai_unavailable); try again
    */
   router.post(
     PHOTO_TO_DECK_PATH,

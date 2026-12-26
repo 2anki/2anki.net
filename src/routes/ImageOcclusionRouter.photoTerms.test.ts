@@ -556,7 +556,106 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     };
 
     it.each([
-      { status: 403, type: 'permission_error', answered: 403, source: 'web' },
+      {
+        status: 403,
+        type: 'permission_error',
+        source: 'web',
+        locals: FREE,
+        who: 'free',
+      },
+      {
+        status: 403,
+        type: 'permission_error',
+        source: 'ios',
+        locals: FREE,
+        who: 'free',
+      },
+      {
+        status: 403,
+        type: 'permission_error',
+        source: 'web',
+        locals: SUBSCRIBER,
+        who: 'paying',
+      },
+      {
+        status: 429,
+        type: 'rate_limit_error',
+        source: 'web',
+        locals: FREE,
+        who: 'free',
+      },
+      {
+        status: 429,
+        type: 'rate_limit_error',
+        source: 'ios',
+        locals: FREE,
+        who: 'free',
+      },
+      {
+        status: 429,
+        type: 'rate_limit_error',
+        source: 'macos',
+        locals: LIFETIME,
+        who: 'lifetime',
+      },
+      {
+        status: 429,
+        type: 'rate_limit_error',
+        source: 'web',
+        locals: SUBSCRIBER,
+        who: 'paying',
+      },
+    ])(
+      'answers a Claude $status $type for a $who account on the $source client with 503 ai_unavailable, never our sign-in or quota answer',
+      async ({ status, type, source, locals }) => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockLocals = locals;
+        mockMessageCreate.mockRejectedValue(claudeRefusal(status, type));
+
+        const response = await postPhoto(source);
+
+        expect(response.status).toBe(503);
+        expect(response.body).toEqual({
+          message:
+            "Couldn't reach the AI that reads your photo. Try again in a few minutes.",
+          code: 'ai_unavailable',
+        });
+        expect(console.error).toHaveBeenCalledWith(
+          expect.stringContaining(`upstream_status=${status}`)
+        );
+        expect(console.error).toHaveBeenCalledWith(
+          expect.stringContaining(CLAUDE_ORG_SECRET)
+        );
+      }
+    );
+
+    it('answers 503 ai_unavailable when the web page asks to offer choices', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockMessageCreate.mockRejectedValue(
+        claudeRefusal(429, 'rate_limit_error')
+      );
+
+      const response = await fetch(
+        `${baseUrl}/api/image-occlusion/photo-to-deck`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: ONE_BY_ONE_PNG_BASE64,
+            mediaType: 'image/png',
+            width: 1,
+            height: 1,
+            source: 'web',
+            clarify: '1',
+          }),
+        }
+      );
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ code: 'ai_unavailable' });
+    });
+
+    it.each([
       { status: 413, type: 'request_too_large', answered: 413, source: 'ios' },
       {
         status: 422,
@@ -564,7 +663,6 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
         answered: 422,
         source: 'macos',
       },
-      { status: 429, type: 'rate_limit_error', answered: 429, source: 'ios' },
       {
         status: 400,
         type: 'invalid_request_error',

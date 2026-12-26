@@ -105,6 +105,7 @@
     "quotaReached": "Plan darmowy to {{limit}} zdjęć miesięcznie. Plany płatne zawierają kredyty AI, dzięki którym zrobisz więcej.",
     "attemptsLimited": "Plan darmowy daje {{limit}} prób miesięcznie na zdjęcia, których nie umiemy odczytać, i te próby się skończyły. Plany płatne zawierają kredyty AI, dzięki którym zrobisz więcej.",
     "genericReadError": "Nie udało się odczytać tego zdjęcia. Spróbuj ponownie.",
+    "aiUnavailable": "Nie udało się połączyć z AI, które czyta twoje zdjęcie. Spróbuj ponownie za kilka minut.",
     "addFirst": "Najpierw dodaj zdjęcie.",
     "somethingBroke": "Coś się zepsuło po naszej stronie. Spróbuj ponownie za moment.",
     "cardCount_one": "{{count}} karta",

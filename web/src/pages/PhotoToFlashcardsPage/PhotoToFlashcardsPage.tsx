@@ -44,6 +44,7 @@ const ALLOWED_TYPES = [
 const PICKER_ACCEPT = [...ALLOWED_TYPES, '.heic', '.heif'].join(',');
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const PHOTO_ATTEMPTS_LIMITED_CODE = 'photo_attempts_limited';
+const AI_UNAVAILABLE_CODE = 'ai_unavailable';
 
 type Status = 'idle' | 'reading' | 'done';
 type UploadSource = 'camera' | 'library';
@@ -442,7 +443,13 @@ export function PhotoToFlashcardsPage() {
     if (!res.ok) {
       const body = (await res
         .json()
-        .catch(() => ({ message: res.statusText }))) as { message?: string };
+        .catch(() => ({ message: res.statusText }))) as {
+        message?: string;
+        code?: string;
+      };
+      if (body.code === AI_UNAVAILABLE_CODE) {
+        return { error: t('photo.aiUnavailable') };
+      }
       return { error: body.message ?? t('photo.genericReadError') };
     }
 

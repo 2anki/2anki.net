@@ -103,6 +103,7 @@
     "quotaReached": "O plano grátis é de {{limit}} fotos por mês. Os planos pagos incluem créditos de IA para mais.",
     "attemptsLimited": "O plano grátis permite {{limit}} tentativas por mês com fotos que não conseguimos ler, e você já usou todas. Os planos pagos incluem créditos de IA para mais.",
     "genericReadError": "Não foi possível ler esta foto. Tente de novo.",
+    "aiUnavailable": "Não foi possível falar com a IA que lê sua foto. Tente de novo em alguns minutos.",
     "addFirst": "Adicione uma foto primeiro.",
     "somethingBroke": "Algo quebrou do nosso lado. Tente de novo em um instante.",
     "cardCount_one": "{{count}} cartão",
