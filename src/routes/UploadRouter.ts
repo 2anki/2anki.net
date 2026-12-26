@@ -13,6 +13,8 @@ import { tellUploadOwner } from './middleware/tellUploadOwner';
 import RequirePayingJson from './middleware/RequirePayingJson';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
 import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
+import { ipRateLimit } from './middleware/ipRateLimit';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
 import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import UploadController from '../controllers/Upload/UploadController';
 import { SaveNativeDeckController } from '../controllers/Upload/SaveNativeDeckController';
@@ -66,6 +68,10 @@ import { getAiBudgetStatus } from '../lib/claude/aiSpendGuard';
 import { PDF_UNLOCK_MAX_UPLOAD_BYTES } from '../lib/upload/uploadSizeLimits';
 
 const PDF_RETRY_UPLOAD_DIR = '/tmp';
+
+const FILE_UPLOADS_PER_MINUTE = 30;
+const LINKED_UPLOADS_PER_MINUTE = 10;
+const JOB_RESTARTS_PER_MINUTE = 10;
 
 const UploadRouter = () => {
   const router = express.Router();
@@ -227,6 +233,7 @@ const UploadRouter = () => {
   router.post(
     '/api/upload/file',
     RequireAllowedOrigin,
+    ipRateLimit(FILE_UPLOADS_PER_MINUTE),
     tellUploadOwner,
     removeUnclaimedUploads(process.env.UPLOAD_BASE),
     (req, res) => uploadController.file(req, res)
@@ -520,6 +527,7 @@ const UploadRouter = () => {
     '/api/upload/dropbox',
     RequireAllowedOrigin,
     RequireAuthentication,
+    ownerRateLimit(LINKED_UPLOADS_PER_MINUTE),
     uploadFieldsByPlan,
     answerUploadFieldTooLong,
     (req: express.Request, res: express.Response) =>
@@ -563,6 +571,7 @@ const UploadRouter = () => {
   router.post(
     '/api/upload/google_drive',
     RequireAllowedOrigin,
+    ipRateLimit(LINKED_UPLOADS_PER_MINUTE),
     uploadFieldsByPlan,
     answerUploadFieldTooLong,
     (req: express.Request, res: express.Response) =>
@@ -871,6 +880,7 @@ const UploadRouter = () => {
   router.post(
     '/api/upload/jobs/:jobId/restart',
     RequireAuthentication,
+    ownerRateLimit(JOB_RESTARTS_PER_MINUTE),
     (req, res) => uploadController.restartJob(req, res)
   );
 

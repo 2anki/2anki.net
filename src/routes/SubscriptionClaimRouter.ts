@@ -1,5 +1,6 @@
 import express from 'express';
 import RequireAuthentication from './middleware/RequireAuthentication';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
 import { getDatabase } from '../data_layer';
 import { getDefaultEmailService } from '../services/EmailService/EmailService';
 import { getStripe } from '../lib/integrations/stripe';
@@ -16,8 +17,11 @@ import AnonymousPassRepository from '../data_layer/AnonymousPassRepository';
 import { UserPassRepository } from '../data_layer/UserPassRepository';
 import UsersRepository from '../data_layer/UsersRepository';
 
+const CLAIMS_PER_MINUTE = 10;
+
 const SubscriptionClaimRouter = () => {
   const router = express.Router();
+  const claimRateLimit = ownerRateLimit(CLAIMS_PER_MINUTE);
   const database = getDatabase();
   const tokensRepo = new SubscriptionClaimTokensRepository(database);
   const auditRepo = new SubscriptionClaimAuditRepository(database);
@@ -90,13 +94,17 @@ const SubscriptionClaimRouter = () => {
    *       401:
    *         description: Not signed in
    */
-  router.post('/api/subscriptions/claim', RequireAuthentication, (req, res) =>
-    controller.initiate(req, res)
+  router.post(
+    '/api/subscriptions/claim',
+    RequireAuthentication,
+    claimRateLimit,
+    (req, res) => controller.initiate(req, res)
   );
 
   router.post(
     '/api/subscriptions/claim/confirm',
     RequireAuthentication,
+    claimRateLimit,
     (req, res) => controller.confirm(req, res)
   );
 
@@ -126,8 +134,11 @@ const SubscriptionClaimRouter = () => {
    *       410:
    *         description: The pass has expired
    */
-  router.post('/api/passes/claim/confirm', RequireAuthentication, (req, res) =>
-    controller.confirmPass(req, res)
+  router.post(
+    '/api/passes/claim/confirm',
+    RequireAuthentication,
+    claimRateLimit,
+    (req, res) => controller.confirmPass(req, res)
   );
 
   return router;

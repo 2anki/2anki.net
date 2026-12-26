@@ -9,6 +9,11 @@ import type { AddressInfo } from 'node:net';
 const mockExecute = vi.fn();
 const mockRecord = vi.fn();
 
+vi.mock('./middleware/ipRateLimit', async () => {
+  const { passThrough } = await import('../test/rateLimitProbe');
+  return { ipRateLimit: () => passThrough };
+});
+
 vi.mock('../services/events/eventsSinkInstance', () => ({
   getEventsSink: () => ({ record: mockRecord }),
 }));

@@ -17,6 +17,8 @@ import { ipRateLimit } from './middleware/ipRateLimit';
 import { ownerRateLimit } from './middleware/ownerRateLimit';
 
 const NATIVE_COMPLETIONS_PER_MINUTE = 10;
+const NOTION_SEARCHES_PER_MINUTE = 60;
+const CONVERSIONS_PER_MINUTE = 30;
 
 const NotionRouter = () => {
   const router = express.Router();
@@ -190,8 +192,11 @@ const NotionRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    */
-  router.post('/api/notion/pages', RequireAuthentication, (req, res) =>
-    controller.search(req, res)
+  router.post(
+    '/api/notion/pages',
+    RequireAuthentication,
+    ownerRateLimit(NOTION_SEARCHES_PER_MINUTE),
+    (req, res) => controller.search(req, res)
   );
 
   /**
@@ -210,6 +215,7 @@ const NotionRouter = () => {
   router.post(
     '/api/notion/top-level-pages',
     RequireAuthentication,
+    ownerRateLimit(NOTION_SEARCHES_PER_MINUTE),
     (req, res) => controller.searchTopLevelPages(req, res)
   );
 
@@ -370,8 +376,11 @@ const NotionRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    */
-  router.post('/api/notion/convert/', RequireAuthentication, (req, res) =>
-    controller.convert(req, res)
+  router.post(
+    '/api/notion/convert/',
+    RequireAuthentication,
+    ownerRateLimit(CONVERSIONS_PER_MINUTE),
+    (req, res) => controller.convert(req, res)
   );
 
   /**

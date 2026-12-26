@@ -4,6 +4,7 @@ import RequireAuthentication, {
   OptionalAuthentication,
 } from './middleware/RequireAuthentication';
 import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
+import { ipRateLimit } from './middleware/ipRateLimit';
 import ImageOcclusionController from '../controllers/ImageOcclusionController';
 import { IoDraftController } from '../controllers/IoDraftController';
 import { PhotoToFlashcardsController } from '../controllers/PhotoToFlashcardsController';
@@ -17,6 +18,7 @@ import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import { PHOTO_TO_DECK_PATH, routeJsonBody } from './middleware/jsonBodyLimits';
 
 export const IMAGE_UPLOAD_DIR = '/tmp';
+const OCCLUSION_DECKS_PER_MINUTE = 10;
 
 const ImageOcclusionRouter = () => {
   const router = express.Router();
@@ -67,6 +69,7 @@ const ImageOcclusionRouter = () => {
   // free-capped at 3 images, subscribers included (#4287).
   router.post(
     '/api/image-occlusion',
+    ipRateLimit(OCCLUSION_DECKS_PER_MINUTE),
     OptionalAuthentication,
     removeUnclaimedUploads(IMAGE_UPLOAD_DIR),
     upload.array('images', 20),

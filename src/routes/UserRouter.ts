@@ -6,6 +6,7 @@ import RequireAuthentication, {
 } from './middleware/RequireAuthentication';
 import { throttlePasswordConfirmation } from './middleware/passwordConfirmThrottle';
 import { capAccountPasswordConfirmations } from './middleware/accountPasswordAttemptCap';
+import { ipRateLimit } from './middleware/ipRateLimit';
 import UsersController from '../controllers/UsersControllers';
 import SubscriptionLifecycleController from '../controllers/SubscriptionLifecycleController';
 import { EmailPreferencesController } from '../controllers/EmailPreferencesController';
@@ -36,6 +37,9 @@ import { createPasswordAttemptCap } from '../usecases/users/createPasswordAttemp
 
 const isRegisterPagePath = (path: string) =>
   path === '/register' || path === '/register/';
+
+const ACCOUNT_REQUESTS_PER_MINUTE = 10;
+const MAGIC_LINK_OPENS_PER_MINUTE = 20;
 
 const UserRouter = () => {
   const router = express.Router();
@@ -201,8 +205,10 @@ const UserRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    */
-  router.get('/api/users/magic/:token', (req, res, next) =>
-    controller.verifyMagicLink(req, res, next)
+  router.get(
+    '/api/users/magic/:token',
+    ipRateLimit(MAGIC_LINK_OPENS_PER_MINUTE),
+    (req, res, next) => controller.verifyMagicLink(req, res, next)
   );
 
   /**
@@ -257,8 +263,10 @@ const UserRouter = () => {
    *       302:
    *         description: Redirects to /login?verified=1 (or /account?verified=1 if signed in) on success; same paths with verify_error=expired on failure
    */
-  router.get('/api/users/verify/:token', (req, res, next) =>
-    controller.verifyEmail(req, res, next)
+  router.get(
+    '/api/users/verify/:token',
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
+    (req, res, next) => controller.verifyEmail(req, res, next)
   );
 
   /**
@@ -421,8 +429,10 @@ const UserRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    */
-  router.post('/api/users/register', (req, res, next) =>
-    controller.register(req, res, next)
+  router.post(
+    '/api/users/register',
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
+    (req, res, next) => controller.register(req, res, next)
   );
 
   /**
@@ -450,8 +460,10 @@ const UserRouter = () => {
    *               type: string
    *               description: Error page
    */
-  router.get('/api/users/r/:id', (req, res, next) =>
-    controller.resetPassword(req, res, next)
+  router.get(
+    '/api/users/r/:id',
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
+    (req, res, next) => controller.resetPassword(req, res, next)
   );
 
   /**
@@ -528,8 +540,10 @@ const UserRouter = () => {
    *       409:
    *         description: Email now in use by another account
    */
-  router.post('/api/users/email-change/confirm', (req, res) =>
-    controller.confirmEmailChange(req, res)
+  router.post(
+    '/api/users/email-change/confirm',
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
+    (req, res) => controller.confirmEmailChange(req, res)
   );
 
   /**
@@ -1076,8 +1090,10 @@ const UserRouter = () => {
    *       401:
    *         description: Token verification failed or email required for new account
    */
-  router.post('/auth/apple/native', (req, res) =>
-    controller.loginWithAppleNative(req, res)
+  router.post(
+    '/auth/apple/native',
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
+    (req, res) => controller.loginWithAppleNative(req, res)
   );
 
   /**

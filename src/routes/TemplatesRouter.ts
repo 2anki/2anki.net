@@ -16,6 +16,9 @@ import {
   routeJsonBody,
   routeJsonBodyForSignedIn,
 } from './middleware/jsonBodyLimits';
+import { ipRateLimit } from './middleware/ipRateLimit';
+
+const TEMPLATE_EXPORTS_PER_MINUTE = 20;
 
 const TemplatesRouter = () => {
   const router = express.Router();
@@ -224,6 +227,7 @@ const TemplatesRouter = () => {
    */
   router.post(
     EXPORT_TEMPLATE_PATH,
+    ipRateLimit(TEMPLATE_EXPORTS_PER_MINUTE),
     OptionalAuthentication,
     routeJsonBodyForSignedIn('post', EXPORT_TEMPLATE_PATH),
     (req, res) => controller.exportTemplate(req, res)
