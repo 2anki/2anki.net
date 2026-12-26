@@ -9,7 +9,13 @@ import { NoIndex } from '../../components/NoIndex/NoIndex';
 import { NoReferrer } from '../../components/NoReferrer/NoReferrer';
 import sharedStyles from '../../styles/shared.module.css';
 
-type State = 'loading' | 'success' | 'invalid' | 'taken' | 'error';
+type State =
+  | 'loading'
+  | 'success'
+  | 'invalid'
+  | 'taken'
+  | 'reopenEmail'
+  | 'error';
 
 const isServerFailure = (status: number) => status >= 500;
 
@@ -22,7 +28,7 @@ function EmailChangeConfirmation() {
 
   useEffect(() => {
     if (!token) {
-      setState('invalid');
+      setState('reopenEmail');
       return;
     }
     stripUrlParam('token');
@@ -83,6 +89,10 @@ function EmailChangeConfirmation() {
     invalid: {
       title: t('emailChangeConfirm.invalidTitle'),
       body: t('emailChangeConfirm.invalidBody'),
+    },
+    reopenEmail: {
+      title: t('emailChangeConfirm.reopenTitle'),
+      body: t('emailChangeConfirm.reopenBody'),
     },
   }[state];
 

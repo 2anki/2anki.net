@@ -28,6 +28,8 @@
     "successBody": "Your subscription is now attached to this account.",
     "expiredTitle": "Invalid or expired link.",
     "expiredBody": "This confirmation link is no longer valid. Start over from your account to request a new one.",
+    "reopenTitle": "Open the link from your email again.",
+    "reopenBody": "This page no longer has your link, so nothing was confirmed. Open the link from your email again to finish the claim.",
     "alreadyUsedTitle": "Link already used.",
     "alreadyUsedBody": "This link is already used. Sign in and try again from your account page if you need to reclaim.",
     "activeSubTitle": "Account already has a subscription.",
@@ -63,6 +65,8 @@
     "successBody": "Your sign-in email is changed. For your security we signed you out everywhere. Sign in with the new email to continue.",
     "invalidTitle": "Link expired or invalid.",
     "invalidBody": "This confirmation link is no longer valid. Start a new email change from your account.",
+    "reopenTitle": "Open the link from your email again.",
+    "reopenBody": "This page no longer has your link, so nothing was confirmed. Open the link from your email again to confirm the new email.",
     "takenTitle": "That email is taken.",
     "takenBody": "Another account is already using this email, so the change didn't go through. Try a different address from your account."
   },

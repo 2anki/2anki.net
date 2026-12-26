@@ -66,10 +66,12 @@ describe('AccountClaimPage', () => {
     mockPost.mockReset();
   });
 
-  it('shows invalid/expired state when no token in URL', async () => {
+  it('asks to reopen the emailed link when no token in URL', async () => {
     renderWithToken();
     await waitFor(() => {
-      expect(screen.getByText('Invalid or expired link.')).toBeTruthy();
+      expect(
+        screen.getByText('Open the link from your email again.')
+      ).toBeInTheDocument();
     });
   });
 

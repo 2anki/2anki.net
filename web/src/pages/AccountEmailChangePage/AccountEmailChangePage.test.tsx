@@ -143,10 +143,12 @@ describe('AccountEmailChangePage', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
-  it('shows the invalid link state without a token', async () => {
+  it('asks to reopen the emailed link without a token', async () => {
     renderAt('/account/email-change');
     await waitFor(() => {
-      expect(screen.getByText('Link expired or invalid.')).toBeInTheDocument();
+      expect(
+        screen.getByText('Open the link from your email again.')
+      ).toBeInTheDocument();
     });
     expect(mockPost).not.toHaveBeenCalled();
   });

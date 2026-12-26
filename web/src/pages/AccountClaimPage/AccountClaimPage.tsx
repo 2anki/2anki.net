@@ -11,6 +11,7 @@ type State =
   | 'loading'
   | 'success'
   | 'expired'
+  | 'reopen_email'
   | 'already_claimed'
   | 'active_sub'
   | 'unauthenticated'
@@ -37,7 +38,7 @@ function ClaimConfirmation() {
 
   useEffect(() => {
     if (!token) {
-      setState('expired');
+      setState('reopen_email');
       return;
     }
     stripUrlParam('token');
@@ -198,6 +199,15 @@ function ClaimConfirmation() {
           <>
             <h1 className={sharedStyles.title}>{t('claim.expiredTitle')}</h1>
             <p>{t('claim.expiredBody')}</p>
+            <a href="/account" className={sharedStyles.btnPrimary}>
+              {t('claim.goToAccount')}
+            </a>
+          </>
+        )}
+        {state === 'reopen_email' && (
+          <>
+            <h1 className={sharedStyles.title}>{t('claim.reopenTitle')}</h1>
+            <p>{t('claim.reopenBody')}</p>
             <a href="/account" className={sharedStyles.btnPrimary}>
               {t('claim.goToAccount')}
             </a>
