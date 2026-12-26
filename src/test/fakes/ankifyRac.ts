@@ -47,8 +47,11 @@ export const makeTokens = (
   store: TokenStore;
 } => {
   const store: TokenStore = { rows: [], nextId: 1 };
-  const insert = vi.fn(
-    async (input: NewAnkifySessionToken): Promise<AnkifySessionToken> => {
+  const insertForSession = vi.fn(
+    async (
+      input: NewAnkifySessionToken,
+      _sessionToken: string
+    ): Promise<AnkifySessionToken | null> => {
       const row: AnkifySessionToken = {
         id: store.nextId++,
         ankify_client_id: input.ankify_client_id,
@@ -94,7 +97,7 @@ export const makeTokens = (
   });
   return Object.assign(
     {
-      insert,
+      insertForSession,
       findActiveByHash,
       findActiveByClientId,
       touchLastUsed,

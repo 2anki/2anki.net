@@ -8,7 +8,10 @@ import {
 const TABLE = 'ankify_session_tokens';
 
 export interface AnkifySessionTokensRepositoryInterface {
-  insert(input: NewAnkifySessionToken): Promise<AnkifySessionToken>;
+  insertForSession(
+    input: NewAnkifySessionToken,
+    sessionToken: string
+  ): Promise<AnkifySessionToken | null>;
   findActiveByHash(tokenHash: string): Promise<AnkifySessionToken | null>;
   findActiveByClientId(
     ankifyClientId: number
@@ -20,16 +23,44 @@ export interface AnkifySessionTokensRepositoryInterface {
 export class AnkifySessionTokensRepository implements AnkifySessionTokensRepositoryInterface {
   constructor(private readonly database: Knex) {}
 
-  async insert(input: NewAnkifySessionToken): Promise<AnkifySessionToken> {
-    const [row] = await this.database<AnkifySessionToken>(TABLE)
-      .insert({
-        ankify_client_id: input.ankify_client_id,
-        owner: input.owner,
-        token_hash: input.token_hash,
-        expires_at: input.expires_at,
-      })
-      .returning('*');
-    return row;
+  insertForSession(
+    input: NewAnkifySessionToken,
+    sessionToken: string
+  ): Promise<AnkifySessionToken | null> {
+    return this.database.transaction(async (trx) => {
+      await this.buildLockOwnerQuery(trx, input.owner);
+      const session = await this.buildLiveSessionQuery(
+        trx,
+        input.owner,
+        sessionToken
+      );
+      if (session == null) {
+        return null;
+      }
+      const [row] = await trx<AnkifySessionToken>(TABLE)
+        .insert({
+          ankify_client_id: input.ankify_client_id,
+          owner: input.owner,
+          token_hash: input.token_hash,
+          expires_at: input.expires_at,
+        })
+        .returning('*');
+      return row;
+    });
+  }
+
+  buildLockOwnerQuery(queryable: Knex | Knex.Transaction, owner: number) {
+    return queryable('users').where({ id: owner }).forShare().first('id');
+  }
+
+  buildLiveSessionQuery(
+    queryable: Knex | Knex.Transaction,
+    owner: number,
+    sessionToken: string
+  ) {
+    return queryable('access_tokens')
+      .where({ token: sessionToken, owner })
+      .first('owner');
   }
 
   async findActiveByHash(

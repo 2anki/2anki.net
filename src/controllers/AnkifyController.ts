@@ -56,6 +56,7 @@ import {
 } from '../usecases/ankify/OpenConflictInAnkiUseCase';
 import { AnkifyConflictResolution } from '../entities/ankify';
 import {
+  AnkifySessionEndedError,
   DockerUnavailableError,
   NoAvailablePortError,
 } from '../services/ankify/RacService';
@@ -147,6 +148,10 @@ function parseNoteId(raw: string): number | null {
   return noteId;
 }
 
+function signInSessionOf(req: Request): string {
+  return typeof req.cookies?.token === 'string' ? req.cookies.token : '';
+}
+
 function parseCardId(raw: unknown): number | null {
   if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw <= 0) {
     return null;
@@ -213,14 +218,17 @@ class AnkifyController {
     res.json(clients);
   }
 
-  async provision(_req: Request, res: Response) {
+  async provision(req: Request, res: Response) {
     const owner = res.locals.owner as number;
     console.info(
       '[ankify-controller] POST /api/ankify/clients owner=%d',
       owner
     );
     try {
-      const { client, created } = await this.provisionUseCase.execute(owner);
+      const { client, created } = await this.provisionUseCase.execute(
+        owner,
+        signInSessionOf(req)
+      );
       console.info(
         '[ankify-controller] provision returned id=%d created=%s',
         client.id,
@@ -228,6 +236,9 @@ class AnkifyController {
       );
       res.status(created ? 201 : 200).json(client);
     } catch (error) {
+      if (error instanceof AnkifySessionEndedError) {
+        throw error;
+      }
       if (error instanceof DockerUnavailableError) {
         console.warn(
           '[ankify-controller] DockerUnavailableError:',
@@ -261,10 +272,13 @@ class AnkifyController {
     res.status(204).send();
   }
 
-  async respin(_req: Request, res: Response) {
+  async respin(req: Request, res: Response) {
     const owner = res.locals.owner as number;
     try {
-      const { client } = await this.respinUseCase.execute(owner);
+      const { client } = await this.respinUseCase.execute(
+        owner,
+        signInSessionOf(req)
+      );
       res.status(200).json(client);
     } catch (error) {
       if (error instanceof DockerUnavailableError) {
@@ -288,7 +302,11 @@ class AnkifyController {
       res.status(400).json({ message: 'Invalid client id' });
       return;
     }
-    const client = await this.reissueSessionUrlUseCase.execute(id, owner);
+    const client = await this.reissueSessionUrlUseCase.execute(
+      id,
+      owner,
+      signInSessionOf(req)
+    );
     if (client == null) {
       res.status(404).json({ message: 'Active client not found' });
       return;
