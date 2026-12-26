@@ -74,7 +74,8 @@ const BROWSER_GONE_MESSAGE =
   /Target closed|Session closed|Connection closed|Page crashed|Browser (has )?disconnected|detached Frame|frame was detached/i;
 
 // Every attempt launches its own Chrome, so a second one starts clean. Two
-// attempts at most: a deck that kills Chrome every time fails after the retry.
+// attempts at most: Chrome lost before the deck loads gets one retry, and a
+// page crash on either attempt is blamed on the deck's size.
 const RENDER_ATTEMPTS = 2;
 
 export const PDF_TOO_BIG_MESSAGE =
@@ -104,8 +105,8 @@ export class PdfRenderCrashedError extends Error {
 export const PDF_RENDERER_LOST_MESSAGE =
   'Printing stopped on our end before your deck loaded. Try again in a moment.';
 
-// Chrome was lost before the deck loaded, on the first attempt and the retry.
-// The deck never ran, so it is not the cause: the user should try again.
+// Chrome was lost before the deck loaded, on the first attempt and the retry,
+// and neither attempt saw the deck's page crash: the user should try again.
 export class PdfRendererLostError extends Error {
   cardCount?: number;
 
@@ -125,6 +126,8 @@ export function isBrowserGoneError(error: unknown): boolean {
 }
 
 // The deck's own renderer died loading it, which points at the deck's size.
+// Puppeteer reports that as a page 'error' event; goto then fails on a
+// detached frame or a timeout, so the rejection alone does not show it.
 function isPageCrash(error: unknown): boolean {
   return error instanceof Error && /Page crashed/i.test(error.message);
 }
@@ -284,20 +287,30 @@ export default class PdfRenderService {
     produce: (page: Page) => Promise<Buffer>
   ): Promise<Buffer> {
     let reachedProduce = false;
+    let pageCrashed = false;
+    const markPageCrashed = () => {
+      pageCrashed = true;
+    };
     const produceAfterLoad = (page: Page) => {
       reachedProduce = true;
       return produce(page);
     };
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.renderOnFreshBrowser(htmlPath, dir, produceAfterLoad);
+        return await this.renderOnFreshBrowser(
+          htmlPath,
+          dir,
+          produceAfterLoad,
+          markPageCrashed
+        );
       } catch (error) {
+        if (isPageCrash(error)) pageCrashed = true;
         const lostBeforeLoad =
           !reachedProduce &&
           isBrowserGoneError(error) &&
           !isRenderTimeout(error);
         if (lostBeforeLoad && attempt >= RENDER_ATTEMPTS) {
-          throw isPageCrash(error)
+          throw pageCrashed
             ? new PdfRenderCrashedError(error)
             : new PdfRendererLostError(error);
         }
@@ -312,7 +325,8 @@ export default class PdfRenderService {
   private async renderOnFreshBrowser(
     htmlPath: string,
     dir: string,
-    produce: (page: Page) => Promise<Buffer>
+    produce: (page: Page) => Promise<Buffer>,
+    onPageCrash: () => void
   ): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
@@ -326,6 +340,9 @@ export default class PdfRenderService {
     });
     try {
       const page = await browser.newPage();
+      page.on('error', (error) => {
+        if (isPageCrash(error)) onPageCrash();
+      });
       await page.setRequestInterception(true);
       page.on('request', guardLocalFiles(`${pathToFileURL(dir).href}/`));
       await page.goto(pathToFileURL(htmlPath).href, {

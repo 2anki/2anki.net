@@ -153,6 +153,10 @@ describe('PDF preview and print when Chrome is gone before the page loads', () =
     expect(res.json).toHaveBeenCalledWith(RENDERER_LOST_BODY);
     expect(launchMock).toHaveBeenCalledTimes(2);
     expect(recordServerError).not.toHaveBeenCalled();
+    expect(trackMock).not.toHaveBeenCalledWith(
+      'pdf_export_failed',
+      expect.anything()
+    );
   });
 
   it.each([
@@ -178,26 +182,32 @@ describe('PDF preview and print when Chrome is gone before the page loads', () =
     }
   );
 
-  it('answers the print with the try-again copy when the retry loses its browser too', async () => {
-    launchMock
-      .mockResolvedValueOnce(deadBrowser())
-      .mockResolvedValueOnce(deadBrowser());
-    const res = response();
-    const recordServerError = vi.fn();
+  it.each([
+    ['a free user', { owner: 1 }],
+    ['a subscriber', { owner: 1, subscriber: true }],
+  ])(
+    'answers the print for %s with the try-again copy when the retry loses its browser too',
+    async (_label, locals) => {
+      launchMock
+        .mockResolvedValueOnce(deadBrowser())
+        .mockResolvedValueOnce(deadBrowser());
+      const res = response(locals);
+      const recordServerError = vi.fn();
 
-    await controller(recordServerError).exportPdf(
-      await uploadedDeckRequest(),
-      res as unknown as Response
-    );
+      await controller(recordServerError).exportPdf(
+        await uploadedDeckRequest(),
+        res as unknown as Response
+      );
 
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith(RENDERER_LOST_BODY);
-    expect(recordServerError).not.toHaveBeenCalled();
-    expect(trackMock).toHaveBeenCalledWith('pdf_export_failed', {
-      userId: 1,
-      props: { reason: 'renderer_lost', card_count_bucket: '1-100' },
-    });
-  });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith(RENDERER_LOST_BODY);
+      expect(recordServerError).not.toHaveBeenCalled();
+      expect(trackMock).toHaveBeenCalledWith('pdf_export_failed', {
+        userId: 1,
+        props: { reason: 'renderer_lost', card_count_bucket: '1-100' },
+      });
+    }
+  );
 
   it.each([
     ['a free user', { owner: 1 }],
