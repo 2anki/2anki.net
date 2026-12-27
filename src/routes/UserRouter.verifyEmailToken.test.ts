@@ -146,6 +146,20 @@ describe('GET /api/users/verify/:token', () => {
     expect((await tokens().findByToken('verify-tok'))?.used_at).not.toBeNull();
   });
 
+  it('refuses an email-verification token stored raw before the deploy', async () => {
+    await holder.db!('magic_tokens').insert({
+      token: 'raw-verify-tok',
+      owner: userId,
+      purpose: 'verify_email',
+      expires_at: inFifteenMinutes(),
+    });
+
+    const res = await clickVerifyLink('raw-verify-tok');
+
+    expect(res.headers.get('location')).toBe('/login?verify_error=expired');
+    expect(await emailVerified()).toBe(false);
+  });
+
   it.each<MagicTokenPurpose>(['login', 'password_reset'])(
     'refuses a %s token and leaves it usable for its own flow',
     async (purpose) => {

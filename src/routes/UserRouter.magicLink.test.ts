@@ -33,6 +33,7 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import hmacToken from '../lib/misc/hmacToken';
 import ErrorHandler from './middleware/ErrorHandler';
 import { resetMagicLinkDeliveriesForTesting } from '../services/magicLinkDeliveries';
 
@@ -340,10 +341,12 @@ function confirm(
   });
 }
 
-async function usedAt(token: string): Promise<unknown> {
-  const row = await holder.db!('magic_tokens').where({ token }).first();
+async function usedAtStored(stored: string): Promise<unknown> {
+  const row = await holder.db!('magic_tokens').where({ token: stored }).first();
   return row?.used_at ?? null;
 }
+
+const usedAt = (token: string) => usedAtStored(hmacToken(token));
 
 async function sessionRows(owner: number): Promise<number> {
   const rows = await holder.db!('access_tokens').where({ owner });
@@ -779,9 +782,11 @@ describe('opening a magic link anywhere else', () => {
 
   it('refuses an email-verification token without spending it', async () => {
     const token = await issueLink(new Browser());
-    await holder.db!('magic_tokens').where({ token }).update({
-      purpose: 'verify_email',
-    });
+    await holder.db!('magic_tokens')
+      .where({ token: hmacToken(token) })
+      .update({
+        purpose: 'verify_email',
+      });
 
     const res = await openLink(new Browser(), token);
 
@@ -792,9 +797,11 @@ describe('opening a magic link anywhere else', () => {
 
   it('masks the address for a reset link too', async () => {
     const token = await issueLink(new Browser(), OTHER_EMAIL);
-    await holder.db!('magic_tokens').where({ token }).update({
-      purpose: 'password_reset',
-    });
+    await holder.db!('magic_tokens')
+      .where({ token: hmacToken(token) })
+      .update({
+        purpose: 'password_reset',
+      });
 
     const res = await openLink(new Browser(), token);
     const body = await res.json();
@@ -852,9 +859,11 @@ describe('confirming a magic link', () => {
 
   it('turns a reset link into a reset token', async () => {
     const token = await issueLink(new Browser());
-    await holder.db!('magic_tokens').where({ token }).update({
-      purpose: 'password_reset',
-    });
+    await holder.db!('magic_tokens')
+      .where({ token: hmacToken(token) })
+      .update({
+        purpose: 'password_reset',
+      });
 
     const res = await confirm(new Browser(), { token });
     const body = await res.json();
@@ -864,15 +873,18 @@ describe('confirming a magic link', () => {
       purpose: 'password_reset',
       reset_token: expect.any(String),
     });
-    expect(user.reset_token).toBe(body.reset_token);
+    expect(user.reset_token).not.toBe(body.reset_token);
+    expect(user.reset_token).toBe(hmacToken(body.reset_token));
     expect(cookieNames(res)).toEqual([]);
   });
 
   it('refuses an email-verification token and leaves it unspent', async () => {
     const token = await issueLink(new Browser());
-    await holder.db!('magic_tokens').where({ token }).update({
-      purpose: 'verify_email',
-    });
+    await holder.db!('magic_tokens')
+      .where({ token: hmacToken(token) })
+      .update({
+        purpose: 'verify_email',
+      });
 
     const res = await confirm(new Browser(), { token });
 
@@ -995,6 +1007,45 @@ describe('HEAD requests and prefetches', () => {
   });
 });
 
+describe('what the database keeps of a sign-in link', () => {
+  it('stores a hash of the emailed token, never the token itself', async () => {
+    const token = await issueLink(new Browser());
+
+    const stored = await holder.db!('magic_tokens').pluck('token');
+
+    expect(stored).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/)]);
+    expect(stored).not.toContain(token);
+  });
+
+  it('signs in with the token from the email', async () => {
+    const token = await issueLink(new Browser());
+
+    const res = await confirm(new Browser(), { token });
+
+    expect(res.status).toBe(200);
+    expect(await sessionRows(userId)).toBe(1);
+  });
+
+  it('refuses a link stored raw before the deploy, without a session', async () => {
+    const token = 'a'.repeat(128);
+    await holder.db!('magic_tokens').insert({
+      token,
+      owner: userId,
+      purpose: 'login',
+      expires_at: new Date(Date.now() + 15 * 60 * 1000),
+    });
+
+    const res = await confirm(new Browser(), { token });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual(EXPIRED);
+    expect(await sessionRows(userId)).toBe(0);
+    expect(
+      (await holder.db!('magic_tokens').where({ token }).first()).used_at
+    ).toBeNull();
+  });
+});
+
 describe('a magic link that was already used', () => {
   async function spentToken(): Promise<string> {
     const token = await issueLink(new Browser());
@@ -1058,7 +1109,7 @@ describe('a magic link past its lifetime', () => {
   async function expiredToken(browser: Browser): Promise<string> {
     const token = await issueLink(browser);
     await holder.db!('magic_tokens')
-      .where({ token })
+      .where({ token: hmacToken(token) })
       .update({ expires_at: new Date(Date.now() - 1000) });
     return token;
   }
@@ -1098,6 +1149,7 @@ describe('without the hashing secret', () => {
   it('fails closed on open: a generic 500, nothing spent, no session', async () => {
     const requester = new Browser();
     const token = await issueLink(requester);
+    const stored = hmacToken(token);
     vi.stubEnv('THE_HASHING_SECRET', undefined);
 
     const bound = await openLink(requester, token);
@@ -1107,12 +1159,13 @@ describe('without the hashing secret', () => {
     expect(await bound.json()).toEqual(GENERIC_SERVER_ERROR);
     expect(unbound.status).toBe(500);
     expect(cookieNames(bound)).toEqual([]);
-    expect(await usedAt(token)).toBeNull();
+    expect(await usedAtStored(stored)).toBeNull();
     expect(await sessionRows(userId)).toBe(0);
   });
 
   it('fails closed on confirm: a generic 500, nothing spent, no session', async () => {
     const token = await issueLink(new Browser());
+    const stored = hmacToken(token);
     vi.stubEnv('THE_HASHING_SECRET', undefined);
 
     const res = await confirm(new Browser(), { token });
@@ -1120,12 +1173,13 @@ describe('without the hashing secret', () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual(GENERIC_SERVER_ERROR);
     expect(cookieNames(res)).toEqual([]);
-    expect(await usedAt(token)).toBeNull();
+    expect(await usedAtStored(stored)).toBeNull();
     expect(await sessionRows(userId)).toBe(0);
   });
 
   it('fails closed with an empty secret too', async () => {
     const token = await issueLink(new Browser());
+    const stored = hmacToken(token);
     vi.stubEnv('THE_HASHING_SECRET', '');
 
     const opened = await openLink(new Browser(), token);
@@ -1133,7 +1187,7 @@ describe('without the hashing secret', () => {
 
     expect(opened.status).toBe(500);
     expect(confirmed.status).toBe(500);
-    expect(await usedAt(token)).toBeNull();
+    expect(await usedAtStored(stored)).toBeNull();
   });
 
   it.each([
@@ -1351,7 +1405,7 @@ describe('resetting a password', () => {
 
   const storeExpiryInSqliteClockFormat = (resetToken: string) =>
     holder.db!('users')
-      .where({ reset_token: resetToken })
+      .where({ reset_token: hmacToken(resetToken) })
       .update({
         reset_token_expires_at: holder.db!.raw("datetime('now', '+1 day')"),
       });

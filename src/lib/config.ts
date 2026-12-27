@@ -19,7 +19,7 @@ const FATAL_VARS: ReadonlyArray<[string, string]> = [
 const PRODUCTION_FATAL_VARS: ReadonlyArray<[string, string]> = [
   [
     'THE_HASHING_SECRET',
-    'keys claim, email-change and magic-link token hashes; encrypts stored OAuth tokens',
+    'keys claim, email-change, magic-link and password-reset token hashes; encrypts stored OAuth tokens',
   ],
 ];
 

@@ -8,6 +8,7 @@ import knex, { type Knex } from 'knex';
 
 import AnkifyController from './AnkifyController';
 import ErrorHandler from '../routes/middleware/ErrorHandler';
+import hmacToken from '../lib/misc/hmacToken';
 import UsersRepository from '../data_layer/UsersRepository';
 import TokenRepository from '../data_layer/TokenRepository';
 import { AnkifyClientsRepository } from '../data_layer/ankify/AnkifyClientsRepository';
@@ -125,13 +126,14 @@ describe('minting an Ankify session link against the sign-in session', () => {
     db('ankify_session_tokens').where({ owner }).whereNull('revoked_at');
 
   beforeEach(async () => {
+    vi.stubEnv('THE_HASHING_SECRET', 'session-ended-hashing-secret');
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     db = await makeDatabase();
     [owner] = await db('users').insert({
       email: 'learner@example.com',
       password: 'hash',
-      reset_token: RESET_TOKEN,
+      reset_token: hmacToken(RESET_TOKEN),
       reset_token_expires_at: db.raw("datetime('now', '+1 day')"),
     });
     session = `session-${crypto.randomUUID()}`;
@@ -185,6 +187,7 @@ describe('minting an Ankify session link against the sign-in session', () => {
     });
     await db.destroy();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   const endEveryAccess = () =>

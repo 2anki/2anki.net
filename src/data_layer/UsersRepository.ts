@@ -8,6 +8,7 @@ import { startOfMonthUtc } from '../lib/User/startOfMonthUtc';
 import { retiredPassword } from '../lib/User/retiredPassword';
 import DeletedUserUsageRepository from './DeletedUserUsageRepository';
 import { emailHash } from '../lib/emailHash';
+import hmacToken from '../lib/misc/hmacToken';
 import {
   accountHoldsAddress,
   addressCarriesPlan,
@@ -137,10 +138,10 @@ class UsersRepository {
   private redeemResetTokenQuery(
     db: Knex,
     hashPassword: string,
-    reset_token: string
+    resetTokenHash: string
   ) {
     return db(this.table)
-      .where({ reset_token })
+      .where({ reset_token: resetTokenHash })
       .whereNotNull('reset_token_expires_at')
       .where('reset_token_expires_at', '>', db.fn.now())
       .whereNull('reset_token_used_at')
@@ -152,7 +153,9 @@ class UsersRepository {
   }
 
   getByResetToken(token: string) {
-    return this.database(this.table).where({ reset_token: token }).first();
+    return this.database(this.table)
+      .where({ reset_token: hmacToken(token) })
+      .first();
   }
 
   getByEmail(email: string) {
@@ -184,11 +187,13 @@ class UsersRepository {
   }
 
   buildUpdateResetTokenQuery(id: string, resetToken: string, expiresAt: Date) {
-    return this.database(this.table).where({ id }).update({
-      reset_token: resetToken,
-      reset_token_expires_at: expiresAt,
-      reset_token_used_at: null,
-    });
+    return this.database(this.table)
+      .where({ id })
+      .update({
+        reset_token: hmacToken(resetToken),
+        reset_token_expires_at: expiresAt,
+        reset_token_used_at: null,
+      });
   }
 
   updateResetToken(
@@ -775,9 +780,10 @@ class UsersRepository {
     hashPassword: string,
     resetToken: string
   ): Promise<number> {
+    const resetTokenHash = hmacToken(resetToken);
     return this.database.transaction(async (trx) => {
       const owner = await trx(this.table)
-        .where({ reset_token: resetToken })
+        .where({ reset_token: resetTokenHash })
         .forUpdate()
         .first('id');
       if (owner?.id == null) {
@@ -786,7 +792,7 @@ class UsersRepository {
       const updated = await this.redeemResetTokenQuery(
         trx,
         hashPassword,
-        resetToken
+        resetTokenHash
       );
       if (updated === 0) {
         return 0;

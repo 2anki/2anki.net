@@ -149,7 +149,7 @@ async function pendingEmailChange(owner: number, newEmail: string) {
 async function unusedMagicLink(owner: number): Promise<string> {
   const token = crypto.randomBytes(64).toString('hex');
   await holder.db!('magic_tokens').insert({
-    token,
+    token: hmacToken(token),
     owner,
     purpose: 'login',
     expires_at: new Date(Date.now() + 15 * 60 * 1000),
@@ -162,7 +162,7 @@ async function pendingResetToken(owner: number): Promise<string> {
   await holder.db!('users')
     .where({ id: owner })
     .update({
-      reset_token: resetToken,
+      reset_token: hmacToken(resetToken),
       reset_token_expires_at: holder.db!.raw("datetime('now', '+1 day')"),
     });
   return resetToken;

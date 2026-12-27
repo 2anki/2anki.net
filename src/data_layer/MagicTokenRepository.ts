@@ -1,5 +1,6 @@
 import type { Knex } from 'knex';
 
+import hmacToken from '../lib/misc/hmacToken';
 import type MagicTokens from './public/MagicTokens';
 
 export type MagicTokenPurpose = 'login' | 'password_reset' | 'verify_email';
@@ -8,7 +9,6 @@ const SIGN_IN_PURPOSES: MagicTokenPurpose[] = ['login', 'password_reset'];
 const EMAIL_VERIFICATION_PURPOSES: MagicTokenPurpose[] = ['verify_email'];
 
 export interface MagicTokenRecord {
-  token: string;
   owner: number;
   purpose: MagicTokenPurpose;
   created_at: Date;
@@ -41,7 +41,6 @@ function toRecord(row: MagicTokens | undefined): MagicTokenRecord | null {
     return null;
   }
   return {
-    token: row.token,
     owner: row.owner,
     purpose: row.purpose as MagicTokenPurpose,
     created_at: row.created_at,
@@ -62,7 +61,7 @@ export class MagicTokenRepository implements IMagicTokenRepository {
     expiresAt: Date
   ): Promise<void> {
     await this.database(this.table).insert({
-      token,
+      token: hmacToken(token),
       owner,
       purpose,
       expires_at: expiresAt,
@@ -71,7 +70,7 @@ export class MagicTokenRepository implements IMagicTokenRepository {
 
   async findValidToken(token: string): Promise<MagicTokenRecord | null> {
     const row: MagicTokens | undefined = await this.database(this.table)
-      .where({ token })
+      .where({ token: hmacToken(token) })
       .whereNull('used_at')
       .where('expires_at', '>', now())
       .first();
@@ -80,14 +79,14 @@ export class MagicTokenRepository implements IMagicTokenRepository {
 
   async findByToken(token: string): Promise<MagicTokenRecord | null> {
     const row: MagicTokens | undefined = await this.database(this.table)
-      .where({ token })
+      .where({ token: hmacToken(token) })
       .first();
     return toRecord(row);
   }
 
   private spendQuery(token: string, purposes: MagicTokenPurpose[], at: Date) {
     return this.database(this.table)
-      .where({ token })
+      .where({ token: hmacToken(token) })
       .whereNull('used_at')
       .where('expires_at', '>', at)
       .whereIn('purpose', purposes)
@@ -127,7 +126,7 @@ export class MagicTokenRepository implements IMagicTokenRepository {
 
   async markUsed(token: string): Promise<void> {
     await this.database(this.table)
-      .where({ token })
+      .where({ token: hmacToken(token) })
       .update({ used_at: this.database.fn.now() });
   }
 
@@ -147,17 +146,33 @@ export class MagicTokenRepository implements IMagicTokenRepository {
   }
 }
 
+interface InMemoryMagicTokenRow extends MagicTokenRecord {
+  tokenHash: string;
+}
+
+function inMemoryRecord(row: InMemoryMagicTokenRow): MagicTokenRecord {
+  return {
+    owner: row.owner,
+    purpose: row.purpose,
+    created_at: row.created_at,
+    expires_at: row.expires_at,
+    used_at: row.used_at,
+  };
+}
+
 export class InMemoryMagicTokenRepository implements IMagicTokenRepository {
-  private readonly rows: Array<{
-    token: string;
-    owner: number;
-    purpose: MagicTokenPurpose;
-    created_at: Date;
-    expires_at: Date;
-    used_at: Date | null;
-  }> = [];
+  private readonly rows: InMemoryMagicTokenRow[] = [];
 
   private now: Date = new Date();
+
+  private rowFor(token: string): InMemoryMagicTokenRow | undefined {
+    const tokenHash = hmacToken(token);
+    return this.rows.find((r) => r.tokenHash === tokenHash);
+  }
+
+  private isLive(row: InMemoryMagicTokenRow): boolean {
+    return row.used_at == null && row.expires_at > this.now;
+  }
 
   setNow(date: Date): void {
     this.now = date;
@@ -170,7 +185,7 @@ export class InMemoryMagicTokenRepository implements IMagicTokenRepository {
     expiresAt: Date
   ): Promise<void> {
     this.rows.push({
-      token,
+      tokenHash: hmacToken(token),
       owner,
       purpose,
       created_at: new Date(this.now),
@@ -180,36 +195,28 @@ export class InMemoryMagicTokenRepository implements IMagicTokenRepository {
   }
 
   async findValidToken(token: string): Promise<MagicTokenRecord | null> {
-    const row = this.rows.find(
-      (r) => r.token === token && r.used_at == null && r.expires_at > this.now
-    );
-    if (row == null) {
+    const row = this.rowFor(token);
+    if (row == null || !this.isLive(row)) {
       return null;
     }
-    return { ...row };
+    return inMemoryRecord(row);
   }
 
   async findByToken(token: string): Promise<MagicTokenRecord | null> {
-    const row = this.rows.find((r) => r.token === token);
-    return row == null ? null : { ...row };
+    const row = this.rowFor(token);
+    return row == null ? null : inMemoryRecord(row);
   }
 
   private spend(
     token: string,
     purposes: MagicTokenPurpose[]
   ): MagicTokenRecord | null {
-    const row = this.rows.find(
-      (r) =>
-        r.token === token &&
-        r.used_at == null &&
-        r.expires_at > this.now &&
-        purposes.includes(r.purpose)
-    );
-    if (row == null) {
+    const row = this.rowFor(token);
+    if (row == null || !this.isLive(row) || !purposes.includes(row.purpose)) {
       return null;
     }
     row.used_at = new Date(this.now);
-    return { ...row };
+    return inMemoryRecord(row);
   }
 
   async consumeValidToken(token: string): Promise<MagicTokenRecord | null> {
@@ -223,7 +230,7 @@ export class InMemoryMagicTokenRepository implements IMagicTokenRepository {
   }
 
   async markUsed(token: string): Promise<void> {
-    const row = this.rows.find((r) => r.token === token);
+    const row = this.rowFor(token);
     if (row != null) {
       row.used_at = new Date(this.now);
     }
