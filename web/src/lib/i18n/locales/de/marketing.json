@@ -34,7 +34,8 @@
     "ackTitle": "Danksagungen",
     "ackItem1": ": Server-Side Request Forgery beim Abruf von Notion-Lesezeichen und -Medien. Behoben im Mai 2026.",
     "ackItem2": ": Cross-Site-Scripting bei der Auslieferung hochgeladener Dateien. Behoben im Dezember 2026.",
-    "ackItem3": ": gespeichertes Cross-Site-Scripting über SVG-Bilder in geteilten Decks. Behoben im Dezember 2026."
+    "ackItem3": ": gespeichertes Cross-Site-Scripting über SVG-Bilder in geteilten Decks. Behoben im Dezember 2026.",
+    "ackItem4": ": wiederverwendete MCP-Anmeldecodes, die die damit ausgestellten Tokens nicht mehr widerriefen. Behoben im Dezember 2026."
   },
   "status": {
     "title": "Status",

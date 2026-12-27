@@ -34,7 +34,8 @@
     "ackTitle": "Remerciements",
     "ackItem1": " : falsification de requête côté serveur dans la récupération de signets et de médias Notion. Corrigé en mai 2026.",
     "ackItem2": " : cross-site scripting dans la façon dont les fichiers importés étaient servis. Corrigé en décembre 2026.",
-    "ackItem3": " : cross-site scripting stocké via des images SVG dans les paquets partagés. Corrigé en décembre 2026."
+    "ackItem3": " : cross-site scripting stocké via des images SVG dans les paquets partagés. Corrigé en décembre 2026.",
+    "ackItem4": " : codes de connexion MCP réutilisés qui ne révoquaient plus les jetons émis à partir de ceux-ci. Corrigé en décembre 2026."
   },
   "status": {
     "title": "Statut",

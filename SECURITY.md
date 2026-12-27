@@ -42,3 +42,5 @@ we will add your name to the acknowledgements once the issue is resolved.
   files were served. Fixed December 2026.
 - [Efe Çam (the-arma-of-owl)](https://github.com/the-arma-of-owl) — stored
   cross-site scripting through SVG media in shared decks. Fixed December 2026.
+- [Just API](https://just-api.ai) — replayed MCP sign-in codes that no longer
+  revoked the tokens issued from them. Fixed December 2026.

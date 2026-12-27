@@ -34,7 +34,8 @@
     "ackTitle": "Agradecimientos",
     "ackItem1": ": falsificación de solicitudes del lado del servidor en la obtención de marcadores y medios de Notion. Corregido en mayo de 2026.",
     "ackItem2": ": cross-site scripting en la forma de servir los archivos subidos. Corregido en diciembre de 2026.",
-    "ackItem3": ": cross-site scripting almacenado mediante imágenes SVG en mazos compartidos. Corregido en diciembre de 2026."
+    "ackItem3": ": cross-site scripting almacenado mediante imágenes SVG en mazos compartidos. Corregido en diciembre de 2026.",
+    "ackItem4": ": códigos de inicio de sesión de MCP reutilizados que ya no revocaban los tokens emitidos con ellos. Corregido en diciembre de 2026."
   },
   "status": {
     "title": "Estado",

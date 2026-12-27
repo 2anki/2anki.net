@@ -67,6 +67,16 @@ export default function SecurityPage() {
             </a>
             {t('security.ackItem3')}
           </li>
+          <li>
+            <a
+              href="https://just-api.ai"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Just API
+            </a>
+            {t('security.ackItem4')}
+          </li>
         </ul>
       </section>
     </div>
