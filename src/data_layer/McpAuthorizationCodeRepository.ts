@@ -1,4 +1,6 @@
 import type { Knex } from 'knex';
+import { familyIdForAuthorizationCode } from '../services/mcp/oauth/tokens';
+import type { TokenTable } from './McpTokenRepository';
 import type McpAuthorizationCodes from './public/McpAuthorizationCodes';
 
 export interface CreateAuthorizationCodeInput {
@@ -29,6 +31,15 @@ export interface IMcpAuthorizationCodeRepository {
   findByHash(codeHash: string): Promise<StoredAuthorizationCode | null>;
   deleteExpired(now: Date): Promise<number>;
 }
+
+const LIVE_TOKEN_TABLES: TokenTable[] = [
+  'mcp_refresh_tokens',
+  'mcp_access_tokens',
+];
+
+// A refresh accepted just before its token expired can commit the next pair
+// just after, so a family counts as live for a minute past its last expiry.
+const IN_FLIGHT_REFRESH_MARGIN_MS = 60 * 1000;
 
 function toStored(row: McpAuthorizationCodes): StoredAuthorizationCode {
   return {
@@ -69,11 +80,79 @@ export class McpAuthorizationCodeRepository implements IMcpAuthorizationCodeRepo
     return row == null ? null : toStored(row);
   }
 
-  buildDeleteExpiredQuery(now: Date): Knex.QueryBuilder {
-    return this.database(this.table).where('expires_at', '<', now).del();
+  buildDeleteExpiredUnusedQuery(now: Date): Knex.QueryBuilder {
+    return this.database(this.table)
+      .where('expires_at', '<', now)
+      .whereNull('consumed_at')
+      .del();
   }
 
+  buildExpiredRedeemedQuery(now: Date): Knex.QueryBuilder {
+    return this.database(this.table)
+      .where('expires_at', '<', now)
+      .whereNotNull('consumed_at')
+      .select('id', 'code_hash');
+  }
+
+  buildLiveFamiliesQuery(
+    table: TokenTable,
+    familyIds: string[],
+    liveSince: Date
+  ): Knex.QueryBuilder {
+    return this.database(table)
+      .whereRaw('family_id = any(?::uuid[])', [familyIds])
+      .whereNull('revoked_at')
+      .where('expires_at', '>=', liveSince)
+      .distinct('family_id');
+  }
+
+  buildDeleteByIdsQuery(ids: number[]): Knex.QueryBuilder {
+    return this.database(this.table)
+      .whereRaw('id = any(?::int[])', [ids])
+      .del();
+  }
+
+  // A replayed code revokes the tokens issued from it only while its row is
+  // still here to show it was redeemed, so a redeemed code stays until every
+  // token of its family is expired or revoked.
   async deleteExpired(now: Date): Promise<number> {
-    return this.buildDeleteExpiredQuery(now);
+    const unused: number = await this.buildDeleteExpiredUnusedQuery(now);
+    const redeemed: Pick<McpAuthorizationCodes, 'id' | 'code_hash'>[] =
+      await this.buildExpiredRedeemedQuery(now);
+    if (redeemed.length === 0) {
+      return unused;
+    }
+
+    const familyByCodeId = new Map<number, string>(
+      redeemed.map((code) => [
+        code.id,
+        familyIdForAuthorizationCode(code.code_hash),
+      ])
+    );
+    const liveFamilies = await this.findLiveFamilies(
+      [...familyByCodeId.values()],
+      new Date(now.getTime() - IN_FLIGHT_REFRESH_MARGIN_MS)
+    );
+    const spentIds = [...familyByCodeId]
+      .filter(([, familyId]) => !liveFamilies.has(familyId))
+      .map(([id]) => id);
+    const spent: number = await this.buildDeleteByIdsQuery(spentIds);
+    return unused + spent;
+  }
+
+  private async findLiveFamilies(
+    familyIds: string[],
+    liveSince: Date
+  ): Promise<Set<string>> {
+    const live = new Set<string>();
+    for (const table of LIVE_TOKEN_TABLES) {
+      const rows: { family_id: string }[] = await this.buildLiveFamiliesQuery(
+        table,
+        familyIds,
+        liveSince
+      );
+      rows.forEach((row) => live.add(row.family_id));
+    }
+    return live;
   }
 }

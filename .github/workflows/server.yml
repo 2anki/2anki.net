@@ -143,6 +143,7 @@ jobs:
           src/services/mcp/oauth/KnexOAuthProvider.expiredReplay.test.ts
           src/services/mcp/oauth/KnexOAuthProvider.lostClaim.test.ts
           src/services/mcp/oauth/KnexOAuthProvider.mixedFamilies.concurrency.test.ts
+          src/services/mcp/oauth/KnexOAuthProvider.reapedReplay.test.ts
           src/usecases/ankify/SyncNotionPageToRacUseCase.concurrency.test.ts
           src/usecases/ankify/SyncNotionPageToRacUseCase.syncCost.test.ts
           src/usecases/passes/ConfirmPassClaimUseCase.integration.test.ts
@@ -151,4 +152,4 @@ jobs:
       - name: Refuse a skipped or partial database-gated run
         run: |
           jq -r '"pg gated: files=\(.testResults | length) total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-gated-results.json
-          jq -e '(.testResults | length) == 23 and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-gated-results.json > /dev/null
+          jq -e '(.testResults | length) == 24 and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-gated-results.json > /dev/null
