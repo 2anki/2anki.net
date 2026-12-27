@@ -88,6 +88,13 @@ const SAMPLE_HASH = 'hashed-pw';
       return row != null;
     }
 
+    async function clientIsStored(): Promise<boolean> {
+      const row = await db('mcp_oauth_clients')
+        .where({ client_id: client.client_id })
+        .first('client_id');
+      return row != null;
+    }
+
     beforeEach(async () => {
       clock = ISSUED_AT;
       const [row] = await db('users')
@@ -170,15 +177,21 @@ const SAMPLE_HASH = 'hashed-pw';
       expect(await liveTokenCount()).toBe(0);
     });
 
-    it('the clean-up keeps a code whose refresh token expired seconds ago, for a refresh still committing', async () => {
+    it('the clean-up keeps a code and its client for a minute after the refresh token expires, then deletes both', async () => {
       await exchange();
       const refresh = await db('mcp_refresh_tokens')
         .where({ user_id: userId })
         .first('expires_at');
 
-      await reap(new Date(refresh.expires_at.getTime() + 30 * 1000));
+      const refreshExpiry = refresh.expires_at.getTime();
 
+      await reap(new Date(refreshExpiry + 30 * 1000));
       expect(await codeIsStored()).toBe(true);
+      expect(await clientIsStored()).toBe(true);
+
+      await reap(new Date(refreshExpiry + 2 * 60 * 1000));
+      expect(await codeIsStored()).toBe(false);
+      expect(await clientIsStored()).toBe(false);
     });
 
     it.each([
