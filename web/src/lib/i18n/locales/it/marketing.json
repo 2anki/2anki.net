@@ -34,7 +34,8 @@
     "ackTitle": "Ringraziamenti",
     "ackItem1": ": server-side request forgery nel recupero dei segnalibri e dei media di Notion. Risolto a maggio 2026.",
     "ackItem2": ": cross-site scripting nel modo in cui venivano serviti i file caricati. Risolto a dicembre 2026.",
-    "ackItem3": ": cross-site scripting memorizzato tramite immagini SVG nei mazzi condivisi. Risolto a dicembre 2026."
+    "ackItem3": ": cross-site scripting memorizzato tramite immagini SVG nei mazzi condivisi. Risolto a dicembre 2026.",
+    "ackItem4": ": codici di accesso MCP riutilizzati che non revocavano più i token emessi con essi. Risolto a dicembre 2026."
   },
   "status": {
     "title": "Stato",

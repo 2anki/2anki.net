@@ -34,7 +34,8 @@
     "ackTitle": "Podziękowania",
     "ackItem1": ": server-side request forgery przy pobieraniu zakładek i mediów Notion. Naprawione w maju 2026.",
     "ackItem2": ": cross-site scripting w sposobie udostępniania przesłanych plików. Naprawione w grudniu 2026.",
-    "ackItem3": ": trwały cross-site scripting przez obrazy SVG w udostępnionych taliach. Naprawione w grudniu 2026."
+    "ackItem3": ": trwały cross-site scripting przez obrazy SVG w udostępnionych taliach. Naprawione w grudniu 2026.",
+    "ackItem4": ": ponownie użyte kody logowania MCP, które nie unieważniały już wydanych na ich podstawie tokenów. Naprawione w grudniu 2026."
   },
   "status": {
     "title": "Status",

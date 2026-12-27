@@ -34,7 +34,8 @@
     "ackTitle": "Agradecimentos",
     "ackItem1": ": server-side request forgery na busca de bookmark e mídia do Notion. Corrigido em maio de 2026.",
     "ackItem2": ": cross-site scripting na forma como os arquivos enviados eram servidos. Corrigido em dezembro de 2026.",
-    "ackItem3": ": cross-site scripting armazenado por meio de imagens SVG em baralhos compartilhados. Corrigido em dezembro de 2026."
+    "ackItem3": ": cross-site scripting armazenado por meio de imagens SVG em baralhos compartilhados. Corrigido em dezembro de 2026.",
+    "ackItem4": ": códigos de login do MCP reutilizados que não revogavam mais os tokens emitidos com eles. Corrigido em dezembro de 2026."
   },
   "status": {
     "title": "Status",

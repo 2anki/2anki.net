@@ -34,7 +34,8 @@
     "ackTitle": "Acknowledgements",
     "ackItem1": ": server-side request forgery in the Notion bookmark and media fetch. Fixed May 2026.",
     "ackItem2": ": cross-site scripting in how uploaded files were served. Fixed December 2026.",
-    "ackItem3": ": stored cross-site scripting through SVG images in shared decks. Fixed December 2026."
+    "ackItem3": ": stored cross-site scripting through SVG images in shared decks. Fixed December 2026.",
+    "ackItem4": ": replayed MCP sign-in codes that no longer revoked the tokens issued from them. Fixed December 2026."
   },
   "status": {
     "title": "Status",

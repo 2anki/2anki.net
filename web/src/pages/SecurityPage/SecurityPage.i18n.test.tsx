@@ -48,6 +48,17 @@ describe('SecurityPage in German', () => {
     ).toBeInTheDocument();
   });
 
+  it('credits the MCP code replay reporter with the link they asked for', () => {
+    render(<SecurityPage />);
+    expect(screen.getByRole('link', { name: 'Just API' })).toHaveAttribute(
+      'href',
+      'https://just-api.ai'
+    );
+    expect(
+      screen.getByText(/MCP-Anmeldecodes.*Behoben im Dezember 2026/i)
+    ).toBeInTheDocument();
+  });
+
   it('keeps the acknowledgement contributor link', () => {
     render(<SecurityPage />);
     expect(

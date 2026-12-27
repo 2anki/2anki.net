@@ -34,7 +34,8 @@
     "ackTitle": "Dankbetuigingen",
     "ackItem1": ": server-side request forgery in het ophalen van Notion-bookmarks en -media. Opgelost mei 2026.",
     "ackItem2": ": cross-site scripting in de manier waarop geüploade bestanden werden aangeboden. Opgelost december 2026.",
-    "ackItem3": ": opgeslagen cross-site scripting via SVG-afbeeldingen in gedeelde decks. Opgelost december 2026."
+    "ackItem3": ": opgeslagen cross-site scripting via SVG-afbeeldingen in gedeelde decks. Opgelost december 2026.",
+    "ackItem4": ": hergebruikte MCP-inlogcodes die de daarmee uitgegeven tokens niet meer introkken. Opgelost december 2026."
   },
   "status": {
     "title": "Status",
