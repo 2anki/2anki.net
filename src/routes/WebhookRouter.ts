@@ -146,6 +146,7 @@ const WebhooksRouter = () => {
   const endRefundedLifetimeUseCase = new EndRefundedLifetimeUseCase(
     stripe,
     usersRepository,
+    new RefundedPaymentIntentsRepository(database),
     readLifetimePriceIds
   );
 
@@ -154,14 +155,34 @@ const WebhooksRouter = () => {
     reason: ReversedCharge['reason']
   ): Promise<void> => {
     const outcome = await endRefundedLifetimeUseCase.execute(charge);
+    const paymentIntentIdHash =
+      charge.paymentIntentId == null ? null : hashToken(charge.paymentIntentId);
     console.info('lifetime.reversal', {
       ...outcome,
       reason,
-      payment_intent_id_hash:
-        charge.paymentIntentId == null
-          ? null
-          : hashToken(charge.paymentIntentId),
+      payment_intent_id_hash: paymentIntentIdHash,
     });
+    if (outcome.status === 'needs_review' || outcome.status === 'no_account') {
+      console.warn('lifetime.reversal.manual_review', {
+        status: outcome.status,
+        reason,
+        payment_intent_id_hash: paymentIntentIdHash,
+      });
+      await recordErrorUseCase.execute({
+        userId: null,
+        surface: 'stripe_provisioning',
+        code:
+          outcome.status === 'no_account'
+            ? 'lifetime_reversal_no_account'
+            : 'lifetime_reversal_needs_review',
+        context: {
+          reversal: reason,
+          review_reason:
+            outcome.status === 'needs_review' ? outcome.reason : null,
+          payment_intent_id_hash: paymentIntentIdHash,
+        },
+      });
+    }
   };
 
   /**
@@ -820,18 +841,34 @@ const WebhooksRouter = () => {
                 }
                 const customerIdHash =
                   customerId == null ? null : hashToken(customerId);
+                const lifetimePaymentIntentId =
+                  typeof session.payment_intent === 'string'
+                    ? session.payment_intent
+                    : null;
 
                 if (lifeTimeEmail == null) {
                   console.error(
                     '[webhook] checkout.session.completed: lifetime customer has no email; quota not unlocked',
                     { customer_id_hash: customerIdHash }
                   );
+                } else if (
+                  lifetimePaymentIntentId != null &&
+                  (await new RefundedPaymentIntentsRepository(
+                    getDatabase()
+                  ).isRefunded(lifetimePaymentIntentId))
+                ) {
+                  console.info('lifetime.grant.already_reversed', {
+                    payment_intent_id_hash: hashToken(lifetimePaymentIntentId),
+                  });
                 } else {
                   const users = new UsersRepository(getDatabase());
-                  const rowsAffected = await users.updatePatreonByEmail(
-                    lifeTimeEmail,
-                    true
-                  );
+                  const rowsAffected =
+                    lifetimePaymentIntentId == null
+                      ? await users.updatePatreonByEmail(lifeTimeEmail, true)
+                      : await users.grantLifetimeByEmailUnlessRefunded(
+                          lifeTimeEmail,
+                          lifetimePaymentIntentId
+                        );
                   if (rowsAffected === 0) {
                     await recordErrorUseCase.execute({
                       userId: null,

@@ -242,6 +242,27 @@ const reversalStatuses = (spy: { mock: { calls: unknown[][] } }) =>
     .filter((args) => args[0] === 'lifetime.reversal')
     .map((args) => (args[1] as { status: string }).status);
 
+const sessionLookupsByIntent = () =>
+  stripeApi.sessionsList.mock.calls.filter(
+    (args) => (args[0] as { payment_intent?: string }).payment_intent != null
+  ).length;
+
+const checkoutCompleted = () =>
+  signedEvent('checkout.session.completed', {
+    ...lifetimeSession,
+    amount_total: 9600,
+    currency: 'usd',
+    payment_status: 'paid',
+  });
+
+const opsErrors = async () =>
+  (await holder.db!('user_visible_errors').select('code', 'context')).map(
+    (row: { code: string; context: string }) => ({
+      code: row.code,
+      context: row.context,
+    })
+  );
+
 const loggedLines = (spy: { mock: { calls: unknown[][] } }) =>
   spy.mock.calls.map((args) => inspect(args, { depth: null })).join('\n');
 
@@ -379,7 +400,7 @@ describe('Stripe refunds and lost disputes end lifetime and pass access', () => 
       expect([first, second]).toEqual([200, 200]);
       expect(await patreonOf(LIFETIME_USER)).toBe(false);
       expect(reversalStatuses(infoSpy)).toEqual(['ended', 'no_lifetime_payer']);
-      expect(stripeApi.sessionsList).toHaveBeenCalledTimes(1);
+      expect(sessionLookupsByIntent()).toBe(1);
     });
 
     it('treats a redelivered lost dispute as a no-op', async () => {
@@ -434,6 +455,112 @@ describe('Stripe refunds and lost disputes end lifetime and pass access', () => 
       const retried = await post(event);
 
       expect([failed, retried]).toEqual([500, 200]);
+      expect(await patreonOf(LIFETIME_USER)).toBe(false);
+    });
+  });
+
+  describe('lifetime payer identity', () => {
+    it('ends only the paying account when the Stripe customer email now names another account', async () => {
+      await holder.db!('users').insert({
+        id: 5,
+        email: 'someone.else@example.invalid',
+        patreon: true,
+      });
+      stripeApi.customersRetrieve.mockResolvedValue({
+        id: LIFETIME_CUSTOMER,
+        object: 'customer',
+        email: 'someone.else@example.invalid',
+      });
+
+      const status = await post(disputeClosed('lost', LIFETIME_INTENT));
+
+      expect(status).toBe(200);
+      expect(await patreonOf(LIFETIME_USER)).toBe(false);
+      expect(await patreonOf(5)).toBe(true);
+    });
+
+    it('keeps access and flags the refund for review when the account email changed after checkout', async () => {
+      await holder.db!('users')
+        .where({ id: LIFETIME_USER })
+        .update({ email: 'renamed@example.invalid' });
+
+      const status = await post(chargeRefunded());
+
+      expect(status).toBe(200);
+      expect(await patreonOf(LIFETIME_USER)).toBe(true);
+      expect(await opsErrors()).toEqual([
+        expect.objectContaining({ code: 'lifetime_reversal_needs_review' }),
+      ]);
+    });
+
+    it('keeps access and flags the refund for review after a guest checkout', async () => {
+      stripeApi.sessionsList.mockImplementation(
+        async (params: { payment_intent?: string }) => ({
+          data:
+            params.payment_intent === LIFETIME_INTENT
+              ? [{ ...lifetimeSession, customer: null }]
+              : [],
+        })
+      );
+
+      const status = await post(chargeRefunded({ customer: null }));
+
+      expect(status).toBe(200);
+      expect(await patreonOf(LIFETIME_USER)).toBe(true);
+      expect(await opsErrors()).toEqual([
+        expect.objectContaining({ code: 'lifetime_reversal_needs_review' }),
+      ]);
+    });
+
+    it('reports a lost lifetime dispute that matches no account', async () => {
+      await holder.db!('users').where({ id: LIFETIME_USER }).delete();
+
+      const status = await post(disputeClosed('lost', LIFETIME_INTENT));
+
+      expect(status).toBe(200);
+      expect(reversalStatuses(infoSpy)).toEqual(['no_account']);
+      expect(await opsErrors()).toEqual([
+        expect.objectContaining({ code: 'lifetime_reversal_no_account' }),
+      ]);
+    });
+
+    it('puts no Stripe customer id, email or raw payment intent in the review record', async () => {
+      await holder.db!('users')
+        .where({ id: LIFETIME_USER })
+        .update({ email: 'renamed@example.invalid' });
+
+      await post(chargeRefunded());
+
+      const recorded = JSON.stringify(await opsErrors());
+      expect(recorded).toContain('lifetime_reversal_needs_review');
+      expect(recorded).not.toContain(LIFETIME_CUSTOMER);
+      expect(recorded).not.toContain(LIFETIME_EMAIL);
+      expect(recorded).not.toContain(LIFETIME_INTENT);
+    });
+  });
+
+  describe('a lifetime checkout Stripe delivers after the reversal', () => {
+    beforeEach(async () => {
+      await holder.db!('users')
+        .where({ id: LIFETIME_USER })
+        .update({ patreon: false });
+    });
+
+    it('grants lifetime access when nothing reversed the payment', async () => {
+      const status = await post(checkoutCompleted());
+
+      expect(status).toBe(200);
+      expect(await patreonOf(LIFETIME_USER)).toBe(true);
+    });
+
+    it.each([
+      ['full refund', () => chargeRefunded()],
+      ['lost dispute', () => disputeClosed('lost', LIFETIME_INTENT)],
+    ])('grants nothing after a %s', async (_name, reversal) => {
+      const reversed = await post(reversal());
+      const granted = await post(checkoutCompleted());
+
+      expect([reversed, granted]).toEqual([200, 200]);
       expect(await patreonOf(LIFETIME_USER)).toBe(false);
     });
   });

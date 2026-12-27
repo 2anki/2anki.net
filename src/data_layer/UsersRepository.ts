@@ -20,11 +20,19 @@ import {
   type AnkifyAccessSubscription,
 } from '../lib/ankify/access';
 import { UserPassRepository } from './UserPassRepository';
+import { REFUNDED_PAYMENT_INTENTS_TABLE } from './RefundedPaymentIntentsRepository';
 import type { SignupCountryCount } from '../types/ops/BusinessMetrics';
 
 export type { SignupCountryCount };
 
 // Matches the magic-link window in MagicTokenRepository.
+export interface LifetimePayerAccount {
+  id: number;
+  email: string | null;
+  stripeCustomerId: string | null;
+  patreon: boolean;
+}
+
 export const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 const NOTION_SIGNUP_ORIGIN = 'notion_oauth';
@@ -903,9 +911,42 @@ class UsersRepository {
       .update({ patreon });
   }
 
-  endLifetimeByEmail(email: string): Promise<number> {
+  grantLifetimeByEmailUnlessRefunded(email: string, paymentIntentId: string) {
     return this.database(this.table)
       .whereRaw('TRIM(LOWER(email)) = ?', [email.toLowerCase().trim()])
+      .whereNotExists((refunded) => {
+        refunded
+          .select(1)
+          .from(REFUNDED_PAYMENT_INTENTS_TABLE)
+          .where('payment_intent_id', paymentIntentId);
+      })
+      .update({ patreon: true });
+  }
+
+  async findAccountsByEmailOrStripeCustomer(
+    email: string,
+    customerId: string
+  ): Promise<LifetimePayerAccount[]> {
+    const rows: {
+      id: number | string;
+      email: string | null;
+      stripe_customer_id: string | null;
+      patreon: boolean | number | null;
+    }[] = await this.database(this.table)
+      .whereRaw('TRIM(LOWER(email)) = ?', [email.toLowerCase().trim()])
+      .orWhere('stripe_customer_id', customerId)
+      .select('id', 'email', 'stripe_customer_id', 'patreon');
+    return rows.map((row) => ({
+      id: Number(row.id),
+      email: row.email,
+      stripeCustomerId: row.stripe_customer_id,
+      patreon: Boolean(row.patreon),
+    }));
+  }
+
+  endLifetimeById(id: number): Promise<number> {
+    return this.database(this.table)
+      .where({ id })
       .where('patreon', true)
       .update({ patreon: false });
   }
