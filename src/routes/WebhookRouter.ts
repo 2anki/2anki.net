@@ -38,8 +38,13 @@ import {
 } from '../usecases/passes/EndRefundedPassUseCase';
 import {
   createRemoveRefundedPackCreditsUseCase,
+  type RemoveRefundedPackCreditsOutcome,
   type ReversedCharge,
 } from '../usecases/ai/RemoveRefundedPackCreditsUseCase';
+import {
+  EndRefundedLifetimeUseCase,
+  type ReversedLifetimeCharge,
+} from '../usecases/checkout/EndRefundedLifetimeUseCase';
 import {
   PASS_CLAIM_WINDOW_MS,
   PASS_DURATION_MS,
@@ -75,6 +80,12 @@ import {
 } from '../usecases/checkout/creditPack';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const readLifetimePriceIds = (): string[] =>
+  (process.env.LIFETIME_PRICE_IDS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
 
 const WebhooksRouter = () => {
   const router = express.Router();
@@ -119,11 +130,33 @@ const WebhooksRouter = () => {
 
   const removeReversedPackCredits = async (
     charge: ReversedCharge
-  ): Promise<void> => {
+  ): Promise<RemoveRefundedPackCreditsOutcome> => {
     const outcome = await removeRefundedPackCreditsUseCase.execute(charge);
     console.info('credits.reversal', {
       ...outcome,
       reason: charge.reason,
+      payment_intent_id_hash:
+        charge.paymentIntentId == null
+          ? null
+          : hashToken(charge.paymentIntentId),
+    });
+    return outcome;
+  };
+
+  const endRefundedLifetimeUseCase = new EndRefundedLifetimeUseCase(
+    stripe,
+    usersRepository,
+    readLifetimePriceIds
+  );
+
+  const endReversedLifetime = async (
+    charge: ReversedLifetimeCharge,
+    reason: ReversedCharge['reason']
+  ): Promise<void> => {
+    const outcome = await endRefundedLifetimeUseCase.execute(charge);
+    console.info('lifetime.reversal', {
+      ...outcome,
+      reason,
       payment_intent_id_hash:
         charge.paymentIntentId == null
           ? null
@@ -748,11 +781,7 @@ const WebhooksRouter = () => {
           const amount = session.amount_total ?? 0;
 
           const LIFE_TIME_PRICE = 9600;
-          const lifetimePriceIdsEnv = process.env.LIFETIME_PRICE_IDS ?? '';
-          const lifetimePriceIds = lifetimePriceIdsEnv
-            .split(',')
-            .map((s) => s.trim())
-            .filter((s) => s.length > 0);
+          const lifetimePriceIds = readLifetimePriceIds();
 
           if (amount >= LIFE_TIME_PRICE) {
             try {
@@ -892,28 +921,41 @@ const WebhooksRouter = () => {
                 paymentIntentId == null ? null : hashToken(paymentIntentId),
             });
             if (outcome.status === 'no_pass') {
-              await removeReversedPackCredits({
+              const payerCustomerId =
+                typeof charge.customer === 'string'
+                  ? charge.customer
+                  : (charge.customer?.id ?? null);
+              const payerEmail = normalizeEmail(
+                charge.billing_details?.email ?? charge.receipt_email
+              );
+              const full = isFullRefund(refundedCharge);
+              const packOutcome = await removeReversedPackCredits({
                 paymentIntentId,
                 reason: 'refund',
-                full: isFullRefund(refundedCharge),
+                full,
                 amountCents: refundedCharge.amount,
                 reversedCents: refundedCharge.amountRefunded,
                 payer: {
-                  customerId:
-                    typeof charge.customer === 'string'
-                      ? charge.customer
-                      : (charge.customer?.id ?? null),
-                  email: normalizeEmail(
-                    charge.billing_details?.email ?? charge.receipt_email
-                  ),
+                  customerId: payerCustomerId,
+                  email: payerEmail,
                   metadata: charge.metadata ?? null,
                 },
               });
+              if (packOutcome.status === 'not_a_pack') {
+                await endReversedLifetime(
+                  {
+                    paymentIntentId,
+                    full,
+                    payer: { email: payerEmail, customerId: payerCustomerId },
+                  },
+                  'refund'
+                );
+              }
             }
           } catch (refundError) {
-            // Ending the pass and taking back pack credits are both
-            // idempotent, so a 500 here is safe: Stripe retries the delivery
-            // and the retry finishes the job.
+            // Ending the pass or lifetime access and taking back pack
+            // credits are all idempotent, so a 500 here is safe: Stripe
+            // retries the delivery and the retry finishes the job.
             console.error('pass.refund.failed', errorName(refundError));
             response.status(500).send();
             return;
@@ -930,14 +972,39 @@ const WebhooksRouter = () => {
               ? dispute.payment_intent
               : (dispute.payment_intent?.id ?? null);
           try {
-            await removeReversedPackCredits({
+            const passOutcome = await endRefundedPassUseCase.execute({
               paymentIntentId: disputedPaymentIntentId,
-              reason: 'dispute',
-              full: true,
-              amountCents: dispute.amount,
-              reversedCents: dispute.amount,
-              payer: null,
+              refunded: true,
+              amount: dispute.amount,
+              amountRefunded: dispute.amount,
             });
+            console.info('pass.dispute', {
+              ...passOutcome,
+              payment_intent_id_hash:
+                disputedPaymentIntentId == null
+                  ? null
+                  : hashToken(disputedPaymentIntentId),
+            });
+            if (passOutcome.status === 'no_pass') {
+              const packOutcome = await removeReversedPackCredits({
+                paymentIntentId: disputedPaymentIntentId,
+                reason: 'dispute',
+                full: true,
+                amountCents: dispute.amount,
+                reversedCents: dispute.amount,
+                payer: null,
+              });
+              if (packOutcome.status === 'not_a_pack') {
+                await endReversedLifetime(
+                  {
+                    paymentIntentId: disputedPaymentIntentId,
+                    full: true,
+                    payer: null,
+                  },
+                  'dispute'
+                );
+              }
+            }
           } catch (disputeError) {
             console.error('credits.dispute.failed', errorName(disputeError));
             response.status(500).send();

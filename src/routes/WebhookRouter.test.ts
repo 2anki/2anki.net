@@ -171,11 +171,15 @@ vi.mock('../data_layer/PassClaimTokensRepository', () => ({
 const mockUpdatePatreonByEmail = vi.fn();
 const mockGetByEmail = vi.fn().mockResolvedValue(null);
 const mockGetById = vi.fn().mockResolvedValue(undefined);
+const mockHasLifetimeForPayer = vi.fn().mockResolvedValue(false);
+const mockEndLifetimeByEmail = vi.fn().mockResolvedValue(0);
 vi.mock('../data_layer/UsersRepository', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
     return {
       updatePatreonByEmail: mockUpdatePatreonByEmail,
+      hasLifetimeForPayer: mockHasLifetimeForPayer,
+      endLifetimeByEmail: mockEndLifetimeByEmail,
       getByEmail: mockGetByEmail,
       getById: mockGetById,
     };

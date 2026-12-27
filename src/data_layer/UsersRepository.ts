@@ -903,6 +903,36 @@ class UsersRepository {
       .update({ patreon });
   }
 
+  endLifetimeByEmail(email: string): Promise<number> {
+    return this.database(this.table)
+      .whereRaw('TRIM(LOWER(email)) = ?', [email.toLowerCase().trim()])
+      .where('patreon', true)
+      .update({ patreon: false });
+  }
+
+  async hasLifetimeForPayer(
+    email: string | null,
+    customerId: string | null
+  ): Promise<boolean> {
+    if (email == null && customerId == null) {
+      return false;
+    }
+    const row = await this.database(this.table)
+      .where('patreon', true)
+      .where((payer) => {
+        if (email != null) {
+          payer.orWhereRaw('TRIM(LOWER(email)) = ?', [
+            email.toLowerCase().trim(),
+          ]);
+        }
+        if (customerId != null) {
+          payer.orWhere('stripe_customer_id', customerId);
+        }
+      })
+      .first('id');
+    return row != null;
+  }
+
   async getCardUsage(id: string | number): Promise<{
     cards_used: number;
     month_started_at: Date | null;
