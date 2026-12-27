@@ -6,6 +6,7 @@ import JobService from '../services/JobService';
 import { JobWithDownloadKey } from '../data_layer/JobRepository';
 import { getOwner } from '../lib/User/getOwner';
 import DeleteJobUseCase from '../usecases/jobs/DeleteJobUseCase';
+import { jobCanRestart } from '../usecases/jobs/jobFailureReason';
 import { getEmptyBackCount } from '../services/NotionService/helpers/getEmptyBackCount';
 import { getCherrySkippedCount } from '../services/NotionService/helpers/getCherrySkippedCount';
 import { getRescueCandidates } from '../services/NotionService/helpers/getRescueCandidates';
@@ -42,7 +43,7 @@ function toJobResponse(job: JobWithDownloadKey): JobResponse {
     card_count: job.card_count,
     download_key: job.download_key,
     upload_id: job.upload_id,
-    restartable: job.type !== 'upload',
+    restartable: jobCanRestart(job.type, job.job_reason_failure),
     empty_back_count: getEmptyBackCount(job.conversion_report),
     cherry_skipped_count: getCherrySkippedCount(job.conversion_report),
     ...rescueOffer(job),

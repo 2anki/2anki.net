@@ -8,6 +8,7 @@ import {
   CONVERSION_PROCESS_CRASHED_REASON,
   EMPTY_DECK_FAILURE_REASON,
 } from '../usecases/jobs/jobFailureReason';
+import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../infrastracture/adapters/fileConversion/convertPDFToImages';
 
 describe('JobController', () => {
   let jobService: JobService;
@@ -123,6 +124,35 @@ describe('JobController', () => {
     expect(sent).toMatchObject({ id: 8, status: 'done' });
     expect(sent).not.toHaveProperty('started_at');
   });
+
+  it.each([
+    ['claude', PDF_EXCEEDS_MAX_PAGE_LIMIT, false],
+    ['claude', CONVERSION_PROCESS_CRASHED_REASON, true],
+    ['page', PDF_EXCEEDS_MAX_PAGE_LIMIT, true],
+    ['upload', CONVERSION_PROCESS_CRASHED_REASON, false],
+  ])(
+    'serves restartable for a failed %s job whose reason is %s as %s',
+    async (type, reason, restartable) => {
+      (jobService.getJobsByOwner as Mock).mockResolvedValue([
+        {
+          id: 9,
+          title: 'Long PDF',
+          object_id: 'claude-job-uuid',
+          status: 'failed',
+          owner: 'owner1',
+          type,
+          job_reason_failure: reason,
+          download_key: null,
+        },
+      ]);
+      await jobController.getJobsByOwner(
+        req as express.Request,
+        res as express.Response
+      );
+      const [sent] = (res.send as Mock).mock.calls[0][0];
+      expect(sent).toMatchObject({ id: 9, restartable });
+    }
+  );
 
   it('serves the rescue offer stored on a failed Notion job', async () => {
     const offer = {

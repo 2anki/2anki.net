@@ -184,6 +184,7 @@ vi.mock('../lib/storage/StorageHandler', () => {
 
 import GeneratePackagesUseCase from '../usecases/uploads/GeneratePackagesUseCase';
 import { writePdfImageFallbackMarker } from '../infrastracture/adapters/fileConversion/pdfImageFallbackMarker';
+import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../infrastracture/adapters/fileConversion/convertPDFToImages';
 import {
   makeNoCardsGeneratedError,
   PhotoToFlashcardsUseCase,
@@ -7223,6 +7224,54 @@ describe('UploadService.restartClaudeJob — concurrent restart guard', () => {
     expect(capturedStatus()).toBe(202);
   });
 
+  it('refuses a restart that has no rendered pages and keeps the reason the job failed with', async () => {
+    await db('jobs').insert({
+      owner: '42',
+      object_id: 'job-obj-3',
+      title: 'Long PDF',
+      type: 'claude',
+      status: 'failed',
+      job_reason_failure: PDF_EXCEEDS_MAX_PAGE_LIMIT,
+      last_edited_time: new Date(),
+    });
+    const uploadedPdfDir = path.join(workspaceBase, 'job-obj-3', 'pdf-abc');
+    fs.mkdirSync(uploadedPdfDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(uploadedPdfDir, 'long.pdf'),
+      Buffer.from('%PDF')
+    );
+
+    const jobRepository = new JobRepository(db);
+    const service = new UploadService(
+      buildRepository(),
+      jobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+
+    const { res, capturedStatus, capturedJson } = buildResponse();
+    (res.locals as Record<string, unknown>).owner = 42;
+
+    await service.restartClaudeJob(
+      {
+        params: { jobId: 'job-obj-3' },
+        body: {},
+      } as unknown as express.Request,
+      res
+    );
+
+    expect(capturedStatus()).toBe(409);
+    expect(capturedJson()).toMatchObject({ code: 'nothing_to_restart' });
+    expect(
+      await db('jobs')
+        .where({ object_id: 'job-obj-3' })
+        .first('status', 'job_reason_failure')
+    ).toEqual({
+      status: 'failed',
+      job_reason_failure: PDF_EXCEEDS_MAX_PAGE_LIMIT,
+    });
+  });
+
   it('409s workspace_gone when the workspace directory is missing entirely', async () => {
     await db('jobs').insert({
       owner: '42',
@@ -14137,6 +14186,10 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
     base = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-restart-'));
     process.env.WORKSPACE_BASE = base;
     fs.mkdirSync(path.join(base, 'job-ws'));
+    fs.writeFileSync(
+      path.join(base, 'job-ws', 'page.html'),
+      '<html><body>Q/A</body></html>'
+    );
   });
 
   afterEach(() => {
