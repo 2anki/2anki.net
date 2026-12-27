@@ -29,6 +29,14 @@ const trackMock = trackImport as unknown as Mock;
 const sendSignUpEventMock = sendSignUpEventImport as unknown as Mock;
 const lookupMailHostsMock = lookupMailHostsImport as unknown as Mock;
 
+beforeEach(() => {
+  vi.stubEnv('THE_HASHING_SECRET', 'users-service-hashing-secret');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 function buildEmailService(
   overrides: Partial<IEmailService> = {}
 ): Mocked<IEmailService> {

@@ -24,6 +24,7 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import hmacToken from '../lib/misc/hmacToken';
 
 const SECRET = 'reset-atomic-route-secret';
 const OLD_PASSWORD_HASH = 'old-hash';
@@ -149,7 +150,7 @@ async function connectEverything(owner: number): Promise<void> {
 async function unusedMagicLink(owner: number): Promise<string> {
   const token = crypto.randomBytes(64).toString('hex');
   await holder.db!('magic_tokens').insert({
-    token,
+    token: hmacToken(token),
     owner,
     purpose: 'login',
     expires_at: new Date(Date.now() + 15 * 60 * 1000),
@@ -157,8 +158,34 @@ async function unusedMagicLink(owner: number): Promise<string> {
   return token;
 }
 
+async function storeResetToken(owner: number, stored: string): Promise<void> {
+  await holder.db!('users')
+    .where({ id: owner })
+    .update({
+      reset_token: stored,
+      reset_token_expires_at: holder.db!.raw("datetime('now', '+1 day')"),
+    });
+}
+
 async function pendingResetToken(owner: number): Promise<string> {
-  const resetToken = crypto.randomBytes(64).toString('hex');
+  const resetToken = crypto.randomUUID();
+  await storeResetToken(owner, hmacToken(resetToken));
+  return resetToken;
+}
+
+async function unusedMagicLinkStoredRaw(owner: number): Promise<string> {
+  const token = crypto.randomBytes(64).toString('hex');
+  await holder.db!('magic_tokens').insert({
+    token,
+    owner,
+    purpose: 'password_reset',
+    expires_at: new Date(Date.now() + 15 * 60 * 1000),
+  });
+  return token;
+}
+
+async function pendingResetTokenStoredRaw(owner: number): Promise<string> {
+  const resetToken = crypto.randomUUID();
   await holder.db!('users')
     .where({ id: owner })
     .update({
@@ -262,7 +289,7 @@ describe('a password reset changes the password and ends access together', () =>
     expect(res.status).toBe(500);
     expect(await accountRow(owner)).toEqual({
       password: OLD_PASSWORD_HASH,
-      reset_token: resetToken,
+      reset_token: hmacToken(resetToken),
       reset_token_used_at: null,
     });
     expect(await signedIn(session)).toBe(200);
@@ -348,5 +375,59 @@ describe('a password reset changes the password and ends access together', () =>
     expect(await signedIn(session)).toBe(200);
     expect(await openGrants(owner)).not.toEqual([]);
     expect(await openMagicLink(link)).toBe(200);
+  });
+
+  it('refuses a reset token stored raw before the deploy and leaves access in place', async () => {
+    const owner = await addAccount('learner@example.com');
+    const session = await sessionFor(owner);
+    const resetToken = await pendingResetTokenStoredRaw(owner);
+
+    const res = await setNewPassword(resetToken);
+
+    expect(res.status).toBe(400);
+    expect(await accountRow(owner)).toEqual({
+      password: OLD_PASSWORD_HASH,
+      reset_token: resetToken,
+      reset_token_used_at: null,
+    });
+    expect(await signedIn(session)).toBe(200);
+  });
+
+  it('refuses a reset link stored raw before the deploy', async () => {
+    const owner = await addAccount('learner@example.com');
+    const link = await unusedMagicLinkStoredRaw(owner);
+
+    expect(await openMagicLink(link)).toBe(400);
+    expect((await accountRow(owner)).reset_token).toBeNull();
+  });
+
+  it('resets the password from a reset link end to end, storing only hashes', async () => {
+    const owner = await addAccount('learner@example.com');
+    const link = crypto.randomBytes(64).toString('hex');
+    await holder.db!('magic_tokens').insert({
+      token: hmacToken(link),
+      owner,
+      purpose: 'password_reset',
+      expires_at: new Date(Date.now() + 15 * 60 * 1000),
+    });
+    const confirmed = await fetch(`${base}/api/users/magic/confirm`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'sec-fetch-site': 'same-origin',
+      },
+      body: JSON.stringify({ token: link }),
+    });
+    const { reset_token: resetToken } = await confirmed.json();
+    const issued = await accountRow(owner);
+    await storeResetToken(owner, issued.reset_token);
+
+    const res = await setNewPassword(resetToken);
+
+    expect(confirmed.status).toBe(200);
+    expect(issued.reset_token).not.toBe(resetToken);
+    expect(issued.reset_token).toBe(hmacToken(resetToken));
+    expect(res.status).toBe(200);
+    expect((await accountRow(owner)).password).not.toBe(OLD_PASSWORD_HASH);
   });
 });

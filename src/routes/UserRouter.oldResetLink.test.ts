@@ -19,6 +19,7 @@ import cookieParser from 'cookie-parser';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import hmacToken from '../lib/misc/hmacToken';
 
 const EMAIL = 'learner@example.com';
 const ORIGINAL_HASH = 'hash';
@@ -88,13 +89,13 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
-describe('a reset link from an email sent before the forgot-password route was removed', () => {
-  it('still sets a new password and spends the 128-hex reset token', async () => {
+describe('a reset token in the 128-hex format the removed forgot-password route mailed', () => {
+  it('still sets a new password and spends the token', async () => {
     const oldFormatToken = crypto.randomBytes(64).toString('hex');
     await holder.db!('users')
       .where({ id: userId })
       .update({
-        reset_token: oldFormatToken,
+        reset_token: hmacToken(oldFormatToken),
         reset_token_expires_at: holder.db!.raw("datetime('now', '+1 day')"),
       });
 

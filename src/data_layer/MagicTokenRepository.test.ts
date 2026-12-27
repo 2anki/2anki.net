@@ -1,9 +1,18 @@
 import knex, { type Knex } from 'knex';
 
+import hmacToken from '../lib/misc/hmacToken';
 import {
   InMemoryMagicTokenRepository,
   MagicTokenRepository,
 } from './MagicTokenRepository';
+
+beforeEach(() => {
+  vi.stubEnv('THE_HASHING_SECRET', 'magic-token-repository-secret');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('MagicTokenRepository', () => {
   let db: Knex;
@@ -40,7 +49,6 @@ describe('MagicTokenRepository', () => {
       const second = await repo.consumeValidToken('live');
 
       expect(first).toMatchObject({
-        token: 'live',
         owner: 7,
         purpose: 'login',
       });
@@ -85,7 +93,7 @@ describe('MagicTokenRepository', () => {
       );
       expect(query.bindings).toEqual([
         at,
-        'tok',
+        hmacToken('tok'),
         at,
         'login',
         'password_reset',
@@ -124,7 +132,59 @@ describe('MagicTokenRepository', () => {
       expect(query.sql).toBe(
         'update "magic_tokens" set "used_at" = ? where "token" = ? and "used_at" is null and "expires_at" > ? and "purpose" in (?)'
       );
-      expect(query.bindings).toEqual([at, 'tok', at, 'verify_email']);
+      expect(query.bindings).toEqual([
+        at,
+        hmacToken('tok'),
+        at,
+        'verify_email',
+      ]);
+    });
+  });
+
+  describe('what the table keeps', () => {
+    const rawRowFromBeforeHashing = () =>
+      db('magic_tokens').insert({
+        token: 'raw-from-before',
+        owner: 7,
+        purpose: 'login',
+        expires_at: inFifteenMinutes(),
+      });
+
+    it('stores a hash of the token, never the token itself', async () => {
+      await repo.create('live', 7, 'login', inFifteenMinutes());
+
+      expect(await db('magic_tokens').select('token')).toEqual([
+        { token: expect.stringMatching(/^[0-9a-f]{64}$/) },
+      ]);
+    });
+
+    it('finds and spends a token by the value from the email', async () => {
+      await repo.create('live', 7, 'password_reset', inFifteenMinutes());
+
+      expect(await repo.findValidToken('live')).toMatchObject({ owner: 7 });
+      expect(await repo.consumeValidToken('live')).toMatchObject({
+        owner: 7,
+        purpose: 'password_reset',
+      });
+    });
+
+    it('refuses a row stored raw before hashing and leaves it unspent', async () => {
+      await rawRowFromBeforeHashing();
+
+      expect(await repo.findValidToken('raw-from-before')).toBeNull();
+      expect(await repo.consumeValidToken('raw-from-before')).toBeNull();
+      expect(await repo.findByToken('raw-from-before')).toBeNull();
+      expect(await db('magic_tokens').first('used_at')).toEqual({
+        used_at: null,
+      });
+    });
+
+    it('spends the link a send gave back, by the value it was created with', async () => {
+      await repo.create('given-back', 7, 'login', inFifteenMinutes());
+
+      await repo.markUsed('given-back');
+
+      expect(await repo.findValidToken('given-back')).toBeNull();
     });
   });
 
@@ -164,7 +224,6 @@ describe('InMemoryMagicTokenRepository', () => {
       const result = await repo.findValidToken('abc123');
 
       expect(result).toMatchObject({
-        token: 'abc123',
         owner: 1,
         purpose: 'login',
         used_at: null,
