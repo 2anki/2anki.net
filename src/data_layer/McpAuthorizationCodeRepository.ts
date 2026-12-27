@@ -37,6 +37,10 @@ const LIVE_TOKEN_TABLES: TokenTable[] = [
   'mcp_access_tokens',
 ];
 
+// A refresh accepted just before its token expired can commit the next pair
+// just after, so a family counts as live for a minute past its last expiry.
+const IN_FLIGHT_REFRESH_MARGIN_MS = 60 * 1000;
+
 function toStored(row: McpAuthorizationCodes): StoredAuthorizationCode {
   return {
     id: row.id,
@@ -93,12 +97,12 @@ export class McpAuthorizationCodeRepository implements IMcpAuthorizationCodeRepo
   buildLiveFamiliesQuery(
     table: TokenTable,
     familyIds: string[],
-    now: Date
+    liveSince: Date
   ): Knex.QueryBuilder {
     return this.database(table)
       .whereRaw('family_id = any(?::uuid[])', [familyIds])
       .whereNull('revoked_at')
-      .where('expires_at', '>=', now)
+      .where('expires_at', '>=', liveSince)
       .distinct('family_id');
   }
 
@@ -127,7 +131,7 @@ export class McpAuthorizationCodeRepository implements IMcpAuthorizationCodeRepo
     );
     const liveFamilies = await this.findLiveFamilies(
       [...familyByCodeId.values()],
-      now
+      new Date(now.getTime() - IN_FLIGHT_REFRESH_MARGIN_MS)
     );
     const spentIds = [...familyByCodeId]
       .filter(([, familyId]) => !liveFamilies.has(familyId))
@@ -138,14 +142,14 @@ export class McpAuthorizationCodeRepository implements IMcpAuthorizationCodeRepo
 
   private async findLiveFamilies(
     familyIds: string[],
-    now: Date
+    liveSince: Date
   ): Promise<Set<string>> {
     const live = new Set<string>();
     for (const table of LIVE_TOKEN_TABLES) {
       const rows: { family_id: string }[] = await this.buildLiveFamiliesQuery(
         table,
         familyIds,
-        now
+        liveSince
       );
       rows.forEach((row) => live.add(row.family_id));
     }

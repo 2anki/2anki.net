@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import Knex from 'knex';
 import { vi } from 'vitest';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
@@ -157,6 +158,56 @@ const SAMPLE_HASH = 'hashed-pw';
       await expect(exchange()).rejects.toThrow(/already used/);
       expect(await liveTokenCount()).toBe(0);
     });
+
+    it('a replay still revokes the access token of a client that revoked only its refresh token', async () => {
+      const issued = await exchange();
+      clock = new Date('2001-01-01T12:30:00.000Z');
+      await provider.revokeToken(client, { token: issued.refresh_token ?? '' });
+      expect(await liveTokenCount()).toBe(1);
+      await reap(clock);
+
+      await expect(exchange()).rejects.toThrow(/already used/);
+      expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('the clean-up keeps a code whose refresh token expired seconds ago, for a refresh still committing', async () => {
+      await exchange();
+      const refresh = await db('mcp_refresh_tokens')
+        .where({ user_id: userId })
+        .first('expires_at');
+
+      await reap(new Date(refresh.expires_at.getTime() + 30 * 1000));
+
+      expect(await codeIsStored()).toBe(true);
+    });
+
+    it.each([
+      ['a random family', randomUUID()],
+      ['no family', null],
+    ])(
+      'the clean-up deletes a consumed code no token derives from and leaves tokens with %s alone',
+      async (_label, familyId) => {
+        await db('mcp_authorization_codes')
+          .where({ code_hash: hashSecret('reaped-code') })
+          .update({ consumed_at: ISSUED_AT });
+        for (const table of ['mcp_access_tokens', 'mcp_refresh_tokens']) {
+          await db(table).insert({
+            token_hash: hashSecret(`${table}-${runTag}`),
+            client_id: client.client_id,
+            user_id: userId,
+            scopes: JSON.stringify(['mcp']),
+            resource: RESOURCE,
+            expires_at: AFTER_REFRESH_EXPIRY,
+            family_id: familyId,
+          });
+        }
+
+        await reap(AFTER_CODE_EXPIRY);
+
+        expect(await codeIsStored()).toBe(false);
+        expect(await liveTokenCount()).toBe(2);
+      }
+    );
 
     it('the clean-up deletes an expired code that was never redeemed', async () => {
       await reap(AFTER_CODE_EXPIRY);
