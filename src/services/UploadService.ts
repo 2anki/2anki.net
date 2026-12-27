@@ -1519,6 +1519,17 @@ class UploadService {
       });
       return;
     }
+    // A first run refused before any page was read (a PDF over the page
+    // limit) leaves only the upload, which a restart cannot convert; claiming
+    // the job would replace the reason it failed with a generic one.
+    if (walkHtmlFiles(workspaceDir).length === 0) {
+      res.status(409).json({
+        error:
+          'This file stopped before any pages were read, so there is nothing to restart. Upload it again.',
+        code: 'nothing_to_restart',
+      });
+      return;
+    }
 
     // A restart that may draw on the gift takes the account's gift marker
     // before the job is claimed, so a refused restart leaves the job as it was.

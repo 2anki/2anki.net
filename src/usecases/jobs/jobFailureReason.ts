@@ -195,6 +195,19 @@ export const isUnreadablePdfError = (error: unknown): error is Error =>
 const isPageLimitError = (error: unknown): error is Error =>
   error instanceof Error && error.message === PDF_EXCEEDS_MAX_PAGE_LIMIT;
 
+// An AI restart converts the pages the first run left on disk. The page limit
+// is checked before any page is rendered, so that restart has nothing to
+// convert; the reason already says to split the file or pick a plan.
+export function jobCanRestart(type: string | null, reason: string | null) {
+  if (type === 'upload') {
+    return false;
+  }
+  if (type === 'claude') {
+    return reason !== PDF_EXCEEDS_MAX_PAGE_LIMIT;
+  }
+  return true;
+}
+
 export const PDF_UNREADABLE_REASON =
   'We could not read this PDF. It may be corrupted, password-protected, or an unsupported variant. Try re-exporting the PDF or splitting it into smaller files.';
 
