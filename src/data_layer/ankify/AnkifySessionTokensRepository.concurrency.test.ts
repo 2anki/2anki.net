@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import Knex from 'knex';
 
 import KnexConfig from '../../KnexConfig';
+import hmacToken from '../../lib/misc/hmacToken';
 import UsersRepository from '../UsersRepository';
 import { AnkifySessionTokensRepository } from './AnkifySessionTokensRepository';
 
@@ -61,6 +62,7 @@ const LOCK_WAIT_LIMIT_MS = 5000;
     }
 
     beforeEach(async () => {
+      vi.stubEnv('THE_HASHING_SECRET', 'ankify-link-race-hashing-secret');
       resetToken = unique('reset');
       const [user] = await db('users')
         .insert({
@@ -68,7 +70,7 @@ const LOCK_WAIT_LIMIT_MS = 5000;
           email: `${unique('ankify-link-race')}@example.com`,
           password: SAMPLE_HASH,
           email_verified: true,
-          reset_token: resetToken,
+          reset_token: hmacToken(resetToken),
           reset_token_expires_at: LATER,
         })
         .returning('id');
@@ -88,6 +90,7 @@ const LOCK_WAIT_LIMIT_MS = 5000;
     });
 
     afterEach(async () => {
+      vi.unstubAllEnvs();
       await db('access_tokens').where({ owner: userId }).del();
       await db('users').where({ id: userId }).del();
     });

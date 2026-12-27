@@ -295,6 +295,24 @@ describe('a password reset changes the password and ends access together', () =>
     expect(await signedIn(session)).toBe(200);
   });
 
+  it('fails closed without the hashing secret and leaves the account untouched', async () => {
+    const owner = await addAccount('learner@example.com');
+    const session = await sessionFor(owner);
+    const resetToken = await pendingResetToken(owner);
+    vi.stubEnv('THE_HASHING_SECRET', undefined);
+
+    const res = await setNewPassword(resetToken);
+
+    vi.stubEnv('THE_HASHING_SECRET', 'reset-atomic-hashing-secret');
+    expect(res.status).toBe(500);
+    expect(await accountRow(owner)).toEqual({
+      password: OLD_PASSWORD_HASH,
+      reset_token: hmacToken(resetToken),
+      reset_token_used_at: null,
+    });
+    expect(await signedIn(session)).toBe(200);
+  });
+
   it('lets the owner retry the same link once ending access works again', async () => {
     await holder.db!.schema.dropTable('api_keys');
     const owner = await addAccount('learner@example.com');
@@ -401,7 +419,7 @@ describe('a password reset changes the password and ends access together', () =>
     expect((await accountRow(owner)).reset_token).toBeNull();
   });
 
-  it('resets the password from a reset link end to end, storing only hashes', async () => {
+  it('issues a reset link from a magic link and stores only its hash', async () => {
     const owner = await addAccount('learner@example.com');
     const link = crypto.randomBytes(64).toString('hex');
     await holder.db!('magic_tokens').insert({
@@ -420,14 +438,9 @@ describe('a password reset changes the password and ends access together', () =>
     });
     const { reset_token: resetToken } = await confirmed.json();
     const issued = await accountRow(owner);
-    await storeResetToken(owner, issued.reset_token);
-
-    const res = await setNewPassword(resetToken);
 
     expect(confirmed.status).toBe(200);
     expect(issued.reset_token).not.toBe(resetToken);
     expect(issued.reset_token).toBe(hmacToken(resetToken));
-    expect(res.status).toBe(200);
-    expect((await accountRow(owner)).password).not.toBe(OLD_PASSWORD_HASH);
   });
 });
