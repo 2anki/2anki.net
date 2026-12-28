@@ -135,9 +135,21 @@ function currentBrowserSession(): string | null {
   return readBrowserSession();
 }
 
-export function madeInThisBrowserSession(deck: LastDeck): boolean {
+function madeInThisBrowserSession(deck: LastDeck): boolean {
   const session = readBrowserSession();
   return session != null && deck.browserSession === session;
+}
+
+// Every reader of the kept deck goes through here. A deck from an earlier
+// browser session belongs, on a shared computer, to someone else: it is
+// neither claimed nor named, and the record is dropped.
+export async function loadLastDeckOfThisSession(): Promise<LastDeck | null> {
+  const store = getLastDeckStore();
+  const deck = await store.load();
+  if (deck == null) return null;
+  if (madeInThisBrowserSession(deck)) return deck;
+  await store.clear();
+  return null;
 }
 
 interface FinishedUpload {

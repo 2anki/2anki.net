@@ -100,6 +100,7 @@ import { clearPassToken, storePassToken } from '../../../../lib/anonymousPass';
 import {
   createMemoryLastDeckStore,
   getLastDeckStore,
+  keepLastDeck,
   lastDeckGoneAtSignIn,
   reportLastDeckGoneAtSignIn,
   resetLastDeckStoreForTests,
@@ -12866,10 +12867,9 @@ describe('UploadForm deck result and resends of kept files', () => {
 
   it('says the page is signed out now when Continue is clicked after the session ended, beside the last deck still on offer', async () => {
     await saveInterruptedUpload({ ownerId: 7 });
-    await getLastDeckStore().save({
+    await keepLastDeck({
       recoveryToken: '0b6f2c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b',
       deckName: 'Biology.apkg',
-      savedAt: Date.now(),
     });
     const fetchMock = stubServer([deckResponse(9)]);
     const { container, rerenderWithAi } = renderFormKeepingCache(false);
@@ -15782,11 +15782,12 @@ describe('UploadForm last deck for a signed-out guest', () => {
   }
 
   async function keepDeck() {
-    await getLastDeckStore().save({
-      recoveryToken: TOKEN,
-      deckName: 'Biology.apkg',
-      savedAt: Date.now(),
-    });
+    await keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' });
+  }
+
+  function closeAndReopenBrowser() {
+    document.cookie =
+      '2anki_deck_session=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   }
 
   function deckResponse(): Mock {
@@ -15938,6 +15939,24 @@ describe('UploadForm last deck for a signed-out guest', () => {
     expect(
       screen.getByRole('button', { name: 'Download' })
     ).toHaveAccessibleDescription(/^Your last deck, Biology,/);
+  });
+
+  it('offers no deck name and no download to a later browser session, and forgets that deck', async () => {
+    showVisitor(signedOutVisitor);
+    stubRecovery(vi.fn());
+    await keepDeck();
+    closeAndReopenBrowser();
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+
+    await waitFor(async () =>
+      expect(await getLastDeckStore().load()).toBeNull()
+    );
+    expect(screen.queryByText(/Your last deck,/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Biology/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Download' })
+    ).not.toBeInTheDocument();
   });
 
   it('offers nothing on the sample form of the home page', async () => {

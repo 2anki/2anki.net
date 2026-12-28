@@ -210,7 +210,7 @@ describe('getUserLocals', () => {
     expect(await getLastDeckStore().load()).toMatchObject(keptDeck());
   });
 
-  it('claims nothing and names nothing for a deck made in an earlier browser session', async () => {
+  it('claims nothing, names nothing and forgets a deck made in an earlier browser session', async () => {
     await keepInThisSession();
     closeAndReopenBrowser();
     fetchSpy.mockImplementation(async (url: string) =>
@@ -224,12 +224,10 @@ describe('getUserLocals', () => {
 
     expect(claimCalls()).toHaveLength(0);
     expect(lastDeckGoneAtSignIn()).toBeNull();
-    expect(await getLastDeckStore().load()).toMatchObject({
-      recoveryToken: keptDeck().recoveryToken,
-    });
+    expect(await getLastDeckStore().load()).toBeNull();
   });
 
-  it('claims nothing for a deck kept before decks carried their browser session', async () => {
+  it('claims nothing and forgets a deck kept before decks carried their browser session', async () => {
     await getLastDeckStore().save(keptDeck());
     fetchSpy.mockImplementation(async (url: string) =>
       url.endsWith('upload/claim/recovery')
@@ -241,6 +239,7 @@ describe('getUserLocals', () => {
     await settleClaim();
 
     expect(claimCalls()).toHaveLength(0);
+    expect(await getLastDeckStore().load()).toBeNull();
   });
 
   it('claims nothing for a pass holder whose deck was made in an earlier browser session', async () => {

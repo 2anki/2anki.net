@@ -7,6 +7,7 @@ import {
   keepLastDeck,
   LAST_DECK_TTL_MS,
   lastDeckExpiresAt,
+  loadLastDeckOfThisSession,
   resetLastDeckStoreForTests,
   installLastDeckStoreForTests,
   type LastDeck,
@@ -264,6 +265,50 @@ describe('getLastDeckStore', () => {
     await expect(store.load()).resolves.toBeNull();
     await expect(store.clear()).resolves.toBeUndefined();
     expect(open).toHaveBeenCalled();
+  });
+});
+
+describe('loadLastDeckOfThisSession', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', undefined);
+    vi.stubGlobal('document', cookieJar());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetLastDeckStoreForTests();
+  });
+
+  it('gives back the deck this browser session made', async () => {
+    await keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' });
+
+    expect(await loadLastDeckOfThisSession()).toMatchObject({
+      recoveryToken: TOKEN,
+      deckName: 'Biology.apkg',
+    });
+  });
+
+  it('gives back nothing and forgets a deck an earlier browser session made', async () => {
+    await keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' });
+    vi.stubGlobal('document', cookieJar());
+
+    expect(await loadLastDeckOfThisSession()).toBeNull();
+    expect(await getLastDeckStore().load()).toBeNull();
+  });
+
+  it('gives back nothing and forgets a deck kept before decks carried their browser session', async () => {
+    await keepLastDeck({
+      recoveryToken: LATER_TOKEN,
+      deckName: 'Chemistry.apkg',
+    });
+    await getLastDeckStore().save(lastDeck({ savedAt: Date.now() }));
+
+    expect(await loadLastDeckOfThisSession()).toBeNull();
+    expect(await getLastDeckStore().load()).toBeNull();
+  });
+
+  it('gives back nothing when there is no kept deck', async () => {
+    expect(await loadLastDeckOfThisSession()).toBeNull();
   });
 });
 
