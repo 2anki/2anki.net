@@ -4,7 +4,7 @@ import KnexConfig from '../KnexConfig';
 
 const migration = require('../../migrations/20261228004145_grant_readonly_select_on_password_attempts.js');
 const everyTableMigration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
-const capabilityUrlMigration = require('../../migrations/20261228180000_hide_capability_url_columns_from_readonly_role.js');
+const capabilityUrlMigration = require('../../migrations/20261228220000_hide_capability_url_columns_from_readonly_role.js');
 
 const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 const ROLE = 'readonly_checks';
@@ -324,7 +324,7 @@ const WIDER_PRIVILEGES =
 );
 
 (RUN_INTEGRATION ? describe : describe.skip)(
-  '20261228180000 hides capability URL columns against a migrated Postgres (integration)',
+  '20261228220000 hides capability URL columns against a migrated Postgres (integration)',
   () => {
     const db = Knex(KnexConfig);
     let createdRole = false;

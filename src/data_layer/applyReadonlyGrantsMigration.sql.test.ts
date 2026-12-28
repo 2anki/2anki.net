@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 const everyTableMigration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
-const capabilityUrlMigration = require('../../migrations/20261228180000_hide_capability_url_columns_from_readonly_role.js');
+const capabilityUrlMigration = require('../../migrations/20261228220000_hide_capability_url_columns_from_readonly_role.js');
 const {
   READONLY_GRANTS_SCRIPT,
 } = require('../../migrations/support/readonlyGrants.js');
@@ -14,7 +14,7 @@ describe.each([
     '20261228170000 apply the read-only grants to every table',
     everyTableMigration,
   ],
-  ['20261228180000 hide capability URL columns', capabilityUrlMigration],
+  ['20261228220000 hide capability URL columns', capabilityUrlMigration],
 ])('%s', (_name, migration) => {
   let capturedSql: string[];
 
