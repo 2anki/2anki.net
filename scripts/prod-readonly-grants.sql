@@ -9,8 +9,8 @@
 -- an upload's key and its copy in deck_shares.upload_key carry the deck's
 -- object_id in its storage name, a held deck's storage_key, a chat
 -- attachment's s3_key and a mind map cleanup's object_key are the bucket keys
--- of a user's stored file, and a mind map's data holds its image keys inside
--- the user's own content. hidden_table_columns hides a column on one table
+-- of a user's stored file, and a mind map's data and an image occlusion
+-- draft's images hold image keys inside the user's own content. hidden_table_columns hides a column on one table
 -- only, where the same name elsewhere is safe to read. It fails closed: a
 -- column ending in _hash, _token or _secret is hidden
 -- too unless readable_hash_columns names it as the hash of a value that is not
@@ -40,7 +40,7 @@ DECLARE
     'jobs.object_id', 'error_events.url', 'dropbox_uploads.link', 'users.signup_origin',
     'uploads.key', 'deck_shares.upload_key', 'held_decks.storage_key',
     'chat_attachments.s3_key', 'mindmap_storage_cleanups.object_key',
-    'mindmaps.data'
+    'mindmaps.data', 'io_drafts.images'
   ];
   hidden_suffix text := '(_hash|_token|_secret)$';
   readable_hash_columns text[] := ARRAY[

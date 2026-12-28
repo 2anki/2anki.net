@@ -219,6 +219,7 @@ const WIDER_PRIVILEGES =
       ['chat_attachments', 's3_key'],
       ['mindmap_storage_cleanups', 'object_key'],
       ['mindmaps', 'data'],
+      ['io_drafts', 'images'],
     ])('refuses the role %s.%s', async (table, column) => {
       await everyTableMigration.up(db);
 
@@ -582,6 +583,7 @@ const WIDER_PRIVILEGES =
     async function storedFileKeyColumnAccess() {
       return {
         heldDecksWholeTable: await tablePrivilege('public.held_decks'),
+        heldDecksId: await columnSelect('public.held_decks', 'id'),
         heldDecksStorageKey: await columnSelect(
           'public.held_decks',
           'storage_key'
@@ -594,6 +596,7 @@ const WIDER_PRIVILEGES =
         chatAttachmentsWholeTable: await tablePrivilege(
           'public.chat_attachments'
         ),
+        chatAttachmentsId: await columnSelect('public.chat_attachments', 'id'),
         chatAttachmentsS3Key: await columnSelect(
           'public.chat_attachments',
           's3_key'
@@ -609,6 +612,10 @@ const WIDER_PRIVILEGES =
         mindmapCleanupsWholeTable: await tablePrivilege(
           'public.mindmap_storage_cleanups'
         ),
+        mindmapCleanupsId: await columnSelect(
+          'public.mindmap_storage_cleanups',
+          'id'
+        ),
         mindmapCleanupsObjectKey: await columnSelect(
           'public.mindmap_storage_cleanups',
           'object_key'
@@ -618,6 +625,7 @@ const WIDER_PRIVILEGES =
           'attempts'
         ),
         mindmapsWholeTable: await tablePrivilege('public.mindmaps'),
+        mindmapsId: await columnSelect('public.mindmaps', 'id'),
         mindmapsData: await columnSelect('public.mindmaps', 'data'),
         mindmapsTitle: await columnSelect('public.mindmaps', 'title'),
         mindmapsUpdatedAt: await columnSelect('public.mindmaps', 'updated_at'),
@@ -626,17 +634,21 @@ const WIDER_PRIVILEGES =
 
     const STORED_FILE_KEY_COLUMNS_HIDDEN = {
       heldDecksWholeTable: false,
+      heldDecksId: true,
       heldDecksStorageKey: false,
       heldDecksFilename: true,
       heldDecksCreatedAt: true,
       chatAttachmentsWholeTable: false,
+      chatAttachmentsId: true,
       chatAttachmentsS3Key: false,
       chatAttachmentsByteSize: true,
       chatAttachmentsContentType: true,
       mindmapCleanupsWholeTable: false,
+      mindmapCleanupsId: true,
       mindmapCleanupsObjectKey: false,
       mindmapCleanupsAttempts: true,
       mindmapsWholeTable: false,
+      mindmapsId: true,
       mindmapsData: false,
       mindmapsTitle: true,
       mindmapsUpdatedAt: true,
