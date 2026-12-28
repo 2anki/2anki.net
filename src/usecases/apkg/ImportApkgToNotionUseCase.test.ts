@@ -324,8 +324,13 @@ describe('ImportApkgToNotionUseCase', () => {
     ).resolves.toBeUndefined();
 
     expect(error).toHaveBeenCalledWith(
-      '[apkg-import] job=job-1 could not be marked failed',
-      statusFailure
+      '[apkg-import] job=none request=none could not be marked failed',
+      {
+        error: expect.objectContaining({
+          name: 'Error',
+          message: 'connection terminated',
+        }),
+      }
     );
     error.mockRestore();
   });

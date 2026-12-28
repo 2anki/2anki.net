@@ -9,6 +9,22 @@ export const COLON = `(?::|${anyDepthEscape('3A')})`;
 export const QUERY_START = `(?:[?&]|${anyDepthEscape('(?:3F|26)')})`;
 export const SEGMENT_CHAR = `(?!${anyDepthEscape('(?:2F|3F|23|26)')})[^/?#&\\s"]`;
 
+// A path may percent-encode its letters too (/%64ownload/x, /%44OWNLOAD/x)
+// and still name the same route, so each letter of a route word also matches
+// its escape, in either case, at any depth. Matching the escapes instead of
+// decoding them means no decoded text is ever matched again (CWE-174).
+const hexOf = (char: string): string =>
+  char.charCodeAt(0).toString(16).toUpperCase();
+
+export const routeWord = (word: string): string =>
+  [...word]
+    .map((letter) => {
+      const lower = letter.toLowerCase();
+      const upper = letter.toUpperCase();
+      return `(?:${lower}|${anyDepthEscape(`(?:${hexOf(lower)}|${hexOf(upper)})`)})`;
+    })
+    .join('');
+
 // A query value ends only at an & encoded no deeper than the = that opened it.
 // After a raw = every encoded & is part of the value; after %253D a %252526
 // is too. Masking a little more is safe, leaving a tail of a secret is not.

@@ -16,6 +16,7 @@ import { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import { persistJobFailureWithRetry } from '../../lib/storage/jobs/helpers/persistJobFailureWithRetry';
+import { errorWithoutObjectIds } from '../../lib/log/errorWithoutObjectIds';
 import {
   RESTARTED_DURING_IMPORT_REASON,
   runInProcessJob,
@@ -100,6 +101,19 @@ function resolveFailureMessage(error: unknown): string {
   return 'Import failed. Please try again or contact support.';
 }
 
+interface ImportOptions {
+  isPaying?: boolean;
+  maxNotes: number;
+  jobRowId?: number | null;
+  requestId?: string;
+}
+
+// The job's object id is also its download id, and a Notion error can name
+// the destination page, so the log names the job by its row number (CWE-532).
+function importLogPrefix(options: ImportOptions): string {
+  return `[apkg-import] job=${options.jobRowId ?? 'none'} request=${options.requestId ?? 'none'}`;
+}
+
 export default class ImportApkgToNotionUseCase {
   constructor(
     private readonly previewService: ApkgPreviewService,
@@ -114,7 +128,7 @@ export default class ImportApkgToNotionUseCase {
     owner: string,
     notionApi: NotionAPIWrapper,
     jobId: string,
-    options: { isPaying?: boolean; maxNotes: number; jobRowId?: number | null }
+    options: ImportOptions
   ): Promise<void> {
     return runInProcessJob(
       {
@@ -142,9 +156,10 @@ export default class ImportApkgToNotionUseCase {
     owner: string,
     notionApi: NotionAPIWrapper,
     jobId: string,
-    options: { isPaying?: boolean; maxNotes: number }
+    options: ImportOptions
   ): Promise<void> {
     const maxNotes = options.maxNotes;
+    const logPrefix = importLogPrefix(options);
     try {
       const cacheKey = `import:${owner}:${randomUUID()}`;
       const parsed = await this.previewService.parse(cacheKey, fileBuffer);
@@ -169,7 +184,8 @@ export default class ImportApkgToNotionUseCase {
             parsed.mediaEntries,
             notionApi,
             jobId,
-            owner
+            owner,
+            logPrefix
           );
           result.deckPages = this.blocksService.transform(
             parsed.collection,
@@ -178,8 +194,8 @@ export default class ImportApkgToNotionUseCase {
           ).deckPages;
         } catch (uploadError) {
           console.error(
-            `[apkg-import] job=${jobId} media upload failed, continuing without images:`,
-            uploadError
+            `${logPrefix} media upload failed, continuing without images`,
+            { error: errorWithoutObjectIds(uploadError) }
           );
         }
       }
@@ -247,7 +263,9 @@ export default class ImportApkgToNotionUseCase {
         created_at: new Date(),
       });
     } catch (error) {
-      console.error(`[apkg-import] job=${jobId} failed:`, error);
+      console.error(`${logPrefix} failed`, {
+        error: errorWithoutObjectIds(error),
+      });
       await persistJobFailureWithRetry(
         () =>
           this.jobRepository.updateJobStatus(
@@ -256,12 +274,11 @@ export default class ImportApkgToNotionUseCase {
             'failed',
             resolveFailureMessage(error)
           ),
-        { sleepFn: this.delay, logContext: `[apkg-import] job=${jobId}` }
+        { sleepFn: this.delay, logContext: logPrefix }
       ).catch((statusError: unknown) => {
-        console.error(
-          `[apkg-import] job=${jobId} could not be marked failed`,
-          statusError
-        );
+        console.error(`${logPrefix} could not be marked failed`, {
+          error: errorWithoutObjectIds(statusError),
+        });
       });
     }
   }
@@ -271,7 +288,8 @@ export default class ImportApkgToNotionUseCase {
     mediaEntries: Map<string, Buffer>,
     notionApi: NotionAPIWrapper,
     jobId: string,
-    owner: string
+    owner: string,
+    logPrefix: string
   ): Promise<Map<string, string>> {
     const idMap = new Map<string, string>();
 
@@ -304,7 +322,9 @@ export default class ImportApkgToNotionUseCase {
         );
         await this.delay(THROTTLE_MS);
       } catch (err) {
-        console.error(`[apkg-import] failed to upload ${originalName}:`, err);
+        console.error(`${logPrefix} failed to upload an image`, {
+          error: errorWithoutObjectIds(err),
+        });
       }
     }
 

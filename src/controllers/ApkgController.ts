@@ -44,6 +44,7 @@ import { setSandboxedMediaHeaders } from '../lib/http/sandboxedMediaHeaders';
 import JobRepository from '../data_layer/JobRepository';
 import sendErrorResponse from '../lib/sendErrorResponse';
 import { isPaying } from '../lib/isPaying';
+import { errorWithoutObjectIds } from '../lib/log/errorWithoutObjectIds';
 import { getApkgImportNoteCap } from '../lib/apkg/importLimits';
 import type { PdfExportFailureReason } from '../types/PdfExportFailureReason';
 import { buildContentDisposition } from '../lib/buildContentDisposition';
@@ -556,6 +557,7 @@ class ApkgController {
         isPaying: userIsPaying,
         maxNotes,
         jobRowId: created?.id ?? null,
+        requestId: res.locals.requestId,
       });
 
       res.status(202).json({ job_id: jobId, status: 'queued' });
@@ -851,7 +853,10 @@ function sendImportStartError(res: Response, error: unknown): void {
     sendErrorResponse(error, res);
     return;
   }
-  console.error(error);
+  console.error(
+    `[apkg-import] request=${res.locals.requestId ?? 'none'} start failed`,
+    { error: errorWithoutObjectIds(error) }
+  );
   res.status(500).json({ message: 'Import failed to start.' });
 }
 
