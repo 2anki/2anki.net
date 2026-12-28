@@ -892,7 +892,6 @@ export class DeckParser {
     inheritedGlobalTags: string[] = []
   ) {
     const html = this.unpackDataUriImages(contents);
-    refuseHtmlTooLargeToParse(html);
     const { dom, isNewFormat } = this.loadAndNormalizeDOM(html);
 
     const style = buildDeckStyle(this.settings);
@@ -2409,13 +2408,13 @@ export class DeckParser {
   }
 
   private loadDOM(contents: string) {
-    const dom = cheerio.load(
-      this.removeNewlinesInSVGPathAttributeD(
-        this.settings.noUnderline
-          ? contents.replace(/border-bottom:0.05em solid/g, '')
-          : contents
-      )
+    const html = this.removeNewlinesInSVGPathAttributeD(
+      this.settings.noUnderline
+        ? contents.replace(/border-bottom:0.05em solid/g, '')
+        : contents
     );
+    refuseHtmlTooLargeToParse(html);
+    const dom = cheerio.load(html);
     flattenTextRopes(dom.root()[0]);
     return dom;
   }

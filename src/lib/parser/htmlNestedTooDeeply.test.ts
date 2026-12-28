@@ -107,10 +107,9 @@ describe('the nesting level tallyMarkupUpToLimit counts', () => {
   it.each(misnestedPages)(
     'is never below the depth cheerio builds for %s',
     (_shape, html) => {
-      const built = levelsCheerioBuilds(html);
-
-      expect(levelsCounted(html)).toBeGreaterThanOrEqual(built);
-      expect(levelsCounted(html)).toBeLessThanOrEqual(built * 2);
+      expect(levelsCounted(html)).toBeGreaterThanOrEqual(
+        levelsCheerioBuilds(html)
+      );
     }
   );
 

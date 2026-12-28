@@ -334,7 +334,7 @@ class ParseCounter {
 // moves it deeper, so the level it had stays an upper bound and its open
 // descendants need no update. The clones that repair builds are filled before
 // they are attached, so they take their level from the child. The count is
-// exact on well-nested pages and errs high on misnested ones.
+// exact on well-nested pages and can read high on misnested ones.
 function attach(
   parent: CountedNode,
   node: CountedNode,

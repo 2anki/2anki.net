@@ -33,10 +33,13 @@ function nestedLists(count: number): string {
   return `${'<ul><li>point'.repeat(count)}${'</li></ul>'.repeat(count)}`;
 }
 
-function parse(files: { name: string; contents: string }[]): DeckParser {
+function parse(
+  files: { name: string; contents: string }[],
+  settings: Record<string, string> = {}
+): DeckParser {
   return new DeckParser({
     name: files[0].name,
-    settings: new CardOption({ cherry: 'false' }),
+    settings: new CardOption({ cherry: 'false', ...settings }),
     files,
     noLimits: true,
     workspace: new Workspace(true, 'fs'),
@@ -104,6 +107,28 @@ describe('DeckParser on a page nested too deeply', () => {
       HtmlNestedTooDeeplyError
     );
   }, 60_000);
+
+  it.each([
+    [
+      'the path clean-up opens a comment',
+      '<!-- <path d="-\n->" ',
+      {} as Record<string, string>,
+    ],
+    [
+      'the no-underline setting opens a comment',
+      '<!-- --border-bottom:0.05em solid>',
+      { 'no-underline': 'true' },
+    ],
+  ])('reads the same string the parser reads when %s', (_name, start, set) => {
+    const html = page(`${start}${'<div>'.repeat(5_000)}`);
+    expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThan(
+      MAX_NESTING_LEVELS
+    );
+
+    expect(() => parse([{ name: 'notes.html', contents: html }], set)).toThrow(
+      HtmlNestedTooDeeplyError
+    );
+  });
 
   it('converts toggles nested 200 deep', () => {
     expect(cardsOf(page(nestedToggles(200)))[0].back).toContain('innermost');
