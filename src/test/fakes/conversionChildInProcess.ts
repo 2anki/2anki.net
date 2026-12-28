@@ -10,7 +10,10 @@ import {
   resetConversionPoolForTesting,
   useConversionPoolForTesting,
 } from '../../lib/conversionPool';
-import { createConversionChildHandler } from '../../lib/conversionChildHandler';
+import {
+  createConversionChildHandler,
+  type ConversionChildRunners,
+} from '../../lib/conversionChildHandler';
 import {
   serializeTaskError,
   type ParentToChildMessage,
@@ -84,12 +87,13 @@ class InProcessChild extends EventEmitter {
 // scheduling, lanes and limits all apply.
 export function conversionChildInProcess(
   runDocxToHtml: (data: Buffer) => Promise<string> = (data) =>
-    convertDocxToHTMLWithoutImages(data)
+    convertDocxToHTMLWithoutImages(data),
+  runUpload: ConversionChildRunners['runUpload'] = notThisTask
 ): InProcessChildren {
   const childTasks: ChildTasks = vi.fn();
   const handle = createConversionChildHandler({
     runConversion: notThisTask,
-    runUpload: notThisTask,
+    runUpload,
     runDocxToHtml,
   });
   let nextPid = 4000;
