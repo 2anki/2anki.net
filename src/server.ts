@@ -332,15 +332,20 @@ const serve = async () => {
     );
   }
 
-  const clearedAttachmentTextRows =
-    await new ClearExpiredChatAttachmentTextUseCase(
-      new ChatMessagesRepository(database)
-    ).execute();
-  if (clearedAttachmentTextRows > 0) {
-    console.info(
-      `[startup] Cleared expired chat attachment text on ${clearedAttachmentTextRows} message(s)`
-    );
-  }
+  new ClearExpiredChatAttachmentTextUseCase(
+    new ChatMessagesRepository(database)
+  )
+    .execute()
+    .then((clearedAttachmentTextRows) => {
+      if (clearedAttachmentTextRows > 0) {
+        console.info(
+          `[startup] Cleared expired chat attachment text on ${clearedAttachmentTextRows} message(s)`
+        );
+      }
+    })
+    .catch((error) => {
+      console.error('[startup] Chat attachment text sweep failed', error);
+    });
 
   const magicTokens = new MagicTokenRepository(database);
   const accessTokens = new TokenRepository(database);
