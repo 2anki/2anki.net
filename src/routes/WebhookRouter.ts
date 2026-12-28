@@ -41,10 +41,8 @@ import {
   type RemoveRefundedPackCreditsOutcome,
   type ReversedCharge,
 } from '../usecases/ai/RemoveRefundedPackCreditsUseCase';
-import {
-  EndRefundedLifetimeUseCase,
-  type ReversedLifetimeCharge,
-} from '../usecases/checkout/EndRefundedLifetimeUseCase';
+import type { ReversedLifetimeCharge } from '../usecases/checkout/EndRefundedLifetimeUseCase';
+import { createLifetimeUseCases } from '../usecases/checkout/createLifetimeUseCases';
 import {
   PASS_CLAIM_WINDOW_MS,
   PASS_DURATION_MS,
@@ -143,10 +141,9 @@ const WebhooksRouter = () => {
     return outcome;
   };
 
-  const endRefundedLifetimeUseCase = new EndRefundedLifetimeUseCase(
+  const lifetimeUseCases = createLifetimeUseCases(
     stripe,
-    usersRepository,
-    new RefundedPaymentIntentsRepository(database),
+    database,
     readLifetimePriceIds
   );
 
@@ -154,7 +151,7 @@ const WebhooksRouter = () => {
     charge: ReversedLifetimeCharge,
     reason: ReversedCharge['reason']
   ): Promise<void> => {
-    const outcome = await endRefundedLifetimeUseCase.execute(charge);
+    const outcome = await lifetimeUseCases.endRefunded.execute(charge);
     const paymentIntentIdHash =
       charge.paymentIntentId == null ? null : hashToken(charge.paymentIntentId);
     console.info('lifetime.reversal', {
@@ -865,7 +862,7 @@ const WebhooksRouter = () => {
                   const rowsAffected =
                     lifetimePaymentIntentId == null
                       ? await users.updatePatreonByEmail(lifeTimeEmail, true)
-                      : await users.grantLifetimeByEmailUnlessRefunded(
+                      : await lifetimeUseCases.grantForPayment(
                           lifeTimeEmail,
                           lifetimePaymentIntentId
                         );

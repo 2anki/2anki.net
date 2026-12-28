@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
 import knex, { type Knex } from 'knex';
 import UsersRepository from '../../data_layer/UsersRepository';
-import { InMemoryRefundedPaymentIntentsRepository } from '../../data_layer/RefundedPaymentIntentsRepository';
+import LifetimeGrantsRepository from '../../data_layer/LifetimeGrantsRepository';
+import RefundedPaymentIntentsRepository from '../../data_layer/RefundedPaymentIntentsRepository';
 import {
   EndRefundedLifetimeUseCase,
   type LifetimeStripe,
@@ -11,56 +12,37 @@ const PRICE = 'price_lifetime';
 const INTENT = 'pi_lifetime';
 const OTHER_INTENT = 'pi_lifetime_again';
 const EMAIL = 'buyer@example.invalid';
-const CUSTOMER = 'cus_buyer';
+const NOW = new Date('2026-12-28T12:00:00Z');
 
 const session = (overrides: Record<string, unknown> = {}) => ({
   id: 'cs_lifetime',
-  mode: 'payment',
-  status: 'complete',
-  amount_total: 9600,
   payment_intent: INTENT,
-  customer: CUSTOMER,
+  customer: 'cus_buyer',
   customer_details: { email: EMAIL },
   metadata: {},
   ...overrides,
 });
 
 function fakeStripe(
-  options: {
-    sessions?: Record<string, unknown>[];
-    customerSessions?: Record<string, unknown>[];
-    customerSessionsHasMore?: boolean;
-    priceId?: string;
-  } = {}
+  options: { sessions?: Record<string, unknown>[]; priceId?: string } = {}
 ) {
-  const list = vi.fn(
-    async (params: { payment_intent?: string; customer?: string }) => {
-      if (params.payment_intent != null) {
-        return { data: options.sessions ?? [session()], has_more: false };
-      }
-      return {
-        data: options.customerSessions ?? [session()],
-        has_more: options.customerSessionsHasMore ?? false,
-      };
-    }
-  );
+  const list = vi.fn().mockResolvedValue({
+    data: options.sessions ?? [session()],
+  });
   const retrieve = vi.fn().mockResolvedValue({
     line_items: {
       data: [{ price: { id: options.priceId ?? PRICE, product: 'prod_x' } }],
     },
   });
-  const customersRetrieve = vi.fn();
   const stripe = {
     checkout: { sessions: { list, retrieve } },
-    customers: { retrieve: customersRetrieve },
   } as unknown as LifetimeStripe;
-  return { stripe, list, retrieve, customersRetrieve };
+  return { stripe, list };
 }
 
 describe('EndRefundedLifetimeUseCase', () => {
   let db: Knex;
-  let users: UsersRepository;
-  let refunded: InMemoryRefundedPaymentIntentsRepository;
+  let grants: LifetimeGrantsRepository;
 
   beforeEach(async () => {
     db = knex({
@@ -74,17 +56,24 @@ describe('EndRefundedLifetimeUseCase', () => {
       t.boolean('patreon').defaultTo(false);
       t.string('stripe_customer_id');
     });
+    await db.schema.createTable('refunded_payment_intents', (t) => {
+      t.string('payment_intent_id').primary();
+      t.timestamp('refunded_at');
+    });
+    await db.schema.createTable('lifetime_grants', (t) => {
+      t.increments('id');
+      t.integer('user_id');
+      t.string('payment_intent_id');
+      t.boolean('held_before');
+      t.timestamp('granted_at').defaultTo(db.fn.now());
+      t.timestamp('reversed_at');
+      t.unique(['payment_intent_id', 'user_id']);
+    });
     await db('users').insert([
-      {
-        id: 1,
-        email: ' Buyer@Example.invalid ',
-        patreon: true,
-        stripe_customer_id: CUSTOMER,
-      },
+      { id: 1, email: ' Buyer@Example.invalid ', patreon: false },
       { id: 2, email: 'other@example.invalid', patreon: true },
     ]);
-    users = new UsersRepository(db);
-    refunded = new InMemoryRefundedPaymentIntentsRepository();
+    grants = new LifetimeGrantsRepository(db);
   });
 
   afterEach(async () => {
@@ -102,164 +91,177 @@ describe('EndRefundedLifetimeUseCase', () => {
   const useCaseWith = (
     stripe: LifetimeStripe,
     allowlist: readonly string[] = [PRICE]
-  ) => new EndRefundedLifetimeUseCase(stripe, users, refunded, () => allowlist);
+  ) =>
+    new EndRefundedLifetimeUseCase(
+      stripe,
+      new UsersRepository(db),
+      grants,
+      () => allowlist
+    );
 
-  it('ends lifetime for the one account whose email and Stripe customer both match the checkout', async () => {
-    const { stripe, customersRetrieve } = fakeStripe();
+  const fullReversal = (payer: { email: string } | null = null) => ({
+    paymentIntentId: INTENT,
+    full: true,
+    payer: payer == null ? null : { email: payer.email, customerId: null },
+  });
 
-    const outcome = await useCaseWith(stripe).execute({
-      paymentIntentId: INTENT,
-      full: true,
-      payer: { email: EMAIL, customerId: CUSTOMER },
-    });
+  it('ends lifetime when this payment is the account’s only source, without asking Stripe', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    const { stripe, list } = fakeStripe();
+
+    const outcome = await useCaseWith(stripe).execute(
+      fullReversal({ email: EMAIL }),
+      NOW
+    );
 
     expect(outcome).toEqual({ status: 'ended' });
     expect(await patreonById()).toEqual({ 1: false, 2: true });
-    expect(customersRetrieve).not.toHaveBeenCalled();
-  });
-
-  it('keeps access on a partial refund without asking Stripe', async () => {
-    const { stripe, list } = fakeStripe();
-
-    const outcome = await useCaseWith(stripe).execute({
-      paymentIntentId: INTENT,
-      full: false,
-      payer: { email: EMAIL, customerId: CUSTOMER },
-    });
-
-    expect(outcome).toEqual({ status: 'partial_refund' });
     expect(list).not.toHaveBeenCalled();
   });
 
-  it('asks Stripe for a dispute, which names no payer', async () => {
-    const { stripe, list } = fakeStripe();
-
-    const outcome = await useCaseWith(stripe).execute({
-      paymentIntentId: INTENT,
-      full: true,
-      payer: null,
-    });
-
-    expect(list).toHaveBeenCalledWith(
-      expect.objectContaining({ payment_intent: INTENT }),
-      expect.anything()
-    );
-    expect(outcome).toEqual({ status: 'ended' });
-  });
-
-  it.each([
-    [
-      'the checkout was a guest checkout with no Stripe customer',
-      { sessions: [session({ customer: null })] },
-      'guest_checkout',
-    ],
-    [
-      'the checkout recorded no payer email',
-      { sessions: [session({ customer_details: { email: null } })] },
-      'no_checkout_email',
-    ],
-    [
-      'the checkout email names an account with another Stripe customer',
-      {
-        sessions: [
-          session({ customer_details: { email: 'other@example.invalid' } }),
-        ],
-      },
-      'payer_mismatch',
-    ],
-    [
-      'another lifetime payment of the same customer was not refunded',
-      {
-        customerSessions: [
-          session(),
-          session({ id: 'cs_again', payment_intent: OTHER_INTENT }),
-        ],
-      },
-      'other_lifetime_payment',
-    ],
-    [
-      'the customer has more checkouts than one page lists',
-      { customerSessionsHasMore: true },
-      'other_lifetime_payment',
-    ],
-  ])(
-    'keeps access and asks for review when %s',
-    async (_case, options: Parameters<typeof fakeStripe>[0], reason) => {
-      const { stripe } = fakeStripe(options);
-
-      const outcome = await useCaseWith(stripe).execute({
-        paymentIntentId: INTENT,
-        full: true,
-        payer: null,
-      });
-
-      expect(outcome).toEqual({ status: 'needs_review', reason });
-      expect(await patreonById()).toEqual({ 1: true, 2: true });
-    }
-  );
-
-  it('keeps access and asks for review when the account email changed after checkout', async () => {
+  it('ends the paying account even after its email changed', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
     await db('users')
       .where({ id: 1 })
       .update({ email: 'renamed@example.invalid' });
-    const { stripe } = fakeStripe();
 
-    const outcome = await useCaseWith(stripe).execute({
-      paymentIntentId: INTENT,
-      full: true,
-      payer: { email: null, customerId: CUSTOMER },
-    });
+    const outcome = await useCaseWith(fakeStripe().stripe).execute(
+      fullReversal(),
+      NOW
+    );
+
+    expect(outcome).toEqual({ status: 'ended' });
+    expect(await patreonById()).toEqual({ 1: false, 2: true });
+  });
+
+  it('keeps access on a partial refund', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+
+    const outcome = await useCaseWith(fakeStripe().stripe).execute(
+      { ...fullReversal(), full: false },
+      NOW
+    );
+
+    expect(outcome).toEqual({ status: 'partial_refund' });
+    expect(await patreonById()).toEqual({ 1: true, 2: true });
+  });
+
+  it('keeps access for review when the account had lifetime before this payment', async () => {
+    await db('users').where({ id: 1 }).update({ patreon: true });
+    await grants.grantForPayment(EMAIL, INTENT);
+
+    const outcome = await useCaseWith(fakeStripe().stripe).execute(
+      fullReversal(),
+      NOW
+    );
 
     expect(outcome).toEqual({
       status: 'needs_review',
-      reason: 'payer_mismatch',
+      reason: 'held_before_purchase',
     });
     expect(await patreonById()).toEqual({ 1: true, 2: true });
   });
 
-  it('ends access when the other lifetime payment of the customer was itself refunded', async () => {
-    await refunded.markRefunded(OTHER_INTENT);
-    const { stripe } = fakeStripe({
-      customerSessions: [
-        session(),
-        session({ id: 'cs_again', payment_intent: OTHER_INTENT }),
-      ],
+  it('keeps access for review when another unrefunded lifetime payment covers the account', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    await db('lifetime_grants').insert({
+      user_id: 1,
+      payment_intent_id: OTHER_INTENT,
+      held_before: false,
     });
 
-    const outcome = await useCaseWith(stripe).execute({
-      paymentIntentId: INTENT,
-      full: true,
-      payer: null,
+    const outcome = await useCaseWith(fakeStripe().stripe).execute(
+      fullReversal(),
+      NOW
+    );
+
+    expect(outcome).toEqual({
+      status: 'needs_review',
+      reason: 'other_lifetime_payment',
     });
+  });
+
+  it('ends access when the account’s other lifetime payment was refunded too', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    await db('lifetime_grants').insert({
+      user_id: 1,
+      payment_intent_id: OTHER_INTENT,
+      held_before: false,
+    });
+    await new RefundedPaymentIntentsRepository(db).markRefunded(
+      OTHER_INTENT,
+      NOW
+    );
+
+    const outcome = await useCaseWith(fakeStripe().stripe).execute(
+      fullReversal(),
+      NOW
+    );
 
     expect(outcome).toEqual({ status: 'ended' });
   });
 
-  it('reports a confirmed lifetime checkout that matches no account', async () => {
-    await db('users').where({ id: 1 }).delete();
-    const { stripe } = fakeStripe();
+  it('keeps access for review when one payment unlocked several accounts', async () => {
+    await db('users').insert({ id: 3, email: EMAIL });
+    await grants.grantForPayment(EMAIL, INTENT);
 
-    const outcome = await useCaseWith(stripe).execute({
-      paymentIntentId: INTENT,
-      full: true,
-      payer: null,
+    const outcome = await useCaseWith(fakeStripe().stripe).execute(
+      fullReversal(),
+      NOW
+    );
+
+    expect(outcome).toEqual({
+      status: 'needs_review',
+      reason: 'several_accounts',
     });
-
-    expect(outcome).toEqual({ status: 'no_account' });
-    expect(await patreonById()).toEqual({ 2: true });
   });
 
-  it('reports already_ended for the matched account once its access is gone', async () => {
-    await db('users').where({ id: 1 }).update({ patreon: false });
-    const { stripe } = fakeStripe();
+  it('does not take back access again once the grant was reversed', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    const useCase = useCaseWith(fakeStripe().stripe);
+    await useCase.execute(fullReversal(), NOW);
+    await db('users').where({ id: 1 }).update({ patreon: true });
 
-    const outcome = await useCaseWith(stripe).execute({
-      paymentIntentId: INTENT,
-      full: true,
-      payer: null,
+    const replay = await useCase.execute(fullReversal(), NOW);
+
+    expect(replay).toEqual({ status: 'already_ended' });
+    expect(await patreonById()).toEqual({ 1: true, 2: true });
+  });
+
+  it('keeps a lifetime account with no grant record for review', async () => {
+    await db('users').where({ id: 1 }).update({ patreon: true });
+    const { stripe, list } = fakeStripe();
+
+    const outcome = await useCaseWith(stripe).execute(fullReversal(), NOW);
+
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(outcome).toEqual({
+      status: 'needs_review',
+      reason: 'no_grant_record',
     });
+    expect(await patreonById()).toEqual({ 1: true, 2: true });
+  });
 
-    expect(outcome).toEqual({ status: 'already_ended' });
+  it('reports a lifetime checkout with no grant record that matches no account', async () => {
+    await db('users').where({ id: 1 }).delete();
+
+    const outcome = await useCaseWith(
+      fakeStripe({ sessions: [session({ customer: null })] }).stripe
+    ).execute(fullReversal(), NOW);
+
+    expect(outcome).toEqual({ status: 'no_account' });
+  });
+
+  it('answers a refund whose payer holds no lifetime from the database alone', async () => {
+    const { stripe, list } = fakeStripe();
+
+    const outcome = await useCaseWith(stripe).execute(
+      fullReversal({ email: 'free@example.invalid' }),
+      NOW
+    );
+
+    expect(outcome).toEqual({ status: 'no_lifetime_payer' });
+    expect(list).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -282,15 +284,14 @@ describe('EndRefundedLifetimeUseCase', () => {
     ],
     ['no session took the payment', [PRICE], { sessions: [] }],
   ])(
-    'keeps access when %s',
+    'leaves access alone without a review when %s',
     async (_case, allowlist, options: Parameters<typeof fakeStripe>[0]) => {
-      const { stripe } = fakeStripe(options);
+      await db('users').where({ id: 1 }).update({ patreon: true });
 
-      const outcome = await useCaseWith(stripe, allowlist).execute({
-        paymentIntentId: INTENT,
-        full: true,
-        payer: null,
-      });
+      const outcome = await useCaseWith(
+        fakeStripe(options).stripe,
+        allowlist
+      ).execute(fullReversal(), NOW);
 
       expect(outcome).toEqual({ status: 'not_lifetime' });
       expect(await patreonById()).toEqual({ 1: true, 2: true });
