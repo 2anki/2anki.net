@@ -80,6 +80,48 @@ describe('PrintPreview', () => {
     expect(screen.queryByText(/Uses your 1 free PDF/i)).not.toBeInTheDocument();
   });
 
+  it('tells a free user with a free PDF left that it covers the download, not that they pay', () => {
+    renderPreview({ paying: false, freePrintAvailable: true });
+    expect(
+      screen.getByText(
+        'Previewing is free, and your free PDF this month covers the whole deck.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/only pay/i)).not.toBeInTheDocument();
+  });
+
+  it('matches the free-PDF lede to the download action while the free print state is unknown', () => {
+    renderPreview({ paying: false, freePrintAvailable: null });
+    expect(
+      screen.getByText(
+        'Previewing is free, and your free PDF this month covers the whole deck.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/only pay/i)).not.toBeInTheDocument();
+  });
+
+  it('tells a free user whose free PDF is used what prints the whole deck', () => {
+    renderPreview({ paying: false, freePrintAvailable: false });
+    expect(
+      screen.getByText(
+        'Previewing is free. Your free PDF for this month has been used, so a day pass or a plan prints the whole deck.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/only pay/i)).not.toBeInTheDocument();
+  });
+
+  it.each([true, false, null])(
+    'shows a paying user no payment lede (free print %s)',
+    (freePrintAvailable) => {
+      renderPreview({ paying: true, freePrintAvailable });
+      expect(screen.queryByText(/Previewing is free/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/only pay/i)).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /Download the full PDF/i })
+      ).toBeInTheDocument();
+    }
+  );
+
   it('offers Update preview only when options changed', () => {
     const onUpdatePreview = vi.fn();
     const { rerender } = renderPreview({ optionsChanged: false });

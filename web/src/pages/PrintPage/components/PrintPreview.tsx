@@ -112,10 +112,13 @@ export default function PrintPreview({
       ? t('print.previewAll', { count: previewedCards })
       : t('print.previewOfTotal', { count: previewedCards, total: totalCards });
   const freePrintUsed = !paying && freePrintAvailable === false;
+  const freePrintLede = freePrintUsed
+    ? t('print.previewFreePdfUsed')
+    : t('print.previewFreePdfLeft');
 
   return (
     <div className={styles.previewPanel}>
-      <p className={styles.previewLede}>{t('print.previewIsFree')}</p>
+      {!paying && <p className={styles.previewLede}>{freePrintLede}</p>}
       <figure className={styles.previewFigure}>
         <div className={styles.previewImageWrap} data-zoomed={zoomed}>
           <button
