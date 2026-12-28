@@ -43,9 +43,9 @@ const WIDER_PRIVILEGES =
       }
     });
 
-    it('does nothing when the read-only role does not exist', async () => {
+    it('does nothing when the read-only role does not exist', async (context) => {
       if (await roleExists()) {
-        return;
+        context.skip();
       }
       await expect(migration.up(db)).resolves.toBeUndefined();
       await expect(migration.down(db)).resolves.toBeUndefined();
@@ -62,8 +62,14 @@ const WIDER_PRIVILEGES =
       expect(await hasPrivilege('SELECT')).toBe(true);
       expect(await hasPrivilege(WIDER_PRIVILEGES)).toBe(false);
 
-      await migration.down(db);
-      expect(await hasPrivilege('SELECT')).toBe(false);
+      try {
+        await migration.down(db);
+        expect(await hasPrivilege('SELECT')).toBe(false);
+      } finally {
+        if (!createdRole) {
+          await migration.up(db);
+        }
+      }
     });
   }
 );
