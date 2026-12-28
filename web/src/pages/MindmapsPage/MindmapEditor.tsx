@@ -43,6 +43,7 @@ import {
   type MindmapCardType,
   MindmapExportRefusedError,
   MindmapNodeLimitError,
+  MindmapTooManyLinksError,
   uploadMindmapImage,
   useMindmapById,
   useMindmapList,
@@ -325,6 +326,7 @@ export function MindmapEditor() {
   const [showMobileHint, setShowMobileHint] = useState(true);
   const [savesBlockedByNodeLimit, setSavesBlockedByNodeLimit] = useState(false);
   const savesBlockedByNodeLimitRef = useRef(false);
+  const [savesRefusedForLinks, setSavesRefusedForLinks] = useState(false);
   const blockSavesByNodeLimit = useCallback((blocked: boolean) => {
     savesBlockedByNodeLimitRef.current = blocked;
     setSavesBlockedByNodeLimit(blocked);
@@ -479,8 +481,14 @@ export function MindmapEditor() {
         updateMindmap.mutate(
           { data },
           {
-            onSuccess: () => blockSavesByNodeLimit(false),
+            onSuccess: () => {
+              blockSavesByNodeLimit(false);
+              setSavesRefusedForLinks(false);
+            },
             onError: (error) => {
+              setSavesRefusedForLinks(
+                error instanceof MindmapTooManyLinksError
+              );
               const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
               if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
               blockSavesByNodeLimit(refusedByNodeLimit);
@@ -1267,6 +1275,18 @@ export function MindmapEditor() {
                 {t('mindmaps.upgrade')}
               </Link>
             )}
+          </div>
+        )}
+        {savesRefusedForLinks && (
+          <div
+            role="alert"
+            className={
+              !isMobile && sidebarCollapsed
+                ? `${styles.unsavedNotice} ${styles.unsavedNoticeClearOfHandle}`
+                : styles.unsavedNotice
+            }
+          >
+            <span>{t('mindmaps.unsavedTooManyLinks')}</span>
           </div>
         )}
         {!isMobile && sidebarCollapsed && (

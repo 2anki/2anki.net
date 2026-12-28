@@ -7,8 +7,9 @@ import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import StorageHandler from '../../lib/storage/StorageHandler';
 import { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { UsersId } from '../../data_layer/public/Users';
-import { isHtmlNestedTooDeeplyError } from '../../lib/parser/htmlTooLargeToParse';
+import { MAX_MARKDOWN_LABEL_CHARS } from './mindmapLabelHtml';
 import { markdownNestedTooDeeply } from '../../test/fakes/nestedHtml';
+import { MAX_MINDMAP_EXPORT_CHARS } from './mindmapExportLimits';
 
 const mapWithIsolatedImageNode: MindmapData = {
   nodes: [
@@ -163,20 +164,61 @@ describe('ExportMindmapUseCase media bundling', () => {
 
 describe('ExportMindmapUseCase with a label nested too deeply', () => {
   it.each(['basic', 'cloze'] as const)(
-    'refuses the %s export under its own name',
+    'exports the %s deck with the label shown as text',
     async (cardType) => {
-      const failure = await runExport(
+      const label = markdownNestedTooDeeply();
+      expect(label.length).toBeGreaterThan(MAX_MARKDOWN_LABEL_CHARS);
+
+      const { result } = await runExport(
         {
           nodes: [
             { id: 'a', label: 'Heart' },
-            { id: 'b', label: markdownNestedTooDeeply() },
+            { id: 'b', label },
           ],
           edges: [{ source: 'a', target: 'b' }],
         },
         cardType
-      ).catch((error: unknown) => error);
+      );
 
-      expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
+      const deck = result.buffer.toString();
+      expect(deck).toContain(label);
+      expect(deck).not.toContain('<em>');
     }
+  );
+});
+
+describe('ExportMindmapUseCase with a stored map whose links multiply its paths', () => {
+  function storedLattice(layers: number): MindmapData {
+    const nodes = [{ id: 'root', label: 'Root' }];
+    const edges: MindmapData['edges'] = [];
+    let previous = ['root'];
+    for (let layer = 0; layer < layers; layer++) {
+      const current = [`${layer}-a`, `${layer}-b`];
+      for (const id of current) nodes.push({ id, label: id });
+      for (const source of previous) {
+        for (const target of current) edges.push({ source, target });
+      }
+      previous = current;
+    }
+    return { nodes, edges };
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each(['basic', 'cloze', 'markmap'] as const)(
+    'exports the %s deck within the export limit',
+    async (cardType) => {
+      const { result } = await runExport(storedLattice(40), cardType);
+
+      expect(result.buffer.length).toBeGreaterThan(0);
+      expect(result.buffer.length).toBeLessThan(MAX_MINDMAP_EXPORT_CHARS);
+    },
+    15_000
   );
 });

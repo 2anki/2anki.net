@@ -1,5 +1,4 @@
 import { inflateZipEntriesCapped } from '../../lib/zip/inflateZipEntryCapped';
-import * as cheerio from 'cheerio';
 
 import type { ChatAttachment } from './buildAttachmentBlocks';
 import {
@@ -20,6 +19,8 @@ import {
   MAX_ZIP_ENTRY_PARSE_CHARS,
 } from './chatAttachmentLimits';
 import { runDocxToHtml } from '../../lib/conversionPool';
+import { readHtmlOffThread } from '../../lib/htmlRead/readHtmlOffThread';
+import { userReadOwner } from '../../lib/htmlRead/htmlReadOwner';
 import {
   isConversionChildCrashedError,
   isConversionQueueRefusedError,
@@ -137,18 +138,6 @@ function declaredArchiveInflatedBytes(data: Buffer): number | null {
   return null;
 }
 
-function trimTrailingSpacesAndTabs(line: string): string {
-  let end = line.length;
-  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) {
-    end -= 1;
-  }
-  return line.slice(0, end);
-}
-
-function trimLineEnds(text: string): string {
-  return text.split('\n').map(trimTrailingSpacesAndTabs).join('\n');
-}
-
 export class ChatAttachmentNestedTooDeeplyError extends Error {
   constructor() {
     super('A chat attachment is too large or nested too deeply to read');
@@ -156,15 +145,32 @@ export class ChatAttachmentNestedTooDeeplyError extends Error {
   }
 }
 
-function htmlToText(html: string, tagWork: TagWorkBudget): string {
+async function htmlToText(
+  html: string,
+  tagWork: TagWorkBudget,
+  owner: number
+): Promise<string> {
   if (!isHtmlFitToReadInProcess(html, tagWork)) {
     throw new ChatAttachmentNestedTooDeeplyError();
   }
-  const $ = cheerio.load(html);
-  $('script, style').remove();
-  return trimLineEnds($.root().text())
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  try {
+    return await readHtmlOffThread(
+      'attachmentText',
+      html,
+      userReadOwner(owner)
+    );
+  } catch (err) {
+    if (isHtmlNestedTooDeeplyError(err) || isHtmlTooLargeToParseError(err)) {
+      throw new ChatAttachmentNestedTooDeeplyError();
+    }
+    if (isConversionQueueRefusedError(err)) {
+      console.warn('[chat] the html reader was busy for an attachment', {
+        reason: err.reason,
+      });
+      throw new ChatAttachmentBusyError();
+    }
+    throw err;
+  }
 }
 
 const MAX_UTF8_BYTES_PER_UTF16_UNIT = 3;
@@ -176,19 +182,20 @@ function decodeLeadingBytes(bytes: Uint8Array, chars: number): string {
   });
 }
 
-function readZipEntryText(
+async function readZipEntryText(
   name: string,
   bytes: Uint8Array,
   budget: ParseBudget,
-  tagWork: TagWorkBudget
-): string | null {
+  tagWork: TagWorkBudget,
+  owner: number
+): Promise<string | null> {
   if (budget.spent) return null;
   const decodePrefix = () =>
     budget.takePrefix(
       decodeLeadingBytes(bytes, MAX_ZIP_ENTRY_PARSE_CHARS),
       MAX_ZIP_ENTRY_PARSE_CHARS
     );
-  if (isHTMLFile(name)) return htmlToText(decodePrefix(), tagWork);
+  if (isHTMLFile(name)) return htmlToText(decodePrefix(), tagWork, owner);
   if (isMarkdownFile(name)) return decodePrefix();
   return null;
 }
@@ -218,23 +225,28 @@ function warnSkippedEntries(overCap: number, unreadable: number): void {
   }
 }
 
-function extractZipText(data: Buffer, budgets: RequestBudgets): string {
+async function extractZipText(
+  data: Buffer,
+  budgets: RequestBudgets,
+  owner: number
+): Promise<string> {
   if (budgets.parse.spent) return '';
   if (declaredArchiveInflatedBytes(data) == null) return '';
 
   const parts: string[] = [];
   let collected = 0;
-  const read = inflateZipEntriesCapped(
+  const read = await inflateZipEntriesCapped(
     data,
     isReadableZipTextEntry,
     budgets.inflate,
-    (name, bytes) => {
+    async (name, bytes) => {
       if (name.includes('__MACOSX/')) return 'continue';
-      const text = readZipEntryText(
+      const text = await readZipEntryText(
         name,
         bytes,
         budgets.parse,
-        budgets.tagWork
+        budgets.tagWork,
+        owner
       );
       if (text == null) return 'continue';
       parts.push(text);
@@ -302,7 +314,11 @@ async function extractDocxText(
     if (busy) throw new ChatAttachmentBusyError();
     throw new ChatAttachmentUnreadableError();
   }
-  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS), tagWork);
+  return htmlToText(
+    budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS),
+    tagWork,
+    owner
+  );
 }
 
 async function extractOne(
@@ -312,7 +328,7 @@ async function extractOne(
 ): Promise<string> {
   switch (attachment.mimeType) {
     case ZIP_MIME:
-      return extractZipText(attachment.data, budgets);
+      return extractZipText(attachment.data, budgets, owner);
     case DOCX_MIME:
       return extractDocxText(
         attachment.data,

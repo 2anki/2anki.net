@@ -1,7 +1,12 @@
 import Note from '../../lib/parser/Note';
-import { markdownToInlineHTML } from '../../lib/markdown';
+import { mindmapLabelHtml } from './mindmapLabelHtml';
 import { escapeAttribute } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
+import {
+  MAX_MINDMAP_EXPORT_CHARS,
+  MAX_MINDMAP_NOTES,
+  warnMindmapExportCut,
+} from './mindmapExportLimits';
 
 // guidHtml is the side as decks exported before attribute escaping built it;
 // create_deck keys the note id on the front's, so re-imports update in place.
@@ -16,7 +21,7 @@ function buildNodeBack(
   imageUrl: string | undefined,
   filenameMap: Record<string, string>
 ): NodeSide {
-  const labelHtml = markdownToInlineHTML(label);
+  const labelHtml = mindmapLabelHtml(label);
   const plain = { html: labelHtml, guidHtml: labelHtml, media: null };
   if (imageUrl == null) return plain;
   const filename = imageUrl.split('/').pop() ?? '';
@@ -34,28 +39,62 @@ function buildNodeBack(
   };
 }
 
+function someNodeHasSeveralParents(edges: MindmapData['edges']): boolean {
+  const targets = new Set<string>();
+  for (const edge of edges) {
+    if (targets.has(edge.target)) return true;
+    targets.add(edge.target);
+  }
+  return false;
+}
+
+export function countMindmapLinks(data: MindmapData): number {
+  const ids = new Set(data.nodes.map((n) => n.id));
+  return data.edges.filter((e) => ids.has(e.source) && ids.has(e.target))
+    .length;
+}
+
 export function mindmapToNotes(
   data: MindmapData,
   filenameMap: Record<string, string> = {}
 ): Note[] {
   const nodeMap = new Map(data.nodes.map((n) => [n.id, n]));
 
+  const sides = new Map<string, NodeSide>();
+  const sideOf = (node: MindmapData['nodes'][number]): NodeSide => {
+    let side = sides.get(node.id);
+    if (side == null) {
+      side = buildNodeBack(
+        node.label,
+        node.image?.url ?? undefined,
+        filenameMap
+      );
+      sides.set(node.id, side);
+    }
+    return side;
+  };
+
+  const noteLimit = someNodeHasSeveralParents(data.edges)
+    ? MAX_MINDMAP_NOTES
+    : Infinity;
   const notes: Note[] = [];
+  let chars = 0;
   for (const edge of data.edges) {
     const parentNode = nodeMap.get(edge.source);
     const childNode = nodeMap.get(edge.target);
     if (parentNode == null || childNode == null) continue;
 
-    const front = buildNodeBack(
-      parentNode.label,
-      parentNode.image?.url ?? undefined,
-      filenameMap
-    );
-    const back = buildNodeBack(
-      childNode.label,
-      childNode.image?.url ?? undefined,
-      filenameMap
-    );
+    const front = sideOf(parentNode);
+    const back = sideOf(childNode);
+    const noteChars = front.html.length + back.html.length;
+    if (
+      notes.length === noteLimit ||
+      chars + noteChars > MAX_MINDMAP_EXPORT_CHARS
+    ) {
+      warnMindmapExportCut('basic', notes.length);
+      return notes;
+    }
+    chars += noteChars;
 
     const note = new Note(front.html, back.html);
     if (front.guidHtml !== front.html) note.guidFront = front.guidHtml;

@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio';
 import {
   isCSVFile,
   isHTMLFile,
@@ -9,7 +8,13 @@ import {
 import type { PdfExtractionResult } from '../parser/extractPdfText';
 import { AI_PREVIEW_MAX_INPUT_CHARS } from '../claude/aiPreview';
 import { readableTextBytes } from '../rtf/readableUpload';
-import { isHtmlFitToReadInProcess } from '../parser/htmlTooLargeToParse';
+import {
+  isHtmlFitToReadInProcess,
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+} from '../parser/htmlTooLargeToParse';
+import { readHtmlOffThread } from '../htmlRead/readHtmlOffThread';
+import { isConversionQueueRefusedError } from '../workerTermination';
 
 // Only the first pages feed the preview, so a lecture deck or a whole textbook
 // costs the same bounded call as a one-pager.
@@ -53,24 +58,40 @@ async function extractPdfPreview(
     .join('\n\n');
 }
 
-function extractHtmlText(filename: string, bytes: Buffer): string | null {
+async function extractHtmlText(
+  filename: string,
+  bytes: Buffer,
+  owner: string
+): Promise<string | null> {
   const html = readableTextBytes(filename, bytes).toString('utf-8');
   if (!isHtmlFitToReadInProcess(html)) return null;
-  const $ = cheerio.load(html);
-  $('style, script, head, link').remove();
-  return $.root().text();
+  try {
+    return await readHtmlOffThread('previewText', html, owner);
+  } catch (error) {
+    if (
+      !isHtmlNestedTooDeeplyError(error) &&
+      !isHtmlTooLargeToParseError(error) &&
+      !isConversionQueueRefusedError(error)
+    ) {
+      console.warn('[aiPreview] html read failed, no preview', {
+        reason: error instanceof Error ? error.name : typeof error,
+      });
+    }
+    return null;
+  }
 }
 
 async function extractRaw(
   filename: string,
   bytes: Buffer,
+  owner: string,
   deps: PreviewTextDeps
 ): Promise<string | null> {
   if (isPDFFile(filename)) {
     return extractPdfPreview(bytes, deps);
   }
   if (isHTMLFile(filename)) {
-    return extractHtmlText(filename, bytes);
+    return extractHtmlText(filename, bytes, owner);
   }
   if (
     isMarkdownFile(filename) ||
@@ -86,13 +107,14 @@ async function extractRaw(
 // result is trimmed and hard-capped at AI_PREVIEW_MAX_INPUT_CHARS so the preview
 // call's input is bounded before it ever reaches the model. Returns null when
 // there is nothing readable (unsupported type, empty, DRM-locked PDF, HTML the
-// conversion would refuse).
+// conversion would refuse, or a reader too busy to take it).
 export async function extractPreviewText(
   filename: string,
   bytes: Buffer,
+  owner: string,
   deps: PreviewTextDeps = {}
 ): Promise<string | null> {
-  const raw = await extractRaw(filename, bytes, deps);
+  const raw = await extractRaw(filename, bytes, owner, deps);
   if (raw == null) {
     return null;
   }

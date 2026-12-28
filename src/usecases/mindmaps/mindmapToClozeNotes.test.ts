@@ -1,4 +1,5 @@
 import { mindmapToClozeNotes } from './mindmapToClozeNotes';
+import { MAX_MARKDOWN_LABEL_CHARS } from './mindmapLabelHtml';
 
 describe('mindmapToClozeNotes', () => {
   it('returns empty array for empty graph', () => {
@@ -168,6 +169,21 @@ describe('mindmapToClozeNotes', () => {
     });
     expect(result[0].name).toContain('{{c1::<strong>Cell</strong>}}');
     expect(result[0].name).not.toContain('**Cell**');
+    expect(result[0].name).toContain('<em>Nucleus</em>');
+  });
+
+  it('shows a label past the markdown cap as escaped text inside the cloze', () => {
+    const long = '*a*' + 'x'.repeat(MAX_MARKDOWN_LABEL_CHARS);
+    const result = mindmapToClozeNotes({
+      nodes: [
+        { id: '1', label: long },
+        { id: '2', label: '*Nucleus*' },
+      ],
+      edges: [{ source: '1', target: '2' }],
+    });
+    expect(result[0].name).toContain(
+      '{{c1::*a*' + 'x'.repeat(MAX_MARKDOWN_LABEL_CHARS) + '}}'
+    );
     expect(result[0].name).toContain('<em>Nucleus</em>');
   });
 

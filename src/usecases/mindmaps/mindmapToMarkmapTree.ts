@@ -1,6 +1,12 @@
 import { MindmapData } from './MindmapData';
 import { escapeAttribute, escapeHtml } from '../../lib/notion-render/escape';
 import { buildChildMap, findRootIds } from './mindmapGraph';
+import {
+  MAX_MARKMAP_DEPTH,
+  MAX_MINDMAP_EXPORT_CHARS,
+  MAX_MINDMAP_NOTES,
+  warnMindmapExportCut,
+} from './mindmapExportLimits';
 
 export interface MarkmapTreeNode {
   content: string;
@@ -26,32 +32,71 @@ function buildNodeContent(
   return label.length > 0 ? `${imgTag}<br>${escapeHtml(label)}` : imgTag;
 }
 
-function buildTree(
-  nodeId: string,
-  labelMap: Map<string, string>,
-  imageUrlMap: Map<string, string | undefined>,
+interface OpenNode {
+  id: string;
+  node: MarkmapTreeNode;
+  childIds: string[];
+  nextChild: number;
+}
+
+// A node with several parents is expanded under the first and drawn as a leaf
+// under the rest, so the drawing grows with the links, not with the paths
+// through them. A child already on the path is skipped, which ends a cycle; a
+// node's link to itself is drawn once as a leaf.
+function buildForest(
+  rootIds: string[],
   childMap: Map<string, string[]>,
-  filenameMap: Record<string, string>,
-  ancestors: Set<string>
-): MarkmapTreeNode {
-  const content = buildNodeContent(nodeId, labelMap, imageUrlMap, filenameMap);
-  const childIds = (childMap.get(nodeId) ?? []).filter(
-    (childId) => !ancestors.has(childId)
-  );
-  const nextAncestors = new Set(ancestors).add(nodeId);
-  return {
-    content,
-    children: childIds.map((childId) =>
-      buildTree(
-        childId,
-        labelMap,
-        imageUrlMap,
-        childMap,
-        filenameMap,
-        nextAncestors
-      )
-    ),
+  contentOf: (id: string) => string
+): MarkmapTreeNode[] {
+  const forest: MarkmapTreeNode[] = [];
+  const expanded = new Set<string>();
+  const onPath = new Set<string>();
+  const stack: OpenNode[] = [];
+  let drawn = 0;
+  let chars = 0;
+  let cutAtDepth = false;
+
+  const draw = (id: string, siblings: MarkmapTreeNode[]): boolean => {
+    const content = contentOf(id);
+    if (
+      drawn === MAX_MINDMAP_NOTES ||
+      chars + content.length > MAX_MINDMAP_EXPORT_CHARS
+    ) {
+      warnMindmapExportCut('markmap', drawn);
+      return false;
+    }
+    drawn += 1;
+    chars += content.length;
+    const node: MarkmapTreeNode = { content, children: [] };
+    siblings.push(node);
+    if (stack.length === MAX_MARKMAP_DEPTH - 1) {
+      if (!cutAtDepth && (childMap.get(id) ?? []).length > 0) {
+        cutAtDepth = true;
+        warnMindmapExportCut('markmap', drawn);
+      }
+    } else if (!expanded.has(id)) {
+      expanded.add(id);
+      onPath.add(id);
+      stack.push({ id, node, childIds: childMap.get(id) ?? [], nextChild: 0 });
+    }
+    return true;
   };
+
+  for (const rootId of rootIds) {
+    if (!draw(rootId, forest)) return forest;
+    while (stack.length > 0) {
+      const open = stack[stack.length - 1];
+      if (open.nextChild === open.childIds.length) {
+        onPath.delete(open.id);
+        stack.pop();
+        continue;
+      }
+      const childId = open.childIds[open.nextChild++];
+      const isAncestor = childId !== open.id && onPath.has(childId);
+      if (!isAncestor && !draw(childId, open.node.children)) return forest;
+    }
+  }
+  return forest;
 }
 
 export function mindmapToMarkmapTree(
@@ -71,9 +116,16 @@ export function mindmapToMarkmapTree(
   const childMap = buildChildMap(data);
   const rootIds = findRootIds(data);
 
-  const rootTrees = rootIds.map((rootId) =>
-    buildTree(rootId, labelMap, imageUrlMap, childMap, filenameMap, new Set())
-  );
+  const contents = new Map<string, string>();
+  const contentOf = (id: string): string => {
+    let content = contents.get(id);
+    if (content == null) {
+      content = buildNodeContent(id, labelMap, imageUrlMap, filenameMap);
+      contents.set(id, content);
+    }
+    return content;
+  };
+  const rootTrees = buildForest(rootIds, childMap, contentOf);
 
   if (rootTrees.length === 1) {
     return rootTrees[0];

@@ -35,7 +35,6 @@ import {
   LARGE_SECTION_USER_MESSAGE,
   ImageOnlyContentError,
   IMAGE_ONLY_USER_MESSAGE,
-  prepareDocument,
   resolveFloorV1Bounds,
   thinDecksToCeiling,
   allocateCeilingKeepCounts,
@@ -46,6 +45,7 @@ import {
   type CardInfo,
   CHUNK_SIZE,
 } from './ClaudeService';
+import { prepareDocument } from './prepareDocument';
 
 const QUARTER_CHUNK = CHUNK_SIZE / 4 - 20;
 

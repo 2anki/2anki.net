@@ -11,10 +11,10 @@ import {
   SYSTEM_PROMPT,
   buildUserContentBlocks,
   generateDeckInfo,
-  prepareDocument,
   type DeckInfo,
   type GenerateDeckInfoOptions,
 } from './ClaudeService';
+import { prepareDocument } from './prepareDocument';
 
 const { mockStreamFn } = vi.hoisted(() => ({ mockStreamFn: vi.fn() }));
 

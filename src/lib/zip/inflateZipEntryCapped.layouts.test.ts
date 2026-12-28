@@ -25,13 +25,13 @@ function roomyAllowance(): InflateAllowance {
   };
 }
 
-function readTexts(zip: Buffer): [string, string][] {
+async function readTexts(zip: Buffer): Promise<[string, string][]> {
   const texts: [string, string][] = [];
-  inflateZipEntriesCapped(
+  await inflateZipEntriesCapped(
     zip,
     () => true,
     roomyAllowance(),
-    (name, bytes) => {
+    async (name, bytes) => {
       texts.push([name, Buffer.from(bytes).toString()]);
       return 'continue';
     }
@@ -55,31 +55,31 @@ function streamedZip(pages: Record<string, string>): Buffer {
 }
 
 describe('inflateZipEntriesCapped zip layouts', () => {
-  it('reads every entry whose sizes and offset live in a zip64 extra field', () => {
+  it('reads every entry whose sizes and offset live in a zip64 extra field', async () => {
     const zip = storedZipWithZip64DirectoryFields([
       { name: 'a.md', data: Buffer.from('first page') },
       { name: 'b.md', data: Buffer.from('second page') },
     ]);
 
-    expect(readTexts(zip)).toEqual([
+    expect(await readTexts(zip)).toEqual([
       ['a.md', 'first page'],
       ['b.md', 'second page'],
     ]);
   });
 
-  it('reads entries written with data descriptors by their directory sizes', () => {
+  it('reads entries written with data descriptors by their directory sizes', async () => {
     const zip = streamedZip({ 'a.md': 'first page', 'b.md': 'second page' });
     const flags = zip.readUInt16LE(6);
 
     expect(flags & DATA_DESCRIPTOR_FLAG).toBe(DATA_DESCRIPTOR_FLAG);
     expect(zip.readUInt32LE(18)).toBe(0);
-    expect(readTexts(zip)).toEqual([
+    expect(await readTexts(zip)).toEqual([
       ['a.md', 'first page'],
       ['b.md', 'second page'],
     ]);
   });
 
-  it('resolves zip64 directory fields to the real sizes and offsets', () => {
+  it('resolves zip64 directory fields to the real sizes and offsets', async () => {
     const zip = storedZipWithZip64DirectoryFields([
       { name: 'a.md', data: Buffer.from('first page') },
       { name: 'b.md', data: Buffer.from('second page') },

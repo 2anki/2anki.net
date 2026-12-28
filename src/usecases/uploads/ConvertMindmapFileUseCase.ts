@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 import { parseOpml } from '../../lib/parser/parsers/parseOpml';
 import { parseBrainstormsJson } from '../../lib/parser/parsers/parseBrainstormsJson';
-import { mindmapToNotes } from '../mindmaps/mindmapToNotes';
+import { countMindmapLinks, mindmapToNotes } from '../mindmaps/mindmapToNotes';
 import { MindmapData } from '../mindmaps/MindmapData';
 import { buildMindmapDeckInfo } from '../mindmaps/buildMindmapDeckInfo';
 import CustomExporter from '../../lib/parser/exporters/CustomExporter';
@@ -15,8 +15,15 @@ function parseMindmapFile(filename: string, content: string): MindmapData {
   throw new Error(`Unsupported mindmap file format: ${filename}`);
 }
 
+export function describeMindmapCardsLeftOut(count: number): string {
+  return count === 1
+    ? '1 card left out (mind map too large)'
+    : `${count} cards left out (mind map too large)`;
+}
+
 export interface MindmapConversionResult {
   cardCount: number;
+  cardsLeftOut: number;
   deckName: string;
   apkgPath?: string;
 }
@@ -43,6 +50,7 @@ export async function convertMindmapFileToApkg(
 
   return {
     cardCount: notes.length,
+    cardsLeftOut: countMindmapLinks(data) - notes.length,
     deckName: getDeckFilename(deckName),
     apkgPath: exporter.savedApkgPath ?? undefined,
   };

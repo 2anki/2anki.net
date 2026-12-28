@@ -1,9 +1,9 @@
 import {
   CensusAllowance,
   censusUploadedFile,
-  DocumentStructureCensus,
   ZipStructureCensus,
 } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
+import type { DocumentStructureCensus } from '../../infrastracture/adapters/fileConversion/censusFromHtml';
 import type {
   DocumentReading,
   EmptyUploadReading,
@@ -67,7 +67,8 @@ function zipReading(census: ZipStructureCensus): ZipReading {
 // since those are what the parser could pair.
 export async function readEmptyUpload<T extends ReadableUpload>(
   files: T[] | undefined,
-  readBytes: (file: T) => Promise<Buffer | null>
+  readBytes: (file: T) => Promise<Buffer | null>,
+  owner: string
 ): Promise<EmptyUploadReading | null> {
   const candidates: T[] = [];
   let budget = READING_MAX_BYTES;
@@ -79,7 +80,7 @@ export async function readEmptyUpload<T extends ReadableUpload>(
   }
   let document: DocumentReading | null = null;
   let zip: ZipReading | null = null;
-  const allowance = new CensusAllowance();
+  const allowance = new CensusAllowance(owner);
   for (const file of candidates) {
     const buffer = await readBytes(file);
     if (buffer == null) continue;

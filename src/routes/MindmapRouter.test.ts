@@ -334,6 +334,28 @@ describe('MindmapRouter', () => {
       }
     );
 
+    it('refuses a save with more links than its nodes allow', async () => {
+      const nodes = Array.from({ length: 10 }, (_, i) => ({
+        id: `n${i}`,
+        label: `N${i}`,
+      }));
+      const edges = nodes.flatMap((source) =>
+        nodes
+          .filter((target) => target.id !== source.id)
+          .map((target) => ({ source: source.id, target: target.id }))
+      );
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: { nodes, edges } }),
+      });
+
+      expect(res.status).toBe(400);
+      expect((await res.json()).code).toBe('mindmap_too_many_links');
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
     it('lets a failed save reach the error handler, not the 402 limit body', async () => {
       mockUpdate.mockRejectedValueOnce(
         new Error('connection reset by db host')

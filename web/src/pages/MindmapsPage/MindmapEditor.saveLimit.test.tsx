@@ -449,3 +449,55 @@ describe('MindmapEditor autosave over the node limit', () => {
     }
   );
 });
+
+describe('MindmapEditor autosave over the link limit', () => {
+  const TOO_MANY_LINKS_NOTICE =
+    "This map has more edges than its nodes allow (4 per node), so your changes aren't saved. Delete edges to save again.";
+
+  function tooManyLinks(): Response {
+    return jsonResponse(400, {
+      code: 'mindmap_too_many_links',
+      message: 'Mind map has too many links',
+    });
+  }
+
+  beforeEach(() => {
+    access = accessFor(FREE_NODE_LIMIT, true);
+    storedMap = mapWithNodes(3);
+    limitsLoaded = true;
+    limitsFail = false;
+    patchReply = tooManyLinks;
+    patchedNodeCounts = [];
+    patchedTitles = [];
+    vi.stubGlobal('fetch', vi.fn(fakeServer));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('says the changes are not saved when the save is refused for its links', async () => {
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+    expect(notice).toHaveTextContent(TOO_MANY_LINKS_NOTICE);
+    expect(within(notice).queryByRole('link')).toBeNull();
+    expect(canvas).toHaveTextContent('Beta blocker');
+  });
+
+  it('clears the link notice once a save goes through', async () => {
+    const canvas = await renderLoadedEditor();
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+
+    patchReply = () => jsonResponse(200, storedMap);
+    renameFirstNode(canvas, 'Beta blocker 2');
+
+    await waitFor(() => expect(patchedNodeCounts).toEqual([3, 3]), {
+      timeout: 3000,
+    });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+});

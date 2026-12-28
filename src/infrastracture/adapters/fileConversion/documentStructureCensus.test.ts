@@ -1,12 +1,30 @@
 import JSZip from 'jszip';
+import { vi, type MockedFunction } from 'vitest';
 
-import { censusFromHtml, censusUploadedFile } from './documentStructureCensus';
+import * as htmlRead from '../../../lib/htmlRead/readHtmlOffThread';
+import { HtmlNestedTooDeeplyError } from '../../../lib/parser/htmlTooLargeToParse';
+
+import { censusFromHtml } from './censusFromHtml';
+import { CensusAllowance, censusUploadedFile } from './documentStructureCensus';
+import { ConversionQueueRefusedError } from '../../../lib/workerTermination';
 import {
   noiseWithZipEnd,
   zipDeclaringMoreEntriesThanItHolds,
 } from '../../../test/fakes/unusualZips';
 import { fastestRunMs } from '../../../test/fastestRunMs';
 import { conversionChildInProcess } from '../../../test/fakes/conversionChildInProcess';
+
+vi.mock('../../../lib/htmlRead/readHtmlOffThread', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../../../lib/htmlRead/readHtmlOffThread')
+    >();
+  return { ...actual, readHtmlOffThread: vi.fn(actual.readHtmlOffThread) };
+});
+
+const readSpy = htmlRead.readHtmlOffThread as MockedFunction<
+  typeof htmlRead.readHtmlOffThread
+>;
 
 async function minimalDocx(paragraphText: string): Promise<Buffer> {
   const zip = new JSZip();
@@ -105,6 +123,45 @@ describe('censusUploadedFile', () => {
     const doc = census as { paragraphs: number; chars: number };
     expect(doc.paragraphs).toBeGreaterThanOrEqual(1);
     expect(doc.chars).toBeGreaterThan(0);
+  });
+
+  it('returns null when the off-thread read of the page is refused', async () => {
+    readSpy.mockRejectedValueOnce(new HtmlNestedTooDeeplyError());
+
+    await expect(
+      censusUploadedFile({
+        originalname: 'notes.html',
+        buffer: Buffer.from('<h1>Title</h1><p>Body</p>'),
+      })
+    ).resolves.toBeNull();
+  });
+
+  it.each(['lane_busy', 'owner_queue_full'] as const)(
+    'returns null when the reader is busy (%s)',
+    async (reason) => {
+      readSpy.mockRejectedValueOnce(new ConversionQueueRefusedError(reason, 0));
+
+      await expect(
+        censusUploadedFile({
+          originalname: 'notes.html',
+          buffer: Buffer.from('<h1>Title</h1><p>Body</p>'),
+        })
+      ).resolves.toBeNull();
+    }
+  );
+
+  it('reads the page under the owner of its allowance', async () => {
+    readSpy.mockClear();
+    await censusUploadedFile(
+      { originalname: 'notes.html', buffer: Buffer.from('<p>Body</p>') },
+      new CensusAllowance('user:5')
+    );
+
+    expect(readSpy).toHaveBeenCalledWith(
+      'census',
+      expect.any(String),
+      'user:5'
+    );
   });
 
   it('returns null for an unreadable or binary non-docx file', async () => {

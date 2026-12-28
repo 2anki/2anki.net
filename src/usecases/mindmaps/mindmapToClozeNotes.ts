@@ -1,23 +1,43 @@
 import Note from '../../lib/parser/Note';
-import { markdownToInlineHTML } from '../../lib/markdown';
+import { mindmapLabelHtml } from './mindmapLabelHtml';
 import { escapeAttribute } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
 import { buildChildMap, findRootIds } from './mindmapGraph';
+import {
+  MAX_MINDMAP_EXPORT_CHARS,
+  MAX_MINDMAP_NOTES,
+  warnMindmapExportCut,
+} from './mindmapExportLimits';
 
-function collectPaths(
-  nodeId: string,
-  childMap: Map<string, string[]>,
-  currentPath: string[]
-): string[][] {
-  const path = [...currentPath, nodeId];
+function* pathsFrom(
+  root: string,
+  childMap: Map<string, string[]>
+): Generator<string[]> {
+  const path = [root];
   const onPath = new Set(path);
-  const children = (childMap.get(nodeId) ?? []).filter(
-    (childId) => !onPath.has(childId)
-  );
-  if (children.length === 0) {
-    return [path];
+  const nextChild = [0];
+  const descended = [false];
+  while (path.length > 0) {
+    const depth = path.length - 1;
+    const children = childMap.get(path[depth]) ?? [];
+    let child: string | undefined;
+    while (nextChild[depth] < children.length && child == null) {
+      const candidate = children[nextChild[depth]++];
+      if (!onPath.has(candidate)) child = candidate;
+    }
+    if (child != null) {
+      descended[depth] = true;
+      path.push(child);
+      onPath.add(child);
+      nextChild.push(0);
+      descended.push(false);
+      continue;
+    }
+    if (!descended[depth]) yield [...path];
+    onPath.delete(path.pop() as string);
+    nextChild.pop();
+    descended.pop();
   }
-  return children.flatMap((childId) => collectPaths(childId, childMap, path));
 }
 
 // guidHtml is the front as decks exported before attribute escaping built it;
@@ -34,7 +54,7 @@ function nodeLabel(
   filenameMap: Record<string, string>
 ): NodeLabel {
   const label = labelMap.get(id) ?? id;
-  const labelHtml = markdownToInlineHTML(label);
+  const labelHtml = mindmapLabelHtml(label);
   const imageUrl = imageUrlMap.get(id);
   if (imageUrl == null) return { html: labelHtml, guidHtml: labelHtml };
   const filename = imageUrl.split('/').pop() ?? '';
@@ -75,24 +95,53 @@ export function mindmapToClozeNotes(
   const childMap = buildChildMap(data);
   const roots = findRootIds(data);
 
-  const allPaths = roots.flatMap((root) => collectPaths(root, childMap, []));
+  const labels = new Map<string, NodeLabel>();
+  const labelOf = (id: string): NodeLabel => {
+    let label = labels.get(id);
+    if (label == null) {
+      label = nodeLabel(id, labelMap, imageUrlMap, filenameMap);
+      labels.set(id, label);
+    }
+    return label;
+  };
 
-  return allPaths.map((path) => {
-    const labels = path.map((id) =>
-      nodeLabel(id, labelMap, imageUrlMap, filenameMap)
-    );
-    const front = clozeFront(labels.map((label) => label.html));
-    const guidFront = clozeFront(labels.map((label) => label.guidHtml));
-    const note = new Note(front, '');
-    note.cloze = true;
-    if (guidFront !== front) note.guidFront = guidFront;
-    const media = path
-      .map((id) => imageUrlMap.get(id))
-      .map((url) =>
-        url == null ? null : filenameMap[url.split('/').pop() ?? '']
-      )
-      .filter((m): m is string => m != null);
-    if (media.length > 0) note.media = media;
-    return note;
-  });
+  const notes: Note[] = [];
+  let chars = 0;
+  for (const root of roots) {
+    for (const path of pathsFrom(root, childMap)) {
+      const pathLabels = path.map(labelOf);
+      const front = clozeFront(pathLabels.map((label) => label.html));
+      if (
+        notes.length === MAX_MINDMAP_NOTES ||
+        chars + front.length > MAX_MINDMAP_EXPORT_CHARS
+      ) {
+        warnMindmapExportCut('cloze', notes.length);
+        return notes;
+      }
+      chars += front.length;
+      notes.push(clozeNote(path, front, pathLabels, imageUrlMap, filenameMap));
+    }
+  }
+  return notes;
+}
+
+function clozeNote(
+  path: string[],
+  front: string,
+  pathLabels: NodeLabel[],
+  imageUrlMap: Map<string, string | undefined>,
+  filenameMap: Record<string, string>
+): Note {
+  const guidFront = clozeFront(pathLabels.map((label) => label.guidHtml));
+  const note = new Note(front, '');
+  note.cloze = true;
+  if (guidFront !== front) note.guidFront = guidFront;
+  const media = path
+    .map((id) => imageUrlMap.get(id))
+    .map((url) =>
+      url == null ? null : filenameMap[url.split('/').pop() ?? '']
+    )
+    .filter((m): m is string => m != null);
+  if (media.length > 0) note.media = media;
+  return note;
 }

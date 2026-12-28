@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type MockedFunction } from 'vitest';
 import fs from 'node:fs';
 
 const { mockStreamFn } = vi.hoisted(() => ({ mockStreamFn: vi.fn() }));
@@ -42,12 +42,30 @@ vi.mock(
   }
 );
 
+vi.mock('../../../lib/htmlRead/readHtmlOffThread', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../../../lib/htmlRead/readHtmlOffThread')
+    >();
+  return { ...actual, readHtmlOffThread: vi.fn(actual.readHtmlOffThread) };
+});
+
+import * as htmlRead from '../../../lib/htmlRead/readHtmlOffThread';
+import { HtmlNestedTooDeeplyError } from '../../../lib/parser/htmlTooLargeToParse';
 import { PrepareDeck } from './PrepareDeck';
 import CardOption from '../../../lib/parser/Settings/CardOption';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { isHtmlNestedTooDeeplyError } from '../../../lib/parser/htmlTooLargeToParse';
 import { pageOverHalfTheTagWork } from '../../../test/fakes/nestedHtml';
+import {
+  ConversionQueueRefusedError,
+  isConversionQueueRefusedError,
+} from '../../../lib/workerTermination';
 import { setupTests } from '../../../test/configure-jest';
+
+const readSpy = htmlRead.readHtmlOffThread as MockedFunction<
+  typeof htmlRead.readHtmlOffThread
+>;
 
 function sentText(): string {
   return JSON.stringify(mockStreamFn.mock.calls.map((call) => call[0]));
@@ -138,7 +156,38 @@ describe('PrepareDeck: AI cards from pages that each take over half the tag work
     const failure = await prepare(2).catch((error: unknown) => error);
 
     expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
-    expect(sentText()).toContain('Page 0');
+    await vi.waitFor(() => expect(sentText()).toContain('Page 0'), {
+      timeout: 10_000,
+    });
     expect(sentText()).not.toContain('Page 1');
+  }, 60_000);
+
+  it('refuses a page whose off-thread read is refused and asks Claude nothing', async () => {
+    readSpy.mockClear();
+    readSpy.mockRejectedValueOnce(new HtmlNestedTooDeeplyError());
+
+    const failure = await prepare(1).catch((error: unknown) => error);
+
+    expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
+    expect(readSpy.mock.calls.map(([task]) => task)).toEqual([
+      'claudeDocument',
+    ]);
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  }, 60_000);
+
+  it('turns a page the busy reader refused away as busy and asks Claude nothing', async () => {
+    readSpy.mockClear();
+    readSpy.mockRejectedValueOnce(
+      new ConversionQueueRefusedError('lane_busy', 0)
+    );
+
+    const failure = await prepare(1).catch((error: unknown) => error);
+
+    expect(isConversionQueueRefusedError(failure)).toBe(true);
+    expect(isHtmlNestedTooDeeplyError(failure)).toBe(false);
+    expect(readSpy.mock.calls.map(([, , owner]) => owner)).toEqual([
+      'lane:claudeDocument',
+    ]);
+    expect(mockStreamFn).not.toHaveBeenCalled();
   }, 60_000);
 });

@@ -121,7 +121,7 @@ export interface CappedZipEntries {
 export type ZipEntryVisitor = (
   name: string,
   bytes: Uint8Array
-) => 'continue' | 'stop';
+) => Promise<'continue' | 'stop'>;
 
 function overlapping(entries: LocatedEntry[]): Set<LocatedEntry> {
   const byStart = entries
@@ -142,12 +142,12 @@ function overlapping(entries: LocatedEntry[]): Set<LocatedEntry> {
 // never inflated twice; after MAX_UNDECODABLE_ENTRIES refusals or failures
 // the rest of the archive is not read, and once the allowance is spent no
 // further entry is inflated.
-export function inflateZipEntriesCapped(
+export async function inflateZipEntriesCapped(
   contents: Uint8Array,
   wanted: (name: string) => boolean,
   allowance: InflateAllowance,
   visit: ZipEntryVisitor
-): CappedZipEntries | 'unreadable' {
+): Promise<CappedZipEntries | 'unreadable'> {
   const records = readZipDirectory(contents);
   if (records === 'unreadable') return 'unreadable';
   const read: CappedZipEntries = { overCap: 0, unreadable: 0 };
@@ -170,7 +170,7 @@ export function inflateZipEntriesCapped(
     const result = readLocated(entry, allowance.entryLimit);
     allowance.charge(result.cost);
     if (result.outcome === 'read') {
-      if (visit(entry.record.name, result.bytes) === 'stop') break;
+      if ((await visit(entry.record.name, result.bytes)) === 'stop') break;
     } else if (result.outcome === 'over_cap') {
       read.overCap += 1;
     } else {

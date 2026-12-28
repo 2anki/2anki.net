@@ -472,6 +472,7 @@
     "nodeLimitReached_other": "{{count}} nodes bereikt. Upgrade om er meer toe te voegen.",
     "unsavedOverNodeLimit_one": "Deze map heeft meer dan {{count}} node, dus je wijzigingen worden niet opgeslagen. Verwijder nodes om weer op te slaan.",
     "unsavedOverNodeLimit_other": "Deze map heeft meer dan {{count}} nodes, dus je wijzigingen worden niet opgeslagen. Verwijder nodes om weer op te slaan.",
+    "unsavedTooManyLinks": "Deze map heeft meer verbindingen dan de nodes toestaan (4 per node), dus je wijzigingen worden niet opgeslagen. Verwijder verbindingen om weer op te slaan.",
     "deleteNodeConfirm": "Deze node heeft onderliggende nodes. Hem en alle verbonden verbindingen verwijderen?",
     "layoutUpdated": "Lay-out bijgewerkt",
     "exportNodeUnreadable": "Een knoop in deze mindmap is te groot of heeft te veel geneste opmaak om te exporteren. Maak de tekst korter of eenvoudiger en download het deck opnieuw.",

@@ -472,6 +472,7 @@
     "nodeLimitReached_other": "{{count}} nodes reached. Upgrade to add more.",
     "unsavedOverNodeLimit_one": "This map has more than {{count}} node, so your changes aren't saved. Delete nodes to save again.",
     "unsavedOverNodeLimit_other": "This map has more than {{count}} nodes, so your changes aren't saved. Delete nodes to save again.",
+    "unsavedTooManyLinks": "This map has more edges than its nodes allow (4 per node), so your changes aren't saved. Delete edges to save again.",
     "deleteNodeConfirm": "This node has children. Delete it and all connected edges?",
     "layoutUpdated": "Layout updated",
     "exportNodeUnreadable": "A node in this map is too large or has too much nested formatting to export. Shorten or simplify its text, then download the deck again.",

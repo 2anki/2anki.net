@@ -1,3 +1,4 @@
+import { MAX_MARKDOWN_LABEL_CHARS } from './mindmapLabelHtml';
 import { mindmapToNotes } from './mindmapToNotes';
 
 describe('mindmapToNotes', () => {
@@ -119,6 +120,35 @@ describe('mindmapToNotes', () => {
     expect(result[0].name).not.toContain('**Mitosis**');
     expect(result[0].back).toContain('<em>two</em>');
     expect(result[0].back).toContain('<a href="https://x.test">cells</a>');
+  });
+
+  it('shows a label past the markdown cap as escaped text', () => {
+    const long = '**a** <b>' + 'x'.repeat(MAX_MARKDOWN_LABEL_CHARS);
+    const result = mindmapToNotes({
+      nodes: [
+        { id: '1', label: long },
+        { id: '2', label: '*short*' },
+      ],
+      edges: [{ source: '1', target: '2' }],
+    });
+    expect(result[0].name).toBe(
+      '**a** &lt;b&gt;' + 'x'.repeat(MAX_MARKDOWN_LABEL_CHARS)
+    );
+    expect(result[0].back).toBe('<em>short</em>');
+  });
+
+  it('renders markdown in a label right at the cap', () => {
+    const atCap = '**a**' + 'x'.repeat(MAX_MARKDOWN_LABEL_CHARS - 5);
+    const result = mindmapToNotes({
+      nodes: [
+        { id: '1', label: atCap },
+        { id: '2', label: 'b' },
+      ],
+      edges: [{ source: '1', target: '2' }],
+    });
+    expect(result[0].name).toBe(
+      '<strong>a</strong>' + 'x'.repeat(MAX_MARKDOWN_LABEL_CHARS - 5)
+    );
   });
 
   it('node with image and no filename map falls back to label only', () => {

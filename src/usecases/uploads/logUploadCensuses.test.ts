@@ -33,7 +33,10 @@ describe('logUploadCensuses', () => {
     });
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
-    await logUploadCensuses(wordFiles(READING_MAX_FILES + 2, 'notes'));
+    await logUploadCensuses(
+      wordFiles(READING_MAX_FILES + 2, 'notes'),
+      'user:1'
+    );
 
     expect(childTasks).toHaveBeenCalledTimes(READING_MAX_FILES);
     expect(mostAtOnce).toBe(1);
@@ -49,7 +52,10 @@ describe('logUploadCensuses', () => {
     );
     vi.spyOn(console, 'info').mockImplementation(() => {});
 
-    await logUploadCensuses(wordFiles(2, 'a'.repeat(3 * 1024 * 1024)));
+    await logUploadCensuses(
+      wordFiles(2, 'a'.repeat(3 * 1024 * 1024)),
+      'user:1'
+    );
 
     expect(childTasks).toHaveBeenCalledTimes(1);
   });
@@ -63,14 +69,20 @@ describe('logUploadCensuses', () => {
       conversionChildInProcess(() => Promise.resolve(pageOverTagWork()));
       const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
-      await logUploadCensuses([
-        { originalname: 'first.html', buffer: Buffer.from('<p>two words</p>') },
-        { originalname, buffer: bytesOf() },
-        {
-          originalname: 'notes.html',
-          buffer: Buffer.from('<p>three more words</p>'),
-        },
-      ]);
+      await logUploadCensuses(
+        [
+          {
+            originalname: 'first.html',
+            buffer: Buffer.from('<p>two words</p>'),
+          },
+          { originalname, buffer: bytesOf() },
+          {
+            originalname: 'notes.html',
+            buffer: Buffer.from('<p>three more words</p>'),
+          },
+        ],
+        'user:1'
+      );
 
       const censusLines = info.mock.calls
         .map(([line]) => String(line))
@@ -83,16 +95,19 @@ describe('logUploadCensuses', () => {
   it('censuses the files of a request out of one tag work budget', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
-    await logUploadCensuses([
-      {
-        originalname: 'one.html',
-        buffer: Buffer.from(pageOverHalfTheTagWork('one')),
-      },
-      {
-        originalname: 'two.html',
-        buffer: Buffer.from(pageOverHalfTheTagWork('two three')),
-      },
-    ]);
+    await logUploadCensuses(
+      [
+        {
+          originalname: 'one.html',
+          buffer: Buffer.from(pageOverHalfTheTagWork('one')),
+        },
+        {
+          originalname: 'two.html',
+          buffer: Buffer.from(pageOverHalfTheTagWork('two three')),
+        },
+      ],
+      'user:1'
+    );
 
     const censusLines = info.mock.calls
       .map(([line]) => String(line))
