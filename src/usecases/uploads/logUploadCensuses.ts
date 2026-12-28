@@ -11,9 +11,10 @@ export interface CensusLogInput {
 }
 
 export async function logUploadCensuses(
-  files: CensusLogInput[]
+  files: CensusLogInput[],
+  owner: string
 ): Promise<void> {
-  const allowance = new CensusAllowance();
+  const allowance = new CensusAllowance(owner);
   for (const file of files.slice(0, READING_MAX_FILES)) {
     const census = await censusUploadedFile(file, allowance);
     if (census != null) {

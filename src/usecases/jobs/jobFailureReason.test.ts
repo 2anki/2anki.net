@@ -54,7 +54,14 @@ import {
   ZipTooManyEntriesError,
 } from '../../lib/zip/zipTooLargeErrors';
 import { EpubTooManyEntriesError } from '../../lib/vocab/EpubWalker';
-import { ConversionChildCrashedError } from '../../lib/workerTermination';
+import {
+  ConversionChildCrashedError,
+  ConversionQueueRefusedError,
+} from '../../lib/workerTermination';
+import {
+  serializeTaskError,
+  rebuildTaskError,
+} from '../../lib/conversionChildProtocol';
 import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
 
 function makeUnauthorizedError(): APIResponseError {
@@ -1045,6 +1052,22 @@ describe('a mind map file 2anki cannot read, on the async path', () => {
         thrown.message
       );
       expect(jobFailureReasonCode(rebuilt)).toBe('mindmap_unreadable');
+    }
+  );
+});
+
+describe('an HTML read the busy reader turned away', () => {
+  it.each(['lane_busy', 'owner_queue_full'] as const)(
+    'gives a job refused as %s the try-again reason, not the nesting one',
+    (reason) => {
+      const fromChild = rebuildTaskError(
+        serializeTaskError(new ConversionQueueRefusedError(reason, 0))
+      );
+
+      expect(jobFailureReasonFromError(fromChild, 'job-busy')).toBe(
+        jobFailureReasonFromError(new Error('anything else'), 'job-busy')
+      );
+      expect(jobFailureReasonCode(fromChild)).toBe('unknown');
     }
   );
 });

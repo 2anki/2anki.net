@@ -20,6 +20,7 @@ import {
 } from './chatAttachmentLimits';
 import { runDocxToHtml } from '../../lib/conversionPool';
 import { readHtmlOffThread } from '../../lib/htmlRead/readHtmlOffThread';
+import { userReadOwner } from '../../lib/htmlRead/htmlReadOwner';
 import {
   isConversionChildCrashedError,
   isConversionQueueRefusedError,
@@ -146,16 +147,27 @@ export class ChatAttachmentNestedTooDeeplyError extends Error {
 
 async function htmlToText(
   html: string,
-  tagWork: TagWorkBudget
+  tagWork: TagWorkBudget,
+  owner: number
 ): Promise<string> {
   if (!isHtmlFitToReadInProcess(html, tagWork)) {
     throw new ChatAttachmentNestedTooDeeplyError();
   }
   try {
-    return await readHtmlOffThread('attachmentText', html);
+    return await readHtmlOffThread(
+      'attachmentText',
+      html,
+      userReadOwner(owner)
+    );
   } catch (err) {
     if (isHtmlNestedTooDeeplyError(err) || isHtmlTooLargeToParseError(err)) {
       throw new ChatAttachmentNestedTooDeeplyError();
+    }
+    if (isConversionQueueRefusedError(err)) {
+      console.warn('[chat] the html reader was busy for an attachment', {
+        reason: err.reason,
+      });
+      throw new ChatAttachmentBusyError();
     }
     throw err;
   }
@@ -174,7 +186,8 @@ async function readZipEntryText(
   name: string,
   bytes: Uint8Array,
   budget: ParseBudget,
-  tagWork: TagWorkBudget
+  tagWork: TagWorkBudget,
+  owner: number
 ): Promise<string | null> {
   if (budget.spent) return null;
   const decodePrefix = () =>
@@ -182,7 +195,7 @@ async function readZipEntryText(
       decodeLeadingBytes(bytes, MAX_ZIP_ENTRY_PARSE_CHARS),
       MAX_ZIP_ENTRY_PARSE_CHARS
     );
-  if (isHTMLFile(name)) return htmlToText(decodePrefix(), tagWork);
+  if (isHTMLFile(name)) return htmlToText(decodePrefix(), tagWork, owner);
   if (isMarkdownFile(name)) return decodePrefix();
   return null;
 }
@@ -214,7 +227,8 @@ function warnSkippedEntries(overCap: number, unreadable: number): void {
 
 async function extractZipText(
   data: Buffer,
-  budgets: RequestBudgets
+  budgets: RequestBudgets,
+  owner: number
 ): Promise<string> {
   if (budgets.parse.spent) return '';
   if (declaredArchiveInflatedBytes(data) == null) return '';
@@ -231,7 +245,8 @@ async function extractZipText(
         name,
         bytes,
         budgets.parse,
-        budgets.tagWork
+        budgets.tagWork,
+        owner
       );
       if (text == null) return 'continue';
       parts.push(text);
@@ -299,7 +314,11 @@ async function extractDocxText(
     if (busy) throw new ChatAttachmentBusyError();
     throw new ChatAttachmentUnreadableError();
   }
-  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS), tagWork);
+  return htmlToText(
+    budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS),
+    tagWork,
+    owner
+  );
 }
 
 async function extractOne(
@@ -309,7 +328,7 @@ async function extractOne(
 ): Promise<string> {
   switch (attachment.mimeType) {
     case ZIP_MIME:
-      return extractZipText(attachment.data, budgets);
+      return extractZipText(attachment.data, budgets, owner);
     case DOCX_MIME:
       return extractDocxText(
         attachment.data,

@@ -245,7 +245,7 @@ describe('censusUploadedFile on Word documents', () => {
   it('spends the rest of the allowance when the child fails, so the next Word document does not start it', async () => {
     const { childTasks } = crashedConversionChild();
     vi.spyOn(console, 'info').mockImplementation(() => {});
-    const allowance = new CensusAllowance();
+    const allowance = new CensusAllowance('user:1');
 
     await censusUploadedFile(
       { originalname: 'a.docx', buffer: wordDocumentWithText('one') },
@@ -282,7 +282,7 @@ describe('censusUploadedFile on Word documents', () => {
       Promise.resolve('<p>notes</p>')
     );
     vi.spyOn(console, 'info').mockImplementation(() => {});
-    const allowance = new CensusAllowance();
+    const allowance = new CensusAllowance('user:1');
     const threeMegabytes = 'a'.repeat(3 * 1024 * 1024);
 
     const first = await censusUploadedFile(

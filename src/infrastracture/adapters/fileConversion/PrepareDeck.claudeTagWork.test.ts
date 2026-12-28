@@ -57,6 +57,10 @@ import CardOption from '../../../lib/parser/Settings/CardOption';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { isHtmlNestedTooDeeplyError } from '../../../lib/parser/htmlTooLargeToParse';
 import { pageOverHalfTheTagWork } from '../../../test/fakes/nestedHtml';
+import {
+  ConversionQueueRefusedError,
+  isConversionQueueRefusedError,
+} from '../../../lib/workerTermination';
 import { setupTests } from '../../../test/configure-jest';
 
 const readSpy = htmlRead.readHtmlOffThread as MockedFunction<
@@ -167,6 +171,22 @@ describe('PrepareDeck: AI cards from pages that each take over half the tag work
     expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
     expect(readSpy.mock.calls.map(([task]) => task)).toEqual([
       'claudeDocument',
+    ]);
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  }, 60_000);
+
+  it('turns a page the busy reader refused away as busy and asks Claude nothing', async () => {
+    readSpy.mockClear();
+    readSpy.mockRejectedValueOnce(
+      new ConversionQueueRefusedError('lane_busy', 0)
+    );
+
+    const failure = await prepare(1).catch((error: unknown) => error);
+
+    expect(isConversionQueueRefusedError(failure)).toBe(true);
+    expect(isHtmlNestedTooDeeplyError(failure)).toBe(false);
+    expect(readSpy.mock.calls.map(([, , owner]) => owner)).toEqual([
+      'lane:claudeDocument',
     ]);
     expect(mockStreamFn).not.toHaveBeenCalled();
   }, 60_000);

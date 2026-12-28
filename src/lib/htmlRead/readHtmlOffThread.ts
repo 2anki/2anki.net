@@ -10,6 +10,10 @@ import {
   isHtmlNestedTooDeeplyError,
   isHtmlTooLargeToParseError,
 } from '../parser/htmlTooLargeToParse';
+import {
+  ConversionQueueRefusedError,
+  type QueueRefusalReason,
+} from '../workerTermination';
 import type { HtmlReadResult, HtmlReadTask } from './htmlReadTasks';
 
 // Pages the in-process tag work limit lets through can read in about 4 seconds
@@ -22,6 +26,18 @@ export const HTML_READ_WORKERS = 2;
 // A real page reads in under 50 ms, so sixteen waiting reads clear in well
 // under a second; at the time limit they wait at most four minutes.
 export const HTML_READ_QUEUE_LIMIT = 16;
+// A preview or a census that is turned away costs the visitor nothing they
+// asked for, so they wait in half the queue and leave the rest to chat
+// attachments and Claude decks.
+export const HTML_READ_BACKGROUND_QUEUE_LIMIT = 8;
+const BACKGROUND_TASKS: ReadonlySet<HtmlReadTask> = new Set([
+  'previewText',
+  'census',
+]);
+// One request reads its pages one after another, so an owner has one read in
+// flight at a time; four leave room for a few tabs while one owner can hold at
+// most a quarter of the queue.
+export const HTML_READ_OWNER_LIMIT = 4;
 // Each worker heap lives inside the server process. 500,000 paragraphs, a
 // 4 MB page, read in 512 MB; 600,000 run out of it and are refused as too
 // large to parse.
@@ -59,6 +75,7 @@ interface Slot {
 const serving = new Set<Slot>();
 const running = new Set<Slot>();
 const waiting: Job[] = [];
+const readsByOwner = new Map<string, number>();
 let lastJobId = 0;
 
 function workerEntry(): { filename: string; execArgv: string[] } {
@@ -181,33 +198,66 @@ function pump(): void {
   }
 }
 
+function refusal(task: HtmlReadTask, owner: string): QueueRefusalReason | null {
+  if ((readsByOwner.get(owner) ?? 0) >= HTML_READ_OWNER_LIMIT) {
+    return 'owner_queue_full';
+  }
+  const limit = BACKGROUND_TASKS.has(task)
+    ? HTML_READ_BACKGROUND_QUEUE_LIMIT
+    : HTML_READ_QUEUE_LIMIT;
+  return waiting.length >= limit ? 'lane_busy' : null;
+}
+
+function holdOwnerRead(owner: string): () => void {
+  readsByOwner.set(owner, (readsByOwner.get(owner) ?? 0) + 1);
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    const left = (readsByOwner.get(owner) ?? 1) - 1;
+    if (left > 0) readsByOwner.set(owner, left);
+    else readsByOwner.delete(owner);
+  };
+}
+
 // The time limit starts once a worker takes the read, so a read queued behind
 // another or behind a worker's start is not charged for the wait. A read the
-// worker is stopped for, or one that finds the queue full, is refused the way a
-// page over the tag work limit is.
+// worker is stopped for is refused the way a page over the tag work limit is.
+// A read that finds the queue full, or its owner at its cap, is refused as
+// busy: the page may be fine, so the caller answers with a try-again.
 export function readHtmlOffThread<Task extends HtmlReadTask>(
   task: Task,
   html: string,
+  owner: string,
   timeoutMs: number = HTML_READ_TIMEOUT_MS
 ): Promise<HtmlReadResult<Task>> {
   return new Promise<HtmlReadResult<Task>>((resolve, reject) => {
-    if (waiting.length >= HTML_READ_QUEUE_LIMIT) {
-      console.warn('[htmlRead] read queue full, read refused', {
+    const refused = refusal(task, owner);
+    if (refused != null) {
+      console.warn('[htmlRead] read refused as busy', {
         task,
+        reason: refused,
         bytes: html.length,
         waiting: waiting.length,
       });
-      reject(new HtmlNestedTooDeeplyError());
+      reject(new ConversionQueueRefusedError(refused, 0));
       return;
     }
+    const release = holdOwnerRead(owner);
     lastJobId += 1;
     waiting.push({
       id: lastJobId,
       task,
       html,
       timeoutMs,
-      resolve: (value) => resolve(value as HtmlReadResult<Task>),
-      reject,
+      resolve: (value) => {
+        release();
+        resolve(value as HtmlReadResult<Task>);
+      },
+      reject: (error) => {
+        release();
+        reject(error);
+      },
     });
     pump();
   });

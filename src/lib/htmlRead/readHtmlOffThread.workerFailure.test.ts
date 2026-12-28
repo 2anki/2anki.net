@@ -70,7 +70,7 @@ describe('readHtmlOffThread when a worker fails', () => {
     answers.push(runOutOfMemory);
 
     await expect(
-      readHtmlOffThread('previewText', '<p>a</p>')
+      readHtmlOffThread('previewText', '<p>a</p>', 'user:1')
     ).rejects.toBeInstanceOf(HtmlTooLargeToParseError);
   });
 
@@ -78,17 +78,17 @@ describe('readHtmlOffThread when a worker fails', () => {
     answers.push(exitMidRead);
     const workersBefore = started.length;
 
-    await expect(readHtmlOffThread('previewText', '<p>a</p>')).rejects.toThrow(
-      'html read worker exited'
-    );
-    await expect(readHtmlOffThread('previewText', '<p>b</p>')).resolves.toBe(
-      'read'
-    );
+    await expect(
+      readHtmlOffThread('previewText', '<p>a</p>', 'user:1')
+    ).rejects.toThrow('html read worker exited');
+    await expect(
+      readHtmlOffThread('previewText', '<p>b</p>', 'user:1')
+    ).resolves.toBe('read');
     expect(started.length).toBe(workersBefore + 2);
   });
 
   it('starts each worker under a heap limit of half a gigabyte', async () => {
-    await readHtmlOffThread('previewText', '<p>a</p>');
+    await readHtmlOffThread('previewText', '<p>a</p>', 'user:1');
 
     expect(HTML_READ_WORKER_HEAP_MB).toBe(512);
     expect(started[started.length - 1].options.resourceLimits).toEqual({

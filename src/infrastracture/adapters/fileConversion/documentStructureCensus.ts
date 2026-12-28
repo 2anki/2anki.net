@@ -6,6 +6,7 @@ import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
 import { runCensusDocxToHtml } from '../../../lib/conversionPool';
 import { isConversionQueueRefusedError } from '../../../lib/workerTermination';
+import { laneReadOwner } from '../../../lib/htmlRead/htmlReadOwner';
 
 import { MAX_DOCX_ENTRIES } from './docxArchiveLimits';
 import { opensAsZipArchive } from './tabularRows';
@@ -111,14 +112,16 @@ export const CENSUS_MAX_HTML_CHARS = WORD_SCAN_MAX_CHARS;
 export class CensusAllowance {
   left = CENSUS_MAX_DOCX_TEXT_BYTES;
   readonly tagWork = new TagWorkBudget();
+
+  constructor(readonly owner: string) {}
 }
 
 async function readCensus(
   html: string,
-  tagWork: TagWorkBudget
+  allowance: CensusAllowance
 ): Promise<DocumentStructureCensus> {
-  refuseHtmlTooLargeToReadInProcess(html, tagWork);
-  return readHtmlOffThread('census', html);
+  refuseHtmlTooLargeToReadInProcess(html, allowance.tagWork);
+  return readHtmlOffThread('census', html, allowance.owner);
 }
 
 const WORD_PICTURE_PREFIX = 'word/media/';
@@ -174,7 +177,7 @@ async function censusWordDocument(
   }
   allowance.left -= Math.max(0, html.length - declared);
   if (html.length > CENSUS_MAX_HTML_CHARS) return skipped('html_over_cap');
-  return readCensus(html, allowance.tagWork);
+  return readCensus(html, allowance);
 }
 
 export async function censusUploadedFile(
@@ -182,7 +185,7 @@ export async function censusUploadedFile(
     originalname: string;
     buffer: Buffer | undefined;
   },
-  allowance: CensusAllowance = new CensusAllowance()
+  allowance: CensusAllowance = new CensusAllowance(laneReadOwner('census'))
 ): Promise<DocumentStructureCensus | ZipStructureCensus | null> {
   const { originalname, buffer } = file;
   if (buffer == null) {
@@ -196,7 +199,7 @@ export async function censusUploadedFile(
       return await censusWordDocument(buffer, allowance);
     }
     if (TEXTUAL_EXTENSIONS.test(originalname) && !opensAsZipArchive(buffer)) {
-      return await readCensus(buffer.toString('utf8'), allowance.tagWork);
+      return await readCensus(buffer.toString('utf8'), allowance);
     }
     return null;
   } catch {

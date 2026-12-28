@@ -39,7 +39,8 @@ describe('readEmptyUpload', () => {
         'notes.html':
           '<h1>Cell biology</h1><p>The nucleus holds DNA.</p><ul><li>one</li><li>two</li></ul><table><tr><td>x</td></tr></table><img src="a.png">',
         'more.md': 'Just three words',
-      })
+      }),
+      'user:1'
     );
     expect(reading).toEqual({
       kind: 'document',
@@ -63,7 +64,8 @@ describe('readEmptyUpload', () => {
     );
     const reading = await readEmptyUpload(
       [{ originalname: 'export.zip', size: zip.length }],
-      bytesFrom({ 'export.zip': zip })
+      bytesFrom({ 'export.zip': zip }),
+      'user:1'
     );
     expect(reading).toEqual({
       kind: 'zip',
@@ -80,7 +82,8 @@ describe('readEmptyUpload', () => {
     const zip = Buffer.from(zipSync({ 'Export-Part-1.zip': inner }));
     const reading = await readEmptyUpload(
       [{ originalname: 'export.zip', size: zip.length }],
-      bytesFrom({ 'export.zip': zip })
+      bytesFrom({ 'export.zip': zip }),
+      'user:1'
     );
     expect(reading).toEqual({
       kind: 'zip',
@@ -108,7 +111,8 @@ describe('readEmptyUpload', () => {
         { originalname: 'notes.docx', size: docx.length },
         { originalname: 'notes.html', size: 10 },
       ],
-      bytesFrom({ 'notes.docx': docx, 'notes.html': '<h1>Cell biology</h1>' })
+      bytesFrom({ 'notes.docx': docx, 'notes.html': '<h1>Cell biology</h1>' }),
+      'user:1'
     );
 
     expect(reading).toMatchObject({ kind: 'document', words: 2, headings: 1 });
@@ -130,7 +134,8 @@ describe('readEmptyUpload', () => {
         { originalname: 'a.docx', size: docx.length },
         { originalname: 'b.docx', size: docx.length },
       ],
-      bytesFrom({ 'a.docx': docx, 'b.docx': docx })
+      bytesFrom({ 'a.docx': docx, 'b.docx': docx }),
+      'user:1'
     );
 
     expect(reading).toMatchObject({ kind: 'document', words: 1 });
@@ -140,7 +145,8 @@ describe('readEmptyUpload', () => {
   it('returns null for formats the census cannot read', async () => {
     const reading = await readEmptyUpload(
       [{ originalname: 'slides.exe', size: 10 }],
-      bytesFrom({ 'slides.exe': 'MZ' })
+      bytesFrom({ 'slides.exe': 'MZ' }),
+      'user:1'
     );
     expect(reading).toBeNull();
   });
@@ -153,7 +159,8 @@ describe('readEmptyUpload', () => {
       );
       const reading = await readEmptyUpload(
         [{ originalname, size: zip.length }],
-        bytesFrom({ [originalname]: zip })
+        bytesFrom({ [originalname]: zip }),
+        'user:1'
       );
       expect(reading).toBeNull();
     }
@@ -162,7 +169,8 @@ describe('readEmptyUpload', () => {
   it('still reads a text document whose first word starts with PK', async () => {
     const reading = await readEmptyUpload(
       [{ originalname: 'terms.csv', size: 20 }],
-      bytesFrom({ 'terms.csv': 'PKA phosphorylates proteins' })
+      bytesFrom({ 'terms.csv': 'PKA phosphorylates proteins' }),
+      'user:1'
     );
     expect(reading).toMatchObject({ kind: 'document', words: 3 });
   });
@@ -170,7 +178,8 @@ describe('readEmptyUpload', () => {
   it('returns null when the bytes are gone', async () => {
     const reading = await readEmptyUpload(
       [{ originalname: 'notes.html', size: 10 }],
-      async () => null
+      async () => null,
+      'user:1'
     );
     expect(reading).toBeNull();
   });
@@ -178,7 +187,8 @@ describe('readEmptyUpload', () => {
   it('has no reading for a page nested too deeply', async () => {
     const reading = await readEmptyUpload(
       [{ originalname: 'deep.html', size: 10 }],
-      bytesFrom({ 'deep.html': pageNestedTooDeeply() })
+      bytesFrom({ 'deep.html': pageNestedTooDeeply() }),
+      'user:1'
     );
     expect(reading).toBeNull();
   });
@@ -186,7 +196,8 @@ describe('readEmptyUpload', () => {
   it('has no reading for a page over the tag work limit', async () => {
     const reading = await readEmptyUpload(
       [{ originalname: 'busy.html', size: 10 }],
-      bytesFrom({ 'busy.html': pageOverTagWork() })
+      bytesFrom({ 'busy.html': pageOverTagWork() }),
+      'user:1'
     );
     expect(reading).toBeNull();
   });
@@ -200,7 +211,8 @@ describe('readEmptyUpload', () => {
       bytesFrom({
         'notes.html': '<p>two words</p>',
         'busy.html': pageOverTagWork(),
-      })
+      }),
+      'user:1'
     );
     expect(reading).toMatchObject({ kind: 'document', words: 2 });
   });
@@ -214,7 +226,8 @@ describe('readEmptyUpload', () => {
       bytesFrom({
         'busy.html': pageOverTagWork(),
         'notes.html': '<p>two words</p>',
-      })
+      }),
+      'user:1'
     );
     expect(reading).toBeNull();
   });
@@ -228,7 +241,8 @@ describe('readEmptyUpload', () => {
       bytesFrom({
         'one.html': pageOverHalfTheTagWork('two words'),
         'two.html': pageOverHalfTheTagWork('three more words'),
-      })
+      }),
+      'user:1'
     );
     expect(reading).toMatchObject({ kind: 'document', words: 2 });
   });
@@ -236,7 +250,8 @@ describe('readEmptyUpload', () => {
   it('reads a deep page under the tag work limit', async () => {
     const reading = await readEmptyUpload(
       [{ originalname: 'deep.html', size: 10 }],
-      bytesFrom({ 'deep.html': pageUnderTagWork('two words') })
+      bytesFrom({ 'deep.html': pageUnderTagWork('two words') }),
+      'user:1'
     );
     expect(reading).toMatchObject({ kind: 'document', words: 2 });
   });
@@ -250,7 +265,8 @@ describe('readEmptyUpload', () => {
       bytesFrom({
         'deep.html': pageNestedTooDeeply(),
         'notes.html': '<p>two words</p>',
-      })
+      }),
+      'user:1'
     );
     expect(reading).toMatchObject({ kind: 'document', words: 2 });
   });
@@ -266,7 +282,7 @@ describe('readEmptyUpload', () => {
       { originalname: 'b.html', size: 3 * 1024 * 1024 },
       { originalname: 'c.html', size: 1024 },
     ];
-    const reading = await readEmptyUpload(files, readBytes);
+    const reading = await readEmptyUpload(files, readBytes, 'user:1');
     expect(seen).toEqual(['a.html', 'c.html']);
     expect(reading).toMatchObject({ kind: 'document', words: 2 });
   });
@@ -277,7 +293,7 @@ describe('readEmptyUpload', () => {
       originalname: `f${i}.html`,
       size: i === 0 ? READING_MAX_BYTES + 1 : 10,
     }));
-    const reading = await readEmptyUpload(files, readBytes);
+    const reading = await readEmptyUpload(files, readBytes, 'user:1');
     expect(readBytes).toHaveBeenCalledTimes(READING_MAX_FILES);
     expect(reading).toMatchObject({ kind: 'document', words: 5 });
   });

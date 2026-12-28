@@ -177,6 +177,42 @@ describe('extractAttachmentText', () => {
     expect(result[0].text).not.toContain('junk');
   });
 
+  it.each(['lane_busy', 'owner_queue_full'] as const)(
+    'answers busy when the html reader turns a page away as %s',
+    async (reason) => {
+      readSpy.mockRejectedValueOnce(new ConversionQueueRefusedError(reason, 0));
+      const attachment: ChatAttachment = {
+        mimeType: ZIP_MIME,
+        data: notionZip({
+          'Page abc.html': '<html><body><p>Page</p></body></html>',
+        }),
+        fileName: 'export.zip',
+      };
+
+      await expect(
+        extractAttachmentText([attachment], OWNER)
+      ).rejects.toBeInstanceOf(ChatAttachmentBusyError);
+    }
+  );
+
+  it('reads a page under the user who sent it', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'Page abc.html': '<html><body><p>Page</p></body></html>',
+      }),
+      fileName: 'export.zip',
+    };
+
+    await extractAttachmentText([attachment], OWNER);
+
+    expect(readSpy).toHaveBeenCalledWith(
+      'attachmentText',
+      expect.any(String),
+      `user:${OWNER}`
+    );
+  });
+
   it('refuses a page whose off-thread read is refused', async () => {
     readSpy.mockRejectedValueOnce(new HtmlNestedTooDeeplyError());
     const attachment: ChatAttachment = {

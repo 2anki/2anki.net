@@ -5,7 +5,8 @@ import * as htmlRead from '../../../lib/htmlRead/readHtmlOffThread';
 import { HtmlNestedTooDeeplyError } from '../../../lib/parser/htmlTooLargeToParse';
 
 import { censusFromHtml } from './censusFromHtml';
-import { censusUploadedFile } from './documentStructureCensus';
+import { CensusAllowance, censusUploadedFile } from './documentStructureCensus';
+import { ConversionQueueRefusedError } from '../../../lib/workerTermination';
 import {
   noiseWithZipEnd,
   zipDeclaringMoreEntriesThanItHolds,
@@ -133,6 +134,34 @@ describe('censusUploadedFile', () => {
         buffer: Buffer.from('<h1>Title</h1><p>Body</p>'),
       })
     ).resolves.toBeNull();
+  });
+
+  it.each(['lane_busy', 'owner_queue_full'] as const)(
+    'returns null when the reader is busy (%s)',
+    async (reason) => {
+      readSpy.mockRejectedValueOnce(new ConversionQueueRefusedError(reason, 0));
+
+      await expect(
+        censusUploadedFile({
+          originalname: 'notes.html',
+          buffer: Buffer.from('<h1>Title</h1><p>Body</p>'),
+        })
+      ).resolves.toBeNull();
+    }
+  );
+
+  it('reads the page under the owner of its allowance', async () => {
+    readSpy.mockClear();
+    await censusUploadedFile(
+      { originalname: 'notes.html', buffer: Buffer.from('<p>Body</p>') },
+      new CensusAllowance('user:5')
+    );
+
+    expect(readSpy).toHaveBeenCalledWith(
+      'census',
+      expect.any(String),
+      'user:5'
+    );
   });
 
   it('returns null for an unreadable or binary non-docx file', async () => {

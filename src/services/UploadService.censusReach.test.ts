@@ -12,6 +12,12 @@ vi.mock('../usecases/uploads/GeneratePackagesUseCase', () => ({
 
 vi.mock('./events/track', () => ({ track: vi.fn() }));
 
+vi.mock('../lib/htmlRead/readHtmlOffThread', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../lib/htmlRead/readHtmlOffThread')>();
+  return { ...actual, readHtmlOffThread: vi.fn(actual.readHtmlOffThread) };
+});
+
 vi.mock('../lib/featureFlags/getFeatureFlag', () => ({
   getFeatureFlag: () => Promise.resolve(false),
 }));
@@ -48,6 +54,10 @@ import type { IUploadRepository } from '../data_layer/UploadRespository';
 import type JobRepository from '../data_layer/JobRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type Workspace from '../lib/parser/WorkSpace';
+import * as htmlRead from '../lib/htmlRead/readHtmlOffThread';
+import { hashIp, ipRateLimitBucket } from '../lib/rateLimit/ipHelpers';
+
+const readSpy = htmlRead.readHtmlOffThread as Mock;
 
 const trackMock = track as Mock;
 const MockGeneratePackagesUseCase = GeneratePackagesUseCase as MockedClass<
@@ -322,5 +332,53 @@ describe('UploadService.handleUpload, an empty Word upload while a chat Word att
     await expect(chatDone).resolves.toEqual([
       { fileName: 'chat.docx', text: 'A chat attachment.' },
     ]);
+  });
+});
+
+describe('UploadService.handleUpload, an HTML upload with no cards', () => {
+  function htmlUpload(ip: string): express.Request {
+    const page = Buffer.from(
+      '<html><body><p>The nephron filters blood.</p></body></html>'
+    );
+    return {
+      ip,
+      headers: {},
+      files: [
+        {
+          originalname: 'notes.html',
+          mimetype: 'text/html',
+          size: page.length,
+          buffer: page,
+        },
+      ],
+      body: {},
+      path: '/api/upload/file',
+    } as unknown as express.Request;
+  }
+
+  it.each([
+    ['a signed-in uploader by user id', { owner: 42 }, 'user:42'],
+    [
+      'a signed-out uploader by hashed address',
+      {},
+      `ip:${hashIp(ipRateLimitBucket('203.0.113.7'))}`,
+    ],
+  ])('reads the census of %s', async (_label, locals, key) => {
+    readSpy.mockClear();
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    conversionsAnswer(noCards);
+    const { res } = recordingResponse(locals);
+
+    await uploadService().handleUpload(htmlUpload('203.0.113.7'), res);
+    await settled();
+
+    const owners = readSpy.mock.calls
+      .filter(([task]) => task === 'census')
+      .map(([, , owner]) => owner);
+    expect(owners.length).toBeGreaterThan(0);
+    expect(new Set(owners)).toEqual(new Set([key]));
   });
 });

@@ -39,6 +39,7 @@ import {
 import { deterministicId } from './deterministicId';
 import type { PreparedDocument } from './prepareDocument';
 import { readHtmlOffThread } from '../htmlRead/readHtmlOffThread';
+import { conversionReadOwner } from '../htmlRead/htmlReadOwner';
 import { carryClaudeApiMarker } from '../errors/claudeApiError';
 
 export interface FieldMappingEntry {
@@ -2148,7 +2149,11 @@ async function generateDocumentDeckInfo(
     );
   }
 
-  const document = await readHtmlOffThread('claudeDocument', htmlContent);
+  const document = await readHtmlOffThread(
+    'claudeDocument',
+    htmlContent,
+    conversionReadOwner('claudeDocument', options)
+  );
   const plan = planChunks(document.stripped, cardStyle);
   const chosenDeckName = chooseDocumentDeckName(
     document.titles,

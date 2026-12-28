@@ -127,6 +127,10 @@ import {
   getMintedAnonId,
   getOwner,
 } from '../lib/User/getOwner';
+import {
+  requestReadOwner,
+  visitorReadOwner,
+} from '../lib/htmlRead/htmlReadOwner';
 import type { AiGiftMode } from '../lib/claude/aiCredits/gift/giftBalance';
 import {
   restartAiGiftMode,
@@ -871,7 +875,8 @@ const notAWordDocument = (originalname: string) =>
 
 function logNoPackageDiagnostics(
   uploadedFiles: UploadedFile[],
-  censuses: (originalname: string) => boolean
+  censuses: (originalname: string) => boolean,
+  owner: string
 ) {
   console.info('[no-package] Zero packages produced. File diagnostics:');
   const censusInputs: CensusLogInput[] = [];
@@ -915,7 +920,7 @@ function logNoPackageDiagnostics(
   }
   // Fire and forget: the census may convert a DOCX in the conversion child
   // and must never delay the response.
-  logUploadCensuses(censusInputs).catch((err: unknown) => {
+  logUploadCensuses(censusInputs, owner).catch((err: unknown) => {
     console.warn('[census] the no-package census failed', {
       reason: err instanceof Error ? err.name : 'unknown',
     });
@@ -2237,7 +2242,11 @@ class UploadService {
         if (isImageOnlyUpload(files)) {
           return this.respondImageOnlyNoText(req, res, files);
         }
-        const reading = await readEmptyUpload(files, readUploadBytes);
+        const reading = await readEmptyUpload(
+          files,
+          readUploadBytes,
+          requestReadOwner(req, res)
+        );
         // A zip of nothing but images is the photo case in a wrapper: send
         // it to Photo to Deck like a bare image, not to the toggle advice.
         if (files?.length === 1 && isImageOnlyZip(reading)) {
@@ -2630,7 +2639,11 @@ class UploadService {
             throw retryError;
           }
         } else {
-          logNoPackageDiagnostics(req.files as UploadedFile[], everyFile);
+          logNoPackageDiagnostics(
+            req.files as UploadedFile[],
+            everyFile,
+            requestReadOwner(req, res)
+          );
           await this.jobRepository.updateJobStatus(
             ws.id,
             owner,
@@ -3107,7 +3120,11 @@ class UploadService {
     );
 
     if (totalCards === 0) {
-      logNoPackageDiagnostics(req.files as UploadedFile[], notAWordDocument);
+      logNoPackageDiagnostics(
+        req.files as UploadedFile[],
+        notAWordDocument,
+        requestReadOwner(req, res)
+      );
       // An empty deck because AI credits ran out (e.g. an image with nothing
       // the standard parser can read) surfaces the credits stop, not a generic
       // "no cards" error, and never re-attempts the (also blocked) AI fallback.
@@ -3727,10 +3744,11 @@ class UploadService {
       return null;
     }
     const requestId = res.locals.requestId as string | undefined;
+    const ipKey = hashIp(ipRateLimitBucket(resolveClientIp(req)));
     const outcome = await generateAnonymousAiPreview(
       {
         anonId: this.resolveAnonId(req),
-        ipKey: hashIp(ipRateLimitBucket(resolveClientIp(req))),
+        ipKey,
         filename: file.originalname,
         bytes,
         requestId,
@@ -3739,7 +3757,11 @@ class UploadService {
         allow: (anonId, ipKey) =>
           this.aiPreviewRateLimiter.allow(anonId, ipKey),
         preview: async (filename, fileBytes, rid) => {
-          const text = await extractPreviewText(filename, fileBytes);
+          const text = await extractPreviewText(
+            filename,
+            fileBytes,
+            visitorReadOwner(ipKey)
+          );
           if (text == null) {
             return [];
           }
