@@ -95,13 +95,15 @@ describe('EventsController client signup_origin outside the landing path shape',
     );
   });
 
-  it.each([['upload card ai'], ['Upload_Card_AI'], [`x${'a'.repeat(64)}`]])(
-    'drops the origin token %j outside the token shape',
-    (sent) => {
-      const executeSpy = track(sent);
-      expect(executeSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ props: { source: 'gift' } })
-      );
-    }
-  );
+  it.each([
+    ['upload card ai'],
+    ['Upload_Card_AI'],
+    ['notion_oauth'],
+    ['9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'],
+  ])('drops the origin token %j the web client never sends', (sent) => {
+    const executeSpy = track(sent);
+    expect(executeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ props: { source: 'gift' } })
+    );
+  });
 });
