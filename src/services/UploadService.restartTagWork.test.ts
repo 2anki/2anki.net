@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -75,6 +76,16 @@ describe('a Claude restart of pages that each take over half the tag work limit'
     });
   }
 
+  function writePagesInFileWorkspaces(count: number): string[] {
+    return Array.from({ length: count }, (_unused, page) => {
+      const fileWorkspace = path.join(workspaceDir, crypto.randomUUID());
+      fs.mkdirSync(fileWorkspace);
+      const file = path.join(fileWorkspace, `page-${page}.html`);
+      fs.writeFileSync(file, pageOverHalfTheTagWork(`Page ${page}`));
+      return file;
+    });
+  }
+
   const restart = (htmlFiles: string[]) =>
     runClaudeRestartFiles(
       htmlFiles,
@@ -95,6 +106,16 @@ describe('a Claude restart of pages that each take over half the tag work limit'
 
   it('refuses the second page out of the budget the first spent', async () => {
     const failure = await restart(writePages(2)).catch(
+      (error: unknown) => error
+    );
+
+    expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
+    expect(sentText()).toContain('Page 0');
+    expect(sentText()).not.toContain('Page 1');
+  }, 60_000);
+
+  it('spends the same budget on pages of different uploaded files, since the restart reads them all in the server process', async () => {
+    const failure = await restart(writePagesInFileWorkspaces(2)).catch(
       (error: unknown) => error
     );
 

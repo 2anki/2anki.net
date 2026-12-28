@@ -104,3 +104,21 @@ export function strayEndTagsPastFormatting(
   ).join('');
   return `<!doctype html><html><body><p>${tags}Notes</p>${'</i>'.repeat(endTags)}</body></html>`;
 }
+
+const ATTRIBUTES_ON_HELD_FORMATTING = 900;
+const HELD_FORMATTING = 3;
+const PAIRS_PAST_THE_TAG_WORK_LIMIT =
+  Math.ceil(
+    MAX_IN_PROCESS_TAG_WORK / (HELD_FORMATTING * ATTRIBUTES_ON_HELD_FORMATTING)
+  ) + 100;
+
+export function formattingPairsPastHeldFormatting(
+  pairs = PAIRS_PAST_THE_TAG_WORK_LIMIT
+): string {
+  const attributes = Array.from(
+    { length: ATTRIBUTES_ON_HELD_FORMATTING },
+    (_unused, n) => `a${n}`
+  ).join(' ');
+  const held = `<b ${attributes}>`.repeat(HELD_FORMATTING);
+  return `<!doctype html><html><body>${held}${'<b></b>'.repeat(pairs)}</body></html>`;
+}

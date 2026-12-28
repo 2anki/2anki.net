@@ -12,6 +12,7 @@ import {
   isHtmlTooLargeToParseError,
   refuseHtmlTooLargeToParse,
   refuseHtmlTooLargeToReadInProcess,
+  tallyFragmentUpToLimit,
   tallyMarkupUpToLimit,
   tallyMarkupUpToTagWorkLimit,
   TagWorkBudget,
@@ -19,6 +20,7 @@ import {
 import {
   childrenAdoptedOutOfFormatting,
   formattingDifferingInTheLastAttribute,
+  formattingPairsPastHeldFormatting,
   pageNestedTooDeeply,
   pageOverHalfTheTagWork,
   pageOverTagWork,
@@ -173,6 +175,15 @@ describe('the tag work of a page', () => {
     expect(tally.tagWork).toBeGreaterThan((children * (children - 1)) / 2);
   });
 
+  it('counts the attributes of the formatting each new formatting tag is checked against', () => {
+    const pairs = 1000;
+    const tally = tallyMarkupUpToLimit(
+      formattingPairsPastHeldFormatting(pairs)
+    );
+
+    expect(tally.tagWork).toBeGreaterThan(pairs * 3 * 900);
+  });
+
   it('stops counting once the limit is passed', () => {
     const tenTimesTheLimit = Math.ceil(
       (10 * MAX_IN_PROCESS_TAG_WORK) / MAX_NESTING_LEVELS
@@ -185,6 +196,22 @@ describe('the tag work of a page', () => {
     expect(tally.tagWork).toBeLessThanOrEqual(
       MAX_IN_PROCESS_TAG_WORK + MAX_NESTING_LEVELS + 10
     );
+  });
+});
+
+describe('the tag work of a fragment', () => {
+  it('reads a fragment out of the root element parse5 builds for it', () => {
+    const tally = tallyFragmentUpToLimit('<p>x</p>'.repeat(340));
+
+    expect(tally.elements).toBeGreaterThanOrEqual(340);
+    expect(tally.elements).toBeLessThan(350);
+  });
+
+  it('counts the top-level nodes moved out of the fragment root', () => {
+    const nodes = 2000;
+    const tally = tallyFragmentUpToLimit('<br>'.repeat(nodes));
+
+    expect(tally.tagWork).toBeGreaterThan((nodes * (nodes - 1)) / 2);
   });
 });
 
@@ -203,6 +230,10 @@ describe('isHtmlFitToReadInProcess', () => {
     [
       'children moved out of a block by closing formatting',
       childrenAdoptedOutOfFormatting(),
+    ],
+    [
+      'formatting tags checked against formatting of many attributes',
+      formattingPairsPastHeldFormatting(),
     ],
   ])('refuses a page whose %s pass the tag work limit', (_label, html) => {
     expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThanOrEqual(

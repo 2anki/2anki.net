@@ -6,12 +6,19 @@ import { DeckParser } from './DeckParser';
 import Workspace from './WorkSpace';
 
 const workspaces: Workspace[] = [];
+const skipCreateDeck = process.env.SKIP_CREATE_DECK;
 
 beforeEach(() => {
   setupTests();
+  process.env.SKIP_CREATE_DECK = 'true';
 });
 
 afterEach(() => {
+  if (skipCreateDeck === undefined) {
+    delete process.env.SKIP_CREATE_DECK;
+  } else {
+    process.env.SKIP_CREATE_DECK = skipCreateDeck;
+  }
   for (const used of workspaces.splice(0)) {
     fs.rmSync(used.location, { recursive: true, force: true });
   }

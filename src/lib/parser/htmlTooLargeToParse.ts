@@ -57,14 +57,14 @@ export const MAX_NESTING_LEVELS = 1000;
 // The tag work of a page is the sum, over every start and end tag and every
 // run of text read while formatting is open, of the elements open when the
 // tree builder reads it, plus, for each attribute name, the attributes its
-// tag already holds, for each formatting tag, the open formatting times its
-// attributes, for each look through the formatting, its length, and for each
-// formatting reopened, the elements open. parse5 walks the open elements or
-// the formatting for each of those, so the work of reading a page grows with
-// this sum, not with its size alone. It bounds the readers in the server
-// process.
+// tag already holds, for each formatting tag, the formatting and the
+// attributes of the formatting of its name, for each look through the
+// formatting, its length, and for each formatting reopened, the elements
+// open. parse5 walks the open elements or the formatting for each of those,
+// so the work of reading a page grows with this sum, not with its size alone.
+// It bounds the readers in the server process.
 // Of the real fixtures, the densest holds 0.44 a character and the heaviest
-// 23.8 an element: a page that dense at the 5 MB empty-deck reading cap is
+// 23.7 an element: a page that dense at the 5 MB empty-deck reading cap is
 // 2.2 million, 13 times under the limit, and one that heavy at the 900,000
 // element limit is 21.4 million, 1.4 times under. A page nested 990 levels
 // deep passes it in about 30,000 tags.
@@ -574,6 +574,36 @@ function chargeEachScanOfTheFormatting(
   );
 }
 
+const FORMATTING_A_LIST_HOLDS_UNCHECKED = 3;
+// Each attribute read builds an object of its own. Charged at four, 2,659
+// zero-attribute bolds after three of 900 attributes, the most that pass, took
+// cheerio.load 1.0 s, as long as the most stray end tags that pass.
+const WORK_PER_ATTRIBUTE_LIST_READ = 4;
+
+// Before it adds formatting to a list of three or more entries, parse5 walks
+// the entries up to the last marker and reads the attribute list of each one
+// with the new tag's name, which cheerio's tree builds afresh on every read.
+// Only an entry with as many attributes as the new tag is compared with it,
+// so this covers the compare too.
+function attributesOfTheFormattingNamed(
+  formatting: Parser<CountedTreeMap>['activeFormattingElements'],
+  element: CountedNode
+): number {
+  if (formatting.entries.length < FORMATTING_A_LIST_HOLDS_UNCHECKED) return 0;
+  let work = element.attrs.length + 1;
+  for (const entry of formatting.entries) {
+    if (!('element' in entry)) break;
+    work++;
+    if (
+      entry.element.tagName === element.tagName &&
+      entry.element.namespaceURI === element.namespaceURI
+    ) {
+      work += entry.element.attrs.length * WORK_PER_ATTRIBUTE_LIST_READ;
+    }
+  }
+  return work;
+}
+
 // The parser cheerio.load runs, charging each start and end tag, and each
 // run of text read while formatting is open, the elements open when the tree
 // builder reads it, each attribute name the ones its tag already holds, and
@@ -599,7 +629,7 @@ function tagCountingParser(counter: ParseCounter) {
       const formatting = this.activeFormattingElements;
       const pushFormatting = formatting.pushElement.bind(formatting);
       formatting.pushElement = (element, token) => {
-        counter.tag(formatting.entries.length * (token.attrs.length + 1));
+        counter.tag(attributesOfTheFormattingNamed(formatting, element));
         pushFormatting(element, token);
       };
       chargeEachScanOfTheFormatting(formatting, counter);
@@ -639,14 +669,26 @@ function tagCountingParser(counter: ParseCounter) {
       }
     }
 
-    override _adoptNodes(donor: CountedNode, recipient: CountedNode): void {
-      const moved = donor.childCount;
+    private fragmentRoot: CountedNode | null = null;
+
+    override _insertFakeRootElement(): void {
+      super._insertFakeRootElement();
+      this.fragmentRoot = this.openElements.current ?? null;
+    }
+
+    override _adoptNodes(
+      donor: CountedNode | null,
+      recipient: CountedNode
+    ): void {
+      const from = donor ?? this.fragmentRoot;
+      if (from == null) return;
+      const moved = from.childCount;
       counter.tag((moved * (moved + 1)) / 2);
       if (moved === 0) return;
       recipient.childCount += moved;
-      recipient.lastChildIsText = donor.lastChildIsText;
-      donor.childCount = 0;
-      donor.lastChildIsText = false;
+      recipient.lastChildIsText = from.lastChildIsText;
+      from.childCount = 0;
+      from.lastChildIsText = false;
     }
 
     override onStartTag(token: Token.TagToken): void {
