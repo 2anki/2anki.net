@@ -227,7 +227,7 @@
         "noteType": "Basic",
         "front": "Wat controleer je voordat je digoxine geeft?",
         "back": "De apicale pols, 1 volle minuut lang",
-        "extra": "Geef de dosis niet als die bij een volwassene onder 60/min ligt."
+        "extra": "Geef de dosis niet als de pols bij een volwassene onder 60/min ligt."
       }
     },
     "pdf-to-anki": {
@@ -474,7 +474,7 @@
       "example": {
         "deck": "Kindle::The Wealth of Nations",
         "noteType": "Cloze",
-        "front": "Smith noemt de [...] de grootste verbetering van de productiviteit van arbeid.",
+        "front": "Smith ziet in de [...] de oorzaak van de grootste verbetering van de productiviteit van arbeid.",
         "back": "arbeidsverdeling",
         "extra": "Boek I, hoofdstuk 1."
       }

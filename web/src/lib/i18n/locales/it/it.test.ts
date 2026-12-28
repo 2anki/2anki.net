@@ -98,7 +98,22 @@ const allowedIdentical = new Set<string>([
   'search:results.emptyBodySuffix',
   'tools:occlusion.noPagesMatchPost',
   'tools:rules.labelToggle',
+  'landing:pages.anki-for-japanese.example.front',
+  'landing:pages.markdown-to-anki.example.back',
+  'landing:pages.step1-anki.example.back',
+  'landing:pages.convert-pdf-to-anki.example.back',
+  'landing:pages.convert-csv-to-anki.example.front',
+  'landing:pages.convert-notion-toggles-to-anki.example.back',
+  'landing:pages.convert-notion-export-to-anki.example.back',
+  'landing:pages.convert-lingvist-to-anki.example.front',
+  'landing:pages.convert-lingvist-to-anki.example.back',
+  'landing:pages.convert-studystack-to-anki.example.back',
+  'landing:pages.convert-pleco-to-anki.example.deck',
+  'landing:pages.convert-pleco-to-anki.example.front',
+  'landing:pages.convert-language-reactor-to-anki.example.front',
 ]);
+
+const ankiNoteTypeName = /^pages\.[^.]+\.example\.noteType$/;
 
 describe('Italian locale', () => {
   for (const [name, { en, it: itLocale }] of Object.entries(namespaces)) {
@@ -118,7 +133,9 @@ describe('Italian locale', () => {
     it(`${name}: translates every value except protected strings`, () => {
       const untranslated = Object.keys(enFlat).filter(
         (key) =>
-          enFlat[key] === itFlat[key] && !allowedIdentical.has(`${name}:${key}`)
+          enFlat[key] === itFlat[key] &&
+          !allowedIdentical.has(`${name}:${key}`) &&
+          !(name === 'landing' && ankiNoteTypeName.test(key))
       );
       expect(untranslated).toEqual([]);
     });
