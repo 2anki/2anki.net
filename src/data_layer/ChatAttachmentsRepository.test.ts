@@ -59,7 +59,12 @@ describe('ChatAttachmentsRepository.deleteOlderThan', () => {
     expect(
       await messages.listForConversation({ userId: 5, conversationId })
     ).toEqual([
-      { role: 'user', content: 'An invented note', attachmentText: null },
+      {
+        role: 'user',
+        content: 'An invented note',
+        attachmentText: null,
+        createdAt: expect.any(Date),
+      },
     ]);
   });
 });

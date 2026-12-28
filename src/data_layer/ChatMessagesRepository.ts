@@ -78,7 +78,7 @@ export class ChatMessagesRepository implements IChatMessagesRepository {
       role: row.role,
       content: row.content,
       attachmentText: row.attachment_text,
-      createdAt: row.created_at,
+      createdAt: new Date(row.created_at),
     }));
   }
 

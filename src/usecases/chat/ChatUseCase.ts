@@ -251,7 +251,7 @@ function isPastAttachmentRetention(
   sentAt: Date,
   retentionCutoff: Date
 ): boolean {
-  return sentAt.getTime() < retentionCutoff.getTime();
+  return new Date(sentAt).getTime() < retentionCutoff.getTime();
 }
 
 function foldRetainedAttachmentsIntoContents(turns: StoredTurn[]): string[] {
