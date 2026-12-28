@@ -327,7 +327,7 @@ describe('preprocessDocxHTML bullet fan-out', () => {
   });
 
   it('keeps the heading cue for a bullet of blank formatted runs without quadratic work', () => {
-    const blankRuns = '<strong><em> </em></strong> '.repeat(40_000);
+    const blankRuns = '<strong><em> </em></strong> '.repeat(80_000);
     const started = performance.now();
 
     const result = preprocessDocxHTML(

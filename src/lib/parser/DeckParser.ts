@@ -2787,7 +2787,7 @@ export class DeckParser {
                       `>${summaryHTML}</summary>`,
                       '></summary>'
                     )
-                  : toggleHTML.replace(summaryHTML, '');
+                  : toggleHTML;
               const builtBack = this.buildToggleBackSide(b, isNewFormat);
               const plainOrRichBack = this.settings.isTextOnlyBack
                 ? toPlainTextBack(builtBack)
