@@ -472,6 +472,7 @@ describe('ApkgCsvExportForm Hotjar suppression', () => {
     expect(
       screen.getByText('synthetic-notes.apkg').closest('[data-hj-suppress]')
     ).not.toBeNull();
+    expect(document.querySelector('[title*="synthetic"]')).toBeNull();
 
     fireEvent.submit(input.closest('form')!);
     const success = await screen.findByText(/Exported 1 note/i);

@@ -119,7 +119,6 @@ export function DeckPicker({
             >
               <span
                 className={styles.decksItemTitle}
-                title={node.deck.fullName}
                 style={
                   {
                     ['--depth' as string]: Math.min(
@@ -136,8 +135,8 @@ export function DeckPicker({
                     aria-expanded={!isCollapsed}
                     aria-label={
                       isCollapsed
-                        ? t('reviewer.expand', { name: leaf })
-                        : t('reviewer.collapse', { name: leaf })
+                        ? t('reviewer.expand')
+                        : t('reviewer.collapse')
                     }
                     onClick={() => toggle(node.deck.fullName)}
                   >

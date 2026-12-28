@@ -417,7 +417,7 @@
     "monthlyLimit_other": "Dein Tarif umfasst {{count}} Mindmaps gleichzeitig.",
     "noMapsYet": "Noch keine Mindmaps.",
     "untitled": "Ohne Titel",
-    "deleteAria": "{{title}} löschen",
+    "deleteAria": "Map löschen",
     "limitHeading_one": "Du hast dein Limit von {{count}} Mindmap erreicht",
     "limitHeading_other": "Du hast dein Limit von {{count}} Mindmaps erreicht",
     "limitSubheading_one": "Dein Tarif umfasst {{count}} Mindmap gleichzeitig. Lösche eine, um Platz zu schaffen.",

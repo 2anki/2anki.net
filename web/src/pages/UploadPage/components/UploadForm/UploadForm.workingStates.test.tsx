@@ -398,7 +398,7 @@ describe('UploadForm after a refusal', () => {
 
     expect(toggle.textContent).toContain('Chat ausblenden');
     const panel = screen.getByRole('region', {
-      name: 'Mit Claude über vorlesung.pdf sprechen',
+      name: 'Mit Claude über diese Datei sprechen',
     });
     expect(panel.querySelector('p')?.textContent).toBe('Zu vorlesung.pdf');
     expect(panel.querySelector('textarea')?.value).toBe(

@@ -917,10 +917,7 @@ export default function NotionSubscriptions({
                           <BlockIcon icon={iconValue} />
                         </span>
                       )}
-                      <span
-                        className={styles.decksItemTitle}
-                        title={displayTitle}
-                      >
+                      <span className={styles.decksItemTitle}>
                         {sub.notion_page_url != null &&
                         sub.notion_page_url.length > 0 ? (
                           <a
@@ -938,10 +935,7 @@ export default function NotionSubscriptions({
                       <span className={styles.decksItemData} aria-live="polite">
                         {sub.target_deck != null &&
                           sub.target_deck.length > 0 && (
-                            <span
-                              className={styles.decksItemDeckPath}
-                              title={sub.target_deck}
-                            >
+                            <span className={styles.decksItemDeckPath}>
                               {t('subscriptions.inAnki', {
                                 deck: truncateMiddle(sub.target_deck),
                               })}
@@ -982,9 +976,7 @@ export default function NotionSubscriptions({
                         <button
                           type="button"
                           className={sharedStyles.btnIcon}
-                          aria-label={t('subscriptions.options', {
-                            title: displayTitle,
-                          })}
+                          aria-label={t('subscriptions.options')}
                           aria-haspopup="menu"
                           aria-expanded={openMenuId === sub.id}
                           onClick={() =>
@@ -1001,9 +993,6 @@ export default function NotionSubscriptions({
                               type="button"
                               role="menuitem"
                               className={styles.decksItemMenuItem}
-                              aria-label={t('subscriptions.updateNowAria', {
-                                title: displayTitle,
-                              })}
                               onClick={() => handleRefresh(sub.id)}
                               disabled={isUpdatingThisRow}
                             >
@@ -1017,12 +1006,6 @@ export default function NotionSubscriptions({
                                   href={sub.notion_page_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  aria-label={t(
-                                    'subscriptions.openInNotionAria',
-                                    {
-                                      title: displayTitle,
-                                    }
-                                  )}
                                   onClick={() => setOpenMenuId(null)}
                                 >
                                   {t('subscriptions.openInNotion')}
@@ -1032,9 +1015,6 @@ export default function NotionSubscriptions({
                               role="menuitem"
                               className={styles.decksItemMenuItem}
                               to={`/rules/${sub.notion_page_id}`}
-                              aria-label={t('subscriptions.editSettingsAria', {
-                                title: displayTitle,
-                              })}
                               onClick={() => setOpenMenuId(null)}
                             >
                               {t('subscriptions.editSettings')}
@@ -1043,12 +1023,6 @@ export default function NotionSubscriptions({
                               type="button"
                               role="menuitem"
                               className={styles.decksItemMenuItem}
-                              aria-label={t(
-                                'subscriptions.setDeckLocationAria',
-                                {
-                                  title: displayTitle,
-                                }
-                              )}
                               onClick={() =>
                                 openDeckLocationEditor(sub.id, sub.target_deck)
                               }

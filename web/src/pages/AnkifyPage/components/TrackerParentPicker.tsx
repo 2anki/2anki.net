@@ -139,9 +139,7 @@ export default function TrackerParentPicker({
                   <span className={styles.selectableIcon}>
                     <BlockIcon icon={page.icon} />
                   </span>
-                  <span className={styles.selectableTitle} title={page.title}>
-                    {page.title}
-                  </span>
+                  <span className={styles.selectableTitle}>{page.title}</span>
                   {isSelected && (
                     <span className={styles.selectableCheck} aria-hidden="true">
                       <CheckIcon width={14} height={14} />

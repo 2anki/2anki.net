@@ -417,7 +417,7 @@
     "monthlyLimit_other": "Je abonnement bevat {{count}} mindmaps tegelijk.",
     "noMapsYet": "Nog geen mindmaps.",
     "untitled": "Naamloos",
-    "deleteAria": "{{title}} verwijderen",
+    "deleteAria": "Map verwijderen",
     "limitHeading_one": "Je hebt je limiet van {{count}} mindmap bereikt",
     "limitHeading_other": "Je hebt je limiet van {{count}} mindmaps bereikt",
     "limitSubheading_one": "Je abonnement bevat {{count}} mindmap tegelijk. Verwijder er een om ruimte te maken.",

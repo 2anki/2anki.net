@@ -223,11 +223,7 @@ function ApkgCsvExportForm() {
           <label htmlFor="apkg-csv-file" className={styles.fileLabel}>
             {filename ? t('apkgCsv.changeFile') : t('apkgCsv.chooseFile')}
             {filename && (
-              <span
-                className={styles.filenameInline}
-                title={filename}
-                data-hj-suppress
-              >
+              <span className={styles.filenameInline} data-hj-suppress>
                 {filename}
               </span>
             )}

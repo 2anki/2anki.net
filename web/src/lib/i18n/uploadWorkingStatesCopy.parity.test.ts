@@ -59,7 +59,6 @@ const PLAIN_KEYS = [
   'hideChat',
   'chatAbout',
   'chatFileFallback',
-  'chatPanelAria',
   'chatPanelAriaNoFile',
   'chatPrompt',
   'chatPromptNoFile',

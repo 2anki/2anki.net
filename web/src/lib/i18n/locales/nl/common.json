@@ -185,7 +185,6 @@
       "hideChat": "Chat verbergen",
       "chatAbout": "Over <file/>",
       "chatFileFallback": "je bestand",
-      "chatPanelAria": "Praat met Claude over {{filename}}",
       "chatPanelAriaNoFile": "Praat met Claude over dit bestand",
       "chatPrompt": "Ik probeerde {{filename}} te converteren en loop vast. Wat kan ik doen?",
       "chatPromptNoFile": "Ik probeerde een bestand te converteren en loop vast. Wat kan ik doen?",

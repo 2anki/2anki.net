@@ -417,7 +417,7 @@
     "monthlyLimit_other": "Tu plan incluye {{count}} mapas mentales a la vez.",
     "noMapsYet": "Aún no hay mapas mentales.",
     "untitled": "Sin título",
-    "deleteAria": "Eliminar {{title}}",
+    "deleteAria": "Eliminar mapa",
     "limitHeading_one": "Has alcanzado tu límite de {{count}} mapa mental",
     "limitHeading_other": "Has alcanzado tu límite de {{count}} mapas mentales",
     "limitSubheading_one": "Tu plan incluye {{count}} mapa mental a la vez. Elimina uno para hacer sitio.",

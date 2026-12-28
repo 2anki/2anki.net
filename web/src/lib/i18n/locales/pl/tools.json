@@ -439,7 +439,7 @@
     "monthlyLimit_other": "Twój plan obejmuje {{count}} mapy myśli naraz.",
     "noMapsYet": "Brak map myśli.",
     "untitled": "Bez tytułu",
-    "deleteAria": "Usuń {{title}}",
+    "deleteAria": "Usuń mapę",
     "limitHeading_one": "Osiągnąłeś swój limit {{count}} mapy myśli",
     "limitHeading_few": "Osiągnąłeś swój limit {{count}} map myśli",
     "limitHeading_many": "Osiągnąłeś swój limit {{count}} map myśli",

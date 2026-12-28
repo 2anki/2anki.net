@@ -193,7 +193,6 @@
       "hideChat": "Скрыть чат",
       "chatAbout": "Тема: <file/>",
       "chatFileFallback": "твой файл",
-      "chatPanelAria": "Обсудить с Claude файл {{filename}}",
       "chatPanelAriaNoFile": "Обсудить с Claude этот файл",
       "chatPrompt": "Я пытался конвертировать файл {{filename}} и застрял. Что можно сделать?",
       "chatPromptNoFile": "Я пытался конвертировать файл и застрял. Что можно сделать?",

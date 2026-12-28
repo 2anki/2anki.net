@@ -485,7 +485,6 @@ export function NotionImportDrawer({
                               }
                               disabled={atLimit && !isSelected}
                               aria-pressed={isSelected}
-                              title={item.caption || undefined}
                             >
                               <img
                                 src={item.imageUrl}

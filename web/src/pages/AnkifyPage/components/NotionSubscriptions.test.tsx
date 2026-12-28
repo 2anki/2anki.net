@@ -311,7 +311,7 @@ describe('NotionSubscriptions sync copy', () => {
     );
   });
 
-  test('kebab menu shows "Update now" with a per-deck aria-label, above "Stop"', async () => {
+  test('kebab menu shows "Update now", above "Stop"', async () => {
     const backend = makeBackend({
       listAnkifySubscriptions: vi.fn(async () => [
         sampleSubscription({ id: 11, notion_page_id: 'a'.repeat(32) }),
@@ -321,12 +321,12 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     const kebab = await screen.findByRole('button', {
-      name: /options for my deck/i,
+      name: /^page actions$/i,
     });
     fireEvent.click(kebab);
 
     const updateItem = await screen.findByRole('menuitem', {
-      name: /update my deck now/i,
+      name: /^update now$/i,
     });
     const stopItem = screen.getByRole('menuitem', { name: /^stop$/i });
     expect(updateItem).toBeInTheDocument();
@@ -350,16 +350,16 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
 
     const openInNotion = await screen.findByRole('menuitem', {
-      name: /open my deck in notion/i,
+      name: /^open in notion$/i,
     });
     expect(openInNotion).toHaveAttribute('href', 'https://notion.so/My-deck');
 
     const editSettings = screen.getByRole('menuitem', {
-      name: /edit settings for my deck/i,
+      name: /^edit settings$/i,
     });
     expect(editSettings).toHaveAttribute('href', `/rules/${'a'.repeat(32)}`);
   });
@@ -385,11 +385,11 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     const kebab = await screen.findByRole('button', {
-      name: /options for my deck/i,
+      name: /^page actions$/i,
     });
     fireEvent.click(kebab);
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     await waitFor(() => expect(refresh).toHaveBeenCalledWith(11));
@@ -423,10 +423,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(await screen.findByText(/no patterns found/i)).toBeInTheDocument();
@@ -460,10 +460,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(await screen.findByText(/already up to date/i)).toBeInTheDocument();
@@ -492,10 +492,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(await screen.findByText(/already up to date/i)).toBeInTheDocument();
@@ -521,10 +521,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(await screen.findByText(/try again in 22s/i)).toBeInTheDocument();
@@ -548,10 +548,10 @@ describe('NotionSubscriptions sync copy', () => {
       renderSubs(backend);
 
       fireEvent.click(
-        await screen.findByRole('button', { name: /options for my deck/i })
+        await screen.findByRole('button', { name: /^page actions$/i })
       );
       fireEvent.click(
-        await screen.findByRole('menuitem', { name: /update my deck now/i })
+        await screen.findByRole('menuitem', { name: /^update now$/i })
       );
 
       expect(
@@ -580,10 +580,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(
@@ -629,10 +629,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(await screen.findByText(/updating now…/i)).toBeInTheDocument();
@@ -680,10 +680,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(
@@ -721,10 +721,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(
@@ -757,10 +757,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     expect(await screen.findByText(/already up to date/i)).toBeInTheDocument();
@@ -794,10 +794,10 @@ describe('NotionSubscriptions sync copy', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: /update my deck now/i })
+      await screen.findByRole('menuitem', { name: /^update now$/i })
     );
 
     await waitFor(() =>
@@ -1076,11 +1076,11 @@ describe('NotionSubscriptions deck location', () => {
     renderSubs(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for my deck/i })
+      await screen.findByRole('button', { name: /^page actions$/i })
     );
     fireEvent.click(
       await screen.findByRole('menuitem', {
-        name: /set deck location for my deck/i,
+        name: /^set deck location$/i,
       })
     );
 
@@ -1543,5 +1543,32 @@ describe('NotionSubscriptions Hotjar suppression', () => {
     expect(
       screen.getByText(/In Anki: Synthetic::Deck/).closest('[data-hj-suppress]')
     ).not.toBeNull();
+  });
+
+  test('keeps page titles and deck paths out of labels and tooltips', async () => {
+    const backend = makeBackend({
+      listAnkifySubscriptions: vi.fn(async () => [
+        sampleSubscription({
+          id: 32,
+          notion_page_title: 'synthetic-notes',
+          notion_page_url: 'https://notion.so/p32',
+          target_deck: 'synthetic::deck',
+        }),
+      ]),
+    });
+
+    renderSubs(backend);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^page actions$/i })
+    );
+    expect(
+      screen.getByRole('menuitem', { name: /^update now$/i })
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
   });
 });

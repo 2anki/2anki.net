@@ -134,17 +134,13 @@ export function MindmapList() {
               onClick={() => navigate(`/mindmaps/${map.id}`)}
               className={styles.mapOpen}
             >
-              <span
-                className={styles.mapTitle}
-                title={map.title}
-                data-hj-suppress
-              >
+              <span className={styles.mapTitle} data-hj-suppress>
                 {displayTitle}
               </span>
             </button>
             <button
               type="button"
-              aria-label={t('mindmaps.deleteAria', { title: displayTitle })}
+              aria-label={t('mindmaps.deleteAria')}
               onClick={() => deleteMindmap.mutate(map.id)}
               className={styles.deleteBtn}
             >

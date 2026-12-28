@@ -181,7 +181,6 @@
       "hideChat": "チャットを閉じる",
       "chatAbout": "<file/> について",
       "chatFileFallback": "あなたのファイル",
-      "chatPanelAria": "{{filename}} について Claude と話す",
       "chatPanelAriaNoFile": "このファイルについて Claude と話す",
       "chatPrompt": "{{filename}} を変換しようとしましたが、うまくいきませんでした。どうすればよいですか？",
       "chatPromptNoFile": "ファイルを変換しようとしましたが、うまくいきませんでした。どうすればよいですか？",

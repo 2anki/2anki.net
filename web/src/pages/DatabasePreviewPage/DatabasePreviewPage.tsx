@@ -111,11 +111,7 @@ function PreviewTable({ data }: Readonly<{ data: DatabasePreviewResponse }>) {
                     </td>
                   );
                 }
-                return (
-                  <td key={col} title={value}>
-                    {truncateCell(value)}
-                  </td>
-                );
+                return <td key={col}>{truncateCell(value)}</td>;
               })}
             </tr>
           ))}

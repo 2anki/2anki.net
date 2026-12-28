@@ -3971,20 +3971,13 @@ function UploadForm({
         <ul className={formStyles.deckList}>
           {decks.map((deck) => (
             <li key={deck.filename} className={formStyles.deckRow}>
-              <span
-                className={formStyles.deckRowName}
-                data-hj-suppress
-                title={deck.name}
-              >
+              <span className={formStyles.deckRowName} data-hj-suppress>
                 {deck.name}
               </span>
               <a
                 href={deck.downloadUrl}
                 download
                 className={formStyles.deckRowDownload}
-                aria-label={t('downloads.actions.downloadNamed', {
-                  name: deck.name,
-                })}
                 onClick={onDeckDownload}
               >
                 {t('upload.form.download')}
@@ -4331,11 +4324,7 @@ function UploadForm({
         <p className={formStyles.limitTitle}>{title}</p>
         <p className={formStyles.limitDescription}>{description}</p>
         {displayedFilename && (
-          <span
-            className={formStyles.limitFilename}
-            title={displayedFilename}
-            data-hj-suppress
-          >
+          <span className={formStyles.limitFilename} data-hj-suppress>
             {displayedFilename}
             {isFileSize && limitInfo?.fileSizeBytes != null && (
               <>, {formatFileSize(limitInfo.fileSizeBytes)}</>
@@ -5754,13 +5743,13 @@ function UploadForm({
               <section
                 id="empty-deck-chat-panel"
                 className={formStyles.inlineChatBody}
-                aria-label={`Ask Claude about ${currentFilename() || 'this file'}`}
+                aria-label={t('upload.form.chatPanelAriaNoFile')}
               >
                 <p className={formStyles.inlineChatContext}>
                   About{' '}
                   <span
                     className={formStyles.inlineChatFilename}
-                    title={currentFilename() || 'your file'}
+                    data-hj-suppress
                   >
                     {currentFilename() || 'your file'}
                   </span>
@@ -5805,13 +5794,7 @@ function UploadForm({
               <section
                 id="error-state-chat-panel"
                 className={formStyles.inlineChatBody}
-                aria-label={
-                  errorChatFilename
-                    ? t('upload.form.chatPanelAria', {
-                        filename: errorChatFilename,
-                      })
-                    : t('upload.form.chatPanelAriaNoFile')
-                }
+                aria-label={t('upload.form.chatPanelAriaNoFile')}
               >
                 <p className={formStyles.inlineChatContext}>
                   <Trans
@@ -5821,10 +5804,7 @@ function UploadForm({
                       file: (
                         <span
                           className={formStyles.inlineChatFilename}
-                          title={
-                            errorChatFilename ||
-                            t('upload.form.chatFileFallback')
-                          }
+                          data-hj-suppress
                         >
                           {errorChatFilename ||
                             t('upload.form.chatFileFallback')}

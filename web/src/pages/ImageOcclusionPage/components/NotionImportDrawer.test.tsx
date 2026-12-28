@@ -57,6 +57,10 @@ describe('NotionImportDrawer Hotjar suppression', () => {
     expect(title.closest('[data-hj-suppress]')).not.toBeNull();
     const image = screen.getByRole('img', { name: 'Notion image' });
     expect(image.closest('[data-hj-suppress]')).not.toBeNull();
-    expect(document.querySelector('[alt*="synthetic"]')).toBeNull();
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
   });
 });

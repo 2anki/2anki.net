@@ -72,5 +72,10 @@ describe('TrackerParentPicker Hotjar suppression', () => {
 
     const title = await screen.findByText('synthetic-notes');
     expect(title.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
   });
 });

@@ -185,7 +185,6 @@
       "hideChat": "Ocultar chat",
       "chatAbout": "Sobre <file/>",
       "chatFileFallback": "tu archivo",
-      "chatPanelAria": "Hablar con Claude sobre {{filename}}",
       "chatPanelAriaNoFile": "Hablar con Claude sobre este archivo",
       "chatPrompt": "Intenté convertir {{filename}} y me quedé atascado. ¿Qué puedo hacer?",
       "chatPromptNoFile": "Intenté convertir un archivo y me quedé atascado. ¿Qué puedo hacer?",

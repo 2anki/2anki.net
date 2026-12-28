@@ -44,7 +44,7 @@ describe('NotionPagePicker — link to source Notion page', () => {
     renderPicker(backend);
 
     const link = await screen.findByRole('link', {
-      name: /open slash commands in notion/i,
+      name: /^open in notion \(new tab\)$/i,
     });
     expect(link).toHaveAttribute(
       'href',
@@ -59,22 +59,19 @@ describe('NotionPagePicker — link to source Notion page', () => {
     renderPicker(backend);
 
     const setRules = await screen.findByRole('link', {
-      name: /set rules for slash commands before making a deck/i,
+      name: /^set rules$/i,
     });
     expect(setRules).toHaveAttribute('href', '/rules/page-xyz');
   });
 
-  test('aria-label and title include the page title and "(new tab)"', async () => {
+  test('aria-label and title say the link opens in a new tab', async () => {
     const backend = makeBackend([samplePage({ title: 'My study notes' })]);
     renderPicker(backend);
 
     const link = await screen.findByRole('link', {
-      name: /open my study notes in notion \(new tab\)/i,
+      name: 'Open in Notion (new tab)',
     });
-    expect(link).toHaveAttribute(
-      'title',
-      'Open My study notes in Notion (new tab)'
-    );
+    expect(link).toHaveAttribute('title', 'Open in Notion (new tab)');
   });
 
   test('clicking the Notion link does not call onSelect', async () => {
@@ -83,7 +80,7 @@ describe('NotionPagePicker — link to source Notion page', () => {
     renderPicker(backend, onSelect);
 
     const link = await screen.findByRole('link', {
-      name: /open slash commands in notion/i,
+      name: /^open in notion \(new tab\)$/i,
     });
     fireEvent.click(link);
 
@@ -98,7 +95,7 @@ describe('NotionPagePicker — link to source Notion page', () => {
       expect(screen.getByText('Slash commands')).toBeInTheDocument()
     );
     expect(
-      screen.queryByRole('link', { name: /open slash commands in notion/i })
+      screen.queryByRole('link', { name: /^open in notion \(new tab\)$/i })
     ).not.toBeInTheDocument();
   });
 });
@@ -109,5 +106,18 @@ describe('NotionPagePicker Hotjar suppression', () => {
 
     const title = await screen.findByText('synthetic-notes');
     expect(title.closest('[data-hj-suppress]')).not.toBeNull();
+  });
+
+  test('keeps Notion page titles out of labels and tooltips', async () => {
+    renderPicker(makeBackend([samplePage({ title: 'synthetic-notes' })]));
+
+    expect(
+      await screen.findByRole('link', { name: 'Open in Notion (new tab)' })
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
   });
 });

@@ -115,9 +115,7 @@ export default function NotionPagePicker({
                 <li key={page.id} className={styles.pickerItem}>
                   <div className={styles.pickerEntry}>
                     <BlockIcon icon={page.icon} />
-                    <span className={styles.pickerTitle} title={page.title}>
-                      {page.title}
-                    </span>
+                    <span className={styles.pickerTitle}>{page.title}</span>
                     <span className={styles.pickerType}>{page.object}</span>
                   </div>
                   {page.url && (
@@ -126,12 +124,8 @@ export default function NotionPagePicker({
                       target="_blank"
                       rel="noreferrer"
                       className={styles.pickerNotionLink}
-                      aria-label={t('pagePicker.openInNotion', {
-                        title: page.title,
-                      })}
-                      title={t('pagePicker.openInNotion', {
-                        title: page.title,
-                      })}
+                      aria-label={t('pagePicker.openInNotion')}
+                      title={t('pagePicker.openInNotion')}
                     >
                       <img
                         src="/icons/Notion_app_logo.png"
@@ -144,9 +138,6 @@ export default function NotionPagePicker({
                   <Link
                     to={`/rules/${page.id}`}
                     className={`${sharedStyles.btnSmall} ${styles.inlineButton}`}
-                    aria-label={t('pagePicker.setRulesAria', {
-                      title: page.title,
-                    })}
                     title={t('pagePicker.setRulesTitle')}
                   >
                     {t('pagePicker.setRules')}

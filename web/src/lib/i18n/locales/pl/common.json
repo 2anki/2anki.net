@@ -193,7 +193,6 @@
       "hideChat": "Ukryj czat",
       "chatAbout": "Temat: <file/>",
       "chatFileFallback": "twój plik",
-      "chatPanelAria": "Porozmawiaj z Claude o pliku {{filename}}",
       "chatPanelAriaNoFile": "Porozmawiaj z Claude o tym pliku",
       "chatPrompt": "Próbowałem przekonwertować plik {{filename}} i utknąłem. Co mogę zrobić?",
       "chatPromptNoFile": "Próbowałem przekonwertować plik i utknąłem. Co mogę zrobić?",
