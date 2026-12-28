@@ -9,6 +9,7 @@ import {
   isCSVFile,
 } from '../../storage/checks';
 import Deck from '../Deck';
+import { isHtmlFitToParse } from '../htmlTooLargeToParse';
 import Note from '../Note';
 import CardOption from '../Settings';
 import { PlainTextParser } from './PlainTextParser/PlainTextParser';
@@ -484,6 +485,7 @@ class FallbackParser {
       let imagesDroppedByFlatten = 0;
 
       if (isHTMLFile(file.name)) {
+        if (!isHtmlFitToParse(contents)) continue;
         result = this.parseHTMLFile(contents, file.name);
         if (settings.embedImages) {
           imagesDroppedByFlatten = this.countHtmlImages(contents);

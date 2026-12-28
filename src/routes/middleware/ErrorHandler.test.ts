@@ -1,4 +1,12 @@
 import { vi, type Mock } from 'vitest';
+import {
+  HtmlNestedTooDeeplyError,
+  HtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
+import {
+  CONVERSION_OUT_OF_MEMORY_REASON,
+  HTML_NESTED_TOO_DEEPLY_REASON,
+} from '../../usecases/jobs/jobFailureReason';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import express from 'express';
 import multer from 'multer';
@@ -1075,6 +1083,34 @@ describe('sendErrorResponse', () => {
         code: 'zip_too_large',
         message: error.message,
       });
+    }
+  );
+
+  test.each([
+    [
+      'nested too deeply',
+      new HtmlNestedTooDeeplyError(),
+      'nested_too_deeply',
+      HTML_NESTED_TOO_DEEPLY_REASON,
+    ],
+    [
+      'too large to parse',
+      new HtmlTooLargeToParseError(),
+      'too_large',
+      CONVERSION_OUT_OF_MEMORY_REASON,
+    ],
+  ])(
+    'answers HTML %s, rebuilt across the upload worker, with what to change',
+    (_label, error, code, message) => {
+      const res = makeResponse(false);
+      const rebuilt = Object.assign(new Error(error.message), {
+        name: error.name,
+      });
+
+      sendErrorResponse(res as unknown as express.Response, rebuilt);
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toEqual({ code, message });
     }
   );
 

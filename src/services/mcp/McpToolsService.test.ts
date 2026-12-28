@@ -1708,6 +1708,28 @@ describe('McpToolsService.createDeck', () => {
     });
   });
 
+  it('reports noteType input ignored when a back is nested too deeply', async () => {
+    const { entry } = captureUpload();
+    const { service } = makeService({ uploadEntry: entry });
+    const levels = 1_000;
+    const result = await service.createDeck(
+      [
+        {
+          front: 'City on the Rhône',
+          back: `${'<b>'.repeat(levels)}Lyon${'</b>'.repeat(levels)}`,
+        },
+      ],
+      'Geography',
+      { noteType: 'input' },
+      'owner-9',
+      {}
+    );
+    expect(result).toMatchObject({
+      kind: 'deck',
+      ignored: [{ option: 'noteType', requested: 'input' }],
+    });
+  });
+
   it('downgrades cloze to basic and reports it in ignored when no card has {{c1::}} markup', async () => {
     const { entry } = captureUpload();
     const { service } = makeService({ uploadEntry: entry });

@@ -27,6 +27,7 @@ export const EXPECTED_ERROR_NAMES = new Set([
   'InvalidPDFException',
   'WordDocumentTooLongError',
   'HtmlTooLargeToParseError',
+  'HtmlNestedTooDeeplyError',
   'NotAPowerPointFileError',
   MINDMAP_FILE_UNREADABLE,
 ]);

@@ -102,6 +102,24 @@ describe('ConversionResult in German', () => {
     expect(screen.queryByText(/isn't a PowerPoint/)).toBeNull();
   });
 
+  it('translates a file refused as nested too deeply', () => {
+    renderResult(
+      <ConversionResult
+        variant="failed"
+        title={null}
+        failureReason="This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload it again."
+        source="upload"
+        onMapColumns={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'In dieser Datei sind zu viele Blöcke ineinander verschachtelt, um sie zu konvertieren. Verschiebe die am tiefsten verschachtelten Blöcke auf die oberste Ebene und lade die Datei dann erneut hoch.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/nested inside each other/)).toBeNull();
+  });
+
   it('translates the paywall headline for an exhausted free limit', () => {
     renderResult(
       <ConversionResult

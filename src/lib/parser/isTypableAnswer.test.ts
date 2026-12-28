@@ -1,4 +1,7 @@
 import { isTypableAnswer, typableAnswerText } from './isTypableAnswer';
+import { MAX_NESTING_LEVELS } from './htmlTooLargeToParse';
+
+const tooDeeplyNestedAnswer = `${'<b>'.repeat(MAX_NESTING_LEVELS)}Lyon${'</b>'.repeat(MAX_NESTING_LEVELS)}`;
 
 describe('isTypableAnswer', () => {
   it('accepts a short plain-text answer', () => {
@@ -66,5 +69,11 @@ describe('typableAnswerText', () => {
 
   it('trims surrounding whitespace', () => {
     expect(typableAnswerText('  予定  ')).toBe('予定');
+  });
+});
+
+describe('isTypableAnswer on an answer nested too deeply', () => {
+  it('rejects it', () => {
+    expect(isTypableAnswer(tooDeeplyNestedAnswer)).toBe(false);
   });
 });

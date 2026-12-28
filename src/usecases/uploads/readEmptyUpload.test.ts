@@ -7,6 +7,7 @@ import {
   wordDocumentWithText,
 } from '../../test/fakes/chatWordDocuments';
 import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
+import { pageNestedTooDeeply } from '../../test/fakes/nestedHtml';
 
 import {
   readEmptyUpload,
@@ -167,6 +168,28 @@ describe('readEmptyUpload', () => {
       async () => null
     );
     expect(reading).toBeNull();
+  });
+
+  it('has no reading for a page nested too deeply', async () => {
+    const reading = await readEmptyUpload(
+      [{ originalname: 'deep.html', size: 10 }],
+      bytesFrom({ 'deep.html': pageNestedTooDeeply() })
+    );
+    expect(reading).toBeNull();
+  });
+
+  it('still reads the other files beside a page nested too deeply', async () => {
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'deep.html', size: 10 },
+        { originalname: 'notes.html', size: 10 },
+      ],
+      bytesFrom({
+        'deep.html': pageNestedTooDeeply(),
+        'notes.html': '<p>two words</p>',
+      })
+    );
+    expect(reading).toMatchObject({ kind: 'document', words: 2 });
   });
 
   it('spends one byte budget across the files it reads', async () => {

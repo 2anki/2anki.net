@@ -25,6 +25,7 @@ describe('isExpectedUploadState', () => {
     'NotionDatabaseColumnsError',
     'InvalidPDFException',
     'HtmlTooLargeToParseError',
+    'HtmlNestedTooDeeplyError',
     'NotAPowerPointFileError',
     'MindmapFileUnreadableError',
   ])(

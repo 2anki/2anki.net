@@ -58,6 +58,7 @@
     "conversationGone": "This conversation is gone. Start a new one.",
     "attachmentUnreadable": "Couldn't read an attached Word file. Try again, or attach it as a PDF.",
     "attachmentBusy": "We're busy and couldn't read your Word file in time. Send your message again in a moment.",
+    "attachmentNestedTooDeeply": "An attached file has too many blocks nested inside each other to read. Attach a simpler version, or paste the text into the chat.",
     "rebuild": "Couldn't rebuild your cards. Try again.",
     "regenerateAttachments": "Regenerate can't reuse attached files: attachments are kept for 90 days. Re-attach the file and send a new message.",
     "addTags": "Couldn't add tags. Try again.",

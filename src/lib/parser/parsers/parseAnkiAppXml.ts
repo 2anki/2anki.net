@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import type { Element } from 'domhandler';
 
 import Note from '../Note';
+import { refuseXmlNestedTooDeeply } from '../refuseXmlNestedTooDeeply';
 import { markdownToHTML } from '../../markdown';
 import { sanitizeCardHtml } from '../../../services/ApkgPreviewService/sanitize';
 
@@ -159,6 +160,7 @@ function buildNote(parts: RenderedField[], tags: string[]): Note | null {
 }
 
 export function parseAnkiAppXml(xml: string): AnkiAppDeck {
+  refuseXmlNestedTooDeeply(xml);
   let $: cheerio.CheerioAPI;
   try {
     $ = cheerio.load(xml, { xmlMode: true });

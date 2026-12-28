@@ -1,4 +1,9 @@
 import { parseOpml } from './parseOpml';
+import {
+  HtmlNestedTooDeeplyError,
+  MAX_NESTING_LEVELS,
+} from '../htmlTooLargeToParse';
+import { nestedOutlines } from '../../../test/fakes/nestedHtml';
 
 describe('parseOpml', () => {
   it('returns empty data for an empty outline', () => {
@@ -89,5 +94,18 @@ describe('parseOpml', () => {
     expect(labels).not.toContain('');
     expect(labels).toContain('Root');
     expect(labels).toContain('Child');
+  });
+});
+
+describe('parseOpml on outlines nested too deeply', () => {
+  it('refuses them', () => {
+    expect(() => parseOpml(nestedOutlines(MAX_NESTING_LEVELS))).toThrow(
+      HtmlNestedTooDeeplyError
+    );
+  });
+
+  it('reads outlines up to the limit', () => {
+    const levels = MAX_NESTING_LEVELS - 2;
+    expect(parseOpml(nestedOutlines(levels)).nodes).toHaveLength(levels);
   });
 });

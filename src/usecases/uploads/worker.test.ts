@@ -23,7 +23,10 @@ import {
 } from '../../lib/claude/ClaudeService';
 import { PrepareDeck } from '../../infrastracture/adapters/fileConversion/PrepareDeck';
 import { WordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
-import { HtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
+import {
+  HtmlNestedTooDeeplyError,
+  HtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
 import { getPackagesFromZip } from './getPackagesFromZip';
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import { createWorkerTerminationError } from '../../lib/workerTermination';
@@ -790,22 +793,26 @@ describe('runUploadGenerationInWorker — files converted in parallel', () => {
     );
   });
 
-  it('fails an upload of several files when one HTML page is too large to parse', async () => {
-    mockPrepareDeck.mockImplementation(async (input) => {
-      if (input.name === 'Huge page.html') {
-        throw new HtmlTooLargeToParseError();
-      }
-      return deckFor(input.name) as never;
-    });
+  it.each([
+    ['too large to parse', new HtmlTooLargeToParseError()],
+    ['nested too deeply', new HtmlNestedTooDeeplyError()],
+  ])(
+    'fails an upload of several files when one HTML page is %s',
+    async (_why, refusal) => {
+      mockPrepareDeck.mockImplementation(async (input) => {
+        if (input.name === 'Huge page.html') {
+          throw refusal;
+        }
+        return deckFor(input.name) as never;
+      });
 
-    const result = await runUploadGenerationInWorker(
-      task([makeHtml('a.html'), makeHtml('Huge page.html')])
-    );
+      const result = await runUploadGenerationInWorker(
+        task([makeHtml('a.html'), makeHtml('Huge page.html')])
+      );
 
-    expect(result.ok ? null : result.error.name).toBe(
-      'HtmlTooLargeToParseError'
-    );
-  });
+      expect(result.ok ? null : result.error.name).toBe(refusal.name);
+    }
+  );
 
   it('leaves a single-file upload Claude declined failing, as before', async () => {
     mockPrepareDeck.mockRejectedValue(new ClaudeRefusalError());

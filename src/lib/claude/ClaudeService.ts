@@ -24,6 +24,7 @@ import {
 } from './conversionResultCache';
 import { track } from '../../services/events/track';
 import { isImageFile } from '../storage/checks';
+import { refuseHtmlTooLargeToParse } from '../parser/htmlTooLargeToParse';
 import {
   buildDocumentDeckInstruction,
   chooseDocumentDeckName,
@@ -2173,6 +2174,7 @@ async function generateDocumentDeckInfo(
   fieldMapping?: FieldMapping,
   options?: GenerateDeckInfoOptions
 ): Promise<DeckInfo[]> {
+  refuseHtmlTooLargeToParse(htmlContent);
   if (options?.pdfImageFallback) {
     return generateDeckInfoFromPdfImagesFor(
       htmlContent,

@@ -6,6 +6,7 @@ import {
   extractPreviewText,
   isAiPreviewExtractable,
 } from './extractPreviewText';
+import { pageNestedTooDeeply } from '../../test/fakes/nestedHtml';
 
 function pdfResult(pageTexts: string[]) {
   return {
@@ -121,5 +122,13 @@ describe('extractPreviewText on UTF-16 behind a byte order mark', () => {
     expect(await extractPreviewText('notes.txt', bytes)).toBe(
       bytes.toString('utf-8').trim()
     );
+  });
+});
+
+describe('extractPreviewText on an HTML page nested too deeply', () => {
+  it('has nothing to preview', async () => {
+    await expect(
+      extractPreviewText('notes.html', Buffer.from(pageNestedTooDeeply()))
+    ).resolves.toBeNull();
   });
 });

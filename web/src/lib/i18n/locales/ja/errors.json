@@ -164,6 +164,10 @@
       "title": "Claude はこのファイルからカードを作成することを断りました。",
       "detail": "PDF 変換用のユーザー指示を追加している場合は、設定の PDF と AI で削除してからもう一度お試しください。それでも続く場合は support@2anki.net までご連絡ください。"
     },
+    "nested_too_deeply": {
+      "title": "このファイルは、ブロックの入れ子が深すぎるため変換できません。",
+      "detail": "最も深い階層にあるブロックを一番上の階層に移動してから、もう一度アップロードしてください。"
+    },
     "not_a_powerpoint": {
       "title": "このファイルは PowerPoint のプレゼンテーションではありません。",
       "detail": "PowerPoint、Keynote、または Google Slides から .pptx として書き出し、もう一度アップロードしてください。"

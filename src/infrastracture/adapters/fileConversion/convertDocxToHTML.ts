@@ -6,6 +6,7 @@ import {
 } from './preprocessDocxHTML';
 import { DocxImageMediaSink } from './docxImageMediaSink';
 import { readMammothXmlWithoutDom } from './officeXmlTreeReader';
+import { refuseHtmlTooLargeToParse } from '../../../lib/parser/htmlTooLargeToParse';
 import { refuseOversizedDocx } from './docxArchiveLimits';
 
 const STRIKETHROUGH_TO_TAG_STYLE_MAP = ['strike => del'];
@@ -33,6 +34,7 @@ async function convertWithMammoth(
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`docx_parse_failed: ${msg}`);
   }
+  refuseHtmlTooLargeToParse(result.value);
   try {
     return preprocessDocxHTML(result.value, preprocessOptions);
   } catch (err) {

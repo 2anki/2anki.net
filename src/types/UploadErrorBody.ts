@@ -30,6 +30,7 @@ export type UploadErrorCode =
   | 'deck_builder_crash'
   | 'claude_refusal'
   | 'not_a_powerpoint'
+  | 'nested_too_deeply'
   | 'no_cards_generated'
   | 'disposable_email'
   | 'unknown';

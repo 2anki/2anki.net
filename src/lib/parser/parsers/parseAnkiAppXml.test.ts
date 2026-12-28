@@ -4,6 +4,10 @@ import {
   ANKI_APP_NO_CARDS_MESSAGE,
   parseAnkiAppXml,
 } from './parseAnkiAppXml';
+import {
+  HtmlNestedTooDeeplyError,
+  MAX_NESTING_LEVELS,
+} from '../htmlTooLargeToParse';
 
 const ISSUE_SAMPLE_XML = `<deck name="French Translation Deck">
     <fields>
@@ -218,5 +222,14 @@ describe('parseAnkiAppXml', () => {
 
     expect(deck.notes[0].name).toBe('Q<br>H');
     expect(deck.notes[0].back).toBe('A');
+  });
+});
+
+describe('parseAnkiAppXml on fields nested too deeply', () => {
+  it('refuses them under their own name, not as malformed XML', () => {
+    const nested = `${'<b>'.repeat(MAX_NESTING_LEVELS)}x${'</b>'.repeat(MAX_NESTING_LEVELS)}`;
+    const xml = `<deck name="Notes"><cards><card><field name="Front">q</field><field name="Back">${nested}</field></card></cards></deck>`;
+
+    expect(() => parseAnkiAppXml(xml)).toThrow(HtmlNestedTooDeeplyError);
   });
 });

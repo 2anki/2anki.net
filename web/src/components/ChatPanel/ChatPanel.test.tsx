@@ -762,6 +762,27 @@ describe('ChatPanel', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('says what to change on attachment_nested_too_deeply', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'error', data: { type: 'attachment_nested_too_deeply' } },
+      ])
+    );
+
+    renderChatPanel();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Help me' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(
+      await screen.findByText(
+        'An attached file has too many blocks nested inside each other to read. Attach a simpler version, or paste the text into the chat.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('shows a calm notice and refetches locals on ai_credits_exhausted', async () => {
     mockPost.mockResolvedValueOnce(
       makeSseResponse([

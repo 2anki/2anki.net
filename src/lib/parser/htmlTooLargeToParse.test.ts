@@ -427,9 +427,9 @@ a[href^="http"] { color: inherit; }
     it.each([
       ['xmp', '<xmp>'],
       ['noscript', '<noscript>'],
-      ['svg style', '<svg><style>'],
-      ['svg xmp', '<svg><xmp>'],
-      ['svg script', '<svg><script>'],
+      ['svg style', '<svg><style></svg>'],
+      ['svg xmp', '<svg><xmp></svg>'],
+      ['svg script', '<svg><script></svg>'],
       ['svg textarea after a tag', '<svg><b></b><textarea>'],
     ])(
       'scans a page of 50,000 unclosed %s openers in linear work',

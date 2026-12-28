@@ -1000,6 +1000,23 @@ describe('an HTML page too large to parse', () => {
   });
 });
 
+describe('an HTML page nested too deeply', () => {
+  const refusal = Object.assign(
+    new Error('html_nested_too_deeply: over 1000 levels'),
+    { name: 'HtmlNestedTooDeeplyError' }
+  );
+
+  it('is counted under its own code', () => {
+    expect(jobFailureReasonCode(refusal)).toBe('html_nested_too_deeply');
+  });
+
+  it('tells the user to move the nested blocks up', () => {
+    expect(jobFailureReasonFromError(refusal, 'job-deep-html')).toBe(
+      'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload it again.'
+    );
+  });
+});
+
 describe('a mind map file 2anki cannot read, on the async path', () => {
   function thrownBy(parse: () => unknown): Error {
     try {
