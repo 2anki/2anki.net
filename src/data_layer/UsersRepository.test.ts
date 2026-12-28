@@ -358,6 +358,7 @@ describe('UsersRepository.deleteUser', () => {
         whereIn: vi.fn().mockReturnValue(chain),
       };
     });
+    trx.raw = vi.fn().mockResolvedValue({ rows: [] });
     const transaction = vi.fn().mockImplementation(async (cb) => cb(trx));
     const knex: any = vi.fn();
     knex.transaction = transaction;
@@ -406,6 +407,7 @@ describe('UsersRepository.deleteUser', () => {
         whereRaw: vi.fn().mockReturnValue(chain),
       };
     });
+    trx.raw = vi.fn().mockResolvedValue({ rows: [] });
     const transaction = vi.fn().mockImplementation(async (cb) => cb(trx));
     const knex: any = vi.fn();
     knex.transaction = transaction;
@@ -448,6 +450,7 @@ describe('UsersRepository.deleteUser', () => {
         whereIn: vi.fn().mockReturnValue(chain),
       };
     });
+    trx.raw = vi.fn().mockResolvedValue({ rows: [] });
     const transaction = vi.fn().mockImplementation(async (cb) => cb(trx));
     const knex: any = vi.fn();
     knex.transaction = transaction;
@@ -692,12 +695,17 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 
       try {
         await repo.deleteUser(String(userId));
-        const pending = await queue.listPending(10_000);
+        const pending = await queue.listPending({
+          limit: 10_000,
+          maxAttempts: 10,
+          removedBefore: new Date(),
+          imagesPerAccount: 10_000,
+        });
         await queue.complete(mindmapId);
 
         expect(
           pending.filter((entry) => entry.mindmapId === mindmapId)
-        ).toEqual([{ mindmapId, userId }]);
+        ).toEqual([{ mindmapId, userId, objectKey: null }]);
         expect(
           await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({
             mindmap_id: mindmapId,
@@ -707,6 +715,99 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
         await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
           .where({ user_id: userId })
           .del();
+      }
+    });
+
+    it('queues the images of every mind map the account still owns', async () => {
+      const repo = new UsersRepository(db);
+      const owned = await db('mindmaps')
+        .insert([
+          { user_id: userId, title: 'First' },
+          { user_id: userId, title: 'Second' },
+        ])
+        .returning('id');
+
+      try {
+        await repo.deleteUser(String(userId));
+
+        expect(await db('mindmaps').where({ user_id: userId })).toEqual([]);
+        expect(
+          await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+            .where({ user_id: userId })
+            .orderBy('mindmap_id')
+            .select('mindmap_id', 'object_key')
+        ).toEqual(
+          owned
+            .map((row: { id: string }) => row.id)
+            .sort()
+            .map((id: string) => ({ mindmap_id: id, object_key: null }))
+        );
+      } finally {
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ user_id: userId })
+          .del();
+      }
+    });
+
+    it('keeps the queued rows and queues the map when a removed image is pending', async () => {
+      const repo = new UsersRepository(db);
+      const [map] = await db('mindmaps')
+        .insert({ user_id: userId, title: 'Edited' })
+        .returning('id');
+      const objectKey = `mindmaps/${userId}/${map.id}/removed.png`;
+      const deletedMapId = randomUUID();
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert([
+        { mindmap_id: map.id, user_id: userId, object_key: objectKey },
+        { mindmap_id: deletedMapId, user_id: userId },
+      ]);
+
+      try {
+        await repo.deleteUser(String(userId));
+
+        expect(
+          await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+            .where({ user_id: userId })
+            .orderBy('id')
+            .select('mindmap_id', 'object_key')
+        ).toEqual([
+          { mindmap_id: map.id, object_key: objectKey },
+          { mindmap_id: deletedMapId, object_key: null },
+          { mindmap_id: map.id, object_key: null },
+        ]);
+      } finally {
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ user_id: userId })
+          .del();
+      }
+    });
+
+    it("does not queue another account's mind maps", async () => {
+      const repo = new UsersRepository(db);
+      const [other] = await db('users')
+        .insert({
+          name: 'mindmap-bystander',
+          email: `mindmap-bystander-${Date.now()}@example.com`,
+          password: SAMPLE_HASH,
+        })
+        .returning('id');
+      const [theirs] = await db('mindmaps')
+        .insert({ user_id: other.id, title: 'Theirs' })
+        .returning('id');
+
+      try {
+        await repo.deleteUser(String(userId));
+
+        expect(
+          await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({
+            mindmap_id: theirs.id,
+          })
+        ).toEqual([]);
+        expect(await db('mindmaps').where({ id: theirs.id })).toHaveLength(1);
+      } finally {
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ user_id: userId })
+          .del();
+        await db('users').where({ id: other.id }).del();
       }
     });
 

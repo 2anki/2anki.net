@@ -74,16 +74,46 @@ function sanitizeImageUrl(
   return { url: null, width: image.width, height: image.height, missing: true };
 }
 
+function isUnsignedImage(image: MindmapImageMeta | undefined): boolean {
+  return image?.url == null && image?.missing === true;
+}
+
+function storedKeysByNode(
+  stored: Mindmaps | null,
+  userId: UsersId,
+  mapId: MindmapsId
+): Map<string, string> {
+  const keys = new Map<string, string>();
+  const nodes = (stored?.data as MindmapData | undefined)?.nodes;
+  if (!Array.isArray(nodes)) return keys;
+  for (const node of nodes) {
+    const url = node?.image?.url;
+    if (
+      typeof url === 'string' &&
+      isOwnedMindmapImageKey(url, { userId, mapId })
+    ) {
+      keys.set(node.id, url);
+    }
+  }
+  return keys;
+}
+
 function sanitizeData(
   data: MindmapData,
   userId: UsersId,
-  mapId: MindmapsId
+  mapId: MindmapsId,
+  storedKeys: Map<string, string>
 ): MindmapData {
   const nodeIds = new Set(data.nodes.map((node) => node.id));
   return {
     ...data,
     nodes: data.nodes.map((node) => {
       if (node.image == null) return node;
+      const storedKey = storedKeys.get(node.id);
+      if (storedKey != null && isUnsignedImage(node.image)) {
+        const { width, height } = node.image;
+        return { ...node, image: { url: storedKey, width, height } };
+      }
       return { ...node, image: sanitizeImageUrl(node.image, userId, mapId) };
     }),
     edges: data.edges.filter(
@@ -130,7 +160,12 @@ export class UpdateMindmapUseCase {
 
     const patch: Partial<Pick<Mindmaps, 'title' | 'data'>> = {};
     if (title != null) patch.title = title;
-    if (data != null) patch.data = sanitizeData(data, userId, id);
+    if (data != null) {
+      const storedKeys = data.nodes.some((node) => isUnsignedImage(node.image))
+        ? storedKeysByNode(await this.repo.findById(id, userId), userId, id)
+        : new Map<string, string>();
+      patch.data = sanitizeData(data, userId, id, storedKeys);
+    }
 
     return this.repo.update(id, userId, patch);
   }

@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 
 import {
   MindmapStorageCleanupRepositoryInterface,
+  PendingCleanupQuery,
   PendingMindmapStorageCleanup,
 } from '../../data_layer/MindmapStorageCleanupRepository';
 import { MindmapsId } from '../../data_layer/public/Mindmaps';
@@ -22,8 +23,10 @@ class InMemoryCleanupQueue implements MindmapStorageCleanupRepositoryInterface {
 
   constructor(private readonly pending: PendingMindmapStorageCleanup[]) {}
 
-  async listPending(limit: number) {
-    return this.pending.slice(0, limit);
+  async listPending(query: PendingCleanupQuery) {
+    return this.pending
+      .slice(0, query.limit)
+      .map((entry) => ({ ...entry, objectKey: null }));
   }
 
   async complete(mindmapId: MindmapsId) {
@@ -35,6 +38,17 @@ class InMemoryCleanupQueue implements MindmapStorageCleanupRepositoryInterface {
       throw new Error('connection reset by db host');
     }
     this.failedAttempts.push(mindmapId);
+    return this.failedAttempts.length;
+  }
+
+  async completeObject() {}
+
+  async recordFailedObjectAttempt() {
+    return 0;
+  }
+
+  async isObjectReferenced() {
+    return false;
   }
 }
 
