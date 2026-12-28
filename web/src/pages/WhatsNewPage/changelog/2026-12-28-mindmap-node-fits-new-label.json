@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-mindmap-node-fits-new-label",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Mind map nodes grow to fit a renamed label, and keep any size you set by dragging their edges"
+}

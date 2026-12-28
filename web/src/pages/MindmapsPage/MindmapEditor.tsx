@@ -72,6 +72,18 @@ const NODE_STYLE = {
   boxSizing: 'border-box' as const,
 };
 
+function finishEditing(node: Node, data: Node['data']): Node {
+  const { sizePinnedForEdit, ...rest } = data as Node['data'] & {
+    sizePinnedForEdit?: boolean;
+  };
+  const finished: Node = { ...node, data: { ...rest, editing: false } };
+  if (sizePinnedForEdit === true) {
+    delete finished.width;
+    delete finished.height;
+  }
+  return finished;
+}
+
 function buildShortcutGroups(t: TFunction<'tools'>): {
   label: string;
   items: { keys: string[]; action: string }[];
@@ -504,9 +516,7 @@ export function MindmapEditor() {
     (nodeId: string, label: string) => {
       setNodes((ns) => {
         const updated = ns.map((n) =>
-          n.id === nodeId
-            ? { ...n, data: { ...n.data, label, editing: false } }
-            : n
+          n.id === nodeId ? finishEditing(n, { ...n.data, label }) : n
         );
         persistData(updated, edges);
         return updated;
@@ -518,9 +528,7 @@ export function MindmapEditor() {
   const cancelEdit = useCallback(
     (nodeId: string) => {
       setNodes((ns) =>
-        ns.map((n) =>
-          n.id === nodeId ? { ...n, data: { ...n.data, editing: false } } : n
-        )
+        ns.map((n) => (n.id === nodeId ? finishEditing(n, n.data) : n))
       );
     },
     [setNodes]
@@ -854,9 +862,10 @@ export function MindmapEditor() {
         const measured = (
           n as Node & { measured?: { width?: number; height?: number } }
         ).measured;
+        const sizePinnedForEdit = n.width == null && n.height == null;
         return {
           ...n,
-          data: { ...n.data, editing: true },
+          data: { ...n.data, editing: true, sizePinnedForEdit },
           width: n.width ?? measured?.width,
           height: n.height ?? measured?.height,
         };
