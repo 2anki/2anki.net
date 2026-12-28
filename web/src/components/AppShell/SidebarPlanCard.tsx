@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { track } from '../../lib/analytics/track';
 import { useCardUsage } from '../../lib/hooks/useCardUsage';
 import { useInViewOnce } from '../../lib/hooks/useInViewOnce';
+import { useLapsedPayment } from '../../lib/hooks/useLapsedPayment';
 import { isPayingUser } from '../NavigationBar/helpers/getPlanLabel';
 import type { SidebarLocals } from './Sidebar';
 import styles from './AppShell.module.css';
@@ -101,7 +102,15 @@ export function SidebarPlanCard({
 }: Readonly<SidebarPlanCardProps>) {
   const eligible = mayShowUpgradeCard(locals);
   const usage = useCardUsage(eligible);
-  if (!eligible || usage == null || usage.loading || usage.unlimited) {
+  const lapsed = useLapsedPayment(locals, eligible);
+  const lapsedOrChecking = lapsed.subscription != null || lapsed.checking;
+  if (
+    !eligible ||
+    lapsedOrChecking ||
+    usage == null ||
+    usage.loading ||
+    usage.unlimited
+  ) {
     return null;
   }
   return (

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { track } from '../../lib/analytics/track';
 import { getCardUsage } from '../../lib/backend/getCardUsage';
+import { getSubscriptionStatus } from '../../lib/backend/getSubscriptionStatus';
 import { AppShell } from './AppShell';
 import { Sidebar, type SidebarLocals } from './Sidebar';
 
@@ -18,6 +19,10 @@ vi.mock('../../lib/backend/getUserLocals', () => ({
 
 vi.mock('../../lib/backend/getCardUsage', () => ({
   getCardUsage: vi.fn(),
+}));
+
+vi.mock('../../lib/backend/getSubscriptionStatus', () => ({
+  getSubscriptionStatus: vi.fn().mockResolvedValue({ subscriptions: [] }),
 }));
 
 vi.mock('../../lib/backend/getAiCredits', () => ({
@@ -204,6 +209,59 @@ describe('Sidebar plan card never reaches a paying user', () => {
       'sidebar_upgrade_shown',
       expect.anything()
     );
+  });
+});
+
+describe('Sidebar plan card after a failed renewal', () => {
+  const lapsedLocals: SidebarLocals = {
+    patreon: false,
+    subscriber: false,
+    subscriptionInfo: { email: 'payer@example.com' },
+  };
+
+  const stripeSubscription = (status: string) => ({
+    id: 'sub_test',
+    status,
+    created: null,
+    cancel_at_period_end: false,
+    cancel_at: null,
+    canceled_at: null,
+    current_period_end: null,
+    paused_until: null,
+    cancellation_reason: null,
+    plan: { amount: 799, currency: 'usd', interval: 'month' },
+  });
+
+  it.each(['past_due', 'unpaid'])(
+    'shows no Upgrade card to a subscriber whose payment is %s',
+    async (status) => {
+      vi.mocked(getSubscriptionStatus).mockResolvedValue({
+        subscriptions: [stripeSubscription(status)],
+      });
+      renderSidebar(lapsedLocals);
+
+      await vi.waitFor(() => expect(getSubscriptionStatus).toHaveBeenCalled());
+      await vi.waitFor(() => expect(getCardUsage).toHaveBeenCalled());
+      await screen.findByRole('link', { name: 'Make flashcards' });
+      expect(
+        screen.queryByRole('region', { name: 'Your plan' })
+      ).not.toBeInTheDocument();
+      expect(track).not.toHaveBeenCalledWith(
+        'sidebar_upgrade_shown',
+        expect.anything()
+      );
+    }
+  );
+
+  it('keeps the Upgrade card when the old Stripe subscription is cancelled', async () => {
+    vi.mocked(getSubscriptionStatus).mockResolvedValue({
+      subscriptions: [],
+    });
+    renderSidebar(lapsedLocals);
+
+    expect(
+      await screen.findByRole('region', { name: 'Your plan' })
+    ).toBeInTheDocument();
   });
 });
 
