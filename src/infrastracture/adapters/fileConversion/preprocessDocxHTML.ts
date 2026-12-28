@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Cheerio, CheerioAPI } from 'cheerio';
 import type { AnyNode, Element } from 'domhandler';
+import { escapeHtml } from '../../../lib/notion-render/escape';
 
 function isAnswerOption(text: string): boolean {
   return /^\*?[A-Za-z][.)]\s/.test(text.trim());
@@ -251,7 +252,9 @@ function convertHeadingsToToggles(
     const hasImage = $heading.find('img').length > 0;
     if (!headingText && !hasImage) return;
 
-    const summary = hasImage ? ($heading.html() ?? headingText) : headingText;
+    const summary = hasImage
+      ? ($heading.html() ?? '')
+      : escapeHtml(headingText);
 
     const sectionSiblings: any[] = [];
     let sibling = $heading.next();

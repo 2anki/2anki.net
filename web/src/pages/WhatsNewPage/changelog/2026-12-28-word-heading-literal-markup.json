@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-word-heading-literal-markup",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Word headings that mention HTML tags keep their full text on the card"
+}
