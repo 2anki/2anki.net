@@ -24,7 +24,10 @@ export class MindmapStorageCleanupRepository implements MindmapStorageCleanupRep
       MINDMAP_STORAGE_CLEANUPS_TABLE
     )
       .select('mindmap_id', 'user_id')
-      .orderBy('id', 'asc')
+      .orderBy([
+        { column: 'attempts', order: 'asc' },
+        { column: 'id', order: 'asc' },
+      ])
       .limit(limit);
     return rows.map((row) => ({
       mindmapId: row.mindmap_id as MindmapsId,

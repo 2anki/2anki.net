@@ -56,7 +56,7 @@ export class CleanUpMindmapStorageUseCase {
     const pending = await this.queue.listPending(RETRY_BATCH_SIZE);
     const result: MindmapStorageRetryResult = { completed: 0, failed: 0 };
     for (const entry of pending) {
-      if (await this.execute(entry)) {
+      if (await this.retryEntry(entry)) {
         result.completed += 1;
       } else {
         result.failed += 1;
@@ -66,6 +66,20 @@ export class CleanUpMindmapStorageUseCase {
       console.info('[cleanup] mindmap image cleanups retried', result);
     }
     return result;
+  }
+
+  private async retryEntry(
+    entry: PendingMindmapStorageCleanup
+  ): Promise<boolean> {
+    try {
+      return await this.execute(entry);
+    } catch (error) {
+      console.warn('[mindmaps] image cleanup retry failed', {
+        mindmapId: entry.mindmapId,
+        error: describeError(error),
+      });
+      return false;
+    }
   }
 
   private async removeImages(entry: PendingMindmapStorageCleanup) {

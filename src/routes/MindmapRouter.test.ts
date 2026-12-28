@@ -859,5 +859,20 @@ describe('MindmapRouter', () => {
       expect(res.status).toBe(200);
       expect(mockGetById).toHaveBeenCalledWith(MAP_ID, 42);
     });
+
+    it('saves a map whose id is an uppercase uuid under the lowercase id', async () => {
+      mockUpdate.mockResolvedValue({ id: MAP_ID });
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID.toUpperCase()}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Renamed' }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(mockUpdate).toHaveBeenCalledWith(MAP_ID, 42, {
+        title: 'Renamed',
+      });
+    });
   });
 });
