@@ -4,10 +4,13 @@ import * as labelHtml from './mindmapLabelHtml';
 import { MAX_MARKDOWN_LABEL_CHARS } from './mindmapLabelHtml';
 import { MindmapData } from './MindmapData';
 import {
+  MAX_MARKMAP_DEPTH,
   MAX_MINDMAP_EXPORT_CHARS,
   MAX_MINDMAP_NOTES,
 } from './mindmapExportLimits';
 import { mindmapToClozeNotes } from './mindmapToClozeNotes';
+import { mindmapToMarkmapHtml } from './mindmapToMarkmapHtml';
+import { MarkmapTreeNode, mindmapToMarkmapTree } from './mindmapToMarkmapTree';
 import { mindmapToNotes } from './mindmapToNotes';
 
 vi.mock('./mindmapLabelHtml', async (importOriginal) => {
@@ -71,6 +74,17 @@ function totalChars(notes: { name: string; back: string }[]): number {
     (sum, note) => sum + note.name.length + note.back.length,
     0
   );
+}
+
+function drawn(tree: MarkmapTreeNode | null): MarkmapTreeNode[] {
+  const nodes: MarkmapTreeNode[] = [];
+  const pending = tree == null ? [] : [tree];
+  while (pending.length > 0) {
+    const node = pending.pop() as MarkmapTreeNode;
+    nodes.push(node);
+    pending.push(...node.children);
+  }
+  return nodes;
 }
 
 beforeEach(() => {
@@ -159,4 +173,65 @@ describe('mindmapToNotes bounds', () => {
     expect(notes).toHaveLength(Math.floor(MAX_MINDMAP_EXPORT_CHARS / perNote));
     expect(totalChars(notes)).toBeLessThanOrEqual(MAX_MINDMAP_EXPORT_CHARS);
   });
+});
+
+describe('mindmapToMarkmapTree bounds', () => {
+  it('expands a node with several parents once and draws it as a leaf after', () => {
+    const data = lattice(16);
+
+    const nodes = drawn(mindmapToMarkmapTree(data));
+
+    expect(nodes).toHaveLength(1 + data.edges.length);
+    const expanded = nodes.filter((node) => node.children.length > 0);
+    expect(new Set(expanded.map((node) => node.content)).size).toBe(
+      expanded.length
+    );
+  });
+
+  it('stops at the node limit on a map that repeats one link', () => {
+    const nodes = drawn(
+      mindmapToMarkmapTree({
+        nodes: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' },
+        ],
+        edges: Array.from({ length: MAX_MINDMAP_NOTES * 2 }, () => ({
+          source: 'a',
+          target: 'b',
+        })),
+      })
+    );
+
+    expect(nodes).toHaveLength(MAX_MINDMAP_NOTES);
+  });
+
+  it('stops before the drawn labels pass the character limit', () => {
+    const label = 'y'.repeat(5_000);
+    const nodes = drawn(
+      mindmapToMarkmapTree({
+        nodes: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label },
+        ],
+        edges: Array.from({ length: MAX_MINDMAP_NOTES - 1 }, () => ({
+          source: 'a',
+          target: 'b',
+        })),
+      })
+    );
+
+    const chars = nodes.reduce((sum, node) => sum + node.content.length, 0);
+    expect(chars).toBeLessThanOrEqual(MAX_MINDMAP_EXPORT_CHARS);
+    expect(chars + label.length).toBeGreaterThan(MAX_MINDMAP_EXPORT_CHARS);
+  });
+
+  it('draws a chain deeper than the call stack goes down to the depth limit', () => {
+    const html = mindmapToMarkmapHtml(
+      chain(20_000, (i) => `n${i}`),
+      'Chain'
+    );
+
+    expect(html).toContain(`"content":"n${MAX_MARKMAP_DEPTH - 1}"`);
+    expect(html).not.toContain(`"content":"n${MAX_MARKMAP_DEPTH}"`);
+  }, 15_000);
 });

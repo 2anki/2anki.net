@@ -128,6 +128,48 @@ describe('mindmapToMarkmapTree', () => {
     expect(roots).toContain('Cluster2');
   });
 
+  it('draws a tree with an image the same as before nodes were expanded once', () => {
+    const result = mindmapToMarkmapTree(
+      {
+        nodes: [
+          { id: 'r', label: 'Root' },
+          { id: 'a', label: 'A & B' },
+          {
+            id: 'b',
+            label: 'Pic',
+            image: { url: 'https://x/mindmaps/1/m/b.png', width: 1, height: 1 },
+          },
+          { id: 'c', label: 'C' },
+          { id: 'd', label: 'D' },
+        ],
+        edges: [
+          { source: 'r', target: 'a' },
+          { source: 'r', target: 'b' },
+          { source: 'a', target: 'c' },
+          { source: 'c', target: 'd' },
+        ],
+      },
+      { 'b.png': 'media-b.png' }
+    );
+
+    expect(result).toEqual({
+      content: 'Root',
+      children: [
+        {
+          content: 'A &amp; B',
+          children: [
+            { content: 'C', children: [{ content: 'D', children: [] }] },
+          ],
+        },
+        {
+          content:
+            '<img src="media-b.png" alt="Pic" style="max-width:100%;height:auto;"><br>Pic',
+          children: [],
+        },
+      ],
+    });
+  });
+
   it('terminates on a cycle reachable from a root without infinite recursion', () => {
     const result = mindmapToMarkmapTree({
       nodes: [
