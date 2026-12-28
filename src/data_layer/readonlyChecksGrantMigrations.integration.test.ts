@@ -604,6 +604,21 @@ const WIDER_PRIVILEGES =
           'public.chat_attachments',
           'content_type'
         ),
+        mindmapCleanupsWholeTable: await tablePrivilege(
+          'public.mindmap_storage_cleanups'
+        ),
+        mindmapCleanupsObjectKey: await columnSelect(
+          'public.mindmap_storage_cleanups',
+          'object_key'
+        ),
+        mindmapCleanupsAttempts: await columnSelect(
+          'public.mindmap_storage_cleanups',
+          'attempts'
+        ),
+        mindmapsWholeTable: await tablePrivilege('public.mindmaps'),
+        mindmapsData: await columnSelect('public.mindmaps', 'data'),
+        mindmapsTitle: await columnSelect('public.mindmaps', 'title'),
+        mindmapsUpdatedAt: await columnSelect('public.mindmaps', 'updated_at'),
       };
     }
 
@@ -616,6 +631,13 @@ const WIDER_PRIVILEGES =
       chatAttachmentsS3Key: false,
       chatAttachmentsByteSize: true,
       chatAttachmentsContentType: true,
+      mindmapCleanupsWholeTable: false,
+      mindmapCleanupsObjectKey: false,
+      mindmapCleanupsAttempts: true,
+      mindmapsWholeTable: false,
+      mindmapsData: false,
+      mindmapsTitle: true,
+      mindmapsUpdatedAt: true,
     };
 
     afterAll(async () => {
@@ -638,7 +660,7 @@ const WIDER_PRIVILEGES =
       expect(await roleExists()).toBe(false);
     });
 
-    it('takes back held_decks.storage_key and chat_attachments.s3_key that the earlier grants exposed', async () => {
+    it('takes back the stored file keys and mind map data that the earlier grants exposed', async () => {
       if (!(await roleExists())) {
         await db.raw('create role readonly_checks nologin');
         createdRole = true;
@@ -649,6 +671,14 @@ const WIDER_PRIVILEGES =
       await db.raw(
         'grant select on public.chat_attachments to readonly_checks'
       );
+      await db.raw(
+        'grant select on public.mindmap_storage_cleanups to readonly_checks'
+      );
+      await db.raw('grant select on public.mindmaps to readonly_checks');
+      expect(
+        await columnSelect('public.mindmap_storage_cleanups', 'object_key')
+      ).toBe(true);
+      expect(await columnSelect('public.mindmaps', 'data')).toBe(true);
       expect(await columnSelect('public.held_decks', 'storage_key')).toBe(true);
       expect(await columnSelect('public.chat_attachments', 's3_key')).toBe(
         true

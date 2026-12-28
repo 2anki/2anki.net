@@ -27,6 +27,8 @@ describe('hidden_table_columns in the read-only grant script', () => {
     'deck_shares.upload_key',
     'held_decks.storage_key',
     'chat_attachments.s3_key',
+    'mindmap_storage_cleanups.object_key',
+    'mindmaps.data',
     'dropbox_uploads.link',
     'users.signup_origin',
     'uploads.object_id',
