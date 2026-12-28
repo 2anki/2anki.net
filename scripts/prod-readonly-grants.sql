@@ -1,7 +1,9 @@
 -- Grants the read-only role readonly_checks SELECT on every table in schema
 -- public, leaving out the columns that hold credentials or payment provider
--- ids. Run it as the database owner after a migration that adds a table: a new
--- table is not readable by the role until this runs again. Idempotent: a table
+-- ids. Migrations run it through applyReadonlyGrants in
+-- migrations/support/readonlyGrants.js when they add a table or a hidden
+-- column, so it must stay one statement with no psql meta-commands; the
+-- database owner can also run it by hand. Idempotent: a table
 -- that gained a hidden column loses its whole-table grant. Views and
 -- materialized views get nothing from this script, because a view can expose a
 -- hidden column under another name; it prints a NOTICE for each one, and a view
