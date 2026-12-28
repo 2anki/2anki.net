@@ -1,7 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { mergePdfImageFallbackMarker } from '../../infrastracture/adapters/fileConversion/pdfImageFallbackMarker';
+import { truncateToBytes } from '../../lib/getSafeFilename';
 import type Workspace from '../../lib/parser/WorkSpace';
+
+const DECK_EXTENSION = '.apkg';
+const LONGEST_FILE_NAME_BYTES = 255;
+
+function numberedDeckName(name: string, number: number): string {
+  const ending = ` (${number})${DECK_EXTENSION}`;
+  const base = name.slice(0, -DECK_EXTENSION.length);
+  const room = LONGEST_FILE_NAME_BYTES - Buffer.byteLength(ending, 'utf8');
+  return `${truncateToBytes(base, room)}${ending}`;
+}
 
 async function realPathOrNull(candidate: string): Promise<string | null> {
   try {
@@ -32,18 +43,20 @@ export async function liftDecksToParent(
       built.apkgPath == null ? null : realPathOrNull(built.apkgPath)
     )
   );
-  const entries = await fs.promises.readdir(from.location);
+  const entries = await fs.promises.readdir(from.location, {
+    withFileTypes: true,
+  });
   const lifted: string[] = [];
-  for (const entry of entries) {
-    if (!entry.endsWith('.apkg')) continue;
+  const deckFileNames = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(DECK_EXTENSION))
+    .map((entry) => entry.name);
+  for (const entry of deckFileNames) {
     const origin = path.join(from.location, entry);
     const originReal = await realPathOrNull(origin);
-    const extension = path.extname(entry);
-    const base = entry.slice(0, -extension.length);
     let candidate = entry;
     let suffix = 2;
     while (fs.existsSync(path.join(to.location, candidate))) {
-      candidate = `${base} (${suffix})${extension}`;
+      candidate = numberedDeckName(entry, suffix);
       suffix += 1;
     }
     const destination = path.resolve(to.location, candidate);
