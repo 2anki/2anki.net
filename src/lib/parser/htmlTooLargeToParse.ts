@@ -259,15 +259,17 @@ const ATTRIBUTE_PUNCTUATION = 4;
 const COMMENT_PUNCTUATION = 7;
 
 // The counter's nodes keep only what parse5's tree builder reads back: the
-// name, namespace and attributes of an open element, its parent, and whether
-// text would merge into the text node before the insertion point. No node
-// keeps its children or any text, so a closed subtree is garbage at once.
+// name, namespace and attributes of an open element, its parent, how many
+// children it holds, and whether text would merge into the text node before
+// the insertion point. No node keeps its children or any text, so a closed
+// subtree is garbage at once.
 interface CountedNode {
   tagName: string;
   namespaceURI: parse5Html.NS;
   attrs: Token.Attribute[];
   parent: CountedNode | null;
   level: number;
+  childCount: number;
   lastChildIsText: boolean;
   textBefore: boolean;
   templateContent: CountedNode | null;
@@ -300,6 +302,7 @@ function countedNode(
     attrs,
     parent: null,
     level: 0,
+    childCount: 0,
     lastChildIsText: false,
     textBefore: false,
     templateContent: null,
@@ -431,10 +434,13 @@ function countingTreeAdapter(
     createTextNode: () => countedNode('#text', parse5Html.NS.HTML, []),
     appendChild(parentNode, newNode) {
       attach(parentNode, newNode, counter);
+      parentNode.childCount++;
       parentNode.lastChildIsText = false;
     },
     insertBefore(parentNode, newNode, referenceNode) {
+      counter.tag(parentNode.childCount);
       attach(parentNode, newNode, counter);
+      parentNode.childCount++;
       referenceNode.textBefore = false;
     },
     setTemplateContent(templateElement, contentElement) {
@@ -455,14 +461,23 @@ function countingTreeAdapter(
     },
     getDocumentMode: (document) => document.documentMode,
     detachNode(node) {
+      if (node.parent != null) {
+        counter.tag(node.parent.childCount);
+        node.parent.childCount = Math.max(0, node.parent.childCount - 1);
+      }
       node.parent = null;
     },
     insertText(parentNode, text) {
-      counter.text(text, !parentNode.lastChildIsText);
+      const startsANode = !parentNode.lastChildIsText;
+      counter.text(text, startsANode);
+      if (startsANode) parentNode.childCount++;
       parentNode.lastChildIsText = true;
     },
-    insertTextBefore(_parentNode, text, referenceNode) {
-      counter.text(text, !referenceNode.textBefore);
+    insertTextBefore(parentNode, text, referenceNode) {
+      const startsANode = !referenceNode.textBefore;
+      counter.tag(parentNode.childCount * (startsANode ? 2 : 1));
+      counter.text(text, startsANode);
+      if (startsANode) parentNode.childCount++;
       referenceNode.textBefore = true;
     },
     adoptAttributes(_recipient, attrs) {
@@ -563,6 +578,11 @@ function chargeEachScanOfTheFormatting(
 // run of text read while formatting is open, the elements open when the tree
 // builder reads it, each attribute name the ones its tag already holds, and
 // each formatting tag the attributes of the formatting it is compared with.
+// The tree cheerio builds keeps each node's children in an array, so placing
+// a node before another, or taking one out, walks and shifts its siblings, and
+// each is charged the children of its parent. Moving the children of one node
+// to another takes them off the front one at a time, so it is charged the
+// children left at each step.
 function tagCountingParser(counter: ParseCounter) {
   return class TagCountingParser extends Parser<CountedTreeMap> {
     constructor(
@@ -617,6 +637,16 @@ function tagCountingParser(counter: ParseCounter) {
       if (this.activeFormattingElements.entries.length > 0) {
         counter.tag(this.openElements.stackTop + 1);
       }
+    }
+
+    override _adoptNodes(donor: CountedNode, recipient: CountedNode): void {
+      const moved = donor.childCount;
+      counter.tag((moved * (moved + 1)) / 2);
+      if (moved === 0) return;
+      recipient.childCount += moved;
+      recipient.lastChildIsText = donor.lastChildIsText;
+      donor.childCount = 0;
+      donor.lastChildIsText = false;
     }
 
     override onStartTag(token: Token.TagToken): void {

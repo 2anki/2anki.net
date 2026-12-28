@@ -24,6 +24,27 @@ export function pageOverTagWorkInText(): string {
   return `<!doctype html><html><body><b>${'<div>'.repeat(LEVELS_UNDER_THE_LIMIT)}${'a '.repeat(TAGS_PAST_THE_TAG_WORK_LIMIT)}</body></html>`;
 }
 
+const CHILDREN_PAST_THE_TAG_WORK_LIMIT =
+  Math.ceil(Math.sqrt(2 * MAX_IN_PROCESS_TAG_WORK)) + 100;
+
+export function tagsFosterParentedBeforeATable(
+  tags = CHILDREN_PAST_THE_TAG_WORK_LIMIT
+): string {
+  return `<!doctype html><html><body><table>${'<br>'.repeat(tags)}</body></html>`;
+}
+
+export function textFosterParentedBeforeATable(
+  tags = CHILDREN_PAST_THE_TAG_WORK_LIMIT
+): string {
+  return `<!doctype html><html><body><table>${'<br>a'.repeat(tags)}</body></html>`;
+}
+
+export function childrenAdoptedOutOfFormatting(
+  children = CHILDREN_PAST_THE_TAG_WORK_LIMIT
+): string {
+  return `<!doctype html><html><body><b><p>${'<br>'.repeat(children)}</b></body></html>`;
+}
+
 export function pageOverHalfTheTagWork(innermost: string): string {
   return pageInsideDivs(
     `<p>${innermost}</p>${'<li>'.repeat(Math.floor(TAGS_PAST_THE_TAG_WORK_LIMIT * 0.6))}`

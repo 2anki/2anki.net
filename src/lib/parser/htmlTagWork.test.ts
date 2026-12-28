@@ -17,6 +17,7 @@ import {
   TagWorkBudget,
 } from './htmlTooLargeToParse';
 import {
+  childrenAdoptedOutOfFormatting,
   formattingDifferingInTheLastAttribute,
   pageNestedTooDeeply,
   pageOverHalfTheTagWork,
@@ -25,6 +26,8 @@ import {
   pageOverTagWorkInText,
   paragraphWithAttributes,
   strayEndTagsPastFormatting,
+  tagsFosterParentedBeforeATable,
+  textFosterParentedBeforeATable,
 } from '../../test/fakes/nestedHtml';
 import { CENSUS_MAX_HTML_CHARS } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
 
@@ -148,6 +151,28 @@ describe('the tag work of a page', () => {
     );
   });
 
+  it.each([
+    ['tag', tagsFosterParentedBeforeATable],
+    ['run of text', textFosterParentedBeforeATable],
+  ])(
+    'counts the siblings each %s placed before a table is inserted among',
+    (_label, page) => {
+      const tags = 2000;
+      const tally = tallyMarkupUpToLimit(page(tags));
+
+      expect(tally.tagWork).toBeGreaterThan((tags * (tags - 1)) / 2);
+    }
+  );
+
+  it('counts the children moved out of a block when formatting closes across it', () => {
+    const children = 2000;
+    const tally = tallyMarkupUpToLimit(
+      childrenAdoptedOutOfFormatting(children)
+    );
+
+    expect(tally.tagWork).toBeGreaterThan((children * (children - 1)) / 2);
+  });
+
   it('stops counting once the limit is passed', () => {
     const tenTimesTheLimit = Math.ceil(
       (10 * MAX_IN_PROCESS_TAG_WORK) / MAX_NESTING_LEVELS
@@ -173,6 +198,12 @@ describe('isHtmlFitToReadInProcess', () => {
       formattingDifferingInTheLastAttribute(),
     ],
     ['end tags past open formatting', strayEndTagsPastFormatting()],
+    ['tags placed before a table', tagsFosterParentedBeforeATable()],
+    ['text placed before a table', textFosterParentedBeforeATable()],
+    [
+      'children moved out of a block by closing formatting',
+      childrenAdoptedOutOfFormatting(),
+    ],
   ])('refuses a page whose %s pass the tag work limit', (_label, html) => {
     expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThanOrEqual(
       MAX_NESTING_LEVELS
