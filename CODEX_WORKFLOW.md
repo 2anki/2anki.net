@@ -82,7 +82,8 @@ Use the smallest relevant checks, then broaden when shared code or risk requires
 | Docs only | `git diff --check`; inspect Markdown links and changed scope. Application tests are not needed. |
 | Server code | Focused test: `pnpm test <path>`; then `pnpm typecheck`. Add `pnpm arch` for dependency/layer changes and `pnpm lint` plus `pnpm format:check` for code edits. |
 | Web code | Focused test: `pnpm --filter 2anki-web test:run <path-relative-to-web>`; then `pnpm --filter 2anki-web typecheck`, `pnpm --filter 2anki-web lint`, and `pnpm format:check`. |
-| Shared parser, note model, induction helpers, exporter list, or dependency bump | Read `.claude/rules/testing.md` and `.claude/rules/dependencies.md` as applicable. Run the full server and web suites before claiming full verification; targeted runs are only iteration evidence. |
+| Shared parser, note model, induction helpers, or exporter list | Read `.claude/rules/testing.md`. Run the focused tests and the packaged-deck tests (`.claude/agents/engineer.md` step 9; CI skips those), and leave the full suites to CI. Do not claim full verification until CI's full server and web suites passed on the pushed head. |
+| Dependency bump | Read `.claude/rules/dependencies.md`. Run the full server and web suites before claiming full verification; targeted runs are only iteration evidence. |
 | User-visible browser path | Read `.claude/skills/verify-2anki/SKILL.md` and the matching feature guide before use. Its launcher starts processes, applies migrations, and runs background jobs against a local DB. Confirm local DB target and port ownership; do not disturb another session. |
 
 If a check cannot run because the required tool/environment is unavailable, report that exact limitation. Do not install anything or alter persistent settings to work around it without approval. A compile or unit test proves only the path it exercises; name the actual user trigger when making a reachability claim.

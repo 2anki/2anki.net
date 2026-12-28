@@ -189,7 +189,7 @@ List each judgment call the trio made, so the morning review is a yes/no, not an
 5. Implement the smallest change that makes the test pass. Strip any debug scaffolding.
 6. If user-visible, add ONE changelog JSON under `web/src/pages/WhatsNewPage/changelog/` per
    `CLAUDE.md` (user voice, no implementation detail). Internal-only → no entry.
-7. The local check set in `.claude/agents/engineer.md` step 9 must be green: the test files the diff touches, server typecheck and `arch`, web typecheck and lint, `pnpm format:check`; run `/check` and the full server suite only when the diff touches the shared parser or exporter list in `.claude/rules/testing.md`. CI runs both full suites on every push.
+7. The local check set in `.claude/agents/engineer.md` step 9 must be green: the test files the diff touches, server typecheck and `arch`, web typecheck and lint, `pnpm format:check`. A shared parser or exporter diff also runs the packaged-deck tests named there, which CI skips. CI runs both full suites on every push that changes code; do not run them locally, except for a dependency bump (`.claude/commands/batch-tasks/dependabot.md` step 4) and `/ship` step 1b on an auth rail change.
 9. `git rebase origin/main`. Commit with a conventional `fix:`/`feat:` subject ≤72 chars, body
    with `Fixes #<n>`. Co-author trailer per `CLAUDE.md`.
 10. `git push -u origin <branch>` (use `--no-verify` ONLY if the pre-push hook false-positives on

@@ -30,7 +30,7 @@ Engineer is the generalist who implements specs. You are the specialist who take
 4. **Write a failing test** colocated with the source file. The test must fail on `main` without the fix.
 5. **Implement the smallest viable fix.** No refactors. No adjacent cleanups.
 6. **Verify the round-trip.** Save the source change as a patch in the scratchpad (`git diff -- <src file> > <scratchpad>/fix.patch`), then `git apply -R <scratchpad>/fix.patch && pnpm test <file>` to confirm the test fails against the unfixed source, then `git apply <scratchpad>/fix.patch && pnpm test <file>` to confirm it passes; no commit, never stash (the stash stack is shared across sessions), never hard-reset.
-7. **Run the local check set** in `.claude/agents/engineer.md` step 9 (the test files the diff touches, server typecheck and `arch`, web typecheck and lint, `pnpm format:check`); `/check` and the full server suite only when the diff touches the shared parser or exporter list in `.claude/rules/testing.md`.
+7. **Run the local check set** in `.claude/agents/engineer.md` step 9 (the test files the diff touches, the packaged-deck tests on a shared parser or exporter diff, server typecheck and `arch`, web typecheck and lint, `pnpm format:check`). CI runs both full suites on the push.
 8. **Open the PR** with a `fix:` conventional commit prefix. Use the engineer PR template. Include the sanitized log signature in the PR body so the next person grepping for the symptom finds the resolution.
 
 ## PR body specifics
