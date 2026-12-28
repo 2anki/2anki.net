@@ -687,21 +687,35 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
 
               <div className={styles.card}>
                 <div style={{ overflowX: 'auto' }}>
-                  <table className={`${styles.table} ${styles.deckTable}`}>
-                    <thead>
-                      <tr>
-                        <th>{t('downloads.columns.name')}</th>
-                        <th>{t('downloads.columns.source')}</th>
-                        <th>{t('downloads.columns.created')}</th>
-                        <th className={sharedStyles.actionColumnWide}>
+                  <table
+                    role="table"
+                    className={`${styles.table} ${styles.deckTable}`}
+                  >
+                    <thead role="rowgroup">
+                      <tr role="row">
+                        <th scope="col" role="columnheader">
+                          {t('downloads.columns.name')}
+                        </th>
+                        <th scope="col" role="columnheader">
+                          {t('downloads.columns.source')}
+                        </th>
+                        <th scope="col" role="columnheader">
+                          {t('downloads.columns.created')}
+                        </th>
+                        <th
+                          scope="col"
+                          role="columnheader"
+                          className={sharedStyles.actionColumnWide}
+                        >
                           {t('downloads.columns.actions')}
                         </th>
                       </tr>
                     </thead>
-                    <tbody translate="no">
+                    <tbody role="rowgroup" translate="no">
                       {filteredRows.length === 0 && (
-                        <tr>
+                        <tr role="row">
                           <td
+                            role="cell"
                             colSpan={4}
                             style={{
                               textAlign: 'center',
@@ -750,8 +764,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
 
                           return (
                             <Fragment key={`job-${row.job.id}`}>
-                              <tr className={isFailed ? styles.failedRow : ''}>
-                                <td>
+                              <tr
+                                role="row"
+                                className={isFailed ? styles.failedRow : ''}
+                              >
+                                <td role="cell">
                                   <span
                                     data-hj-suppress
                                     className={styles.fileName}
@@ -759,7 +776,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                     {row.job.title ?? '—'}
                                   </span>
                                 </td>
-                                <td>
+                                <td role="cell">
                                   <span className={sharedStyles.badge}>
                                     {row.source === 'upload' &&
                                     row.job.type === 'claude'
@@ -767,14 +784,14 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       : getSourceLabel(row.source, t)}
                                   </span>
                                 </td>
-                                <td>
+                                <td role="cell">
                                   {row.job.created_at != null && (
                                     <span className={styles.timeAgo}>
                                       {getDistance(row.job.created_at)}
                                     </span>
                                   )}
                                 </td>
-                                <td>
+                                <td role="cell">
                                   <div className={styles.actions}>
                                     {isFailed ? (
                                       renderJobStatusWithToggle(
@@ -935,8 +952,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   candidateSkips,
                                   row.job.card_count ?? 0
                                 ) && (
-                                  <tr key={`job-${row.job.id}-thin-deck`}>
+                                  <tr
+                                    role="row"
+                                    key={`job-${row.job.id}-thin-deck`}
+                                  >
                                     <td
+                                      role="cell"
                                       colSpan={4}
                                       className={styles.emptyTogglePanel}
                                     >
@@ -958,8 +979,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   candidateSkips,
                                   row.job.card_count ?? 0
                                 ) && (
-                                  <tr key={`job-${row.job.id}-empty-back`}>
+                                  <tr
+                                    role="row"
+                                    key={`job-${row.job.id}-empty-back`}
+                                  >
                                     <td
+                                      role="cell"
                                       colSpan={4}
                                       className={styles.emptyTogglePanel}
                                     >
@@ -973,8 +998,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 )}
                               {isNotionDoneRow &&
                                 (row.job.cherry_skipped_count ?? 0) >= 1 && (
-                                  <tr key={`job-${row.job.id}-cherry-skipped`}>
+                                  <tr
+                                    role="row"
+                                    key={`job-${row.job.id}-cherry-skipped`}
+                                  >
                                     <td
+                                      role="cell"
                                       colSpan={4}
                                       className={styles.emptyTogglePanel}
                                     >
@@ -988,8 +1017,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   </tr>
                                 )}
                               {isTruncatedRow && (
-                                <tr key={`job-${row.job.id}-partial`}>
+                                <tr
+                                  role="row"
+                                  key={`job-${row.job.id}-partial`}
+                                >
                                   <td
+                                    role="cell"
                                     colSpan={4}
                                     className={styles.emptyTogglePanel}
                                   >
@@ -1002,8 +1035,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 </tr>
                               )}
                               {droppedAssetCount > 0 && (
-                                <tr key={`job-${row.job.id}-dropped-assets`}>
+                                <tr
+                                  role="row"
+                                  key={`job-${row.job.id}-dropped-assets`}
+                                >
                                   <td
+                                    role="cell"
                                     colSpan={4}
                                     className={styles.emptyTogglePanel}
                                   >
@@ -1020,8 +1057,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                               {isFailed &&
                                 (restartUi[row.job.object_id]?.exhausted ||
                                   restartUi[row.job.object_id]?.expired) && (
-                                  <tr key={`job-${row.job.id}-restart-notice`}>
+                                  <tr
+                                    role="row"
+                                    key={`job-${row.job.id}-restart-notice`}
+                                  >
                                     <td
+                                      role="cell"
                                       colSpan={4}
                                       className={styles.failurePanel}
                                     >
@@ -1053,8 +1094,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                     row.job.job_reason_failure
                                   )) &&
                                 row.job.job_reason_failure != null && (
-                                  <tr key={`job-${row.job.id}-panel`}>
+                                  <tr
+                                    role="row"
+                                    key={`job-${row.job.id}-panel`}
+                                  >
                                     <td
+                                      role="cell"
                                       colSpan={4}
                                       className={styles.failurePanel}
                                     >
@@ -1093,8 +1138,8 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                           const sharePreviewUrl = `/preview/apkg/${encodeURIComponent(u.key)}`;
                           return (
                             <Fragment key={`upload-${u.key}`}>
-                              <tr>
-                                <td>
+                              <tr role="row">
+                                <td role="cell">
                                   <span
                                     data-hj-suppress
                                     className={styles.fileName}
@@ -1124,19 +1169,19 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       </span>
                                     )}
                                 </td>
-                                <td>
+                                <td role="cell">
                                   <span className={sharedStyles.badge}>
                                     {getSourceLabel(row.source, t)}
                                   </span>
                                 </td>
-                                <td>
+                                <td role="cell">
                                   {u.created_at != null && (
                                     <span className={styles.timeAgo}>
                                       {getDistance(u.created_at)}
                                     </span>
                                   )}
                                 </td>
-                                <td>
+                                <td role="cell">
                                   <div className={styles.actions}>
                                     <a
                                       href={`/api/download/u/${u.key}`}
@@ -1194,8 +1239,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                               </tr>
                               {explainsImageDrop(row.imageDropReason) &&
                                 row.droppedImageCount > 0 && (
-                                  <tr key={`upload-${u.key}-image-drop`}>
+                                  <tr
+                                    role="row"
+                                    key={`upload-${u.key}-image-drop`}
+                                  >
                                     <td
+                                      role="cell"
                                       colSpan={4}
                                       className={styles.emptyTogglePanel}
                                     >
@@ -1214,8 +1263,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   </tr>
                                 )}
                               {row.emptyBackCount > 0 && (
-                                <tr key={`upload-${u.key}-empty-back`}>
+                                <tr
+                                  role="row"
+                                  key={`upload-${u.key}-empty-back`}
+                                >
                                   <td
+                                    role="cell"
                                     colSpan={4}
                                     className={styles.emptyTogglePanel}
                                   >
@@ -1228,8 +1281,12 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 </tr>
                               )}
                               {row.skippedAiFiles.length > 0 && (
-                                <tr key={`upload-${u.key}-skipped-ai-files`}>
+                                <tr
+                                  role="row"
+                                  key={`upload-${u.key}-skipped-ai-files`}
+                                >
                                   <td
+                                    role="cell"
                                     colSpan={4}
                                     className={styles.emptyTogglePanel}
                                   >
@@ -1246,8 +1303,8 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                         if (row.kind === 'dropbox') {
                           const d = row.upload;
                           return (
-                            <tr key={`dropbox-${d.id}`}>
-                              <td>
+                            <tr role="row" key={`dropbox-${d.id}`}>
+                              <td role="cell">
                                 <span
                                   data-hj-suppress
                                   className={styles.fileName}
@@ -1258,19 +1315,19 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                     : d.name}
                                 </span>
                               </td>
-                              <td>
+                              <td role="cell">
                                 <span className={sharedStyles.badge}>
                                   {t('downloads.source.dropbox')}
                                 </span>
                               </td>
-                              <td>
+                              <td role="cell">
                                 {d.created_at != null && (
                                   <span className={styles.timeAgo}>
                                     {getDistance(d.created_at)}
                                   </span>
                                 )}
                               </td>
-                              <td>
+                              <td role="cell">
                                 <div className={styles.actions}>
                                   <div className={styles.secondaryActions}>
                                     <button
@@ -1295,8 +1352,8 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                         if (row.kind === 'drive') {
                           const g = row.upload;
                           return (
-                            <tr key={`drive-${g.id}`}>
-                              <td>
+                            <tr role="row" key={`drive-${g.id}`}>
+                              <td role="cell">
                                 <span
                                   data-hj-suppress
                                   className={styles.fileName}
@@ -1307,19 +1364,19 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                     : g.name}
                                 </span>
                               </td>
-                              <td>
+                              <td role="cell">
                                 <span className={sharedStyles.badge}>
                                   {t('downloads.source.drive')}
                                 </span>
                               </td>
-                              <td>
+                              <td role="cell">
                                 {g.last_converted_at != null && (
                                   <span className={styles.timeAgo}>
                                     {getDistance(g.last_converted_at)}
                                   </span>
                                 )}
                               </td>
-                              <td>
+                              <td role="cell">
                                 <div className={styles.actions}>
                                   <div className={styles.secondaryActions}>
                                     <button
