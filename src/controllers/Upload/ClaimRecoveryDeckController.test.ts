@@ -244,3 +244,95 @@ describe('ClaimRecoveryDeckController', () => {
     );
   });
 });
+
+describe('ClaimRecoveryDeckController, a deck a guest made without a pass', () => {
+  const OTHER_TOKEN = '9c8b7a6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d';
+  const body = { recoveryToken: TOKEN, deckName: 'Biology.apkg' };
+
+  it('refuses another account that sends the token from its own browser', async () => {
+    const objects = keptDeck();
+    const { controller, saveRecoveredDeck } = buildController(objects);
+    const intruder = buildResponse(8);
+
+    await controller.claim(
+      buildRequest(body, { anon_id: 'intruder-browser' }),
+      intruder.res
+    );
+
+    expect(intruder.status()).toBe(404);
+    expect(saveRecoveredDeck).not.toHaveBeenCalled();
+    expect(objects.size).toBe(1);
+  });
+
+  it('refuses the guest’s own browser cookie with a token it never uploaded with', async () => {
+    const { controller, saveRecoveredDeck } = buildController(keptDeck());
+    const guess = buildResponse(8);
+
+    await controller.claim(
+      buildRequest({ recoveryToken: OTHER_TOKEN, deckName: 'Biology.apkg' }),
+      guess.res
+    );
+
+    expect(guess.status()).toBe(404);
+    expect(saveRecoveredDeck).not.toHaveBeenCalled();
+  });
+
+  it('saves the deck once when the same claim is replayed', async () => {
+    const { controller, saveRecoveredDeck } = buildController(keptDeck());
+
+    await controller.claim(buildRequest(body), buildResponse(7).res);
+    const replay = buildResponse(7);
+    await controller.claim(buildRequest(body), replay.res);
+
+    expect(replay.status()).toBe(404);
+    expect(saveRecoveredDeck).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a deck already moved to one account to no second account', async () => {
+    const { controller, saveRecoveredDeck } = buildController(keptDeck());
+
+    await controller.claim(buildRequest(body), buildResponse(7).res);
+    const second = buildResponse(8);
+    await controller.claim(buildRequest(body), second.res);
+
+    expect(second.status()).toBe(404);
+    expect(second.json()).toEqual({ code: 'no_recovery_deck' });
+    expect(saveRecoveredDeck).toHaveBeenCalledTimes(1);
+    expect(saveRecoveredDeck).toHaveBeenCalledWith(
+      '7',
+      'Biology.apkg',
+      expect.any(Buffer),
+      'req-1'
+    );
+  });
+
+  it('answers no_recovery_deck, not an error, for a copy past the cleanup window', async () => {
+    const objects = keptDeck();
+    const store: RecoveryDeckStore = {
+      listObjectsByPrefix: async (prefix) =>
+        [...objects.keys()]
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => ({
+            Key: key,
+            LastModified: new Date('2026-12-26T09:00:00Z'),
+          })),
+      getFileContents: async (key) => ({ Body: objects.get(key) }),
+      delete: async (key) => objects.delete(key),
+    };
+    const saveRecoveredDeck = vi.fn().mockResolvedValue('owner-7-deck.apkg');
+    const controller = new ClaimRecoveryDeckController(
+      new ClaimRecoveryDeckUseCase(
+        store,
+        { saveRecoveredDeck },
+        () => new Date('2026-12-27T09:00:01Z')
+      )
+    );
+    const late = buildResponse(7);
+
+    await controller.claim(buildRequest(body), late.res);
+
+    expect(late.status()).toBe(404);
+    expect(late.json()).toEqual({ code: 'no_recovery_deck' });
+    expect(saveRecoveredDeck).not.toHaveBeenCalled();
+  });
+});

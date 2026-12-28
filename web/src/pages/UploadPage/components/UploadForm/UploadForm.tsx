@@ -47,7 +47,11 @@ import {
   type ConversionSuccessHandlers,
 } from './uploadResponse';
 import { LastDeckOffer } from './LastDeckOffer';
-import { keepLastDeck } from '../../../../lib/upload/lastDeck';
+import { LastDeckGoneNotice } from './LastDeckGoneNotice';
+import {
+  dismissLastDeckGoneAtSignIn,
+  keepLastDeck,
+} from '../../../../lib/upload/lastDeck';
 import {
   reportUploadZoneActivity,
   zoneActivityOf,
@@ -2596,6 +2600,7 @@ function UploadForm({
     setAnonCopyRecovered(false);
     setDeckKeptForAccount(false);
     setSampleRun(false);
+    dismissLastDeckGoneAtSignIn();
     setZoneState('converting');
     saveFilenameForReattach(uploadedFiles[0]?.name ?? null);
     const aiFlagSent = formData.get('claude-ai-flashcards');
@@ -2650,7 +2655,6 @@ function UploadForm({
       const deliveredDeckName = singleDeckName(request.headers);
       if (deliveredDeckName != null) {
         const finished = {
-          passToken,
           recoveryToken,
           deckName: deliveredDeckName,
         };
@@ -5612,6 +5616,9 @@ function UploadForm({
       </p>
       {showSignInPrompt && zoneState === 'idle' && !sample && (
         <LastDeckOffer onShownChange={setLastDeckOnOffer} />
+      )}
+      {isAuthenticated && zoneState === 'idle' && !sample && (
+        <LastDeckGoneNotice />
       )}
       {resumeOffer?.kind === 'continue' &&
         zoneState === 'idle' &&

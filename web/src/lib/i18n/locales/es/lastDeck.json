@@ -5,5 +5,6 @@
   "storageBusy": "El almacenamiento está ocupado ahora mismo. Vuelve a intentar la descarga en un momento.",
   "gone": "Ese mazo ya no está guardado. Vuelve a subir el archivo.",
   "failed": "La descarga no empezó. Revisa tu conexión y vuelve a intentarlo.",
-  "unavailable": "No se pudo descargar el mazo ahora mismo. Vuelve a intentarlo más tarde."
+  "unavailable": "No se pudo descargar el mazo ahora mismo. Vuelve a intentarlo más tarde.",
+  "goneAfterSignIn": "Tu último mazo, <name>{{name}}</name>, ya no estaba guardado, así que no está en Mis mazos. Vuelve a subir el archivo para añadirlo."
 }

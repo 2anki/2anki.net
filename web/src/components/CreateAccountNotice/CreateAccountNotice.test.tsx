@@ -44,7 +44,7 @@ describe('CreateAccountNotice', () => {
     ).toBeInTheDocument();
   });
 
-  it('tells a pass holder the deck moves to My decks if they sign up within a day', () => {
+  it('tells a guest whose deck is kept that it moves to My decks if they sign up within a day', () => {
     render(
       <CreateAccountNotice deckName="Pharmacology Week 3" keptForAccount />,
       {
@@ -65,7 +65,7 @@ describe('CreateAccountNotice', () => {
     expect(screen.queryByText(/as a guest/)).not.toBeInTheDocument();
   });
 
-  it('tells a pass holder the same without a deck name', () => {
+  it('tells a guest whose deck is kept the same without a deck name', () => {
     render(<CreateAccountNotice keptForAccount />, { wrapper: MemoryRouter });
 
     expect(
@@ -73,10 +73,29 @@ describe('CreateAccountNotice', () => {
     ).toBeInTheDocument();
   });
 
+  it('offers to save the decks when this deck is kept to move', () => {
+    render(<CreateAccountNotice keptForAccount />, { wrapper: MemoryRouter });
+
+    expect(
+      screen.getByRole('link', { name: 'Save your decks, free' })
+    ).toHaveAttribute('href', '/register?redirect=/upload');
+  });
+
+  it('offers a free account, not a save, when this deck cannot move', () => {
+    render(<CreateAccountNotice />, { wrapper: MemoryRouter });
+
+    expect(
+      screen.queryByRole('link', { name: 'Save your decks, free' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Create a free account' })
+    ).toBeInTheDocument();
+  });
+
   it('links to registration and tracks the click', () => {
     render(<CreateAccountNotice />, { wrapper: MemoryRouter });
 
-    const cta = screen.getByRole('link', { name: 'Save your decks, free' });
+    const cta = screen.getByRole('link', { name: 'Create a free account' });
     expect(cta).toHaveAttribute('href', '/register?redirect=/upload');
 
     expect(fireEvent.click(cta)).toBe(false);

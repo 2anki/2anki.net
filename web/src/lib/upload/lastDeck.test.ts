@@ -59,35 +59,23 @@ describe('keepLastDeck', () => {
     resetLastDeckStoreForTests();
   });
 
-  it('keeps the deck of a signed-out upload that used a pass', async () => {
+  it('keeps the deck of a signed-out upload, with or without a pass', async () => {
     vi.stubGlobal('indexedDB', undefined);
     const now = Date.now();
 
     await keepLastDeck(
-      { passToken: 'cs_pass', recoveryToken: TOKEN, deckName: 'Biology.apkg' },
+      { recoveryToken: TOKEN, deckName: 'Biology.apkg' },
       () => now
     );
 
     expect(await getLastDeckStore().load()).toEqual(lastDeck({ savedAt: now }));
   });
 
-  it('keeps nothing for a signed-out upload without a pass', async () => {
-    vi.stubGlobal('indexedDB', undefined);
-
-    await keepLastDeck(
-      { passToken: null, recoveryToken: TOKEN, deckName: 'Biology.apkg' },
-      () => Date.now()
-    );
-
-    expect(await getLastDeckStore().load()).toBeNull();
-  });
-
   it('keeps nothing when the upload sent no recovery token', async () => {
     vi.stubGlobal('indexedDB', undefined);
 
-    await keepLastDeck(
-      { passToken: 'cs_pass', recoveryToken: null, deckName: 'Biology.apkg' },
-      () => Date.now()
+    await keepLastDeck({ recoveryToken: null, deckName: 'Biology.apkg' }, () =>
+      Date.now()
     );
 
     expect(await getLastDeckStore().load()).toBeNull();
@@ -99,7 +87,6 @@ describe('keepLastDeck', () => {
     await expect(
       keepLastDeck(
         {
-          passToken: 'cs_pass',
           recoveryToken: TOKEN,
           deckName: 'Biology.apkg',
         },
@@ -114,7 +101,6 @@ describe('keepLastDeck', () => {
     await expect(
       keepLastDeck(
         {
-          passToken: 'cs_pass',
           recoveryToken: TOKEN,
           deckName: 'Biology.apkg',
         },
@@ -135,7 +121,6 @@ describe('keepLastDeck', () => {
     await expect(
       keepLastDeck(
         {
-          passToken: 'cs_pass',
           recoveryToken: TOKEN,
           deckName: 'Biology.apkg',
         },
@@ -157,7 +142,6 @@ describe('keepLastDeck', () => {
       );
 
       const kept = keepLastDeck({
-        passToken: 'cs_pass',
         recoveryToken: TOKEN,
         deckName: 'Biology.apkg',
       });
@@ -181,22 +165,20 @@ describe('keepLastDeck', () => {
 
     await expect(
       keepLastDeck({
-        passToken: 'cs_pass',
         recoveryToken: TOKEN,
         deckName: 'Biology.apkg',
       })
     ).resolves.toBe(false);
   });
 
-  it('says nothing was kept for an upload without a pass', async () => {
+  it('says the deck of an upload without a pass will survive sign-in', async () => {
     installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
 
     await expect(
-      keepLastDeck(
-        { passToken: null, recoveryToken: TOKEN, deckName: 'Biology.apkg' },
-        () => Date.now()
+      keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' }, () =>
+        Date.now()
       )
-    ).resolves.toBe(false);
+    ).resolves.toBe(true);
   });
 
   it('replaces the earlier deck with the later one', async () => {
@@ -204,12 +186,11 @@ describe('keepLastDeck', () => {
     const now = Date.now();
 
     await keepLastDeck(
-      { passToken: 'cs_pass', recoveryToken: TOKEN, deckName: 'Biology.apkg' },
+      { recoveryToken: TOKEN, deckName: 'Biology.apkg' },
       () => now
     );
     await keepLastDeck(
       {
-        passToken: 'cs_pass',
         recoveryToken: LATER_TOKEN,
         deckName: 'Chemistry.apkg',
       },

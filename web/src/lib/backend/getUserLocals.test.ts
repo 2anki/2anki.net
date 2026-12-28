@@ -3,6 +3,7 @@ import { clearPassToken, storePassToken } from '../anonymousPass';
 import { getUserLocals, resetLastDeckMoveForTests } from './getUserLocals';
 import {
   getLastDeckStore,
+  lastDeckGoneAtSignIn,
   resetLastDeckStoreForTests,
 } from '../upload/lastDeck';
 
@@ -126,6 +127,37 @@ describe('getUserLocals', () => {
       expect(await getLastDeckStore().load()).toBeNull()
     );
   });
+
+  it('names the deck the server no longer had, so the page can ask for the file again', async () => {
+    await getLastDeckStore().save(keptDeck());
+    fetchSpy.mockImplementation(async (url: string) =>
+      url.endsWith('upload/claim/recovery')
+        ? new Response('{}', { status: 404 })
+        : signedInLocals()
+    );
+
+    await getUserLocals();
+
+    await vi.waitFor(() => expect(lastDeckGoneAtSignIn()).toBe('Biology.apkg'));
+  });
+
+  it.each([[200], [400], [503]])(
+    'names no lost deck when the move answers %s',
+    async (status) => {
+      await getLastDeckStore().save(keptDeck());
+      fetchSpy.mockImplementation(async (url: string) =>
+        url.endsWith('upload/claim/recovery')
+          ? new Response('{}', { status })
+          : signedInLocals()
+      );
+
+      await getUserLocals();
+
+      await vi.waitFor(() => expect(claimCalls()).toHaveLength(1));
+      await settleClaim();
+      expect(lastDeckGoneAtSignIn()).toBeNull();
+    }
+  );
 
   it('keeps the deck for the next read when the move fails on the server', async () => {
     await getLastDeckStore().save(keptDeck());

@@ -24,6 +24,17 @@ describe('CreateAccountNotice in German', () => {
       screen.getByText('Dieser Stapel existiert nur auf diesem Gerät')
     ).toBeInTheDocument();
     expect(
+      screen.getByRole('link', { name: 'Kostenloses Konto erstellen' })
+    ).toBeInTheDocument();
+  });
+
+  it('renders the kept-deck CTA in German', () => {
+    render(
+      <MemoryRouter>
+        <CreateAccountNotice keptForAccount />
+      </MemoryRouter>
+    );
+    expect(
       screen.getByRole('link', { name: 'Stapel sichern, kostenlos' })
     ).toBeInTheDocument();
   });

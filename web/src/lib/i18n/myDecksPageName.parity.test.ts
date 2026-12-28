@@ -35,6 +35,7 @@ const KEYS: [namespace: string, key: string, plural: boolean][] = [
   ['errors', 'messages.apkgTooLargeToPreview.action', false],
   ['account', 'createAccount.body', false],
   ['account', 'createAccount.bodyNoName', false],
+  ['lastDeck', 'goneAfterSignIn', false],
   ['common', 'upload.form.downloadRecoveredNote', false],
   ['search', 'entry.added', false],
 ];

@@ -1,6 +1,10 @@
 import type Users from '@server/data_layer/public/Users';
 import { getStoredPassToken } from '../anonymousPass';
-import { forgetLastDeck, getLastDeckStore } from '../upload/lastDeck';
+import {
+  forgetLastDeck,
+  getLastDeckStore,
+  reportLastDeckGoneAtSignIn,
+} from '../upload/lastDeck';
 import { get } from './api';
 import { get2ankiApi } from './get2ankiApi';
 
@@ -49,15 +53,17 @@ let lastDeckMove: Promise<void> | null = null;
 let lastDeckMoveFailed = false;
 
 const SETTLED_CLAIM_STATUSES = new Set([200, 400, 404]);
+const NO_LONGER_KEPT = 404;
 
 function claimSettled(status: number): boolean {
   return SETTLED_CLAIM_STATUSES.has(status);
 }
 
-// A deck a pass built while signed out is kept on the server for a day. Once
-// the visitor has an account it moves into My decks; a failed move keeps the
+// A deck built while signed out is kept on the server for a day. Once the
+// visitor has an account it moves into My decks; a failed move keeps the
 // record so the next page load tries again within that day, without a retry
-// on every refetch of the locals.
+// on every refetch of the locals. A copy the server no longer holds is named
+// so the page can ask for the file again.
 async function moveLastDeckToAccount(): Promise<void> {
   const deck = await getLastDeckStore().load();
   if (deck == null) return;
@@ -67,6 +73,7 @@ async function moveLastDeckToAccount(): Promise<void> {
   );
   if (claimSettled(status)) {
     await forgetLastDeck();
+    if (status === NO_LONGER_KEPT) reportLastDeckGoneAtSignIn(deck.deckName);
   } else {
     lastDeckMoveFailed = true;
   }

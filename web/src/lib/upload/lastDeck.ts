@@ -1,11 +1,11 @@
 import { runRequest } from './pendingUpload';
 
-// A signed-out visitor who paid for a pass gets the deck only as the response
-// to the upload. The server keeps a copy for a day under the upload's recovery
-// token, so this device remembers that token and the deck's name to offer the
-// deck again. It sits in the pending-upload database under its own key, holds
-// one deck at a time, moves to the account on sign-in, and is cleared on
-// logout and account deletion.
+// A signed-out visitor gets the deck only as the response to the upload. The
+// server keeps a copy for a day under the upload's recovery token, so this
+// device remembers that token and the deck's name to offer the deck again.
+// It sits in the pending-upload database under its own key, holds one deck
+// at a time, moves to the account on sign-in, and is cleared on logout and
+// account deletion.
 
 export interface LastDeck {
   recoveryToken: string;
@@ -111,19 +111,18 @@ export function getLastDeckStore(): LastDeckStore {
 }
 
 interface FinishedUpload {
-  passToken: string | null;
   recoveryToken: string | null;
   deckName: string;
 }
 
 function keepsLastDeck(
   upload: FinishedUpload
-): upload is FinishedUpload & { passToken: string; recoveryToken: string } {
-  return upload.passToken != null && upload.recoveryToken != null;
+): upload is FinishedUpload & { recoveryToken: string } {
+  return upload.recoveryToken != null;
 }
 
 async function saveAndConfirm(
-  upload: FinishedUpload & { passToken: string; recoveryToken: string },
+  upload: FinishedUpload & { recoveryToken: string },
   now: () => number
 ): Promise<boolean> {
   const store = getLastDeckStore();
@@ -160,9 +159,39 @@ export function forgetLastDeck(waitMs = 500): Promise<void> {
   ]);
 }
 
+let goneAtSignIn: string | null = null;
+const goneAtSignInListeners = new Set<() => void>();
+
+function announceGoneAtSignIn(deckName: string | null): void {
+  goneAtSignIn = deckName;
+  goneAtSignInListeners.forEach((listener) => listener());
+}
+
+export function reportLastDeckGoneAtSignIn(deckName: string): void {
+  announceGoneAtSignIn(deckName);
+}
+
+export function dismissLastDeckGoneAtSignIn(): void {
+  if (goneAtSignIn != null) announceGoneAtSignIn(null);
+}
+
+export function lastDeckGoneAtSignIn(): string | null {
+  return goneAtSignIn;
+}
+
+export function subscribeLastDeckGoneAtSignIn(
+  listener: () => void
+): () => void {
+  goneAtSignInListeners.add(listener);
+  return () => {
+    goneAtSignInListeners.delete(listener);
+  };
+}
+
 export function resetLastDeckStoreForTests(): void {
   defaultStore = null;
   defaultStoreLifetime = 'page';
+  goneAtSignIn = null;
 }
 
 export function installLastDeckStoreForTests(

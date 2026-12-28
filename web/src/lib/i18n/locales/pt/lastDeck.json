@@ -5,5 +5,6 @@
   "storageBusy": "O armazenamento está ocupado agora. Tente baixar de novo em um instante.",
   "gone": "Esse baralho não está mais guardado. Envie o arquivo de novo.",
   "failed": "O download não começou. Verifique sua conexão e tente de novo.",
-  "unavailable": "Não foi possível baixar o baralho agora. Tente de novo mais tarde."
+  "unavailable": "Não foi possível baixar o baralho agora. Tente de novo mais tarde.",
+  "goneAfterSignIn": "Seu último baralho, <name>{{name}}</name>, não estava mais guardado, então não está em Meus baralhos. Envie o arquivo de novo para adicioná-lo."
 }

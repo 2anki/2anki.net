@@ -5,5 +5,6 @@
   "storageBusy": "L'archivio è occupato in questo momento. Riprova il download tra poco.",
   "gone": "Quel mazzo non è più salvato. Carica di nuovo il file.",
   "failed": "Il download non è partito. Controlla la connessione e riprova.",
-  "unavailable": "Non è stato possibile scaricare il mazzo ora. Riprova più tardi."
+  "unavailable": "Non è stato possibile scaricare il mazzo ora. Riprova più tardi.",
+  "goneAfterSignIn": "Il tuo ultimo mazzo, <name>{{name}}</name>, non era più salvato, quindi non si trova in I miei mazzi. Carica di nuovo il file per aggiungerlo."
 }
