@@ -184,6 +184,18 @@ vi.mock('../data_layer/UsersRepository', () => ({
   }),
 }));
 
+vi.mock('../data_layer/LifetimeGrantsRepository', () => ({
+  __esModule: true,
+  default: vi.fn().mockImplementation(function () {
+    return {
+      grantForPayment: vi.fn().mockResolvedValue(1),
+      findByPaymentIntentId: vi.fn().mockResolvedValue([]),
+      hasOtherActiveGrant: vi.fn().mockResolvedValue(false),
+      reverse: vi.fn().mockResolvedValue(false),
+    };
+  }),
+}));
+
 const mockInsertPackGrant = vi.fn();
 const inMemoryGrants = new InMemoryAiCreditGrantsRepository();
 vi.mock('../data_layer/AiCreditGrantsRepository', async () => {
