@@ -9,6 +9,7 @@ const mockTagCards = vi.fn();
 const mockDeckGenerate = vi.fn();
 const mockConversationsList = vi.fn();
 const mockConversationsDeleteAll = vi.fn();
+const mockConversationsDelete = vi.fn();
 
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
@@ -81,8 +82,10 @@ vi.mock('../controllers/ConversationsController', () => ({
         res.status(200).json({}),
       rename: (req: express.Request, res: express.Response) =>
         res.status(204).end(),
-      delete: (req: express.Request, res: express.Response) =>
-        res.status(204).end(),
+      delete: (req: express.Request, res: express.Response) => {
+        mockConversationsDelete();
+        res.status(204).end();
+      },
       saveDraft: (req: express.Request, res: express.Response) =>
         res.status(204).end(),
       saveTemplate: (req: express.Request, res: express.Response) =>
@@ -201,6 +204,23 @@ describe('ChatRouter paid gate', () => {
     });
     expect(response.status).toBe(204);
     expect(mockConversationsDeleteAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a free user delete one conversation', async () => {
+    const response = await fetch(`${baseUrl}/api/chat/conversations/7`, {
+      method: 'DELETE',
+    });
+    expect(response.status).toBe(204);
+    expect(mockConversationsDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a signed-out delete of one conversation', async () => {
+    mockLocals = { owner: null, patreon: false, subscriber: false };
+    const response = await fetch(`${baseUrl}/api/chat/conversations/7`, {
+      method: 'DELETE',
+    });
+    expect(response.status).toBe(401);
+    expect(mockConversationsDelete).not.toHaveBeenCalled();
   });
 
   it('no longer serves the monthly usage endpoint', async () => {

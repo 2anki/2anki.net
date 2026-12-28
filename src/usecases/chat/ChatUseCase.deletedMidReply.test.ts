@@ -96,4 +96,42 @@ describe('a reply that finishes after its chat was deleted', () => {
       await database('conversations').where({ user_id: OWNER }).select('id')
     ).toEqual([]);
   });
+
+  it('does not write a regenerated reply back into the deleted chat', async () => {
+    const conversations = new ConversationsRepository(database);
+    const messages = new ChatMessagesRepository(database);
+    const conversationId = await conversations.create({
+      userId: OWNER,
+      title: 'Deleted while regenerating',
+    });
+    await messages.insert({
+      userId: OWNER,
+      conversationId,
+      role: 'user',
+      content: 'An earlier invented note',
+      attachmentText: 'An invented extracted excerpt',
+    });
+    await messages.insert({
+      userId: OWNER,
+      conversationId,
+      role: 'assistant',
+      content: 'Q: Early?\nA: Yes',
+    });
+    const deleteChat = () =>
+      new ConversationsUseCase(conversations)
+        .delete({ userId: OWNER, conversationId })
+        .then(() => undefined);
+    const chat = new ChatUseCase(
+      messages,
+      conversations,
+      anthropicFinishingAfter(deleteChat) as never
+    );
+
+    await expect(
+      chat.regenerate({ user: { owner: OWNER }, conversationId })
+    ).rejects.toThrow();
+    expect(
+      await database('chat_messages').where({ user_id: OWNER }).select('id')
+    ).toEqual([]);
+  });
 });
