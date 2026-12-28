@@ -514,7 +514,10 @@ describe('UpdateMindmapUseCase links', () => {
       nodes.length * MAX_LINKS_PER_NODE + 5
     );
 
-    function saveOverStored(edges: MindmapData['edges']) {
+    function saveOverStored(
+      edges: MindmapData['edges'],
+      savedNodes: MindmapData['nodes'] = nodes
+    ) {
       const stored = makeMap(nodes.length);
       stored.data = {
         nodes,
@@ -525,7 +528,7 @@ describe('UpdateMindmapUseCase links', () => {
       const saving = new UpdateMindmapUseCase(repo).execute({
         id: 'map-1' as MindmapsId,
         userId: 1 as UsersId,
-        data: { nodes, edges },
+        data: { nodes: savedNodes, edges },
         user: FREE_USER,
         subscriptions: [],
         isPaying: false,
@@ -556,6 +559,40 @@ describe('UpdateMindmapUseCase links', () => {
     it('refuses an edit that adds a link', async () => {
       const added = everyPair[storedEdges.length];
       const { repo, saving } = saveOverStored([...storedEdges, added]);
+
+      await expect(saving).rejects.toMatchObject({
+        status: 400,
+        code: 'mindmap_too_many_links',
+      });
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+
+    const grown = [...nodes, { id: '10', label: 'N10' }];
+    const linksToNewNode = (count: number) =>
+      nodes.slice(0, count).map((node) => ({ source: node.id, target: '10' }));
+
+    it('saves a new node with a link', async () => {
+      const edges = [...storedEdges, ...linksToNewNode(1)];
+      const { repo, saving } = saveOverStored(edges, grown);
+      await saving;
+
+      const saved = (repo.update as Mock).mock.calls[0][2] as {
+        data: MindmapData;
+      };
+      expect(saved.data.edges).toEqual(edges);
+    });
+
+    it('saves a new node with as many links as a node allows', async () => {
+      const edges = [...storedEdges, ...linksToNewNode(MAX_LINKS_PER_NODE)];
+      const { repo, saving } = saveOverStored(edges, grown);
+      await saving;
+
+      expect(repo.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a new node with more links than a node allows', async () => {
+      const edges = [...storedEdges, ...linksToNewNode(MAX_LINKS_PER_NODE + 1)];
+      const { repo, saving } = saveOverStored(edges, grown);
 
       await expect(saving).rejects.toMatchObject({
         status: 400,

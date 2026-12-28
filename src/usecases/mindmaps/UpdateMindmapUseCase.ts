@@ -142,15 +142,19 @@ function distinctLinks(edges: MindmapData['edges']): MindmapData['edges'] {
   });
 }
 
-// A map saved before the link limit keeps the links it has: an edit to it is
-// refused only when it adds links past what is already stored.
-function storedLinkCount(stored: Mindmaps | null): number {
+// A map saved before the link limit keeps the links it has, and each node added
+// to it brings the links any node may have: an edit is refused only when it
+// adds links past that.
+function linkAllowance(stored: Mindmaps | null, nodeCount: number): number {
+  const fresh = nodeCount * MAX_LINKS_PER_NODE;
   const data = stored?.data as Partial<MindmapData> | undefined;
-  if (!Array.isArray(data?.nodes) || !Array.isArray(data?.edges)) return 0;
+  if (!Array.isArray(data?.nodes) || !Array.isArray(data?.edges)) return fresh;
   const nodeIds = new Set(data.nodes.map((node) => node?.id));
-  return distinctLinks(data.edges).filter(
+  const storedLinks = distinctLinks(data.edges).filter(
     (edge) => nodeIds.has(edge?.source) && nodeIds.has(edge?.target)
   ).length;
+  const addedNodes = Math.max(0, nodeCount - data.nodes.length);
+  return Math.max(fresh, storedLinks + addedNodes * MAX_LINKS_PER_NODE);
 }
 
 interface UpdateInput {
@@ -196,11 +200,11 @@ export class UpdateMindmapUseCase {
         ? storedKeysByNode(await this.repo.findById(id, userId), userId, id)
         : new Map<string, string>();
       const sanitized = sanitizeData(data, userId, id, storedKeys);
-      const linkLimit = sanitized.nodes.length * MAX_LINKS_PER_NODE;
+      const nodeCount = sanitized.nodes.length;
       if (
-        sanitized.edges.length > linkLimit &&
+        sanitized.edges.length > nodeCount * MAX_LINKS_PER_NODE &&
         sanitized.edges.length >
-          storedLinkCount(await this.repo.findById(id, userId))
+          linkAllowance(await this.repo.findById(id, userId), nodeCount)
       ) {
         throw new MindmapTooManyLinksError();
       }

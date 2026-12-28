@@ -472,6 +472,7 @@
     "nodeLimitReached_other": "{{count}} Knoten erreicht. Upgrade, um mehr hinzuzufügen.",
     "unsavedOverNodeLimit_one": "Diese Map hat mehr als {{count}} Knoten, deshalb werden deine Änderungen nicht gespeichert. Lösche Knoten, um wieder zu speichern.",
     "unsavedOverNodeLimit_other": "Diese Map hat mehr als {{count}} Knoten, deshalb werden deine Änderungen nicht gespeichert. Lösche Knoten, um wieder zu speichern.",
+    "unsavedTooManyLinks": "Diese Map hat mehr Kanten, als ihre Knoten erlauben (4 pro Knoten), deshalb werden deine Änderungen nicht gespeichert. Lösche Kanten, um wieder zu speichern.",
     "deleteNodeConfirm": "Dieser Knoten hat Kindknoten. Ihn und alle verbundenen Kanten löschen?",
     "layoutUpdated": "Layout aktualisiert",
     "exportNodeUnreadable": "Ein Knoten in dieser Mindmap ist zu groß oder enthält zu viele verschachtelte Formatierungen und kann nicht exportiert werden. Kürze oder vereinfache seinen Text und lade den Stapel dann erneut herunter.",

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get, post, patch, del } from '../../lib/backend/api';
-import { PAYMENT_REQUIRED } from '../../lib/backend/http';
+import { BAD_REQUEST, PAYMENT_REQUIRED } from '../../lib/backend/http';
 
 export interface MindmapImageMeta {
   url: string;
@@ -85,6 +85,27 @@ export class MindmapNodeLimitError extends Error {
   }
 }
 
+export class MindmapTooManyLinksError extends Error {
+  constructor() {
+    super('Mind map has too many links');
+    this.name = 'MindmapTooManyLinksError';
+  }
+}
+
+async function isRefusedForLinks(response: Response): Promise<boolean> {
+  try {
+    const body: unknown = await response.json();
+    return (
+      typeof body === 'object' &&
+      body != null &&
+      'code' in body &&
+      body.code === 'mindmap_too_many_links'
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function readRefusedNodeLimit(
   response: Response
 ): Promise<number | null> {
@@ -106,6 +127,12 @@ export function useUpdateMindmap(id: string) {
       const response = await patch(`/api/mindmaps/${id}`, updates);
       if (response.status === PAYMENT_REQUIRED) {
         throw new MindmapNodeLimitError(await readRefusedNodeLimit(response));
+      }
+      if (
+        response.status === BAD_REQUEST &&
+        (await isRefusedForLinks(response))
+      ) {
+        throw new MindmapTooManyLinksError();
       }
       if (!response.ok) {
         throw new Error(`Saving the mind map failed (${response.status})`);
