@@ -57,3 +57,18 @@ export function markdownNestedTooDeeply(): string {
 export function nestedOutlines(levels: number): string {
   return `<?xml version="1.0"?><opml version="2.0"><body>${'<outline text="Topic">'.repeat(levels)}${'</outline>'.repeat(levels)}</body></opml>`;
 }
+
+export function formattingDifferingInTheLastAttribute(
+  levels = LEVELS_UNDER_THE_LIMIT,
+  attributes = 200
+): string {
+  const shared = Array.from(
+    { length: attributes - 1 },
+    (_unused, n) => `a${n}`
+  ).join(' ');
+  const tags = Array.from(
+    { length: levels },
+    (_unused, n) => `<b ${shared} z="${n}">`
+  ).join('');
+  return `<!doctype html><html><body>${tags}Notes</body></html>`;
+}

@@ -191,7 +191,21 @@ describe('readEmptyUpload', () => {
     expect(reading).toBeNull();
   });
 
-  it('still reads the other files beside a page over the tag work limit', async () => {
+  it('reads the files before a page over the tag work limit', async () => {
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'notes.html', size: 10 },
+        { originalname: 'busy.html', size: 10 },
+      ],
+      bytesFrom({
+        'notes.html': '<p>two words</p>',
+        'busy.html': pageOverTagWork(),
+      })
+    );
+    expect(reading).toMatchObject({ kind: 'document', words: 2 });
+  });
+
+  it('reads no file after a page over the tag work limit, which spent the budget', async () => {
     const reading = await readEmptyUpload(
       [
         { originalname: 'busy.html', size: 10 },
@@ -202,7 +216,7 @@ describe('readEmptyUpload', () => {
         'notes.html': '<p>two words</p>',
       })
     );
-    expect(reading).toMatchObject({ kind: 'document', words: 2 });
+    expect(reading).toBeNull();
   });
 
   it('reads the files of a request out of one tag work budget', async () => {

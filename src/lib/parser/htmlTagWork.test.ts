@@ -17,6 +17,8 @@ import {
   TagWorkBudget,
 } from './htmlTooLargeToParse';
 import {
+  formattingDifferingInTheLastAttribute,
+  pageNestedTooDeeply,
   pageOverHalfTheTagWork,
   pageOverTagWork,
   pageOverTagWorkInEndTags,
@@ -102,6 +104,18 @@ describe('the tag work of a page', () => {
     expect(tally.tagWork).toBeGreaterThan((count * (count - 1)) / 2);
   });
 
+  it('counts the formatting entries each formatting tag is compared with', () => {
+    const levels = 100;
+    const attributes = 50;
+    const tally = tallyMarkupUpToLimit(
+      formattingDifferingInTheLastAttribute(levels, attributes)
+    );
+
+    expect(tally.tagWork).toBeGreaterThan(
+      ((levels * (levels - 1)) / 2) * attributes
+    );
+  });
+
   it('stops counting once the limit is passed', () => {
     const tenTimesTheLimit = Math.ceil(
       (10 * MAX_IN_PROCESS_TAG_WORK) / MAX_NESTING_LEVELS
@@ -122,6 +136,10 @@ describe('isHtmlFitToReadInProcess', () => {
     ['start tags', pageOverTagWork()],
     ['end tags that close nothing', pageOverTagWorkInEndTags()],
     ['words inside formatting', pageOverTagWorkInText()],
+    [
+      'formatting tags differing in one attribute',
+      formattingDifferingInTheLastAttribute(),
+    ],
   ])('refuses a page whose %s pass the tag work limit', (_label, html) => {
     expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThanOrEqual(
       MAX_NESTING_LEVELS
@@ -147,6 +165,23 @@ describe('isHtmlFitToReadInProcess', () => {
     expect(
       isHtmlFitToReadInProcess(pageOverHalfTheTagWork('two'), budget)
     ).toBe(false);
+  });
+
+  it('spends the budget on a refused page, so the next page is refused at once', () => {
+    const budget = new TagWorkBudget();
+
+    expect(isHtmlFitToReadInProcess(pageOverTagWork(), budget)).toBe(false);
+    expect(budget.left).toBe(0);
+    expect(isHtmlFitToReadInProcess('<p>Notes</p>', budget)).toBe(false);
+  });
+
+  it('spends the work of a page refused as nested too deeply', () => {
+    const budget = new TagWorkBudget();
+
+    expect(isHtmlFitToReadInProcess(pageNestedTooDeeply(), budget)).toBe(false);
+    expect(budget.left).toBeLessThan(
+      MAX_IN_PROCESS_TAG_WORK - (MAX_NESTING_LEVELS * MAX_NESTING_LEVELS) / 2
+    );
   });
 
   it('reads each of those pages with a budget of its own', () => {

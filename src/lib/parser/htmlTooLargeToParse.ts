@@ -57,7 +57,8 @@ export const MAX_NESTING_LEVELS = 1000;
 // The tag work of a page is the sum, over every start and end tag and every
 // run of text read while formatting is open, of the elements open when the
 // tree builder reads it, plus, for each attribute name, the attributes its
-// tag already holds. parse5 walks the open elements for each of those, so
+// tag already holds, and for each formatting tag, the open formatting times
+// its attributes. parse5 walks the open elements for each of those, so
 // the work of reading a page grows with this sum, not with its size alone.
 // It bounds the readers in the server process.
 // Of the real fixtures, the densest holds 0.42 a character and the heaviest
@@ -143,7 +144,7 @@ function isNestedTooDeeply(tally: MarkupTally): boolean {
 }
 
 // One request reads its pages out of one budget, so a request of many pages
-// is held to the work of one.
+// is held to the work of one. A refused page spends what was read of it.
 export class TagWorkBudget {
   private remaining = MAX_IN_PROCESS_TAG_WORK;
 
@@ -530,7 +531,8 @@ class AttributeCountingTokenizer extends Tokenizer {
 
 // The parser cheerio.load runs, charging each start and end tag, and each
 // run of text read while formatting is open, the elements open when the tree
-// builder reads it, and each attribute name the ones its tag already holds.
+// builder reads it, each attribute name the ones its tag already holds, and
+// each formatting tag the attributes of the formatting it is compared with.
 function tagCountingParser(counter: ParseCounter) {
   return class TagCountingParser extends Parser<CountedTreeMap> {
     constructor(
@@ -544,6 +546,12 @@ function tagCountingParser(counter: ParseCounter) {
         this,
         counter
       );
+      const formatting = this.activeFormattingElements;
+      const pushFormatting = formatting.pushElement.bind(formatting);
+      formatting.pushElement = (element, token) => {
+        counter.tag(formatting.entries.length * (token.attrs.length + 1));
+        pushFormatting(element, token);
+      };
     }
 
     override onCharacter(token: Token.CharacterToken): void {
@@ -684,11 +692,12 @@ export function refuseHtmlTooLargeToReadInProcess(
 ): void {
   refuseOverTheLimit(html, (page) => {
     const tagWorkLeft = budget.left;
+    if (tagWorkLeft === 0) refuseOverTheTagWorkLimit(page, tagWorkLeft);
     const tally = tallyUpToLimit(parseDocument(page), tagWorkLeft);
+    budget.spend(tally.tagWork);
     if (tally.tagWork > tagWorkLeft) {
       refuseOverTheTagWorkLimit(page, tagWorkLeft);
     }
-    budget.spend(tally.tagWork);
     return tally;
   });
 }

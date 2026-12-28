@@ -58,14 +58,18 @@ describe('logUploadCensuses', () => {
     ['an HTML file', () => Buffer.from(pageOverTagWork()), 'busy.html'],
     ['a Word file', () => wordDocumentWithText('notes'), 'busy.docx'],
   ])(
-    'logs no census for %s over the tag work limit and goes on to the next file',
+    'logs no census for %s over the tag work limit, nor for the files after it',
     async (_label, bytesOf, originalname) => {
       conversionChildInProcess(() => Promise.resolve(pageOverTagWork()));
       const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       await logUploadCensuses([
+        { originalname: 'first.html', buffer: Buffer.from('<p>two words</p>') },
         { originalname, buffer: bytesOf() },
-        { originalname: 'notes.html', buffer: Buffer.from('<p>two words</p>') },
+        {
+          originalname: 'notes.html',
+          buffer: Buffer.from('<p>three more words</p>'),
+        },
       ]);
 
       const censusLines = info.mock.calls
