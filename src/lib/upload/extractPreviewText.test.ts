@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, type MockedFunction } from 'vitest';
 import * as cheerio from 'cheerio';
+import * as htmlRead from '../htmlRead/readHtmlOffThread';
+import { HtmlNestedTooDeeplyError } from '../parser/htmlTooLargeToParse';
 import { AI_PREVIEW_MAX_INPUT_CHARS } from '../claude/aiPreview';
 import {
   AI_PREVIEW_MAX_PAGES,
@@ -12,6 +14,16 @@ import {
   pageOverTagWorkInEndTags,
   pageUnderTagWork,
 } from '../../test/fakes/nestedHtml';
+
+vi.mock('../htmlRead/readHtmlOffThread', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../htmlRead/readHtmlOffThread')>();
+  return { ...actual, readHtmlOffThread: vi.fn(actual.readHtmlOffThread) };
+});
+
+const readSpy = htmlRead.readHtmlOffThread as MockedFunction<
+  typeof htmlRead.readHtmlOffThread
+>;
 
 function pdfResult(pageTexts: string[]) {
   return {
@@ -155,5 +167,21 @@ describe('extractPreviewText on an HTML page over the tag work limit', () => {
         Buffer.from(pageUnderTagWork('Mitochondria make ATP.'))
       )
     ).resolves.toContain('Mitochondria make ATP.');
+  });
+});
+
+describe('extractPreviewText when the off-thread read fails', () => {
+  const page = Buffer.from('<html><body><p>Body text</p></body></html>');
+
+  it('has nothing to preview when the read is refused', async () => {
+    readSpy.mockRejectedValueOnce(new HtmlNestedTooDeeplyError());
+
+    await expect(extractPreviewText('notes.html', page)).resolves.toBeNull();
+  });
+
+  it('has nothing to preview when the read worker exits', async () => {
+    readSpy.mockRejectedValueOnce(new Error('html read worker exited'));
+
+    await expect(extractPreviewText('notes.html', page)).resolves.toBeNull();
   });
 });

@@ -67,12 +67,14 @@ async function extractHtmlText(
     return await readHtmlOffThread('previewText', html);
   } catch (error) {
     if (
-      isHtmlNestedTooDeeplyError(error) ||
-      isHtmlTooLargeToParseError(error)
+      !isHtmlNestedTooDeeplyError(error) &&
+      !isHtmlTooLargeToParseError(error)
     ) {
-      return null;
+      console.warn('[aiPreview] html read failed, no preview', {
+        reason: error instanceof Error ? error.name : typeof error,
+      });
     }
-    throw error;
+    return null;
   }
 }
 

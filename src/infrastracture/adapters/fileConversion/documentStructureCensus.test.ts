@@ -1,4 +1,8 @@
 import JSZip from 'jszip';
+import { vi, type MockedFunction } from 'vitest';
+
+import * as htmlRead from '../../../lib/htmlRead/readHtmlOffThread';
+import { HtmlNestedTooDeeplyError } from '../../../lib/parser/htmlTooLargeToParse';
 
 import { censusFromHtml } from './censusFromHtml';
 import { censusUploadedFile } from './documentStructureCensus';
@@ -8,6 +12,18 @@ import {
 } from '../../../test/fakes/unusualZips';
 import { fastestRunMs } from '../../../test/fastestRunMs';
 import { conversionChildInProcess } from '../../../test/fakes/conversionChildInProcess';
+
+vi.mock('../../../lib/htmlRead/readHtmlOffThread', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../../../lib/htmlRead/readHtmlOffThread')
+    >();
+  return { ...actual, readHtmlOffThread: vi.fn(actual.readHtmlOffThread) };
+});
+
+const readSpy = htmlRead.readHtmlOffThread as MockedFunction<
+  typeof htmlRead.readHtmlOffThread
+>;
 
 async function minimalDocx(paragraphText: string): Promise<Buffer> {
   const zip = new JSZip();
@@ -106,6 +122,17 @@ describe('censusUploadedFile', () => {
     const doc = census as { paragraphs: number; chars: number };
     expect(doc.paragraphs).toBeGreaterThanOrEqual(1);
     expect(doc.chars).toBeGreaterThan(0);
+  });
+
+  it('returns null when the off-thread read of the page is refused', async () => {
+    readSpy.mockRejectedValueOnce(new HtmlNestedTooDeeplyError());
+
+    await expect(
+      censusUploadedFile({
+        originalname: 'notes.html',
+        buffer: Buffer.from('<h1>Title</h1><p>Body</p>'),
+      })
+    ).resolves.toBeNull();
   });
 
   it('returns null for an unreadable or binary non-docx file', async () => {

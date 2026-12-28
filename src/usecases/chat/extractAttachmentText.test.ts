@@ -7,6 +7,7 @@ import {
   buildAttachmentTextBlock,
   isTextExtractableMime,
   ChatAttachmentBusyError,
+  ChatAttachmentNestedTooDeeplyError,
   ChatAttachmentUnreadableError,
   ZIP_MIME,
   DOCX_MIME,
@@ -27,6 +28,7 @@ import {
   resetConversionPoolForTesting,
 } from '../../lib/conversionPool';
 import { rebuildTaskError } from '../../lib/conversionChildProtocol';
+import { HtmlNestedTooDeeplyError } from '../../lib/parser/htmlTooLargeToParse';
 import {
   ConversionChildCrashedError,
   ConversionQueueRefusedError,
@@ -173,6 +175,21 @@ describe('extractAttachmentText', () => {
 
     expect(result[0].text).toContain('Real content');
     expect(result[0].text).not.toContain('junk');
+  });
+
+  it('refuses a page whose off-thread read is refused', async () => {
+    readSpy.mockRejectedValueOnce(new HtmlNestedTooDeeplyError());
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'Page abc.html': '<html><body><p>Slow page</p></body></html>',
+      }),
+      fileName: 'export.zip',
+    };
+
+    await expect(
+      extractAttachmentText([attachment], OWNER)
+    ).rejects.toBeInstanceOf(ChatAttachmentNestedTooDeeplyError);
   });
 
   it('does not extract a zip entry whose name escapes via ..', async () => {
