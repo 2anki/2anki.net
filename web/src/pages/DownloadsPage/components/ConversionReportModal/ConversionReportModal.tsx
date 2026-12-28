@@ -38,7 +38,10 @@ type ReportTone = 'note' | 'skipped' | 'failed';
 const UNSUPPORTED_PREFIX = 'unsupported_block:';
 
 function entryTone(entry: ConversionReportEntry): ReportTone {
-  if (entry.reason_code === 'blocks_forbidden') {
+  if (
+    entry.reason_code === 'blocks_forbidden' ||
+    entry.reason_code === 'back_fetch_failed'
+  ) {
     return 'failed';
   }
   if (
@@ -70,6 +73,9 @@ function entryCopy(t: TFunction, entry: ConversionReportEntry): string {
   }
   if (code === 'empty_back') {
     return t('report.reasonEmptyBack', { count: entry.count });
+  }
+  if (code === 'back_fetch_failed') {
+    return t('emptyBack.notionNotLoaded', { count: entry.count });
   }
   if (code === 'cherry_skipped') {
     return t('cherrySkipped.count', { count: entry.count });

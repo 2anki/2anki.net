@@ -997,6 +997,27 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   </tr>
                                 )}
                               {isNotionDoneRow &&
+                                (row.job.back_fetch_failed_count ?? 0) >= 1 && (
+                                  <tr
+                                    role="row"
+                                    key={`job-${row.job.id}-back-fetch-failed`}
+                                  >
+                                    <td
+                                      role="cell"
+                                      colSpan={4}
+                                      className={styles.emptyTogglePanel}
+                                    >
+                                      <EmptyBackNotice
+                                        count={
+                                          row.job.back_fetch_failed_count ?? 0
+                                        }
+                                        source="notionNotLoaded"
+                                        noticeKey={conversionNoticeKey}
+                                      />
+                                    </td>
+                                  </tr>
+                                )}
+                              {isNotionDoneRow &&
                                 (row.job.cherry_skipped_count ?? 0) >= 1 && (
                                   <tr
                                     role="row"

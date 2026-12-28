@@ -122,6 +122,8 @@
     "uploadMultiDeck_other": "{{count}} tarjetas no tenían respuesta y se omitieron, así que no están en tus mazos. Añade un reverso a cada una en tu archivo y vuelve a convertir.",
     "notion_one": "{{count}} toggle no tenía respuesta y se omitió, así que no está en este mazo. Añádele una respuesta en Notion y vuelve a convertir.",
     "notion_other": "{{count}} toggles no tenían respuesta y se omitieron, así que no están en este mazo. Añade una respuesta a cada uno en Notion y vuelve a convertir.",
+    "notionNotLoaded_one": "{{count}} respuesta no se pudo cargar desde Notion. Vuelve a convertir para recuperarla.",
+    "notionNotLoaded_other": "{{count}} respuestas no se pudieron cargar desde Notion. Vuelve a convertir para recuperarlas.",
     "blankBacks_one": "{{count}} tarjeta no tiene respuesta, por lo que su reverso está vacío. 2anki no pudo distinguir tus preguntas de tus respuestas, así que cada línea se convirtió en una tarjeta. Pon cada pregunta en una viñeta con su respuesta sangrada debajo y vuelve a convertir.",
     "blankBacks_other": "{{count}} tarjetas no tienen respuesta, por lo que sus reversos están vacíos. 2anki no pudo distinguir tus preguntas de tus respuestas, así que cada línea se convirtió en una tarjeta. Pon cada pregunta en una viñeta con su respuesta sangrada debajo y vuelve a convertir.",
     "blankBacksSheet_one": "{{count}} tarjeta no tiene respuesta, por lo que su reverso está vacío. Pon cada respuesta en la columna junto a su pregunta y vuelve a convertir.",

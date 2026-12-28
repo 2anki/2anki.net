@@ -31,6 +31,7 @@ export interface ConversionReportInput {
   blocksSeen: number;
   cardsCreated: number;
   emptyBackCount: number;
+  backFetchFailedCount?: number;
   cherrySkippedCount?: number;
   droppedImageAssetCount?: number;
   droppedAudioAssetCount?: number;
@@ -81,6 +82,12 @@ export function buildConversionReport(
     reason_code: 'empty_back',
     human_reason: 'Cards whose back came out empty',
     count: input.emptyBackCount,
+  });
+  push({
+    stage: 'card',
+    reason_code: 'back_fetch_failed',
+    human_reason: "Answers that couldn't be loaded from Notion",
+    count: input.backFetchFailedCount ?? 0,
   });
   push({
     stage: 'card',

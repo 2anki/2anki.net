@@ -122,6 +122,8 @@
     "uploadMultiDeck_other": "{{count}} Karten hatten keine Antwort und wurden übersprungen, sie sind also nicht in deinen Stapeln. Füge in deiner Datei jeweils eine Rückseite hinzu und konvertiere erneut.",
     "notion_one": "{{count}} Toggle hatte keine Antwort und wurde übersprungen, er ist also nicht in diesem Stapel. Füge ihm in Notion eine Antwort hinzu und konvertiere erneut.",
     "notion_other": "{{count}} Toggles hatten keine Antwort und wurden übersprungen, sie sind also nicht in diesem Stapel. Füge jedem in Notion eine Antwort hinzu und konvertiere erneut.",
+    "notionNotLoaded_one": "{{count}} Antwort konnte nicht aus Notion geladen werden. Konvertiere erneut, um sie zu übernehmen.",
+    "notionNotLoaded_other": "{{count}} Antworten konnten nicht aus Notion geladen werden. Konvertiere erneut, um sie zu übernehmen.",
     "blankBacks_one": "{{count}} Karte hat keine Antwort, ihre Rückseite ist also leer. 2anki konnte deine Fragen nicht von deinen Antworten unterscheiden, also wurde jede Zeile zu einer eigenen Karte. Schreib jede Frage als Aufzählungspunkt mit der Antwort eingerückt darunter und konvertiere erneut.",
     "blankBacks_other": "{{count}} Karten haben keine Antwort, ihre Rückseiten sind also leer. 2anki konnte deine Fragen nicht von deinen Antworten unterscheiden, also wurde jede Zeile zu einer eigenen Karte. Schreib jede Frage als Aufzählungspunkt mit der Antwort eingerückt darunter und konvertiere erneut.",
     "blankBacksSheet_one": "{{count}} Karte hat keine Antwort, ihre Rückseite ist also leer. Schreib jede Antwort in die Spalte neben ihrer Frage und konvertiere erneut.",

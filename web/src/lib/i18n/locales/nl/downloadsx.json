@@ -122,6 +122,8 @@
     "uploadMultiDeck_other": "{{count}} kaarten hadden geen antwoord en zijn overgeslagen, dus zitten niet in je pakketten. Voeg aan elke kaart een achterkant toe in je bestand en converteer opnieuw.",
     "notion_one": "{{count}} toggle had geen antwoord en is overgeslagen, dus zit niet in dit pakket. Voeg in Notion een antwoord toe en converteer opnieuw.",
     "notion_other": "{{count}} toggles hadden geen antwoord en zijn overgeslagen, dus zitten niet in dit pakket. Voeg in Notion aan elke een antwoord toe en converteer opnieuw.",
+    "notionNotLoaded_one": "{{count}} antwoord kon niet uit Notion worden geladen. Converteer opnieuw om het op te halen.",
+    "notionNotLoaded_other": "{{count}} antwoorden konden niet uit Notion worden geladen. Converteer opnieuw om ze op te halen.",
     "blankBacks_one": "{{count}} kaart heeft geen antwoord, dus de achterkant is leeg. 2anki kon je vragen niet van je antwoorden onderscheiden, dus elke regel werd een eigen kaart. Zet elke vraag als opsommingspunt met het antwoord ingesprongen eronder en converteer opnieuw.",
     "blankBacks_other": "{{count}} kaarten hebben geen antwoord, dus de achterkanten zijn leeg. 2anki kon je vragen niet van je antwoorden onderscheiden, dus elke regel werd een eigen kaart. Zet elke vraag als opsommingspunt met het antwoord ingesprongen eronder en converteer opnieuw.",
     "blankBacksSheet_one": "{{count}} kaart heeft geen antwoord, dus de achterkant is leeg. Zet elk antwoord in de kolom naast de vraag en converteer opnieuw.",

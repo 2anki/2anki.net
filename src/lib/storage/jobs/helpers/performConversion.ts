@@ -424,6 +424,10 @@ export default async function performConversion(
         reason: 'empty_deck',
         empty_reason: emptyReason,
         rescue_offered: rescueCandidates.map((candidate) => candidate.rule),
+        blocks_seen: bl.blocksSeen,
+        forbidden_block_count: api.forbiddenBlockCount,
+        truncated: bl.truncation != null,
+        back_fetch_failed_count: bl.backFetchFailedCount,
       });
       return;
     }
@@ -558,6 +562,7 @@ export default async function performConversion(
             blocksSeen: bl.blocksSeen,
             cardsCreated: deliveredCardCount,
             emptyBackCount: bl.emptyBackCount,
+            backFetchFailedCount: bl.backFetchFailedCount,
             cherrySkippedCount: bl.cherrySkippedCount,
             droppedImageAssetCount: bl.droppedImageAssetCount,
             droppedAudioAssetCount: bl.droppedAudioAssetCount,
@@ -642,6 +647,7 @@ export default async function performConversion(
         source: toConversionSource(type),
         card_count_bucket: toCardCountBucket(deliveredCardCount),
         signup_origin: resolvedSignupOrigin,
+        back_fetch_failed_count: bl.backFetchFailedCount ?? 0,
         ...(client ? { client } : {}),
         ...(cardLimitPartial
           ? {
@@ -652,7 +658,7 @@ export default async function performConversion(
       },
     });
     console.info(
-      `${logPrefix} completed cards=${deliveredCardCount} duration_ms=${Date.now() - startedAt}`
+      `${logPrefix} completed cards=${deliveredCardCount} back_fetch_failed=${bl.backFetchFailedCount ?? 0} duration_ms=${Date.now() - startedAt}`
     );
 
     await new NotifyUserUseCase(usersRepository).execute({

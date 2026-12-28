@@ -114,6 +114,7 @@ function makeRowPageApi(opts: {
   blocksByPage: Record<string, unknown[]>;
   titlesByPage?: Record<string, string>;
   missingBlockIds?: string[];
+  unreachableBlockIds?: string[];
   linkedAsPage?: boolean;
 }): NotionAPIWrapper {
   // Mirror NotionAPIWrapper's API-layer request counter: every fetch the walk
@@ -156,6 +157,9 @@ function makeRowPageApi(opts: {
       notionRequestCount += 1;
       if (opts.missingBlockIds?.includes(id)) {
         throw makeAPIResponseError(APIErrorCode.ObjectNotFound);
+      }
+      if (opts.unreachableBlockIds?.includes(id)) {
+        throw new Error('socket hang up');
       }
       return {
         object: 'list',
@@ -533,6 +537,29 @@ describe('BlockHandler.findFlashcardsFromDatabaseRows', () => {
 
     expect(decks.flatMap((d) => d.cards)).toEqual([]);
     expect(bl.emptyDeckReason()).toBe('empty_answers');
+  });
+
+  it('ends a Name-only database whose row-page answers did not load with that reason, not the column error', async () => {
+    const api = makeRowPageApi({
+      dbName: 'Lectures',
+      rows: [{ id: 'row-1', properties: { Name: titleProp('Lecture 1') } }],
+      titlesByPage: { 'row-1': 'Lecture 1' },
+      blocksByPage: { 'row-1': [toggleBlock('t-1', 'Has an answer')] },
+      unreachableBlockIds: ['t-1'],
+    });
+    const bl = makeHandler(api);
+
+    const decks = await bl.findFlashcards({
+      parentType: 'notion-database',
+      topLevelId: 'db-1',
+      rules: new ParserRules(),
+      decks: [],
+      parentName: '',
+    });
+
+    expect(decks.flatMap((d) => d.cards)).toEqual([]);
+    expect(bl.backFetchFailedCount).toBe(1);
+    expect(bl.emptyDeckReason()).toBe('answers_not_loaded');
   });
 
   it('never reads a database whose row pages are empty as an empty page', async () => {

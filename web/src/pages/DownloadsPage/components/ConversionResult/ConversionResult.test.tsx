@@ -492,6 +492,86 @@ describe('ConversionResult — failed variant', () => {
     expect(screen.queryByText(/Wrap your key terms in toggles/)).toBeNull();
   });
 
+  const ANSWERS_NOT_LOADED_REASON =
+    "No cards in this deck yet. 2anki couldn't load the answers inside your toggles from Notion. Convert again in a minute.";
+  const TRUNCATED_REASON =
+    'No cards in this deck yet. The free plan reads the first 100 blocks of a page, and they held no cards. Move your toggles to the top of the page, or upgrade to convert the whole page.';
+  const NOT_SHARED_REASON =
+    "No cards in this deck yet. Part of this page lives on pages 2anki can't see, like the source of a synced block. Add 2anki to those pages in Notion's Connections menu, then convert again.";
+
+  function renderNotionFailure(failureReason: string) {
+    render(
+      <MemoryRouter>
+        <ConversionResult
+          variant="failed"
+          title="Study notes"
+          failureReason={failureReason}
+          source="notion"
+          onMapColumns={vi.fn()}
+          rescue={[{ rule: 'paragraphs', cards: 3 }]}
+          onRescue={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+  }
+
+  it('tells a Notion page whose answers did not load to convert again, not that its toggles are empty', () => {
+    renderNotionFailure(ANSWERS_NOT_LOADED_REASON);
+
+    expect(
+      screen.getByText(/couldn't load the answers inside your toggles/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no answer inside them/)).toBeNull();
+    expect(screen.queryByText(/Wrap your key terms in toggles/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /paragraphs/ })).toBeNull();
+  });
+
+  it('tells a free page cut off at 100 blocks where it stopped and links to pricing', () => {
+    renderNotionFailure(TRUNCATED_REASON);
+
+    expect(screen.getByText(/reads the first 100 blocks/)).toBeInTheDocument();
+    expect(screen.queryByText(/Wrap your key terms in toggles/)).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Upgrade to Pro' })
+    ).toHaveAttribute('href', '/pricing/?source=truncated-conversion');
+    expect(
+      screen.getByRole('button', { name: /paragraphs/ })
+    ).toBeInTheDocument();
+  });
+
+  it('tells a page with unshared parts to add 2anki to them', () => {
+    renderNotionFailure(NOT_SHARED_REASON);
+
+    expect(
+      screen.getByText(/lives on pages 2anki can't see/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Wrap your key terms in toggles/)).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'How to share a page with 2anki' })
+    ).toHaveAttribute('href', '/documentation/start-here/connect-notion/');
+  });
+
+  it('keeps the upload copy for an upload whose reason carries a Notion marker', () => {
+    render(
+      <MemoryRouter>
+        <ConversionResult
+          variant="failed"
+          title="notes.md"
+          failureReason={ANSWERS_NOT_LOADED_REASON}
+          source="upload"
+          onMapColumns={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.queryByText(/couldn't load the answers inside your toggles/)
+    ).toBeNull();
+    expect(
+      screen.getByText(/No cards came out of this file/)
+    ).toBeInTheDocument();
+  });
+
   const paragraphsOffer = {
     rule: 'paragraphs' as const,
     cards: 4,

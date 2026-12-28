@@ -136,6 +136,23 @@ describe('DownloadsPage deck table roles with failure, Dropbox and Drive rows', 
         upload_id: null,
         empty_back_count: 0,
       },
+      {
+        id: 3 as JobsId,
+        owner: 'owner-1',
+        object_id: 'answers-not-loaded-page-id',
+        status: 'done',
+        created_at: new Date('2026-05-11T11:00:00Z'),
+        last_edited_time: new Date('2026-05-11T11:00:00Z'),
+        title: 'Cell biology',
+        type: 'page',
+        job_reason_failure: null,
+        card_count: 12,
+        restartable: false,
+        download_key: null,
+        upload_id: null,
+        empty_back_count: 0,
+        back_fetch_failed_count: 2,
+      },
     ];
     mockDropboxUploads = [
       {

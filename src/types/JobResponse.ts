@@ -18,6 +18,7 @@ export default interface JobResponse extends Omit<
   upload_id: number | null;
   empty_back_count: number;
   cherry_skipped_count?: number;
+  back_fetch_failed_count?: number;
   // Set only on a failed empty Notion conversion that can still be cut into
   // cards; the Downloads row offers each with its sample.
   rescue_candidates?: RescueCandidate[];

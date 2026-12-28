@@ -78,6 +78,24 @@ describe('EmptyBackNotice', () => {
     });
   });
 
+  it.each([
+    [
+      1,
+      "1 answer couldn't be loaded from Notion. Convert again to pick it up.",
+    ],
+    [
+      3,
+      "3 answers couldn't be loaded from Notion. Convert again to pick them up.",
+    ],
+  ])('says %i answers did not load, not that they are empty', (count, copy) => {
+    render(<EmptyBackNotice count={count} source="notionNotLoaded" />);
+    expect(screen.getByText(copy)).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('empty_back_notice_shown', {
+      empty_back_count: count,
+      kind: 'back_fetch_failed',
+    });
+  });
+
   it('says "your decks" for a multi-deck batch upload', () => {
     render(<EmptyBackNotice count={4} multipleDecks />);
     expect(screen.getByText(/aren't in your decks/)).toBeInTheDocument();

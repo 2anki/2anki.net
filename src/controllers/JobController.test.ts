@@ -57,6 +57,7 @@ describe('JobController', () => {
         restartable: true,
         empty_back_count: 0,
         cherry_skipped_count: 0,
+        back_fetch_failed_count: 0,
       },
       {
         id: 2,
@@ -65,6 +66,7 @@ describe('JobController', () => {
         restartable: true,
         empty_back_count: 0,
         cherry_skipped_count: 0,
+        back_fetch_failed_count: 0,
       },
     ]);
   });
@@ -101,6 +103,39 @@ describe('JobController', () => {
     const [sent] = (res.send as Mock).mock.calls[0][0];
     expect(sent.empty_back_count).toBe(14);
     expect(sent).not.toHaveProperty('conversion_report');
+  });
+
+  it('serves the count of answers that did not load apart from empty answers', async () => {
+    (jobService.getJobsByOwner as Mock).mockResolvedValue([
+      {
+        id: 9,
+        title: 'Deck with a timeout',
+        object_id: 'notion-page-uuid',
+        status: 'done',
+        owner: 'owner1',
+        type: 'page',
+        card_count: 4,
+        download_key: 'partial.apkg',
+        conversion_report: {
+          summary: { blocks_seen: 6, cards_created: 4, blocks_skipped: 2 },
+          entries: [
+            {
+              stage: 'card',
+              reason_code: 'back_fetch_failed',
+              human_reason: "Answers that couldn't be loaded from Notion",
+              count: 2,
+            },
+          ],
+        },
+      },
+    ]);
+    await jobController.getJobsByOwner(
+      req as express.Request,
+      res as express.Response
+    );
+    const [sent] = (res.send as Mock).mock.calls[0][0];
+    expect(sent.back_fetch_failed_count).toBe(2);
+    expect(sent.empty_back_count).toBe(0);
   });
 
   it('keeps the run start time out of the jobs list', async () => {

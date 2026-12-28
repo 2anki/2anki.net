@@ -56,11 +56,17 @@ const EMPTY_DECK_REASON_PREFIX = 'No cards in this deck yet.';
 // Markers the server embeds in the empty-deck message so the localized copy can
 // branch on the reason. Keep in sync with EMPTY_DECK_ALL_FILTERED_REASON /
 // EMPTY_DECK_NO_CONTENT_REASON / EMPTY_DECK_NOTION_EMPTY_PAGE_REASON /
-// EMPTY_DECK_EMPTY_ANSWERS_REASON in src/usecases/jobs/jobFailureReason.ts.
+// EMPTY_DECK_EMPTY_ANSWERS_REASON and the three below in
+// src/usecases/jobs/jobFailureReason.ts; emptyDeckMarkers.parity.test.ts there
+// fails if the server copy drifts.
 const EMPTY_DECK_ALL_FILTERED_MARKER = 'card filter removed';
 const EMPTY_DECK_NO_CONTENT_MARKER = 'no text we could read';
 const EMPTY_DECK_NOTION_EMPTY_PAGE_MARKER = 'Notion page looks empty';
 const EMPTY_DECK_EMPTY_ANSWERS_MARKER = 'no answer inside them';
+const EMPTY_DECK_ANSWERS_NOT_LOADED_MARKER = "couldn't load the answers";
+const EMPTY_DECK_TRUNCATED_MARKER = 'reads the first 100 blocks';
+const EMPTY_DECK_NOT_SHARED_MARKER = "lives on pages 2anki can't see";
+const TRUNCATED_PRICING_HREF = '/pricing/?source=truncated-conversion';
 // A damaged zip reads "Part of this zip file is damaged, ..."
 // src/lib/zip/damagedZip.parity.test.ts fails if the server copy drifts.
 const DAMAGED_ZIP_MARKER = 'Part of this zip file is damaged';
@@ -434,6 +440,44 @@ function FailedVariant({
       );
     }
 
+    if (
+      fromNotion &&
+      failureReason.includes(EMPTY_DECK_ANSWERS_NOT_LOADED_MARKER)
+    ) {
+      return (
+        <div>
+          <p>{t('conversionResult.emptyDeckAnswersNotLoaded')}</p>
+        </div>
+      );
+    }
+
+    const offer =
+      fromNotion && onRescue != null && rescue.length > 0 ? (
+        <RescueOffer
+          rescue={rescue}
+          onRescue={onRescue}
+          status={rescueStatus}
+        />
+      ) : null;
+
+    if (fromNotion && failureReason.includes(EMPTY_DECK_TRUNCATED_MARKER)) {
+      return emptyDeckPanel(
+        t('conversionResult.emptyDeckTruncated'),
+        TRUNCATED_PRICING_HREF,
+        t('conversionResult.paywall.upgradeUnlimited'),
+        offer
+      );
+    }
+
+    if (fromNotion && failureReason.includes(EMPTY_DECK_NOT_SHARED_MARKER)) {
+      return emptyDeckPanel(
+        t('conversionResult.emptyDeckNotShared'),
+        CONNECT_NOTION_DOCS_HREF,
+        t('conversionResult.connectNotionDocs'),
+        offer
+      );
+    }
+
     let teaching = t('conversionResult.emptyDeckTeachingUpload');
     if (failureReason.includes(EMPTY_DECK_NO_CONTENT_MARKER)) {
       teaching = t('conversionResult.emptyDeckNoContent');
@@ -445,14 +489,6 @@ function FailedVariant({
     } else if (fromNotion) {
       teaching = t('conversionResult.emptyDeckTeaching');
     }
-    const offer =
-      fromNotion && onRescue != null && rescue.length > 0 ? (
-        <RescueOffer
-          rescue={rescue}
-          onRescue={onRescue}
-          status={rescueStatus}
-        />
-      ) : null;
     return emptyDeckPanel(
       teaching,
       fromNotion ? TOGGLES_DOCS_HREF : FILE_FORMATS_DOCS_HREF,

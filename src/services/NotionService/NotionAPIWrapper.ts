@@ -94,6 +94,8 @@ class NotionAPIWrapper {
 
   private forbiddenBlockIds = new Set<string>();
 
+  private forbiddenResponses = 0;
+
   // Per-instance count of Notion SDK operations issued through countedRetry —
   // every wrapper method routes through it, so this captures page/block fetches,
   // pagination pages, database queries, searches, and single-block refreshes.
@@ -129,6 +131,10 @@ class NotionAPIWrapper {
     return this.forbiddenBlockIds.size;
   }
 
+  get forbiddenResponseCount(): number {
+    return this.forbiddenResponses;
+  }
+
   // Snapshot/restore the forbidden-block set so a speculative pass (the database
   // row-page walk) can roll back the ids it recorded if it decides not to ship.
   captureForbiddenBlocks(): Set<string> {
@@ -151,6 +157,7 @@ class NotionAPIWrapper {
       (error.status === 404 && error.code === APIErrorCode.ObjectNotFound);
     if (forbidden) {
       this.forbiddenBlockIds.add(id);
+      this.forbiddenResponses += 1;
     }
   }
 
