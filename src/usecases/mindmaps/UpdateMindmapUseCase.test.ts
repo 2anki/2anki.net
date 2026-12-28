@@ -567,31 +567,9 @@ describe('UpdateMindmapUseCase links', () => {
       expect(repo.update).not.toHaveBeenCalled();
     });
 
-    const grown = [...nodes, { id: '10', label: 'N10' }];
-    const linksToNewNode = (count: number) =>
-      nodes.slice(0, count).map((node) => ({ source: node.id, target: '10' }));
-
-    it('saves a new node with a link', async () => {
-      const edges = [...storedEdges, ...linksToNewNode(1)];
-      const { repo, saving } = saveOverStored(edges, grown);
-      await saving;
-
-      const saved = (repo.update as Mock).mock.calls[0][2] as {
-        data: MindmapData;
-      };
-      expect(saved.data.edges).toEqual(edges);
-    });
-
-    it('saves a new node with as many links as a node allows', async () => {
-      const edges = [...storedEdges, ...linksToNewNode(MAX_LINKS_PER_NODE)];
-      const { repo, saving } = saveOverStored(edges, grown);
-      await saving;
-
-      expect(repo.update).toHaveBeenCalledTimes(1);
-    });
-
-    it('refuses a new node with more links than a node allows', async () => {
-      const edges = [...storedEdges, ...linksToNewNode(MAX_LINKS_PER_NODE + 1)];
+    it('refuses a new node with a new link', async () => {
+      const grown = [...nodes, { id: '10', label: 'N10' }];
+      const edges = [...storedEdges, { source: '0', target: '10' }];
       const { repo, saving } = saveOverStored(edges, grown);
 
       await expect(saving).rejects.toMatchObject({
@@ -599,6 +577,44 @@ describe('UpdateMindmapUseCase links', () => {
         code: 'mindmap_too_many_links',
       });
       expect(repo.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses to shrink, densify and regrow the map past its stored links', async () => {
+      const stored = makeMap(nodes.length);
+      stored.data = { nodes, edges: storedEdges };
+      const repo = makeRepo(stored);
+      (repo.findById as Mock).mockImplementation(async () => stored);
+      (repo.update as Mock).mockImplementation(
+        async (_id, _user, patch: { data: MindmapData }) => {
+          stored.data = patch.data;
+          return stored;
+        }
+      );
+      const saveMap = (data: MindmapData) =>
+        new UpdateMindmapUseCase(repo).execute({
+          id: 'map-1' as MindmapsId,
+          userId: 1 as UsersId,
+          data,
+          user: FREE_USER,
+          subscriptions: [],
+          isPaying: false,
+        });
+
+      const kept = nodes.slice(0, nodes.length - 1);
+      const keptIds = new Set(kept.map((node) => node.id));
+      const keptLinks = storedEdges.filter(
+        (edge) => keptIds.has(edge.source) && keptIds.has(edge.target)
+      );
+      await saveMap({ nodes: kept, edges: keptLinks });
+
+      const regrown = nodes[nodes.length - 1].id;
+      const newLinks = kept
+        .slice(0, MAX_LINKS_PER_NODE)
+        .map((node) => ({ source: regrown, target: node.id }));
+      await expect(
+        saveMap({ nodes, edges: [...keptLinks, ...newLinks] })
+      ).rejects.toMatchObject({ status: 400, code: 'mindmap_too_many_links' });
+      expect((stored.data as MindmapData).edges).toEqual(keptLinks);
     });
   });
 

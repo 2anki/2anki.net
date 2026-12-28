@@ -135,26 +135,27 @@ function sanitizeData(
 function distinctLinks(edges: MindmapData['edges']): MindmapData['edges'] {
   const seen = new Set<string>();
   return edges.filter((edge) => {
-    const key = JSON.stringify([edge.source, edge.target]);
+    const key = linkKey(edge);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 }
 
-// A map saved before the link limit keeps the links it has, and each node added
-// to it brings the links any node may have: an edit is refused only when it
-// adds links past that.
-function linkAllowance(stored: Mindmaps | null, nodeCount: number): number {
-  const fresh = nodeCount * MAX_LINKS_PER_NODE;
-  const data = stored?.data as Partial<MindmapData> | undefined;
-  if (!Array.isArray(data?.nodes) || !Array.isArray(data?.edges)) return fresh;
-  const nodeIds = new Set(data.nodes.map((node) => node?.id));
-  const storedLinks = distinctLinks(data.edges).filter(
-    (edge) => nodeIds.has(edge?.source) && nodeIds.has(edge?.target)
-  ).length;
-  const addedNodes = Math.max(0, nodeCount - data.nodes.length);
-  return Math.max(fresh, storedLinks + addedNodes * MAX_LINKS_PER_NODE);
+function linkKey(edge: MindmapData['edges'][number]): string {
+  return JSON.stringify([edge?.source, edge?.target]);
+}
+
+// A map saved before the link limit keeps the links it has: past the limit an
+// edit may keep or remove links, never add one.
+function addsNoLink(
+  stored: Mindmaps | null,
+  edges: MindmapData['edges']
+): boolean {
+  const storedEdges = (stored?.data as Partial<MindmapData> | undefined)?.edges;
+  if (!Array.isArray(storedEdges)) return false;
+  const storedKeys = new Set(storedEdges.map(linkKey));
+  return edges.every((edge) => storedKeys.has(linkKey(edge)));
 }
 
 interface UpdateInput {
@@ -203,8 +204,7 @@ export class UpdateMindmapUseCase {
       const nodeCount = sanitized.nodes.length;
       if (
         sanitized.edges.length > nodeCount * MAX_LINKS_PER_NODE &&
-        sanitized.edges.length >
-          linkAllowance(await this.repo.findById(id, userId), nodeCount)
+        !addsNoLink(await this.repo.findById(id, userId), sanitized.edges)
       ) {
         throw new MindmapTooManyLinksError();
       }
