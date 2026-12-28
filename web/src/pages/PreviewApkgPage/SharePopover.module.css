@@ -34,6 +34,14 @@
   z-index: 100;
 }
 
+@media (max-width: 640px) {
+  .popover {
+    right: auto;
+    left: 0;
+    width: min(340px, calc(100vw - 3rem));
+  }
+}
+
 .popoverTitle {
   font-weight: var(--font-semibold);
   font-size: var(--text-base);
