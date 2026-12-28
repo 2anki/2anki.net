@@ -10,13 +10,13 @@ export class DeleteMindmapUseCase {
   ) {}
 
   async execute(id: MindmapsId, userId: UsersId): Promise<void> {
-    const deleted = await this.repo.delete(id, userId);
-    if (!deleted) return;
+    const deletedId = await this.repo.delete(id, userId);
+    if (deletedId == null) return;
     try {
-      await this.storageCleanup.execute({ mindmapId: id, userId });
+      await this.storageCleanup.execute({ mindmapId: deletedId, userId });
     } catch (error) {
       console.error('[mindmaps] image cleanup could not be recorded', {
-        mindmapId: id,
+        mindmapId: deletedId,
         error: error instanceof Error ? error.message : String(error),
       });
     }

@@ -15,8 +15,8 @@ import { UsersId } from '../../data_layer/public/Users';
 
 const USER = 99 as UsersId;
 const OTHER_USER = 7 as UsersId;
-const MAP = '00000000-0000-4000-8000-000000000001' as MindmapsId;
-const SIBLING_MAP = '00000000-0000-4000-8000-000000000002' as MindmapsId;
+const MAP = '00000000-0000-4000-8000-00000000000a' as MindmapsId;
+const SIBLING_MAP = '00000000-0000-4000-8000-00000000000b' as MindmapsId;
 
 function key(userId: UsersId, mapId: MindmapsId, file: string): string {
   return `mindmaps/${userId}/${mapId}/${file}`;
@@ -74,17 +74,18 @@ class FakeMindmapDatabase
     return (await this.findByUserId(userId)).length;
   }
 
-  async delete(id: MindmapsId, userId: UsersId): Promise<boolean> {
+  async delete(id: MindmapsId, userId: UsersId): Promise<MindmapsId | null> {
     if (this.rejectDelete) {
       throw new Error('database unavailable');
     }
-    const row = await this.findById(id, userId);
-    if (row == null) return false;
-    this.maps.delete(id);
-    if (!this.cleanups.has(id)) {
-      this.cleanups.set(id, { mindmapId: id, userId, attempts: 0 });
+    const storedId = id.toLowerCase() as MindmapsId;
+    const row = await this.findById(storedId, userId);
+    if (row == null) return null;
+    this.maps.delete(storedId);
+    if (!this.cleanups.has(storedId)) {
+      this.cleanups.set(storedId, { mindmapId: storedId, userId, attempts: 0 });
     }
-    return true;
+    return storedId;
   }
 
   async listPending(limit: number) {
@@ -185,6 +186,17 @@ describe('DeleteMindmapUseCase', () => {
     expect(mapImages.filter((k) => storage.objects.has(k))).toEqual([]);
     expect(db.cleanups.size).toBe(0);
     expect(storage.listCalls[0]).toBe(`mindmaps/${USER}/${MAP}/`);
+  });
+
+  it('cleans up the stored id prefix when the map is deleted by an uppercase id', async () => {
+    const { db, storage, useCase } = setUp();
+
+    await useCase.execute(MAP.toUpperCase() as MindmapsId, USER);
+
+    expect(db.maps.has(MAP)).toBe(false);
+    expect(mapImages.filter((k) => storage.objects.has(k))).toEqual([]);
+    expect(storage.listCalls[0]).toBe(`mindmaps/${USER}/${MAP}/`);
+    expect(db.cleanups.size).toBe(0);
   });
 
   it('keeps the map, its image references and its objects when the database delete rejects', async () => {

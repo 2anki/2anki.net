@@ -149,15 +149,30 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(await repo.findById(created.id, userId)).toBeNull();
     });
 
-    it('delete with a non-existent id returns false and queues nothing', async () => {
+    it('delete with a non-existent id returns null and queues nothing', async () => {
       const repo = new MindmapRepository(db);
       const missing = '00000000-0000-0000-0000-000000000000' as MindmapsId;
 
-      await expect(repo.delete(missing, userId)).resolves.toBe(false);
+      await expect(repo.delete(missing, userId)).resolves.toBeNull();
 
       expect(
         await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({ mindmap_id: missing })
       ).toEqual([]);
+    });
+
+    it('delete by an uppercase id returns and queues the stored lowercase id', async () => {
+      const repo = new MindmapRepository(db);
+      const created = await repo.create({ user_id: userId, title: 'Shouted' });
+      const shouted = created.id.toUpperCase() as MindmapsId;
+
+      await expect(repo.delete(shouted, userId)).resolves.toBe(created.id);
+
+      const queued = await new MindmapStorageCleanupRepository(db).listPending(
+        1000
+      );
+      expect(queued.filter((entry) => entry.userId === userId)).toEqual([
+        { mindmapId: created.id, userId },
+      ]);
     });
 
     it('delete queues the image cleanup for that map only', async () => {
@@ -165,7 +180,7 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       const doomed = await repo.create({ user_id: userId, title: 'Doomed' });
       const kept = await repo.create({ user_id: userId, title: 'Kept' });
 
-      await expect(repo.delete(doomed.id, userId)).resolves.toBe(true);
+      await expect(repo.delete(doomed.id, userId)).resolves.toBe(doomed.id);
 
       const queued = await new MindmapStorageCleanupRepository(db).listPending(
         1000
@@ -183,7 +198,7 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       const created = await repo.create({ user_id: userId, title: 'Mine' });
       const stranger = (userId + 1_000_000) as UsersId;
 
-      await expect(repo.delete(created.id, stranger)).resolves.toBe(false);
+      await expect(repo.delete(created.id, stranger)).resolves.toBeNull();
 
       expect(await repo.findById(created.id, userId)).toMatchObject({
         id: created.id,

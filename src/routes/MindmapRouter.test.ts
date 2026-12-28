@@ -392,7 +392,7 @@ describe('MindmapRouter', () => {
     });
 
     it('deletes the map, then its images, and returns 204', async () => {
-      mockDelete.mockResolvedValue(true);
+      mockDelete.mockResolvedValue(MAP_ID);
       mockListByPrefix.mockResolvedValueOnce([ownImage]);
 
       const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
@@ -409,8 +409,45 @@ describe('MindmapRouter', () => {
       expect(mockCleanupComplete).toHaveBeenCalledWith(MAP_ID);
     });
 
+    eachVisitor({
+      'signed-out':
+        'unreachable: RequireAuthentication on /api/mindmaps refuses a request with no session',
+    })('deletes the map before its images for %s', async (_name, state) => {
+      mockAuthLocals = state.locals;
+      mockDelete.mockReset().mockResolvedValue(MAP_ID);
+      const visitorImage = `mindmaps/${state.locals.owner}/${MAP_ID}/a.png`;
+      mockListByPrefix.mockResolvedValueOnce([visitorImage]);
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      expect(res.status).toBe(204);
+      expect(mockDelete).toHaveBeenCalledWith(MAP_ID, state.locals.owner);
+      expect(mockDelete.mock.invocationCallOrder[0]).toBeLessThan(
+        mockListByPrefix.mock.invocationCallOrder[0]
+      );
+      expect(mockDeleteObjects).toHaveBeenCalledWith([visitorImage]);
+      expect(mockCleanupComplete).toHaveBeenCalledWith(MAP_ID);
+    });
+
+    it('deletes a map named by an uppercase id and cleans up its stored prefix', async () => {
+      mockDelete.mockResolvedValue(MAP_ID);
+      mockListByPrefix.mockResolvedValueOnce([ownImage]);
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID.toUpperCase()}`, {
+        method: 'DELETE',
+      });
+
+      expect(res.status).toBe(204);
+      expect(mockDelete).toHaveBeenCalledWith(MAP_ID, 42);
+      expect(mockListByPrefix).toHaveBeenCalledWith(`mindmaps/42/${MAP_ID}/`);
+      expect(mockDeleteObjects).toHaveBeenCalledWith([ownImage]);
+      expect(mockCleanupComplete).toHaveBeenCalledWith(MAP_ID);
+    });
+
     it('returns 204 without touching storage when no map of the caller matched', async () => {
-      mockDelete.mockResolvedValue(false);
+      mockDelete.mockResolvedValue(null);
 
       const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
         method: 'DELETE',
@@ -423,7 +460,7 @@ describe('MindmapRouter', () => {
 
     it('returns 204 and keeps the cleanup queued when storage fails after the map is gone', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      mockDelete.mockResolvedValue(true);
+      mockDelete.mockResolvedValue(MAP_ID);
       mockListByPrefix.mockRejectedValue(new Error('storage down'));
 
       const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
@@ -644,6 +681,19 @@ describe('MindmapRouter', () => {
       );
     });
 
+    it('stores an upload to an uppercase map id under the stored lowercase id', async () => {
+      const res = await fetch(
+        `${url}/api/mindmaps/${MAP_ID.toUpperCase()}/images`,
+        { method: 'POST', body: pngForm() }
+      );
+
+      expect(res.status).toBe(201);
+      expect(mockUploadFile).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^mindmaps/42/${MAP_ID}/.+\\.png$`)),
+        TINY_PNG
+      );
+    });
+
     it('returns 201 with url, width, height for a valid PNG', async () => {
       const form = new FormData();
       form.append(
@@ -799,7 +849,7 @@ describe('MindmapRouter', () => {
     it('reads a map whose id is an uppercase uuid', async () => {
       const upper = MAP_ID.toUpperCase();
       mockGetById.mockResolvedValue({
-        id: upper,
+        id: MAP_ID,
         user_id: 42,
         data: { nodes: [], edges: [] },
       });
@@ -807,7 +857,7 @@ describe('MindmapRouter', () => {
       const res = await fetch(`${url}/api/mindmaps/${upper}`);
 
       expect(res.status).toBe(200);
-      expect(mockGetById).toHaveBeenCalledWith(upper, 42);
+      expect(mockGetById).toHaveBeenCalledWith(MAP_ID, 42);
     });
   });
 });
