@@ -22,6 +22,8 @@ import {
   stripDeckExtension,
 } from '../../../lib/deckUpload/deckUploadAnswer';
 import { APKG_TOOL_MAX_BYTES } from '../../../lib/upload/uploadSizeLimits';
+import type { HeldFileStore } from '../../../lib/upload/heldFile';
+import { getHeldPrintFileStore } from './heldPrintFile';
 
 type PrintState =
   | 'idle'
@@ -156,7 +158,13 @@ interface PreviewResponse {
   previewedCards: number;
 }
 
-export default function PrintForm() {
+interface Props {
+  heldFile?: HeldFileStore;
+}
+
+export default function PrintForm({
+  heldFile = getHeldPrintFileStore(),
+}: Readonly<Props>) {
   const { t, i18n } = useTranslation(['tools', 'accountx']);
   const messages: PrintMessages = {
     wrongType: t('print.wrongType'),
@@ -199,6 +207,8 @@ export default function PrintForm() {
   const signInHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusDropZoneRef = useRef(false);
   const previewOnSignInRef = useRef(false);
+  const [deckKept, setDeckKept] = useState<boolean | null>(null);
+  const heldDeckTakenRef = useRef(false);
 
   const [backgroundColor, setBackgroundColor] = useState('#ffffff');
   const [paperSize, setPaperSize] = useState<PaperSize>('A4');
@@ -239,6 +249,8 @@ export default function PrintForm() {
     selectedFileRef.current = null;
     chosenEntryRef.current = null;
     previewOnSignInRef.current = false;
+    setDeckKept(null);
+    void heldFile.discard();
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -258,10 +270,20 @@ export default function PrintForm() {
     return true;
   };
 
+  const keepDeckForSignIn = () => {
+    const file = selectedFileRef.current;
+    if (file == null) return;
+    setDeckKept(null);
+    void heldFile.save([file]).then((kept) => {
+      if (selectedFileRef.current === file) setDeckKept(kept);
+    });
+  };
+
   const askToSignIn = (reason: SignInReason) => {
     previewOnSignInRef.current = reason === 'signed_out';
     setState('signIn');
     track('print_sign_in_shown', { reason });
+    keepDeckForSignIn();
   };
 
   const runPreview = async (file: File) => {
@@ -336,6 +358,24 @@ export default function PrintForm() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, state]);
+
+  useEffect(() => {
+    void heldFile.sweep();
+  }, [heldFile]);
+
+  useEffect(() => {
+    if (session !== 'signedIn' || heldDeckTakenRef.current) return;
+    heldDeckTakenRef.current = true;
+    void heldFile.take().then((files) => {
+      const file = files?.[0];
+      if (file == null || selectedFileRef.current != null) return;
+      selectedFileRef.current = file;
+      chosenEntryRef.current = null;
+      track('print_held_deck_returned');
+      void runPreview(file);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, heldFile]);
 
   useEffect(() => {
     if (state === 'signIn') {
@@ -661,7 +701,15 @@ export default function PrintForm() {
               {selectedFileRef.current.name}
             </p>
           )}
-          <p className={styles.previewLede}>{t('print.signInBody')}</p>
+          <p className={styles.previewLede}>
+            {t('print.signInBody')}
+            {deckKept != null && (
+              <>
+                {' '}
+                {deckKept ? t('print.signInKept') : t('print.signInNotKept')}
+              </>
+            )}
+          </p>
           <div className={styles.previewActions}>
             <a
               href={`/register?redirect=${SIGN_IN_RETURN}`}

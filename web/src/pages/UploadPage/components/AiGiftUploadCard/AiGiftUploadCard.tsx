@@ -16,10 +16,8 @@ import {
 import { track } from '../../../../lib/analytics/track';
 import { useUploadZoneActivity } from '../../../../lib/upload/uploadZoneActivity';
 import { giftHandoffState } from '../../../../lib/aiGift/giftHandoff';
-import {
-  getHeldGiftFileStore,
-  type HeldGiftFileStore,
-} from '../../../../lib/aiGift/heldGiftFile';
+import { getHeldGiftFileStore } from '../../../../lib/aiGift/heldGiftFile';
+import type { HeldFileStore } from '../../../../lib/upload/heldFile';
 import {
   acceptedByGift,
   readByClaudeCards,
@@ -51,7 +49,7 @@ interface Props {
     holdChosenFiles: HoldChosenFiles | undefined,
     formHidden: boolean
   ) => ReactNode;
-  heldFiles?: HeldGiftFileStore;
+  heldFiles?: HeldFileStore;
   // The page's own Claude choice for a signed-out visitor: the card follows
   // it, and keeps its switch and footnote for signed-in accounts only.
   aiChosen?: boolean;
