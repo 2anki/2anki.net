@@ -145,6 +145,7 @@ import {
   readPdfChoicePrompt,
   readRememberedPdfFallback,
   rememberPdfFallback,
+  visitorPdfFallback,
   type PdfFallbackMode,
   type PdfFallbackReason,
 } from '../../../../lib/upload/pdfFallback';
@@ -689,11 +690,6 @@ const CLAUDE_RESENDS = new WeakSet<FormData>();
 // Requests the PDF layout switch on a finished deck sent: the visitor picked
 // that layout, so the deck it makes offers no switch back.
 const PDF_LAYOUT_PICKS = new WeakSet<FormData>();
-
-// A visitor without an account gets a deck from a PDF with no question-and-
-// answer split instead of a question first; the finished deck offers the
-// other layout.
-const VISITOR_PDF_FALLBACK: PdfFallbackMode = 'pairs';
 
 const OTHER_PDF_LAYOUT = new Map<PdfFallbackMode, PdfFallbackMode>([
   ['pairs', 'single'],
@@ -2575,7 +2571,7 @@ function UploadForm({
     ) {
       formData.set(
         PDF_FALLBACK_OPTION,
-        visitorWithoutAccount ? VISITOR_PDF_FALLBACK : 'ask'
+        visitorWithoutAccount ? visitorPdfFallback() : 'ask'
       );
     }
     setPdfLayoutSwitchOffered(

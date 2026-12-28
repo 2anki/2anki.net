@@ -24,6 +24,19 @@ export function readRememberedPdfFallback(): PdfFallbackMode | null {
   }
 }
 
+// A visitor without an account gets a deck instead of the question. Two
+// pages per card stays the layout until the visitor turns the page pairs
+// option off, which asks for one card per page.
+export function visitorPdfFallback(): PdfFallbackMode {
+  try {
+    return globalThis.localStorage.getItem('pdf-page-pairs') === 'false'
+      ? 'single'
+      : 'pairs';
+  } catch {
+    return 'pairs';
+  }
+}
+
 export function rememberPdfFallback(mode: PdfFallbackMode): void {
   try {
     globalThis.localStorage.setItem(PDF_FALLBACK_OPTION, mode);

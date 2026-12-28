@@ -8,7 +8,27 @@ import {
   readPdfChoicePrompt,
   readRememberedPdfFallback,
   rememberPdfFallback,
+  visitorPdfFallback,
 } from './pdfFallback';
+
+describe('visitor PDF layout', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it.each([
+    { saved: null, layout: 'pairs' },
+    { saved: 'true', layout: 'pairs' },
+    { saved: 'false', layout: 'single' },
+    { saved: 'toString', layout: 'pairs' },
+  ])(
+    'makes $layout when page pairs is saved as $saved',
+    ({ saved, layout }) => {
+      if (saved != null) localStorage.setItem('pdf-page-pairs', saved);
+      expect(visitorPdfFallback()).toBe(layout);
+    }
+  );
+});
 
 describe('remembered PDF choice', () => {
   beforeEach(() => {
