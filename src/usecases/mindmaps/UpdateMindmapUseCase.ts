@@ -8,6 +8,7 @@ import Mindmaps, { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { MindmapData, MindmapImageMeta } from './MindmapData';
 import { isOwnedMindmapImageKey } from './mindmapImageKey';
 import { UsersId } from '../../data_layer/public/Users';
+import { HttpCodedError } from '../../lib/errors/HttpCodedError';
 
 import { MindmapLimitError } from './CreateMindmapUseCase';
 
@@ -15,6 +16,15 @@ export { MindmapLimitError };
 
 export const FREE_NODE_LIMIT = 50;
 export const SUBSCRIBER_NODE_LIMIT = 250;
+// A tree has one link fewer than its nodes; four a node leaves room for every
+// cross-link a person draws while the card export stays a bounded walk.
+export const MAX_LINKS_PER_NODE = 4;
+
+export class MindmapTooManyLinksError extends HttpCodedError {
+  constructor() {
+    super('Mind map has too many links', 400, 'mindmap_too_many_links');
+  }
+}
 
 export function resolveNodeLimit(
   hasUnlimited: boolean,
@@ -116,10 +126,20 @@ function sanitizeData(
       }
       return { ...node, image: sanitizeImageUrl(node.image, userId, mapId) };
     }),
-    edges: data.edges.filter(
+    edges: distinctLinks(data.edges).filter(
       (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target)
     ),
   };
+}
+
+function distinctLinks(edges: MindmapData['edges']): MindmapData['edges'] {
+  const seen = new Set<string>();
+  return edges.filter((edge) => {
+    const key = JSON.stringify([edge.source, edge.target]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 interface UpdateInput {
@@ -164,7 +184,14 @@ export class UpdateMindmapUseCase {
       const storedKeys = data.nodes.some((node) => isUnsignedImage(node.image))
         ? storedKeysByNode(await this.repo.findById(id, userId), userId, id)
         : new Map<string, string>();
-      patch.data = sanitizeData(data, userId, id, storedKeys);
+      const sanitized = sanitizeData(data, userId, id, storedKeys);
+      if (
+        sanitized.edges.length >
+        sanitized.nodes.length * MAX_LINKS_PER_NODE
+      ) {
+        throw new MindmapTooManyLinksError();
+      }
+      patch.data = sanitized;
     }
 
     return this.repo.update(id, userId, patch);

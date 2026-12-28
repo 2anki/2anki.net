@@ -2,6 +2,11 @@ import Note from '../../lib/parser/Note';
 import { mindmapLabelHtml } from './mindmapLabelHtml';
 import { escapeAttribute } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
+import {
+  MAX_MINDMAP_EXPORT_CHARS,
+  MAX_MINDMAP_NOTES,
+  warnMindmapExportCut,
+} from './mindmapExportLimits';
 
 // guidHtml is the side as decks exported before attribute escaping built it;
 // create_deck keys the note id on the front's, so re-imports update in place.
@@ -40,22 +45,38 @@ export function mindmapToNotes(
 ): Note[] {
   const nodeMap = new Map(data.nodes.map((n) => [n.id, n]));
 
+  const sides = new Map<string, NodeSide>();
+  const sideOf = (node: MindmapData['nodes'][number]): NodeSide => {
+    let side = sides.get(node.id);
+    if (side == null) {
+      side = buildNodeBack(
+        node.label,
+        node.image?.url ?? undefined,
+        filenameMap
+      );
+      sides.set(node.id, side);
+    }
+    return side;
+  };
+
   const notes: Note[] = [];
+  let chars = 0;
   for (const edge of data.edges) {
     const parentNode = nodeMap.get(edge.source);
     const childNode = nodeMap.get(edge.target);
     if (parentNode == null || childNode == null) continue;
 
-    const front = buildNodeBack(
-      parentNode.label,
-      parentNode.image?.url ?? undefined,
-      filenameMap
-    );
-    const back = buildNodeBack(
-      childNode.label,
-      childNode.image?.url ?? undefined,
-      filenameMap
-    );
+    const front = sideOf(parentNode);
+    const back = sideOf(childNode);
+    const noteChars = front.html.length + back.html.length;
+    if (
+      notes.length === MAX_MINDMAP_NOTES ||
+      chars + noteChars > MAX_MINDMAP_EXPORT_CHARS
+    ) {
+      warnMindmapExportCut('basic', notes.length);
+      return notes;
+    }
+    chars += noteChars;
 
     const note = new Note(front.html, back.html);
     if (front.guidHtml !== front.html) note.guidFront = front.guidHtml;

@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest';
 import {
   UpdateMindmapUseCase,
   MindmapLimitError,
+  MAX_LINKS_PER_NODE,
   FREE_NODE_LIMIT,
   SUBSCRIBER_NODE_LIMIT,
 } from './UpdateMindmapUseCase';
@@ -445,5 +446,76 @@ describe('UpdateMindmapUseCase', () => {
       height: 10,
       missing: true,
     });
+  });
+});
+
+describe('UpdateMindmapUseCase links', () => {
+  const nodes = Array.from({ length: 10 }, (_, i) => ({
+    id: String(i),
+    label: `N${i}`,
+  }));
+  const everyPair = nodes.flatMap((source) =>
+    nodes
+      .filter((target) => target.id !== source.id)
+      .map((target) => ({ source: source.id, target: target.id }))
+  );
+
+  function save(edges: MindmapData['edges'], user = FREE_USER) {
+    const repo = makeRepo(makeMap(nodes.length));
+    const saving = new UpdateMindmapUseCase(repo).execute({
+      id: 'map-1' as MindmapsId,
+      userId: 1 as UsersId,
+      data: { nodes, edges },
+      user,
+      subscriptions: [],
+      isPaying: false,
+    });
+    return { repo, saving };
+  }
+
+  it('saves a link the map repeats once', async () => {
+    const { repo, saving } = save([
+      { source: '0', target: '1' },
+      { source: '0', target: '1' },
+      { source: '1', target: '2' },
+      { source: '0', target: '1' },
+    ]);
+    await saving;
+
+    const saved = (repo.update as Mock).mock.calls[0][2] as {
+      data: MindmapData;
+    };
+    expect(saved.data.edges).toEqual([
+      { source: '0', target: '1' },
+      { source: '1', target: '2' },
+    ]);
+  });
+
+  it.each([
+    ['a free account', FREE_USER],
+    ['an account without a node limit', PAID_USER],
+  ])(
+    'refuses %s a map with more links than its nodes allow',
+    async (_label, user) => {
+      const edges = everyPair.slice(0, nodes.length * MAX_LINKS_PER_NODE + 1);
+      const { repo, saving } = save(edges, user);
+
+      await expect(saving).rejects.toMatchObject({
+        status: 400,
+        code: 'mindmap_too_many_links',
+      });
+      expect(repo.update).not.toHaveBeenCalled();
+    }
+  );
+
+  it('saves a map at the link limit', async () => {
+    const edges = everyPair.slice(0, nodes.length * MAX_LINKS_PER_NODE);
+    const { repo, saving } = save(edges);
+    await saving;
+
+    const saved = (repo.update as Mock).mock.calls[0][2] as {
+      data: MindmapData;
+    };
+    expect(saved.data.edges).toHaveLength(nodes.length * MAX_LINKS_PER_NODE);
   });
 });
