@@ -4309,6 +4309,28 @@ describe('UsersController.loginWithAppleNative', () => {
     expect(order).toEqual(['confirmed', 'session']);
   });
 
+  it('marks the session it mints as an app session, whatever the request headers say', async () => {
+    const newJWTToken = vi.fn().mockResolvedValue('native-apple-jwt');
+    const { controller } = buildNativeController({
+      getUserFrom: vi
+        .fn()
+        .mockResolvedValue({ id: 30, email: 'native-apple@example.com' }),
+      newJWTToken,
+    });
+    const req = {
+      body: { identityToken: 'apple-id-token' },
+      headers: {
+        'user-agent': 'Mozilla/5.0 Safari/605.1.15',
+        'sec-fetch-mode': 'cors',
+      },
+      cookies: {},
+    } as unknown as express.Request;
+
+    await controller.loginWithAppleNative(req, buildNativeRes());
+
+    expect(newJWTToken).toHaveBeenCalledWith(30, 'app');
+  });
+
   it('returns 400 when identityToken is missing from the request body', async () => {
     const { controller } = buildNativeController();
     const req = { body: {}, headers: {} } as unknown as express.Request;

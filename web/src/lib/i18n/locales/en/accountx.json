@@ -79,7 +79,21 @@
     "deleting": "Deleting your account and cancelling subscriptions",
     "deletingShort": "Deleting",
     "disconnectPrefix": "You may also want to ",
-    "disconnectLink": "disconnect 2anki from your Notion workspace"
+    "disconnectLink": "disconnect 2anki from your Notion workspace",
+    "passwordLabel": "Your password",
+    "useCodeInstead": "Email me a code instead",
+    "codeIntro": "We'll email you a 6-digit code to confirm it's you.",
+    "sendCode": "Email me a code",
+    "sendingCode": "Sending",
+    "resendCode": "Send a new code",
+    "codeSent": "Code sent. Check your email. It works once and expires in 10 minutes.",
+    "codeLabel": "Code from the email",
+    "wrongPassword": "That password is not right. Try again, or email yourself a code.",
+    "wrongCode": "That code is wrong or has expired. Send a new one and try again.",
+    "proofMissing": "Enter your password or a code from your email to delete your account.",
+    "tooManyTries": "Too many tries. Wait 15 minutes, then try again.",
+    "tooManyCodes": "You've asked for 3 codes in 15 minutes. Use the newest one, or wait and ask again.",
+    "codeFailed": "We couldn't send the code. Try again in a minute."
   },
   "cardOptions": {
     "back": "Back",

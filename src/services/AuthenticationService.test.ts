@@ -37,7 +37,7 @@ function createService() {
 
 test('newJWTToken includes an expiration claim', async () => {
   const service = createService();
-  const token = await service.newJWTToken(42);
+  const token = await service.newJWTToken(42, 'web');
   const decoded = jwt.decode(token) as jwt.JwtPayload;
 
   expect(decoded.exp).toBeDefined();
@@ -45,17 +45,52 @@ test('newJWTToken includes an expiration claim', async () => {
   expect(decoded.exp! - decoded.iat!).toBe(SESSION_MAX_AGE_MS / 1000);
 });
 
-test('newJWTToken payload carries only the numeric user id', async () => {
+test('newJWTToken payload carries only the numeric user id and its client', async () => {
   const service = createService();
-  const token = await service.newJWTToken(42);
+  const token = await service.newJWTToken(42, 'web');
   const decoded = jwt.decode(token) as jwt.JwtPayload;
 
   expect(decoded.userId).toBe(42);
+  expect(decoded.client).toBe('web');
   expect(decoded).not.toHaveProperty('password');
   expect(decoded).not.toHaveProperty('email');
   // guards against a caller passing the whole user row (leaks the hash + PII
   // and overflows the access_tokens btree index)
-  expect(Object.keys(decoded).sort()).toEqual(['exp', 'iat', 'jti', 'userId']);
+  expect(Object.keys(decoded).sort()).toEqual([
+    'client',
+    'exp',
+    'iat',
+    'jti',
+    'userId',
+  ]);
+});
+
+describe('sessionClientOf', () => {
+  it.each(['app', 'web'] as const)(
+    'reads the %s client a session was minted for',
+    async (client) => {
+      const service = createService();
+      const token = await service.newJWTToken(42, client);
+
+      await expect(service.sessionClientOf(token)).resolves.toBe(client);
+    }
+  );
+
+  it('reads no client from a session minted before sessions carried one', async () => {
+    const service = createService();
+    const earlier = jwt.sign({ userId: 42 }, SECRET, { expiresIn: '1h' });
+
+    await expect(service.sessionClientOf(earlier)).resolves.toBeNull();
+  });
+
+  it('reads no client from a session signed with another secret', async () => {
+    const service = createService();
+    const forged = jwt.sign({ userId: 42, client: 'app' }, 'not-the-secret', {
+      expiresIn: '1h',
+    });
+
+    await expect(service.sessionClientOf(forged)).resolves.toBeNull();
+  });
 });
 
 test('newJWTToken mints a different session for the same user in the same second', async () => {
@@ -63,8 +98,8 @@ test('newJWTToken mints a different session for the same user in the same second
   vi.setSystemTime(new Date('2026-12-13T10:00:00.000Z'));
   try {
     const service = createService();
-    const first = await service.newJWTToken(42);
-    const second = await service.newJWTToken(42);
+    const first = await service.newJWTToken(42, 'web');
+    const second = await service.newJWTToken(42, 'web');
 
     expect(second).not.toBe(first);
     expect((jwt.decode(first) as jwt.JwtPayload).iat).toBe(
@@ -85,7 +120,10 @@ test('a session minted before sessions carried a jti is still valid', async () =
 test('newJWTToken rejects a non-numeric user id', async () => {
   const service = createService();
   await expect(
-    service.newJWTToken({ id: 42, password: 'hash' } as unknown as number)
+    service.newJWTToken(
+      { id: 42, password: 'hash' } as unknown as number,
+      'web'
+    )
   ).rejects.toThrow('numeric user id');
 });
 
@@ -147,7 +185,7 @@ describe('isValidToken', () => {
 
   it('resolves true for a session newJWTToken minted', async () => {
     const service = createService();
-    const token = await service.newJWTToken(7);
+    const token = await service.newJWTToken(7, 'web');
 
     await expect(service.isValidToken(token)).resolves.toBe(true);
   });

@@ -53,7 +53,21 @@
     "deleting": "Usuwanie konta i anulowanie subskrypcji",
     "deletingShort": "Usuwanie",
     "disconnectPrefix": "Możesz też chcieć ",
-    "disconnectLink": "odłączyć 2anki od swojej przestrzeni Notion"
+    "disconnectLink": "odłączyć 2anki od swojej przestrzeni Notion",
+    "passwordLabel": "Twoje hasło",
+    "useCodeInstead": "Zamiast tego wyślij mi kod e-mailem",
+    "codeIntro": "Wyślemy ci e-mailem 6-cyfrowy kod, żeby potwierdzić, że to ty.",
+    "sendCode": "Wyślij mi kod",
+    "sendingCode": "Wysyłanie",
+    "resendCode": "Wyślij nowy kod",
+    "codeSent": "Kod wysłany. Sprawdź pocztę. Działa raz i wygasa po 10 minutach.",
+    "codeLabel": "Kod z e-maila",
+    "wrongPassword": "To hasło jest nieprawidłowe. Spróbuj ponownie albo wyślij sobie kod.",
+    "wrongCode": "Ten kod jest nieprawidłowy lub wygasł. Poproś o nowy i spróbuj ponownie.",
+    "proofMissing": "Wpisz hasło albo kod z e-maila, żeby usunąć konto.",
+    "tooManyTries": "Zbyt wiele prób. Odczekaj 15 minut i spróbuj ponownie.",
+    "tooManyCodes": "W ciągu 15 minut wysłaliśmy już 3 kody. Użyj najnowszego albo odczekaj i poproś ponownie.",
+    "codeFailed": "Nie udało się wysłać kodu. Spróbuj ponownie za minutę."
   },
   "cardOptions": {
     "back": "Wstecz",

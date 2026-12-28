@@ -28,6 +28,7 @@ import {
   SUBSCRIPTION_RESUMING_SOON_TEMPLATE,
   EMAIL_CHANGE_CONFIRMATION_TEMPLATE,
   EMAIL_CHANGE_NOTIFICATION_TEMPLATE,
+  ACCOUNT_DELETION_CODE_TEMPLATE,
 } from './constants';
 import { isValidDeckName, addDeckNameSuffix } from '../../lib/anki/format';
 import { attachmentDeckName, cleanDeckName } from './cleanDeckName';
@@ -190,6 +191,7 @@ export interface IEmailService {
     oldEmail: string,
     newEmail: string
   ): Promise<void>;
+  sendAccountDeletionCodeEmail(to: string, code: string): Promise<void>;
   sendLowRatingFeedbackEmail(
     params: LowRatingFeedbackEmailParams
   ): Promise<void>;
@@ -995,6 +997,28 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     }
   }
 
+  async sendAccountDeletionCodeEmail(to: string, code: string): Promise<void> {
+    const msg = {
+      to,
+      from: this.defaultSender,
+      subject: 'Your 2anki account deletion code',
+      text: `Use this code to confirm you want to delete your 2anki account: ${code}. It works once and expires in 10 minutes. Deleting removes your uploads, favorites and settings, and cancels any subscription. Didn't ask for this? Without the code your account stays as it is, but someone may be signed in to it, so change your password and email support@2anki.net.`,
+      html: ACCOUNT_DELETION_CODE_TEMPLATE.replace('{{code}}', () =>
+        escapeHtml(code)
+      ),
+      replyTo: 'support@2anki.net',
+    };
+    try {
+      await this.deliver(msg, EMAIL_CATEGORIES.accountDeletionCode);
+    } catch (error) {
+      console.error(
+        'Failed to send account deletion code email:',
+        summarizeOutboundError(error)
+      );
+      throw error;
+    }
+  }
+
   async sendContactConfirmationEmail(to: string): Promise<void> {
     const msg = {
       to,
@@ -1741,6 +1765,13 @@ export class UnimplementedEmailService
     _newEmail: string
   ): Promise<void> {
     console.info('sendEmailChangeNotificationEmail not handled');
+  }
+
+  async sendAccountDeletionCodeEmail(
+    _to: string,
+    _code: string
+  ): Promise<void> {
+    console.info('sendAccountDeletionCodeEmail not handled');
   }
 
   async sendLowRatingFeedbackEmail(

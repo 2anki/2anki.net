@@ -12,6 +12,7 @@ import type { Knex } from 'knex';
 import instrumentedAxios from './observability/instrumentedAxios';
 import { summarizeOutboundError } from './observability/summarizeOutboundError';
 import { SESSION_JWT_EXPIRY } from '../shared/session';
+import { isSessionClient, type SessionClient } from '../lib/auth/sessionClient';
 import { withRetry, WithRetryOptions } from './NotionService/helpers/withRetry';
 import {
   holdsUnprovenPlan,
@@ -332,7 +333,7 @@ class AuthenticationService {
     return user?.reset_token;
   }
 
-  newJWTToken(userId: number): Promise<string> {
+  newJWTToken(userId: number, client: SessionClient): Promise<string> {
     if (typeof userId !== 'number' || !Number.isFinite(userId)) {
       return Promise.reject(
         new Error('newJWTToken requires a numeric user id')
@@ -340,7 +341,7 @@ class AuthenticationService {
     }
     return new Promise((resolve, reject) => {
       jwt.sign(
-        { userId },
+        { userId, client },
         process.env.SECRET!,
         {
           algorithm: SESSION_JWT_ALGORITHM,
@@ -357,6 +358,31 @@ class AuthenticationService {
           }
         }
       );
+    });
+  }
+
+  sessionClientOf(token: string): Promise<SessionClient | null> {
+    return new Promise((resolve) => {
+      if (!token) {
+        resolve(null);
+        return;
+      }
+      try {
+        jwt.verify(
+          token,
+          process.env.SECRET!,
+          { algorithms: [SESSION_JWT_ALGORITHM] },
+          (error, payload) => {
+            const client =
+              error == null && payload != null && typeof payload !== 'string'
+                ? payload.client
+                : undefined;
+            resolve(isSessionClient(client) ? client : null);
+          }
+        );
+      } catch {
+        resolve(null);
+      }
     });
   }
 

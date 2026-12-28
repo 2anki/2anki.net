@@ -60,6 +60,7 @@ function buildEmailService(
     isRecipientSuppressed: vi.fn().mockResolvedValue(false),
     sendEmailChangeConfirmationEmail: vi.fn().mockResolvedValue(undefined),
     sendEmailChangeNotificationEmail: vi.fn().mockResolvedValue(undefined),
+    sendAccountDeletionCodeEmail: vi.fn().mockResolvedValue(undefined),
     sendLowRatingFeedbackEmail: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };

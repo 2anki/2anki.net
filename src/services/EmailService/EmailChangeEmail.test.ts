@@ -66,4 +66,17 @@ describe('EmailService email-change mails', () => {
     expect(msg.html).toContain('new@example.com');
     expect(msg.text).toContain('new@example.com');
   });
+
+  it('sends the account deletion code to the account address', async () => {
+    const service = getDefaultEmailService();
+
+    await service.sendAccountDeletionCodeEmail('owner@example.com', '042517');
+
+    const msg = lastMessage();
+    expect(msg.to).toBe('owner@example.com');
+    expect(msg.subject).toBe('Your 2anki account deletion code');
+    expect(msg.html).toContain('042517');
+    expect(msg.text).toContain('042517');
+    expect(msg.text).toContain('expires in 10 minutes');
+  });
 });

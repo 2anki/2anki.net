@@ -110,6 +110,10 @@ import EmailChangeTokenRepository from '../data_layer/EmailChangeTokenRepository
 import { RequestEmailChangeUseCase } from '../usecases/users/RequestEmailChangeUseCase';
 import { ConfirmEmailChangeUseCase } from '../usecases/users/ConfirmEmailChangeUseCase';
 import type { IEmailService } from '../services/EmailService/EmailService';
+import {
+  sessionClientOfSignIn,
+  type SessionClient,
+} from '../lib/auth/sessionClient';
 
 function readFirstTouchCookie(req: express.Request): FirstTouchAttribution {
   const cookies = req.cookies as Record<string, unknown> | undefined;
@@ -356,7 +360,10 @@ class UsersController {
         return this.refuseLogin(res);
       }
 
-      const token = await this.authService.newJWTToken(user.id);
+      const token = await this.authService.newJWTToken(
+        user.id,
+        sessionClientOfSignIn(req.headers)
+      );
       if (token) {
         await this.authService.persistToken(token, user.id.toString());
         const session = await this.authService.confirmSessionPassword(
@@ -471,7 +478,10 @@ class UsersController {
         } catch {
           // country capture is best-effort
         }
-        const token = await this.authService.newJWTToken(newUser.id);
+        const token = await this.authService.newJWTToken(
+          newUser.id,
+          sessionClientOfSignIn(req.headers)
+        );
         if (token) {
           await this.authService.persistToken(token, newUser.id.toString());
           await this.userService.updateLastLoginAt(newUser.id.toString());
@@ -1068,7 +1078,10 @@ class UsersController {
     if (!isNewUser) recordUnverifiedSignin(user, 'google');
     await this.userService.markEmailVerified(user.id.toString(), 'google');
 
-    const token = await this.authService.newJWTToken(user.id);
+    const token = await this.authService.newJWTToken(
+      user.id,
+      sessionClientOfSignIn(req.headers)
+    );
     if (!token) {
       console.info('Failed to create token');
       return res
@@ -1207,7 +1220,10 @@ class UsersController {
     if (!isNewUser) recordUnverifiedSignin(user, 'microsoft');
     await this.userService.markEmailVerified(user.id.toString(), 'microsoft');
 
-    const token = await this.authService.newJWTToken(user.id);
+    const token = await this.authService.newJWTToken(
+      user.id,
+      sessionClientOfSignIn(req.headers)
+    );
     if (!token) {
       console.info('Failed to create token');
       return res
@@ -1273,6 +1289,7 @@ class UsersController {
       rawName,
       refreshToken,
       req,
+      client: sessionClientOfSignIn(req.headers),
     });
 
     if (result === 'email_missing') {
@@ -1343,6 +1360,7 @@ class UsersController {
       email,
       rawName,
       req,
+      client: 'app',
     });
 
     if (result === 'email_missing') {
@@ -1365,12 +1383,14 @@ class UsersController {
     rawName,
     refreshToken,
     req,
+    client,
   }: {
     subject: string;
     email: string | undefined;
     rawName: string | undefined;
     refreshToken?: string;
     req: express.Request;
+    client: SessionClient;
   }): Promise<
     | { user: { id: number; email?: string }; token: string }
     | 'email_missing'
@@ -1466,7 +1486,7 @@ class UsersController {
     if (!isNewUser) recordUnverifiedSignin(user, 'apple');
     await this.userService.markEmailVerified(user.id.toString(), 'apple');
 
-    const token = await this.authService.newJWTToken(user.id);
+    const token = await this.authService.newJWTToken(user.id, client);
     if (!token) {
       return 'token_failed';
     }
@@ -1609,7 +1629,10 @@ class UsersController {
     if (!isNewUser) recordUnverifiedSignin(user, 'notion');
     await this.userService.markEmailVerified(user.id.toString(), 'notion');
 
-    const token = await this.authService.newJWTToken(user.id);
+    const token = await this.authService.newJWTToken(
+      user.id,
+      sessionClientOfSignIn(req.headers)
+    );
     if (!token) {
       console.info('Failed to create token for Notion login');
       return res
@@ -1895,7 +1918,10 @@ class UsersController {
         user.id.toString(),
         'magic_link'
       );
-      const jwtToken = await this.authService.newJWTToken(user.id);
+      const jwtToken = await this.authService.newJWTToken(
+        user.id,
+        sessionClientOfSignIn(req.headers)
+      );
       await this.authService.persistToken(jwtToken, user.id.toString());
       await this.userService.updateLastLoginAt(user.id.toString());
       res.cookie('token', jwtToken, sessionCookieOptions());
