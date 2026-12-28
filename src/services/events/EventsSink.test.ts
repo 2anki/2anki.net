@@ -492,6 +492,31 @@ describe('EventsSink', () => {
       });
     });
 
+    it.each([
+      ['/s/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
+      ['/users/r/9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ])(
+      'stamps only the route prefix when the stored origin %s holds a token',
+      async (storedOrigin, expected) => {
+        const { repo, inserted } = makeFakeRepository();
+        const resolver = vi
+          .fn()
+          .mockResolvedValue(new Map([[1, storedOrigin]]));
+        const sink = new EventsSink(repo, {
+          flushThreshold: 1,
+          signupOriginResolver: resolver,
+        });
+
+        sink.record({ ...baseRow, name: 'checkout_completed' });
+        await sink.waitForPendingFlush();
+
+        expect(inserted[0][0].props).toEqual({
+          source: 'upload',
+          signup_origin: expected,
+        });
+      }
+    );
+
     it('never overrides an origin the event already carries', async () => {
       const { repo, inserted } = makeFakeRepository();
       const resolver = vi.fn().mockResolvedValue(new Map([[1, '/nclex']]));
