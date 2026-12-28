@@ -5,7 +5,7 @@ import type UsersRepository from '../../data_layer/UsersRepository';
 import type OauthIdentitiesRepository from '../../data_layer/OauthIdentitiesRepository';
 import {
   isAppShapedRequest,
-  type SessionClient,
+  type SessionMark,
 } from '../../lib/auth/sessionClient';
 import { isRetiredPassword } from '../../lib/User/retiredPassword';
 import {
@@ -14,6 +14,8 @@ import {
 } from './accountDeletionCode';
 
 const LONGEST_PASSWORD = 1024;
+
+export const UNMARKED_SESSION_CUTOFF = new Date('2027-01-15T00:00:00Z');
 
 export type AccountDeletionProof =
   | { kind: 'password'; password: string }
@@ -38,22 +40,30 @@ export class CheckAccountDeletionProofUseCase {
       plain: string,
       hash: string
     ) => Promise<boolean>,
-    private readonly sessionClientOf: (
+    private readonly sessionMarkOf: (
       token: string
-    ) => Promise<SessionClient | null>
+    ) => Promise<SessionMark | null>
   ) {}
 
   // The shipped iOS and Mac app sends no proof. Its sessions are marked at
-  // sign-in; a session minted before the mark existed falls back to the shape
-  // of the request until it expires.
+  // sign-in. A session minted before the mark existed carries no claim, so
+  // until those expire an app-shaped request on one issued before the cutoff
+  // is let through; every session minted since is marked.
   async exemptsUnprovenRequest(
     request: UnprovenDeletionRequest
   ): Promise<boolean> {
-    const client = await this.sessionClientOf(request.token);
-    if (client == null) {
-      return isAppShapedRequest(request.headers);
+    const mark = await this.sessionMarkOf(request.token);
+    if (mark == null) {
+      return false;
     }
-    return client === 'app';
+    if (mark.client != null) {
+      return mark.client === 'app';
+    }
+    return (
+      mark.issuedAt != null &&
+      mark.issuedAt < UNMARKED_SESSION_CUTOFF &&
+      isAppShapedRequest(request.headers)
+    );
   }
 
   async methodFor(userId: number): Promise<AccountDeletionProofMethod> {

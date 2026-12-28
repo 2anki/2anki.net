@@ -21,7 +21,7 @@ export function createAccountDeletionProof(
       new OauthIdentitiesRepository(database),
       codesRepo,
       (plain, hash) => authService.comparePasswordYielding(plain, hash),
-      (token) => authService.sessionClientOf(token)
+      (token) => authService.sessionMarkOf(token)
     ),
     sendCode: new SendAccountDeletionCodeUseCase(
       usersRepo,

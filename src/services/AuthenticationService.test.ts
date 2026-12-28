@@ -65,31 +65,60 @@ test('newJWTToken payload carries only the numeric user id and its client', asyn
   ]);
 });
 
-describe('sessionClientOf', () => {
+describe('sessionMarkOf', () => {
   it.each(['app', 'web'] as const)(
-    'reads the %s client a session was minted for',
+    'reads the %s client a session was minted for and when',
     async (client) => {
-      const service = createService();
-      const token = await service.newJWTToken(42, client);
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-28T09:00:00.000Z'));
+      try {
+        const service = createService();
+        const token = await service.newJWTToken(42, client);
 
-      await expect(service.sessionClientOf(token)).resolves.toBe(client);
+        await expect(service.sessionMarkOf(token)).resolves.toEqual({
+          client,
+          issuedAt: new Date('2026-12-28T09:00:00.000Z'),
+        });
+      } finally {
+        vi.useRealTimers();
+      }
     }
   );
 
   it('reads no client from a session minted before sessions carried one', async () => {
     const service = createService();
-    const earlier = jwt.sign({ userId: 42 }, SECRET, { expiresIn: '1h' });
+    const earlier = jwt.sign(
+      { userId: 42, iat: Date.parse('2026-11-01T00:00:00.000Z') / 1000 },
+      SECRET,
+      { expiresIn: '90d' }
+    );
 
-    await expect(service.sessionClientOf(earlier)).resolves.toBeNull();
+    await expect(service.sessionMarkOf(earlier)).resolves.toEqual({
+      client: null,
+      issuedAt: new Date('2026-11-01T00:00:00.000Z'),
+    });
   });
 
-  it('reads no client from a session signed with another secret', async () => {
+  it('reads no issue time from a session that carries none', async () => {
+    const service = createService();
+    const undated = jwt.sign({ userId: 42 }, SECRET, {
+      expiresIn: '1h',
+      noTimestamp: true,
+    });
+
+    await expect(service.sessionMarkOf(undated)).resolves.toEqual({
+      client: null,
+      issuedAt: null,
+    });
+  });
+
+  it('reads nothing from a session signed with another secret', async () => {
     const service = createService();
     const forged = jwt.sign({ userId: 42, client: 'app' }, 'not-the-secret', {
       expiresIn: '1h',
     });
 
-    await expect(service.sessionClientOf(forged)).resolves.toBeNull();
+    await expect(service.sessionMarkOf(forged)).resolves.toBeNull();
   });
 });
 

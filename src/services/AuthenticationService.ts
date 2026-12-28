@@ -12,7 +12,11 @@ import type { Knex } from 'knex';
 import instrumentedAxios from './observability/instrumentedAxios';
 import { summarizeOutboundError } from './observability/summarizeOutboundError';
 import { SESSION_JWT_EXPIRY } from '../shared/session';
-import { isSessionClient, type SessionClient } from '../lib/auth/sessionClient';
+import {
+  isSessionClient,
+  type SessionClient,
+  type SessionMark,
+} from '../lib/auth/sessionClient';
 import { withRetry, WithRetryOptions } from './NotionService/helpers/withRetry';
 import {
   holdsUnprovenPlan,
@@ -361,7 +365,7 @@ class AuthenticationService {
     });
   }
 
-  sessionClientOf(token: string): Promise<SessionClient | null> {
+  sessionMarkOf(token: string): Promise<SessionMark | null> {
     return new Promise((resolve) => {
       if (!token) {
         resolve(null);
@@ -373,11 +377,21 @@ class AuthenticationService {
           process.env.SECRET!,
           { algorithms: [SESSION_JWT_ALGORITHM] },
           (error, payload) => {
-            const client =
-              error == null && payload != null && typeof payload !== 'string'
-                ? payload.client
-                : undefined;
-            resolve(isSessionClient(client) ? client : null);
+            if (
+              error != null ||
+              payload == null ||
+              typeof payload === 'string'
+            ) {
+              resolve(null);
+              return;
+            }
+            resolve({
+              client: isSessionClient(payload.client) ? payload.client : null,
+              issuedAt:
+                typeof payload.iat === 'number'
+                  ? new Date(payload.iat * 1000)
+                  : null,
+            });
           }
         );
       } catch {

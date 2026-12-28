@@ -2,6 +2,11 @@ import type { IncomingHttpHeaders } from 'node:http';
 
 export type SessionClient = 'app' | 'web';
 
+export interface SessionMark {
+  client: SessionClient | null;
+  issuedAt: Date | null;
+}
+
 const APP_WEB_VIEW_AGENT_PREFIX = '2anki-iOS-App/';
 
 function userAgentOf(headers: IncomingHttpHeaders | undefined): string {

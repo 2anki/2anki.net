@@ -39,6 +39,7 @@ import { SubscriptionService } from '../services/SubscriptionService';
 import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
 import { answerDummyPasswordComparesInstantly } from '../test/fastDummyPasswordCompare';
 import { retiredPassword } from '../lib/User/retiredPassword';
+import { UNMARKED_SESSION_CUTOFF } from '../usecases/users/CheckAccountDeletionProofUseCase';
 
 const SECRET = 'delete-account-proof-secret';
 const RIGHT_PW = 'correct-horse-battery';
@@ -486,6 +487,38 @@ describe('the emailed deletion code', () => {
     expect((await deleteAccount(session, { code: '654321' })).status).toBe(200);
   });
 
+  it('sends at most three codes when five are asked for at once', async () => {
+    const account = await addAccount('learner@example.com');
+    const session = await webSession(account);
+
+    const statuses = (
+      await Promise.all(Array.from({ length: 5 }, () => requestCode(session)))
+    )
+      .map((res) => res.status)
+      .sort();
+
+    expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    expect(holder.sendDeletionCode).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps one live code when two are asked for at once', async () => {
+    const account = await addAccount('learner@example.com');
+    const session = await webSession(account);
+
+    await Promise.all([requestCode(session), requestCode(session)]);
+    const sent = holder.sendDeletionCode!.mock.calls.map(
+      ([, code]) => code as string
+    );
+    const accepted = [];
+    for (const code of sent) {
+      hasPlanOutOfReach.mockResolvedValueOnce(true);
+      accepted.push((await deleteAccount(session, { code })).status);
+    }
+
+    expect(sent).toHaveLength(2);
+    expect(accepted.sort()).toEqual([403, 409]);
+  });
+
   it('sends at most three codes every 15 minutes', async () => {
     const account = await addAccount('learner@example.com');
     const session = await webSession(account);
@@ -627,6 +660,24 @@ describe('a web session dressed as the app', () => {
     const res = await deleteAccount(session, null, APP_HEADERS);
 
     expect(res.status).toBe(403);
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unmarked session issued after the cutoff, even from an app-shaped request', async () => {
+    const account = await addAccount('learner@example.com');
+    vi.setSystemTime(new Date(UNMARKED_SESSION_CUTOFF.getTime() + 1000));
+
+    const res = await deleteAccount(
+      await sessionFromBeforeTheMark(account),
+      null,
+      APP_HEADERS
+    );
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      code: 'reauth_required',
+      method: 'password',
+    });
     expect(deleteUser).not.toHaveBeenCalled();
   });
 

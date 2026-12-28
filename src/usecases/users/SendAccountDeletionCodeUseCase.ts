@@ -1,6 +1,5 @@
 import type { IAccountDeletionCodeRepository } from '../../data_layer/AccountDeletionCodeRepository';
 import type UsersRepository from '../../data_layer/UsersRepository';
-import type { UsersId } from '../../data_layer/public/Users';
 import type { IEmailService } from '../../services/EmailService/EmailService';
 import {
   accountDeletionCodeHash,
@@ -33,22 +32,18 @@ export class SendAccountDeletionCodeUseCase {
     }
 
     const now = new Date();
-    const issued = await this.codesRepo.countIssuedSince(
+    const code = this.newCode();
+    const outcome = await this.codesRepo.issueCode({
       userId,
-      new Date(now.getTime() - ISSUE_WINDOW_MS)
-    );
-    if (issued >= MAX_CODES_PER_WINDOW) {
+      codeHash: accountDeletionCodeHash(userId, code),
+      now,
+      expiresAt: new Date(now.getTime() + ACCOUNT_DELETION_CODE_TTL_MS),
+      windowStart: new Date(now.getTime() - ISSUE_WINDOW_MS),
+      maxPerWindow: MAX_CODES_PER_WINDOW,
+    });
+    if (outcome === 'rate_limited') {
       return { ok: false, reason: 'rate_limited' };
     }
-
-    const code = this.newCode();
-    await this.codesRepo.expireLiveCodes(userId, now);
-    await this.codesRepo.insert({
-      user_id: userId as UsersId,
-      code_hash: accountDeletionCodeHash(userId, code),
-      expires_at: new Date(now.getTime() + ACCOUNT_DELETION_CODE_TTL_MS),
-      created_at: now,
-    });
     await this.emailService.sendAccountDeletionCodeEmail(user.email, code);
     return { ok: true };
   }
