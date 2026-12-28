@@ -17,6 +17,14 @@ import {
 const PROPS_MAX_BYTES = 1024;
 const WALL_SPLIT_STAMPED_EVENT = 'monthly_partial_offer_shown';
 const EVENT_NAME_MAX_LENGTH = 64;
+const CLIENT_ORIGIN_TOKEN = /^[a-z0-9_]{1,64}$/;
+
+function keptClientOrigin(value: unknown): string | null {
+  if (typeof value === 'string' && CLIENT_ORIGIN_TOKEN.test(value)) {
+    return value;
+  }
+  return sanitizeLandingPath(value);
+}
 
 export class EventsController {
   constructor(private readonly trackEventUseCase: TrackEventUseCase) {}
@@ -115,7 +123,7 @@ export class EventsController {
     req: Request
   ): Record<string, unknown> {
     const { signup_origin: sentOrigin, ...rest } = props;
-    const keptOrigin = sanitizeLandingPath(sentOrigin);
+    const keptOrigin = keptClientOrigin(sentOrigin);
     if (keptOrigin != null) {
       return { ...rest, signup_origin: keptOrigin };
     }

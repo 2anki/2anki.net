@@ -74,7 +74,19 @@ describe('EventsController client signup_origin outside the landing path shape',
     );
   });
 
-  it('keeps a gift origin the web client sends', () => {
+  it('keeps the AI gift origin the web sign-up form sends', () => {
+    const executeSpy = track(
+      'upload_card_ai',
+      JSON.stringify({ landingPath: '/nclex' })
+    );
+    expect(executeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        props: { source: 'gift', signup_origin: 'upload_card_ai' },
+      })
+    );
+  });
+
+  it('keeps a landing path origin the client sends', () => {
     const executeSpy = track('/biology-flashcards');
     expect(executeSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -82,4 +94,14 @@ describe('EventsController client signup_origin outside the landing path shape',
       })
     );
   });
+
+  it.each([['upload card ai'], ['Upload_Card_AI'], [`x${'a'.repeat(64)}`]])(
+    'drops the origin token %j outside the token shape',
+    (sent) => {
+      const executeSpy = track(sent);
+      expect(executeSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ props: { source: 'gift' } })
+      );
+    }
+  );
 });
