@@ -240,7 +240,7 @@ test.describe('fixed bars and full-height layouts at 360px', () => {
 
   test('/rules/:id save bar sits above the banner', async ({ page }) => {
     await mockBackend(page, true);
-    await page.goto('/rules/page-1?title=My%20Page&type=page');
+    await page.goto('/rules/page-1?type=page');
     const banner = page.getByTestId('cookie-banner');
     await expect(banner).toBeVisible();
 
