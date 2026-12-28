@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-google-drive-long-file-names",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Google Drive files with very long names convert into decks instead of failing"
+}

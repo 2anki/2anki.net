@@ -1,6 +1,19 @@
 import { Knex } from 'knex';
 
+import {
+  truncateFileNameToCodePoints,
+  truncateToCodePoints,
+} from '../lib/misc/truncateToCodePoints';
+
 export const GOOGLE_DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder';
+
+const TEXT_COLUMN_WIDTH = 255;
+
+function fitColumn(value: unknown): unknown {
+  return typeof value === 'string'
+    ? truncateToCodePoints(value, TEXT_COLUMN_WIDTH)
+    : value;
+}
 
 export type GoogleDriveFile = {
   downloadUrl?: string;
@@ -41,18 +54,18 @@ export class GoogleDriveRepository {
   private generateFileData(file: GoogleDriveFile, owner: number | string) {
     return {
       id: file.id,
-      description: file.description,
-      embedUrl: file.embedUrl,
-      iconUrl: file.iconUrl,
+      description: fitColumn(file.description),
+      embedUrl: fitColumn(file.embedUrl),
+      iconUrl: fitColumn(file.iconUrl),
       lastEditedUtc: file.lastEditedUtc,
-      mimeType: file.mimeType,
-      name: file.name,
+      mimeType: fitColumn(file.mimeType),
+      name: truncateFileNameToCodePoints(file.name, TEXT_COLUMN_WIDTH),
       organizationDisplayName: '',
       parentId: '',
-      serviceId: file.serviceId,
+      serviceId: fitColumn(file.serviceId),
       sizeBytes: file.sizeBytes,
-      type: file.type,
-      url: file.url,
+      type: fitColumn(file.type),
+      url: fitColumn(file.url),
       owner: owner,
     };
   }

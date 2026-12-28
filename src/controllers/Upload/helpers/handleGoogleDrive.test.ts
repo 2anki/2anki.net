@@ -871,4 +871,38 @@ describe('handleGoogleDrive — the Drive access token and id length', () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
     expect(handleUpload).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a signed-in caller', 42, 1],
+    ['a signed-out caller', null, 0],
+  ])(
+    "converts %s's pick with a 300-character name and url under the full name",
+    async (_label, owner, savedTimes) => {
+      vi.mocked(getOwner).mockReturnValue(owner);
+      const name = 'a'.repeat(300) + '.pdf';
+      const req = {
+        body: {
+          files: JSON.stringify([
+            { ...basePdfFile, name, url: 'u'.repeat(300) },
+          ]),
+          googleDriveAuth: realLookingToken,
+        },
+      } as unknown as express.Request & {
+        files?: { originalname: string }[];
+      };
+      const handleUpload = vi.fn();
+
+      await handleGoogleDrive(
+        req,
+        makeRes() as unknown as express.Response,
+        handleUpload
+      );
+
+      const savedRepo = vi.mocked(GoogleDriveRepository).mock.results[0]
+        .value as { saveFiles: ReturnType<typeof vi.fn> };
+      expect(savedRepo.saveFiles).toHaveBeenCalledTimes(savedTimes);
+      expect(handleUpload).toHaveBeenCalledTimes(1);
+      expect(req.files?.map((file) => file.originalname)).toEqual([name]);
+    }
+  );
 });
