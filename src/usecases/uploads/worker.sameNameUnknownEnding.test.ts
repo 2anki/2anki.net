@@ -88,7 +88,7 @@ function uploaded(originalname: string, contents: Uint8Array): UploadedFile {
   };
 }
 
-describe('decks of one upload that includes a file without an ending', () => {
+describe('decks of one upload that includes a file without a known ending', () => {
   const skipCreateDeck = process.env.SKIP_CREATE_DECK;
   const workspaces: Workspace[] = [];
   const cleanups: (() => Promise<void>)[] = [];
@@ -115,39 +115,45 @@ describe('decks of one upload that includes a file without an ending', () => {
     }
   });
 
-  it('keeps the cards of an extensionless Word file and of a page with the same deck name', async () => {
-    const files = [
-      uploaded('Biology', docx()),
-      uploaded('page.html', page('Biology', 'Which page?')),
-    ];
-    const workspace = new Workspace(true, 'fs');
-    workspaces.push(workspace);
-    const pinned = await pinConversionTaskInput({
-      paying: false,
-      files,
-      settings: new CardOption(CardOption.LoadDefaultOptions()),
-      workspace,
-      enqueuedAt: 0,
-      userId: null,
-    });
-    cleanups.push(pinned.cleanup);
+  it.each([
+    ['an extensionless Word file', 'Biology'],
+    ['a Word file with an unknown ending', 'Biology.foo'],
+  ])(
+    'keeps the cards of %s and of a page with the same deck name',
+    async (_label, deckName) => {
+      const files = [
+        uploaded(deckName, docx()),
+        uploaded('page.html', page(deckName, 'Which page?')),
+      ];
+      const workspace = new Workspace(true, 'fs');
+      workspaces.push(workspace);
+      const pinned = await pinConversionTaskInput({
+        paying: false,
+        files,
+        settings: new CardOption(CardOption.LoadDefaultOptions()),
+        workspace,
+        enqueuedAt: 0,
+        userId: null,
+      });
+      cleanups.push(pinned.cleanup);
 
-    const result = await runUploadGenerationInWorker(pinned.task);
+      const result = await runUploadGenerationInWorker(pinned.task);
 
-    if (!result.ok) throw new Error(result.error.message);
-    const delivered = result.packages.map((pkg) => ({
-      name: pkg.name,
-      cards: JSON.parse(fs.readFileSync(pkg.apkgPath!, 'utf8')).cards,
-    }));
-    expect(delivered).toEqual([
-      {
-        name: 'Biology.apkg',
-        cards: [
-          'Mitosis - cell division',
-          'Osmosis - water moving across a membrane',
-        ],
-      },
-      { name: 'Biology.apkg', cards: ['Which page?'] },
-    ]);
-  });
+      if (!result.ok) throw new Error(result.error.message);
+      const delivered = result.packages.map((pkg) => ({
+        name: pkg.name,
+        cards: JSON.parse(fs.readFileSync(pkg.apkgPath!, 'utf8')).cards,
+      }));
+      expect(delivered).toEqual([
+        {
+          name: `${deckName}.apkg`,
+          cards: [
+            'Mitosis - cell division',
+            'Osmosis - water moving across a membrane',
+          ],
+        },
+        { name: `${deckName}.apkg`, cards: ['Which page?'] },
+      ]);
+    }
+  );
 });

@@ -1776,8 +1776,8 @@ describe('an async job stores only the decks its own conversions wrote', () => {
     20_000
   );
 
-  it('stores and counts a same-named deck once, with the cards the later file left in it', async () => {
-    const { settled, users } = await upload({
+  it('stores and counts both same-named decks of a job, each under its own name', async () => {
+    const { settled, users, uploads } = await upload({
       files: [
         zipFile('lecture.zip', { 'alpha.html': notionPage('alpha') }),
         ankiAppXmlFile(30, 'alpha'),
@@ -1787,7 +1787,19 @@ describe('an async job stores only the decks its own conversions wrote', () => {
     });
 
     expect(await settled).toBe('delivered');
-    expect(storedBodies).toEqual(['cards:30']);
+    expect(storedBodies).toEqual([
+      `cards:${CLAUDE_CARDS_PER_FILE}`,
+      'cards:30',
+    ]);
+    expect(new Set(storedKeys).size).toBe(2);
+    expect(
+      vi.mocked(uploads.update).mock.calls.map((call) => [call[1], call[2]])
+    ).toEqual([
+      ['alpha.apkg', storedKeys[0]],
+      ['alpha (2).apkg', storedKeys[1]],
+    ]);
+    expect(users.incrementCardUsage).toHaveBeenCalledTimes(1);
+    expect(users.incrementCardUsage).toHaveBeenCalledWith(OWNER, 50);
     expect(users.incrementCardUsage).toHaveBeenCalledWith(
       OWNER,
       cardsInStoredDecks()
@@ -1797,7 +1809,7 @@ describe('an async job stores only the decks its own conversions wrote', () => {
         recordedEvents
           .filter((event) => event.name === 'conversion_succeeded')
           .map((event) => event.props.card_count_bucket)
-      ).toEqual(['3-49'])
+      ).toEqual(['50-499'])
     );
   }, 20_000);
 
