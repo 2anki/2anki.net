@@ -90,6 +90,16 @@ describe('UsersRepository pause-resume warning notices across the account lifecy
       t.timestamp('resumes_at').notNullable();
       t.unique(['subscription_email', 'resumes_at']);
     });
+    await database.schema.createTable('mindmaps', (t) => {
+      t.text('id').primary();
+      t.integer('user_id').notNullable();
+    });
+    await database.schema.createTable('mindmap_storage_cleanups', (t) => {
+      t.increments('id').primary();
+      t.text('mindmap_id').notNullable();
+      t.integer('user_id').notNullable();
+      t.text('object_key').nullable().unique();
+    });
     const tombstones = {
       snapshot: async () => undefined,
     } as unknown as DeletedUserUsageRepository;
