@@ -2,5 +2,5 @@
   "id": "2026-12-28-word-order-header-row",
   "date": "2026-12-28",
   "type": "fix",
-  "title": "Word documents keep cards in the order you wrote them, and a table's Term and Definition header row stays out of the deck"
+  "title": "Word documents keep cards in the order you wrote them, and a Term and Definition row atop a table of cards is skipped"
 }
