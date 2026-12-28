@@ -55,6 +55,87 @@
   display: inline-block;
 }
 
+@media (max-width: 640px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
+    grid-template-areas:
+      'name name actions'
+      'source created created';
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .table tr:last-child {
+    border-bottom: none;
+  }
+
+  .table td:not([colspan]) {
+    padding: 0;
+    border-bottom: none;
+    min-width: 0;
+  }
+
+  .table td:nth-child(1) {
+    grid-area: name;
+  }
+
+  .table td:nth-child(2) {
+    grid-area: source;
+  }
+
+  .table td:nth-child(3) {
+    grid-area: created;
+  }
+
+  .table td:nth-child(4) {
+    grid-area: actions;
+  }
+
+  .table tr:has(> td[colspan]) {
+    display: block;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .table td[colspan] {
+    display: block;
+  }
+
+  .fileName {
+    display: -webkit-box;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .timeAgo {
+    white-space: nowrap;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+
 .timeAgo {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -213,8 +294,9 @@
   border-left: 2px solid var(--color-warning);
 }
 
-/* The table scrolls horizontally on phones; pin the notice to the viewport so
-   both sentences wrap and stay readable instead of running off to the right. */
+/* Between the stacked phone layout and desktop the table can scroll sideways;
+   pin the notice to the viewport so both sentences wrap and stay readable
+   instead of running off to the right. */
 .emptyToggleNotice {
   position: sticky;
   left: 0;
