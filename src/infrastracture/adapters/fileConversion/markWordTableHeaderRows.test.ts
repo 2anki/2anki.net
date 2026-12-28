@@ -14,7 +14,7 @@ describe('markWordTableHeaderRows', () => {
       table(row('Term', 'Definition'), row('Osmosis', 'Water moving'))
     );
     expect(marked).toBe(
-      '<table><tbody><tr><th><p>Term</p></th><th><p>Definition</p></th></tr><tr><td><p>Osmosis</p></td><td><p>Water moving</p></td></tr></tbody></table>'
+      '<html><head></head><body><table><tbody><tr><th><p>Term</p></th><th><p>Definition</p></th></tr><tr><td><p>Osmosis</p></td><td><p>Water moving</p></td></tr></tbody></table></body></html>'
     );
   });
 

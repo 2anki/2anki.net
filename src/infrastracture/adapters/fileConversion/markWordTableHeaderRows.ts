@@ -1,7 +1,7 @@
 import type { CheerioAPI } from 'cheerio';
 import type { Element } from 'domhandler';
 
-import { loadCardFragment } from '../../../lib/parser/loadCardHtml';
+import { loadCardDocument } from '../../../lib/parser/loadCardHtml';
 import { detectFieldColumns } from './tabularRows';
 
 function firstRowOf(dom: CheerioAPI, table: Element): Element | undefined {
@@ -25,7 +25,7 @@ function unmarkedFieldNameCells(
 
 export function markWordTableHeaderRows(html: string): string {
   if (!html.includes('<table')) return html;
-  const dom = loadCardFragment(html);
+  const dom = loadCardDocument(html);
   let marked = false;
   for (const table of dom('table').toArray()) {
     const cells = unmarkedFieldNameCells(dom, table);
