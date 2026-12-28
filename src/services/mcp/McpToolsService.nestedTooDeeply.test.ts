@@ -189,7 +189,11 @@ describe('McpToolsService.convertToDeck with an HTML page nested too deeply', ()
 });
 
 describe('McpToolsService.createDeck with subdecks and a card it cannot read', () => {
-  const createWithBack = (tools: McpToolsService, back: string) =>
+  const createWithBack = (
+    tools: McpToolsService,
+    back: string,
+    patreon = false
+  ) =>
     tools.createDeck(
       [
         { front: 'Question', back: 'Answer', deck: 'One' },
@@ -198,7 +202,7 @@ describe('McpToolsService.createDeck with subdecks and a card it cannot read', (
       'Notes',
       undefined,
       '4343',
-      { owner: 4343, patreon: false }
+      { owner: 4343, patreon }
     );
 
   it('answers a card nested too deeply with the code and the English advice', async () => {
@@ -236,6 +240,23 @@ describe('McpToolsService.createDeck with subdecks and a card it cannot read', (
     );
 
     expect(result).toMatchObject({ kind: 'error', code: 'nested_too_deeply' });
+    expect(hold).not.toHaveBeenCalled();
+  });
+
+  it('gives a paying account past the free cards the advice, not a hold', async () => {
+    const hold = vi.fn(async () => new Date('2027-01-04T12:00:00Z'));
+
+    const result = await createWithBack(
+      connectorTools({ cardsUsed: 100, hold }),
+      markdownNestedTooDeeply(),
+      true
+    );
+
+    expect(result).toEqual({
+      kind: 'error',
+      code: 'nested_too_deeply',
+      message: HTML_NESTED_TOO_DEEPLY_REASON,
+    });
     expect(hold).not.toHaveBeenCalled();
   });
 });

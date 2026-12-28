@@ -2,6 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { InMemoryHeldDeckRepository } from '../../data_layer/HeldDeckRepository';
 import { InMemoryAnonymousPassRepository } from '../../data_layer/AnonymousPassRepository';
 import { previewHoldKey } from '../../lib/upload/anonymousAiPreview';
+import {
+  HtmlNestedTooDeeplyError,
+  HtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
 import { EmptyDeckError } from '../jobs/EmptyDeckError';
 import {
   HeldDeckExpiredError,
@@ -588,6 +592,37 @@ describe('ClaimHeldDeckWithPassUseCase', () => {
         requestId: undefined,
       })
     ).rejects.toBeInstanceOf(EmptyDeckError);
+    expect(
+      repo.rows.find((row) => row.id === hold.id)?.claimed_at
+    ).toBeInstanceOf(Date);
+  });
+
+  it.each([
+    ['nested too deeply', new HtmlNestedTooDeeplyError()],
+    ['too large to parse', new HtmlTooLargeToParseError()],
+  ])('consumes the hold when the held file is %s', async (_label, refusal) => {
+    const repo = new InMemoryHeldDeckRepository();
+    const hold = await seedHold(repo, BUYER);
+    const passes = new InMemoryAnonymousPassRepository();
+    const passId = await seedPass(passes, 'cs_unreadable');
+    const { converter, convertHeldFileForPass } = fakeConverter();
+    convertHeldFileForPass.mockRejectedValueOnce(refusal);
+    const useCase = new ClaimHeldDeckWithPassUseCase(
+      repo,
+      fakeStore().store,
+      converter,
+      passes,
+      bindingReader({ cs_unreadable: boughtFromGate(BUYER) })
+    );
+
+    await expect(
+      useCase.execute({
+        anonymousPassId: passId,
+        anonId: BUYER,
+        cardOptions: {},
+        requestId: undefined,
+      })
+    ).rejects.toBe(refusal);
     expect(
       repo.rows.find((row) => row.id === hold.id)?.claimed_at
     ).toBeInstanceOf(Date);
