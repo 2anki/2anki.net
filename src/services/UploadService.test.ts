@@ -6324,6 +6324,15 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     );
     expect(reason).not.toMatch(/\n\s+at /);
     expect(reason).not.toContain('tables.ts');
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[UploadService] async job failed',
+      expect.objectContaining({
+        error: expect.objectContaining({
+          name: 'TypeError',
+          message: crash.message,
+        }),
+      })
+    );
     errorSpy.mockRestore();
   });
 
@@ -6349,6 +6358,14 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
       name: 'HtmlNestedTooDeeplyError',
       reason: 'html_nested_too_deeply',
       answer: HTML_NESTED_TOO_DEEPLY_REASON,
+    },
+    {
+      file: 'PDF over the page limit',
+      message: PDF_EXCEEDS_MAX_PAGE_LIMIT,
+      name: 'Error',
+      reason: 'pdf_page_limit',
+      answer: PDF_EXCEEDS_MAX_PAGE_LIMIT,
+      kind: 'PdfPageLimit',
     },
   ])(
     'records a refused $file once under its own reason on the async route, and tells the user what to change',
@@ -6383,6 +6400,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
         } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
       });
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       const service = new UploadService(
         { ...buildRepository(), update: vi.fn().mockResolvedValue([]) },
@@ -6409,7 +6427,15 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
             refused.reason
       );
       expect(refusals).toHaveLength(1);
+      expect(
+        trackMock.mock.calls.filter(([event]) => event === 'conversion_failed')
+      ).toHaveLength(1);
       expect(errorSpy).not.toHaveBeenCalled();
+      expect(infoSpy).toHaveBeenCalledWith(
+        '[UploadService] async job user-input state',
+        expect.objectContaining({ kind: refused.kind ?? refused.name })
+      );
+      infoSpy.mockRestore();
       errorSpy.mockRestore();
     }
   );

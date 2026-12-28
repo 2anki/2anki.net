@@ -200,7 +200,7 @@ export const isUnreadablePdfError = (error: unknown): error is Error =>
   (/^pdfinfo_(failed|spawn_failed)/.test(error.message) ||
     error.name === 'InvalidPDFException');
 
-const isPageLimitError = (error: unknown): error is Error =>
+export const isPageLimitError = (error: unknown): error is Error =>
   error instanceof Error && error.message === PDF_EXCEEDS_MAX_PAGE_LIMIT;
 
 // An AI restart converts the pages the first run left on disk. The page limit
