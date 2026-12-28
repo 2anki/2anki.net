@@ -6,7 +6,6 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 // with a job reads it, so a cancelled job makes no further Claude calls while
 // the calls already running finish and are billed as made.
 export interface CancellableJob {
-  jobId: string;
   cancelled: () => Promise<boolean>;
 }
 
@@ -33,16 +32,13 @@ export async function conversionWasCancelled(): Promise<boolean> {
     cancelled = await current.job.cancelled();
   } catch (error) {
     console.warn('[conversion-cancel] could not read the job, continuing', {
-      jobId: current.job.jobId,
       name: error instanceof Error ? error.name : 'unknown',
     });
     return false;
   }
   if (cancelled && !current.seen) {
     current.seen = true;
-    console.info('[conversion-cancel] job cancelled, no further AI calls', {
-      jobId: current.job.jobId,
-    });
+    console.info('[conversion-cancel] job cancelled, no further AI calls');
   }
   return current.seen;
 }

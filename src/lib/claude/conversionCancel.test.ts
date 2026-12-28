@@ -17,7 +17,7 @@ describe('a metered Claude call inside a cancellable conversion', () => {
     const call = claudeCall();
 
     const result = await runCancellableConversion(
-      { jobId: 'job-1', cancelled: async () => false },
+      { cancelled: async () => false },
       () => withAiBudget(null, call)
     );
 
@@ -29,7 +29,7 @@ describe('a metered Claude call inside a cancellable conversion', () => {
     const call = claudeCall();
 
     const error = await runCancellableConversion(
-      { jobId: 'job-1', cancelled: async () => true },
+      { cancelled: async () => true },
       () => withAiBudget(null, call)
     ).catch((caught: unknown) => caught);
 
@@ -43,7 +43,7 @@ describe('a metered Claude call inside a cancellable conversion', () => {
     const cancelled = vi.fn(async () => reads.shift() ?? false);
     const call = claudeCall();
 
-    await runCancellableConversion({ jobId: 'job-1', cancelled }, async () => {
+    await runCancellableConversion({ cancelled }, async () => {
       await withAiBudget(null, call);
       await withAiBudget(null, call).catch(() => undefined);
       await withAiBudget(null, call).catch(() => undefined);
@@ -57,7 +57,7 @@ describe('a metered Claude call inside a cancellable conversion', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
 
     await runCancellableConversion(
-      { jobId: 'job-1', cancelled: async () => true },
+      { cancelled: async () => true },
       async () => {
         await withAiBudget(null, claudeCall()).catch(() => undefined);
         await withAiBudget(null, claudeCall()).catch(() => undefined);
@@ -69,10 +69,7 @@ describe('a metered Claude call inside a cancellable conversion', () => {
         line === '[conversion-cancel] job cancelled, no further AI calls'
     );
     expect(cancelLines).toEqual([
-      [
-        '[conversion-cancel] job cancelled, no further AI calls',
-        { jobId: 'job-1' },
-      ],
+      ['[conversion-cancel] job cancelled, no further AI calls'],
     ]);
   });
 
@@ -82,7 +79,6 @@ describe('a metered Claude call inside a cancellable conversion', () => {
 
     const result = await runCancellableConversion(
       {
-        jobId: 'job-1',
         cancelled: async () => {
           throw new Error('connection refused');
         },
@@ -99,13 +95,11 @@ describe('a metered Claude call inside a cancellable conversion', () => {
     const stopped = claudeCall();
 
     const [keptResult, stoppedResult] = await Promise.allSettled([
-      runCancellableConversion(
-        { jobId: 'kept', cancelled: async () => false },
-        () => withAiBudget(null, kept)
+      runCancellableConversion({ cancelled: async () => false }, () =>
+        withAiBudget(null, kept)
       ),
-      runCancellableConversion(
-        { jobId: 'stopped', cancelled: async () => true },
-        () => withAiBudget(null, stopped)
+      runCancellableConversion({ cancelled: async () => true }, () =>
+        withAiBudget(null, stopped)
       ),
     ]);
 

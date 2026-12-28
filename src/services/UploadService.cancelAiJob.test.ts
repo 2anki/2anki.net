@@ -2,6 +2,7 @@ import { vi, type MockInstance } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { inspect } from 'node:util';
 import type express from 'express';
 
 // Cancel in My decks on a running Claude job, from the upload route to the
@@ -270,13 +271,15 @@ function fakeJobsTable() {
       });
     },
     create: vi.fn(async (objectId: string, owner: string) => {
-      rows.set(objectId, {
+      const row = {
         id: nextId++,
         object_id: objectId,
         owner,
         status: 'started',
         download_key: null,
-      });
+      };
+      rows.set(objectId, row);
+      return row;
     }),
     updateJobStatus: vi.fn(
       async (objectId: string, owner: string, status: string) => {
@@ -600,7 +603,7 @@ describe.each([
       expect(cardsInStoredDecks()).toBe(CARDS_PER_RESPONSE);
       expect(users.cardsUsed()).toBe(cardsUsed + countedLikeAnUncancelledJob);
       expect(info).toHaveBeenCalledWith(KEPT_LOG, {
-        jobId: expect.any(String),
+        job: expect.any(Number),
         decks: 1,
         cards: CARDS_PER_RESPONSE,
       });
@@ -634,7 +637,7 @@ describe('Cancel on a free account on bought credits, cards left this month', ()
     await cancelledJobSettled();
 
     expect(info).toHaveBeenCalledWith(NOTHING_KEPT_LOG, {
-      jobId: expect.any(String),
+      job: expect.any(Number),
     });
     expect(sdk.started).toBe(1);
     expect(storedBodies).toEqual([]);
@@ -655,7 +658,7 @@ describe('a conversion that fails after Cancel', () => {
     await cancelledJobSettled();
 
     expect(info).toHaveBeenCalledWith(NOTHING_KEPT_LOG, {
-      jobId: expect.any(String),
+      job: expect.any(Number),
       kind: expect.any(String),
     });
     expect(jobs.updateJobStatus).not.toHaveBeenCalledWith(
@@ -700,6 +703,35 @@ describe('a job that fails after its own promotion removed the job row', () => {
 
     expect(jobs.rows.size).toBe(0);
     expect(info).not.toHaveBeenCalledWith(NOTHING_KEPT_LOG, expect.anything());
+  }, 20_000);
+});
+
+function everyLoggedLine(): string {
+  const methods = ['log', 'info', 'warn', 'error'] as const;
+  return methods
+    .flatMap((method) => vi.mocked(console[method]).mock.calls)
+    .map((call) => inspect(call, { depth: 10 }))
+    .join('\n');
+}
+
+describe('the log lines of a cancelled Claude job', () => {
+  it('name an upload by its job number, never by its workspace id', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { jobs } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: 40,
+      locals: PAYING,
+      cancel: true,
+    });
+    await cancelledJobSettled();
+
+    const workspaceId = jobs.create.mock.calls[0][0];
+    expect(info).toHaveBeenCalledWith(KEPT_LOG, {
+      job: 7,
+      decks: 1,
+      cards: CARDS_PER_RESPONSE,
+    });
+    expect(everyLoggedLine()).not.toContain(workspaceId);
   }, 20_000);
 });
 
@@ -753,6 +785,19 @@ describe('Cancel on a restarted Claude job', () => {
     expect(sdk.started).toBe(1);
     expect(cardsInStoredDecks()).toBe(CARDS_PER_RESPONSE);
     expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+  }, 20_000);
+
+  it('names the restarted job in its log lines by its job number, not its workspace id', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await restartThenCancel();
+    await cancelledJobSettled();
+
+    expect(info).toHaveBeenCalledWith(KEPT_LOG, {
+      job: 7,
+      decks: 1,
+      cards: CARDS_PER_RESPONSE,
+    });
+    expect(everyLoggedLine()).not.toContain('job-ws');
   }, 20_000);
 
   describe('of a free account converting on an AI allowance, not credits', () => {

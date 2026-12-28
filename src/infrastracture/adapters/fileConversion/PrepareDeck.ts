@@ -342,7 +342,6 @@ async function convertFile(
 
   console.info('[PrepareDeck] convertFile start', {
     file: logFileLabel(file.name),
-    workspaceLocation: input.workspace.location,
   });
 
   const t0 = Date.now();

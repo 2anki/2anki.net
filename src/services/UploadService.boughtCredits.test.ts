@@ -397,7 +397,7 @@ function settlingJobs() {
     settle = resolve;
   });
   const jobs = {
-    create: vi.fn().mockResolvedValue(undefined),
+    create: vi.fn().mockResolvedValue({ id: 31 }),
     updateJobStatus: vi.fn(
       async (_id: string, _owner: string, status: string, reason?: string) => {
         if (status === 'failed') settle(`failed: ${reason ?? ''}`);
@@ -840,7 +840,7 @@ describe('a non-paying account with bought credits and Claude on', () => {
     expect(info).toHaveBeenCalledWith(
       '[ai-credits] cards made with bought credits left out of the monthly count',
       {
-        jobId: expect.any(String),
+        job: 31,
         claudeCards: TWO_CLAUDE_CARDS,
         giftFirst: false,
       }

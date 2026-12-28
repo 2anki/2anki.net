@@ -198,7 +198,12 @@ describe('performConversion — heavy pipeline', () => {
     );
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\[conversion\] job=42 request=none failed$/),
-      expect.objectContaining({ error: boom })
+      expect.objectContaining({
+        error: expect.objectContaining({
+          name: 'Error',
+          message: 'workspace exploded',
+        }),
+      })
     );
   });
 
@@ -2194,6 +2199,42 @@ describe('performConversion — log correlation', () => {
       expect(logged).not.toContain(LOGGED_PAGE_ID);
     }
   );
+
+  it('logs a failed conversion without the workspace path, keeping the error class and code', async () => {
+    const workspaceId = '3f2b8c1e-9d4a-4e6f-8b7c-1a2d3e4f5a6b';
+    const failure = Object.assign(
+      new Error(
+        `ENOENT: no such file or directory, open '/tmp/workspaces/${workspaceId}/deck.apkg'`
+      ),
+      { code: 'ENOENT' }
+    );
+    (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockRejectedValue(failure) };
+    });
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      id: LOGGED_PAGE_ID,
+      jobDbId: 42,
+      requestId: 'req-fail-6',
+    });
+
+    const failedCall = errorSpy.mock.calls.find(
+      ([message]) => typeof message === 'string' && message.endsWith(' failed')
+    );
+    expect(failedCall?.[0]).toBe(
+      '[conversion] job=42 request=req-fail-6 failed'
+    );
+    expect(failedCall?.[1]).toEqual({
+      error: expect.objectContaining({
+        name: 'Error',
+        code: 'ENOENT',
+        message:
+          "ENOENT: no such file or directory, open '/tmp/workspaces/<redacted>/deck.apkg'",
+      }),
+    });
+    expect(everyLoggedLine()).not.toContain(workspaceId);
+  });
 
   it('logs a failed workspace cleanup without the page id or the workspace path', async () => {
     mockSuccessfulPipeline();

@@ -58,6 +58,7 @@ import { toCardCountBucket } from '../../../analytics/cardCountBucket';
 import { startOfNextMonthUtc } from '../../../User/startOfMonthUtc';
 import type { ConversionWorkerRequest } from '../../../conversionRequestTypes';
 import { errorName } from '../../../log/errorName';
+import { errorWithoutObjectIds } from '../../../log/errorWithoutObjectIds';
 
 type ConversionSource = 'notion' | 'upload' | 'google_drive';
 
@@ -671,7 +672,9 @@ export default async function performConversion(
         rawOutput: scrubPythonRawOutputTail(error.rawOutput),
       });
     } else {
-      console.error(`${logPrefix} failed`, { error });
+      console.error(`${logPrefix} failed`, {
+        error: errorWithoutObjectIds(error),
+      });
     }
     if (isNotionUnauthorizedError(error)) {
       const ownerNum = Number(owner);

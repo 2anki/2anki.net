@@ -546,7 +546,12 @@ describe('the server error log for a mind map upload', () => {
     expect(ended.status).toBe('failed');
     expect(errorLog).toHaveBeenCalledWith(
       '[UploadService] async job failed',
-      expect.objectContaining({ message: 'deck builder exploded' })
+      expect.objectContaining({
+        error: expect.objectContaining({
+          name: 'Error',
+          message: 'deck builder exploded',
+        }),
+      })
     );
     expect(conversionFailures()).toHaveLength(1);
   });
