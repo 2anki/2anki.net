@@ -217,6 +217,8 @@ const WIDER_PRIVILEGES =
       ['deck_shares', 'upload_key'],
       ['held_decks', 'storage_key'],
       ['chat_attachments', 's3_key'],
+      ['mindmap_storage_cleanups', 'object_key'],
+      ['mindmaps', 'data'],
     ])('refuses the role %s.%s', async (table, column) => {
       await everyTableMigration.up(db);
 
