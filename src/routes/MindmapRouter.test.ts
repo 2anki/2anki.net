@@ -54,6 +54,19 @@ vi.mock('../data_layer/MindmapRepository', () => ({
   }),
 }));
 
+const mockCleanupComplete = vi.fn().mockResolvedValue(undefined);
+const mockCleanupRecordFailedAttempt = vi.fn().mockResolvedValue(undefined);
+
+vi.mock('../data_layer/MindmapStorageCleanupRepository', () => ({
+  MindmapStorageCleanupRepository: vi.fn().mockImplementation(function () {
+    return {
+      listPending: vi.fn().mockResolvedValue([]),
+      complete: mockCleanupComplete,
+      recordFailedAttempt: mockCleanupRecordFailedAttempt,
+    };
+  }),
+}));
+
 vi.mock('../services/SubscriptionService', () => ({
   __esModule: true,
   default: {
@@ -369,14 +382,117 @@ describe('MindmapRouter', () => {
   });
 
   describe('DELETE /api/mindmaps/:id', () => {
-    it('deletes and returns 204', async () => {
-      mockDelete.mockResolvedValue(undefined);
+    const ownImage = `mindmaps/42/${MAP_ID}/a.png`;
+
+    beforeEach(() => {
+      mockListByPrefix.mockReset().mockResolvedValue([]);
+      mockDeleteObjects.mockReset().mockResolvedValue(undefined);
+      mockCleanupComplete.mockClear();
+      mockCleanupRecordFailedAttempt.mockClear();
+    });
+
+    it('deletes the map, then its images, and returns 204', async () => {
+      mockDelete.mockResolvedValue(MAP_ID);
+      mockListByPrefix.mockResolvedValueOnce([ownImage]);
 
       const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
         method: 'DELETE',
       });
+
       expect(res.status).toBe(204);
       expect(mockDelete).toHaveBeenCalledWith(MAP_ID, 42);
+      expect(mockListByPrefix).toHaveBeenCalledWith(`mindmaps/42/${MAP_ID}/`);
+      expect(mockDeleteObjects).toHaveBeenCalledWith([ownImage]);
+      expect(mockDelete.mock.invocationCallOrder[0]).toBeLessThan(
+        mockListByPrefix.mock.invocationCallOrder[0]
+      );
+      expect(mockCleanupComplete).toHaveBeenCalledWith(MAP_ID);
+    });
+
+    eachVisitor({
+      'signed-out':
+        'unreachable: RequireAuthentication on /api/mindmaps refuses a request with no session',
+    })('deletes the map before its images for %s', async (_name, state) => {
+      mockAuthLocals = state.locals;
+      mockDelete.mockReset().mockResolvedValue(MAP_ID);
+      const visitorImage = `mindmaps/${state.locals.owner}/${MAP_ID}/a.png`;
+      mockListByPrefix.mockResolvedValueOnce([visitorImage]);
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      expect(res.status).toBe(204);
+      expect(mockDelete).toHaveBeenCalledWith(MAP_ID, state.locals.owner);
+      expect(mockDelete.mock.invocationCallOrder[0]).toBeLessThan(
+        mockListByPrefix.mock.invocationCallOrder[0]
+      );
+      expect(mockDeleteObjects).toHaveBeenCalledWith([visitorImage]);
+      expect(mockCleanupComplete).toHaveBeenCalledWith(MAP_ID);
+    });
+
+    it('deletes a map named by an uppercase id and cleans up its stored prefix', async () => {
+      mockDelete.mockResolvedValue(MAP_ID);
+      mockListByPrefix.mockResolvedValueOnce([ownImage]);
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID.toUpperCase()}`, {
+        method: 'DELETE',
+      });
+
+      expect(res.status).toBe(204);
+      expect(mockDelete).toHaveBeenCalledWith(MAP_ID, 42);
+      expect(mockListByPrefix).toHaveBeenCalledWith(`mindmaps/42/${MAP_ID}/`);
+      expect(mockDeleteObjects).toHaveBeenCalledWith([ownImage]);
+      expect(mockCleanupComplete).toHaveBeenCalledWith(MAP_ID);
+    });
+
+    it('returns 204 without touching storage when no map of the caller matched', async () => {
+      mockDelete.mockResolvedValue(null);
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      expect(res.status).toBe(204);
+      expect(mockListByPrefix).not.toHaveBeenCalled();
+      expect(mockDeleteObjects).not.toHaveBeenCalled();
+    });
+
+    it('returns 204 and keeps the cleanup queued when storage fails after the map is gone', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mockDelete.mockResolvedValue(MAP_ID);
+      mockListByPrefix.mockRejectedValue(new Error('storage down'));
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      warn.mockRestore();
+      expect(res.status).toBe(204);
+      expect(mockCleanupRecordFailedAttempt).toHaveBeenCalledWith(
+        MAP_ID,
+        expect.any(Date)
+      );
+      expect(mockCleanupComplete).not.toHaveBeenCalled();
+    });
+
+    afterAll(() => {
+      mockListByPrefix.mockReset().mockResolvedValue([]);
+      mockDelete.mockReset();
+    });
+
+    it('fails the request and touches no storage when the map delete fails', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockDelete.mockRejectedValue(new Error('database down'));
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      error.mockRestore();
+      expect(res.status).toBe(400);
+      expect(mockListByPrefix).not.toHaveBeenCalled();
+      expect(mockDeleteObjects).not.toHaveBeenCalled();
     });
   });
 
@@ -565,6 +681,19 @@ describe('MindmapRouter', () => {
       );
     });
 
+    it('stores an upload to an uppercase map id under the stored lowercase id', async () => {
+      const res = await fetch(
+        `${url}/api/mindmaps/${MAP_ID.toUpperCase()}/images`,
+        { method: 'POST', body: pngForm() }
+      );
+
+      expect(res.status).toBe(201);
+      expect(mockUploadFile).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`^mindmaps/42/${MAP_ID}/.+\\.png$`)),
+        TINY_PNG
+      );
+    });
+
     it('returns 201 with url, width, height for a valid PNG', async () => {
       const form = new FormData();
       form.append(
@@ -720,7 +849,7 @@ describe('MindmapRouter', () => {
     it('reads a map whose id is an uppercase uuid', async () => {
       const upper = MAP_ID.toUpperCase();
       mockGetById.mockResolvedValue({
-        id: upper,
+        id: MAP_ID,
         user_id: 42,
         data: { nodes: [], edges: [] },
       });
@@ -728,7 +857,22 @@ describe('MindmapRouter', () => {
       const res = await fetch(`${url}/api/mindmaps/${upper}`);
 
       expect(res.status).toBe(200);
-      expect(mockGetById).toHaveBeenCalledWith(upper, 42);
+      expect(mockGetById).toHaveBeenCalledWith(MAP_ID, 42);
+    });
+
+    it('saves a map whose id is an uppercase uuid under the lowercase id', async () => {
+      mockUpdate.mockResolvedValue({ id: MAP_ID });
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID.toUpperCase()}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Renamed' }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(mockUpdate).toHaveBeenCalledWith(MAP_ID, 42, {
+        title: 'Renamed',
+      });
     });
   });
 });

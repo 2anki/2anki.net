@@ -1,24 +1,24 @@
-import StorageHandler from '../../lib/storage/StorageHandler';
 import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { UsersId } from '../../data_layer/public/Users';
+import { CleanUpMindmapStorageUseCase } from './CleanUpMindmapStorageUseCase';
 
 export class DeleteMindmapUseCase {
   constructor(
     private readonly repo: MindmapRepositoryInterface,
-    private readonly storage: StorageHandler
+    private readonly storageCleanup: CleanUpMindmapStorageUseCase
   ) {}
 
   async execute(id: MindmapsId, userId: UsersId): Promise<void> {
-    const prefix = `mindmaps/${userId}/${id}/`;
+    const deletedId = await this.repo.delete(id, userId);
+    if (deletedId == null) return;
     try {
-      const keys = await this.storage.listByPrefix(prefix);
-      if (keys.length > 0) {
-        await this.storage.deleteObjects(keys);
-      }
-    } catch (err) {
-      console.error('S3 cleanup failed for mindmap', id, err);
+      await this.storageCleanup.execute({ mindmapId: deletedId, userId });
+    } catch (error) {
+      console.error('[mindmaps] image cleanup could not be recorded', {
+        mindmapId: deletedId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
-    return this.repo.delete(id, userId);
   }
 }

@@ -22,6 +22,16 @@ describe('requireUuidParam', () => {
     expect(next).toHaveBeenCalledWith();
   });
 
+  it('lowercases an uppercase uuid so storage keys match the stored id', () => {
+    const params: Record<string, unknown> = {
+      id: '3F1C2B9A-4D5E-4F60-8A7B-1C2D3E4F5A6B',
+    };
+
+    run(params);
+
+    expect(params.id).toBe('3f1c2b9a-4d5e-4f60-8a7b-1c2d3e4f5a6b');
+  });
+
   it.each([
     ['a word', 'not-a-uuid'],
     ['a number', '123'],

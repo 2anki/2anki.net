@@ -47,6 +47,14 @@ const EMAIL_KEYED_TABLES = new Set([
   'abandoned_checkout_recovery_emails',
 ]);
 
+// Columns whose rows outlive account deletion on purpose, each with the reason.
+const KEPT_AFTER_DELETION = new Map<string, string>([
+  [
+    'mindmap_storage_cleanups.user_id',
+    "Kept until the daily sweep erases the deleted map's stored images, which live under the user id, and then deletes the row.",
+  ],
+]);
+
 function toSnakeCase(fileName: string): string {
   return fileName
     .replace(/\.ts$/, '')
@@ -104,12 +112,26 @@ describe('account deletion covers every table holding user rows', () => {
     const deleted = readExplicitlyDeletedTables();
 
     const uncovered = unlinked.filter(
-      (c) => !deleted.has(c.table) && !EMAIL_KEYED_TABLES.has(c.table)
+      (c) =>
+        !deleted.has(c.table) &&
+        !EMAIL_KEYED_TABLES.has(c.table) &&
+        !KEPT_AFTER_DELETION.has(`${c.table}.${c.column}`)
     );
 
     expect(uncovered.map((c) => `${c.table}.${c.column} (${c.type})`)).toEqual(
       []
     );
+  });
+
+  it('gives a reason for every column kept after deletion', () => {
+    const unlinked = new Set(
+      readUnlinkedUserColumns().map((c) => `${c.table}.${c.column}`)
+    );
+
+    for (const [column, reason] of KEPT_AFTER_DELETION) {
+      expect(unlinked.has(column)).toBe(true);
+      expect(reason.trim().length).toBeGreaterThan(20);
+    }
   });
 
   it('finds the lists it depends on', () => {

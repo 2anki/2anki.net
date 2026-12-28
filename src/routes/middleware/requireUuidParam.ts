@@ -11,6 +11,7 @@ export function requireUuidParam(name: string, notFound: () => Error) {
   ) {
     const value: unknown = req.params[name];
     if (typeof value === 'string' && UUID_PATTERN.test(value)) {
+      req.params[name] = value.toLowerCase();
       next();
       return;
     }

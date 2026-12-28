@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-mindmap-delete-keeps-images",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "A mind map that fails to delete keeps all its pictures"
+}

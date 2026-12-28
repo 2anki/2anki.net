@@ -1,8 +1,14 @@
 import { vi, type Mock } from 'vitest';
 import Knex from 'knex';
+import { randomUUID } from 'node:crypto';
 import KnexConfig from '../KnexConfig';
 import UsersRepository from './UsersRepository';
 import type DeletedUserUsageRepository from './DeletedUserUsageRepository';
+import {
+  MINDMAP_STORAGE_CLEANUPS_TABLE,
+  MindmapStorageCleanupRepository,
+} from './MindmapStorageCleanupRepository';
+import type { MindmapsId } from './public/Mindmaps';
 import { isNewMonth } from '../lib/User/isNewMonth';
 import { startOfMonthUtc } from '../lib/User/startOfMonthUtc';
 
@@ -650,6 +656,58 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(
         await db('api_key_usage').where({ user_id: userId }).first()
       ).toBeUndefined();
+    });
+
+    it('keeps the mind map storage cleanups queued for the user', async () => {
+      const repo = new UsersRepository(db);
+      const mindmapId = randomUUID();
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert({
+        mindmap_id: mindmapId,
+        user_id: userId,
+      });
+
+      try {
+        await repo.deleteUser(String(userId));
+
+        expect(
+          await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+            .where({ user_id: userId })
+            .pluck('mindmap_id')
+        ).toEqual([mindmapId]);
+      } finally {
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ user_id: userId })
+          .del();
+      }
+    });
+
+    it("lets the queue finish a deleted user's cleanup without a users row", async () => {
+      const repo = new UsersRepository(db);
+      const queue = new MindmapStorageCleanupRepository(db);
+      const mindmapId = randomUUID() as MindmapsId;
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert({
+        mindmap_id: mindmapId,
+        user_id: userId,
+      });
+
+      try {
+        await repo.deleteUser(String(userId));
+        const pending = await queue.listPending(10_000);
+        await queue.complete(mindmapId);
+
+        expect(
+          pending.filter((entry) => entry.mindmapId === mindmapId)
+        ).toEqual([{ mindmapId, userId }]);
+        expect(
+          await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({
+            mindmap_id: mindmapId,
+          })
+        ).toEqual([]);
+      } finally {
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ user_id: userId })
+          .del();
+      }
     });
 
     it('purges email-keyed feedback and subscription rows', async () => {

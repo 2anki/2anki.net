@@ -7,6 +7,7 @@ import { MindmapController } from '../controllers/MindmapController';
 import { CreateMindmapUseCase } from '../usecases/mindmaps/CreateMindmapUseCase';
 import { UpdateMindmapUseCase } from '../usecases/mindmaps/UpdateMindmapUseCase';
 import { DeleteMindmapUseCase } from '../usecases/mindmaps/DeleteMindmapUseCase';
+import { createMindmapStorageCleanup } from '../usecases/mindmaps/CleanUpMindmapStorageUseCase';
 import { ListMindmapsUseCase } from '../usecases/mindmaps/ListMindmapsUseCase';
 import { GetMindmapUseCase } from '../usecases/mindmaps/GetMindmapUseCase';
 import {
@@ -41,7 +42,7 @@ const MindmapRouter = () => {
   const controller = new MindmapController(
     new CreateMindmapUseCase(repo),
     new UpdateMindmapUseCase(repo),
-    new DeleteMindmapUseCase(repo, storage),
+    new DeleteMindmapUseCase(repo, createMindmapStorageCleanup(db, storage)),
     new ListMindmapsUseCase(repo),
     new GetMindmapUseCase(repo, storage),
     new ExportMindmapUseCase(repo, storage),
