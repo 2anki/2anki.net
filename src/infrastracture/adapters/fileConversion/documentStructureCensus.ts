@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio';
 import {
   refuseHtmlTooLargeToReadInProcess,
   TagWorkBudget,
@@ -11,18 +10,11 @@ import { isConversionQueueRefusedError } from '../../../lib/workerTermination';
 import { MAX_DOCX_ENTRIES } from './docxArchiveLimits';
 import { opensAsZipArchive } from './tabularRows';
 import { isZipContentFileSupported } from '../../../usecases/uploads/isZipContentFileSupported';
-
-export interface DocumentStructureCensus {
-  chars: number;
-  words: number;
-  headings: number;
-  paragraphs: number;
-  lists: number;
-  listItems: number;
-  tables: number;
-  toggles: number;
-  images: number;
-}
+import { readHtmlOffThread } from '../../../lib/htmlRead/readHtmlOffThread';
+import {
+  WORD_SCAN_MAX_CHARS,
+  type DocumentStructureCensus,
+} from './censusFromHtml';
 
 const TEXTUAL_EXTENSIONS = /\.(html?|md|markdown|txt|csv)$/i;
 
@@ -104,139 +96,6 @@ export function censusZipEntries(buffer: Buffer): ZipStructureCensus {
   };
 }
 
-// Word count over the parsed text nodes, so entities are already decoded and
-// tags never count. head, style, script, noscript, template and svg are
-// skipped so a Notion export's embedded CSS never reads as prose. A run of
-// non-space characters is a word only when it holds a letter or digit, so a
-// lone "&" or "<" is not one. Nothing is accumulated per character, and the
-// scan stops after WORD_SCAN_MAX_CHARS: the reading path caps files at 5 MB,
-// and the no-package log census has no cap, so a 100 MB upload must cost a
-// bounded scan, never a per-character string or a multi-gigabyte heap.
-const WORD_SCAN_MAX_CHARS = 5 * 1024 * 1024;
-const WORDLESS_ELEMENTS = new Set([
-  'head',
-  'style',
-  'script',
-  'noscript',
-  'template',
-  'svg',
-]);
-
-interface CensusNode {
-  type: string;
-  name?: string;
-  data?: string;
-  children?: CensusNode[];
-}
-
-function isWordSpace(code: number): boolean {
-  return (
-    code <= 32 ||
-    code === 0x85 ||
-    code === 0xa0 ||
-    code === 0x1680 ||
-    (code >= 0x2000 && code <= 0x200a) ||
-    code === 0x2028 ||
-    code === 0x2029 ||
-    code === 0x202f ||
-    code === 0x205f ||
-    code === 0x3000
-  );
-}
-
-const WORD_CHARACTER = /[\p{L}\p{N}]/u;
-
-// Han, kana and hangul prose carries no spaces, so each such character
-// counts as a word of its own; "1 word" for a page of Japanese is worse
-// than an approximate count.
-function isCjkCharacter(code: number): boolean {
-  return (
-    (code >= 0x3040 && code <= 0x30ff) ||
-    (code >= 0x3400 && code <= 0x4dbf) ||
-    (code >= 0x4e00 && code <= 0x9fff) ||
-    (code >= 0xac00 && code <= 0xd7af) ||
-    (code >= 0xf900 && code <= 0xfaff)
-  );
-}
-
-function countRuns(
-  data: string,
-  budget: number
-): { words: number; scanned: number } {
-  const limit = Math.min(data.length, budget);
-  let words = 0;
-  let inRun = false;
-  let runIsWord = false;
-  for (let i = 0; i < limit; i += 1) {
-    const code = data.charCodeAt(i);
-    if (isWordSpace(code)) {
-      if (runIsWord) words += 1;
-      inRun = false;
-      runIsWord = false;
-      continue;
-    }
-    if (isCjkCharacter(code)) {
-      if (runIsWord) words += 1;
-      words += 1;
-      inRun = false;
-      runIsWord = false;
-      continue;
-    }
-    inRun = true;
-    if (!runIsWord && WORD_CHARACTER.test(data[i])) {
-      runIsWord = true;
-    } else if (!runIsWord && code >= 0xd800 && code <= 0xdbff) {
-      // An astral letter (CJK Extension B, math alphanumerics) spans two
-      // code units; test the pair so the run still counts.
-      runIsWord = WORD_CHARACTER.test(data.slice(i, i + 2));
-    }
-  }
-  if (inRun && runIsWord) words += 1;
-  return { words, scanned: limit };
-}
-
-function countWords(root: CensusNode): number {
-  let words = 0;
-  let budget = WORD_SCAN_MAX_CHARS;
-  const stack: CensusNode[] = [root];
-  while (stack.length > 0 && budget > 0) {
-    const node = stack.pop() as CensusNode;
-    if (node.type === 'text') {
-      const run = countRuns(node.data ?? '', budget);
-      words += run.words;
-      budget -= run.scanned;
-      continue;
-    }
-    if (WORDLESS_ELEMENTS.has(node.name ?? '')) {
-      continue;
-    }
-    const children = node.children ?? [];
-    for (let i = children.length - 1; i >= 0; i -= 1) {
-      stack.push(children[i]);
-    }
-  }
-  return words;
-}
-
-export function censusFromHtml(
-  html: string,
-  tagWork: TagWorkBudget = new TagWorkBudget()
-): DocumentStructureCensus {
-  refuseHtmlTooLargeToReadInProcess(html, tagWork);
-  const $ = cheerio.load(html);
-  return {
-    chars: html.length,
-    words: countWords($.root()[0] as unknown as CensusNode),
-    headings: $('h1, h2, h3, h4, h5, h6').length,
-    paragraphs: $('p').length,
-    lists: $('ul, ol').length,
-    listItems: $('li').length,
-    tables: $('table').length,
-    toggles: $('details').length,
-    images: $('img').length,
-  };
-}
-
 // The census runs on the server process, where mammoth costs about 18 bytes
 // of heap per byte of Word text and a quarter second of event loop per
 // megabyte, so mammoth runs in the memory-watched conversion child instead
@@ -252,6 +111,14 @@ export const CENSUS_MAX_HTML_CHARS = WORD_SCAN_MAX_CHARS;
 export class CensusAllowance {
   left = CENSUS_MAX_DOCX_TEXT_BYTES;
   readonly tagWork = new TagWorkBudget();
+}
+
+async function readCensus(
+  html: string,
+  tagWork: TagWorkBudget
+): Promise<DocumentStructureCensus> {
+  refuseHtmlTooLargeToReadInProcess(html, tagWork);
+  return readHtmlOffThread('census', html);
 }
 
 const WORD_PICTURE_PREFIX = 'word/media/';
@@ -307,7 +174,7 @@ async function censusWordDocument(
   }
   allowance.left -= Math.max(0, html.length - declared);
   if (html.length > CENSUS_MAX_HTML_CHARS) return skipped('html_over_cap');
-  return censusFromHtml(html, allowance.tagWork);
+  return readCensus(html, allowance.tagWork);
 }
 
 export async function censusUploadedFile(
@@ -329,7 +196,7 @@ export async function censusUploadedFile(
       return await censusWordDocument(buffer, allowance);
     }
     if (TEXTUAL_EXTENSIONS.test(originalname) && !opensAsZipArchive(buffer)) {
-      return censusFromHtml(buffer.toString('utf8'), allowance.tagWork);
+      return await readCensus(buffer.toString('utf8'), allowance.tagWork);
     }
     return null;
   } catch {

@@ -1,5 +1,4 @@
 import { inflateZipEntriesCapped } from '../../lib/zip/inflateZipEntryCapped';
-import * as cheerio from 'cheerio';
 
 import type { ChatAttachment } from './buildAttachmentBlocks';
 import {
@@ -20,6 +19,7 @@ import {
   MAX_ZIP_ENTRY_PARSE_CHARS,
 } from './chatAttachmentLimits';
 import { runDocxToHtml } from '../../lib/conversionPool';
+import { readHtmlOffThread } from '../../lib/htmlRead/readHtmlOffThread';
 import {
   isConversionChildCrashedError,
   isConversionQueueRefusedError,
@@ -137,18 +137,6 @@ function declaredArchiveInflatedBytes(data: Buffer): number | null {
   return null;
 }
 
-function trimTrailingSpacesAndTabs(line: string): string {
-  let end = line.length;
-  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) {
-    end -= 1;
-  }
-  return line.slice(0, end);
-}
-
-function trimLineEnds(text: string): string {
-  return text.split('\n').map(trimTrailingSpacesAndTabs).join('\n');
-}
-
 export class ChatAttachmentNestedTooDeeplyError extends Error {
   constructor() {
     super('A chat attachment is too large or nested too deeply to read');
@@ -156,15 +144,21 @@ export class ChatAttachmentNestedTooDeeplyError extends Error {
   }
 }
 
-function htmlToText(html: string, tagWork: TagWorkBudget): string {
+async function htmlToText(
+  html: string,
+  tagWork: TagWorkBudget
+): Promise<string> {
   if (!isHtmlFitToReadInProcess(html, tagWork)) {
     throw new ChatAttachmentNestedTooDeeplyError();
   }
-  const $ = cheerio.load(html);
-  $('script, style').remove();
-  return trimLineEnds($.root().text())
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  try {
+    return await readHtmlOffThread('attachmentText', html);
+  } catch (err) {
+    if (isHtmlNestedTooDeeplyError(err) || isHtmlTooLargeToParseError(err)) {
+      throw new ChatAttachmentNestedTooDeeplyError();
+    }
+    throw err;
+  }
 }
 
 const MAX_UTF8_BYTES_PER_UTF16_UNIT = 3;
@@ -176,12 +170,12 @@ function decodeLeadingBytes(bytes: Uint8Array, chars: number): string {
   });
 }
 
-function readZipEntryText(
+async function readZipEntryText(
   name: string,
   bytes: Uint8Array,
   budget: ParseBudget,
   tagWork: TagWorkBudget
-): string | null {
+): Promise<string | null> {
   if (budget.spent) return null;
   const decodePrefix = () =>
     budget.takePrefix(
@@ -218,19 +212,22 @@ function warnSkippedEntries(overCap: number, unreadable: number): void {
   }
 }
 
-function extractZipText(data: Buffer, budgets: RequestBudgets): string {
+async function extractZipText(
+  data: Buffer,
+  budgets: RequestBudgets
+): Promise<string> {
   if (budgets.parse.spent) return '';
   if (declaredArchiveInflatedBytes(data) == null) return '';
 
   const parts: string[] = [];
   let collected = 0;
-  const read = inflateZipEntriesCapped(
+  const read = await inflateZipEntriesCapped(
     data,
     isReadableZipTextEntry,
     budgets.inflate,
-    (name, bytes) => {
+    async (name, bytes) => {
       if (name.includes('__MACOSX/')) return 'continue';
-      const text = readZipEntryText(
+      const text = await readZipEntryText(
         name,
         bytes,
         budgets.parse,

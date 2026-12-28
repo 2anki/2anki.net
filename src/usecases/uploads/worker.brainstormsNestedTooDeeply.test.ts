@@ -57,7 +57,7 @@ describe('a Brainstorms map with a label nested too deeply', () => {
     }
   });
 
-  it('fails under its own name', async () => {
+  it('converts with the label shown as text', async () => {
     const workspace = new Workspace(true, 'fs');
     workspaces.push(workspace);
     const pinned = await pinConversionTaskInput({
@@ -72,8 +72,6 @@ describe('a Brainstorms map with a label nested too deeply', () => {
 
     const result = await runUploadGenerationInWorker(pinned.task);
 
-    expect(result.ok ? null : result.error.name).toBe(
-      'HtmlNestedTooDeeplyError'
-    );
+    expect(result.ok ? null : result.error.name).toBeNull();
   });
 });

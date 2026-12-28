@@ -7,7 +7,7 @@ import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import StorageHandler from '../../lib/storage/StorageHandler';
 import { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { UsersId } from '../../data_layer/public/Users';
-import { isHtmlNestedTooDeeplyError } from '../../lib/parser/htmlTooLargeToParse';
+import { MAX_MARKDOWN_LABEL_CHARS } from './mindmapLabelHtml';
 import { markdownNestedTooDeeply } from '../../test/fakes/nestedHtml';
 
 const mapWithIsolatedImageNode: MindmapData = {
@@ -163,20 +163,25 @@ describe('ExportMindmapUseCase media bundling', () => {
 
 describe('ExportMindmapUseCase with a label nested too deeply', () => {
   it.each(['basic', 'cloze'] as const)(
-    'refuses the %s export under its own name',
+    'exports the %s deck with the label shown as text',
     async (cardType) => {
-      const failure = await runExport(
+      const label = markdownNestedTooDeeply();
+      expect(label.length).toBeGreaterThan(MAX_MARKDOWN_LABEL_CHARS);
+
+      const { result } = await runExport(
         {
           nodes: [
             { id: 'a', label: 'Heart' },
-            { id: 'b', label: markdownNestedTooDeeply() },
+            { id: 'b', label },
           ],
           edges: [{ source: 'a', target: 'b' }],
         },
         cardType
-      ).catch((error: unknown) => error);
+      );
 
-      expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
+      const deck = result.buffer.toString();
+      expect(deck).toContain(label);
+      expect(deck).not.toContain('<em>');
     }
   );
 });

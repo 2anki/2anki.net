@@ -88,6 +88,27 @@ describe('loading card HTML', () => {
     expect(levelsOf(loadCardDocument(html))).toBeLessThan(5);
     expect(() => loadCardFragment(html)).toThrow(HtmlNestedTooDeeplyError);
   });
+
+  it.each([
+    ['paragraphs', '<p>x</p>'.repeat(20_000)],
+    ['line breaks', '<br>'.repeat(20_000)],
+    ['comments', '<!---->'.repeat(20_000)],
+    ['text between comments', 'x<!---->'.repeat(10_000)],
+    ['paragraphs, 1.6 MB of them', '<p>x</p>'.repeat(200_000)],
+  ])(
+    'refuses a fragment of so many top-level %s that moving them out of the parser root passes the fragment limit',
+    (_label, html) => {
+      expect(() => loadCardFragment(html)).toThrow(HtmlNestedTooDeeplyError);
+    }
+  );
+
+  it('loads a card of thousands of top-level blocks as cheerio does', () => {
+    const html = '<p>a <b>bold</b> line</p>'.repeat(7_000);
+
+    expect(loadCardFragment(html).html()).toBe(
+      cheerio.load(html, null, false).html()
+    );
+  });
 });
 
 describe('replaceWithCardHtml', () => {
@@ -124,6 +145,21 @@ describe('replaceWithCardHtml', () => {
       HtmlNestedTooDeeplyError
     );
   });
+
+  it.each([
+    ['paragraphs', '<p>x</p>'.repeat(20_000)],
+    ['comments', '<!---->'.repeat(20_000)],
+  ])(
+    'refuses markup of so many top-level %s that moving them into the page passes the fragment limit',
+    (_label, html) => {
+      const $ = pageHolding('old', 3);
+
+      expect(() => replaceWithCardHtml($('section'), html)).toThrow(
+        HtmlNestedTooDeeplyError
+      );
+      expect($('section').text()).toBe('old');
+    }
+  );
 
   it('keeps markup no deeper than what it replaces', () => {
     const $ = pageHolding(nestedDivs(600), 600);

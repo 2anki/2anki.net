@@ -1,9 +1,9 @@
 import {
   CensusAllowance,
   censusUploadedFile,
-  DocumentStructureCensus,
   ZipStructureCensus,
 } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
+import type { DocumentStructureCensus } from '../../infrastracture/adapters/fileConversion/censusFromHtml';
 import type {
   DocumentReading,
   EmptyUploadReading,

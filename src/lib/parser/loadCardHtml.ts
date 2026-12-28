@@ -3,6 +3,7 @@ import { isTag } from 'domhandler';
 import type { AnyNode } from 'domhandler';
 
 import {
+  MAX_FRAGMENT_TAG_WORK,
   MAX_NESTING_LEVELS,
   refuseHtmlFragmentTooLargeToParse,
   refuseHtmlTooLargeToParse,
@@ -37,6 +38,29 @@ export function cannotNestDeeperThan(html: string, levels: number): boolean {
   return tagsLeft >= 0;
 }
 
+// Each '<' starts at most one top-level node and the text after it. Half the
+// fragment limit covers moving that many; the other half is left for the tags
+// cannotNestDeeperThan lets through.
+const MOST_MARKUP_OPENERS_UNTALLIED = Math.floor(
+  (Math.floor(Math.sqrt(MAX_FRAGMENT_TAG_WORK)) - 1) / 2
+);
+
+function cannotOutworkTheFragmentLimit(html: string): boolean {
+  let openersLeft = MOST_MARKUP_OPENERS_UNTALLIED;
+  let at = html.indexOf('<');
+  while (at !== -1 && openersLeft >= 0) {
+    openersLeft--;
+    at = html.indexOf('<', at + 1);
+  }
+  return openersLeft >= 0;
+}
+
+function canSkipTheFragmentTally(html: string, levels: number): boolean {
+  return (
+    cannotNestDeeperThan(html, levels) && cannotOutworkTheFragmentLimit(html)
+  );
+}
+
 // loadDOM checks the page, but a card is cut out of it, written out and
 // rewritten as text, so what cheerio reads back can nest differently.
 export function loadCardDocument(html: string): cheerio.CheerioAPI {
@@ -48,7 +72,7 @@ export function loadCardDocument(html: string): cheerio.CheerioAPI {
 
 // The same string can nest differently as a fragment than as a document.
 export function loadCardFragment(html: string): cheerio.CheerioAPI {
-  if (!cannotNestDeeperThan(html, MAX_NESTING_LEVELS)) {
+  if (!canSkipTheFragmentTally(html, MAX_NESTING_LEVELS)) {
     refuseHtmlFragmentTooLargeToParse(html);
   }
   return cheerio.load(html, null, false);
@@ -114,7 +138,7 @@ export function replaceWithCardHtml<T extends AnyNode>(
   const replaced = target.get(0);
   if (replaced?.parent == null) return;
   const room = MAX_NESTING_LEVELS - levelsAbove(replaced);
-  if (!cannotNestDeeperThan(html, room)) {
+  if (!canSkipTheFragmentTally(html, room)) {
     refuseHtmlFragmentTooLargeToParse(html);
     const levels = tallyFragmentUpToLimit(html).deepestLevel - 1;
     if (levels > Math.max(room, levelsWithin(replaced))) {

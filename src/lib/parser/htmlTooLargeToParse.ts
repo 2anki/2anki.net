@@ -70,6 +70,14 @@ export const MAX_NESTING_LEVELS = 1000;
 // deep passes it in about 30,000 tags.
 export const MAX_IN_PROCESS_TAG_WORK = 30_000_000;
 
+// parse5 moves the top-level nodes of a fragment out of its own root one at a
+// time, shifting the ones left behind, and cheerio's replaceWith moves them
+// again, so a card of n top-level nodes costs about n squared. 200,000
+// paragraphs in one card read for 50 seconds; at this limit, about 14,000
+// top-level nodes, one read takes at most about a second. A page as heavy as
+// the heaviest real fixture at the element limit holds 21.4 million.
+export const MAX_FRAGMENT_TAG_WORK = 100_000_000;
+
 // parse5 compares each attribute name with the ones its tag already holds, so
 // the work of one tag grows with the square of its attributes. The real
 // fixtures hold at most 4 on a tag.
@@ -747,12 +755,15 @@ export function tallyMarkupUpToTagWorkLimit(html: string): MarkupTally {
 // The same for cheerio.load in fragment mode and for a string handed to
 // replaceWith, which parse5 reads by other rules than a document. parse5 holds
 // a fragment under one element of its own, so the level reads one high.
-export function tallyFragmentUpToLimit(html: string): MarkupTally {
+export function tallyFragmentUpToLimit(
+  html: string,
+  tagWorkLimit = Number.POSITIVE_INFINITY
+): MarkupTally {
   return tallyUpToLimit((options, counter) => {
     const parser = tagCountingParser(counter).getFragmentParser(null, options);
     parser.tokenizer.write(html, true);
     parser.getFragment();
-  });
+  }, tagWorkLimit);
 }
 
 export function refuseNestedTooDeeply(html: string): never {
@@ -797,7 +808,17 @@ export function refuseHtmlTooLargeToParse(html: string): void {
 }
 
 export function refuseHtmlFragmentTooLargeToParse(html: string): void {
-  refuseOverTheLimit(html, tallyFragmentUpToLimit);
+  refuseOverTheLimit(html, (fragment) => {
+    const tally = tallyFragmentUpToLimit(fragment, MAX_FRAGMENT_TAG_WORK);
+    if (tally.tagWork > MAX_FRAGMENT_TAG_WORK) {
+      console.info(
+        '[DeckParser] card over the fragment tag work limit, refused',
+        { bytes: fragment.length, thresholdTagWork: MAX_FRAGMENT_TAG_WORK }
+      );
+      throw new HtmlNestedTooDeeplyError();
+    }
+    return tally;
+  });
 }
 
 // For a reader in the server process, which also bounds the tag work. A

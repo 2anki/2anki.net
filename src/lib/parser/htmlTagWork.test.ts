@@ -10,6 +10,7 @@ import {
   isHtmlFitToReadInProcess,
   isHtmlNestedTooDeeplyError,
   isHtmlTooLargeToParseError,
+  refuseHtmlFragmentTooLargeToParse,
   refuseHtmlTooLargeToParse,
   refuseHtmlTooLargeToReadInProcess,
   tallyFragmentUpToLimit,
@@ -212,6 +213,12 @@ describe('the tag work of a fragment', () => {
     const tally = tallyFragmentUpToLimit('<br>'.repeat(nodes));
 
     expect(tally.tagWork).toBeGreaterThan((nodes * (nodes - 1)) / 2);
+  });
+
+  it('lets every real fixture page through as one fragment', () => {
+    for (const page of realFixturePages()) {
+      expect(() => refuseHtmlFragmentTooLargeToParse(page)).not.toThrow();
+    }
   });
 });
 

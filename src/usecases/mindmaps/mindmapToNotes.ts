@@ -1,5 +1,5 @@
 import Note from '../../lib/parser/Note';
-import { markdownToInlineHTML } from '../../lib/markdown';
+import { mindmapLabelHtml } from './mindmapLabelHtml';
 import { escapeAttribute } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
 
@@ -16,7 +16,7 @@ function buildNodeBack(
   imageUrl: string | undefined,
   filenameMap: Record<string, string>
 ): NodeSide {
-  const labelHtml = markdownToInlineHTML(label);
+  const labelHtml = mindmapLabelHtml(label);
   const plain = { html: labelHtml, guidHtml: labelHtml, media: null };
   if (imageUrl == null) return plain;
   const filename = imageUrl.split('/').pop() ?? '';

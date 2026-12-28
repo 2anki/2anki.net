@@ -141,10 +141,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function settledWhileRunningTimers<T>(pending: Promise<T>): Promise<T> {
+  let settled = false;
+  const tracked = pending.finally(() => {
+    settled = true;
+  });
+  while (!settled) {
+    await vi.runAllTimersAsync();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return tracked;
+}
+
 async function failedConversion(html: string): Promise<Error> {
-  const pending = conversionFailure(html);
-  await vi.runAllTimersAsync();
-  return pending;
+  return settledWhileRunningTimers(conversionFailure(html));
 }
 
 describe.each([429, 529])(

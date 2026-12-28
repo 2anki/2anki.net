@@ -18,7 +18,8 @@ import {
   convertDocxToHTML,
   convertDocxToHTMLWithoutImages,
 } from './convertDocxToHTML';
-import { censusFromHtml, censusUploadedFile } from './documentStructureCensus';
+import { censusFromHtml } from './censusFromHtml';
+import { censusUploadedFile } from './documentStructureCensus';
 import { prepareDeckInfoOnly } from './PrepareDeck';
 import {
   DOCX_MIME,

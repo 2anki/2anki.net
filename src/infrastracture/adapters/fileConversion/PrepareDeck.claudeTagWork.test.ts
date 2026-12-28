@@ -138,7 +138,9 @@ describe('PrepareDeck: AI cards from pages that each take over half the tag work
     const failure = await prepare(2).catch((error: unknown) => error);
 
     expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
-    expect(sentText()).toContain('Page 0');
+    await vi.waitFor(() => expect(sentText()).toContain('Page 0'), {
+      timeout: 10_000,
+    });
     expect(sentText()).not.toContain('Page 1');
   }, 60_000);
 });

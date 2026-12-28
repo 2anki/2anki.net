@@ -1,6 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Message } from '@anthropic-ai/sdk/resources/messages';
-import * as cheerio from 'cheerio';
 import { createHash, randomUUID } from 'node:crypto';
 import { jsonrepair } from 'jsonrepair';
 import { detect } from '../cardStyle/headingDriven/detect';
@@ -34,12 +33,12 @@ import {
   chooseDocumentDeckName,
   createDocumentDeckRooting,
   createUnnamedDocumentRooting,
-  readDocumentTitles,
   sectionDeckName,
   type DocumentDeckRooting,
-  type DocumentTitles,
 } from './documentDeckName';
 import { deterministicId } from './deterministicId';
+import type { PreparedDocument } from './prepareDocument';
+import { readHtmlOffThread } from '../htmlRead/readHtmlOffThread';
 import { carryClaudeApiMarker } from '../errors/claudeApiError';
 
 export interface FieldMappingEntry {
@@ -128,24 +127,6 @@ export const CLAUDE_REFUSAL_USER_MESSAGE =
 export const IMAGE_ONLY_USER_MESSAGE =
   "This file only contains images — there's no text to turn into cards. Export your notes with text, or paste the text directly, then convert again.";
 
-const MIN_TEXT_CHARS_FOR_CONVERSION = 2;
-
-function removeBoilerplate($: cheerio.CheerioAPI): void {
-  $('style, script, head, link[rel="stylesheet"]').remove();
-}
-
-function imageOnlyAfterBoilerplate($: cheerio.CheerioAPI): boolean {
-  const hasImages = $('img').length > 0;
-  if (!hasImages) return false;
-  const text = $('body').text().replace(/\s+/g, ' ').trim();
-  return text.length < MIN_TEXT_CHARS_FOR_CONVERSION;
-}
-
-function strippedAfterBoilerplate($: cheerio.CheerioAPI): string {
-  const body = $('body');
-  return body.length ? (body.html() ?? '') : $.html();
-}
-
 const EMPTY_CONTENT_SIGNALS = [
   'no actual',
   'no extractable',
@@ -227,29 +208,6 @@ export function isTransientChunkError(error: unknown): boolean {
     );
   }
   return false;
-}
-
-export interface PreparedDocument {
-  stripped: string;
-  imageOnly: boolean;
-  titles: DocumentTitles;
-  durationMs: number;
-}
-
-// One parse serves the image-only check, the stripped body and the names the
-// deck can take. The chunk count the cache key needs means a cache hit now
-// pays for this parse; a miss parses once where it used to parse twice.
-export function prepareDocument(html: string): PreparedDocument {
-  const t0 = Date.now();
-  const $ = cheerio.load(html);
-  const titles = readDocumentTitles($);
-  removeBoilerplate($);
-  return {
-    imageOnly: imageOnlyAfterBoilerplate($),
-    stripped: strippedAfterBoilerplate($),
-    titles,
-    durationMs: Date.now() - t0,
-  };
 }
 
 interface CompactCard {
@@ -2190,7 +2148,7 @@ async function generateDocumentDeckInfo(
     );
   }
 
-  const document = prepareDocument(htmlContent);
+  const document = await readHtmlOffThread('claudeDocument', htmlContent);
   const plan = planChunks(document.stripped, cardStyle);
   const chosenDeckName = chooseDocumentDeckName(
     document.titles,

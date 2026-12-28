@@ -1,5 +1,5 @@
 import Note from '../../lib/parser/Note';
-import { markdownToInlineHTML } from '../../lib/markdown';
+import { mindmapLabelHtml } from './mindmapLabelHtml';
 import { escapeAttribute } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
 import { buildChildMap, findRootIds } from './mindmapGraph';
@@ -34,7 +34,7 @@ function nodeLabel(
   filenameMap: Record<string, string>
 ): NodeLabel {
   const label = labelMap.get(id) ?? id;
-  const labelHtml = markdownToInlineHTML(label);
+  const labelHtml = mindmapLabelHtml(label);
   const imageUrl = imageUrlMap.get(id);
   if (imageUrl == null) return { html: labelHtml, guidHtml: labelHtml };
   const filename = imageUrl.split('/').pop() ?? '';

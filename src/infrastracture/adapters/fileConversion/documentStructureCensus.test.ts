@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 
-import { censusFromHtml, censusUploadedFile } from './documentStructureCensus';
+import { censusFromHtml } from './censusFromHtml';
+import { censusUploadedFile } from './documentStructureCensus';
 import {
   noiseWithZipEnd,
   zipDeclaringMoreEntriesThanItHolds,

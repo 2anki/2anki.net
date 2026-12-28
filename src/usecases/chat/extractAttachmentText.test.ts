@@ -1,6 +1,6 @@
 import { vi, type MockedFunction, type MockInstance } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
-import * as cheerio from 'cheerio';
+import * as htmlRead from '../../lib/htmlRead/readHtmlOffThread';
 
 import {
   extractAttachmentText,
@@ -34,12 +34,21 @@ import {
   createWorkerTerminationError,
 } from '../../lib/workerTermination';
 
-vi.mock('cheerio', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('cheerio')>();
-  return { ...actual, load: vi.fn(actual.load) };
+vi.mock('../../lib/htmlRead/readHtmlOffThread', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../../lib/htmlRead/readHtmlOffThread')
+    >();
+  return { ...actual, readHtmlOffThread: vi.fn(actual.readHtmlOffThread) };
 });
 
-const loadSpy = cheerio.load as MockedFunction<typeof cheerio.load>;
+const readSpy = htmlRead.readHtmlOffThread as MockedFunction<
+  typeof htmlRead.readHtmlOffThread
+>;
+
+function parsedHtml(): string[] {
+  return readSpy.mock.calls.map(([, html]) => html);
+}
 
 const OWNER = 4242;
 
@@ -95,7 +104,7 @@ describe('extractAttachmentText', () => {
       () => undefined
     );
     runTask = vi.spyOn(ConversionProcessPool.prototype, 'runTask');
-    loadSpy.mockClear();
+    readSpy.mockClear();
   });
 
   afterEach(() => {
@@ -199,7 +208,7 @@ describe('extractAttachmentText', () => {
     );
   });
 
-  it('hands cheerio only a bounded prefix of a large html entry', async () => {
+  it('reads only a bounded prefix of a large html entry', async () => {
     const attachment: ChatAttachment = {
       mimeType: ZIP_MIME,
       data: notionZip({
@@ -210,13 +219,12 @@ describe('extractAttachmentText', () => {
 
     await extractAttachmentText([attachment], OWNER);
 
-    expect(loadSpy).toHaveBeenCalledTimes(1);
-    const parsedHtml = loadSpy.mock.calls[0][0];
-    expect(typeof parsedHtml).toBe('string');
-    expect((parsedHtml as string).length).toBe(MAX_ZIP_ENTRY_PARSE_CHARS);
+    expect(parsedHtml().map((html) => html.length)).toEqual([
+      MAX_ZIP_ENTRY_PARSE_CHARS,
+    ]);
   });
 
-  it('hands cheerio a whole-character prefix of an html entry of multi-byte text', async () => {
+  it('reads a whole-character prefix of an html entry of multi-byte text', async () => {
     const attachment: ChatAttachment = {
       mimeType: ZIP_MIME,
       data: notionZip({
@@ -227,8 +235,7 @@ describe('extractAttachmentText', () => {
 
     await extractAttachmentText([attachment], OWNER);
 
-    const parsedHtml = loadSpy.mock.calls[0][0] as string;
-    expect(parsedHtml).toBe(
+    expect(parsedHtml()[0]).toBe(
       `<p>${'€😀'.repeat(MAX_ZIP_ENTRY_PARSE_CHARS)}`.slice(
         0,
         MAX_ZIP_ENTRY_PARSE_CHARS
@@ -386,10 +393,8 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText([docxAttachment()], OWNER);
 
-    expect(loadSpy).toHaveBeenCalledTimes(1);
-    expect(String(loadSpy.mock.calls[0][0])).toHaveLength(
-      MAX_REQUEST_PARSE_CHARS
-    );
+    expect(parsedHtml()).toHaveLength(1);
+    expect(parsedHtml()[0]).toHaveLength(MAX_REQUEST_PARSE_CHARS);
     expect(result[0].text).not.toContain('past the cap');
   });
 
@@ -510,7 +515,7 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText([attachment], OWNER);
 
-    expect(loadSpy).toHaveBeenCalledTimes(ENTRIES_PER_REQUEST_BUDGET);
+    expect(parsedHtml()).toHaveLength(ENTRIES_PER_REQUEST_BUDGET);
     expect(result[0].text).toContain(`page ${ENTRIES_PER_REQUEST_BUDGET}`);
     expect(result[0].text).not.toContain(
       `page ${ENTRIES_PER_REQUEST_BUDGET + 1}`
@@ -534,7 +539,7 @@ describe('extractAttachmentText', () => {
     const result = await extractAttachmentText(attachments, OWNER);
 
     expect(result.map((file) => file.fileName)).toEqual(['first.zip']);
-    expect(loadSpy).toHaveBeenCalledTimes(ENTRIES_PER_REQUEST_BUDGET);
+    expect(parsedHtml()).toHaveLength(ENTRIES_PER_REQUEST_BUDGET);
   });
 
   it('does not convert a Word attachment once the request parse budget is spent', async () => {
@@ -562,8 +567,8 @@ describe('extractAttachmentText', () => {
       OWNER
     );
 
-    const parsedChars = loadSpy.mock.calls.reduce(
-      (sum, [html]) => sum + String(html).length,
+    const parsedChars = parsedHtml().reduce(
+      (sum, html) => sum + html.length,
       0
     );
     expect(parsedChars).toBe(MAX_REQUEST_PARSE_CHARS);

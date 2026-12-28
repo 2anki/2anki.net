@@ -103,6 +103,18 @@ const SEVERAL_CHUNKS =
     Math.ceil((CHUNK_SIZE * 3.5) / 290)
   );
 
+async function settledWhileRunningTimers<T>(pending: Promise<T>): Promise<T> {
+  let settled = false;
+  const tracked = pending.finally(() => {
+    settled = true;
+  });
+  while (!settled) {
+    await vi.runAllTimersAsync();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return tracked;
+}
+
 async function failedConversion(): Promise<Error> {
   const pending = generateDeckInfo(
     SEVERAL_CHUNKS,
@@ -117,8 +129,7 @@ async function failedConversion(): Promise<Error> {
     () => null,
     (error: unknown) => error
   );
-  await vi.runAllTimersAsync();
-  const failure = await pending;
+  const failure = await settledWhileRunningTimers(pending);
   if (!(failure instanceof Error)) {
     throw new Error('expected the conversion to fail');
   }
