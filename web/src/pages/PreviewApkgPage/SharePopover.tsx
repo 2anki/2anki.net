@@ -250,6 +250,7 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
     if (!open) return;
     const handleClick = (e: MouseEvent) => {
       if (
+        !removalInFlight.current &&
         anchorRef.current &&
         e.target instanceof Node &&
         !anchorRef.current.contains(e.target)
@@ -314,6 +315,7 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
           type="button"
           className={styles.trigger}
           onClick={() => {
+            if (removalInFlight.current) return;
             setOpen((prev) => !prev);
             setRemoval('idle');
           }}

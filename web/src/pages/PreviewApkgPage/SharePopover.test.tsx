@@ -237,6 +237,33 @@ describe('SharePopover', () => {
     expect(callsTo(fetchMock, REVOKE)).toBe(1);
   });
 
+  it('keeps the popover open while a removal is pending', async () => {
+    let resolveRevoke: (r: Response) => void = () => {};
+    const pendingRevoke = new Promise<Response>((resolve) => {
+      resolveRevoke = resolve;
+    });
+    const fetchMock = routeFetch({
+      [LIST]: [json(200, [activeShare])],
+      [REVOKE]: [pendingRevoke],
+    });
+
+    openPopover();
+    await findShareInput();
+    confirmStop();
+    fireEvent.mouseDown(document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop sharing' })).toBeDisabled();
+
+    resolveRevoke(json(500, {}));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't stop sharing. The link may still work. Try again."
+    );
+    expect(callsTo(fetchMock, REVOKE)).toBe(1);
+    expect(callsTo(fetchMock, LIST)).toBe(1);
+  });
+
   it('shows the lookup failure message instead of Create when the status check fails', async () => {
     const fetchMock = routeFetch({ [LIST]: [json(500, {})] });
 
