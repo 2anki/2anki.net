@@ -4,6 +4,11 @@ import { randomUUID } from 'node:crypto';
 import KnexConfig from '../KnexConfig';
 import UsersRepository from './UsersRepository';
 import type DeletedUserUsageRepository from './DeletedUserUsageRepository';
+import {
+  MINDMAP_STORAGE_CLEANUPS_TABLE,
+  MindmapStorageCleanupRepository,
+} from './MindmapStorageCleanupRepository';
+import type { MindmapsId } from './public/Mindmaps';
 import { isNewMonth } from '../lib/User/isNewMonth';
 import { startOfMonthUtc } from '../lib/User/startOfMonthUtc';
 
@@ -653,29 +658,54 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       ).toBeUndefined();
     });
 
-    it('removes the mind map storage cleanups queued for the user', async () => {
+    it('keeps the mind map storage cleanups queued for the user', async () => {
       const repo = new UsersRepository(db);
-      const otherUserId = userId + 1_000_000;
-      const otherMindmapId = randomUUID();
-      await db('mindmap_storage_cleanups').insert([
-        { mindmap_id: randomUUID(), user_id: userId },
-        { mindmap_id: otherMindmapId, user_id: otherUserId },
-      ]);
+      const mindmapId = randomUUID();
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert({
+        mindmap_id: mindmapId,
+        user_id: userId,
+      });
 
       try {
         await repo.deleteUser(String(userId));
 
         expect(
-          await db('mindmap_storage_cleanups').where({ user_id: userId })
-        ).toEqual([]);
-        expect(
-          await db('mindmap_storage_cleanups')
-            .where({ user_id: otherUserId })
+          await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+            .where({ user_id: userId })
             .pluck('mindmap_id')
-        ).toEqual([otherMindmapId]);
+        ).toEqual([mindmapId]);
       } finally {
-        await db('mindmap_storage_cleanups')
-          .whereIn('user_id', [userId, otherUserId])
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ user_id: userId })
+          .del();
+      }
+    });
+
+    it("lets the queue finish a deleted user's cleanup without a users row", async () => {
+      const repo = new UsersRepository(db);
+      const queue = new MindmapStorageCleanupRepository(db);
+      const mindmapId = randomUUID() as MindmapsId;
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert({
+        mindmap_id: mindmapId,
+        user_id: userId,
+      });
+
+      try {
+        await repo.deleteUser(String(userId));
+        const pending = await queue.listPending(10_000);
+        await queue.complete(mindmapId);
+
+        expect(
+          pending.filter((entry) => entry.mindmapId === mindmapId)
+        ).toEqual([{ mindmapId, userId }]);
+        expect(
+          await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({
+            mindmap_id: mindmapId,
+          })
+        ).toEqual([]);
+      } finally {
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ user_id: userId })
           .del();
       }
     });
