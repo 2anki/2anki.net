@@ -47,10 +47,16 @@ vi.mock('@xyflow/react', () => ({
     nodes,
     nodeTypes,
     children,
+    onNodeClick,
+    onNodeDoubleClick,
+    onNodeContextMenu,
   }: {
     nodes: FlowNode[];
     nodeTypes: Record<string, ComponentType<Record<string, unknown>>>;
     children?: ReactNode;
+    onNodeClick?: (event: MouseEvent, node: FlowNode) => void;
+    onNodeDoubleClick?: (event: MouseEvent, node: FlowNode) => void;
+    onNodeContextMenu?: (event: MouseEvent, node: FlowNode) => void;
   }) =>
     createElement(
       'div',
@@ -63,6 +69,11 @@ vi.mock('@xyflow/react', () => ({
             'data-testid': `node-${node.id}`,
             'data-width': node.width == null ? 'auto' : String(node.width),
             'data-height': node.height == null ? 'auto' : String(node.height),
+            onClick: (event: MouseEvent) => onNodeClick?.(event, node),
+            onDoubleClick: (event: MouseEvent) =>
+              onNodeDoubleClick?.(event, node),
+            onContextMenu: (event: MouseEvent) =>
+              onNodeContextMenu?.(event, node),
           },
           createElement(nodeTypes[node.type], {
             id: node.id,
@@ -207,6 +218,65 @@ describe('MindmapEditor label size', () => {
 
     expect(node).toHaveAttribute('data-width', '96');
     expect(node).toHaveAttribute('data-height', '36');
+  });
+
+  it.each([
+    [
+      'F2 on the selected node',
+      (node: HTMLElement) => {
+        fireEvent.click(node);
+        fireEvent.keyDown(document, { key: 'F2' });
+      },
+    ],
+    [
+      'a double-click on the node',
+      (node: HTMLElement) => fireEvent.doubleClick(node),
+    ],
+    [
+      'Rename in the right-click menu',
+      (node: HTMLElement) => {
+        fireEvent.contextMenu(node);
+        fireEvent.click(screen.getByRole('menuitem', { name: /^Rename/ }));
+      },
+    ],
+  ])(
+    'lets a node fit its label after a rename started with %s',
+    async (_entry, startRename) => {
+      const { MindmapEditor } = await import('./MindmapEditor');
+      render(createElement(MindmapEditor), { wrapper });
+      const node = screen.getByTestId('node-n1');
+
+      startRename(node);
+      expect(node).toHaveAttribute('data-width', '96');
+      const renameBox = within(node).getByRole('textbox');
+      fireEvent.change(renameBox, {
+        target: { value: 'Atenolol, a cardioselective beta blocker' },
+      });
+      fireEvent.keyDown(renameBox, { key: 'Enter' });
+
+      expect(node).toHaveTextContent(
+        'Atenolol, a cardioselective beta blocker'
+      );
+      expect(node).toHaveAttribute('data-width', 'auto');
+      expect(node).toHaveAttribute('data-height', 'auto');
+    }
+  );
+
+  it('lets a node fit its label when the rename box loses focus', async () => {
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    const node = screen.getByTestId('node-n1');
+
+    fireEvent.click(within(node).getByRole('button', { name: 'Rename' }));
+    const renameBox = within(node).getByRole('textbox');
+    fireEvent.change(renameBox, {
+      target: { value: 'Atenolol, a cardioselective beta blocker' },
+    });
+    fireEvent.blur(renameBox);
+
+    expect(within(node).queryByRole('textbox')).toBeNull();
+    expect(node).toHaveAttribute('data-width', 'auto');
+    expect(node).toHaveAttribute('data-height', 'auto');
   });
 
   it('lets a node fit its longer label after the edit is committed', async () => {
