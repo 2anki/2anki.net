@@ -46,7 +46,7 @@ describe('DeleteAllConversationsUseCase', () => {
     const useCase = new DeleteAllConversationsUseCase(conversations, messages);
 
     const softDeleted = await conversations.create({ userId: 1, title: 'Old' });
-    await conversations.softDelete({ userId: 1, conversationId: softDeleted });
+    conversations.markSoftDeleted(softDeleted);
     await messages.insert({
       userId: 1,
       conversationId: softDeleted,
