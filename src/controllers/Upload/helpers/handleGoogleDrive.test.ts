@@ -871,4 +871,28 @@ describe('handleGoogleDrive — the Drive access token and id length', () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
     expect(handleUpload).not.toHaveBeenCalled();
   });
+
+  it("converts a signed-in caller's pick with a 300-character name and url under the full name", async () => {
+    vi.mocked(getOwner).mockReturnValue(42);
+    const name = 'a'.repeat(300) + '.pdf';
+    const req = {
+      body: {
+        files: JSON.stringify([{ ...basePdfFile, name, url: 'u'.repeat(300) }]),
+        googleDriveAuth: realLookingToken,
+      },
+    } as unknown as express.Request & {
+      files?: { originalname: string }[];
+    };
+    const handleUpload = vi.fn();
+
+    await handleGoogleDrive(
+      req,
+      makeRes() as unknown as express.Response,
+      handleUpload
+    );
+
+    expect(GoogleDriveRepository).toHaveBeenCalledTimes(1);
+    expect(handleUpload).toHaveBeenCalledTimes(1);
+    expect(req.files?.map((file) => file.originalname)).toEqual([name]);
+  });
 });
