@@ -2780,7 +2780,14 @@ export class DeckParser {
                 mcqSkippedCount++;
               }
 
-              const b = toggleHTML.replace(summary.html() || '', '');
+              const summaryHTML = summary.html() || '';
+              const b =
+                toggle.find('summary').get(0) === summaryElement
+                  ? toggleHTML.replace(
+                      `>${summaryHTML}</summary>`,
+                      '></summary>'
+                    )
+                  : toggleHTML.replace(summaryHTML, '');
               const builtBack = this.buildToggleBackSide(b, isNewFormat);
               const plainOrRichBack = this.settings.isTextOnlyBack
                 ? toPlainTextBack(builtBack)

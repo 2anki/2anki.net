@@ -113,21 +113,42 @@ interface BulletCard {
   answer: string;
 }
 
-function hasTextOrImage(nodes: Cheerio<AnyNode>): boolean {
-  return (
-    nodes.text().trim().length > 0 ||
-    nodes.is('img') ||
-    nodes.find('img').length > 0
-  );
+function hasTextOrImage(
+  nodes: Cheerio<AnyNode>,
+  strikethroughBecomesTag: boolean
+): boolean {
+  const pending: AnyNode[] = nodes.toArray();
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (node == null) continue;
+    if (node.type === 'text') {
+      if (node.data.trim().length > 0) return true;
+      continue;
+    }
+    if (node.type !== 'tag') continue;
+    if (node.name === 'img') return true;
+    if (node.name === 'del' && strikethroughBecomesTag) continue;
+    for (const child of node.children) {
+      pending.push(child);
+    }
+  }
+  return false;
 }
 
-function toBulletCard($: CheerioAPI, li: Element): BulletCard {
+function toBulletCard(
+  $: CheerioAPI,
+  li: Element,
+  strikethroughBecomesTag: boolean
+): BulletCard {
   const nestedLists = $(li).children('ul, ol');
   const ownContent = $(li)
     .contents()
     .filter((_, node) => !$(node).is('ul, ol'));
 
-  if (hasTextOrImage(ownContent) && hasTextOrImage(nestedLists)) {
+  if (
+    hasTextOrImage(ownContent, strikethroughBecomesTag) &&
+    hasTextOrImage(nestedLists, strikethroughBecomesTag)
+  ) {
     return { question: $.html(ownContent), answer: $.html(nestedLists) };
   }
   return { question: null, answer: $(li).html() ?? '' };
@@ -151,9 +172,9 @@ function buildSectionToggles(
   $: any,
   summary: string,
   siblings: any[],
-  bulletFanOut: boolean
+  options: PreprocessDocxOptions
 ): string {
-  if (!bulletFanOut) {
+  if (options.bulletFanOut !== true) {
     const contentHTML = siblings.map((el: any) => $.html(el)).join('');
     return `<details><summary>${summary}</summary>${contentHTML}</details>`;
   }
@@ -165,7 +186,11 @@ function buildSectionToggles(
     const $el = $(el);
     if ($el.is('ul, ol')) {
       $el.children('li').each((_: number, li: any) => {
-        const bullet = toBulletCard($, li);
+        const bullet = toBulletCard(
+          $,
+          li,
+          options.strikethroughBecomesTag === true
+        );
         if (bullet.answer.trim().length > 0) {
           bullets.push(bullet);
         }
@@ -211,7 +236,7 @@ function buildSectionToggles(
 function convertHeadingsToToggles(
   $: any,
   originalHTML: string,
-  bulletFanOut: boolean
+  options: PreprocessDocxOptions
 ): string {
   const headings = $('h1, h2, h3, h4, h5, h6');
   if (headings.length === 0) {
@@ -238,12 +263,7 @@ function convertHeadingsToToggles(
 
     if (sectionSiblings.length === 0) return;
 
-    const toggles = buildSectionToggles(
-      $,
-      summary,
-      sectionSiblings,
-      bulletFanOut
-    );
+    const toggles = buildSectionToggles($, summary, sectionSiblings, options);
 
     sectionSiblings.forEach(() => {
       const next = $heading.next();
@@ -261,6 +281,7 @@ function convertHeadingsToToggles(
 
 export interface PreprocessDocxOptions {
   bulletFanOut?: boolean;
+  strikethroughBecomesTag?: boolean;
 }
 
 export function preprocessDocxHTML(
@@ -296,5 +317,5 @@ export function preprocessDocxHTML(
     return $.html();
   }
 
-  return convertHeadingsToToggles($, html, options.bulletFanOut === true);
+  return convertHeadingsToToggles($, html, options);
 }

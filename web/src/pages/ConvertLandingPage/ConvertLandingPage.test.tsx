@@ -127,6 +127,9 @@ describe('ConvertLandingPage', () => {
     expect(faq?.a).toContain(
       'A list under a heading, or 4 or more short paragraphs, becomes one card per item instead'
     );
+    expect(faq?.a).toContain(
+      'A list item with its own list nested under it is the front instead, and the nested list is the back.'
+    );
   });
 
   it('shows pdf-to-anki readers the same subhead the prerendered page carries', () => {

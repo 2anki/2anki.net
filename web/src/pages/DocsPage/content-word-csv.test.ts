@@ -16,6 +16,8 @@ const LOCALES = [
     columnFallback: 'Otherwise the first column is the front',
     nestedList: 'the item is the front, the nested list is the back.',
     images: 'Images under a heading land on the back.',
+    nestedListImages:
+      'An image in an item with a nested list stays on the front with that item.',
     strikethrough: 'Strikethrough text on a card becomes an Anki tag.',
     pairedQuestions:
       'a paragraph or numbered item that ends in a question mark is the front',
@@ -32,6 +34,8 @@ const LOCALES = [
     nestedList:
       'Der Eintrag ist die Vorderseite, die eingerückte Liste die Rückseite.',
     images: 'Bilder unter einer Überschrift landen auf der Rückseite.',
+    nestedListImages:
+      'Ein Bild in einem Eintrag mit eingerückter Liste bleibt mit dem Eintrag auf der Vorderseite.',
     strikethrough:
       'Durchgestrichener Text auf einer Karte wird zu einem Anki-Tag.',
     pairedQuestions:
@@ -71,10 +75,11 @@ describe('file formats page keeps the rules the upload page no longer lists', ()
 
   it.each(LOCALES)(
     '$language Word row says where images and strikethrough go',
-    ({ root, images, strikethrough }) => {
+    ({ root, images, nestedListImages, strikethrough }) => {
       const row = formatRow(root, 'Word');
 
       expect(row).toContain(images);
+      expect(row).toContain(nestedListImages);
       expect(row).toContain(strikethrough);
     }
   );

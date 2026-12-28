@@ -92,7 +92,7 @@ describe('answers guides describe the cards a PDF or Word upload makes', () => {
     (slug) => {
       const claims = everyClaim(page(slug)).join('\n');
       expect(claims).toContain(
-        'Each heading becomes a card front, and the text under it becomes the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front and the item and its nested bullets on the back.'
+        'Each heading becomes a card front, and the text under it becomes the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on the front and the item on the back. A list item with its own list nested under it is a question: the item is the front, the nested list is the back.'
       );
       expect(claims).not.toContain(
         'Each bullet under a heading becomes its own card'

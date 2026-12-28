@@ -9,6 +9,7 @@ const storedKeys = vi.hoisted(() => [] as string[]);
 const builtDecks = vi.hoisted(
   () => [] as { cards: number; blankBacks: number }[]
 );
+const builtFronts = vi.hoisted(() => [] as string[]);
 
 vi.mock('@aws-sdk/client-s3', async (importActual) => {
   const actual = await importActual<typeof import('@aws-sdk/client-s3')>();
@@ -42,8 +43,11 @@ vi.mock('../lib/anki/CardGenerator', async () => ({
           path.join(this.currentDirectory, 'deck_info.json'),
           'utf8'
         )
-      ) as { cards: { back?: string }[] }[];
+      ) as { cards: { name: string; back?: string }[] }[];
       const cards = deckInfo.reduce((sum, deck) => sum + deck.cards.length, 0);
+      builtFronts.push(
+        ...deckInfo.flatMap((deck) => deck.cards.map((card) => card.name))
+      );
       builtDecks.push({
         cards,
         blankBacks: deckInfo
@@ -90,6 +94,7 @@ import {
   lineBreakTermsDocx,
   wordLayouts,
 } from '../test/fakes/wordQuestionAnswerDocx';
+import { buildDocx, docxParagraph, docxRun } from '../test/fakes/buildDocx';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
 
 const OWNER = 42;
@@ -264,6 +269,7 @@ afterEach(() => {
   __resetFeatureFlagModuleForTests();
   storedKeys.length = 0;
   builtDecks.length = 0;
+  builtFronts.length = 0;
   recordedEvents.length = 0;
   process.env.WORKSPACE_BASE = originalWorkspaceBase;
   fs.rmSync(workspaceBase, { recursive: true, force: true });
@@ -316,6 +322,39 @@ async function upload(options: {
 function eventsNamed(name: string) {
   return recordedEvents.filter((event) => event.name === name);
 }
+
+describe('a Word upload with bullets nested under bullets', () => {
+  const bullet = (text: string, level: number) =>
+    docxParagraph(docxRun(text), { listId: '1', level });
+  const nestedBulletDoc = () =>
+    docx(
+      'notes.docx',
+      buildDocx({
+        body:
+          docxParagraph(docxRun('Capitals'), { style: 'Heading1' }) +
+          bullet('What is the capital of Norway?', 0) +
+          bullet('Oslo', 1) +
+          bullet('What is the capital of Japan?', 0) +
+          bullet('Tokyo', 1),
+      })
+    );
+
+  it.each([
+    ['the connector', { locals: { ...FREE, mcp_auth: true } }],
+    ['the app', { body: { source: 'app' } }],
+  ])('puts each question on the front from %s', async (_name, request) => {
+    const { status } = await upload({
+      files: [nestedBulletDoc()],
+      ...request,
+    });
+
+    expect(status()).toBe(200);
+    expect(builtFronts).toEqual([
+      "<div class='toggle'>What is the capital of Norway?</div>",
+      "<div class='toggle'>What is the capital of Japan?</div>",
+    ]);
+  });
+});
 
 describe('a single Word upload that is mostly blank', () => {
   it('answers 409 with the layouts that fit, before storing or counting anything', async () => {

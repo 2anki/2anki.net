@@ -325,6 +325,19 @@ describe('preprocessDocxHTML bullet fan-out', () => {
 
     expect(result).toContain('<strong>B. right</strong>');
   });
+
+  it('keeps the heading cue for a bullet of blank formatted runs without quadratic work', () => {
+    const blankRuns = '<strong><em> </em></strong> '.repeat(40_000);
+    const started = performance.now();
+
+    const result = preprocessDocxHTML(
+      `<h1>Cells</h1><ul><li>${blankRuns}<ul><li>a</li></ul></li></ul>`,
+      { bulletFanOut: true }
+    );
+
+    expect(result).toContain('<summary>Cells</summary>');
+    expect(performance.now() - started).toBeLessThan(10_000);
+  }, 60_000);
 });
 
 describe('preprocessDocxHTML paragraph fan-out', () => {

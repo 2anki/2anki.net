@@ -58,6 +58,10 @@ function bullet(text: string, level = 0): string {
   return docxParagraph(docxRun(text), { listId: '1', level });
 }
 
+function struckBullet(text: string, level = 0): string {
+  return docxParagraph(docxRun(text, { strike: true }), { listId: '1', level });
+}
+
 function front(html: string): string {
   return `<div class='toggle'>${html}</div>`;
 }
@@ -211,6 +215,89 @@ describe('PrepareDeck: Word bullets with bullets nested under them', () => {
       expect(faces[0]).toEqual([front(`${capitalOfNorway} 🍒`), oslo]);
     });
   });
+
+  describe('with struck-through text', () => {
+    const struckQuestion = () =>
+      buildDocx({
+        body:
+          heading('Cells') + struckBullet('biology') + bullet('Make ATP', 1),
+      });
+    const struckAnswer = () =>
+      buildDocx({
+        body:
+          heading('Cells') +
+          bullet('What do mitochondria do?') +
+          struckBullet('biology', 1),
+      });
+
+    it('keeps the heading cue when the whole question becomes a tag', async () => {
+      const { cards, faces } = await convert(struckQuestion());
+
+      expect(faces).toEqual([[front('Cells'), '<ul><li>Make ATP</li></ul>']]);
+      expect(cards[0].tags).toEqual(['biology']);
+    });
+
+    it('keeps the heading cue when the whole nested list becomes a tag', async () => {
+      const { cards, faces } = await convert(struckAnswer(), {
+        'ask-word-layout': 'true',
+      });
+
+      expect(faces).toEqual([
+        [front('Cells'), 'What do mitochondria do?<ul><li></li></ul>'],
+      ]);
+      expect(cards[0].tags).toEqual(['biology']);
+    });
+
+    it('asks a struck-through question with tags off', async () => {
+      const { faces } = await convert(struckQuestion(), { tags: 'false' });
+
+      expect(faces).toEqual([
+        [front('<del>biology</del>'), '<ul><li>Make ATP</li></ul>'],
+      ]);
+    });
+  });
+
+  describe('with Treat Bold Text as Input on', () => {
+    it.each([
+      [
+        'a bold word',
+        docxRun('The ') + docxRun('heart', { bold: true }) + docxRun(' pumps'),
+        'The {{type:Input}} pumps',
+      ],
+      [
+        'an all-bold question',
+        docxRun('heart', { bold: true }),
+        '{{type:Input}}',
+      ],
+    ])('types %s on the front', async (_name, question, expected) => {
+      const { cards } = await convert(
+        buildDocx({
+          body:
+            heading('Organs') +
+            docxParagraph(question, { listId: '1' }) +
+            bullet('Blood', 1),
+        }),
+        { 'enable-input': 'true' }
+      );
+
+      expect(cards).toHaveLength(1);
+      expect(cards[0].name).toBe(front(expected));
+      expect(cards[0].answer).toBe('heart');
+    });
+  });
+
+  it.each(['su', 'a', 'mm', 'sum'])(
+    'keeps the back whole for the short question "%s"',
+    async (question) => {
+      const { faces } = await convert(
+        buildDocx({
+          body: heading('Latin') + bullet(question) + bullet('Meaning', 1),
+        })
+      );
+
+      expect(faces).toEqual([[front(question), '<ul><li>Meaning</li></ul>']]);
+    }
+  );
 
   it('packages a picture in the question bullet with the front', async () => {
     const { cards } = await convert(
