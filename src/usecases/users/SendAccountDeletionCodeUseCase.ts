@@ -12,7 +12,7 @@ const MAX_CODES_PER_WINDOW = 3;
 
 export type SendAccountDeletionCodeOutcome =
   | { ok: true }
-  | { ok: false; reason: 'rate_limited' | 'no_account' };
+  | { ok: false; reason: 'rate_limited' | 'no_account' | 'send_failed' };
 
 export class SendAccountDeletionCodeUseCase {
   constructor(
@@ -33,9 +33,10 @@ export class SendAccountDeletionCodeUseCase {
 
     const now = new Date();
     const code = this.newCode();
+    const codeHash = accountDeletionCodeHash(userId, code);
     const outcome = await this.codesRepo.issueCode({
       userId,
-      codeHash: accountDeletionCodeHash(userId, code),
+      codeHash,
       now,
       expiresAt: new Date(now.getTime() + ACCOUNT_DELETION_CODE_TTL_MS),
       windowStart: new Date(now.getTime() - ISSUE_WINDOW_MS),
@@ -44,7 +45,15 @@ export class SendAccountDeletionCodeUseCase {
     if (outcome === 'rate_limited') {
       return { ok: false, reason: 'rate_limited' };
     }
-    await this.emailService.sendAccountDeletionCodeEmail(user.email, code);
+    try {
+      await this.emailService.sendAccountDeletionCodeEmail(user.email, code);
+    } catch (error) {
+      await this.codesRepo.withdrawCode(userId, codeHash);
+      console.error('account.delete_code send failed', {
+        error: error instanceof Error ? error.name : 'unknown',
+      });
+      return { ok: false, reason: 'send_failed' };
+    }
     return { ok: true };
   }
 }

@@ -37,6 +37,15 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import AuthenticationService from '../services/AuthenticationService';
+import { magicLinkBindingFor } from '../lib/auth/magicLinkBinding';
+import {
+  GOOGLE_STATE_COOKIE,
+  MICROSOFT_STATE_COOKIE,
+  NOTION_LOGIN_STATE_PREFIX,
+  NOTION_STATE_COOKIE,
+} from '../lib/auth/oauthState';
+import hmacToken from '../lib/misc/hmacToken';
 import UsersService from '../services/UsersService';
 import { SubscriptionService } from '../services/SubscriptionService';
 import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
@@ -59,6 +68,14 @@ const BROWSER_HEADERS = {
 const APP_HEADERS = {
   'user-agent': APP_URLSESSION_AGENT,
   origin: 'https://2anki.net',
+};
+const APP_WEB_SHEET_HEADERS = {
+  'user-agent': '2anki-iOS-App/1.0 (WKWebView)',
+  'sec-fetch-site': 'same-origin',
+  'sec-fetch-mode': 'cors',
+};
+const APP_DELETE_HEADERS = {
+  'user-agent': '2anki/17 CFNetwork/1568.100.1 Darwin/24.0.0',
 };
 
 async function makeDatabase(): Promise<Knex> {
@@ -95,6 +112,7 @@ async function makeDatabase(): Promise<Knex> {
     t.string('subject');
     t.integer('user_id');
     t.string('refresh_token');
+    t.unique(['provider', 'subject']);
   });
   await db.schema.createTable('account_deletion_codes', (t) => {
     t.increments('id');
@@ -116,6 +134,14 @@ async function makeDatabase(): Promise<Knex> {
   await db.schema.createTable('notion_tokens', (t) => {
     t.integer('owner').primary();
     t.text('token');
+    t.string('token_type');
+    t.string('bot_id');
+    t.string('workspace_name');
+    t.string('workspace_icon');
+    t.string('workspace_id');
+    t.text('notion_owner');
+    t.timestamp('invalidated_at');
+    t.timestamp('reconnect_email_sent_at');
   });
   await db.schema.createTable('subscriptions', (t) => {
     t.increments('id');
@@ -179,6 +205,7 @@ async function sessionFor(
 }
 
 const MARKED_SESSIONS_SINCE = new Date('2026-12-28T08:00:00Z');
+const DAY_MS = 24 * 60 * 60 * 1000;
 const secondsOf = (date: Date) => Math.floor(date.getTime() / 1000);
 
 const webSession = (account: Account) => sessionFor(account, { client: 'web' });
@@ -553,6 +580,41 @@ describe('the emailed deletion code', () => {
     expect(accepted.sort()).toEqual([403, 409]);
   });
 
+  it('answers an error and leaves no usable code when the code email fails', async () => {
+    const account = await addAccount('learner@example.com');
+    const session = await webSession(account);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    holder.sendDeletionCode!.mockRejectedValueOnce(new Error('mail down'));
+
+    const failed = await requestCode(session);
+    const undelivered = sentCode();
+
+    expect(failed.status).toBe(502);
+    expect(await failed.json()).toEqual({ code: 'send_failed' });
+    expect(await holder.db!('account_deletion_codes').count('* as n')).toEqual([
+      { n: 0 },
+    ]);
+    expect((await deleteAccount(session, { code: undelivered })).status).toBe(
+      403
+    );
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it('keeps all three codes for the user after a failed send', async () => {
+    const account = await addAccount('learner@example.com');
+    const session = await webSession(account);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    holder.sendDeletionCode!.mockRejectedValueOnce(new Error('mail down'));
+    await requestCode(session);
+
+    const statuses = [];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      statuses.push((await requestCode(session)).status);
+    }
+
+    expect(statuses).toEqual([200, 200, 200]);
+  });
+
   it('sends at most three codes every 15 minutes', async () => {
     const account = await addAccount('learner@example.com');
     const session = await webSession(account);
@@ -629,6 +691,22 @@ describe('the iOS/Mac app', () => {
 
     const res = await deleteAccount(
       await sessionFromBeforeTheMark(account),
+      null,
+      APP_HEADERS
+    );
+
+    expect(res.status).toBe(200);
+    expect(deleteUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("the iOS/Mac app's bare request still deletes with an unmarked session the old build minted during the cutover", async () => {
+    const account = await addAccount('learner@example.com');
+
+    const res = await deleteAccount(
+      await unmarkedSessionIssuedAt(
+        account,
+        new Date(MARKED_SESSIONS_SINCE.getTime() + 5 * 60 * 1000)
+      ),
       null,
       APP_HEADERS
     );
@@ -731,13 +809,14 @@ describe('a web session dressed as the app', () => {
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
-  it('refuses an unmarked session issued after marked sessions began, even from an app-shaped request', async () => {
+  it('refuses an unmarked session issued after the old build stopped serving, even from an app-shaped request', async () => {
     const account = await addAccount('learner@example.com');
+    vi.setSystemTime(new Date('2026-12-30T09:00:00Z'));
 
     const res = await deleteAccount(
       await unmarkedSessionIssuedAt(
         account,
-        new Date(MARKED_SESSIONS_SINCE.getTime() + 1000)
+        new Date(MARKED_SESSIONS_SINCE.getTime() + DAY_MS + 1000)
       ),
       null,
       APP_HEADERS
@@ -793,5 +872,231 @@ describe('a web session dressed as the app', () => {
 
     expect(res.status).toBe(401);
     expect(deleteUser).not.toHaveBeenCalled();
+  });
+});
+
+interface SignInResponse {
+  status: number;
+  token: string | undefined;
+}
+
+function send(
+  method: 'GET' | 'POST',
+  path: string,
+  headers: Record<string, string>,
+  body?: string
+): Promise<SignInResponse> {
+  return new Promise((resolve, reject) => {
+    const request = http.request(
+      `${base}${path}`,
+      {
+        method,
+        headers: { ...headers, 'x-forwarded-for': HOME_IP },
+      },
+      (response) => {
+        response.resume();
+        const cookies = (response.headers['set-cookie'] ?? []).join(';');
+        resolve({
+          status: response.statusCode ?? 0,
+          token: /(?:^|;)\s*token=([^;]+)/.exec(cookies)?.[1],
+        });
+      }
+    );
+    request.on('error', reject);
+    request.end(body);
+  });
+}
+
+const json = (headers: Record<string, string>) => ({
+  ...headers,
+  'content-type': 'application/json',
+});
+
+type SignInRoute = (headers: Record<string, string>) => Promise<SignInResponse>;
+
+const OAUTH_STATE = 'oauth-state-nonce';
+const SIGN_IN_EMAIL = 'learner@example.com';
+
+const signInRoutes: Array<[string, SignInRoute]> = [
+  [
+    'POST /api/users/login',
+    async (headers) => {
+      await addAccount(SIGN_IN_EMAIL);
+      return send(
+        'POST',
+        '/api/users/login',
+        json(headers),
+        JSON.stringify({ email: SIGN_IN_EMAIL, password: RIGHT_PW })
+      );
+    },
+  ],
+  [
+    'POST /api/users/register',
+    (headers) =>
+      send(
+        'POST',
+        '/api/users/register',
+        json(headers),
+        JSON.stringify({ email: 'new-learner@example.com', password: RIGHT_PW })
+      ),
+  ],
+  [
+    'GET /api/users/auth/google',
+    async (headers) => {
+      await addAccount(SIGN_IN_EMAIL);
+      vi.spyOn(
+        AuthenticationService.prototype,
+        'loginWithGoogle'
+      ).mockResolvedValue({ ok: true, email: SIGN_IN_EMAIL, name: 'Learner' });
+      return send(
+        'GET',
+        `/api/users/auth/google?code=google-code&state=${OAUTH_STATE}`,
+        { ...headers, cookie: `${GOOGLE_STATE_COOKIE}=${OAUTH_STATE}` }
+      );
+    },
+  ],
+  [
+    'GET /api/users/auth/microsoft',
+    async (headers) => {
+      await addAccount(SIGN_IN_EMAIL);
+      vi.spyOn(
+        AuthenticationService.prototype,
+        'loginWithMicrosoft'
+      ).mockResolvedValue({
+        subject: 'microsoft-subject-1',
+        email: SIGN_IN_EMAIL,
+        name: 'Learner',
+        emailVerified: true,
+      } as Awaited<ReturnType<AuthenticationService['loginWithMicrosoft']>>);
+      return send(
+        'GET',
+        `/api/users/auth/microsoft?code=microsoft-code&state=${OAUTH_STATE}`,
+        { ...headers, cookie: `${MICROSOFT_STATE_COOKIE}=${OAUTH_STATE}` }
+      );
+    },
+  ],
+  [
+    'POST /auth/apple/callback',
+    async (headers) => {
+      await addAccount(SIGN_IN_EMAIL);
+      vi.spyOn(
+        AuthenticationService.prototype,
+        'loginWithApple'
+      ).mockResolvedValue({
+        ok: true,
+        subject: 'apple-subject-1',
+        email: SIGN_IN_EMAIL,
+        emailVerified: true,
+      });
+      return send(
+        'POST',
+        '/auth/apple/callback',
+        {
+          ...headers,
+          'content-type': 'application/x-www-form-urlencoded',
+          cookie: `apple_login_state=${OAUTH_STATE}`,
+        },
+        `code=apple-code&state=${OAUTH_STATE}`
+      );
+    },
+  ],
+  [
+    'GET /api/users/auth/notion',
+    async (headers) => {
+      await addAccount(SIGN_IN_EMAIL);
+      vi.spyOn(
+        AuthenticationService.prototype,
+        'loginWithNotion'
+      ).mockResolvedValue({
+        email: SIGN_IN_EMAIL,
+        name: 'Learner',
+        emailVerified: true,
+        accessData: { access_token: 'notion-access', bot_id: 'bot-1' },
+      });
+      return send(
+        'GET',
+        `/api/users/auth/notion?code=notion-code&state=${NOTION_LOGIN_STATE_PREFIX}${OAUTH_STATE}`,
+        { ...headers, cookie: `${NOTION_STATE_COOKIE}=${OAUTH_STATE}` }
+      );
+    },
+  ],
+  [
+    'GET /api/users/magic/:token',
+    async (headers) => {
+      const account = await addAccount(SIGN_IN_EMAIL);
+      const magicToken = 'magic-link-token-for-the-table';
+      await holder.db!('magic_tokens').insert({
+        token: hmacToken(magicToken),
+        owner: account.id,
+        purpose: 'login',
+        expires_at: new Date('2026-12-28T09:10:00Z'),
+      });
+      return send('GET', `/api/users/magic/${magicToken}`, {
+        ...headers,
+        cookie: `magic_link_binding=${magicLinkBindingFor(magicToken)}`,
+      });
+    },
+  ],
+];
+
+describe('the client a sign-in marks its session with', () => {
+  it.each(signInRoutes)(
+    '%s marks a session from the app sign-in sheet as the app',
+    async (_route, signInThrough) => {
+      const res = await signInThrough(APP_WEB_SHEET_HEADERS);
+
+      expect(res.token).toEqual(expect.any(String));
+      expect(jwt.decode(res.token!)).toMatchObject({ client: 'app' });
+    }
+  );
+
+  it.each(signInRoutes)(
+    '%s marks a session from Safari as the web',
+    async (_route, signInThrough) => {
+      const res = await signInThrough(BROWSER_HEADERS);
+
+      expect(res.token).toEqual(expect.any(String));
+      expect(jwt.decode(res.token!)).toMatchObject({ client: 'web' });
+    }
+  );
+});
+
+describe('the iOS/Mac app after signing in', () => {
+  it('deletes with a bare request after a password sign-in in the app sheet', async () => {
+    const account = await addAccount('learner@example.com');
+    const session = await signIn(account.email, APP_WEB_SHEET_HEADERS);
+
+    const res = await deleteAccount(session, null, APP_DELETE_HEADERS);
+
+    expect(res.status).toBe(200);
+    expect(deleteUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes with a bare request after a native Apple sign-in', async () => {
+    await addAccount('learner@example.com');
+    vi.spyOn(
+      AuthenticationService.prototype,
+      'verifyAppleIdentityToken'
+    ).mockResolvedValue({
+      ok: true,
+      subject: 'apple-native-subject',
+      email: 'learner@example.com',
+    });
+    const signedIn = await send(
+      'POST',
+      '/auth/apple/native',
+      json(APP_DELETE_HEADERS),
+      JSON.stringify({ identityToken: 'apple-identity-token' })
+    );
+    expect(signedIn.status).toBe(200);
+
+    const res = await deleteAccount(
+      `token=${signedIn.token}`,
+      null,
+      APP_DELETE_HEADERS
+    );
+
+    expect(res.status).toBe(200);
+    expect(deleteUser).toHaveBeenCalledTimes(1);
   });
 });

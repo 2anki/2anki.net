@@ -18,6 +18,8 @@ const LONGEST_PASSWORD = 1024;
 export const MARKED_SESSIONS_MIGRATION =
   '20261228140000_create_account_deletion_codes.js';
 
+export const OLD_BUILD_CUTOVER_MARGIN_MS = 24 * 60 * 60 * 1000;
+
 export type AccountDeletionProof =
   | { kind: 'password'; password: string }
   | { kind: 'code'; code: string };
@@ -52,7 +54,9 @@ export class CheckAccountDeletionProofUseCase {
   // The shipped iOS and Mac app sends no proof. Its sessions are marked at
   // sign-in. A session minted before the mark existed carries no claim, so
   // until those expire an app-shaped request on one is let through, but only
-  // when it was issued before the migration that shipped with the mark ran.
+  // when it was issued before the migration that shipped with the mark ran,
+  // plus a margin: the migration runs as the new build boots, while the old
+  // build is still serving and still minting unmarked sessions.
   async exemptsUnprovenRequest(
     request: UnprovenDeletionRequest
   ): Promise<boolean> {
@@ -69,7 +73,8 @@ export class CheckAccountDeletionProofUseCase {
     this.markedSessionsSince ??= await this.readMarkedSessionsSince();
     return (
       this.markedSessionsSince != null &&
-      mark.issuedAt < this.markedSessionsSince
+      mark.issuedAt.getTime() <
+        this.markedSessionsSince.getTime() + OLD_BUILD_CUTOVER_MARGIN_MS
     );
   }
 

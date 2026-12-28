@@ -1,4 +1,5 @@
 exports.up = async (knex) => {
+  await knex.raw("SET LOCAL lock_timeout = '5s'");
   await knex.schema.createTable('account_deletion_codes', (t) => {
     t.increments('id').primary();
     t.integer('user_id')
@@ -14,6 +15,11 @@ exports.up = async (knex) => {
   });
 };
 
+// Rolling back discards live codes; each is single use and lasts 10 minutes,
+// so users ask again. It also deletes this migration's knex_migrations row, so
+// the legacy app exemption reads null and closes (fails safe). Running the
+// migration again moves the legacy cutoff to the time of the re-run.
 exports.down = async (knex) => {
+  await knex.raw("SET LOCAL lock_timeout = '5s'");
   await knex.schema.dropTableIfExists('account_deletion_codes');
 };

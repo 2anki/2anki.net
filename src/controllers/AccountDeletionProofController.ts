@@ -26,6 +26,10 @@ export class AccountDeletionProofController {
       res.status(429).json({ code: 'rate_limited' });
       return;
     }
+    if (outcome.reason === 'send_failed') {
+      res.status(502).json({ code: 'send_failed' });
+      return;
+    }
     res.status(404).json({ code: 'no_account' });
   }
 }

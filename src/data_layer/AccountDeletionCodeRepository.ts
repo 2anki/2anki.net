@@ -20,6 +20,7 @@ export interface IAccountDeletionCodeRepository {
     request: IssueAccountDeletionCode
   ): Promise<IssueAccountDeletionCodeOutcome>;
   useLiveCode(userId: number, codeHash: string, now: Date): Promise<boolean>;
+  withdrawCode(userId: number, codeHash: string): Promise<void>;
 }
 
 export class AccountDeletionCodeRepository implements IAccountDeletionCodeRepository {
@@ -68,5 +69,12 @@ export class AccountDeletionCodeRepository implements IAccountDeletionCodeReposi
       .where('expires_at', '>', now)
       .update({ used_at: now });
     return used > 0;
+  }
+
+  async withdrawCode(userId: number, codeHash: string): Promise<void> {
+    await this.database(TABLE)
+      .where({ user_id: userId, code_hash: codeHash })
+      .whereNull('used_at')
+      .del();
   }
 }
