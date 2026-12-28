@@ -6,7 +6,8 @@ const TABLE = 'mindmap_storage_cleanups';
 // gone. It is written in the same transaction that deletes the map, so images
 // are only removed once the map can no longer come back, and a failed removal
 // stays here for the daily cleanup to retry. No foreign keys: the map row is
-// already gone, and an account deletion must not drop the pending work.
+// already gone. Account deletion removes the user's rows in deleteUser, so no
+// row names a deleted user; their pending images are then left in storage.
 // No column holds a secret or a file capability: images are served only to
 // their signed-in owner, so the read-only role may read every column.
 exports.up = async (knex) => {

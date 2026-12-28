@@ -86,16 +86,24 @@ function readUnlinkedUserColumns(): UnlinkedColumn[] {
   return found;
 }
 
-function readExplicitlyDeletedTables(): Set<string> {
-  const source = fs.readFileSync(USERS_REPOSITORY, 'utf8');
-  const block = /const ownerTables = \[(.*?)\];/s.exec(source);
+function readTableList(source: string, listName: string): string[] {
+  const block = new RegExp(`const ${listName} = \\[(.*?)\\];`, 's').exec(
+    source
+  );
   if (!block) {
     throw new Error(
-      'Could not find the ownerTables list in UsersRepository.deleteUser — if it was renamed, update this test to match.'
+      `Could not find the ${listName} list in UsersRepository.deleteUser — if it was renamed, update this test to match.`
     );
   }
-  const names = [...block[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
-  return new Set(names);
+  return [...block[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+}
+
+function readExplicitlyDeletedTables(): Set<string> {
+  const source = fs.readFileSync(USERS_REPOSITORY, 'utf8');
+  return new Set([
+    ...readTableList(source, 'ownerTables'),
+    ...readTableList(source, 'userIdTables'),
+  ]);
 }
 
 describe('account deletion covers every table holding user rows', () => {

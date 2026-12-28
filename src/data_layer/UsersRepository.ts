@@ -394,6 +394,7 @@ class UsersRepository {
       'cancellation_feedback',
       'emoji_feedback',
     ];
+    const userIdTables = ['mindmap_storage_cleanups'];
     // Email-log tables key on the raw address, not the user id; hashed tables
     // (suppression_events, deleted_user_usage, claim audit hashes) are
     // pseudonymized on purpose and stay. emoji_feedback carries both an owner
@@ -452,6 +453,9 @@ class UsersRepository {
       }
       for (const tableName of ownerTables) {
         await trx(tableName).where({ owner }).del();
+      }
+      for (const tableName of userIdTables) {
+        await trx(tableName).where({ user_id: owner }).del();
       }
       await trx(this.table).where({ id: owner }).del();
     });

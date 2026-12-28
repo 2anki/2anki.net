@@ -1,5 +1,6 @@
 import { vi, type Mock } from 'vitest';
 import Knex from 'knex';
+import { randomUUID } from 'node:crypto';
 import KnexConfig from '../KnexConfig';
 import UsersRepository from './UsersRepository';
 import type DeletedUserUsageRepository from './DeletedUserUsageRepository';
@@ -650,6 +651,33 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(
         await db('api_key_usage').where({ user_id: userId }).first()
       ).toBeUndefined();
+    });
+
+    it('removes the mind map storage cleanups queued for the user', async () => {
+      const repo = new UsersRepository(db);
+      const otherUserId = userId + 1_000_000;
+      const otherMindmapId = randomUUID();
+      await db('mindmap_storage_cleanups').insert([
+        { mindmap_id: randomUUID(), user_id: userId },
+        { mindmap_id: otherMindmapId, user_id: otherUserId },
+      ]);
+
+      try {
+        await repo.deleteUser(String(userId));
+
+        expect(
+          await db('mindmap_storage_cleanups').where({ user_id: userId })
+        ).toEqual([]);
+        expect(
+          await db('mindmap_storage_cleanups')
+            .where({ user_id: otherUserId })
+            .pluck('mindmap_id')
+        ).toEqual([otherMindmapId]);
+      } finally {
+        await db('mindmap_storage_cleanups')
+          .whereIn('user_id', [userId, otherUserId])
+          .del();
+      }
     });
 
     it('purges email-keyed feedback and subscription rows', async () => {
