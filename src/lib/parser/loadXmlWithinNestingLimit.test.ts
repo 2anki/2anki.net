@@ -1,3 +1,4 @@
+import * as cheerio from 'cheerio';
 import { vi } from 'vitest';
 
 import {
@@ -6,6 +7,11 @@ import {
 } from './htmlTooLargeToParse';
 import { loadXmlWithinNestingLimit } from './loadXmlWithinNestingLimit';
 
+vi.mock('cheerio', async (importOriginal) => {
+  const actual = await importOriginal<typeof cheerio>();
+  return { ...actual, load: vi.fn(actual.load) };
+});
+
 const DEEP = 5_000;
 
 const nested = (levels: number) =>
@@ -13,6 +19,7 @@ const nested = (levels: number) =>
 
 describe('loadXmlWithinNestingLimit', () => {
   beforeEach(() => {
+    vi.mocked(cheerio.load).mockClear();
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
   });
 
@@ -51,6 +58,41 @@ describe('loadXmlWithinNestingLimit', () => {
     expect(() => loadXmlWithinNestingLimit(xml)).toThrow(
       HtmlNestedTooDeeplyError
     );
+  });
+
+  it.each([
+    ['one level past the limit', nested(MAX_NESTING_LEVELS + 1)],
+    ['many unclosed tags', '<a>'.repeat(DEEP)],
+    [
+      'many unclosed tags, then many unmatched closing tags',
+      '<a>'.repeat(DEEP) + '</b>'.repeat(DEEP),
+    ],
+  ])('refuses %s before cheerio builds a tree', (_label, xml) => {
+    expect(() => loadXmlWithinNestingLimit(xml)).toThrow(
+      HtmlNestedTooDeeplyError
+    );
+    expect(cheerio.load).not.toHaveBeenCalled();
+  });
+
+  it('refuses a tree that came out deeper than the count', () => {
+    const deepTree = cheerio.load(nested(MAX_NESTING_LEVELS + 1), {
+      xmlMode: true,
+    });
+    vi.mocked(cheerio.load).mockReturnValueOnce(deepTree);
+
+    expect(() => loadXmlWithinNestingLimit('<a/>')).toThrow(
+      HtmlNestedTooDeeplyError
+    );
+    expect(console.info).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts a document at the limit with many unmatched closing tags', () => {
+    const xml = '<a>'.repeat(MAX_NESTING_LEVELS) + '</b>'.repeat(DEEP);
+
+    expect(loadXmlWithinNestingLimit(xml)('a')).toHaveLength(
+      MAX_NESTING_LEVELS
+    );
+    expect(cheerio.load).toHaveBeenCalledTimes(1);
   });
 
   it.each([

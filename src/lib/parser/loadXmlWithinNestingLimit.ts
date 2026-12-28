@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { isTag } from 'domhandler';
 import type { AnyNode } from 'domhandler';
 
+import { deepestXmlLevel } from './deepestXmlLevel';
 import {
   HtmlNestedTooDeeplyError,
   MAX_NESTING_LEVELS,
@@ -22,14 +23,23 @@ function deepestElementLevel(root: AnyNode): number {
   return deepest;
 }
 
-// Reads the depth off the tree the caller gets, so the two cannot disagree.
-// Loading does not recurse; cheerio's selectors and the callers' own walks do.
-export function loadXmlWithinNestingLimit(xml: string): cheerio.CheerioAPI {
-  const $ = cheerio.load(xml, { xmlMode: true });
-  if (deepestElementLevel($.root()[0]) <= MAX_NESTING_LEVELS) return $;
+function tooDeepError(xml: string): HtmlNestedTooDeeplyError {
   console.info('[DeckParser] XML nested too deeply to convert, refused', {
     bytes: xml.length,
     thresholdLevels: MAX_NESTING_LEVELS,
   });
-  throw new HtmlNestedTooDeeplyError();
+  return new HtmlNestedTooDeeplyError();
+}
+
+// The count refuses before a tree exists. The tree the caller gets has the
+// final say, should a cheerio upgrade ever read a document differently.
+export function loadXmlWithinNestingLimit(xml: string): cheerio.CheerioAPI {
+  if (deepestXmlLevel(xml, MAX_NESTING_LEVELS) > MAX_NESTING_LEVELS) {
+    throw tooDeepError(xml);
+  }
+  const $ = cheerio.load(xml, { xmlMode: true });
+  if (deepestElementLevel($.root()[0]) > MAX_NESTING_LEVELS) {
+    throw tooDeepError(xml);
+  }
+  return $;
 }
