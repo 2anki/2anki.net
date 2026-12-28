@@ -137,6 +137,8 @@ import AuthenticationService from './services/AuthenticationService';
 import { AppleTokenRevocationService } from './services/AppleTokenRevocationService';
 import NotionRepository from './data_layer/NotionRespository';
 import { ChatAttachmentsRepository } from './data_layer/ChatAttachmentsRepository';
+import { ChatMessagesRepository } from './data_layer/ChatMessagesRepository';
+import { ClearExpiredChatAttachmentTextUseCase } from './usecases/chat/ClearExpiredChatAttachmentTextUseCase';
 import { chatAttachmentRetentionCutoff } from './lib/storage/chatAttachmentKeys';
 import StorageHandler from './lib/storage/StorageHandler';
 import { UserDeletionService } from './services/UserDeletionService';
@@ -329,6 +331,21 @@ const serve = async () => {
       `[startup] Removed ${expiredAttachmentRows} expired chat attachment record(s)`
     );
   }
+
+  new ClearExpiredChatAttachmentTextUseCase(
+    new ChatMessagesRepository(database)
+  )
+    .execute()
+    .then((clearedAttachmentTextRows) => {
+      if (clearedAttachmentTextRows > 0) {
+        console.info(
+          `[startup] Cleared expired chat attachment text on ${clearedAttachmentTextRows} message(s)`
+        );
+      }
+    })
+    .catch((error) => {
+      console.error('[startup] Chat attachment text sweep failed', error);
+    });
 
   const magicTokens = new MagicTokenRepository(database);
   const accessTokens = new TokenRepository(database);
