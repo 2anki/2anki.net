@@ -10,6 +10,16 @@ const {
 const FIRST_MIGRATION_WITH_THE_HELPER =
   '20261228170000_apply_readonly_grants_to_every_table.js';
 
+// An applied migration is never edited. When the grant script starts hiding a
+// column an applied migration added, a later migration applies the grants for
+// it, and this maps the applied one to that later one.
+const GRANTS_APPLIED_LATER_BY = new Map([
+  [
+    '20261228233000_add_object_key_to_mindmap_storage_cleanups.js',
+    '20261228235000_hide_stored_file_keys_from_readonly_role.js',
+  ],
+]);
+
 const CREATES_A_TABLE =
   /\bcreateTable(?:IfNotExists|Like)?\s*\(|\bcreate\s+(?:(?:unlogged|temp|temporary)\s+)?table\b/i;
 const CALLS_THE_HELPER = /\bapplyReadonlyGrants\s*\(/;
@@ -245,8 +255,17 @@ describe('migrations after 20261228170000 keep the read-only grants current', ()
     expect(migrations.map(({ name }) => name)).toContain(
       FIRST_MIGRATION_WITH_THE_HELPER
     );
+    for (const [applied, later] of GRANTS_APPLIED_LATER_BY) {
+      const laterMigration = migrations.find(({ name }) => name === later);
+      expect(later > applied).toBe(true);
+      expect(
+        CALLS_THE_HELPER.test(withoutComments(laterMigration?.source ?? ''))
+      ).toBe(true);
+    }
     expect(
-      migrationsMissingReadonlyGrants(migrations, HIDDEN_COLUMNS),
+      migrationsMissingReadonlyGrants(migrations, HIDDEN_COLUMNS).filter(
+        (name) => !GRANTS_APPLIED_LATER_BY.has(name)
+      ),
       'Check each new column against hidden_columns in scripts/prod-readonly-grants.sql, add any secret it misses, then call applyReadonlyGrants(knex) from migrations/support/readonlyGrants.js last in up'
     ).toEqual([]);
   });
