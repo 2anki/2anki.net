@@ -141,8 +141,8 @@
     "cta": "Salva i tuoi mazzi, gratis",
     "ctaNotKept": "Crea un account gratuito",
     "keptHeadline": "Registrati entro un giorno per aggiungere il tuo ultimo mazzo a I miei mazzi",
-    "keptBody": "{{deckName}} viene conservato per un giorno. Registrati gratis o accedi da questo browser prima di allora e il tuo ultimo mazzo finirà tra I miei mazzi. Anche ogni mazzo che converti dopo verrà salvato lì.",
-    "keptBodyNoName": "Questo mazzo viene conservato per un giorno. Registrati gratis o accedi da questo browser prima di allora e il tuo ultimo mazzo finirà tra I miei mazzi. Anche ogni mazzo che converti dopo verrà salvato lì."
+    "keptBody": "{{deckName}} viene conservato per un giorno. Registrati gratis o accedi prima di chiudere questo browser e il tuo ultimo mazzo finirà tra I miei mazzi. Anche ogni mazzo che converti dopo verrà salvato lì.",
+    "keptBodyNoName": "Questo mazzo viene conservato per un giorno. Registrati gratis o accedi prima di chiudere questo browser e il tuo ultimo mazzo finirà tra I miei mazzi. Anche ogni mazzo che converti dopo verrà salvato lì."
   },
   "accessBanner": {
     "active": "{{passLabel}} attivo — scade {{date}}. Converti quanto vuoi.",

@@ -141,8 +141,8 @@
     "cta": "Guarda tus mazos, gratis",
     "ctaNotKept": "Crear una cuenta gratuita",
     "keptHeadline": "Regístrate en las próximas 24 horas para añadir tu último mazo a Mis mazos",
-    "keptBody": "Guardamos {{deckName}} durante un día. Regístrate gratis o inicia sesión en este navegador antes de ese plazo y tu último mazo pasará a Mis mazos. Cada mazo que conviertas después también se guardará ahí.",
-    "keptBodyNoName": "Guardamos este mazo durante un día. Regístrate gratis o inicia sesión en este navegador antes de ese plazo y tu último mazo pasará a Mis mazos. Cada mazo que conviertas después también se guardará ahí."
+    "keptBody": "Guardamos {{deckName}} durante un día. Regístrate gratis o inicia sesión antes de cerrar este navegador y tu último mazo pasará a Mis mazos. Cada mazo que conviertas después también se guardará ahí.",
+    "keptBodyNoName": "Guardamos este mazo durante un día. Regístrate gratis o inicia sesión antes de cerrar este navegador y tu último mazo pasará a Mis mazos. Cada mazo que conviertas después también se guardará ahí."
   },
   "accessBanner": {
     "active": "{{passLabel}} activo — caduca el {{date}}. Convierte todo lo que quieras.",

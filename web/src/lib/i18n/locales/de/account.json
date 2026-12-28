@@ -141,8 +141,8 @@
     "cta": "Stapel sichern, kostenlos",
     "ctaNotKept": "Kostenloses Konto erstellen",
     "keptHeadline": "Registriere dich innerhalb eines Tages, um deinen neuesten Stapel in Meine Stapel zu übernehmen",
-    "keptBody": "{{deckName}} wird einen Tag lang aufbewahrt. Registriere dich bis dahin kostenlos oder melde dich in diesem Browser an, dann landet dein neuester Stapel in Meine Stapel. Jeder Stapel, den du danach konvertierst, wird dort ebenfalls gespeichert.",
-    "keptBodyNoName": "Dieser Stapel wird einen Tag lang aufbewahrt. Registriere dich bis dahin kostenlos oder melde dich in diesem Browser an, dann landet dein neuester Stapel in Meine Stapel. Jeder Stapel, den du danach konvertierst, wird dort ebenfalls gespeichert."
+    "keptBody": "{{deckName}} wird einen Tag lang aufbewahrt. Registriere dich kostenlos oder melde dich an, bevor du diesen Browser schließt, dann landet dein neuester Stapel in Meine Stapel. Jeder Stapel, den du danach konvertierst, wird dort ebenfalls gespeichert.",
+    "keptBodyNoName": "Dieser Stapel wird einen Tag lang aufbewahrt. Registriere dich kostenlos oder melde dich an, bevor du diesen Browser schließt, dann landet dein neuester Stapel in Meine Stapel. Jeder Stapel, den du danach konvertierst, wird dort ebenfalls gespeichert."
   },
   "accessBanner": {
     "active": "{{passLabel}} aktiv — läuft am {{date}} ab. Konvertiere so viel du willst.",

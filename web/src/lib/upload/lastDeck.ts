@@ -5,12 +5,16 @@ import { runRequest } from './pendingUpload';
 // device remembers that token and the deck's name to offer the deck again.
 // It sits in the pending-upload database under its own key, holds one deck
 // at a time, moves to the account on sign-in, and is cleared on logout and
-// account deletion.
+// account deletion. Only the browser session that made the deck may move it:
+// a session cookie, shared by its tabs and dropped when the browser closes,
+// keeps a later visitor on a shared computer from receiving it, short of the
+// browser restoring that session.
 
 export interface LastDeck {
   recoveryToken: string;
   deckName: string;
   savedAt: number;
+  browserSession?: string;
 }
 
 export interface LastDeckStore {
@@ -110,6 +114,32 @@ export function getLastDeckStore(): LastDeckStore {
   return defaultStore;
 }
 
+const BROWSER_SESSION_COOKIE = '2anki_deck_session';
+
+function readBrowserSession(): string | null {
+  const cookies = globalThis.document?.cookie ?? '';
+  for (const pair of cookies.split(';')) {
+    const [name, value] = pair.trim().split('=');
+    if (name === BROWSER_SESSION_COOKIE && value != null && value.length > 0) {
+      return value;
+    }
+  }
+  return null;
+}
+
+function currentBrowserSession(): string | null {
+  const existing = readBrowserSession();
+  if (existing != null || globalThis.document == null) return existing;
+  const secure = globalThis.location?.protocol === 'https:' ? '; Secure' : '';
+  globalThis.document.cookie = `${BROWSER_SESSION_COOKIE}=${crypto.randomUUID()}; Path=/; SameSite=Lax${secure}`;
+  return readBrowserSession();
+}
+
+export function madeInThisBrowserSession(deck: LastDeck): boolean {
+  const session = readBrowserSession();
+  return session != null && deck.browserSession === session;
+}
+
 interface FinishedUpload {
   recoveryToken: string | null;
   deckName: string;
@@ -126,12 +156,16 @@ async function saveAndConfirm(
   now: () => number
 ): Promise<boolean> {
   const store = getLastDeckStore();
+  const browserSession = currentBrowserSession() ?? undefined;
   await store.save({
     recoveryToken: upload.recoveryToken,
     deckName: upload.deckName,
     savedAt: now(),
+    browserSession,
   });
-  if (defaultStoreLifetime !== 'lasting') return false;
+  if (defaultStoreLifetime !== 'lasting' || browserSession == null) {
+    return false;
+  }
   const kept = await store.load();
   return kept?.recoveryToken === upload.recoveryToken;
 }

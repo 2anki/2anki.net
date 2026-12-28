@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createIndexedDbLastDeckStore,
   createMemoryLastDeckStore,
@@ -53,7 +53,25 @@ describe('lastDeckExpiresAt', () => {
   });
 });
 
+function cookieJar(): Pick<Document, 'cookie'> {
+  const jar = new Map<string, string>();
+  return {
+    get cookie() {
+      return [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+    },
+    set cookie(written: string) {
+      const [pair] = written.split(';');
+      const split = pair.indexOf('=');
+      jar.set(pair.slice(0, split).trim(), pair.slice(split + 1));
+    },
+  };
+}
+
 describe('keepLastDeck', () => {
+  beforeEach(() => {
+    vi.stubGlobal('document', cookieJar());
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     resetLastDeckStoreForTests();
@@ -68,7 +86,10 @@ describe('keepLastDeck', () => {
       () => now
     );
 
-    expect(await getLastDeckStore().load()).toEqual(lastDeck({ savedAt: now }));
+    expect(await getLastDeckStore().load()).toEqual({
+      ...lastDeck({ savedAt: now }),
+      browserSession: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
   });
 
   it('keeps nothing when the upload sent no recovery token', async () => {
@@ -93,6 +114,26 @@ describe('keepLastDeck', () => {
         () => Date.now()
       )
     ).resolves.toBe(true);
+  });
+
+  it('says the deck will not survive sign-in when the browser refuses the session cookie', async () => {
+    installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
+    vi.stubGlobal('document', {
+      get cookie() {
+        return '';
+      },
+      set cookie(_blocked: string) {},
+    });
+
+    await expect(
+      keepLastDeck(
+        {
+          recoveryToken: TOKEN,
+          deckName: 'Biology.apkg',
+        },
+        () => Date.now()
+      )
+    ).resolves.toBe(false);
   });
 
   it('says the deck will not survive sign-in when only this page holds it', async () => {
@@ -201,6 +242,7 @@ describe('keepLastDeck', () => {
       recoveryToken: LATER_TOKEN,
       deckName: 'Chemistry.apkg',
       savedAt: now + 1,
+      browserSession: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
   });
 });

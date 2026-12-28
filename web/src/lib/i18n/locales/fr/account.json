@@ -141,8 +141,8 @@
     "cta": "Garde tes paquets, gratuit",
     "ctaNotKept": "Créer un compte gratuit",
     "keptHeadline": "Inscris-toi dans les 24 heures pour ajouter ton dernier paquet à Mes paquets",
-    "keptBody": "{{deckName}} est conservé pendant 24 heures. Inscris-toi gratuitement ou connecte-toi dans ce navigateur avant la fin de ce délai, et ton dernier paquet passera dans Mes paquets. Chaque paquet que tu convertiras ensuite y sera aussi enregistré.",
-    "keptBodyNoName": "Ce paquet est conservé pendant 24 heures. Inscris-toi gratuitement ou connecte-toi dans ce navigateur avant la fin de ce délai, et ton dernier paquet passera dans Mes paquets. Chaque paquet que tu convertiras ensuite y sera aussi enregistré."
+    "keptBody": "{{deckName}} est conservé pendant 24 heures. Inscris-toi gratuitement ou connecte-toi avant de fermer ce navigateur, et ton dernier paquet passera dans Mes paquets. Chaque paquet que tu convertiras ensuite y sera aussi enregistré.",
+    "keptBodyNoName": "Ce paquet est conservé pendant 24 heures. Inscris-toi gratuitement ou connecte-toi avant de fermer ce navigateur, et ton dernier paquet passera dans Mes paquets. Chaque paquet que tu convertiras ensuite y sera aussi enregistré."
   },
   "accessBanner": {
     "active": "{{passLabel}} actif — expire le {{date}}. Convertis autant que tu veux.",

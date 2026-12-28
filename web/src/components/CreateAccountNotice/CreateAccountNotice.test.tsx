@@ -59,7 +59,7 @@ describe('CreateAccountNotice', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Pharmacology Week 3 is kept for a day. Sign up for free or sign in on this browser before then, and your latest deck moves to My decks. Every deck you convert after that is saved there too.'
+        'Pharmacology Week 3 is kept for a day. Sign up for free or sign in before you close this browser, and your latest deck moves to My decks. Every deck you convert after that is saved there too.'
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/as a guest/)).not.toBeInTheDocument();
@@ -69,7 +69,9 @@ describe('CreateAccountNotice', () => {
     render(<CreateAccountNotice keptForAccount />, { wrapper: MemoryRouter });
 
     expect(
-      screen.getByText(/^This deck is kept for a day\./)
+      screen.getByText(
+        'This deck is kept for a day. Sign up for free or sign in before you close this browser, and your latest deck moves to My decks. Every deck you convert after that is saved there too.'
+      )
     ).toBeInTheDocument();
   });
 

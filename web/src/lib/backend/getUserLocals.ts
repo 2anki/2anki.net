@@ -3,6 +3,7 @@ import { getStoredPassToken } from '../anonymousPass';
 import {
   forgetLastDeck,
   getLastDeckStore,
+  madeInThisBrowserSession,
   reportLastDeckGoneAtSignIn,
 } from '../upload/lastDeck';
 import { get } from './api';
@@ -63,10 +64,12 @@ function claimSettled(status: number): boolean {
 // visitor has an account it moves into My decks; a failed move keeps the
 // record so the next page load tries again within that day, without a retry
 // on every refetch of the locals. A copy the server no longer holds is named
-// so the page can ask for the file again.
+// so the page can ask for the file again. A deck from an earlier browser
+// session is left unclaimed and unnamed: on a shared computer it belongs to
+// someone else.
 async function moveLastDeckToAccount(): Promise<void> {
   const deck = await getLastDeckStore().load();
-  if (deck == null) return;
+  if (deck == null || !madeInThisBrowserSession(deck)) return;
   const status = await get2ankiApi().claimRecoveryDeck(
     deck.recoveryToken,
     deck.deckName

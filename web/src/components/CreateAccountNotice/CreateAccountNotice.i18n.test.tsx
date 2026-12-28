@@ -38,4 +38,15 @@ describe('CreateAccountNotice in German', () => {
       screen.getByRole('link', { name: 'Stapel sichern, kostenlos' })
     ).toBeInTheDocument();
   });
+
+  it('asks for sign-up before this browser closes, in German', () => {
+    render(
+      <MemoryRouter>
+        <CreateAccountNotice keptForAccount />
+      </MemoryRouter>
+    );
+    expect(
+      screen.getByText(/bevor du diesen Browser schließt/)
+    ).toBeInTheDocument();
+  });
 });
