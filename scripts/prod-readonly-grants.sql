@@ -4,8 +4,10 @@
 -- upload's object_id downloads a connector deck, a job's object_id names the
 -- workspace /download/:id serves without a session, an error event's url can
 -- hold a share or download link, a recovery_url opens a Stripe checkout, a
--- Dropbox upload's link opens the user's file, and a user's signup_origin can
--- hold the share or password reset token of the page they landed on. hidden_table_columns hides a column on one table only,
+-- Dropbox upload's link opens the user's file, a user's signup_origin can
+-- hold the share or password reset token of the page they landed on, and
+-- an upload's key and its copy in deck_shares.upload_key carry the deck's
+-- object_id in its storage name. hidden_table_columns hides a column on one table only,
 -- where the same name elsewhere is safe to read. It fails closed: a column ending in _hash, _token or _secret is hidden
 -- too unless readable_hash_columns names it as the hash of a value that is not
 -- a secret (an email, an IP, an error message), which ops reads to group rows.
@@ -31,7 +33,8 @@ DECLARE
   ];
   hidden_table_columns text[] := ARRAY[
     'subscriptions.payload', 'subscriptions_developer.payload', 'uploads.object_id',
-    'jobs.object_id', 'error_events.url', 'dropbox_uploads.link', 'users.signup_origin'
+    'jobs.object_id', 'error_events.url', 'dropbox_uploads.link', 'users.signup_origin',
+    'uploads.key', 'deck_shares.upload_key'
   ];
   hidden_suffix text := '(_hash|_token|_secret)$';
   readable_hash_columns text[] := ARRAY[
