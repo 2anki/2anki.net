@@ -1362,6 +1362,51 @@ describe('NotionController', () => {
         expect(logged()).not.toContain(id);
       });
 
+      it.each(ids)(
+        'logs a duplicate conversion it turns down by job number, without the %s page id',
+        async (_label, id) => {
+          setupConvertMocks({
+            created: false,
+            claimed: false,
+            jobStatus: 'started',
+          });
+          req.body = { ...req.body, id };
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+
+          expect(res.status).toHaveBeenCalledWith(409);
+          expect(infoSpy.mock.calls).toContainEqual([
+            '[event] duplicate_conversion_rejected',
+            { owner: 'owner1', jobId: 77 },
+          ]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
+      it.each(ids)(
+        'logs a Notion search error that names a page by its %s id without the id',
+        async (_label, id) => {
+          service = {
+            getNotionLinkInfo: vi.fn().mockResolvedValue({ isConnected: true }),
+            search: vi.fn().mockRejectedValue(notionErrorNaming(id)),
+          } as unknown as NotionService;
+          controller = new NotionController(service);
+          req = { body: { query: 'test' }, params: {}, query: {} };
+
+          await controller.search(
+            req as express.Request,
+            res as express.Response
+          );
+
+          expect(res.status).toHaveBeenCalledWith(404);
+          expect(errorSpy.mock.calls).toEqual([[scrubbedNotionError]]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
       it('logs a worker the pool drain interrupted by job and request, without the page id', async () => {
         const id = ids[0][1];
         setupConvertMocks();

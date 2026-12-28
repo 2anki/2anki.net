@@ -633,7 +633,6 @@ class NotionController {
       console.info('[event] duplicate_conversion_rejected', {
         owner,
         jobId,
-        objectId,
       });
       throw new InProgressJobError(objectId);
     }

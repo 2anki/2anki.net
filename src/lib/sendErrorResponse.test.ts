@@ -1,6 +1,7 @@
 import { vi, type Mock } from 'vitest';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { Response } from 'express';
+import { inspect } from 'node:util';
 
 import sendErrorResponse, {
   sendUnloggedErrorResponse,
@@ -118,16 +119,61 @@ describe('sendErrorResponse', () => {
     expect(res.json).toHaveBeenCalledWith({ message: 'Unknown error.' });
   });
 
-  it('logs an unexpected error whole and an Unauthorized one by its code', () => {
-    const unexpected = makeAPIResponseError(APIErrorCode.ObjectNotFound, 404);
+  it.each([
+    ['a dashed page id', '5d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b'],
+    ['an undashed page id', '5d1f2a3b4c5d4e6f8a7b9c0d1e2f3a4b'],
+  ])(
+    'logs a Notion error naming %s without it, keeping the class and code',
+    (_label, pageId) => {
+      const notionError = new APIResponseError({
+        code: APIErrorCode.ObjectNotFound,
+        status: 404,
+        message: `Could not find page with ID: ${pageId}.`,
+        headers: {},
+        rawBodyText: `{"object":"error","message":"Could not find page with ID: ${pageId}."}`,
+        additional_data: undefined,
+        request_id: 'notion-req-1',
+      });
 
-    sendErrorResponse(unexpected, makeResponse() as unknown as Response);
+      sendErrorResponse(notionError, makeResponse() as unknown as Response);
+
+      const calls = (console.error as Mock).mock.calls;
+      expect(calls).toEqual([
+        [
+          expect.objectContaining({
+            name: 'APIResponseError',
+            code: APIErrorCode.ObjectNotFound,
+          }),
+        ],
+      ]);
+      expect(inspect(calls, { depth: null })).not.toContain(pageId);
+    }
+  );
+
+  it('logs a non-Notion error by its class and message', () => {
+    sendErrorResponse(
+      Object.assign(new Error('db down'), { code: 'ECONNREFUSED' }),
+      makeResponse() as unknown as Response
+    );
+
+    expect((console.error as Mock).mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          name: 'Error',
+          code: 'ECONNREFUSED',
+          message: 'db down',
+        }),
+      ],
+    ]);
+  });
+
+  it('logs an Unauthorized Notion error only by its code', () => {
     sendErrorResponse(
       makeAPIResponseError(APIErrorCode.Unauthorized, 401),
       makeResponse() as unknown as Response
     );
 
-    expect((console.error as Mock).mock.calls).toEqual([[unexpected]]);
+    expect((console.error as Mock).mock.calls).toEqual([]);
     expect((console.info as Mock).mock.calls).toEqual([
       ['[notion] expected user error', APIErrorCode.Unauthorized],
     ]);

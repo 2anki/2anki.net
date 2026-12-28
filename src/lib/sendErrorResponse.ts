@@ -7,6 +7,7 @@ import {
   UNMAPPED_NOTION_ERROR_MESSAGE,
 } from './notion/toNotionUploadError';
 import { NotionNotConnectedError } from './notion/NotionNotConnectedError';
+import { errorWithoutObjectIds } from './log/errorWithoutObjectIds';
 import type { UploadErrorBody } from '../types/UploadErrorBody';
 
 export function isExpectedUserError(error: unknown): boolean {
@@ -50,7 +51,7 @@ export default function sendErrorResponse(
       (error as APIResponseError).code
     );
   } else {
-    console.error(error);
+    console.error(errorWithoutObjectIds(error));
   }
 
   return sendUnloggedErrorResponse(error, response);
