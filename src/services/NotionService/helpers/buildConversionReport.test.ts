@@ -268,6 +268,21 @@ describe('buildConversionReport', () => {
     ]);
   });
 
+  it('counts the answers Notion did not send apart from empty backs', () => {
+    const report = buildConversionReport({
+      ...baseInput,
+      backFetchFailedCount: 3,
+    });
+
+    expect(report.entries).toEqual([
+      expect.objectContaining({
+        stage: 'card',
+        reason_code: 'back_fetch_failed',
+        count: 3,
+      }),
+    ]);
+  });
+
   it('adds no cherry entry when nothing was left out', () => {
     const report = buildConversionReport({ ...baseInput });
 

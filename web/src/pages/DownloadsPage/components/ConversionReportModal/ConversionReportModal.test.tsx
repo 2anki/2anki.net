@@ -96,6 +96,30 @@ describe('ConversionReportModal', () => {
     expect(screen.getAllByText('Skipped')).not.toHaveLength(0);
   });
 
+  it('renders answers that did not load as a failure to convert, not an empty toggle', async () => {
+    mockGetJobReport.mockResolvedValue({
+      summary: { blocks_seen: 40, cards_created: 30, blocks_skipped: 2 },
+      entries: [
+        {
+          stage: 'card',
+          reason_code: 'back_fetch_failed',
+          human_reason: "Answers that couldn't be loaded from Notion",
+          count: 2,
+        },
+      ],
+    });
+
+    render(<ConversionReportModal job={buildJob()} onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText(
+        "2 answers couldn't be loaded from Notion. Convert again to pick them up."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("Couldn't convert")).toBeInTheDocument();
+    expect(screen.queryByText(/had no answer inside/)).toBeNull();
+  });
+
   it('renders the oversized-package entry with a note tone, not a skipped one', async () => {
     mockGetJobReport.mockResolvedValue({
       summary: { blocks_seen: 52, cards_created: 34, blocks_skipped: 0 },

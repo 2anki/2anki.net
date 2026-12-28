@@ -7,7 +7,8 @@ export type EmptyBackSource =
   | 'notion'
   | 'blank'
   | 'blankSheet'
-  | 'leftOut';
+  | 'leftOut'
+  | 'notionNotLoaded';
 
 interface EmptyBackNoticeProps {
   count: number;
@@ -35,6 +36,7 @@ export function EmptyBackNotice({
         ? { kind: 'blank_back' }
         : {}),
       ...(source === 'leftOut' ? { kind: 'left_out_at_limit' } : {}),
+      ...(source === 'notionNotLoaded' ? { kind: 'back_fetch_failed' } : {}),
     });
   }, [count, surface, source, noticeKey]);
 
@@ -48,6 +50,7 @@ export function EmptyBackNotice({
     blank: 'emptyBack.blankBacks',
     blankSheet: 'emptyBack.blankBacksSheet',
     leftOut: 'emptyBack.leftOutAtLimit',
+    notionNotLoaded: 'emptyBack.notionNotLoaded',
   };
   const key = keyBySource[source];
 

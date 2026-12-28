@@ -1659,6 +1659,42 @@ describe('DownloadsPage truncation notice', () => {
     expect(screen.queryByText(/had no answer inside/)).toBeNull();
   });
 
+  it('says answers that did not load from Notion apart from empty toggles', () => {
+    mockJobs = [
+      buildJob({
+        status: 'done',
+        type: 'page',
+        title: 'Timed Out Page',
+        download_key: 'deck-timeout.apkg',
+        card_count: 20,
+        empty_back_count: 0,
+        back_fetch_failed_count: 2,
+      }),
+    ];
+    renderAt('/downloads');
+    expect(
+      screen.getByText(
+        "2 answers couldn't be loaded from Notion. Convert again to pick them up."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/had no answer inside/)).toBeNull();
+  });
+
+  it('says nothing about answers that did not load when all loaded', () => {
+    mockJobs = [
+      buildJob({
+        status: 'done',
+        type: 'page',
+        title: 'Loaded Page',
+        download_key: 'deck-loaded.apkg',
+        card_count: 20,
+        back_fetch_failed_count: 0,
+      }),
+    ];
+    renderAt('/downloads');
+    expect(screen.queryByText(/couldn't be loaded from Notion/)).toBeNull();
+  });
+
   it('shows one empty-toggle message, not two, when the thin-deck banner is up', () => {
     mockJobs = [
       buildJob({

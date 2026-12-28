@@ -5,9 +5,15 @@ export type EmptyDeckReason =
   | 'empty_answers'
   | 'all_filtered'
   | 'no_content'
+  | 'answers_not_loaded'
+  | 'truncated'
+  | 'not_shared'
   | 'unknown';
 
 const EMPTY_DECK_REASON_SPECIFICITY: Record<EmptyDeckReason, number> = {
+  answers_not_loaded: 7,
+  truncated: 6,
+  not_shared: 5,
   all_filtered: 4,
   empty_answers: 3,
   no_toggles: 2,

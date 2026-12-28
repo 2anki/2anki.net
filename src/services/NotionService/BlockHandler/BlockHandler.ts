@@ -279,6 +279,7 @@ interface PromotedToggleCard {
 interface BackSide {
   html: string | null;
   emptyInNotion: boolean;
+  fetchFailed: boolean;
 }
 
 const EMPTY_TEXT_BLOCK_TYPES = new Set([
@@ -322,6 +323,11 @@ const isEmptyInNotion = (
 };
 
 const nonCollectingTagRegistry = () => new TagRegistry(() => false);
+
+const isBasicCard = (card: Note): boolean =>
+  !card.isValidMCQNote() &&
+  !card.isValidClozeNote() &&
+  !card.isValidInputNote();
 
 function activeNonPageDeckTypes(rules: ParserRules): Set<string> {
   return new Set(
@@ -525,6 +531,12 @@ class BlockHandler implements IBlockRenderer {
   }
 
   emptyBackCount = 0;
+
+  // Toggles whose answer Notion did not send (a timeout or network error), kept
+  // apart from emptyBackCount so a page with answers is never told it has none.
+  backFetchFailedCount = 0;
+
+  private readonly backFetchFailedNotes = new WeakSet<Note>();
 
   cardCount = 0;
 
@@ -944,7 +956,7 @@ class BlockHandler implements IBlockRenderer {
         console.info('Get back side failed');
         console.error(fetchError);
       }
-      return { html: null, emptyInNotion: false };
+      return { html: null, emptyInNotion: false, fetchFailed: true };
     }
     const emptyInNotion = isEmptyInNotion(block, children.response);
 
@@ -955,7 +967,7 @@ class BlockHandler implements IBlockRenderer {
         children.response,
         handleChildren
       );
-      return { html, emptyInNotion };
+      return { html, emptyInNotion, fetchFailed: false };
     } catch (renderError: unknown) {
       if (stopsConversion(renderError, this.api)) {
         throw renderError;
@@ -971,7 +983,7 @@ class BlockHandler implements IBlockRenderer {
           children.response,
           handleChildren
         );
-        return { html, emptyInNotion: false };
+        return { html, emptyInNotion: false, fetchFailed: false };
       } catch (retryError: unknown) {
         if (stopsConversion(retryError, this.api)) {
           throw retryError;
@@ -986,7 +998,7 @@ class BlockHandler implements IBlockRenderer {
           children.response,
           handleChildren
         );
-        return { html, emptyInNotion: false };
+        return { html, emptyInNotion: false, fetchFailed: false };
       }
     }
   }
@@ -1097,6 +1109,7 @@ class BlockHandler implements IBlockRenderer {
       let name: string;
       let back: null | string = '';
       let emptyInNotion = false;
+      let backFetchFailed = false;
 
       const fullBlock = isFullBlock(block) ? block : null;
       const toggleSummary = fullBlock
@@ -1115,6 +1128,7 @@ class BlockHandler implements IBlockRenderer {
         const backSide = await this.renderBackSide(fullBlock);
         back = backSide.html;
         emptyInNotion = backSide.emptyInNotion;
+        backFetchFailed = backSide.fetchFailed;
         const toggleColor = getToggleColor(fullBlock);
         if (name) {
           name = wrapWithColorClass(toggleColor, name);
@@ -1128,7 +1142,11 @@ class BlockHandler implements IBlockRenderer {
         back = card.back;
       } else {
         name = await blockToStaticMarkup(this, block as BlockObjectResponse);
-        back = await this.getBackSide(block as BlockObjectResponse);
+        const backSide = await this.renderBackSide(
+          block as BlockObjectResponse
+        );
+        back = backSide.html;
+        backFetchFailed = backSide.fetchFailed;
       }
 
       if (!name) {
@@ -1139,6 +1157,9 @@ class BlockHandler implements IBlockRenderer {
 
       const ankiNote = new Note(name, back ?? '');
       ankiNote.media = this.exporter.media;
+      if (backFetchFailed) {
+        this.backFetchFailedNotes.add(ankiNote);
+      }
       let isBasicType = true;
       if (this.settings.mcqEnabled && back) {
         const mcq = detectNotionApiMCQ(back);
@@ -1290,30 +1311,53 @@ class BlockHandler implements IBlockRenderer {
     }
 
     this.cardCount += cards.length;
-    this.emptyBackCount += countEmptyBacks(
-      cards,
-      (c) => c.back,
-      (c) => c.name,
-      (c) =>
-        !c.isValidMCQNote() && !c.isValidClozeNote() && !c.isValidInputNote()
-    );
+    this.emptyBackCount += this.countAnswerlessCards(cards);
+    this.backFetchFailedCount += this.countBackFetchFailures(cards);
 
     return cards; // .filter((c) => !c.isValid());
   }
 
+  private countAnswerlessCards(cards: Note[]): number {
+    return countEmptyBacks(
+      cards,
+      (c) => c.back,
+      (c) => c.name,
+      (c) => isBasicCard(c) && !this.backFetchFailedNotes.has(c)
+    );
+  }
+
+  private countBackFetchFailures(cards: Note[]): number {
+    return cards.filter(
+      (c) => isBasicCard(c) && this.backFetchFailedNotes.has(c)
+    ).length;
+  }
+
   // Why a Notion conversion produced no cards, from counters the page walk
   // already kept. A cherry-pick or skip filter that emptied the deck wins
-  // first; otherwise a page that surfaced no flashcard-shaped block reads as
-  // no_toggles (the toggle teaching is the right Notion advice). Toggles whose
-  // answers were all empty read as empty_answers, since telling someone who
-  // has toggles to make toggles is wrong. Blocks seen but no cards kept, with
-  // no filter, stays honest as unknown.
+  // first, then a page walk that fetched nothing. Causes on 2anki's or
+  // Notion's side come before blaming the content: answers Notion did not
+  // send, the free plan stopping at its block limit, and blocks the
+  // connection cannot read. Only then does a page with no flashcard-shaped
+  // block read as no_toggles and toggles with blank answers as empty_answers.
+  // Blocks seen but no cards kept, with no filter, stays honest as unknown.
   emptyDeckReason(): EmptyDeckReason {
     if (this.cardsRemovedByUserFilter > 0) {
       return 'all_filtered';
     }
+    if (this.blocksSeen === 0 && this.walkedAnEmptyPage()) {
+      return 'no_content';
+    }
+    if (this.backFetchFailedCount > 0) {
+      return 'answers_not_loaded';
+    }
+    if (this.truncation != null) {
+      return 'truncated';
+    }
+    if (this.api.forbiddenBlockCount > 0) {
+      return 'not_shared';
+    }
     if (this.blocksSeen === 0) {
-      return this.walkedAnEmptyPage() ? 'no_content' : 'no_toggles';
+      return 'no_toggles';
     }
     if (this.emptyBackCount > 0) {
       return 'empty_answers';
@@ -1442,6 +1486,7 @@ class BlockHandler implements IBlockRenderer {
     ) {
       if (!explicitFields) {
         const emptyBacksBeforeWalk = this.emptyBackCount;
+        const backFetchFailuresBeforeWalk = this.backFetchFailedCount;
         const walked = await this.tryRowPageWalk(
           dbResult.results,
           dbName,
@@ -1452,9 +1497,13 @@ class BlockHandler implements IBlockRenderer {
         if (walked != null) {
           return walked;
         }
-        // The row pages hold toggles, all with empty answers: the columns are
-        // not the problem, so end empty and let empty_answers say so.
-        if (this.emptyBackCount > emptyBacksBeforeWalk) {
+        // The row pages hold toggles with no answer that could be used: the
+        // columns are not the problem, so end empty and let the reason say
+        // whether the answers were blank or did not load.
+        if (
+          this.emptyBackCount > emptyBacksBeforeWalk ||
+          this.backFetchFailedCount > backFetchFailuresBeforeWalk
+        ) {
           decks.push(
             new Deck(
               dbName,
@@ -1538,9 +1587,10 @@ class BlockHandler implements IBlockRenderer {
   // appended. Returns null when the row pages held no cards, so the caller falls
   // back to its column-error or empty-deck behaviour; before returning null it
   // resets the side effects the walk may have leaked into the handler so the
-  // caller's own conversion is accounted cleanly. blocksSeen and emptyBackCount
-  // are left as the walk set them on purpose: they are what lets an all-blank
-  // walk fail with the empty_answers reason.
+  // caller's own conversion is accounted cleanly. blocksSeen, emptyBackCount
+  // and backFetchFailedCount are left as the walk set them on purpose: they are
+  // what lets an all-blank walk fail with the empty_answers reason, and one
+  // whose answers did not load fail with answers_not_loaded.
   private async tryRowPageWalk(
     rows: unknown[],
     databaseName: string,
@@ -2386,13 +2436,8 @@ class BlockHandler implements IBlockRenderer {
 
   private discountCards(cards: Note[]): void {
     this.cardCount -= cards.length;
-    this.emptyBackCount -= countEmptyBacks(
-      cards,
-      (c) => c.back,
-      (c) => c.name,
-      (c) =>
-        !c.isValidMCQNote() && !c.isValidClozeNote() && !c.isValidInputNote()
-    );
+    this.emptyBackCount -= this.countAnswerlessCards(cards);
+    this.backFetchFailedCount -= this.countBackFetchFailures(cards);
   }
 
   // Cards that Deck.CleanCards will strip — a toggle with an empty body, say —

@@ -37,6 +37,9 @@ import {
   EMPTY_DECK_NO_CONTENT_REASON,
   EMPTY_DECK_NOTION_EMPTY_PAGE_REASON,
   EMPTY_DECK_EMPTY_ANSWERS_REASON,
+  EMPTY_DECK_ANSWERS_NOT_LOADED_REASON,
+  EMPTY_DECK_TRUNCATED_REASON,
+  EMPTY_DECK_NOT_SHARED_REASON,
   MARKDOWN_LIKELY_LOSSY_REASON,
   NOTION_TOKEN_EXPIRED_REASON,
   NOTION_DATABASE_NOT_PAGE_REASON,
@@ -963,6 +966,33 @@ describe('notionEmptyDeckReasonMessage', () => {
       /^No cards in this deck yet\. Your toggles have no answer inside them/
     );
   });
+
+  it.each([
+    [
+      'answers_not_loaded',
+      EMPTY_DECK_ANSWERS_NOT_LOADED_REASON,
+      /^No cards in this deck yet\. 2anki couldn't load the answers inside your toggles from Notion/,
+    ],
+    [
+      'truncated',
+      EMPTY_DECK_TRUNCATED_REASON,
+      /^No cards in this deck yet\. The free plan reads the first 100 blocks of a page/,
+    ],
+    [
+      'not_shared',
+      EMPTY_DECK_NOT_SHARED_REASON,
+      /^No cards in this deck yet\. Part of this page lives on pages 2anki can't see/,
+    ],
+  ] as const)(
+    'names the %s cause instead of blaming the toggles',
+    (reason, message, pattern) => {
+      expect(notionEmptyDeckReasonMessage(reason)).toBe(message);
+      expect(message).toMatch(pattern);
+      expect(
+        jobFailureReasonFromError(new EmptyDeckError(undefined, reason))
+      ).toBe(message);
+    }
+  );
 
   it('leaves the upload no_content message about the exported file', () => {
     expect(

@@ -9,6 +9,7 @@ import DeleteJobUseCase from '../usecases/jobs/DeleteJobUseCase';
 import { jobCanRestart } from '../usecases/jobs/jobFailureReason';
 import { getEmptyBackCount } from '../services/NotionService/helpers/getEmptyBackCount';
 import { getCherrySkippedCount } from '../services/NotionService/helpers/getCherrySkippedCount';
+import { getBackFetchFailedCount } from '../services/NotionService/helpers/getBackFetchFailedCount';
 import { getRescueCandidates } from '../services/NotionService/helpers/getRescueCandidates';
 import JobResponse from '../types/JobResponse';
 import { isEmptyDeckFailureReason } from '../usecases/jobs/jobFailureReason';
@@ -46,6 +47,7 @@ function toJobResponse(job: JobWithDownloadKey): JobResponse {
     restartable: jobCanRestart(job.type, job.job_reason_failure),
     empty_back_count: getEmptyBackCount(job.conversion_report),
     cherry_skipped_count: getCherrySkippedCount(job.conversion_report),
+    back_fetch_failed_count: getBackFetchFailedCount(job.conversion_report),
     ...rescueOffer(job),
   };
 }

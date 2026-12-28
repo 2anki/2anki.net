@@ -72,17 +72,26 @@ export const EMPTY_DECK_NOTION_EMPTY_PAGE_REASON =
 export const EMPTY_DECK_EMPTY_ANSWERS_REASON =
   'No cards in this deck yet. Your toggles have no answer inside them. Add an answer inside each toggle in Notion, then convert again.';
 
+export const EMPTY_DECK_ANSWERS_NOT_LOADED_REASON =
+  "No cards in this deck yet. 2anki couldn't load the answers inside your toggles from Notion. Convert again in a minute.";
+
+export const EMPTY_DECK_TRUNCATED_REASON =
+  'No cards in this deck yet. The free plan reads the first 100 blocks of a page, and they held no cards. Move your toggles to the top of the page, or upgrade to convert the whole page.';
+
+export const EMPTY_DECK_NOT_SHARED_REASON =
+  "No cards in this deck yet. Part of this page lives on pages 2anki can't see, like the source of a synced block. Add 2anki to those pages in Notion's Connections menu, then convert again.";
+
+const EMPTY_DECK_MESSAGES = new Map<EmptyDeckReason, string>([
+  ['all_filtered', EMPTY_DECK_ALL_FILTERED_REASON],
+  ['empty_answers', EMPTY_DECK_EMPTY_ANSWERS_REASON],
+  ['no_content', EMPTY_DECK_NO_CONTENT_REASON],
+  ['answers_not_loaded', EMPTY_DECK_ANSWERS_NOT_LOADED_REASON],
+  ['truncated', EMPTY_DECK_TRUNCATED_REASON],
+  ['not_shared', EMPTY_DECK_NOT_SHARED_REASON],
+]);
+
 export function emptyDeckReasonMessage(reason: EmptyDeckReason): string {
-  if (reason === 'all_filtered') {
-    return EMPTY_DECK_ALL_FILTERED_REASON;
-  }
-  if (reason === 'empty_answers') {
-    return EMPTY_DECK_EMPTY_ANSWERS_REASON;
-  }
-  if (reason === 'no_content') {
-    return EMPTY_DECK_NO_CONTENT_REASON;
-  }
-  return EMPTY_DECK_FAILURE_REASON;
+  return EMPTY_DECK_MESSAGES.get(reason) ?? EMPTY_DECK_FAILURE_REASON;
 }
 
 // A Notion page that returned no blocks has nothing to export, so the upload

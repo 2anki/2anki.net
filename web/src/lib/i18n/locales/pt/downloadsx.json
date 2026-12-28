@@ -122,6 +122,8 @@
     "uploadMultiDeck_other": "{{count}} cartões não tinham resposta e foram ignorados, então não estão nos seus baralhos. Adicione um verso a cada um no seu arquivo e converta novamente.",
     "notion_one": "{{count}} toggle não tinha resposta e foi ignorado, então não está neste baralho. Adicione uma resposta no Notion e converta novamente.",
     "notion_other": "{{count}} toggles não tinham resposta e foram ignorados, então não estão neste baralho. Adicione uma resposta a cada um no Notion e converta novamente.",
+    "notionNotLoaded_one": "{{count}} resposta não pôde ser carregada do Notion. Converta de novo para trazê-la.",
+    "notionNotLoaded_other": "{{count}} respostas não puderam ser carregadas do Notion. Converta de novo para trazê-las.",
     "blankBacks_one": "{{count}} cartão não tem resposta, então o verso está vazio. O 2anki não conseguiu separar suas perguntas das suas respostas, então cada linha virou um cartão. Coloque cada pergunta em um marcador com a resposta recuada abaixo e converta novamente.",
     "blankBacks_other": "{{count}} cartões não têm resposta, então os versos estão vazios. O 2anki não conseguiu separar suas perguntas das suas respostas, então cada linha virou um cartão. Coloque cada pergunta em um marcador com a resposta recuada abaixo e converta novamente.",
     "blankBacksSheet_one": "{{count}} cartão não tem resposta, então o verso está vazio. Coloque cada resposta na coluna ao lado da pergunta e converta novamente.",

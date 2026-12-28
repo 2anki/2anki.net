@@ -81,6 +81,7 @@ import {
   NOTION_TOKEN_EXPIRED_REASON,
   EMPTY_DECK_FAILURE_REASON,
   EMPTY_DECK_NOTION_EMPTY_PAGE_REASON,
+  EMPTY_DECK_ANSWERS_NOT_LOADED_REASON,
 } from '../../../../usecases/jobs/jobFailureReason';
 import {
   CheckMonthlyCardLimitUseCase,
@@ -952,6 +953,108 @@ describe('performConversion — heavy pipeline', () => {
           reason: 'empty_deck',
           empty_reason: 'all_filtered',
         }),
+      })
+    );
+  });
+
+  it('reports what the page walk saw on conversion_failed for an empty deck', async () => {
+    (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({
+          ws: {},
+          exporter: {},
+          settings: {},
+          bl: {
+            emptyDeckReason: () => 'answers_not_loaded',
+            rescueCandidates: [],
+            blocksSeen: 4,
+            backFetchFailedCount: 3,
+            truncation: { blocksConverted: 100, subDeckRulesSkipped: false },
+          },
+          rules: {},
+        }),
+      };
+    });
+    (CreateFlashcardsForJobUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue([{ cards: [] }]),
+      };
+    });
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      api: { forbiddenBlockCount: 2 } as unknown as NotionAPIWrapper,
+    });
+
+    expect(setJobFailedExecute).toHaveBeenCalledWith(
+      baseRequest.id,
+      baseRequest.owner,
+      EMPTY_DECK_ANSWERS_NOT_LOADED_REASON,
+      { rescue_candidates: [] }
+    );
+    expect(track).toHaveBeenCalledWith(
+      'conversion_failed',
+      expect.objectContaining({
+        props: expect.objectContaining({
+          reason: 'empty_deck',
+          empty_reason: 'answers_not_loaded',
+          blocks_seen: 4,
+          forbidden_block_count: 2,
+          truncated: true,
+          back_fetch_failed_count: 3,
+        }),
+      })
+    );
+  });
+
+  it('records answers that did not load on a delivered deck', async () => {
+    (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({
+          ws: {},
+          exporter: {},
+          settings: {},
+          bl: { emptyBackCount: 1, backFetchFailedCount: 2 },
+          rules: {},
+        }),
+      };
+    });
+    (CreateFlashcardsForJobUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue([{ cards: [1, 2, 3] }]),
+      };
+    });
+    (CheckMonthlyCardLimitUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockResolvedValue(undefined) };
+    });
+    (BuildDeckForJobUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi
+          .fn()
+          .mockResolvedValue({ size: 1, key: 'k', apkg: Buffer.from('') }),
+      };
+    });
+    (NotifyUserUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockResolvedValue(undefined) };
+    });
+    const completeJobExecute = vi.fn().mockResolvedValue('completed');
+    (CompleteJobUseCase as Mock).mockImplementation(function () {
+      return { execute: completeJobExecute };
+    });
+
+    await performConversion(mockDatabase, baseRequest);
+
+    const report = completeJobExecute.mock.calls[0][11];
+    expect(report.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ reason_code: 'empty_back', count: 1 }),
+        expect.objectContaining({ reason_code: 'back_fetch_failed', count: 2 }),
+      ])
+    );
+    expect(track).toHaveBeenCalledWith(
+      'conversion_succeeded',
+      expect.objectContaining({
+        props: expect.objectContaining({ back_fetch_failed_count: 2 }),
       })
     );
   });
