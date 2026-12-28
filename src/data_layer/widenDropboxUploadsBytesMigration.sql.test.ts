@@ -1,4 +1,4 @@
-const migration = require('../../migrations/20261228150000_widen_dropbox_uploads_bytes_to_bigint.js');
+const widenBytesMigration = require('../../migrations/20261228150000_widen_dropbox_uploads_bytes_to_bigint.js');
 
 describe('20261228150000 widen dropbox_uploads.bytes DDL shape', () => {
   let capturedSql: string[];
@@ -18,7 +18,7 @@ describe('20261228150000 widen dropbox_uploads.bytes DDL shape', () => {
   });
 
   it('widens bytes to bigint in a single ALTER COLUMN TYPE after a 5s lock timeout', async () => {
-    await migration.up(recordingKnex());
+    await widenBytesMigration.up(recordingKnex());
 
     expect(capturedSql).toEqual([
       "SET LOCAL lock_timeout = '5s'",
@@ -27,7 +27,7 @@ describe('20261228150000 widen dropbox_uploads.bytes DDL shape', () => {
   });
 
   it('narrows bytes back to integer in a single ALTER COLUMN TYPE with no USING clause', async () => {
-    await migration.down(recordingKnex());
+    await widenBytesMigration.down(recordingKnex());
 
     expect(capturedSql).toEqual([
       "SET LOCAL lock_timeout = '5s'",
