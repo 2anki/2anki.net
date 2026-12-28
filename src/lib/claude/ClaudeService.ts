@@ -24,7 +24,10 @@ import {
 } from './conversionResultCache';
 import { track } from '../../services/events/track';
 import { isImageFile } from '../storage/checks';
-import { refuseHtmlTooLargeToReadInProcess } from '../parser/htmlTooLargeToParse';
+import {
+  refuseHtmlTooLargeToReadInProcess,
+  type TagWorkBudget,
+} from '../parser/htmlTooLargeToParse';
 import { loadCardDocument } from '../parser/loadCardHtml';
 import {
   buildDocumentDeckInstruction,
@@ -1462,6 +1465,7 @@ export interface GenerateDeckInfoOptions {
   pdfImageFallback?: PdfImageFallbackContext;
   conversionResultCache?: ConversionResultCacheStore<DeckInfo[]>;
   sourceFileName?: string;
+  tagWorkBudget?: TagWorkBudget;
 }
 
 // Who to bill and which request started it: the pair every [Claude] and
@@ -2175,7 +2179,7 @@ async function generateDocumentDeckInfo(
   fieldMapping?: FieldMapping,
   options?: GenerateDeckInfoOptions
 ): Promise<DeckInfo[]> {
-  refuseHtmlTooLargeToReadInProcess(htmlContent);
+  refuseHtmlTooLargeToReadInProcess(htmlContent, options?.tagWorkBudget);
   if (options?.pdfImageFallback) {
     return generateDeckInfoFromPdfImagesFor(
       htmlContent,

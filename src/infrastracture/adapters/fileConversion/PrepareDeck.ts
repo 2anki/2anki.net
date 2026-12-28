@@ -107,6 +107,7 @@ import type { ConversionEngine } from '../../../lib/parser/conversionEngine';
 import type { InducedRescue } from '../../../lib/parser/induction/candidateRules';
 import CustomExporter from '../../../lib/parser/exporters/CustomExporter';
 import Workspace from '../../../lib/parser/WorkSpace';
+import { TagWorkBudget } from '../../../lib/parser/htmlTooLargeToParse';
 import fs from 'node:fs';
 import path from 'path';
 import {
@@ -1465,6 +1466,7 @@ async function buildClaudeDeck(
     requestId: input.requestId,
     comprehensive: input.settings.aiComprehensive,
     conversionResultCache: getConversionResultCache(),
+    tagWorkBudget: new TagWorkBudget(),
   };
   const optionsForFile = (f: (typeof htmlFiles)[number]) =>
     pdfImageFallbackNames.has(f.name)
