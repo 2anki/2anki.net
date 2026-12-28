@@ -12,7 +12,7 @@ export type DropboxFile = {
 
 export type DropboxUploadRow = {
   id: number;
-  bytes: number;
+  bytes: string;
   icon: string;
   dropbox_id: string;
   isDir: boolean;

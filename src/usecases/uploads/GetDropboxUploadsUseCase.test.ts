@@ -16,7 +16,7 @@ describe('GetDropboxUploadsUseCase', () => {
     const repo = makeRepo([
       {
         id: 1,
-        bytes: 1024 * 1024 * 2,
+        bytes: String(1024 * 1024 * 2),
         icon: 'page',
         dropbox_id: 'abc',
         isDir: false,
@@ -38,6 +38,28 @@ describe('GetDropboxUploadsUseCase', () => {
     });
     expect(result[0]).not.toHaveProperty('link');
     expect(result[0]).not.toHaveProperty('owner');
+  });
+
+  it('answers the byte count Postgres returns as bigint text as a number', async () => {
+    const threeGibibytes = 3 * 1024 ** 3;
+    const repo = makeRepo([
+      {
+        id: 2,
+        bytes: String(threeGibibytes),
+        icon: 'page',
+        dropbox_id: 'id:lecture-recording',
+        isDir: false,
+        linkType: 'direct',
+        name: 'lecture.zip',
+        owner: 42,
+        created_at: '2026-12-28T00:00:00Z',
+      },
+    ]);
+    const useCase = new GetDropboxUploadsUseCase(repo);
+
+    const [row] = await useCase.execute(42, 10, 0);
+
+    expect(row.bytes).toBe(threeGibibytes);
   });
 
   it('passes limit and offset to repository', async () => {
