@@ -279,6 +279,25 @@ describe('MindmapEditor label size', () => {
     expect(node).toHaveAttribute('data-height', 'auto');
   });
 
+  it('leaves a new child node unsized when its first label is committed', async () => {
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    fireEvent.click(screen.getByTestId('node-n1'));
+    fireEvent.keyDown(document, { key: 'Tab' });
+
+    const canvas = screen.getByTestId('react-flow');
+    const renameBox = within(canvas).getByRole('textbox');
+    fireEvent.change(renameBox, { target: { value: 'Bradycardia' } });
+    fireEvent.keyDown(renameBox, { key: 'Enter' });
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    const child = lastSavedData().nodes.find((n) => n.label === 'Bradycardia');
+    expect(child).toMatchObject({ width: undefined, height: undefined });
+    expect(within(canvas).queryByRole('textbox')).toBeNull();
+  });
+
   it('lets a node fit its longer label after the edit is committed', async () => {
     const { MindmapEditor } = await import('./MindmapEditor');
     render(createElement(MindmapEditor), { wrapper });
