@@ -136,6 +136,37 @@ describe('PrepareDeck: Word bullets with bullets nested under them', () => {
     );
   });
 
+  it.each([
+    ['one bullet', ['Holds other elements']],
+    ['several bullets', ['Holds other elements', 'Has no meaning of its own']],
+  ])('shows markup typed in a heading as text over %s', async (_, answers) => {
+    const { faces } = await convert(
+      buildDocx({
+        body:
+          heading('What does <div> do in R&D pages?') +
+          answers.map((answer) => bullet(answer)).join(''),
+      })
+    );
+
+    expect(faces).toHaveLength(answers.length);
+    for (const [name] of faces) {
+      expect(name).toContain('What does &lt;div&gt; do in R&amp;D pages?');
+    }
+  });
+
+  it('keeps quotes and ampersands in a heading as they were', async () => {
+    const { faces } = await convert(
+      buildDocx({
+        body:
+          heading(`Who's behind "R&D" & 'QA'?`) + bullet('The product team'),
+      })
+    );
+
+    expect(faces.map(([name]) => name)).toEqual([
+      `<div class='toggle'>Who's behind "R&amp;D" &amp; 'QA'?</div>`,
+    ]);
+  });
+
   it('leaves nothing for the Word layout picker to ask about', async () => {
     const { faces, blankBackCount } = await convert(capitalsDocx(), {
       'ask-word-layout': 'true',
