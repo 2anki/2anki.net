@@ -168,7 +168,7 @@
       "detail": "Heb je gebruikersinstructies voor PDF-conversie toegevoegd, verwijder ze dan onder PDF en AI in Instellingen en probeer het opnieuw. Blijft het gebeuren, mail dan naar support@2anki.net."
     },
     "nested_too_deeply": {
-      "title": "Dit bestand heeft te veel blokken die in elkaar genest zijn om het om te zetten.",
+      "title": "Dit bestand heeft te veel in elkaar geneste blokken en kan niet worden omgezet.",
       "detail": "Verplaats de diepst geneste blokken naar het hoogste niveau en upload het opnieuw."
     },
     "not_a_powerpoint": {

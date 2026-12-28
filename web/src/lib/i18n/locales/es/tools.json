@@ -474,6 +474,7 @@
     "unsavedOverNodeLimit_other": "Este mapa tiene más de {{count}} nodos, así que tus cambios no se guardan. Borra nodos para volver a guardar.",
     "deleteNodeConfirm": "Este nodo tiene hijos. ¿Eliminarlo junto con todas las conexiones vinculadas?",
     "layoutUpdated": "Disposición actualizada",
+    "exportNodeUnreadable": "Un nodo de este mapa es demasiado grande o tiene demasiado formato anidado para exportarlo. Acorta o simplifica su texto y vuelve a descargar el mazo.",
     "deckDownloaded": "Mazo descargado. Ábrelo en Anki para empezar a estudiar.",
     "nodesExcluded_one": "Mazo descargado. Se omitió {{count}} nodo sin conexión. Conéctalo o exporta el mapa completo.",
     "nodesExcluded_other": "Mazo descargado. Se omitieron {{count}} nodos sin conexión. Conéctalos o exporta el mapa completo.",

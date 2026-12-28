@@ -376,7 +376,7 @@ const UPLOAD_CODE_DEFAULTS: Partial<
   nested_too_deeply: {
     title: 'This file has too many blocks nested inside each other to convert.',
     detail:
-      'Move the most deeply nested blocks to the top level, then upload it again.',
+      'Move the most deeply nested blocks to the top level, then upload the file again.',
   },
   not_a_powerpoint: {
     title: "This file isn't a PowerPoint presentation.",

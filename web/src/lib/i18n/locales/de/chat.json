@@ -58,7 +58,7 @@
     "conversationGone": "Diese Unterhaltung existiert nicht mehr. Starte eine neue.",
     "attachmentUnreadable": "Eine angehängte Word-Datei konnte nicht gelesen werden. Versuch es noch einmal oder hänge sie als PDF an.",
     "attachmentBusy": "Wir sind gerade ausgelastet und konnten deine Word-Datei nicht rechtzeitig lesen. Schick deine Nachricht gleich noch einmal.",
-    "attachmentNestedTooDeeply": "Eine angehängte Datei hat zu viele Blöcke ineinander verschachtelt und konnte nicht gelesen werden. Häng eine einfachere Version an oder füge den Text in den Chat ein.",
+    "attachmentNestedTooDeeply": "Eine angehängte Datei ist zu groß oder enthält zu viele ineinander verschachtelte Blöcke und konnte nicht gelesen werden. Häng eine kleinere oder einfachere Version an oder füge den Text in den Chat ein.",
     "rebuild": "Deine Karten konnten nicht neu erstellt werden. Versuch es erneut.",
     "regenerateAttachments": "Beim Neugenerieren können angehängte Dateien nicht wiederverwendet werden: Anhänge werden 90 Tage aufbewahrt. Hänge die Datei erneut an und sende eine neue Nachricht.",
     "addTags": "Tags konnten nicht hinzugefügt werden. Versuch es erneut.",

@@ -474,6 +474,7 @@
     "unsavedOverNodeLimit_other": "Questa mappa ha più di {{count}} nodi, quindi le tue modifiche non vengono salvate. Elimina dei nodi per salvare di nuovo.",
     "deleteNodeConfirm": "Questo nodo ha dei figli. Eliminarlo insieme a tutti i collegamenti connessi?",
     "layoutUpdated": "Layout aggiornato",
+    "exportNodeUnreadable": "Un nodo di questa mappa è troppo grande o ha troppa formattazione annidata per essere esportato. Accorcia o semplifica il testo, poi scarica di nuovo il mazzo.",
     "deckDownloaded": "Mazzo scaricato. Aprilo in Anki per iniziare a studiare.",
     "nodesExcluded_one": "Mazzo scaricato. {{count}} nodo non collegato è stato escluso. Collegalo o esporta l'intera mappa.",
     "nodesExcluded_other": "Mazzo scaricato. {{count}} nodi non collegati sono stati esclusi. Collegali o esporta l'intera mappa.",

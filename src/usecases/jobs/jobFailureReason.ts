@@ -45,7 +45,7 @@ export const CONVERSION_OUT_OF_MEMORY_REASON =
 // The downloads page localizes this by a marker inside it;
 // htmlNestedTooDeeply.parity.test.ts keeps the two in step.
 export const HTML_NESTED_TOO_DEEPLY_REASON =
-  'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload it again.';
+  'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload the file again.';
 
 export const EMPTY_DECK_REASON_PREFIX = 'No cards in this deck yet.';
 

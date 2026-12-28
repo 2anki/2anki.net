@@ -504,6 +504,7 @@
     "unsavedOverNodeLimit_other": "Ta mapa ma więcej niż {{count}} węzła, więc twoje zmiany nie są zapisywane. Usuń węzły, aby znów zapisywać.",
     "deleteNodeConfirm": "Ten węzeł ma dzieci. Usunąć go i wszystkie połączone krawędzie?",
     "layoutUpdated": "Układ zaktualizowany",
+    "exportNodeUnreadable": "Jeden z węzłów tej mapy jest zbyt duży lub ma zbyt wiele zagnieżdżonego formatowania, aby go wyeksportować. Skróć lub uprość jego tekst, a potem pobierz talię ponownie.",
     "deckDownloaded": "Talia pobrana. Otwórz ją w Anki, aby zacząć naukę.",
     "nodesExcluded_one": "Talia pobrana. Pominięto {{count}} niepołączony węzeł. Połącz go lub wyeksportuj całą mapę.",
     "nodesExcluded_few": "Talia pobrana. Pominięto {{count}} niepołączone węzły. Połącz je lub wyeksportuj całą mapę.",

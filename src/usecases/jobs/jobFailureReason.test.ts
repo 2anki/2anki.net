@@ -1012,7 +1012,7 @@ describe('an HTML page nested too deeply', () => {
 
   it('tells the user to move the nested blocks up', () => {
     expect(jobFailureReasonFromError(refusal, 'job-deep-html')).toBe(
-      'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload it again.'
+      'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload the file again.'
     );
   });
 });

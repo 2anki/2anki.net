@@ -2,5 +2,5 @@
   "id": "2026-12-28-html-nested-too-deeply-message",
   "date": "2026-12-28",
   "type": "fix",
-  "title": "A file with too many blocks nested inside each other now tells you what to change instead of just failing"
+  "title": "Files with too many blocks nested inside each other get a message that says what to change"
 }

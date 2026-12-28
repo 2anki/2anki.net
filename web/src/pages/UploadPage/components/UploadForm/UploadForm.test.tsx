@@ -315,6 +315,26 @@ describe('UploadForm', () => {
     }
   });
 
+  test("shows the refusal's own advice when the pass claim is nested too deeply", async () => {
+    stubPassReturn('cs_nested');
+    const claimHeldDeckWithPass = vi.fn().mockResolvedValue({
+      ...statusResponse(400),
+      json: () => Promise.resolve({ code: 'nested_too_deeply' }),
+    });
+    const restore = installResumeApi(vi.fn(), claimHeldDeckWithPass);
+
+    try {
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+      expect(
+        await screen.findByText(
+          'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload the file again.'
+        )
+      ).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
   test('an AI preview buyer gets the AI deck once the held claim finds nothing', async () => {
     stubPassReturn('cs_preview');
     const resumeAiPreview = vi.fn().mockResolvedValue(apkgResumeResponse());
@@ -14236,6 +14256,43 @@ describe('claiming a held deck after sign-in', () => {
       }),
     } as unknown as ReturnType<typeof get2ankiApi>);
   }
+
+  it.each([
+    [
+      'nested_too_deeply',
+      'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload the file again.',
+    ],
+    [
+      'too_large',
+      'This file is too large to convert in one go. Split it into smaller files and convert each one separately.',
+    ],
+  ])(
+    "shows the refusal's own advice when a claim answers %s",
+    async (code, advice) => {
+      signIn();
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi
+          .fn()
+          .mockResolvedValue({ cardCount: 0, cardsHeldBack: 40 }),
+        claimHeldDeck: vi.fn().mockResolvedValue({
+          status: 400,
+          downloadKey: null,
+          cardCount: null,
+          deckName: null,
+          kind: null,
+          error: { code, message: 'refused' },
+        }),
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      const setErrorMessage = vi.fn();
+
+      renderUploadForm(<UploadForm setErrorMessage={setErrorMessage} />);
+
+      expect(await screen.findByText(advice)).toBeInTheDocument();
+      expect(setErrorMessage).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     [1, '1 more deck is in My decks.'],

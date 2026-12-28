@@ -21,7 +21,7 @@ const ATTACHMENT_UNREADABLE_MESSAGE =
 const ATTACHMENT_BUSY_MESSAGE =
   "We're busy and couldn't read your Word file in time. Send your message again in a moment.";
 const ATTACHMENT_NESTED_TOO_DEEPLY_MESSAGE =
-  'An attached file has too many blocks nested inside each other to read. Attach a simpler version, or paste the text into the chat.';
+  'An attached file is too large or has too many blocks nested inside each other to read. Attach a smaller or simpler version, or paste the text into the chat.';
 const MAX_FILE_COUNT = 5;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 25 * 1024 * 1024;

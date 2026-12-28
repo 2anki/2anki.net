@@ -778,7 +778,7 @@ describe('ChatPanel', () => {
 
     expect(
       await screen.findByText(
-        'An attached file has too many blocks nested inside each other to read. Attach a simpler version, or paste the text into the chat.'
+        'An attached file is too large or has too many blocks nested inside each other to read. Attach a smaller or simpler version, or paste the text into the chat.'
       )
     ).toBeInTheDocument();
   });

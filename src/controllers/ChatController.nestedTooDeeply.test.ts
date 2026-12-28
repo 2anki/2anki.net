@@ -31,7 +31,10 @@ import { resetAiSpendClaims } from '../lib/claude/aiSpendGuard';
 import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
 import { resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
 import { fakeAnthropicStreaming } from '../test/fakes/anthropicClient';
-import { HtmlNestedTooDeeplyError } from '../lib/parser/htmlTooLargeToParse';
+import {
+  HtmlNestedTooDeeplyError,
+  HtmlTooLargeToParseError,
+} from '../lib/parser/htmlTooLargeToParse';
 
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -40,7 +43,7 @@ const REFUSAL = {
   data: {
     type: 'attachment_nested_too_deeply',
     message:
-      'An attached file has too many blocks nested inside each other to read. Attach a simpler version, or paste the text into the chat.',
+      'An attached file is too large or has too many blocks nested inside each other to read. Attach a smaller or simpler version, or paste the text into the chat.',
   },
 };
 
@@ -143,6 +146,10 @@ describe('ChatController.sendMessage with an attachment nested too deeply', () =
     [
       'refuses the document itself',
       () => Promise.reject(new HtmlNestedTooDeeplyError()),
+    ],
+    [
+      'refuses the document as too large to parse',
+      () => Promise.reject(new HtmlTooLargeToParseError()),
     ],
   ])('says so for a Word file whose conversion %s', async (_label, convert) => {
     conversionChildInProcess(convert);

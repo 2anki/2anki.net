@@ -474,6 +474,7 @@
     "unsavedOverNodeLimit_other": "Cette carte a plus de {{count}} nœuds, tes modifications ne sont donc pas enregistrées. Supprime des nœuds pour enregistrer à nouveau.",
     "deleteNodeConfirm": "Ce nœud a des enfants. Le supprimer avec toutes les arêtes connectées ?",
     "layoutUpdated": "Disposition mise à jour",
+    "exportNodeUnreadable": "Un nœud de cette carte est trop volumineux ou contient trop de mise en forme imbriquée pour être exporté. Raccourcis ou simplifie son texte, puis télécharge à nouveau le paquet.",
     "deckDownloaded": "Paquet téléchargé. Ouvre-le dans Anki pour commencer à étudier.",
     "nodesExcluded_one": "Paquet téléchargé. {{count}} nœud non connecté a été ignoré. Connecte-le ou exporte la carte entière.",
     "nodesExcluded_other": "Paquet téléchargé. {{count}} nœuds non connectés ont été ignorés. Connecte-les ou exporte la carte entière.",

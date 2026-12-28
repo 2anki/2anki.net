@@ -48,7 +48,12 @@ import {
   __setFeatureFlagDependencies,
 } from '../../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../../test/fakes/uploadServiceDeps';
-import { HTML_NESTED_TOO_DEEPLY_REASON } from '../../usecases/jobs/jobFailureReason';
+import {
+  CONVERSION_OUT_OF_MEMORY_REASON,
+  HTML_NESTED_TOO_DEEPLY_REASON,
+} from '../../usecases/jobs/jobFailureReason';
+import { MAX_PARSABLE_ELEMENTS } from '../../lib/parser/htmlTooLargeToParse';
+import { markdownNestedTooDeeply } from '../../test/fakes/nestedHtml';
 
 const originalEnv = {
   UPLOAD_BASE: process.env.UPLOAD_BASE,
@@ -59,11 +64,11 @@ const originalEnv = {
 let uploadBase: string;
 let workspaceBase: string;
 
-function inMemoryUsers(): UsersRepository {
+function inMemoryUsers(cardsUsed = 0): UsersRepository {
   return {
     getCardUsage: () =>
       Promise.resolve({
-        cards_used: 0,
+        cards_used: cardsUsed,
         month_started_at: new Date('2026-12-01T00:00:00Z'),
       }),
     incrementCardUsage: () => Promise.resolve(1),
@@ -99,14 +104,18 @@ function inMemoryJobs(): JobRepository {
   } as unknown as JobRepository;
 }
 
-function connectorTools(): McpToolsService {
+function connectorTools(
+  account: { cardsUsed: number; hold: () => Promise<Date | null> } = {
+    cardsUsed: 0,
+    hold: () => Promise.reject(new Error('no hold on a parse error')),
+  }
+): McpToolsService {
   const uploads = new UploadService(
     inMemoryUploads(),
     inMemoryJobs(),
     inMemoryUsers(),
     ...fakeUploadServiceDeps()
   );
-  const notUsed = () => Promise.reject(new Error('no hold on a parse error'));
   return new McpToolsService(
     { getJobsByOwner: () => Promise.resolve([]) } as JobLister,
     {} as DownloadService,
@@ -115,11 +124,11 @@ function connectorTools(): McpToolsService {
     new StorageHandler(),
     { persist: (_owner, objectId) => Promise.resolve(objectId) },
     {} as PhotoToFlashcardsUseCase,
-    inMemoryUsers(),
+    inMemoryUsers(account.cardsUsed),
     {
-      holdForPlan: notUsed,
+      holdForPlan: account.hold,
       hasWaitingHold: () => Promise.resolve(false),
-      holdPartForPlan: notUsed,
+      holdPartForPlan: account.hold,
     }
   );
 }
@@ -177,4 +186,56 @@ describe('McpToolsService.convertToDeck with an HTML page nested too deeply', ()
       message: HTML_NESTED_TOO_DEEPLY_REASON,
     });
   }, 20_000);
+});
+
+describe('McpToolsService.createDeck with subdecks and a card it cannot read', () => {
+  const createWithBack = (tools: McpToolsService, back: string) =>
+    tools.createDeck(
+      [
+        { front: 'Question', back: 'Answer', deck: 'One' },
+        { front: 'Question', back, deck: 'Two' },
+      ],
+      'Notes',
+      undefined,
+      '4343',
+      { owner: 4343, patreon: false }
+    );
+
+  it('answers a card nested too deeply with the code and the English advice', async () => {
+    expect(
+      await createWithBack(connectorTools(), markdownNestedTooDeeply())
+    ).toEqual({
+      kind: 'error',
+      code: 'nested_too_deeply',
+      message: HTML_NESTED_TOO_DEEPLY_REASON,
+    });
+  });
+
+  it('answers a card too large to parse with the code and the English advice', async () => {
+    expect(
+      await createWithBack(
+        connectorTools(),
+        '*a* '.repeat(MAX_PARSABLE_ELEMENTS + 1_000)
+      )
+    ).toEqual({
+      kind: 'error',
+      code: 'too_large',
+      message: CONVERSION_OUT_OF_MEMORY_REASON,
+    });
+  }, 60_000);
+
+  it.each([
+    ['no card is left this month', 100],
+    ['one card is left this month', 99],
+  ])('saves nothing for a plan when %s', async (_label, cardsUsed) => {
+    const hold = vi.fn(async () => new Date('2027-01-04T12:00:00Z'));
+
+    const result = await createWithBack(
+      connectorTools({ cardsUsed, hold }),
+      markdownNestedTooDeeply()
+    );
+
+    expect(result).toMatchObject({ kind: 'error', code: 'nested_too_deeply' });
+    expect(hold).not.toHaveBeenCalled();
+  });
 });

@@ -149,7 +149,7 @@ function trimLineEnds(text: string): string {
 
 export class ChatAttachmentNestedTooDeeplyError extends Error {
   constructor() {
-    super('A chat attachment is nested too deeply to read');
+    super('A chat attachment is too large or nested too deeply to read');
     this.name = 'ChatAttachmentNestedTooDeeplyError';
   }
 }

@@ -242,7 +242,7 @@ describe('UploadForm refusal of a page nested too deeply, in German', () => {
     const jsonBody = {
       code: 'nested_too_deeply',
       message:
-        'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload it again.',
+        'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload the file again.',
     };
     vi.stubGlobal(
       'fetch',
@@ -270,7 +270,7 @@ describe('UploadForm refusal of a page nested too deeply, in German', () => {
 
     expect(
       await screen.findByText(
-        /In dieser Datei sind zu viele Blöcke ineinander verschachtelt, um sie zu konvertieren\. Verschiebe die am tiefsten verschachtelten Blöcke auf die oberste Ebene und lade die Datei dann erneut hoch\./
+        /Diese Datei enthält zu viele ineinander verschachtelte Blöcke und kann nicht konvertiert werden\. Verschiebe die am tiefsten verschachtelten Blöcke auf die oberste Ebene und lade die Datei dann erneut hoch\./
       )
     ).toBeInTheDocument();
     expect(container.textContent).not.toContain('nested inside each other');
