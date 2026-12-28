@@ -37,6 +37,10 @@ function nestedToggles(count: number): string {
   return nested;
 }
 
+function nestedBareToggles(count: number): string {
+  return `${'<details class="toggle"><summary>Question</summary>'.repeat(count)}<p>innermost</p>${'</details>'.repeat(count)}`;
+}
+
 function nestedLists(count: number): string {
   return `${'<ul><li>point'.repeat(count)}${'</li></ul>'.repeat(count)}`;
 }
@@ -140,6 +144,29 @@ describe('DeckParser on a page nested too deeply', () => {
 
   it('converts toggles nested 200 deep', () => {
     expect(cardsOf(page(nestedToggles(200)))[0].back).toContain('innermost');
+  });
+
+  it.each([
+    ['', {}],
+    [' with one toggle per card', { 'max-one-toggle-per-card': 'true' }],
+  ] as [string, Record<string, string>][])(
+    'refuses bare toggles that nest too deeply once they are wrapped%s',
+    (_name, settings) => {
+      const html = page(nestedBareToggles(900));
+      expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThan(
+        MAX_NESTING_LEVELS
+      );
+
+      expect(() =>
+        parse([{ name: 'notes.html', contents: html }], settings)
+      ).toThrow(HtmlNestedTooDeeplyError);
+    }
+  );
+
+  it('converts bare toggles nested 240 deep', () => {
+    expect(cardsOf(page(nestedBareToggles(240)))[0].back).toContain(
+      'innermost'
+    );
   });
 
   it('converts a list nested 200 deep', () => {

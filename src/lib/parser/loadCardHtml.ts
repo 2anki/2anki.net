@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { isTag } from 'domhandler';
 import type { AnyNode } from 'domhandler';
 
 import {
@@ -72,6 +73,35 @@ function levelsWithin(root: AnyNode): number {
     }
   }
   return deepest;
+}
+
+function isFlattenedWrapper(node: AnyNode): boolean {
+  return (
+    isTag(node) && node.attribs.style?.includes('display:contents') === true
+  );
+}
+
+// DeckParser wraps and rewrites the page after reading it, so the tree can end
+// up deeper than the string that was checked. Wrappers it takes out again
+// before writing a card do not count.
+export function refusePageNestedTooDeeply(
+  dom: cheerio.CheerioAPI,
+  html: string
+): void {
+  const pending: { node: AnyNode; levelsAbove: number }[] = [
+    { node: dom.root()[0], levelsAbove: 0 },
+  ];
+  for (let next = pending.pop(); next != null; next = pending.pop()) {
+    const { node } = next;
+    const counts = isTag(node) && !isFlattenedWrapper(node);
+    const level = next.levelsAbove + (counts ? 1 : 0);
+    if (level > MAX_NESTING_LEVELS) refuseNestedTooDeeply(html);
+    if ('children' in node) {
+      for (const child of node.children) {
+        pending.push({ node: child, levelsAbove: level });
+      }
+    }
+  }
 }
 
 // Markup put back into the page may take it past the limit only as far as the

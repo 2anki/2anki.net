@@ -28,6 +28,7 @@ import { toPlainTextBack } from './toPlainTextBack';
 import {
   loadCardDocument,
   loadCardFragment,
+  refusePageNestedTooDeeply,
   replaceWithCardHtml,
 } from './loadCardHtml';
 import { hasOnlySlideSource } from './slideSource';
@@ -2433,6 +2434,7 @@ export class DeckParser {
     fillCalloutIcons(dom);
     unwrapNotionDefaultHighlights(dom);
     this.reshapeBareToggleDetails(dom);
+    refusePageNestedTooDeeply(dom, contents);
     splitMultiToggleLists(dom, this.splitOrigins);
     const isNewFormat = this.hasNotionNewExportFormat(dom);
     this.normalizeNotionNewExportFormat(dom);
