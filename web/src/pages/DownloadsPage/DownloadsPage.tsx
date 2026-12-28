@@ -999,9 +999,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                               {isNotionDoneRow &&
                                 (row.job.back_fetch_failed_count ?? 0) >= 1 && (
                                   <tr
+                                    role="row"
                                     key={`job-${row.job.id}-back-fetch-failed`}
                                   >
                                     <td
+                                      role="cell"
                                       colSpan={4}
                                       className={styles.emptyTogglePanel}
                                     >
