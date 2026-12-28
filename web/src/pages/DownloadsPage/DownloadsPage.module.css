@@ -197,21 +197,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
-  opacity: 0.55;
-  transition: opacity var(--transition-fast);
-}
-
-@media (hover: hover) {
-  .table tr:hover .secondaryActions,
-  .table tr:focus-within .secondaryActions {
-    opacity: 1;
-  }
-}
-
-@media (hover: none) {
-  .secondaryActions {
-    opacity: 1;
-  }
 }
 
 .stopNote {
@@ -250,6 +235,44 @@
 .iconButtonDanger:hover {
   color: var(--color-danger);
   background: var(--color-danger-light);
+}
+
+.confirmGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.confirmDelete,
+.confirmCancel {
+  height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-fast);
+}
+
+.confirmDelete {
+  color: var(--color-danger-text);
+  background: var(--color-danger-light);
+  border: 1px solid var(--color-danger-text);
+}
+
+.confirmDelete:disabled {
+  cursor: progress;
+}
+
+.confirmCancel {
+  color: var(--color-text-primary);
+  background: transparent;
+  border: 1px solid var(--color-border);
+}
+
+.confirmCancel:hover {
+  background: var(--color-bg-secondary);
 }
 
 .nudgeSlot {
