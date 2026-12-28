@@ -54,6 +54,10 @@ describe('EmailService account and feedback mail categories', () => {
       run: (s) => s.sendAccountDeletionCodeEmail('user@example.com', '123456'),
     },
     {
+      category: EMAIL_CATEGORIES.accountDeletedNotice,
+      run: (s) => s.sendAccountDeletedNoticeEmail('user@example.com'),
+    },
+    {
       category: EMAIL_CATEGORIES.lowRatingFeedback,
       run: (s) =>
         s.sendLowRatingFeedbackEmail({

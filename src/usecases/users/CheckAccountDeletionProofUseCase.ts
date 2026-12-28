@@ -15,7 +15,8 @@ import {
 
 const LONGEST_PASSWORD = 1024;
 
-export const UNMARKED_SESSION_CUTOFF = new Date('2027-01-15T00:00:00Z');
+export const MARKED_SESSIONS_MIGRATION =
+  '20261228140000_create_account_deletion_codes.js';
 
 export type AccountDeletionProof =
   | { kind: 'password'; password: string }
@@ -42,13 +43,16 @@ export class CheckAccountDeletionProofUseCase {
     ) => Promise<boolean>,
     private readonly sessionMarkOf: (
       token: string
-    ) => Promise<SessionMark | null>
+    ) => Promise<SessionMark | null>,
+    private readonly readMarkedSessionsSince: () => Promise<Date | null>
   ) {}
+
+  private markedSessionsSince: Date | null = null;
 
   // The shipped iOS and Mac app sends no proof. Its sessions are marked at
   // sign-in. A session minted before the mark existed carries no claim, so
-  // until those expire an app-shaped request on one issued before the cutoff
-  // is let through; every session minted since is marked.
+  // until those expire an app-shaped request on one is let through, but only
+  // when it was issued before the migration that shipped with the mark ran.
   async exemptsUnprovenRequest(
     request: UnprovenDeletionRequest
   ): Promise<boolean> {
@@ -59,10 +63,13 @@ export class CheckAccountDeletionProofUseCase {
     if (mark.client != null) {
       return mark.client === 'app';
     }
+    if (mark.issuedAt == null || !isAppShapedRequest(request.headers)) {
+      return false;
+    }
+    this.markedSessionsSince ??= await this.readMarkedSessionsSince();
     return (
-      mark.issuedAt != null &&
-      mark.issuedAt < UNMARKED_SESSION_CUTOFF &&
-      isAppShapedRequest(request.headers)
+      this.markedSessionsSince != null &&
+      mark.issuedAt < this.markedSessionsSince
     );
   }
 

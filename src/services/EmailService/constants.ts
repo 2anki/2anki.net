@@ -136,6 +136,7 @@ export const EMAIL_CATEGORIES = {
   emailChangeConfirmation: 'email-change-confirmation',
   emailChangeNotification: 'email-change-notification',
   accountDeletionCode: 'account-deletion-code',
+  accountDeletedNotice: 'account-deleted-notice',
   lowRatingFeedback: 'low-rating-feedback',
   unlinkedSubscription: 'unlinked-subscription',
 } as const;
@@ -151,5 +152,10 @@ export const EMAIL_CHANGE_NOTIFICATION_TEMPLATE = fs.readFileSync(
 
 export const ACCOUNT_DELETION_CODE_TEMPLATE = fs.readFileSync(
   path.join(EMAIL_TEMPLATES_DIRECTORY, 'account-deletion-code.html'),
+  'utf8'
+);
+
+export const ACCOUNT_DELETED_NOTICE_TEMPLATE = fs.readFileSync(
+  path.join(EMAIL_TEMPLATES_DIRECTORY, 'account-deleted-notice.html'),
   'utf8'
 );

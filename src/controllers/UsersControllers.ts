@@ -814,12 +814,27 @@ class UsersController {
       ).revokeForUser(user.id);
 
       await this.userService.deleteUser(owner, new NotionRepository(this.db));
+      if (res.locals.unprovenDeletion === true) {
+        await this.#sendDeletedNotice(user.email);
+      }
       res.clearCookie('token', clearSessionCookieOptions());
       res.status(200).json({});
     } catch (error) {
       console.info('Delete account failed');
       console.error(error);
       return res.status(500).json({ message: 'Failed to delete account' });
+    }
+  }
+
+  async #sendDeletedNotice(email: string) {
+    if (this.emailService == null) {
+      return;
+    }
+    try {
+      await this.emailService.sendAccountDeletedNoticeEmail(email);
+      console.info('account.delete_notice', { outcome: 'sent' });
+    } catch {
+      console.error('account.delete_notice', { outcome: 'failed' });
     }
   }
 

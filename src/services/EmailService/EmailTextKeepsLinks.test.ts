@@ -95,6 +95,11 @@ const sends: Array<[string, string, Send]> = [
     (s) => s.sendAccountDeletionCodeEmail('a@example.com', '123456'),
   ],
   [
+    'account-deleted-notice.html',
+    'account deleted notice',
+    (s) => s.sendAccountDeletedNoticeEmail('a@example.com'),
+  ],
+  [
     'contact-confirmation.html',
     'contact confirmation',
     (s) => s.sendContactConfirmationEmail('a@example.com'),

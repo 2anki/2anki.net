@@ -66,6 +66,7 @@ export function requireAccountDeletionProof(
     });
     if (exempt) {
       logOutcome('app_exempt');
+      res.locals.unprovenDeletion = true;
       next();
       return;
     }

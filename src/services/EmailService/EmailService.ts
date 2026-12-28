@@ -29,6 +29,7 @@ import {
   EMAIL_CHANGE_CONFIRMATION_TEMPLATE,
   EMAIL_CHANGE_NOTIFICATION_TEMPLATE,
   ACCOUNT_DELETION_CODE_TEMPLATE,
+  ACCOUNT_DELETED_NOTICE_TEMPLATE,
 } from './constants';
 import { isValidDeckName, addDeckNameSuffix } from '../../lib/anki/format';
 import { attachmentDeckName, cleanDeckName } from './cleanDeckName';
@@ -192,6 +193,7 @@ export interface IEmailService {
     newEmail: string
   ): Promise<void>;
   sendAccountDeletionCodeEmail(to: string, code: string): Promise<void>;
+  sendAccountDeletedNoticeEmail(to: string): Promise<void>;
   sendLowRatingFeedbackEmail(
     params: LowRatingFeedbackEmailParams
   ): Promise<void>;
@@ -1018,6 +1020,25 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       throw error;
     }
   }
+  async sendAccountDeletedNoticeEmail(to: string): Promise<void> {
+    const msg = {
+      to,
+      from: this.defaultSender,
+      subject: 'Your 2anki account was deleted',
+      text: "Your 2anki account was deleted from the 2anki app. Your uploads, favorites and settings are gone, and any subscription was cancelled. Was this you? Then there is nothing to do. Wasn't you? Reply to this email or write to support@2anki.net, and tell us when you last signed in.",
+      html: ACCOUNT_DELETED_NOTICE_TEMPLATE,
+      replyTo: 'support@2anki.net',
+    };
+    try {
+      await this.deliver(msg, EMAIL_CATEGORIES.accountDeletedNotice);
+    } catch (error) {
+      console.error(
+        'Failed to send account deleted notice email:',
+        summarizeOutboundError(error)
+      );
+      throw error;
+    }
+  }
 
   async sendContactConfirmationEmail(to: string): Promise<void> {
     const msg = {
@@ -1772,6 +1793,10 @@ export class UnimplementedEmailService
     _code: string
   ): Promise<void> {
     console.info('sendAccountDeletionCodeEmail not handled');
+  }
+
+  async sendAccountDeletedNoticeEmail(_to: string): Promise<void> {
+    console.info('sendAccountDeletedNoticeEmail not handled');
   }
 
   async sendLowRatingFeedbackEmail(

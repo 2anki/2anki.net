@@ -79,4 +79,19 @@ describe('EmailService email-change mails', () => {
     expect(msg.text).toContain('042517');
     expect(msg.text).toContain('expires in 10 minutes');
   });
+
+  it('tells the account address its account was deleted, with no code or link to act on', async () => {
+    const service = getDefaultEmailService();
+
+    await service.sendAccountDeletedNoticeEmail('owner@example.com');
+
+    const msg = lastMessage();
+    expect(msg.to).toBe('owner@example.com');
+    expect(msg.subject).toBe('Your 2anki account was deleted');
+    expect(msg.text).toContain('support@2anki.net');
+    expect(msg.text).not.toMatch(/https?:\/\//);
+    expect(msg.html.match(/href="[^"]*"/g)).toEqual([
+      'href="https://2anki.net"',
+    ]);
+  });
 });

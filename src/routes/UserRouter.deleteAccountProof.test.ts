@@ -4,6 +4,7 @@ import type { Knex } from 'knex';
 const holder = vi.hoisted(() => ({
   db: null as Knex | null,
   sendDeletionCode: null as Mock | null,
+  sendDeletedNotice: null as Mock | null,
 }));
 
 vi.mock('../data_layer', () => ({
@@ -18,6 +19,8 @@ vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: vi.fn(() => ({
     sendAccountDeletionCodeEmail: (...args: unknown[]) =>
       holder.sendDeletionCode?.(...args),
+    sendAccountDeletedNoticeEmail: (...args: unknown[]) =>
+      holder.sendDeletedNotice?.(...args),
     isRecipientSuppressed: async () => false,
   })),
 }));
@@ -39,7 +42,7 @@ import { SubscriptionService } from '../services/SubscriptionService';
 import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
 import { answerDummyPasswordComparesInstantly } from '../test/fastDummyPasswordCompare';
 import { retiredPassword } from '../lib/User/retiredPassword';
-import { UNMARKED_SESSION_CUTOFF } from '../usecases/users/CheckAccountDeletionProofUseCase';
+import { MARKED_SESSIONS_MIGRATION } from '../usecases/users/CheckAccountDeletionProofUseCase';
 
 const SECRET = 'delete-account-proof-secret';
 const RIGHT_PW = 'correct-horse-battery';
@@ -133,6 +136,17 @@ async function makeDatabase(): Promise<Knex> {
     t.string('email_sha256').primary();
   });
   await createPasswordAttemptsTable(db);
+  await db.schema.createTable('knex_migrations', (t) => {
+    t.increments('id');
+    t.string('name');
+    t.integer('batch');
+    t.timestamp('migration_time');
+  });
+  await db('knex_migrations').insert({
+    name: MARKED_SESSIONS_MIGRATION,
+    batch: 1,
+    migration_time: MARKED_SESSIONS_SINCE,
+  });
   return db;
 }
 
@@ -164,9 +178,17 @@ async function sessionFor(
   return `token=${token}`;
 }
 
+const MARKED_SESSIONS_SINCE = new Date('2026-12-28T08:00:00Z');
+const secondsOf = (date: Date) => Math.floor(date.getTime() / 1000);
+
 const webSession = (account: Account) => sessionFor(account, { client: 'web' });
 const appSession = (account: Account) => sessionFor(account, { client: 'app' });
-const sessionFromBeforeTheMark = (account: Account) => sessionFor(account, {});
+const sessionFromBeforeTheMark = (account: Account) =>
+  sessionFor(account, {
+    iat: secondsOf(new Date('2026-12-20T00:00:00Z')),
+  });
+const unmarkedSessionIssuedAt = (account: Account, issuedAt: Date) =>
+  sessionFor(account, { iat: secondsOf(issuedAt) });
 
 let server: http.Server;
 let base: string;
@@ -184,6 +206,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'debug').mockImplementation(() => undefined);
   answerDummyPasswordComparesInstantly();
   holder.sendDeletionCode = vi.fn().mockResolvedValue(undefined);
+  holder.sendDeletedNotice = vi.fn().mockResolvedValue(undefined);
   deleteUser = vi
     .spyOn(UsersService.prototype, 'deleteUser')
     .mockResolvedValue(undefined as never) as unknown as Mock;
@@ -362,6 +385,17 @@ describe('POST /api/users/delete-account from the web', () => {
       true
     );
     expect(deleteUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no deletion notice after a proven deletion', async () => {
+    const account = await addAccount('learner@example.com');
+
+    const res = await deleteAccount(await webSession(account), {
+      password: RIGHT_PW,
+    });
+
+    expect(res.status).toBe(200);
+    expect(holder.sendDeletedNotice).not.toHaveBeenCalled();
   });
 
   it('keeps the 409 for a plan out of reach once the password is right', async () => {
@@ -603,6 +637,40 @@ describe('the iOS/Mac app', () => {
     expect(deleteUser).toHaveBeenCalledTimes(1);
   });
 
+  it('emails the account a notice after a bare request deletes it', async () => {
+    const account = await addAccount('learner@example.com');
+
+    await deleteAccount(await appSession(account), null, APP_HEADERS);
+
+    expect(holder.sendDeletedNotice).toHaveBeenCalledWith(
+      'learner@example.com'
+    );
+  });
+
+  it('still answers 200 when the deletion notice fails to send', async () => {
+    const account = await addAccount('learner@example.com');
+    holder.sendDeletedNotice!.mockRejectedValue(new Error('mail down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const res = await deleteAccount(
+      await appSession(account),
+      null,
+      APP_HEADERS
+    );
+
+    expect(res.status).toBe(200);
+    expect(deleteUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no notice when the bare request deleted nothing', async () => {
+    const account = await addAccount('payer@example.com');
+    hasPlanOutOfReach.mockResolvedValue(true);
+
+    await deleteAccount(await appSession(account), null, APP_HEADERS);
+
+    expect(holder.sendDeletedNotice).not.toHaveBeenCalled();
+  });
+
   it('deletes for an app session whatever headers the delete carries', async () => {
     const account = await addAccount('learner@example.com');
 
@@ -663,12 +731,14 @@ describe('a web session dressed as the app', () => {
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
-  it('refuses an unmarked session issued after the cutoff, even from an app-shaped request', async () => {
+  it('refuses an unmarked session issued after marked sessions began, even from an app-shaped request', async () => {
     const account = await addAccount('learner@example.com');
-    vi.setSystemTime(new Date(UNMARKED_SESSION_CUTOFF.getTime() + 1000));
 
     const res = await deleteAccount(
-      await sessionFromBeforeTheMark(account),
+      await unmarkedSessionIssuedAt(
+        account,
+        new Date(MARKED_SESSIONS_SINCE.getTime() + 1000)
+      ),
       null,
       APP_HEADERS
     );
@@ -678,6 +748,20 @@ describe('a web session dressed as the app', () => {
       code: 'reauth_required',
       method: 'password',
     });
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unmarked session when the start of marked sessions is not recorded', async () => {
+    const account = await addAccount('learner@example.com');
+    await holder.db!('knex_migrations').del();
+
+    const res = await deleteAccount(
+      await sessionFromBeforeTheMark(account),
+      null,
+      APP_HEADERS
+    );
+
+    expect(res.status).toBe(403);
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
