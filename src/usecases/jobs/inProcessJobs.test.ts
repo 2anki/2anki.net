@@ -137,4 +137,23 @@ describe('inProcessJobs', () => {
     expect(await failInProcessJobs(repo)).toBe(1);
     expect((await rowOf('job-2')).status).toBe('failed');
   });
+
+  it('logs a failed shutdown write without the workspace id', async () => {
+    const workspaceId = '3f2b8c1e-9d4a-4e6f-8b7c-1a2d3e4f5a6b';
+    await repo.create(workspaceId, '1', 'Deck', 'upload');
+    void runInProcessJob(importJob(workspaceId), () => new Promise(() => {}));
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(repo, 'updateJobStatus').mockRejectedValue(
+      new Error(`update failed for /tmp/workspaces/${workspaceId}`)
+    );
+
+    expect(await failInProcessJobs(repo)).toBe(0);
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    const logged = JSON.stringify(errorLog.mock.calls, (_key, value) =>
+      value instanceof Error
+        ? { message: value.message, stack: value.stack }
+        : value
+    );
+    expect(logged).not.toContain(workspaceId);
+  });
 });

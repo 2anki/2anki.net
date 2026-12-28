@@ -9,7 +9,7 @@ export interface LoggableError {
 }
 
 const HEX = '[0-9a-fA-F]';
-const NOT_HEX_BEFORE = '(?<![0-9a-fA-F-])';
+const NOT_HEX_BEFORE = '(?<![0-9a-fA-F])';
 const NOT_HEX_AFTER = '(?![0-9a-fA-F])';
 
 // A workspace directory is named after its id, which is also the deck's

@@ -110,6 +110,34 @@ describe('errorWithoutObjectIds', () => {
     );
   });
 
+  it.each([
+    [
+      'an upload file name with a numbered prefix',
+      `open /tmp/42-1766900000000-${WORKSPACE_ID}.apkg`,
+      'open /tmp/42-1766900000000-<redacted>.apkg',
+    ],
+    [
+      'a file name with a numbered suffix',
+      `open /tmp/${WORKSPACE_ID}-1.apkg`,
+      'open /tmp/<redacted>-1.apkg',
+    ],
+    [
+      'a Notion page link with a title slug',
+      `GET https://www.notion.so/Page-Title-${NOTION_PAGE_ID} failed`,
+      'GET https://www.notion.so/Page-Title-<redacted> failed',
+    ],
+  ])('strips an id next to a dash in %s', (_case, message, expected) => {
+    expect(errorWithoutObjectIds(errorWith(message)).message).toBe(expected);
+  });
+
+  it('keeps a 40-character git SHA after a dash', () => {
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+
+    expect(errorWithoutObjectIds(errorWith(`build-${sha}`)).message).toBe(
+      `build-${sha}`
+    );
+  });
+
   it('strips a workspace id from a thrown string', () => {
     expect(errorWithoutObjectIds(`failed in /tmp/${WORKSPACE_ID}`)).toEqual({
       name: 'Error',
