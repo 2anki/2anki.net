@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { type AnyNode, type Element, isTag } from 'domhandler';
 import MarkdownIt, { type Env } from 'markdown-it';
 import { sanitizeCardHtml } from '../services/ApkgPreviewService/sanitize';
+import { refuseHtmlTooLargeToParse } from './parser/htmlTooLargeToParse';
 import connectorStyledTagsPlugin from './markdown/connectorStyledTags';
 import taskListsPlugin from './markdown/taskLists';
 import { isolateTablesFromText } from './markdown/isolateTables';
@@ -194,6 +195,7 @@ const isUnexpectedElement = (element: Element): boolean => {
 };
 
 const hasUnexpectedMarkup = (html: string): boolean => {
+  refuseHtmlTooLargeToParse(html);
   const pending: AnyNode[] = [cheerio.load(html).root()[0]];
   let node = pending.pop();
   while (node != null) {

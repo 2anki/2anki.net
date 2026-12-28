@@ -167,6 +167,10 @@
       "title": "Claude se negó a crear tarjetas con este archivo.",
       "detail": "Si añadiste instrucciones para la conversión de PDF, quítalas en PDF e IA dentro de Ajustes y vuelve a intentarlo. Si sigue pasando, escribe a support@2anki.net."
     },
+    "nested_too_deeply": {
+      "title": "Este archivo tiene demasiados bloques anidados unos dentro de otros para convertirlo.",
+      "detail": "Mueve los bloques más anidados al nivel superior y vuelve a subirlo."
+    },
     "not_a_powerpoint": {
       "title": "Este archivo no es una presentación de PowerPoint.",
       "detail": "Expórtalo como .pptx desde PowerPoint, Keynote o Google Slides y vuelve a subirlo."

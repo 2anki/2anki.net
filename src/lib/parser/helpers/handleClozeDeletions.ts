@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { loadCardDocument } from '../loadCardHtml';
 
 import replaceAll from './replaceAll';
 
@@ -43,7 +43,7 @@ export default function handleClozeDeletions(
   const merged = mergeAdjacentCodeSiblingsInString(input);
   let num = findHighestClozeNumber(merged);
   const next = () => (groupClozePerToggle ? num : num++);
-  const dom = cheerio.load(merged);
+  const dom = loadCardDocument(merged);
   const clozeDeletions = dom('code');
   let mangle = merged;
   const totalCodeBlocks = (merged.match(/<code>/g) || []).length;

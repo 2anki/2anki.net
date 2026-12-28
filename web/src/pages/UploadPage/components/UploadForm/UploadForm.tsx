@@ -450,8 +450,17 @@ function buildFormData(form: HTMLFormElement): FormData {
   return formData;
 }
 
-function buildTooSlowNotice(t: (key: string) => string): string {
-  return `${t('errors:upload.worker_timeout.title')} ${t('errors:upload.worker_timeout.detail')}`;
+function uploadErrorNotice(
+  code: 'worker_timeout' | 'nested_too_deeply' | 'too_large',
+  t: (key: string) => string
+): string {
+  return `${t(`errors:upload.${code}.title`)} ${t(`errors:upload.${code}.detail`)}`;
+}
+
+function isUnreadableContentCode(
+  code: string | null | undefined
+): code is 'nested_too_deeply' | 'too_large' {
+  return code === 'nested_too_deeply' || code === 'too_large';
 }
 
 // The next step to show when an AI-preview resume did not return a deck. A pass
@@ -471,7 +480,7 @@ function resumeNoticeFor(
     return t('aiPreview:resumeDeclined');
   }
   if (status === 400 && code === 'worker_timeout') {
-    return buildTooSlowNotice(t);
+    return uploadErrorNotice(code, t);
   }
   if (status === 400) {
     return t('aiPreview:resumeEmpty');
@@ -512,7 +521,10 @@ function heldClaimNoticeFor(
     return t('anonymousPass:activeDropAgain');
   }
   if (status === 400 && code === 'worker_timeout') {
-    return buildTooSlowNotice(t);
+    return uploadErrorNotice(code, t);
+  }
+  if (status === 400 && isUnreadableContentCode(code)) {
+    return uploadErrorNotice(code, t);
   }
   if (status === 400) {
     return t('aiPreview:resumeEmpty');
@@ -1293,6 +1305,9 @@ function UploadForm({
         } else if (result.error?.code === 'empty_export') {
           setLocalError(result.error);
           setZoneState('emptyDeck');
+        } else if (isUnreadableContentCode(result.error?.code)) {
+          setLocalError(result.error);
+          setZoneState('error');
         } else {
           resetForm();
           reportClientError(claimFailure(result.status, result.error), {

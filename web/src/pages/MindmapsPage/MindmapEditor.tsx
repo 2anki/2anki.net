@@ -41,6 +41,7 @@ import type { MindmapAccessInfo, MindmapData } from './useMindmap';
 import {
   exportMindmap,
   type MindmapCardType,
+  MindmapExportRefusedError,
   MindmapNodeLimitError,
   uploadMindmapImage,
   useMindmapById,
@@ -1030,6 +1031,12 @@ export function MindmapEditor() {
       } else {
         showToast(t('mindmaps.deckDownloaded'));
       }
+    } catch (error) {
+      showToast(
+        error instanceof MindmapExportRefusedError
+          ? t('mindmaps.exportNodeUnreadable')
+          : t('apkgCsv.genericError')
+      );
     } finally {
       setExporting(false);
     }

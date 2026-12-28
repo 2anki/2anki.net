@@ -11,22 +11,31 @@ import { createElement, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { applyTheme } from '../../lib/theme';
+import { MindmapExportRefusedError } from './useMindmap';
 
 const mockSetNodes = vi.fn();
 const mockSetEdges = vi.fn();
 
-const { mockUploadMindmapImage, mockUseMindmapById, mockUseUpdateMindmap } =
-  vi.hoisted(() => ({
-    mockUploadMindmapImage: vi.fn(),
-    mockUseMindmapById: vi.fn(),
-    mockUseUpdateMindmap: vi.fn(),
-  }));
+const {
+  mockExportMindmap,
+  mockUploadMindmapImage,
+  mockUseMindmapById,
+  mockUseUpdateMindmap,
+} = vi.hoisted(() => ({
+  mockExportMindmap: vi.fn(),
+  mockUploadMindmapImage: vi.fn(),
+  mockUseMindmapById: vi.fn(),
+  mockUseUpdateMindmap: vi.fn(),
+}));
 
-vi.mock('./useMindmap', () => ({
+vi.mock('./useMindmap', async (importActual) => ({
+  MindmapExportRefusedError: (
+    await importActual<typeof import('./useMindmap')>()
+  ).MindmapExportRefusedError,
   useMindmapById: mockUseMindmapById,
   useMindmapList: () => ({ data: undefined }),
   useUpdateMindmap: mockUseUpdateMindmap,
-  exportMindmap: vi.fn(),
+  exportMindmap: mockExportMindmap,
   uploadMindmapImage: mockUploadMindmapImage,
 }));
 
@@ -299,6 +308,33 @@ describe('MindmapEditor', () => {
     fireEvent.click(downloadBtn);
 
     expect(await screen.findByText(/card type/i)).toBeDefined();
+  });
+
+  it.each([
+    [
+      'a node the server cannot read',
+      new MindmapExportRefusedError(),
+      'A node in this map is too large or has too much nested formatting to export. Shorten or simplify its text, then download the deck again.',
+    ],
+    [
+      'any other failure',
+      new Error('Export failed'),
+      "Couldn't export this deck. Try again, or email support@2anki.net.",
+    ],
+  ])('says why an export stopped for %s', async (_label, error, message) => {
+    mockExportMindmap.mockRejectedValueOnce(error);
+    setInnerWidth(375);
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    const bar = await screen.findByTestId('editor-mobile-bar');
+    fireEvent.click(
+      within(bar).getByRole('button', { name: /download deck/i })
+    );
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /download/i }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
   });
 
   it('the export modal has dialog semantics and Escape closes it', async () => {

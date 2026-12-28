@@ -18,7 +18,11 @@ vi.mock('../../lib/backend/api', () => ({
   del: mockDel,
 }));
 
-import { useMindmapList, exportMindmap } from './useMindmap';
+import {
+  useMindmapList,
+  exportMindmap,
+  MindmapExportRefusedError,
+} from './useMindmap';
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -110,6 +114,21 @@ describe('exportMindmap', () => {
 
     expect(result.excludedNodeCount).toBe(0);
   });
+
+  it.each(['nested_too_deeply', 'too_large'])(
+    'names the refusal when the server answers %s',
+    async (code) => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(JSON.stringify({ code, message: 'refused' }), {
+          status: 400,
+        })
+      );
+
+      await expect(
+        exportMindmap('map-1', 'My deck', 'basic')
+      ).rejects.toBeInstanceOf(MindmapExportRefusedError);
+    }
+  );
 
   it('throws when the export request fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(

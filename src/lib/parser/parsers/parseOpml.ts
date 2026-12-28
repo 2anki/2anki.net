@@ -1,7 +1,7 @@
-import * as cheerio from 'cheerio';
 import { Element } from 'domhandler';
 import { randomUUID } from 'node:crypto';
 import { MindmapData } from '../../../usecases/mindmaps/MindmapData';
+import { loadXmlWithinNestingLimit } from '../loadXmlWithinNestingLimit';
 import { MindmapFileUnreadableError } from './MindmapFileUnreadableError';
 
 function labelOf(el: Element): string {
@@ -13,7 +13,7 @@ function labelOf(el: Element): string {
 }
 
 export function parseOpml(xml: string): MindmapData {
-  const $ = cheerio.load(xml, { xmlMode: true });
+  const $ = loadXmlWithinNestingLimit(xml);
 
   const body = $('body');
   if (body.length === 0) {

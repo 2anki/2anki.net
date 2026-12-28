@@ -3,7 +3,7 @@ import { getTitleFromMarkdown } from './getTitleFromMarkdown';
 import get16DigitRandomId from '../../shared/helpers/get16DigitRandomId';
 import Note from './Note';
 import { markdownToHTML } from '../markdown';
-import * as cheerio from 'cheerio';
+import { loadCardFragment } from './loadCardHtml';
 
 import CardOption from './Settings';
 import { embedFile } from './exporters/embedFile';
@@ -51,7 +51,7 @@ function buildNoteFromBack(
   embedImages: boolean
 ): BuildNoteResult {
   const convertedBack = markdownToHTML(dedent(rawBack), true);
-  const dom = cheerio.load(convertedBack, null, false);
+  const dom = loadCardFragment(convertedBack);
   const media: string[] = [];
 
   if (embedImages) {

@@ -71,6 +71,9 @@ const TIME_BUDGET_MARKER = 'longer than the time budget';
 // src/infrastracture/adapters/fileConversion/notAPowerPoint.parity.test.ts
 // fails if the server copy drifts.
 const NOT_A_POWERPOINT_MARKER = "isn't a PowerPoint presentation";
+// src/lib/parser/htmlNestedTooDeeply.parity.test.ts fails if the server copy
+// drifts.
+const NESTED_TOO_DEEPLY_MARKER = 'nested inside each other to convert';
 const TOGGLES_DOCS_HREF = '/documentation/cards/notion-blocks/';
 const FILE_FORMATS_DOCS_HREF = '/documentation/reference/file-formats/';
 const CONNECT_NOTION_DOCS_HREF = '/documentation/start-here/connect-notion/';
@@ -93,6 +96,9 @@ function reasonCode(failureReason: string): UploadErrorCode {
   }
   if (failureReason.includes(NOT_A_POWERPOINT_MARKER)) {
     return 'not_a_powerpoint';
+  }
+  if (failureReason.includes(NESTED_TOO_DEEPLY_MARKER)) {
+    return 'nested_too_deeply';
   }
   const isTooLarge =
     failureReason.includes('too large') ||

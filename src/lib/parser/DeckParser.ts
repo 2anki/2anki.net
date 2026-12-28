@@ -25,6 +25,12 @@ import type { CrossFileDedupState } from '../claude/ClaudeService';
 import { File } from '../zip/zip';
 import Deck from './Deck';
 import { toPlainTextBack } from './toPlainTextBack';
+import {
+  loadCardDocument,
+  loadCardFragment,
+  refusePageNestedTooDeeply,
+  replaceWithCardHtml,
+} from './loadCardHtml';
 import { hasOnlySlideSource } from './slideSource';
 import { runSequentially } from './runSequentially';
 import Note from './Note';
@@ -561,7 +567,7 @@ export class DeckParser {
     }
     for (const { heading, toggles } of plans) {
       const promoted = toggles.map((toggle) => dom.html(toggle)).join('');
-      dom(heading).replaceWith(promoted);
+      replaceWithCardHtml(dom(heading), promoted);
     }
   }
 
@@ -693,7 +699,7 @@ export class DeckParser {
     // undefined-in-XML and re-escapes the `&`, producing visible `&nbsp;`
     // text in the user's card. Default doc mode would wrap output in
     // <html><body>...
-    const dom = cheerio.load(html, null, false);
+    const dom = loadCardFragment(html);
     const media: string[] = [];
     dom('img').each((_i, elem) => {
       const src = dom(elem).attr('src');
@@ -892,7 +898,6 @@ export class DeckParser {
     inheritedGlobalTags: string[] = []
   ) {
     const html = this.unpackDataUriImages(contents);
-    refuseHtmlTooLargeToParse(html);
     const { dom, isNewFormat } = this.loadAndNormalizeDOM(html);
 
     const style = buildDeckStyle(this.settings);
@@ -1287,7 +1292,7 @@ export class DeckParser {
   }
 
   treatBoldAsInput(input: string, inline: boolean) {
-    const dom = cheerio.load(input);
+    const dom = loadCardDocument(input);
     const underlines = dom('strong');
     let mangle = input;
     let answer = '';
@@ -1325,7 +1330,7 @@ export class DeckParser {
         continue;
       }
 
-      const dom = cheerio.load(i);
+      const dom = loadCardDocument(i);
       const deletionsDOM = dom('del');
       deletionsDOM.each((_i: number, elem: Element) => {
         const del = dom(elem);
@@ -1479,7 +1484,7 @@ export class DeckParser {
   ): Promise<string> {
     if (!content.includes('<img')) return content;
 
-    const dom = cheerio.load(content);
+    const dom = loadCardDocument(content);
     const images = dom('img').toArray();
     if (images.length === 0) return content;
 
@@ -1569,7 +1574,7 @@ export class DeckParser {
       return;
     }
 
-    const dom = cheerio.load(card.back);
+    const dom = loadCardDocument(card.back);
     const resolved = new Map<string, string | null>();
     const embedTarget = (target: string): string | null => {
       let newFileName = resolved.get(target);
@@ -1697,7 +1702,7 @@ export class DeckParser {
     if (!card.cloze) return false;
     let shipped = typedFront;
     if (this.settings.useTags && shipped.includes('<del')) {
-      const dom = cheerio.load(shipped);
+      const dom = loadCardDocument(shipped);
       dom('del').each((_i: number, elem: Element) => {
         shipped = replaceAll(shipped, `<del>${dom(elem).html()}</del>`, '');
       });
@@ -2409,13 +2414,13 @@ export class DeckParser {
   }
 
   private loadDOM(contents: string) {
-    const dom = cheerio.load(
-      this.removeNewlinesInSVGPathAttributeD(
-        this.settings.noUnderline
-          ? contents.replace(/border-bottom:0.05em solid/g, '')
-          : contents
-      )
+    const html = this.removeNewlinesInSVGPathAttributeD(
+      this.settings.noUnderline
+        ? contents.replace(/border-bottom:0.05em solid/g, '')
+        : contents
     );
+    refuseHtmlTooLargeToParse(html);
+    const dom = cheerio.load(html);
     flattenTextRopes(dom.root()[0]);
     return dom;
   }
@@ -2429,6 +2434,7 @@ export class DeckParser {
     fillCalloutIcons(dom);
     unwrapNotionDefaultHighlights(dom);
     this.reshapeBareToggleDetails(dom);
+    refusePageNestedTooDeeply(dom, contents);
     splitMultiToggleLists(dom, this.splitOrigins);
     const isNewFormat = this.hasNotionNewExportFormat(dom);
     this.normalizeNotionNewExportFormat(dom);
@@ -2525,7 +2531,7 @@ export class DeckParser {
               ${contentHTML}
             </details>`;
 
-            $displayContents.replaceWith(nestedDetailsHTML);
+            replaceWithCardHtml($displayContents, nestedDetailsHTML);
           } else {
             $displayContents.replaceWith($displayContents.contents());
           }
@@ -3030,7 +3036,7 @@ export class DeckParser {
       $summary.find('code').each((_, code) => {
         const $code = dom(code);
         if ($code.parents('pre').length > 0) return;
-        $code.replaceWith(`<b>${$code.html() ?? ''}</b>`);
+        replaceWithCardHtml($code, `<b>${$code.html() ?? ''}</b>`);
       });
     }
     return captured.map(({ $details, $summary, front, notionId }) => {

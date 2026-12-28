@@ -474,6 +474,7 @@
     "unsavedOverNodeLimit_other": "Este mapa tem mais de {{count}} nós, então suas alterações não são salvas. Exclua nós para salvar de novo.",
     "deleteNodeConfirm": "Este nó tem filhos. Excluir ele e todas as conexões ligadas?",
     "layoutUpdated": "Layout atualizado",
+    "exportNodeUnreadable": "Um nó deste mapa é grande demais ou tem formatação aninhada demais para ser exportado. Encurte ou simplifique o texto dele e baixe o baralho de novo.",
     "deckDownloaded": "Baralho baixado. Abra no Anki para começar a estudar.",
     "nodesExcluded_one": "Baralho baixado. {{count}} nó sem conexão foi deixado de fora. Conecte-o ou exporte o mapa inteiro.",
     "nodesExcluded_other": "Baralho baixado. {{count}} nós sem conexão foram deixados de fora. Conecte-os ou exporte o mapa inteiro.",

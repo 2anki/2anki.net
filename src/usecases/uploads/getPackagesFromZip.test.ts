@@ -22,7 +22,10 @@ import {
 import CardGenerator from '../../lib/anki/CardGenerator';
 import { ZipHandler } from '../../lib/zip/zip';
 import { WordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
-import { HtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
+import {
+  HtmlNestedTooDeeplyError,
+  HtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
 
 const mockPrepareDeck = PrepareDeck as unknown as Mock;
 const mockPrepareDeckInfoOnly = prepareDeckInfoOnly as unknown as Mock;
@@ -1187,7 +1190,10 @@ describe('getPackagesFromZip — encrypted PDFs', () => {
     );
   });
 
-  it('fails the whole zip when one HTML page is too large to parse', async () => {
+  it.each([
+    ['too large to parse', HtmlTooLargeToParseError],
+    ['nested too deeply', HtmlNestedTooDeeplyError],
+  ])('fails the whole zip when one HTML page is %s', async (_why, Refusal) => {
     const fileNames = ['notes.html', 'Huge page.html'];
     process.env.MAX_PYTHON_WORKERS = '8';
     process.env.CONVERSION_WORKERS = '1';
@@ -1203,7 +1209,7 @@ describe('getPackagesFromZip — encrypted PDFs', () => {
     });
     mockPrepareDeck.mockImplementation(({ name }: { name: string }) => {
       if (name === 'Huge page.html') {
-        return Promise.reject(new HtmlTooLargeToParseError());
+        return Promise.reject(new Refusal());
       }
       return Promise.resolve({
         name,
@@ -1220,7 +1226,7 @@ describe('getPackagesFromZip — encrypted PDFs', () => {
         new CardOption({}),
         { location: FAKE_WORKSPACE_LOCATION } as Workspace
       )
-    ).rejects.toBeInstanceOf(HtmlTooLargeToParseError);
+    ).rejects.toBeInstanceOf(Refusal);
   });
 
   describe('a Word file too long to convert', () => {

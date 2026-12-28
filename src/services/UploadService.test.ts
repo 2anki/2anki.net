@@ -203,9 +203,12 @@ import {
 } from '../lib/workerTermination';
 import {
   CONVERSION_OUT_OF_MEMORY_REASON,
+  HTML_NESTED_TOO_DEEPLY_REASON,
   CONVERSION_PROCESS_CRASHED_REASON,
 } from '../usecases/jobs/jobFailureReason';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
+import { pageNestedTooDeeply } from '../test/fakes/nestedHtml';
+import { HtmlNestedTooDeeplyError } from '../lib/parser/htmlTooLargeToParse';
 import {
   aiBudgetEdge,
   resetAiBudgetEdge,
@@ -579,6 +582,45 @@ describe('UploadService.handleUpload — error paths', () => {
       message: 'The deck writer stopped.',
     });
     errorSpy.mockRestore();
+  });
+
+  it('converts an HTML page nested too deeply to preview the ordinary way', async () => {
+    const executeMock = vi.fn().mockResolvedValue({ packages: [] });
+    MockGeneratePackagesUseCase.mockImplementation(function () {
+      return { execute: executeMock } as unknown as InstanceType<
+        typeof GeneratePackagesUseCase
+      >;
+    });
+    mockGetFeatureFlag.mockResolvedValue(true);
+    mockGenerateAiPreview.mockResolvedValue([{ front: 'q', back: 'a' }]);
+    const service = new UploadService(
+      buildRepository(),
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const page = Buffer.from(pageNestedTooDeeply());
+    const { res, capturedJson } = buildResponse();
+
+    await service.handleUpload(
+      buildRequest({
+        files: [
+          {
+            originalname: 'notes.html',
+            mimetype: 'text/html',
+            size: page.length,
+            buffer: page,
+          },
+        ],
+        body: { 'claude-ai-flashcards': 'true' },
+        cookies: { anon_id: 'visitor-nested' },
+      } as unknown as Partial<express.Request>),
+      res
+    );
+
+    expect(mockGenerateAiPreview).not.toHaveBeenCalled();
+    expect(capturedJson()).not.toMatchObject({ kind: 'ai_preview' });
+    expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
   it('does not run the AI preview when the request carries a pass token that did not validate', async () => {
@@ -2450,6 +2492,8 @@ describe('UploadService.handleUpload — error paths', () => {
       message: 'word_document_too_long: 50000000 bytes of body XML',
       name: 'WordDocumentTooLongError',
       reason: 'word_document_too_long',
+      code: 'too_large',
+      answer: CONVERSION_OUT_OF_MEMORY_REASON,
     },
     {
       file: 'HTML page',
@@ -2457,8 +2501,18 @@ describe('UploadService.handleUpload — error paths', () => {
         'html_too_large_to_parse: over 960000000 bytes of estimated parse heap or 900000 elements',
       name: 'HtmlTooLargeToParseError',
       reason: 'html_too_large_to_parse',
+      code: 'too_large',
+      answer: CONVERSION_OUT_OF_MEMORY_REASON,
     },
-  ])('a sync upload whose $file is too long to convert', (refused) => {
+    {
+      file: 'HTML page nested too deeply',
+      message: 'html_nested_too_deeply: over 1000 levels',
+      name: 'HtmlNestedTooDeeplyError',
+      reason: 'html_nested_too_deeply',
+      code: 'nested_too_deeply',
+      answer: HTML_NESTED_TOO_DEEPLY_REASON,
+    },
+  ])('a sync upload whose $file is refused', (refused) => {
     async function uploadRefused() {
       MockGeneratePackagesUseCase.mockImplementation(function () {
         return {
@@ -2480,13 +2534,13 @@ describe('UploadService.handleUpload — error paths', () => {
       return response;
     }
 
-    it('answers with the same too-large message as a conversion that ran out of memory', async () => {
+    it('answers with the message that says what to change', async () => {
       const { capturedStatus, capturedJson } = await uploadRefused();
 
       expect(capturedStatus()).toBe(400);
       expect(capturedJson()).toEqual({
-        code: 'too_large',
-        message: CONVERSION_OUT_OF_MEMORY_REASON,
+        code: refused.code,
+        message: refused.answer,
       });
     });
 
@@ -6279,6 +6333,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
       message: 'word_document_too_long: 50000000 bytes of body XML',
       name: 'WordDocumentTooLongError',
       reason: 'word_document_too_long',
+      answer: CONVERSION_OUT_OF_MEMORY_REASON,
     },
     {
       file: 'HTML page',
@@ -6286,9 +6341,17 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
         'html_too_large_to_parse: over 960000000 bytes of estimated parse heap or 900000 elements',
       name: 'HtmlTooLargeToParseError',
       reason: 'html_too_large_to_parse',
+      answer: CONVERSION_OUT_OF_MEMORY_REASON,
+    },
+    {
+      file: 'HTML page nested too deeply',
+      message: 'html_nested_too_deeply: over 1000 levels',
+      name: 'HtmlNestedTooDeeplyError',
+      reason: 'html_nested_too_deeply',
+      answer: HTML_NESTED_TOO_DEEPLY_REASON,
     },
   ])(
-    'records a $file too long to convert once under its own reason on the async route, and tells the user to split it',
+    'records a refused $file once under its own reason on the async route, and tells the user what to change',
     async (refused) => {
       let resolveFailed!: () => void;
       const failed = new Promise<void>((r) => {
@@ -6338,7 +6401,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
       const failedCall = updateJobStatus.mock.calls.find(
         (call) => call[2] === 'failed'
       );
-      expect(failedCall?.[3]).toBe(CONVERSION_OUT_OF_MEMORY_REASON);
+      expect(failedCall?.[3]).toBe(refused.answer);
       const refusals = trackMock.mock.calls.filter(
         ([event, payload]) =>
           event === 'conversion_failed' &&
@@ -7427,6 +7490,29 @@ describe('UploadService.restartClaudeJob — replays original conversion setting
     const args = await restartAndWaitForGenerate();
 
     expect(args[7]).toMatchObject({ sourceFileName: 'page.html' });
+  });
+
+  it('tells the person what to change when a restarted page is nested too deeply', async () => {
+    await insertDoneJob();
+    mockGenerateDeckInfo.mockRejectedValue(new HtmlNestedTooDeeplyError());
+    const service = new UploadService(
+      buildRepository(),
+      new JobRepository(db),
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const { res } = buildResponse();
+    Object.assign(res.locals, { owner: 42, subscriber: true });
+
+    await service.restartClaudeJob(buildRestartRequest(), res);
+    await waitForRestartToSettle(db, 'job-obj-settings');
+
+    expect(
+      await db('jobs').where({ object_id: 'job-obj-settings' }).first()
+    ).toMatchObject({
+      status: 'failed',
+      job_reason_failure: HTML_NESTED_TOO_DEEPLY_REASON,
+    });
   });
 
   it("rebuilds the restarted AI deck with the user's template and note types", async () => {

@@ -11,6 +11,7 @@ vi.mock('nodemailer', () => ({
 }));
 
 import ErrorHandler from './ErrorHandler';
+import { nestedDivs } from '../../test/fakes/nestedHtml';
 
 const res = () =>
   ({
@@ -57,6 +58,17 @@ describe('ErrorHandler debug email', () => {
     const message = sendMail.mock.calls[0][0] as { text: string };
     expect(message.text).not.toContain('pdf-secret');
     expect(message.text).toContain('Biology');
+  });
+
+  it('still sends the email when the message holds HTML nested too deeply', async () => {
+    await ErrorHandler(
+      res(),
+      req({ 'share-files-for-debugging': 'true' }),
+      new Error(`conversion broke ${nestedDivs(5_000)}`)
+    );
+
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail.mock.calls[0][0].subject).toContain('conversion broke');
   });
 
   it('keeps a secret in the query out of the email', async () => {

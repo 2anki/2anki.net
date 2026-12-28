@@ -21,7 +21,10 @@ import {
   isConversionOutOfMemoryError,
 } from '../../lib/workerTermination';
 import { isWordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
-import { isHtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
+import {
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
 import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
 import { ZIP_TOO_LARGE_ERROR_NAMES } from '../../lib/zip/zipTooLargeErrors';
 import { MINDMAP_FILE_UNREADABLE } from '../../lib/parser/parsers/MindmapFileUnreadableError';
@@ -38,6 +41,11 @@ export const CONVERSION_PROCESS_CRASHED_REASON =
 // too_large upload error, so this copy matches that one.
 export const CONVERSION_OUT_OF_MEMORY_REASON =
   'This file is too large to convert in one go. Split it into smaller files and convert each one separately.';
+
+// The downloads page localizes this by a marker inside it;
+// htmlNestedTooDeeply.parity.test.ts keeps the two in step.
+export const HTML_NESTED_TOO_DEEPLY_REASON =
+  'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload the file again.';
 
 export const EMPTY_DECK_REASON_PREFIX = 'No cards in this deck yet.';
 
@@ -245,6 +253,7 @@ export type JobFailureReasonCode =
   | 'conversion_out_of_memory'
   | 'word_document_too_long'
   | 'html_too_large_to_parse'
+  | 'html_nested_too_deeply'
   | 'unknown';
 
 export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
@@ -256,6 +265,9 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   }
   if (isHtmlTooLargeToParseError(error)) {
     return 'html_too_large_to_parse';
+  }
+  if (isHtmlNestedTooDeeplyError(error)) {
+    return 'html_nested_too_deeply';
   }
   if (isConversionChildCrashedError(error)) {
     return 'conversion_process_crashed';
@@ -377,6 +389,9 @@ export function jobFailureReasonFromError(
     isHtmlTooLargeToParseError(error)
   ) {
     return CONVERSION_OUT_OF_MEMORY_REASON;
+  }
+  if (isHtmlNestedTooDeeplyError(error)) {
+    return HTML_NESTED_TOO_DEEPLY_REASON;
   }
   if (isConversionChildCrashedError(error)) {
     return CONVERSION_PROCESS_CRASHED_REASON;

@@ -474,6 +474,7 @@
     "unsavedOverNodeLimit_other": "Diese Map hat mehr als {{count}} Knoten, deshalb werden deine Änderungen nicht gespeichert. Lösche Knoten, um wieder zu speichern.",
     "deleteNodeConfirm": "Dieser Knoten hat Kindknoten. Ihn und alle verbundenen Kanten löschen?",
     "layoutUpdated": "Layout aktualisiert",
+    "exportNodeUnreadable": "Ein Knoten in dieser Mindmap ist zu groß oder enthält zu viele verschachtelte Formatierungen und kann nicht exportiert werden. Kürze oder vereinfache seinen Text und lade den Stapel dann erneut herunter.",
     "deckDownloaded": "Stapel heruntergeladen. Öffne ihn in Anki, um mit dem Lernen zu starten.",
     "nodesExcluded_one": "Stapel heruntergeladen. {{count}} nicht verbundener Knoten wurde ausgelassen. Verbinde ihn oder exportiere die ganze Karte.",
     "nodesExcluded_other": "Stapel heruntergeladen. {{count}} nicht verbundene Knoten wurden ausgelassen. Verbinde sie oder exportiere die ganze Karte.",

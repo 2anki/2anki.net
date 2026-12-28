@@ -167,6 +167,10 @@
       "title": "Claude ha rifiutato di creare carte da questo file.",
       "detail": "Se hai aggiunto istruzioni per la conversione dei PDF, rimuovile in PDF e IA nelle Impostazioni e riprova. Se succede ancora, scrivi a support@2anki.net."
     },
+    "nested_too_deeply": {
+      "title": "Questo file ha troppi blocchi annidati uno dentro l'altro per convertirlo.",
+      "detail": "Sposta i blocchi più annidati al livello principale, poi caricalo di nuovo."
+    },
     "not_a_powerpoint": {
       "title": "Questo file non è una presentazione PowerPoint.",
       "detail": "Esportalo come .pptx da PowerPoint, Keynote o Google Slides, poi caricalo di nuovo."

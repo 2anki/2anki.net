@@ -227,3 +227,52 @@ describe('UploadForm refusal of a file that is not a PowerPoint, in German', () 
     expect(container.textContent).not.toContain("isn't a PowerPoint");
   });
 });
+
+describe('UploadForm refusal of a page nested too deeply, in German', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('de');
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the German advice for the nested_too_deeply code', async () => {
+    const jsonBody = {
+      code: 'nested_too_deeply',
+      message:
+        'This file has too many blocks nested inside each other to convert. Move the most deeply nested blocks to the top level, then upload the file again.',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 400,
+        clone: () => ({ json: () => Promise.resolve(jsonBody) }),
+        text: () => Promise.resolve(JSON.stringify(jsonBody)),
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+      })
+    );
+    const { container } = renderUploadForm();
+    const input = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      value: [new File(['<html></html>'], 'notes.html')],
+    });
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
+    expect(
+      await screen.findByText(
+        /Diese Datei enthält zu viele ineinander verschachtelte Blöcke und kann nicht konvertiert werden\. Verschiebe die am tiefsten verschachtelten Blöcke auf die oberste Ebene und lade die Datei dann erneut hoch\./
+      )
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toContain('nested inside each other');
+  });
+});

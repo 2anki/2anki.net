@@ -8,6 +8,7 @@ import {
 import type { ChatAttachment } from '../usecases/chat/buildAttachmentBlocks';
 import {
   ChatAttachmentBusyError,
+  ChatAttachmentNestedTooDeeplyError,
   ChatAttachmentUnreadableError,
 } from '../usecases/chat/extractAttachmentText';
 import { detectFileMime } from '../lib/detectFileMime';
@@ -19,6 +20,8 @@ const ATTACHMENT_UNREADABLE_MESSAGE =
   "Couldn't read an attached Word file. Try again, or attach it as a PDF.";
 const ATTACHMENT_BUSY_MESSAGE =
   "We're busy and couldn't read your Word file in time. Send your message again in a moment.";
+const ATTACHMENT_NESTED_TOO_DEEPLY_MESSAGE =
+  'An attached file is too large or has too many blocks nested inside each other to read. Attach a smaller or simpler version, or paste the text into the chat.';
 const MAX_FILE_COUNT = 5;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 25 * 1024 * 1024;
@@ -196,6 +199,11 @@ function emitChatError(res: Response, err: unknown): void {
     sseWrite(res, 'error', {
       type: 'attachment_busy',
       message: ATTACHMENT_BUSY_MESSAGE,
+    });
+  } else if (err instanceof ChatAttachmentNestedTooDeeplyError) {
+    sseWrite(res, 'error', {
+      type: 'attachment_nested_too_deeply',
+      message: ATTACHMENT_NESTED_TOO_DEEPLY_MESSAGE,
     });
   } else {
     sseWrite(res, 'error', { type: 'server_error' });

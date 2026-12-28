@@ -45,6 +45,11 @@ import {
   UNMAPPED_NOTION_ERROR_MESSAGE,
 } from '../../lib/notion/toNotionUploadError';
 import { isConversionTimedOutError } from '../../lib/workerTermination';
+import {
+  isHtmlFitToParse,
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
 import { jobFailureReasonFromError } from '../../usecases/jobs/jobFailureReason';
 import { zipErrorCode } from '../../lib/zip/damagedZipMessage';
 import type {
@@ -83,13 +88,18 @@ function buildAttachments(uploadedFiles: UploadedFile[]) {
   }));
 }
 
+function plainTextOf(message: string): string {
+  return isHtmlFitToParse(message)
+    ? cheerio.load(message).root().text()
+    : message;
+}
+
 async function sendErrorEmail(error: Error, req: express.Request) {
   if (process.env.NODE_ENV !== 'production') return;
   if (!shouldShareFilesForDebugging(req.body)) return;
 
   const loggable = withoutQueryText(error);
-  const $ = cheerio.load(loggable.message);
-  const plainTextMessage = redactLogText($.root().text());
+  const plainTextMessage = redactLogText(plainTextOf(loggable.message));
   const verdict = errorEmailThrottle.check(
     errorEmailSignature(loggable.name, plainTextMessage)
   );
@@ -174,6 +184,14 @@ export default async function ErrorHandler(
   sendErrorResponse(res, err);
 }
 
+// Matched by name inside the predicates: the upload worker rebuilds errors.
+function conversionRefusalCode(err: Error): UploadErrorCode | null {
+  if (isConversionTimedOutError(err)) return 'worker_timeout';
+  if (isHtmlNestedTooDeeplyError(err)) return 'nested_too_deeply';
+  if (isHtmlTooLargeToParseError(err)) return 'too_large';
+  return null;
+}
+
 function uploadErrorCodeFor(err: Error): UploadErrorCode {
   if (err instanceof PythonExitError) return toUploadErrorCode(err.kind);
   // Matched by name: the upload worker rebuilds errors as plain ones.
@@ -195,10 +213,11 @@ export function sendErrorResponse(res: express.Response, err: Error): void {
     return;
   }
 
-  // Its own message is the pool's log wording, not something to show a visitor.
-  if (isConversionTimedOutError(err)) {
+  // Their own messages are log wording, not something to show a visitor.
+  const refusalCode = conversionRefusalCode(err);
+  if (refusalCode != null) {
     const body: UploadErrorBody = {
-      code: 'worker_timeout',
+      code: refusalCode,
       message: jobFailureReasonFromError(err),
     };
     res.status(400).json(body);

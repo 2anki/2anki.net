@@ -16,6 +16,7 @@ import { PrepareDeck } from '../../infrastracture/adapters/fileConversion/Prepar
 import CardOption from '../../lib/parser/Settings';
 import Workspace from '../../lib/parser/WorkSpace';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
+import { HtmlNestedTooDeeplyError } from '../../lib/parser/htmlTooLargeToParse';
 
 vi.mock('../../infrastracture/adapters/fileConversion/PrepareDeck', () => ({
   PrepareDeck: vi.fn(),
@@ -116,6 +117,12 @@ describe('RetryPdfWithCredentialUseCase', () => {
     await expect(
       runFailure(new Error(buildPdfPasswordSentinel('scan.pdf')))
     ).resolves.toEqual({ needsCredential: true, reason: 'wrong_password' });
+  });
+
+  it('lets pages nested too deeply reach the error handler under their own name', async () => {
+    const refusal = new HtmlNestedTooDeeplyError();
+
+    await expect(runFailure(refusal)).rejects.toBe(refusal);
   });
 
   it('answers with readable copy for a pdf.js failure', async () => {

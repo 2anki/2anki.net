@@ -9,6 +9,7 @@ import {
 import type { PdfExtractionResult } from '../parser/extractPdfText';
 import { AI_PREVIEW_MAX_INPUT_CHARS } from '../claude/aiPreview';
 import { readableTextBytes } from '../rtf/readableUpload';
+import { isHtmlFitToParse } from '../parser/htmlTooLargeToParse';
 
 // Only the first pages feed the preview, so a lecture deck or a whole textbook
 // costs the same bounded call as a one-pager.
@@ -52,8 +53,10 @@ async function extractPdfPreview(
     .join('\n\n');
 }
 
-function extractHtmlText(filename: string, bytes: Buffer): string {
-  const $ = cheerio.load(readableTextBytes(filename, bytes).toString('utf-8'));
+function extractHtmlText(filename: string, bytes: Buffer): string | null {
+  const html = readableTextBytes(filename, bytes).toString('utf-8');
+  if (!isHtmlFitToParse(html)) return null;
+  const $ = cheerio.load(html);
   $('style, script, head, link').remove();
   return $.root().text();
 }
@@ -82,7 +85,8 @@ async function extractRaw(
 // Pulls a bounded text sample out of an uploaded file for the AI preview. The
 // result is trimmed and hard-capped at AI_PREVIEW_MAX_INPUT_CHARS so the preview
 // call's input is bounded before it ever reaches the model. Returns null when
-// there is nothing readable (unsupported type, empty, DRM-locked PDF).
+// there is nothing readable (unsupported type, empty, DRM-locked PDF, HTML the
+// conversion would refuse).
 export async function extractPreviewText(
   filename: string,
   bytes: Buffer,

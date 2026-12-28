@@ -9,6 +9,10 @@ import {
   ANONYMOUS_CARD_CAP,
   MonthlyLimitError,
 } from '../users/CheckMonthlyCardLimitUseCase';
+import {
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
 import { isPreviewHoldKey } from '../../lib/upload/anonymousAiPreview';
 import { SUBDECK_CARD_LIST_FILENAME } from '../../services/mcp/subdeckCardList';
 import {
@@ -189,7 +193,9 @@ export function isDeterministicRefusal(error: unknown): boolean {
   return (
     error instanceof MonthlyLimitError ||
     error instanceof HeldDeckExpiredError ||
-    error instanceof EmptyDeckError
+    error instanceof EmptyDeckError ||
+    isHtmlNestedTooDeeplyError(error) ||
+    isHtmlTooLargeToParseError(error)
   );
 }
 
@@ -297,9 +303,9 @@ export class ClaimHeldDeckUseCase {
       };
     } catch (error) {
       // Deterministic refusals consume the hold: a monthly-limit refusal, a
-      // missing object and an empty deck would repeat on every visit until the
-      // hold expires. Anything else releases the claim so the next visit can
-      // try again.
+      // missing object, an empty deck and content nested too deeply or too
+      // large to parse would repeat on every visit until the hold expires.
+      // Anything else releases the claim so the next visit can try again.
       if (!isDeterministicRefusal(error)) {
         await this.repository.releaseClaim(hold.id, Number(owner));
       }

@@ -1,4 +1,6 @@
 import { markdownToHTML, markdownToInlineHTML } from './markdown';
+import { HtmlNestedTooDeeplyError } from './parser/htmlTooLargeToParse';
+import { markdownNestedTooDeeply } from '../test/fakes/nestedHtml';
 
 describe('markdownToHTML', () => {
   describe('basic inline formatting', () => {
@@ -430,5 +432,16 @@ describe('markdownToHTML', () => {
       const result = markdownToInlineHTML('<img src="a.png">');
       expect(result).toContain('<img src="a.png">');
     });
+  });
+});
+
+describe('markdown nested too deeply', () => {
+  it.each([
+    ['markdownToHTML', markdownToHTML],
+    ['markdownToInlineHTML', markdownToInlineHTML],
+  ])('is refused by %s', (_name, render) => {
+    expect(() => render(markdownNestedTooDeeply())).toThrow(
+      HtmlNestedTooDeeplyError
+    );
   });
 });

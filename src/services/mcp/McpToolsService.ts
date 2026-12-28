@@ -28,7 +28,7 @@ import {
   hasSubdecks,
   type SubdeckGroup,
 } from './composeSubdecks';
-import { exportSubdeckApkg } from './buildSubdeckDecks';
+import { exportSubdeckApkg, refuseUnreadableCards } from './buildSubdeckDecks';
 import { subdeckCardListFile } from './subdeckCardList';
 import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 import {
@@ -60,6 +60,14 @@ import {
   type PhotoMode,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { hasVisibleContent } from '../../lib/parser/hasVisibleContent';
+import {
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
+import {
+  CONVERSION_OUT_OF_MEMORY_REASON,
+  HTML_NESTED_TOO_DEEPLY_REASON,
+} from '../../usecases/jobs/jobFailureReason';
 import {
   connectorArmFor,
   connectorArmForOwner,
@@ -703,6 +711,25 @@ export interface ConnectorPlanHolds {
   ): Promise<Date | null>;
 }
 
+// The codes and messages UploadService answers with for the same refusals.
+function parseRefusalResult(error: unknown): ConvertResult | null {
+  if (isHtmlNestedTooDeeplyError(error)) {
+    return {
+      kind: 'error',
+      code: 'nested_too_deeply',
+      message: HTML_NESTED_TOO_DEEPLY_REASON,
+    };
+  }
+  if (isHtmlTooLargeToParseError(error)) {
+    return {
+      kind: 'error',
+      code: 'too_large',
+      message: CONVERSION_OUT_OF_MEMORY_REASON,
+    };
+  }
+  return null;
+}
+
 export class DeckNotReadyError extends Error {
   constructor() {
     super('This deck has no .apkg to preview yet.');
@@ -1166,6 +1193,10 @@ export class McpToolsService {
         locals,
         cardReservation
       );
+    } catch (error) {
+      const refusal = parseRefusalResult(error);
+      if (refusal == null) throw error;
+      return refusal;
     } finally {
       cardReservation.release();
     }
@@ -1249,6 +1280,7 @@ export class McpToolsService {
     cardReservation: MonthlyCardReservation
   ): Promise<ConvertResult> {
     const { title, cards, groups, options } = deck;
+    refuseUnreadableCards(groups);
     const totalCards = cards.length;
     const heldFile = subdeckCardListFile(title, cards);
     const requestId =

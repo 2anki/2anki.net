@@ -66,10 +66,13 @@ function tableOfRows(rows: number): string {
   return `<table class="collection-content"><thead><tr><th>Name</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function parse(files: { name: string; contents: string }[]): DeckParser {
+function parse(
+  files: { name: string; contents: string }[],
+  settings: Record<string, string> = {}
+): DeckParser {
   return new DeckParser({
     name: files[0].name,
-    settings: new CardOption({ cherry: 'false' }),
+    settings: new CardOption({ cherry: 'false', ...settings }),
     files,
     noLimits: true,
     workspace: new Workspace(true, 'fs'),
@@ -149,6 +152,19 @@ describe(
           { name: 'notes.html', contents: main },
           { name: 'Chapter one.html', contents: chapter },
         ])
+      ).toThrow(HtmlTooLargeToParseError);
+    });
+
+    it('reads the same string the parser reads with the no-underline setting', () => {
+      const html = page(
+        `<!-- --border-bottom:0.05em solid>${denseNotes(OVER_THE_LIMIT)}`
+      );
+      expect(() => refuseHtmlTooLargeToParse(html)).not.toThrow();
+
+      expect(() =>
+        parse([{ name: 'notes.html', contents: html }], {
+          'no-underline': 'true',
+        })
       ).toThrow(HtmlTooLargeToParseError);
     });
 

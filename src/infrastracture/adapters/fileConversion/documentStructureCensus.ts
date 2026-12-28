@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { refuseHtmlTooLargeToParse } from '../../../lib/parser/htmlTooLargeToParse';
 import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
 import { runCensusDocxToHtml } from '../../../lib/conversionPool';
@@ -215,6 +216,7 @@ function countWords(root: CensusNode): number {
 }
 
 export function censusFromHtml(html: string): DocumentStructureCensus {
+  refuseHtmlTooLargeToParse(html);
   const $ = cheerio.load(html);
   return {
     chars: html.length,

@@ -79,4 +79,14 @@ describe('combineIntoHTML', () => {
         .get()
     ).toEqual(['Page 1 of 2', 'Page 2 of 2']);
   });
+
+  it.each(['pairs', 'single'] as const)(
+    'keeps markup in the title as text with %s cards',
+    (mode) => {
+      const html = combineIntoHTML(['a.png'], '<div><div>', undefined, mode);
+
+      expect(html).toContain('<title>&lt;div&gt;&lt;div&gt;</title>');
+      expect(html).not.toContain('<div>');
+    }
+  );
 });

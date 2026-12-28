@@ -64,6 +64,7 @@ interface ApiErrorPayload {
     | 'attachments_not_replayable'
     | 'attachment_unreadable'
     | 'attachment_busy'
+    | 'attachment_nested_too_deeply'
     | 'ai_credits_exhausted';
 }
 
@@ -951,6 +952,10 @@ export default function ChatPanel({
       }
       if (err.type === 'attachment_busy') {
         setNetworkError(t('errors.attachmentBusy'));
+        return;
+      }
+      if (err.type === 'attachment_nested_too_deeply') {
+        setNetworkError(t('errors.attachmentNestedTooDeeply'));
         return;
       }
       setNetworkError(t('errors.send'));

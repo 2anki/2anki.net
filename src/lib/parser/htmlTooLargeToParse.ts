@@ -1,5 +1,10 @@
-import { html as parse5Html, parse } from 'parse5';
-import type { Token, TreeAdapter, TreeAdapterTypeMap } from 'parse5';
+import { html as parse5Html, parse, parseFragment } from 'parse5';
+import type {
+  ParserOptions,
+  Token,
+  TreeAdapter,
+  TreeAdapterTypeMap,
+} from 'parse5';
 
 // Fitted to the heap cheerio.load held for 22 synthetic pages (Node 22, a
 // 4 GB heap, two full GCs before and after). The estimate is within 3% of
@@ -42,7 +47,13 @@ export const MAX_PARSE_HEAP_BYTES = 960_000_000;
 // million reopened bolds a 45 KB page can build.
 export const MAX_PARSABLE_ELEMENTS = 900_000;
 
+// cheerio, its serialiser and the parser's own walks recurse at least once a
+// level. The deepest page the parser is tested to convert, 200 toggles with
+// their indented blocks, is 805 levels, so the limit has to stay above that.
+export const MAX_NESTING_LEVELS = 1000;
+
 const HTML_TOO_LARGE_TO_PARSE = 'HtmlTooLargeToParseError';
+const HTML_NESTED_TOO_DEEPLY = 'HtmlNestedTooDeeplyError';
 
 export class HtmlTooLargeToParseError extends Error {
   constructor() {
@@ -59,6 +70,17 @@ export function isHtmlTooLargeToParseError(err: unknown): err is Error {
   return err instanceof Error && err.name === HTML_TOO_LARGE_TO_PARSE;
 }
 
+export class HtmlNestedTooDeeplyError extends Error {
+  constructor() {
+    super(`html_nested_too_deeply: over ${MAX_NESTING_LEVELS} levels`);
+    this.name = HTML_NESTED_TOO_DEEPLY;
+  }
+}
+
+export function isHtmlNestedTooDeeplyError(err: unknown): err is Error {
+  return err instanceof Error && err.name === HTML_NESTED_TOO_DEEPLY;
+}
+
 export interface MarkupTally {
   elements: number;
   textNodes: number;
@@ -69,6 +91,7 @@ export interface MarkupTally {
   wideLongRunCharacters: number;
   tagBytes: number;
   dictionaryAttributes: number;
+  deepestLevel: number;
 }
 
 export function heapBytesOf(tally: MarkupTally): number {
@@ -90,6 +113,10 @@ function isOverTheLimit(tally: MarkupTally): boolean {
     tally.elements > MAX_PARSABLE_ELEMENTS ||
     heapBytesOf(tally) > MAX_PARSE_HEAP_BYTES
   );
+}
+
+function isNestedTooDeeply(tally: MarkupTally): boolean {
+  return tally.deepestLevel > MAX_NESTING_LEVELS;
 }
 
 const NUL = 0;
@@ -200,6 +227,7 @@ interface CountedNode {
   namespaceURI: parse5Html.NS;
   attrs: Token.Attribute[];
   parent: CountedNode | null;
+  level: number;
   lastChildIsText: boolean;
   textBefore: boolean;
   templateContent: CountedNode | null;
@@ -231,6 +259,7 @@ function countedNode(
     namespaceURI,
     attrs,
     parent: null,
+    level: 0,
     lastChildIsText: false,
     textBefore: false,
     templateContent: null,
@@ -251,6 +280,7 @@ class ParseCounter {
     wideLongRunCharacters: 0,
     tagBytes: 0,
     dictionaryAttributes: 0,
+    deepestLevel: 0,
   };
 
   private readonly attributeListsSeen = new WeakSet<Token.Attribute[]>();
@@ -292,13 +322,33 @@ class ParseCounter {
     this.stopPastTheLimit();
   }
 
+  reachLevel(level: number): void {
+    if (level <= this.tally.deepestLevel) return;
+    this.tally.deepestLevel = level;
+    this.stopPastTheLimit();
+  }
+
   private stopPastTheLimit(): void {
-    if (isOverTheLimit(this.tally)) throw new ParseLimitReached();
+    if (isOverTheLimit(this.tally) || isNestedTooDeeply(this.tally)) {
+      throw new ParseLimitReached();
+    }
   }
 }
 
-function attach(parent: CountedNode, node: CountedNode): void {
+// parse5 re-attaches a node only to repair misnested formatting, which never
+// moves it deeper, so the level it had stays an upper bound and its open
+// descendants need no update. The clones that repair builds are filled before
+// they are attached, so they take their level from the child. The count is
+// exact on well-nested pages and can read high on misnested ones.
+function attach(
+  parent: CountedNode,
+  node: CountedNode,
+  counter: ParseCounter
+): void {
   node.parent = parent;
+  if (parent.level === 0) parent.level = Math.max(0, node.level - 1);
+  node.level = Math.max(node.level, parent.level + 1);
+  counter.reachLevel(node.level);
 }
 
 function countingTreeAdapter(
@@ -318,11 +368,11 @@ function countingTreeAdapter(
     },
     createTextNode: () => countedNode('#text', parse5Html.NS.HTML, []),
     appendChild(parentNode, newNode) {
-      attach(parentNode, newNode);
+      attach(parentNode, newNode, counter);
       parentNode.lastChildIsText = false;
     },
     insertBefore(parentNode, newNode, referenceNode) {
-      attach(parentNode, newNode);
+      attach(parentNode, newNode, counter);
       referenceNode.textBefore = false;
     },
     setTemplateContent(templateElement, contentElement) {
@@ -334,6 +384,7 @@ function countingTreeAdapter(
         parse5Html.NS.HTML,
         []
       );
+      templateElement.templateContent.level = templateElement.level + 1;
       return templateElement.templateContent;
     },
     setDocumentType() {},
@@ -400,14 +451,12 @@ export function pieceHeapCeiling(html: string): number {
   return bytes;
 }
 
-// Runs parse5's own tree builder, the one cheerio.load runs, so every
-// element it creates is counted, repairs, reopened formatting and
-// adoption-agency clones included, with the same scripting setting cheerio
-// passes. Parsing stops as soon as the tally passes the limit.
-export function tallyMarkupUpToLimit(html: string): MarkupTally {
+function tallyUpToLimit(
+  build: (options: ParserOptions<CountedTreeMap>) => void
+): MarkupTally {
   const counter = new ParseCounter();
   try {
-    parse(html, {
+    build({
       treeAdapter: countingTreeAdapter(counter),
       scriptingEnabled: true,
     });
@@ -417,19 +466,65 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
   return counter.tally;
 }
 
-function isTooLargeToParse(html: string): boolean {
-  return (
-    pieceHeapCeiling(html) > MAX_PARSE_HEAP_BYTES ||
-    isOverTheLimit(tallyMarkupUpToLimit(html))
-  );
+// Runs parse5's own tree builder, the one cheerio.load runs, so every
+// element it creates is counted, repairs, reopened formatting and
+// adoption-agency clones included, with the same scripting setting cheerio
+// passes. Parsing stops as soon as the tally passes the limit.
+export function tallyMarkupUpToLimit(html: string): MarkupTally {
+  return tallyUpToLimit((options) => parse(html, options));
 }
 
-export function refuseHtmlTooLargeToParse(html: string): void {
-  if (!isTooLargeToParse(html)) return;
+// The same for cheerio.load in fragment mode and for a string handed to
+// replaceWith, which parse5 reads by other rules than a document. parse5 holds
+// a fragment under one element of its own, so the level reads one high.
+export function tallyFragmentUpToLimit(html: string): MarkupTally {
+  return tallyUpToLimit((options) => parseFragment(null, html, options));
+}
+
+export function refuseNestedTooDeeply(html: string): never {
+  console.info('[DeckParser] page nested too deeply to convert, refused', {
+    bytes: html.length,
+    thresholdLevels: MAX_NESTING_LEVELS,
+  });
+  throw new HtmlNestedTooDeeplyError();
+}
+
+function refuseOverTheLimit(
+  html: string,
+  tallyOf: (html: string) => MarkupTally
+): void {
+  const tally =
+    pieceHeapCeiling(html) > MAX_PARSE_HEAP_BYTES ? null : tallyOf(html);
+  if (tally != null && isNestedTooDeeply(tally)) refuseNestedTooDeeply(html);
+  if (tally != null && !isOverTheLimit(tally)) return;
   console.info('[DeckParser] page too large to parse, refused', {
     bytes: html.length,
     thresholdHeapBytes: MAX_PARSE_HEAP_BYTES,
     thresholdElements: MAX_PARSABLE_ELEMENTS,
   });
   throw new HtmlTooLargeToParseError();
+}
+
+export function refuseHtmlTooLargeToParse(html: string): void {
+  refuseOverTheLimit(html, tallyMarkupUpToLimit);
+}
+
+export function refuseHtmlFragmentTooLargeToParse(html: string): void {
+  refuseOverTheLimit(html, tallyFragmentUpToLimit);
+}
+
+// For a reader that has something sensible to do without the page.
+export function isHtmlFitToParse(html: string): boolean {
+  try {
+    refuseHtmlTooLargeToParse(html);
+    return true;
+  } catch (error) {
+    if (
+      isHtmlNestedTooDeeplyError(error) ||
+      isHtmlTooLargeToParseError(error)
+    ) {
+      return false;
+    }
+    throw error;
+  }
 }

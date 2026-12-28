@@ -30,6 +30,12 @@ export function buildSubdeckDecks(groups: SubdeckGroup[]): Deck[] {
   return groups.map(buildDeck);
 }
 
+// Reads the cards the way a build would, so content the parser refuses is
+// refused before the cards are held or part of them is delivered.
+export function refuseUnreadableCards(groups: SubdeckGroup[]): void {
+  buildSubdeckDecks(groups);
+}
+
 export function exportSubdeckApkg(
   title: string,
   groups: SubdeckGroup[],

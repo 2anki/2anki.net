@@ -24,6 +24,8 @@ import {
 } from './conversionResultCache';
 import { track } from '../../services/events/track';
 import { isImageFile } from '../storage/checks';
+import { refuseHtmlTooLargeToParse } from '../parser/htmlTooLargeToParse';
+import { loadCardDocument } from '../parser/loadCardHtml';
 import {
   buildDocumentDeckInstruction,
   chooseDocumentDeckName,
@@ -369,7 +371,7 @@ function rewriteCardMediaImages(
   html: string,
   availableMediaFiles: string[]
 ): CardMediaRewrite {
-  const $ = cheerio.load(html);
+  const $ = loadCardDocument(html);
   const entries: MediaEntry[] = [];
   const seen = new Set<string>();
   $('img[src]').each((_, el) => {
@@ -416,7 +418,7 @@ interface AudioRewriteResult {
 }
 
 export function rewriteAudioAnchors(back: string): AudioRewriteResult {
-  const $ = cheerio.load(back);
+  const $ = loadCardDocument(back);
   const audioFilenames: string[] = [];
   let mutated = false;
   $('a[href]').each((_, el) => {
@@ -2173,6 +2175,7 @@ async function generateDocumentDeckInfo(
   fieldMapping?: FieldMapping,
   options?: GenerateDeckInfoOptions
 ): Promise<DeckInfo[]> {
+  refuseHtmlTooLargeToParse(htmlContent);
   if (options?.pdfImageFallback) {
     return generateDeckInfoFromPdfImagesFor(
       htmlContent,

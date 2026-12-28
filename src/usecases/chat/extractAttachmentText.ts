@@ -7,6 +7,11 @@ import {
   isHTMLFile,
   isMarkdownFile,
 } from '../../lib/storage/checks';
+import {
+  isHtmlFitToParse,
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 import { walkZipDirectory } from '../../lib/zip/walkZipDirectory';
 import {
@@ -142,7 +147,15 @@ function trimLineEnds(text: string): string {
   return text.split('\n').map(trimTrailingSpacesAndTabs).join('\n');
 }
 
+export class ChatAttachmentNestedTooDeeplyError extends Error {
+  constructor() {
+    super('A chat attachment is too large or nested too deeply to read');
+    this.name = 'ChatAttachmentNestedTooDeeplyError';
+  }
+}
+
 function htmlToText(html: string): string {
+  if (!isHtmlFitToParse(html)) throw new ChatAttachmentNestedTooDeeplyError();
   const $ = cheerio.load(html);
   $('script, style').remove();
   return trimLineEnds($.root().text())
@@ -264,6 +277,9 @@ async function extractDocxText(
     html = await runDocxToHtml(data, owner, budget.left);
   } catch (err) {
     if (isWorkerTerminationError(err)) throw err;
+    if (isHtmlNestedTooDeeplyError(err) || isHtmlTooLargeToParseError(err)) {
+      throw new ChatAttachmentNestedTooDeeplyError();
+    }
     const busy = isLaneBusyOutcome(err);
     console.warn(
       '[chat] could not read a docx attachment in the conversion child',

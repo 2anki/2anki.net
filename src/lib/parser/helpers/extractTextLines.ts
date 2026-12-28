@@ -1,6 +1,8 @@
 import * as cheerio from 'cheerio';
 import type { AnyNode, Element } from 'domhandler';
 
+import { loadCardDocument } from '../loadCardHtml';
+
 function isDisplayContentsDiv(node: AnyNode): boolean {
   if (node.type !== 'tag' || node.name !== 'div') {
     return false;
@@ -35,7 +37,7 @@ export default function extractTextLines(html: string): string[] {
     return [];
   }
 
-  const dom = cheerio.load(html);
+  const dom = loadCardDocument(html);
   const lines: string[] = [];
 
   dom('body')

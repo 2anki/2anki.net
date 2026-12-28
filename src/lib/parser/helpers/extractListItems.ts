@@ -1,6 +1,8 @@
 import * as cheerio from 'cheerio';
 import type { AnyNode, Element } from 'domhandler';
 
+import { loadCardDocument } from '../loadCardHtml';
+
 function isListElement(node: AnyNode | null): node is Element {
   return (
     node != null &&
@@ -64,7 +66,7 @@ export default function extractListItems(html: string): string[] {
     return [];
   }
 
-  const dom = cheerio.load(html);
+  const dom = loadCardDocument(html);
   const firstList = dom('ul, ol').first();
   if (firstList.length === 0) {
     return [];

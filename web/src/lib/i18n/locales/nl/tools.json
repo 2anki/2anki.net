@@ -474,6 +474,7 @@
     "unsavedOverNodeLimit_other": "Deze map heeft meer dan {{count}} nodes, dus je wijzigingen worden niet opgeslagen. Verwijder nodes om weer op te slaan.",
     "deleteNodeConfirm": "Deze node heeft onderliggende nodes. Hem en alle verbonden verbindingen verwijderen?",
     "layoutUpdated": "Lay-out bijgewerkt",
+    "exportNodeUnreadable": "Een knoop in deze mindmap is te groot of heeft te veel geneste opmaak om te exporteren. Maak de tekst korter of eenvoudiger en download het deck opnieuw.",
     "deckDownloaded": "Deck gedownload. Open het in Anki om te beginnen met leren.",
     "nodesExcluded_one": "Deck gedownload. {{count}} niet-verbonden knoop is weggelaten. Verbind hem of exporteer de hele kaart.",
     "nodesExcluded_other": "Deck gedownload. {{count}} niet-verbonden knopen zijn weggelaten. Verbind ze of exporteer de hele kaart.",

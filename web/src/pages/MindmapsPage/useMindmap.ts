@@ -165,6 +165,25 @@ function parseExcludedNodeCount(headers: Headers): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
+export class MindmapExportRefusedError extends Error {
+  constructor() {
+    super('A node in the mind map cannot be read');
+    this.name = 'MindmapExportRefusedError';
+  }
+}
+
+async function isUnreadableNodeRefusal(response: Response): Promise<boolean> {
+  try {
+    const body: unknown = await response.json();
+    if (typeof body !== 'object' || body == null || !('code' in body)) {
+      return false;
+    }
+    return body.code === 'nested_too_deeply' || body.code === 'too_large';
+  } catch {
+    return false;
+  }
+}
+
 export async function exportMindmap(
   id: string,
   deckName: string,
@@ -177,6 +196,9 @@ export async function exportMindmap(
     body: JSON.stringify({ deck_name: deckName, card_type: cardType }),
   });
   if (!response.ok) {
+    if (await isUnreadableNodeRefusal(response)) {
+      throw new MindmapExportRefusedError();
+    }
     throw new Error(`Export failed: ${response.statusText}`);
   }
   return {

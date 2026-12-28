@@ -113,6 +113,7 @@ import type { ConversionEngine } from '../lib/parser/conversionEngine';
 import {
   CONVERSION_OUT_OF_MEMORY_REASON,
   CONVERSION_PROCESS_CRASHED_REASON,
+  HTML_NESTED_TOO_DEEPLY_REASON,
   MARKDOWN_LIKELY_LOSSY_REASON,
   isUnreadablePdfError,
   jobFailureReasonCode,
@@ -150,7 +151,10 @@ import {
   type CensusLogInput,
 } from '../usecases/uploads/logUploadCensuses';
 import { isWordDocumentTooLongError } from '../infrastracture/adapters/fileConversion/wordDocumentTooLong';
-import { isHtmlTooLargeToParseError } from '../lib/parser/htmlTooLargeToParse';
+import {
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+} from '../lib/parser/htmlTooLargeToParse';
 import { formatDeckName } from '../lib/formatDeckName';
 import {
   DECK_CARD_CAP_HEADER,
@@ -2304,6 +2308,12 @@ class UploadService {
           code: 'too_large',
           message: CONVERSION_OUT_OF_MEMORY_REASON,
         });
+      } else if (isHtmlNestedTooDeeplyError(err)) {
+        this.trackUploadFailed(req, res, uploadFailureReason(err));
+        return res.status(400).json({
+          code: 'nested_too_deeply',
+          message: HTML_NESTED_TOO_DEEPLY_REASON,
+        });
       } else if (err instanceof UploadFileUnavailableError) {
         // A visitor who leaves the page mid-upload takes the request with
         // them: the socket closes, multer removes the temp files, and the
@@ -2651,7 +2661,8 @@ class UploadService {
           // apart from a real out-of-memory crash.
           if (
             isWordDocumentTooLongError(err) ||
-            isHtmlTooLargeToParseError(err)
+            isHtmlTooLargeToParseError(err) ||
+            isHtmlNestedTooDeeplyError(err)
           ) {
             this.trackUploadFailed(req, res, uploadFailureReason(err));
           }

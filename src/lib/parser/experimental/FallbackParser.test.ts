@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import FallbackParser from './FallbackParser';
 import CardOption from '../Settings/CardOption';
 import { buildDeckStyle } from '../buildDeckStyle';
+import { pageNestedTooDeeply } from '../../../test/fakes/nestedHtml';
 
 describe('FallbackParser.htmlToTextWithNewlines', () => {
   it('returns empty array and logs warning when html is undefined', () => {
@@ -655,5 +656,30 @@ describe('FallbackParser dropped-image counting on flattened HTML', () => {
     ]);
     parser.run({ embedImages: true } as any);
     expect(parser.droppedImageCount).toBe(1);
+  });
+});
+
+describe('FallbackParser with a page nested too deeply', () => {
+  it('leaves that page out and keeps the cards of the others', () => {
+    const decks = new FallbackParser([
+      { name: 'deep.html', contents: pageNestedTooDeeply() },
+      {
+        name: 'notes.html',
+        contents:
+          '<title>Biology</title><ul><li>Mitosis - cell division</li></ul>',
+      },
+    ]).run(new CardOption({ embedImages: 'true' }));
+
+    expect(decks.map((deck) => deck.name)).toEqual(['Biology']);
+  });
+
+  it('never loads that page', () => {
+    const parser = new FallbackParser([
+      { name: 'deep.html', contents: pageNestedTooDeeply() },
+    ]);
+    const readText = vi.spyOn(parser, 'htmlToTextWithNewlines');
+
+    expect(parser.run(new CardOption({}))).toEqual([]);
+    expect(readText).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { loadCardFragment } from './loadCardHtml';
 import { escapeHtml } from '../notion-render/escape';
 
 const BLOCK_SELECTOR =
@@ -12,7 +12,7 @@ export function toPlainTextBack(html: string): string {
   // Fragment mode with no wrapper: a stray close tag left by the legacy
   // nested-toggle cleanup would otherwise end the wrapper early and drop the
   // rest of the answer.
-  const $ = cheerio.load(html, null, false);
+  const $ = loadCardFragment(html);
   $('script, style').remove();
   $('br').replaceWith('\n');
   $('td, th').each((_, cell) => {

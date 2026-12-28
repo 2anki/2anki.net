@@ -16,7 +16,18 @@ import {
   type HeldFileStore,
 } from './ClaimHeldDeckUseCase';
 import { resolvePassFirstArm } from '../../lib/upload/passFirstArm';
-import { SUBDECK_CARD_LIST_FILENAME } from '../../services/mcp/subdeckCardList';
+import {
+  HtmlNestedTooDeeplyError,
+  HtmlTooLargeToParseError,
+} from '../../lib/parser/htmlTooLargeToParse';
+import { buildSubdeckDecks } from '../../services/mcp/buildSubdeckDecks';
+import { groupCardsBySubdeck } from '../../services/mcp/composeSubdecks';
+import {
+  readSubdeckCardList,
+  SUBDECK_CARD_LIST_FILENAME,
+  subdeckCardListFile,
+} from '../../services/mcp/subdeckCardList';
+import { markdownNestedTooDeeply } from '../../test/fakes/nestedHtml';
 
 const ANON = 'anon-claim-1';
 const OWNER = '4242';
@@ -408,6 +419,35 @@ describe('ClaimHeldDeckUseCase', () => {
 
     expect(repo.rows[0].claimed_at).not.toBeNull();
   });
+
+  it.each([
+    ['nested too deeply', new HtmlNestedTooDeeplyError()],
+    ['too large to parse', new HtmlTooLargeToParseError()],
+  ])(
+    'keeps the hold consumed when the held file is %s',
+    async (_l, refusal) => {
+      const repo = new InMemoryHeldDeckRepository();
+      await seedHold(repo);
+      const { converter, convertHeldFileForOwner } = buildConverter();
+      convertHeldFileForOwner.mockRejectedValue(refusal);
+      const useCase = new ClaimHeldDeckUseCase(
+        repo,
+        buildStore().store,
+        converter
+      );
+
+      await expect(
+        useCase.execute({
+          anonId: ANON,
+          owner: OWNER,
+          paying: false,
+          requestId: undefined,
+        })
+      ).rejects.toBe(refusal);
+
+      expect(repo.rows[0].claimed_at).not.toBeNull();
+    }
+  );
 
   it('410s when the stored source object is already gone', async () => {
     const repo = new InMemoryHeldDeckRepository();
@@ -1274,5 +1314,53 @@ describe('ClaimHeldDeckUseCase with a connector card list', () => {
     expect(result).toMatchObject({ kind: 'plan', alsoClaimed: 1 });
     expect(convertHeldCardListForOwner).toHaveBeenCalledTimes(2);
     expect(convertHeldFileForOwner).not.toHaveBeenCalled();
+  });
+
+  it('claims the older hold after refusing a newer one with a card nested too deeply', async () => {
+    const lists: Record<string, Buffer> = {
+      'held/good': subdeckCardListFile('Good', [
+        { front: 'q', back: 'a', deck: 'One' },
+      ]).buffer,
+      'held/deep': subdeckCardListFile('Deep', [
+        { front: 'q', back: markdownNestedTooDeeply(), deck: 'One' },
+      ]).buffer,
+    };
+    const repo = new InMemoryHeldDeckRepository();
+    for (const deckName of ['good', 'deep']) {
+      await seedCardListHold(repo, {
+        anonId: planHoldKey(OWNER),
+        source: 'mcp',
+        deckName,
+      });
+    }
+    repo.rows[0].created_at = new Date(Date.now() - 60_000);
+    const { converter, convertHeldCardListForOwner } = buildConverter();
+    convertHeldCardListForOwner.mockImplementation(async (_owner, file) => {
+      const list = readSubdeckCardList(file);
+      if (list == null) throw new Error('not a card list');
+      buildSubdeckDecks(groupCardsBySubdeck(list.title, list.cards));
+      return {
+        downloadKey: `${list.title}.apkg`,
+        cardCount: list.cards.length,
+        cardsHeldBack: 0,
+        deckName: list.title,
+      };
+    });
+    const useCase = new ClaimHeldDeckUseCase(
+      repo,
+      { getFileContents: async (key) => ({ Body: lists[key] }) },
+      converter
+    );
+    const claim = () =>
+      useCase.execute({
+        anonId: null,
+        owner: OWNER,
+        paying: true,
+        requestId: undefined,
+      });
+
+    await expect(claim()).rejects.toBeInstanceOf(HtmlNestedTooDeeplyError);
+
+    expect(await claim()).toMatchObject({ downloadKey: 'Good.apkg' });
   });
 });

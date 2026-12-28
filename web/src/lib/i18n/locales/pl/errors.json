@@ -173,6 +173,10 @@
       "title": "Claude odmówił utworzenia kart z tego pliku.",
       "detail": "Jeśli dodałeś instrukcje do konwersji PDF, usuń je w sekcji PDF i AI w Ustawieniach i spróbuj ponownie. Jeśli to się powtórzy, napisz na support@2anki.net."
     },
+    "nested_too_deeply": {
+      "title": "Ten plik ma zbyt wiele bloków zagnieżdżonych jeden w drugim, aby go przekonwertować.",
+      "detail": "Przenieś najgłębiej zagnieżdżone bloki na najwyższy poziom, a potem prześlij plik ponownie."
+    },
     "not_a_powerpoint": {
       "title": "Ten plik nie jest prezentacją PowerPoint.",
       "detail": "Wyeksportuj go jako .pptx z PowerPointa, Keynote lub Google Slides, a potem prześlij ponownie."

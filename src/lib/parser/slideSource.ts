@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { loadCardFragment } from './loadCardHtml';
 
 // Marks the line that answers a PowerPoint slide card with the slide's footer
 // and slide number when the back has nothing of its own (see
@@ -10,7 +10,7 @@ export const SLIDE_SOURCE_ATTRIBUTE = 'data-2anki-slide-source';
 // slide image.
 export function hasOnlySlideSource(back: string): boolean {
   if (!back.includes(SLIDE_SOURCE_ATTRIBUTE)) return false;
-  const $ = cheerio.load(back, null, false);
+  const $ = loadCardFragment(back);
   const sources = $(`[${SLIDE_SOURCE_ATTRIBUTE}]`);
   if (sources.length === 0) return false;
   sources.remove();

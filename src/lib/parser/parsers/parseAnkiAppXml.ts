@@ -2,6 +2,8 @@ import * as cheerio from 'cheerio';
 import type { Element } from 'domhandler';
 
 import Note from '../Note';
+import { isHtmlNestedTooDeeplyError } from '../htmlTooLargeToParse';
+import { loadXmlWithinNestingLimit } from '../loadXmlWithinNestingLimit';
 import { markdownToHTML } from '../../markdown';
 import { sanitizeCardHtml } from '../../../services/ApkgPreviewService/sanitize';
 
@@ -161,8 +163,9 @@ function buildNote(parts: RenderedField[], tags: string[]): Note | null {
 export function parseAnkiAppXml(xml: string): AnkiAppDeck {
   let $: cheerio.CheerioAPI;
   try {
-    $ = cheerio.load(xml, { xmlMode: true });
-  } catch {
+    $ = loadXmlWithinNestingLimit(xml);
+  } catch (error) {
+    if (isHtmlNestedTooDeeplyError(error)) throw error;
     throw new AnkiAppExportError(ANKI_APP_MALFORMED_XML_MESSAGE);
   }
 
