@@ -1,18 +1,14 @@
-const TABLE = 'mindmap_storage_cleanups';
+const { applyReadonlyGrants } = require('./support/readonlyGrants');
 
-const GRANT_IF_ROLE_EXISTS = `DO $grant$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'readonly_checks') THEN
-    GRANT SELECT ON public.mindmap_storage_cleanups TO readonly_checks;
-  END IF;
-END
-$grant$`;
+const TABLE = 'mindmap_storage_cleanups';
 
 // One row per deleted mind map whose stored images are not yet confirmed
 // gone. It is written in the same transaction that deletes the map, so images
 // are only removed once the map can no longer come back, and a failed removal
 // stays here for the daily cleanup to retry. No foreign keys: the map row is
 // already gone, and an account deletion must not drop the pending work.
+// No column holds a secret or a file capability: images are served only to
+// their signed-in owner, so the read-only role may read every column.
 exports.up = async (knex) => {
   await knex.raw("SET LOCAL lock_timeout = '5s'");
   await knex.schema.createTable(TABLE, (table) => {
@@ -26,7 +22,7 @@ exports.up = async (knex) => {
       .defaultTo(knex.fn.now());
     table.timestamp('last_attempt_at', { useTz: true }).nullable();
   });
-  await knex.raw(GRANT_IF_ROLE_EXISTS);
+  await applyReadonlyGrants(knex);
 };
 
 // Dropping the table forgets which deleted maps still have images in storage;
