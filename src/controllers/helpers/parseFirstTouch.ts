@@ -16,7 +16,7 @@ const EMPTY: FirstTouchAttribution = {
 
 const PATH_PATTERN = /^\/[a-zA-Z0-9\-_/]{0,199}$/;
 
-function sanitizeLandingPath(value: unknown): string | null {
+export function sanitizeLandingPath(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
   }

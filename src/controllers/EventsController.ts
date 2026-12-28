@@ -4,8 +4,10 @@ import { trackingAllowedFor } from '../lib/http/consentRegion';
 import { isAutomatedUserAgent } from '../lib/http/isAutomatedUserAgent';
 import { KNOWN_EVENTS } from '../types/AnalyticsEvents';
 import { TrackEventUseCase } from '../usecases/events/TrackEventUseCase';
-import { parseFirstTouch } from './helpers/parseFirstTouch';
-import { withoutBearerSegment } from '../lib/attribution/withoutBearerSegment';
+import {
+  parseFirstTouch,
+  sanitizeLandingPath,
+} from './helpers/parseFirstTouch';
 import {
   signedInWallArmFor,
   signedInWallArmProps,
@@ -112,17 +114,16 @@ export class EventsController {
     props: Record<string, unknown>,
     req: Request
   ): Record<string, unknown> {
-    if (typeof props.signup_origin === 'string') {
-      return {
-        ...props,
-        signup_origin: withoutBearerSegment(props.signup_origin),
-      };
+    const { signup_origin: sentOrigin, ...rest } = props;
+    const keptOrigin = sanitizeLandingPath(sentOrigin);
+    if (keptOrigin != null) {
+      return { ...rest, signup_origin: keptOrigin };
     }
     const { signupOrigin } = parseFirstTouch(req.cookies?.first_touch);
     if (signupOrigin == null) {
-      return props;
+      return rest;
     }
-    return { ...props, signup_origin: signupOrigin };
+    return { ...rest, signup_origin: signupOrigin };
   }
 
   private resolveProps(raw: unknown): Record<string, unknown> | null {

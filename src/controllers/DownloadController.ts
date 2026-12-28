@@ -153,8 +153,7 @@ class DownloadController {
           );
         return;
       }
-      console.info('Download failed');
-      console.error(error);
+      console.error('Download failed', fsFailure(error));
       this.sendExpiredResponse(req, res);
     }
   }
