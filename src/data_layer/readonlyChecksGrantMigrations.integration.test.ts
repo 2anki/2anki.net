@@ -207,6 +207,7 @@ const WIDER_PRIVILEGES =
       ['feature_interest', 'anonymous_id'],
       ['uploads', 'object_id'],
       ['jobs', 'object_id'],
+      ['error_events', 'url'],
     ])('refuses the role %s.%s', async (table, column) => {
       await everyTableMigration.up(db);
 
@@ -221,6 +222,8 @@ const WIDER_PRIVILEGES =
       ['settings', 'object_id'],
       ['held_decks', 'storage_key'],
       ['abandoned_checkout_recovery_emails', 'recovery_url_expires_at'],
+      ['google_drive_uploads', 'url'],
+      ['notion_top_level_pages', 'url'],
     ])(
       'still lets the role read %s.%s, which no table-qualified entry names',
       async (table, column) => {
