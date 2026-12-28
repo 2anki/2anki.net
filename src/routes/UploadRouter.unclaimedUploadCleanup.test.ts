@@ -9,6 +9,8 @@ import cookieParser from 'cookie-parser';
 import UploadRouter from './UploadRouter';
 import { ALLOWED_ORIGINS } from '../lib/constants';
 import { ANONYMOUS_CARD_CAP } from '../lib/limits';
+import { runUploadGenerationInWorker } from '../usecases/uploads/worker';
+import { conversionChildInProcess } from '../test/fakes/conversionChildInProcess';
 
 function markdownDeck(cardCount: number): Blob {
   const lines = Array.from(
@@ -44,6 +46,7 @@ describe('POST /api/upload/file answered before a hand-off', () => {
 
   beforeEach(() => {
     vi.stubEnv('WORKSPACE_BASE', workspaceDir);
+    conversionChildInProcess(undefined, runUploadGenerationInWorker);
     unhandled.length = 0;
     process.on('unhandledRejection', recordUnhandled);
   });
