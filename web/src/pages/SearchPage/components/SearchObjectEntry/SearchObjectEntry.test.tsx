@@ -51,7 +51,7 @@ describe('SearchObjectEntry rules link', () => {
     mockConvert.mockClear();
   });
 
-  it('encodes page title into returnTo so /notion is pre-filled on return', () => {
+  it('keeps the page id in the rules link and the title out of it', () => {
     renderEntry({ title: 'Organic Chemistry', id: 'page-abc' });
 
     fireEvent.click(
@@ -62,22 +62,20 @@ describe('SearchObjectEntry rules link', () => {
 
     expect(mockNavigate).toHaveBeenCalledOnce();
     const destination: string = mockNavigate.mock.calls[0][0];
-    expect(destination).toContain('/rules/page-abc');
-    expect(destination).toContain(
-      'returnTo=%2Fnotion%3Fq%3DOrganic%2BChemistry'
-    );
+    expect(destination).toBe('/rules/page-abc?type=page&returnTo=%2Fnotion');
+    expect(destination).not.toMatch(/Organic/);
   });
 
-  it('encodes special characters in title correctly', () => {
+  it('hands the title to the rules page through navigation state', () => {
     renderEntry({ title: 'Med & Law 101', id: 'page-xyz' });
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Configure rules for Med & Law 101' })
     );
 
-    const destination: string = mockNavigate.mock.calls[0][0];
-    expect(destination).toContain('returnTo=%2Fnotion%3Fq%3D');
-    expect(destination).not.toContain('returnTo=/notion');
+    const [destination, options] = mockNavigate.mock.calls[0];
+    expect(destination).not.toMatch(/Med|Law/);
+    expect(options).toEqual({ state: { pageTitle: 'Med & Law 101' } });
   });
 });
 

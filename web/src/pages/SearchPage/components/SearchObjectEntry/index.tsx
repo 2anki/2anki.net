@@ -7,6 +7,7 @@ import EyeIcon from '../../../../components/icons/EyeIcon';
 import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import { redirectToLogin } from '../../../../lib/backend/api';
 import NotionObject from '../../../../lib/interfaces/NotionObject';
+import { pageTitleState } from '../../../../lib/navigation/pageTitleState';
 import {
   monthlyLimitCopy,
   monthlyLimitRefusalFromBody,
@@ -58,15 +59,12 @@ function SearchObjectEntry(props: Readonly<Props>) {
 
   const openRules = () => {
     const params = new URLSearchParams();
-    params.set('title', title);
     const resolvedType = getType(type);
     if (resolvedType) params.set('type', resolvedType);
-    const notionSearchReturn = new URLSearchParams({ q: title });
-    params.set(
-      'returnTo',
-      `${location.pathname}?${notionSearchReturn.toString()}`
-    );
-    navigate(`/rules/${encodeURIComponent(id)}?${params.toString()}`);
+    params.set('returnTo', location.pathname);
+    navigate(`/rules/${encodeURIComponent(id)}?${params.toString()}`, {
+      state: pageTitleState(title),
+    });
   };
 
   const handleConvert = () => {

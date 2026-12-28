@@ -14,6 +14,10 @@ import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useDialog } from '../../lib/hooks/useDialog';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { sanitizeRelativeRedirect } from '../../lib/auth/sanitizeRelativeRedirect';
+import {
+  pageTitleFromState,
+  pageTitleState,
+} from '../../lib/navigation/pageTitleState';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './CardOptionsPage.module.css';
 
@@ -82,7 +86,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
   const [bulkPending, setBulkPending] = useState(false);
 
   const pageId = params.get('pageId');
-  const pageTitle = params.get('title');
+  const pageTitle = pageTitleFromState(location.state);
   const rawReturnTo = params.get('returnTo');
   const returnToParam = sanitizeRelativeRedirect(rawReturnTo);
   const returnTo = returnToParam ?? '/upload/';
@@ -258,16 +262,14 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
                 <ul className={styles.list}>
                   {perPageItems.map((item) => {
                     const displayTitle = item.title ?? null;
-                    const baseHref = `/rules/${encodeURIComponent(item.pageId)}?returnTo=/card-options`;
-                    const rulesHref = item.title
-                      ? `${baseHref}&title=${encodeURIComponent(item.title)}`
-                      : baseHref;
+                    const rulesHref = `/rules/${encodeURIComponent(item.pageId)}?returnTo=/card-options`;
                     const isResetting = pendingResetIds.has(item.pageId);
                     return (
                       <li key={item.pageId}>
                         <div className={styles.entry}>
                           <Link
                             to={rulesHref}
+                            state={pageTitleState(item.title)}
                             className={styles.entryMeta}
                             aria-label={t('cardOptions.editSettingsFor', {
                               name: displayTitle ?? item.pageId,

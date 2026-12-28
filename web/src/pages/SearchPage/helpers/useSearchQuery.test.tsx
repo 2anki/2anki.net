@@ -147,3 +147,27 @@ describe('useSearchQuery which endpoint answers', () => {
     expect(result.current.myPages).toEqual(topLevelPages);
   });
 });
+
+describe('useSearchQuery coming back to /notion', () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('restores the last search and its results after visiting a rules page', async () => {
+    const matches = [notionPage('typed-1', 'Pharmacology notes')];
+    mockBackend.search = vi.fn().mockResolvedValue(matches);
+    mockBackend.searchTopLevelPages = vi.fn().mockResolvedValue([]);
+    vi.stubGlobal('location', { search: '' });
+
+    const first = renderHook(() => useSearchQuery(mockBackend, mockSetError));
+    act(() => first.result.current.setSearchQuery('Pharmacology'));
+    first.unmount();
+
+    const back = renderHook(() => useSearchQuery(mockBackend, mockSetError));
+
+    expect(back.result.current.searchQuery).toBe('Pharmacology');
+    await waitFor(() => expect(back.result.current.myPages).toEqual(matches));
+    expect(mockBackend.search).toHaveBeenCalledWith('Pharmacology');
+  });
+});
