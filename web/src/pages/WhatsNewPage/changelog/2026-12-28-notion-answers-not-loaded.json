@@ -2,5 +2,5 @@
   "id": "2026-12-28-notion-answers-not-loaded",
   "date": "2026-12-28",
   "type": "fix",
-  "title": "An empty Notion deck now names the real cause, such as answers Notion didn't send, instead of blaming your toggles"
+  "title": "Empty Notion decks name the cause: answers that didn't load, the free plan's 100-block limit, or pages not shared with 2anki"
 }

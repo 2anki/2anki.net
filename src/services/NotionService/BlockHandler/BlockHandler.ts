@@ -280,6 +280,7 @@ interface BackSide {
   html: string | null;
   emptyInNotion: boolean;
   fetchFailed: boolean;
+  answerUnshared: boolean;
 }
 
 const EMPTY_TEXT_BLOCK_TYPES = new Set([
@@ -537,6 +538,12 @@ class BlockHandler implements IBlockRenderer {
   backFetchFailedCount = 0;
 
   private readonly backFetchFailedNotes = new WeakSet<Note>();
+
+  // Blank answers whose render hit a block the connection cannot read: the
+  // answer may be in that block, so they do not prove the toggles are empty.
+  private unsharedEmptyBackCount = 0;
+
+  private readonly backUnsharedNotes = new WeakSet<Note>();
 
   cardCount = 0;
 
@@ -935,6 +942,9 @@ class BlockHandler implements IBlockRenderer {
     block: BlockObjectResponse,
     handleChildren?: boolean
   ): Promise<BackSide> {
+    const forbiddenBefore = this.api.forbiddenResponseCount;
+    const answerUnshared = () =>
+      this.api.forbiddenResponseCount > forbiddenBefore;
     let children: Awaited<ReturnType<typeof this.fetchBackSideChildren>>;
     try {
       children = await this.fetchBackSideChildren(block);
@@ -956,7 +966,12 @@ class BlockHandler implements IBlockRenderer {
         console.info('Get back side failed');
         console.error(fetchError);
       }
-      return { html: null, emptyInNotion: false, fetchFailed: true };
+      return {
+        html: null,
+        emptyInNotion: false,
+        fetchFailed: true,
+        answerUnshared: false,
+      };
     }
     const emptyInNotion = isEmptyInNotion(block, children.response);
 
@@ -967,7 +982,12 @@ class BlockHandler implements IBlockRenderer {
         children.response,
         handleChildren
       );
-      return { html, emptyInNotion, fetchFailed: false };
+      return {
+        html,
+        emptyInNotion,
+        fetchFailed: false,
+        answerUnshared: answerUnshared(),
+      };
     } catch (renderError: unknown) {
       if (stopsConversion(renderError, this.api)) {
         throw renderError;
@@ -983,7 +1003,12 @@ class BlockHandler implements IBlockRenderer {
           children.response,
           handleChildren
         );
-        return { html, emptyInNotion: false, fetchFailed: false };
+        return {
+          html,
+          emptyInNotion: false,
+          fetchFailed: false,
+          answerUnshared: answerUnshared(),
+        };
       } catch (retryError: unknown) {
         if (stopsConversion(retryError, this.api)) {
           throw retryError;
@@ -998,7 +1023,12 @@ class BlockHandler implements IBlockRenderer {
           children.response,
           handleChildren
         );
-        return { html, emptyInNotion: false, fetchFailed: false };
+        return {
+          html,
+          emptyInNotion: false,
+          fetchFailed: false,
+          answerUnshared: answerUnshared(),
+        };
       }
     }
   }
@@ -1110,6 +1140,7 @@ class BlockHandler implements IBlockRenderer {
       let back: null | string = '';
       let emptyInNotion = false;
       let backFetchFailed = false;
+      let backUnshared = false;
 
       const fullBlock = isFullBlock(block) ? block : null;
       const toggleSummary = fullBlock
@@ -1129,6 +1160,7 @@ class BlockHandler implements IBlockRenderer {
         back = backSide.html;
         emptyInNotion = backSide.emptyInNotion;
         backFetchFailed = backSide.fetchFailed;
+        backUnshared = backSide.answerUnshared;
         const toggleColor = getToggleColor(fullBlock);
         if (name) {
           name = wrapWithColorClass(toggleColor, name);
@@ -1147,6 +1179,7 @@ class BlockHandler implements IBlockRenderer {
         );
         back = backSide.html;
         backFetchFailed = backSide.fetchFailed;
+        backUnshared = backSide.answerUnshared;
       }
 
       if (!name) {
@@ -1159,6 +1192,9 @@ class BlockHandler implements IBlockRenderer {
       ankiNote.media = this.exporter.media;
       if (backFetchFailed) {
         this.backFetchFailedNotes.add(ankiNote);
+      }
+      if (backUnshared) {
+        this.backUnsharedNotes.add(ankiNote);
       }
       let isBasicType = true;
       if (this.settings.mcqEnabled && back) {
@@ -1312,6 +1348,7 @@ class BlockHandler implements IBlockRenderer {
 
     this.cardCount += cards.length;
     this.emptyBackCount += this.countAnswerlessCards(cards);
+    this.unsharedEmptyBackCount += this.countUnsharedAnswerlessCards(cards);
     this.backFetchFailedCount += this.countBackFetchFailures(cards);
 
     return cards; // .filter((c) => !c.isValid());
@@ -1326,6 +1363,18 @@ class BlockHandler implements IBlockRenderer {
     );
   }
 
+  private countUnsharedAnswerlessCards(cards: Note[]): number {
+    return countEmptyBacks(
+      cards,
+      (c) => c.back,
+      (c) => c.name,
+      (c) =>
+        isBasicCard(c) &&
+        !this.backFetchFailedNotes.has(c) &&
+        this.backUnsharedNotes.has(c)
+    );
+  }
+
   private countBackFetchFailures(cards: Note[]): number {
     return cards.filter(
       (c) => isBasicCard(c) && this.backFetchFailedNotes.has(c)
@@ -1334,12 +1383,14 @@ class BlockHandler implements IBlockRenderer {
 
   // Why a Notion conversion produced no cards, from counters the page walk
   // already kept. A cherry-pick or skip filter that emptied the deck wins
-  // first, then a page walk that fetched nothing. Causes on 2anki's or
-  // Notion's side come before blaming the content: answers Notion did not
-  // send, the free plan stopping at its block limit, and blocks the
-  // connection cannot read. Only then does a page with no flashcard-shaped
-  // block read as no_toggles and toggles with blank answers as empty_answers.
-  // Blocks seen but no cards kept, with no filter, stays honest as unknown.
+  // first, then a page walk that fetched nothing, then answers Notion did
+  // not send. Toggles that were read with blank answers win over the free
+  // plan's block limit and blocks the connection cannot read, because
+  // upgrading or sharing would still leave those answers blank; the limit
+  // and sharing are named only when no blank answer was read. A blank answer
+  // whose own render hit an unreadable block is not read as blank. Only then
+  // does a page with no flashcard-shaped block read as no_toggles. Blocks
+  // seen but no cards kept, with no filter, stays honest as unknown.
   emptyDeckReason(): EmptyDeckReason {
     if (this.cardsRemovedByUserFilter > 0) {
       return 'all_filtered';
@@ -1350,10 +1401,11 @@ class BlockHandler implements IBlockRenderer {
     if (this.backFetchFailedCount > 0) {
       return 'answers_not_loaded';
     }
-    if (this.truncation != null) {
+    const blankAnswersRead = this.emptyBackCount - this.unsharedEmptyBackCount;
+    if (this.truncation != null && blankAnswersRead === 0) {
       return 'truncated';
     }
-    if (this.api.forbiddenBlockCount > 0) {
+    if (this.api.forbiddenBlockCount > 0 && blankAnswersRead === 0) {
       return 'not_shared';
     }
     if (this.blocksSeen === 0) {
@@ -2437,6 +2489,7 @@ class BlockHandler implements IBlockRenderer {
   private discountCards(cards: Note[]): void {
     this.cardCount -= cards.length;
     this.emptyBackCount -= this.countAnswerlessCards(cards);
+    this.unsharedEmptyBackCount -= this.countUnsharedAnswerlessCards(cards);
     this.backFetchFailedCount -= this.countBackFetchFailures(cards);
   }
 
