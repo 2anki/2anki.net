@@ -209,6 +209,27 @@ describe('SharePopover', () => {
     expect(callsTo(fetchMock, REVOKE)).toBe(2);
   });
 
+  it('returns to the active link when the user keeps sharing after a failed removal', async () => {
+    const fetchMock = routeFetch({
+      [LIST]: [json(200, [activeShare])],
+      [REVOKE]: [json(500, {})],
+    });
+
+    openPopover();
+    await findShareInput();
+    confirmStop();
+    await screen.findByRole('alert');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep sharing' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect((await findShareInput()).value).toBe(activeShare.url);
+    expect(
+      screen.getByRole('button', { name: 'Stop sharing' })
+    ).toBeInTheDocument();
+    expect(callsTo(fetchMock, REVOKE)).toBe(1);
+  });
+
   it('sends one removal request when Stop sharing is clicked repeatedly', async () => {
     let resolveRevoke: (r: Response) => void = () => {};
     const pendingRevoke = new Promise<Response>((resolve) => {
