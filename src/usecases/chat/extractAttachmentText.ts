@@ -8,9 +8,10 @@ import {
   isMarkdownFile,
 } from '../../lib/storage/checks';
 import {
-  isHtmlFitToParse,
+  isHtmlFitToReadInProcess,
   isHtmlNestedTooDeeplyError,
   isHtmlTooLargeToParseError,
+  TagWorkBudget,
 } from '../../lib/parser/htmlTooLargeToParse';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 import { walkZipDirectory } from '../../lib/zip/walkZipDirectory';
@@ -109,6 +110,7 @@ class InflateBudget {
 interface RequestBudgets {
   parse: ParseBudget;
   inflate: InflateBudget;
+  tagWork: TagWorkBudget;
 }
 
 function allocatedBytes(sizes: { size: number; originalSize: number }) {
@@ -154,8 +156,10 @@ export class ChatAttachmentNestedTooDeeplyError extends Error {
   }
 }
 
-function htmlToText(html: string): string {
-  if (!isHtmlFitToParse(html)) throw new ChatAttachmentNestedTooDeeplyError();
+function htmlToText(html: string, tagWork: TagWorkBudget): string {
+  if (!isHtmlFitToReadInProcess(html, tagWork)) {
+    throw new ChatAttachmentNestedTooDeeplyError();
+  }
   const $ = cheerio.load(html);
   $('script, style').remove();
   return trimLineEnds($.root().text())
@@ -175,7 +179,8 @@ function decodeLeadingBytes(bytes: Uint8Array, chars: number): string {
 function readZipEntryText(
   name: string,
   bytes: Uint8Array,
-  budget: ParseBudget
+  budget: ParseBudget,
+  tagWork: TagWorkBudget
 ): string | null {
   if (budget.spent) return null;
   const decodePrefix = () =>
@@ -183,7 +188,7 @@ function readZipEntryText(
       decodeLeadingBytes(bytes, MAX_ZIP_ENTRY_PARSE_CHARS),
       MAX_ZIP_ENTRY_PARSE_CHARS
     );
-  if (isHTMLFile(name)) return htmlToText(decodePrefix());
+  if (isHTMLFile(name)) return htmlToText(decodePrefix(), tagWork);
   if (isMarkdownFile(name)) return decodePrefix();
   return null;
 }
@@ -225,7 +230,12 @@ function extractZipText(data: Buffer, budgets: RequestBudgets): string {
     budgets.inflate,
     (name, bytes) => {
       if (name.includes('__MACOSX/')) return 'continue';
-      const text = readZipEntryText(name, bytes, budgets.parse);
+      const text = readZipEntryText(
+        name,
+        bytes,
+        budgets.parse,
+        budgets.tagWork
+      );
       if (text == null) return 'continue';
       parts.push(text);
       collected += text.length;
@@ -269,7 +279,8 @@ function conversionFailureReason(err: unknown): string {
 async function extractDocxText(
   data: Buffer,
   owner: number,
-  budget: ParseBudget
+  budget: ParseBudget,
+  tagWork: TagWorkBudget
 ): Promise<string> {
   if (budget.spent) return '';
   let html: string;
@@ -291,7 +302,7 @@ async function extractDocxText(
     if (busy) throw new ChatAttachmentBusyError();
     throw new ChatAttachmentUnreadableError();
   }
-  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
+  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS), tagWork);
 }
 
 async function extractOne(
@@ -303,7 +314,12 @@ async function extractOne(
     case ZIP_MIME:
       return extractZipText(attachment.data, budgets);
     case DOCX_MIME:
-      return extractDocxText(attachment.data, owner, budgets.parse);
+      return extractDocxText(
+        attachment.data,
+        owner,
+        budgets.parse,
+        budgets.tagWork
+      );
     case MARKDOWN_MIME:
     case PLAIN_TEXT_MIME:
       return attachment.data.toString('utf8');
@@ -326,6 +342,7 @@ export async function extractAttachmentText(
   const budgets: RequestBudgets = {
     parse: new ParseBudget(),
     inflate: new InflateBudget(),
+    tagWork: new TagWorkBudget(),
   };
 
   for (const attachment of attachments) {

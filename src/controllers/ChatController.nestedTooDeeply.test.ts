@@ -26,7 +26,14 @@ import { InMemoryChatMessagesRepository } from '../data_layer/ChatMessagesReposi
 import { InMemoryConversationsRepository } from '../data_layer/ConversationsRepository';
 import { conversionChildInProcess } from '../test/fakes/conversionChildInProcess';
 import { wordDocumentWithText } from '../test/fakes/chatWordDocuments';
-import { nestedDivs, pageNestedTooDeeply } from '../test/fakes/nestedHtml';
+import {
+  nestedDivs,
+  pageNestedTooDeeply,
+  pageOverHalfTheTagWork,
+  pageOverTagWork,
+  pageOverTagWorkInEndTags,
+  pageUnderTagWork,
+} from '../test/fakes/nestedHtml';
 import { resetAiSpendClaims } from '../lib/claude/aiSpendGuard';
 import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
 import { resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
@@ -74,7 +81,18 @@ function zipOf(html: string): Express.Multer.File {
   );
 }
 
-async function send(file: Express.Multer.File) {
+function zipOfPages(pages: Record<string, string>): Express.Multer.File {
+  const entries = Object.fromEntries(
+    Object.entries(pages).map(([name, html]) => [name, strToU8(html)])
+  );
+  return attachment(
+    'notes.zip',
+    'application/zip',
+    Buffer.from(zipSync(entries))
+  );
+}
+
+async function send(...files: Express.Multer.File[]) {
   const { client, stream } = fakeAnthropicStreaming([
     { type: 'text', text: 'answer' },
   ]);
@@ -95,7 +113,7 @@ async function send(file: Express.Multer.File) {
     locals: { owner: 42, chat_consent_at: new Date() },
   } as unknown as Response;
   await controller.sendMessage(
-    { body: { content: 'Make cards' }, files: [file] } as unknown as Request,
+    { body: { content: 'Make cards' }, files } as unknown as Request,
     res
   );
   const events = ((res.write as Mock).mock.calls as [string][]).map(
@@ -139,6 +157,64 @@ describe('ChatController.sendMessage with an attachment nested too deeply', () =
   });
 
   it.each([
+    ['start tags', pageOverTagWork()],
+    ['end tags that close nothing', pageOverTagWorkInEndTags()],
+  ])(
+    'says so for an HTML page inside a zip whose %s pass the tag work limit',
+    async (_label, html) => {
+      const { events, stream } = await send(zipOf(html));
+
+      expect(events).toEqual([REFUSAL]);
+      expect(stream).not.toHaveBeenCalled();
+    }
+  );
+
+  it('says so when the pages of one zip pass the tag work limit together', async () => {
+    const { events, stream } = await send(
+      zipOfPages({
+        'one.html': pageOverHalfTheTagWork('First page.'),
+        'two.html': pageOverHalfTheTagWork('Second page.'),
+      })
+    );
+
+    expect(events).toEqual([REFUSAL]);
+    expect(stream).not.toHaveBeenCalled();
+  });
+
+  it('says so when attachments of one message pass the tag work limit together', async () => {
+    const { events, stream } = await send(
+      zipOf(pageOverHalfTheTagWork('First page.')),
+      zipOf(pageOverHalfTheTagWork('Second page.'))
+    );
+
+    expect(events).toEqual([REFUSAL]);
+    expect(stream).not.toHaveBeenCalled();
+  });
+
+  it('reads one of those pages alone', async () => {
+    const { stream } = await send(zipOf(pageOverHalfTheTagWork('First page.')));
+
+    expect(stream.mock.calls[0][0].messages.at(-1).content).toContain(
+      'First page.'
+    );
+  });
+
+  it('reads a deep HTML page under the tag work limit inside a zip', async () => {
+    const { events, stream } = await send(
+      zipOf(pageUnderTagWork('Mitochondria make ATP.'))
+    );
+
+    expect(stream.mock.calls[0][0].messages.at(-1).content).toContain(
+      'Mitochondria make ATP.'
+    );
+    expect(events).toContainEqual(expect.objectContaining({ event: 'done' }));
+  });
+
+  it.each([
+    [
+      'returns HTML over the tag work limit',
+      () => Promise.resolve(pageOverTagWork()),
+    ],
     [
       'returns HTML nested too deeply',
       () => Promise.resolve(pageNestedTooDeeply()),

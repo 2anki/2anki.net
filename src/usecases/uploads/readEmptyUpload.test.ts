@@ -7,7 +7,12 @@ import {
   wordDocumentWithText,
 } from '../../test/fakes/chatWordDocuments';
 import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
-import { pageNestedTooDeeply } from '../../test/fakes/nestedHtml';
+import {
+  pageNestedTooDeeply,
+  pageOverHalfTheTagWork,
+  pageOverTagWork,
+  pageUnderTagWork,
+} from '../../test/fakes/nestedHtml';
 
 import {
   readEmptyUpload,
@@ -176,6 +181,64 @@ describe('readEmptyUpload', () => {
       bytesFrom({ 'deep.html': pageNestedTooDeeply() })
     );
     expect(reading).toBeNull();
+  });
+
+  it('has no reading for a page over the tag work limit', async () => {
+    const reading = await readEmptyUpload(
+      [{ originalname: 'busy.html', size: 10 }],
+      bytesFrom({ 'busy.html': pageOverTagWork() })
+    );
+    expect(reading).toBeNull();
+  });
+
+  it('reads the files before a page over the tag work limit', async () => {
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'notes.html', size: 10 },
+        { originalname: 'busy.html', size: 10 },
+      ],
+      bytesFrom({
+        'notes.html': '<p>two words</p>',
+        'busy.html': pageOverTagWork(),
+      })
+    );
+    expect(reading).toMatchObject({ kind: 'document', words: 2 });
+  });
+
+  it('reads no file after a page over the tag work limit, which spent the budget', async () => {
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'busy.html', size: 10 },
+        { originalname: 'notes.html', size: 10 },
+      ],
+      bytesFrom({
+        'busy.html': pageOverTagWork(),
+        'notes.html': '<p>two words</p>',
+      })
+    );
+    expect(reading).toBeNull();
+  });
+
+  it('reads the files of a request out of one tag work budget', async () => {
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'one.html', size: 10 },
+        { originalname: 'two.html', size: 10 },
+      ],
+      bytesFrom({
+        'one.html': pageOverHalfTheTagWork('two words'),
+        'two.html': pageOverHalfTheTagWork('three more words'),
+      })
+    );
+    expect(reading).toMatchObject({ kind: 'document', words: 2 });
+  });
+
+  it('reads a deep page under the tag work limit', async () => {
+    const reading = await readEmptyUpload(
+      [{ originalname: 'deep.html', size: 10 }],
+      bytesFrom({ 'deep.html': pageUnderTagWork('two words') })
+    );
+    expect(reading).toMatchObject({ kind: 'document', words: 2 });
   });
 
   it('still reads the other files beside a page nested too deeply', async () => {

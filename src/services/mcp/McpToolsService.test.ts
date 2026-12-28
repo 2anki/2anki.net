@@ -1708,6 +1708,28 @@ describe('McpToolsService.createDeck', () => {
     });
   });
 
+  it('reports noteType input ignored when a back holds more markup than a typed answer needs', async () => {
+    const { entry } = captureUpload();
+    const { service } = makeService({ uploadEntry: entry });
+    const spans = 200;
+    const result = await service.createDeck(
+      [
+        {
+          front: 'City on the Rhône',
+          back: `${'<span>'.repeat(spans)}Lyon${'</span>'.repeat(spans)}`,
+        },
+      ],
+      'Geography',
+      { noteType: 'input' },
+      'owner-9',
+      {}
+    );
+    expect(result).toMatchObject({
+      kind: 'deck',
+      ignored: [{ option: 'noteType', requested: 'input' }],
+    });
+  });
+
   it('reports noteType input ignored when a back is nested too deeply', async () => {
     const { entry } = captureUpload();
     const { service } = makeService({ uploadEntry: entry });

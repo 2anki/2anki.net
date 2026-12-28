@@ -154,6 +154,7 @@ import { isWordDocumentTooLongError } from '../infrastracture/adapters/fileConve
 import {
   isHtmlNestedTooDeeplyError,
   isHtmlTooLargeToParseError,
+  TagWorkBudget,
 } from '../lib/parser/htmlTooLargeToParse';
 import { formatDeckName } from '../lib/formatDeckName';
 import {
@@ -742,7 +743,7 @@ export function walkMediaFiles(dir: string, root: string = dir): string[] {
   return results;
 }
 
-async function runClaudeRestartFiles(
+export async function runClaudeRestartFiles(
   htmlFiles: string[],
   mediaFiles: string[],
   workspaceDir: string,
@@ -759,6 +760,7 @@ async function runClaudeRestartFiles(
   const skipped: unknown[] = [];
   const skippedWarnings: string[] = [];
   let tripped = false;
+  const tagWorkBudget = new TagWorkBudget();
   for (const htmlFile of htmlFiles) {
     const content = await fs.promises.readFile(htmlFile, 'utf8');
     const sourceFileName = path.relative(workspaceDir, htmlFile);
@@ -769,12 +771,13 @@ async function runClaudeRestartFiles(
     )
       ? {
           ...generateOptions,
+          tagWorkBudget,
           pdfImageFallback: {
             mediaBaseDir: workspaceDir,
             attachPageImages: settings?.embedImages ?? true,
           },
         }
-      : { ...generateOptions, sourceFileName };
+      : { ...generateOptions, tagWorkBudget, sourceFileName };
     try {
       deckInfoArrays.push(
         await generateDeckInfo(

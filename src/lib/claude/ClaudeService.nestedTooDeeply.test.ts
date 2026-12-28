@@ -8,7 +8,10 @@ import {
   isHtmlNestedTooDeeplyError,
   tallyMarkupUpToLimit,
 } from '../parser/htmlTooLargeToParse';
-import { pageNestedTooDeeply } from '../../test/fakes/nestedHtml';
+import {
+  pageNestedTooDeeply,
+  pageOverTagWork,
+} from '../../test/fakes/nestedHtml';
 
 const { mockStreamFn } = vi.hoisted(() => ({ mockStreamFn: vi.fn() }));
 
@@ -90,4 +93,28 @@ describe('generateDeckInfo on a page nested too deeply', () => {
     expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
     expect(mockStreamFn).not.toHaveBeenCalled();
   });
+});
+
+describe('generateDeckInfo on a page over the tag work limit', () => {
+  it.each([
+    ['text', undefined],
+    ['page images', { pdfImageFallback: { workspaceDir: '/nonexistent' } }],
+  ])(
+    'refuses it before asking Claude, from its %s',
+    async (_label, options) => {
+      const failure = await generateDeckInfo(
+        pageOverTagWork(),
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        options as Parameters<typeof generateDeckInfo>[7]
+      ).catch((error: unknown) => error);
+
+      expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+    }
+  );
 });

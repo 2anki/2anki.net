@@ -1,7 +1,9 @@
-import { html as parse5Html, parse, parseFragment } from 'parse5';
+import { html as parse5Html, Parser, Tokenizer } from 'parse5';
 import type {
   ParserOptions,
   Token,
+  TokenHandler,
+  TokenizerOptions,
   TreeAdapter,
   TreeAdapterTypeMap,
 } from 'parse5';
@@ -52,6 +54,27 @@ export const MAX_PARSABLE_ELEMENTS = 900_000;
 // their indented blocks, is 805 levels, so the limit has to stay above that.
 export const MAX_NESTING_LEVELS = 1000;
 
+// The tag work of a page is the sum, over every start and end tag and every
+// run of text read while formatting is open, of the elements open when the
+// tree builder reads it, plus, for each attribute name, the attributes its
+// tag already holds, for each formatting tag, the formatting and the
+// attributes of the formatting of its name, for each look through the
+// formatting, its length, and for each formatting reopened, the elements
+// open. parse5 walks the open elements or the formatting for each of those,
+// so the work of reading a page grows with this sum, not with its size alone.
+// It bounds the readers in the server process.
+// Of the real fixtures, the densest holds 0.44 a character and the heaviest
+// 23.7 an element: a page that dense at the 5 MB empty-deck reading cap is
+// 2.2 million, 13 times under the limit, and one that heavy at the 900,000
+// element limit is 21.4 million, 1.4 times under. A page nested 990 levels
+// deep passes it in about 30,000 tags.
+export const MAX_IN_PROCESS_TAG_WORK = 30_000_000;
+
+// parse5 compares each attribute name with the ones its tag already holds, so
+// the work of one tag grows with the square of its attributes. The real
+// fixtures hold at most 4 on a tag.
+export const MAX_ATTRIBUTES_PER_TAG = 1000;
+
 const HTML_TOO_LARGE_TO_PARSE = 'HtmlTooLargeToParseError';
 const HTML_NESTED_TOO_DEEPLY = 'HtmlNestedTooDeeplyError';
 
@@ -92,6 +115,8 @@ export interface MarkupTally {
   tagBytes: number;
   dictionaryAttributes: number;
   deepestLevel: number;
+  tagWork: number;
+  mostAttributesOnATag: number;
 }
 
 export function heapBytesOf(tally: MarkupTally): number {
@@ -111,12 +136,27 @@ export function heapBytesOf(tally: MarkupTally): number {
 function isOverTheLimit(tally: MarkupTally): boolean {
   return (
     tally.elements > MAX_PARSABLE_ELEMENTS ||
+    tally.mostAttributesOnATag > MAX_ATTRIBUTES_PER_TAG ||
     heapBytesOf(tally) > MAX_PARSE_HEAP_BYTES
   );
 }
 
 function isNestedTooDeeply(tally: MarkupTally): boolean {
   return tally.deepestLevel > MAX_NESTING_LEVELS;
+}
+
+// One request reads its pages out of one budget, so a request of many pages
+// is held to the work of one. A refused page spends what was read of it.
+export class TagWorkBudget {
+  private remaining = MAX_IN_PROCESS_TAG_WORK;
+
+  get left(): number {
+    return Math.max(0, this.remaining);
+  }
+
+  spend(tagWork: number): void {
+    this.remaining -= tagWork;
+  }
 }
 
 const NUL = 0;
@@ -219,15 +259,17 @@ const ATTRIBUTE_PUNCTUATION = 4;
 const COMMENT_PUNCTUATION = 7;
 
 // The counter's nodes keep only what parse5's tree builder reads back: the
-// name, namespace and attributes of an open element, its parent, and whether
-// text would merge into the text node before the insertion point. No node
-// keeps its children or any text, so a closed subtree is garbage at once.
+// name, namespace and attributes of an open element, its parent, how many
+// children it holds, and whether text would merge into the text node before
+// the insertion point. No node keeps its children or any text, so a closed
+// subtree is garbage at once.
 interface CountedNode {
   tagName: string;
   namespaceURI: parse5Html.NS;
   attrs: Token.Attribute[];
   parent: CountedNode | null;
   level: number;
+  childCount: number;
   lastChildIsText: boolean;
   textBefore: boolean;
   templateContent: CountedNode | null;
@@ -260,6 +302,7 @@ function countedNode(
     attrs,
     parent: null,
     level: 0,
+    childCount: 0,
     lastChildIsText: false,
     textBefore: false,
     templateContent: null,
@@ -281,7 +324,11 @@ class ParseCounter {
     tagBytes: 0,
     dictionaryAttributes: 0,
     deepestLevel: 0,
+    tagWork: 0,
+    mostAttributesOnATag: 0,
   };
+
+  constructor(private readonly tagWorkLimit: number) {}
 
   private readonly attributeListsSeen = new WeakSet<Token.Attribute[]>();
 
@@ -328,8 +375,26 @@ class ParseCounter {
     this.stopPastTheLimit();
   }
 
+  tag(openElements: number): void {
+    this.tally.tagWork += openElements;
+    this.stopPastTheLimit();
+  }
+
+  attributeName(attributesHeld: number): void {
+    this.tally.tagWork += attributesHeld;
+    this.tally.mostAttributesOnATag = Math.max(
+      this.tally.mostAttributesOnATag,
+      attributesHeld + 1
+    );
+    this.stopPastTheLimit();
+  }
+
   private stopPastTheLimit(): void {
-    if (isOverTheLimit(this.tally) || isNestedTooDeeply(this.tally)) {
+    if (
+      isOverTheLimit(this.tally) ||
+      isNestedTooDeeply(this.tally) ||
+      this.tally.tagWork > this.tagWorkLimit
+    ) {
       throw new ParseLimitReached();
     }
   }
@@ -369,10 +434,13 @@ function countingTreeAdapter(
     createTextNode: () => countedNode('#text', parse5Html.NS.HTML, []),
     appendChild(parentNode, newNode) {
       attach(parentNode, newNode, counter);
+      parentNode.childCount++;
       parentNode.lastChildIsText = false;
     },
     insertBefore(parentNode, newNode, referenceNode) {
+      counter.tag(parentNode.childCount);
       attach(parentNode, newNode, counter);
+      parentNode.childCount++;
       referenceNode.textBefore = false;
     },
     setTemplateContent(templateElement, contentElement) {
@@ -393,14 +461,23 @@ function countingTreeAdapter(
     },
     getDocumentMode: (document) => document.documentMode,
     detachNode(node) {
+      if (node.parent != null) {
+        counter.tag(node.parent.childCount);
+        node.parent.childCount = Math.max(0, node.parent.childCount - 1);
+      }
       node.parent = null;
     },
     insertText(parentNode, text) {
-      counter.text(text, !parentNode.lastChildIsText);
+      const startsANode = !parentNode.lastChildIsText;
+      counter.text(text, startsANode);
+      if (startsANode) parentNode.childCount++;
       parentNode.lastChildIsText = true;
     },
-    insertTextBefore(_parentNode, text, referenceNode) {
-      counter.text(text, !referenceNode.textBefore);
+    insertTextBefore(parentNode, text, referenceNode) {
+      const startsANode = !referenceNode.textBefore;
+      counter.tag(parentNode.childCount * (startsANode ? 2 : 1));
+      counter.text(text, startsANode);
+      if (startsANode) parentNode.childCount++;
       referenceNode.textBefore = true;
     },
     adoptAttributes(_recipient, attrs) {
@@ -451,15 +528,197 @@ export function pieceHeapCeiling(html: string): number {
   return bytes;
 }
 
+class AttributeCountingTokenizer extends Tokenizer {
+  constructor(
+    options: TokenizerOptions,
+    handler: TokenHandler,
+    private readonly counter: ParseCounter
+  ) {
+    super(options, handler);
+  }
+
+  protected override _leaveAttrName(): void {
+    const token = this.currentToken;
+    if (token != null && 'attrs' in token) {
+      this.counter.attributeName(token.attrs.length);
+    }
+    super._leaveAttrName();
+  }
+}
+
+// Each of these walks the formatting list, so each charges its length.
+function chargeEachScanOfTheFormatting(
+  formatting: Parser<CountedTreeMap>['activeFormattingElements'],
+  counter: ParseCounter
+): void {
+  const chargeTheScan =
+    <A extends unknown[], R>(scan: (...args: A) => R) =>
+    (...args: A): R => {
+      counter.tag(formatting.entries.length);
+      return scan(...args);
+    };
+  formatting.getElementEntryInScopeWithTagName = chargeTheScan(
+    formatting.getElementEntryInScopeWithTagName.bind(formatting)
+  );
+  formatting.getElementEntry = chargeTheScan(
+    formatting.getElementEntry.bind(formatting)
+  );
+  formatting.removeEntry = chargeTheScan(
+    formatting.removeEntry.bind(formatting)
+  );
+  formatting.insertElementAfterBookmark = chargeTheScan(
+    formatting.insertElementAfterBookmark.bind(formatting)
+  );
+  formatting.clearToLastMarker = chargeTheScan(
+    formatting.clearToLastMarker.bind(formatting)
+  );
+}
+
+const FORMATTING_A_LIST_HOLDS_UNCHECKED = 3;
+// Each attribute read builds an object of its own. Charged at four, 2,659
+// zero-attribute bolds after three of 900 attributes, the most that pass, took
+// cheerio.load 1.0 s, as long as the most stray end tags that pass.
+const WORK_PER_ATTRIBUTE_LIST_READ = 4;
+
+// Before it adds formatting to a list of three or more entries, parse5 walks
+// the entries up to the last marker and reads the attribute list of each one
+// with the new tag's name, which cheerio's tree builds afresh on every read.
+// Only an entry with as many attributes as the new tag is compared with it,
+// so this covers the compare too.
+function attributesOfTheFormattingNamed(
+  formatting: Parser<CountedTreeMap>['activeFormattingElements'],
+  element: CountedNode
+): number {
+  if (formatting.entries.length < FORMATTING_A_LIST_HOLDS_UNCHECKED) return 0;
+  let work = element.attrs.length + 1;
+  for (const entry of formatting.entries) {
+    if (!('element' in entry)) break;
+    work++;
+    if (
+      entry.element.tagName === element.tagName &&
+      entry.element.namespaceURI === element.namespaceURI
+    ) {
+      work += entry.element.attrs.length * WORK_PER_ATTRIBUTE_LIST_READ;
+    }
+  }
+  return work;
+}
+
+// The parser cheerio.load runs, charging each start and end tag, and each
+// run of text read while formatting is open, the elements open when the tree
+// builder reads it, each attribute name the ones its tag already holds, and
+// each formatting tag the attributes of the formatting it is compared with.
+// The tree cheerio builds keeps each node's children in an array, so placing
+// a node before another, or taking one out, walks and shifts its siblings, and
+// each is charged the children of its parent. Moving the children of one node
+// to another takes them off the front one at a time, so it is charged the
+// children left at each step.
+function tagCountingParser(counter: ParseCounter) {
+  return class TagCountingParser extends Parser<CountedTreeMap> {
+    constructor(
+      options?: ParserOptions<CountedTreeMap>,
+      document?: CountedTreeMap['document'],
+      fragmentContext?: CountedTreeMap['element'] | null
+    ) {
+      super(options, document, fragmentContext);
+      this.tokenizer = new AttributeCountingTokenizer(
+        this.options,
+        this,
+        counter
+      );
+      const formatting = this.activeFormattingElements;
+      const pushFormatting = formatting.pushElement.bind(formatting);
+      formatting.pushElement = (element, token) => {
+        counter.tag(attributesOfTheFormattingNamed(formatting, element));
+        pushFormatting(element, token);
+      };
+      chargeEachScanOfTheFormatting(formatting, counter);
+    }
+
+    override _reconstructActiveFormattingElements(): void {
+      const entries = this.activeFormattingElements.entries.length;
+      if (entries === 0) {
+        super._reconstructActiveFormattingElements();
+        return;
+      }
+      counter.tag(entries);
+      const openBefore = this.openElements.stackTop;
+      super._reconstructActiveFormattingElements();
+      const reopened = this.openElements.stackTop - openBefore;
+      counter.tag(reopened * (this.openElements.stackTop + 1));
+    }
+
+    override onCharacter(token: Token.CharacterToken): void {
+      this.chargeTextUnderFormatting();
+      super.onCharacter(token);
+    }
+
+    override onWhitespaceCharacter(token: Token.CharacterToken): void {
+      this.chargeTextUnderFormatting();
+      super.onWhitespaceCharacter(token);
+    }
+
+    override onNullCharacter(token: Token.CharacterToken): void {
+      this.chargeTextUnderFormatting();
+      super.onNullCharacter(token);
+    }
+
+    private chargeTextUnderFormatting(): void {
+      if (this.activeFormattingElements.entries.length > 0) {
+        counter.tag(this.openElements.stackTop + 1);
+      }
+    }
+
+    private fragmentRoot: CountedNode | null = null;
+
+    override _insertFakeRootElement(): void {
+      super._insertFakeRootElement();
+      this.fragmentRoot = this.openElements.current ?? null;
+    }
+
+    override _adoptNodes(
+      donor: CountedNode | null,
+      recipient: CountedNode
+    ): void {
+      const from = donor ?? this.fragmentRoot;
+      if (from == null) return;
+      const moved = from.childCount;
+      counter.tag((moved * (moved + 1)) / 2);
+      if (moved === 0) return;
+      recipient.childCount += moved;
+      recipient.lastChildIsText = from.lastChildIsText;
+      from.childCount = 0;
+      from.lastChildIsText = false;
+    }
+
+    override onStartTag(token: Token.TagToken): void {
+      counter.tag(this.openElements.stackTop + 1);
+      super.onStartTag(token);
+    }
+
+    override onEndTag(token: Token.TagToken): void {
+      counter.tag(this.openElements.stackTop + 1);
+      super.onEndTag(token);
+    }
+  };
+}
+
 function tallyUpToLimit(
-  build: (options: ParserOptions<CountedTreeMap>) => void
+  build: (
+    options: ParserOptions<CountedTreeMap>,
+    counter: ParseCounter
+  ) => void,
+  tagWorkLimit = Number.POSITIVE_INFINITY
 ): MarkupTally {
-  const counter = new ParseCounter();
+  const counter = new ParseCounter(tagWorkLimit);
   try {
-    build({
-      treeAdapter: countingTreeAdapter(counter),
-      scriptingEnabled: true,
-    });
+    build(
+      {
+        treeAdapter: countingTreeAdapter(counter),
+        scriptingEnabled: true,
+      },
+      counter
+    );
   } catch (error) {
     if (!(error instanceof ParseLimitReached)) throw error;
   }
@@ -471,14 +730,29 @@ function tallyUpToLimit(
 // adoption-agency clones included, with the same scripting setting cheerio
 // passes. Parsing stops as soon as the tally passes the limit.
 export function tallyMarkupUpToLimit(html: string): MarkupTally {
-  return tallyUpToLimit((options) => parse(html, options));
+  return tallyUpToLimit(parseDocument(html));
+}
+
+function parseDocument(html: string) {
+  return (options: ParserOptions<CountedTreeMap>, counter: ParseCounter) => {
+    tagCountingParser(counter).parse(html, options);
+  };
+}
+
+// The same, stopping as well once the tag work passes the in-process limit.
+export function tallyMarkupUpToTagWorkLimit(html: string): MarkupTally {
+  return tallyUpToLimit(parseDocument(html), MAX_IN_PROCESS_TAG_WORK);
 }
 
 // The same for cheerio.load in fragment mode and for a string handed to
 // replaceWith, which parse5 reads by other rules than a document. parse5 holds
 // a fragment under one element of its own, so the level reads one high.
 export function tallyFragmentUpToLimit(html: string): MarkupTally {
-  return tallyUpToLimit((options) => parseFragment(null, html, options));
+  return tallyUpToLimit((options, counter) => {
+    const parser = tagCountingParser(counter).getFragmentParser(null, options);
+    parser.tokenizer.write(html, true);
+    parser.getFragment();
+  });
 }
 
 export function refuseNestedTooDeeply(html: string): never {
@@ -486,6 +760,18 @@ export function refuseNestedTooDeeply(html: string): never {
     bytes: html.length,
     thresholdLevels: MAX_NESTING_LEVELS,
   });
+  throw new HtmlNestedTooDeeplyError();
+}
+
+function refuseOverTheTagWorkLimit(html: string, tagWorkLeft: number): never {
+  console.info(
+    '[DeckParser] page over the in-process tag work limit, refused',
+    {
+      bytes: html.length,
+      tagWorkLeft,
+      thresholdTagWork: MAX_IN_PROCESS_TAG_WORK,
+    }
+  );
   throw new HtmlNestedTooDeeplyError();
 }
 
@@ -501,6 +787,7 @@ function refuseOverTheLimit(
     bytes: html.length,
     thresholdHeapBytes: MAX_PARSE_HEAP_BYTES,
     thresholdElements: MAX_PARSABLE_ELEMENTS,
+    thresholdAttributesPerTag: MAX_ATTRIBUTES_PER_TAG,
   });
   throw new HtmlTooLargeToParseError();
 }
@@ -513,10 +800,27 @@ export function refuseHtmlFragmentTooLargeToParse(html: string): void {
   refuseOverTheLimit(html, tallyFragmentUpToLimit);
 }
 
-// For a reader that has something sensible to do without the page.
-export function isHtmlFitToParse(html: string): boolean {
+// For a reader in the server process, which also bounds the tag work. A
+// reader of several pages passes the budget of its request.
+export function refuseHtmlTooLargeToReadInProcess(
+  html: string,
+  budget: TagWorkBudget = new TagWorkBudget()
+): void {
+  refuseOverTheLimit(html, (page) => {
+    const tagWorkLeft = budget.left;
+    if (tagWorkLeft === 0) refuseOverTheTagWorkLimit(page, tagWorkLeft);
+    const tally = tallyUpToLimit(parseDocument(page), tagWorkLeft);
+    budget.spend(tally.tagWork);
+    if (tally.tagWork > tagWorkLeft) {
+      refuseOverTheTagWorkLimit(page, tagWorkLeft);
+    }
+    return tally;
+  });
+}
+
+function isFit(html: string, refuse: (html: string) => void): boolean {
   try {
-    refuseHtmlTooLargeToParse(html);
+    refuse(html);
     return true;
   } catch (error) {
     if (
@@ -527,4 +831,16 @@ export function isHtmlFitToParse(html: string): boolean {
     }
     throw error;
   }
+}
+
+// For a reader that has something sensible to do without the page.
+export function isHtmlFitToParse(html: string): boolean {
+  return isFit(html, refuseHtmlTooLargeToParse);
+}
+
+export function isHtmlFitToReadInProcess(
+  html: string,
+  budget: TagWorkBudget = new TagWorkBudget()
+): boolean {
+  return isFit(html, (page) => refuseHtmlTooLargeToReadInProcess(page, budget));
 }
