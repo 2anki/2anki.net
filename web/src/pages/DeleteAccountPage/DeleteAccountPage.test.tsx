@@ -343,6 +343,27 @@ describe('DeleteAccountPage', () => {
     );
   });
 
+  it('says to email support when the address cannot receive the code', async () => {
+    answerApi({
+      method: 'email_code',
+      code: () => json({ code: 'email_unreachable' }, 422),
+    });
+    render(<DeleteAccountPage setError={vi.fn()} />);
+    openConfirmation();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Email me a code' })
+    );
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "We can't send a code to the email on this account. Email support@2anki.net and we'll delete the account for you."
+    );
+    expect(
+      screen.getByRole('button', { name: 'Email me a code' })
+    ).not.toHaveAttribute('aria-describedby');
+  });
+
   it('shows the refusal and stays signed in when the account was not deleted', async () => {
     const refusal = 'A plan is billed to this email.';
     answerApi({ deletion: () => json({ message: refusal }, 409) });

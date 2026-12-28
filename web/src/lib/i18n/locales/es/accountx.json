@@ -67,7 +67,8 @@
     "proofMissing": "Escribe tu contraseña o un código de tu correo para eliminar tu cuenta.",
     "tooManyTries": "Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.",
     "tooManyCodes": "Has pedido 3 códigos en 15 minutos. Usa el más reciente o espera y pide otro.",
-    "codeFailed": "No pudimos enviar el código. Inténtalo de nuevo en un minuto."
+    "codeFailed": "No pudimos enviar el código. Inténtalo de nuevo en un minuto.",
+    "emailUnreachable": "No podemos enviar un código al correo de esta cuenta. Escribe a support@2anki.net y eliminaremos la cuenta por ti."
   },
   "cardOptions": {
     "back": "Atrás",

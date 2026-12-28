@@ -138,12 +138,20 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
       return;
     }
     setCodeState(codeWasSent ? 'sent' : 'idle');
-    showError(
-      response?.status === 429
-        ? t('deleteAccount.tooManyCodes')
-        : t('deleteAccount.codeFailed'),
-      false
-    );
+    showError(await codeRefusal(response), false);
+  };
+
+  const codeRefusal = async (response: Response | null): Promise<string> => {
+    if (response?.status === 429) {
+      return t('deleteAccount.tooManyCodes');
+    }
+    if (
+      response != null &&
+      (await readRefusal(response)).code === 'email_unreachable'
+    ) {
+      return t('deleteAccount.emailUnreachable');
+    }
+    return t('deleteAccount.codeFailed');
   };
 
   const handleDelete = async (event: React.FormEvent) => {

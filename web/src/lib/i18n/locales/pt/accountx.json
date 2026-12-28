@@ -67,7 +67,8 @@
     "proofMissing": "Digite sua senha ou um código do seu e-mail para excluir sua conta.",
     "tooManyTries": "Tentativas demais. Espere 15 minutos e tente de novo.",
     "tooManyCodes": "Você pediu 3 códigos em 15 minutos. Use o mais recente ou espere e peça de novo.",
-    "codeFailed": "Não conseguimos enviar o código. Tente de novo em um minuto."
+    "codeFailed": "Não conseguimos enviar o código. Tente de novo em um minuto.",
+    "emailUnreachable": "Não conseguimos enviar um código para o e-mail desta conta. Escreva para support@2anki.net e excluiremos a conta para você."
   },
   "cardOptions": {
     "back": "Voltar",

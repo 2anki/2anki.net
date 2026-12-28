@@ -67,7 +67,8 @@
     "proofMissing": "Saisis ton mot de passe ou un code reçu par e-mail pour supprimer ton compte.",
     "tooManyTries": "Trop de tentatives. Attends 15 minutes, puis réessaie.",
     "tooManyCodes": "Tu as demandé 3 codes en 15 minutes. Utilise le plus récent ou attends avant d'en demander un autre.",
-    "codeFailed": "Impossible d'envoyer le code. Réessaie dans une minute."
+    "codeFailed": "Impossible d'envoyer le code. Réessaie dans une minute.",
+    "emailUnreachable": "Nous ne pouvons pas envoyer de code à l'adresse e-mail de ce compte. Écris à support@2anki.net et nous supprimerons le compte pour toi."
   },
   "cardOptions": {
     "back": "Retour",

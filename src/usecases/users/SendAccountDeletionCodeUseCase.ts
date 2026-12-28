@@ -1,5 +1,6 @@
 import type { IAccountDeletionCodeRepository } from '../../data_layer/AccountDeletionCodeRepository';
 import type UsersRepository from '../../data_layer/UsersRepository';
+import { isValidEmailShape } from '../../lib/email/isValidEmailShape';
 import type { IEmailService } from '../../services/EmailService/EmailService';
 import {
   accountDeletionCodeHash,
@@ -12,7 +13,14 @@ const MAX_CODES_PER_WINDOW = 3;
 
 export type SendAccountDeletionCodeOutcome =
   | { ok: true }
-  | { ok: false; reason: 'rate_limited' | 'no_account' | 'send_failed' };
+  | {
+      ok: false;
+      reason:
+        | 'rate_limited'
+        | 'no_account'
+        | 'send_failed'
+        | 'email_unreachable';
+    };
 
 export class SendAccountDeletionCodeUseCase {
   constructor(
@@ -20,7 +28,7 @@ export class SendAccountDeletionCodeUseCase {
     private readonly codesRepo: IAccountDeletionCodeRepository,
     private readonly emailService: Pick<
       IEmailService,
-      'sendAccountDeletionCodeEmail'
+      'sendAccountDeletionCodeEmail' | 'isRecipientSuppressed'
     >,
     private readonly newCode: () => string = newAccountDeletionCode
   ) {}
@@ -29,6 +37,9 @@ export class SendAccountDeletionCodeUseCase {
     const user = await this.usersRepo.getById(String(userId));
     if (user == null || typeof user.email !== 'string') {
       return { ok: false, reason: 'no_account' };
+    }
+    if (!(await this.canReceiveMail(user.email))) {
+      return { ok: false, reason: 'email_unreachable' };
     }
 
     const now = new Date();
@@ -55,5 +66,12 @@ export class SendAccountDeletionCodeUseCase {
       return { ok: false, reason: 'send_failed' };
     }
     return { ok: true };
+  }
+
+  private async canReceiveMail(email: string): Promise<boolean> {
+    if (!isValidEmailShape(email)) {
+      return false;
+    }
+    return !(await this.emailService.isRecipientSuppressed(email));
   }
 }

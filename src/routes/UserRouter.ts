@@ -561,6 +561,8 @@ const UserRouter = () => {
    *         description: "{ sent: true }"
    *       401:
    *         description: Authentication required
+   *       422:
+   *         description: "{ code: email_unreachable } when the account's address cannot receive mail"
    *       429:
    *         description: "{ code: rate_limited }"
    */

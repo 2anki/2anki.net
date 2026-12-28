@@ -93,7 +93,8 @@
     "proofMissing": "Enter your password or a code from your email to delete your account.",
     "tooManyTries": "Too many tries. Wait 15 minutes, then try again.",
     "tooManyCodes": "You've asked for 3 codes in 15 minutes. Use the newest one, or wait and ask again.",
-    "codeFailed": "We couldn't send the code. Try again in a minute."
+    "codeFailed": "We couldn't send the code. Try again in a minute.",
+    "emailUnreachable": "We can't send a code to the email on this account. Email support@2anki.net and we'll delete the account for you."
   },
   "cardOptions": {
     "back": "Back",

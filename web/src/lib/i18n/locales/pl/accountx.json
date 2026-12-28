@@ -67,7 +67,8 @@
     "proofMissing": "Wpisz hasło albo kod z e-maila, żeby usunąć konto.",
     "tooManyTries": "Zbyt wiele prób. Odczekaj 15 minut i spróbuj ponownie.",
     "tooManyCodes": "W ciągu 15 minut wysłaliśmy już 3 kody. Użyj najnowszego albo odczekaj i poproś ponownie.",
-    "codeFailed": "Nie udało się wysłać kodu. Spróbuj ponownie za minutę."
+    "codeFailed": "Nie udało się wysłać kodu. Spróbuj ponownie za minutę.",
+    "emailUnreachable": "Nie możemy wysłać kodu na adres e-mail tego konta. Napisz na support@2anki.net, a usuniemy konto za Ciebie."
   },
   "cardOptions": {
     "back": "Wstecz",
