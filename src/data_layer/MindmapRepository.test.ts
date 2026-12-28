@@ -227,22 +227,33 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
         edges: [],
       };
       const created = await repo.create({ user_id: userId, title: 'T', data });
-      await db.raw(
-        `CREATE FUNCTION reject_mindmap_cleanup() RETURNS trigger AS $body$
-         BEGIN RAISE EXCEPTION 'cleanup queue unavailable'; END
-         $body$ LANGUAGE plpgsql`
-      );
-      await db.raw(
-        `CREATE TRIGGER reject_mindmap_cleanup BEFORE INSERT ON ${MINDMAP_STORAGE_CLEANUPS_TABLE}
-         FOR EACH ROW EXECUTE FUNCTION reject_mindmap_cleanup()`
-      );
+      const impatientDb = Knex({
+        ...KnexConfig,
+        pool: {
+          min: 0,
+          max: 1,
+          afterCreate: (
+            connection: { query: (sql: string, done: () => void) => void },
+            done: (error: Error | null, connection: unknown) => void
+          ) => {
+            connection.query("SET lock_timeout = '200ms'", () =>
+              done(null, connection)
+            );
+          },
+        },
+      });
+      const queueHolder = await db.transaction();
       try {
-        await expect(repo.delete(created.id, userId)).rejects.toThrow();
+        await queueHolder(MINDMAP_STORAGE_CLEANUPS_TABLE).insert({
+          mindmap_id: created.id,
+          user_id: userId,
+        });
+        await expect(
+          new MindmapRepository(impatientDb).delete(created.id, userId)
+        ).rejects.toMatchObject({ code: '55P03' });
       } finally {
-        await db.raw(
-          `DROP TRIGGER reject_mindmap_cleanup ON ${MINDMAP_STORAGE_CLEANUPS_TABLE}`
-        );
-        await db.raw('DROP FUNCTION reject_mindmap_cleanup()');
+        await queueHolder.rollback();
+        await impatientDb.destroy();
       }
 
       const survivor = await repo.findById(created.id, userId);
