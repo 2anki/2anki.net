@@ -533,28 +533,53 @@ function labelOf(text: string): { word: string; length: number } | null {
 const INLINE_LAYOUT_LABEL =
   /(?:^|\s)((?:\p{L}|\p{M}){2,}|\p{Lo})(?:\s*\d+)?\s*[:：]/gu;
 
-function inlineLabelAfter(text: string, from: number, other: string) {
-  for (const match of text.slice(from).matchAll(INLINE_LAYOUT_LABEL)) {
-    const word = match[1].toLocaleLowerCase();
-    if (word !== other) return word;
-  }
-  return null;
+function inlineLabelsAfter(text: string, from: number, other: string) {
+  return [...text.slice(from).matchAll(INLINE_LAYOUT_LABEL)]
+    .map((match) => match[1].toLocaleLowerCase())
+    .filter((word) => word !== other);
+}
+
+interface LabelledUnit {
+  unit: Unit;
+  label: { word: string; length: number };
+}
+
+function labelledUnits(units: Unit[]): LabelledUnit[] {
+  return units.flatMap((unit) => {
+    if (!unit.hasContent || unit.isNote) return [];
+    const label = labelOf(unit.text);
+    return label == null ? [] : [{ unit, label }];
+  });
+}
+
+function answerCandidates(
+  { unit, label }: LabelledUnit,
+  question: string
+): string[] {
+  if (label.word !== question) return [label.word];
+  return [...new Set(inlineLabelsAfter(unit.text, label.length, question))];
+}
+
+function countUses(words: string[]): Map<string, number> {
+  const uses = new Map<string, number>();
+  for (const word of words) uses.set(word, (uses.get(word) ?? 0) + 1);
+  return uses;
 }
 
 function learnLabels(units: Unit[]): LearnedLabels | null {
-  let question: string | null = null;
-  for (const unit of units) {
-    if (!unit.hasContent || unit.isNote) continue;
-    const label = labelOf(unit.text);
-    if (label == null) continue;
-    if (question != null && label.word !== question) {
-      return { question, answer: label.word };
-    }
-    question ??= label.word;
-    const inline = inlineLabelAfter(unit.text, label.length, question);
-    if (inline != null) return { question, answer: inline };
-  }
-  return null;
+  const labelled = labelledUnits(units);
+  const recurs = (uses: Map<string, number>, word: string) =>
+    (uses.get(word) ?? 0) >= MIN_QUESTION_ANSWER_PAIRS;
+  const starts = countUses(labelled.map(({ label }) => label.word));
+  const first = labelled.findIndex(({ label }) => recurs(starts, label.word));
+  if (first === -1) return null;
+  const question = labelled[first].label.word;
+  const candidates = labelled
+    .slice(first)
+    .flatMap((entry) => answerCandidates(entry, question));
+  const answerUses = countUses(candidates);
+  const answer = candidates.find((word) => recurs(answerUses, word));
+  return answer == null ? null : { question, answer };
 }
 
 interface MarkerSpan {

@@ -223,10 +223,14 @@ describe('PrepareDeck: Word layout picker', () => {
       expect(choice.best).toBeNull();
     });
 
-    it('never asks about a document that converts fine', async () => {
-      const result = await convert('questionThenAnswerParagraphs', {
-        'ask-word-layout': 'true',
-      });
+    it.each<WordLayout>([
+      'questionThenAnswerParagraphs',
+      'singleLetterMarkers',
+      'questionAndAnswerWordLines',
+      'questionAndAnswerInOneParagraph',
+    ])('never asks about %s, which converts fine', async (layout) => {
+      const result = await convert(layout, { 'ask-word-layout': 'true' });
+      expect(result.cardCount).toBe(QUESTION_ANSWER_PAIRS.length);
       expect(result.blankBackCount).toBe(0);
       expect(result.wordLayout).toBeUndefined();
     });
@@ -446,6 +450,85 @@ describe('PrepareDeck: Word layout picker', () => {
       expect(choice.offers.map((offer) => offer.layout)).not.toContain(
         'term-definition'
       );
+    });
+
+    describe('with one-word terms before a colon', () => {
+      const ONE_WORD_TERMS: readonly (readonly [string, string])[] = [
+        ['Osmosis', 'water moving across a membrane'],
+        ['Diffusion', 'particles spreading out'],
+        ['Mitosis', 'one cell dividing into two'],
+        ['Endocytosis', 'the cell engulfs material'],
+      ];
+      const oneWordGlossary = () =>
+        buildDocx({
+          body: ONE_WORD_TERMS.map(([term, definition]) =>
+            docxParagraph(docxRun(`${term}: ${definition}`))
+          ).join(''),
+        });
+      const oneWordCards = () =>
+        ONE_WORD_TERMS.map(([term, definition]) => [
+          toggle(term),
+          `<p>${definition}</p>`,
+        ]);
+
+      it('leaves the document as it is when labels are picked', async () => {
+        const today = await convert(oneWordGlossary());
+        const forced = await convert(oneWordGlossary(), {
+          'rescue-rule': 'labels',
+        });
+        expect(forced.faces).toEqual(today.faces);
+      });
+
+      it('offers term and definition as the best layout', async () => {
+        const choice = await askFor(oneWordGlossary());
+        expect(choice.offers.map((offer) => offer.layout)).not.toContain(
+          'labels'
+        );
+        expect(
+          choice.offers.find((offer) => offer.layout === 'term-definition')
+        ).toEqual({
+          layout: 'term-definition',
+          cards: 4,
+          filled: 4,
+          sample: { front: 'Osmosis', back: 'water moving across a membrane' },
+        });
+        expect(choice.best).toBe('term-definition');
+      });
+
+      it('ships a saved term and definition layout without asking', async () => {
+        const { faces, blankBackCount, wordLayout } = await convert(
+          oneWordGlossary(),
+          { 'ask-word-layout': 'true', 'word-layout': 'term-definition' }
+        );
+        expect(faces).toEqual(oneWordCards());
+        expect(blankBackCount).toBe(0);
+        expect(wordLayout).toEqual({
+          layout: 'term-definition',
+          source: 'saved',
+        });
+      });
+
+      it('builds a picked term and definition layout when Claude is on but not allowed', async () => {
+        const { faces, blankBackCount, wordLayout } = await convert(
+          oneWordGlossary(),
+          { 'claude-ai-flashcards': 'true', 'rescue-rule': 'term-definition' },
+          100
+        );
+        expect(faces).toEqual(oneWordCards());
+        expect(blankBackCount).toBe(0);
+        expect(wordLayout).toEqual({
+          layout: 'term-definition',
+          source: 'picked',
+        });
+      });
+
+      it('asks again when the saved layout is labels', async () => {
+        const choice = await askFor(oneWordGlossary(), {
+          'word-layout': 'labels',
+        });
+        expect(choice.savedLayout).toBe('labels');
+        expect(choice.best).toBe('term-definition');
+      });
     });
 
     it('asks with a saved term and definition layout named when it does not fit', async () => {

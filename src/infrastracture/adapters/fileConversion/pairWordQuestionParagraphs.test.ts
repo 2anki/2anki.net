@@ -504,3 +504,58 @@ describe('a line-break answer that is only media', () => {
     }
   );
 });
+
+describe('forceWordLayout with labels', () => {
+  const labelled = (question: string, answer: string) =>
+    paragraphs(
+      PAIRS.flatMap(([q, a]) => [`${question}: ${q}`, `${answer}: ${a}`])
+    );
+
+  it.each([
+    ['Question:/Answer: lines', labelled('Question', 'Answer')],
+    [
+      'Question: and Answer: in one paragraph',
+      paragraphs(PAIRS.map(([q, a]) => `Question: ${q} Answer: ${a}`)),
+    ],
+  ])('pairs %s', (_label, html) => {
+    expect(forceWordLayout(html, 'labels')).toBe(toggles());
+  });
+
+  it('pairs labels past an opening line whose label is used once', () => {
+    const html =
+      paragraphs(['Topic: anatomy']) + labelled('Question', 'Answer');
+    expect(forceWordLayout(html, 'labels')).toBe(
+      unpaired('Topic: anatomy') + toggles()
+    );
+  });
+
+  it.each([
+    [
+      'a one-word term on every line',
+      paragraphs([
+        'Osmosis: water moving across a membrane',
+        'Diffusion: particles spreading out',
+        'Mitosis: one cell dividing into two',
+        'Endocytosis: the cell engulfs material',
+      ]),
+    ],
+    [
+      'only two labelled questions',
+      paragraphs(
+        PAIRS.slice(0, 2).flatMap(([q, a]) => [
+          `Question: ${q}`,
+          `Answer: ${a}`,
+        ])
+      ),
+    ],
+    [
+      'a question label whose answer label is used once',
+      paragraphs([
+        ...PAIRS.map(([q]) => `Question: ${q}`),
+        'Answer: The frontal bone',
+      ]),
+    ],
+  ])('leaves %s as it is', (_label, html) => {
+    expect(forceWordLayout(html, 'labels')).toBe(html);
+  });
+});
