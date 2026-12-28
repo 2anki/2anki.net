@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 const everyTableMigration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
 const capabilityUrlMigration = require('../../migrations/20261228220000_hide_capability_url_columns_from_readonly_role.js');
+const deckKeyMigration = require('../../migrations/20261228230000_hide_deck_key_columns_from_readonly_role.js');
 const {
   READONLY_GRANTS_SCRIPT,
 } = require('../../migrations/support/readonlyGrants.js');
@@ -15,6 +16,7 @@ describe.each([
     everyTableMigration,
   ],
   ['20261228220000 hide capability URL columns', capabilityUrlMigration],
+  ['20261228230000 hide deck key columns', deckKeyMigration],
 ])('%s', (_name, migration) => {
   let capturedSql: string[];
 

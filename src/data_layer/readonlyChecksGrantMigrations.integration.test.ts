@@ -5,6 +5,7 @@ import KnexConfig from '../KnexConfig';
 const migration = require('../../migrations/20261228004145_grant_readonly_select_on_password_attempts.js');
 const everyTableMigration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
 const capabilityUrlMigration = require('../../migrations/20261228220000_hide_capability_url_columns_from_readonly_role.js');
+const deckKeyMigration = require('../../migrations/20261228230000_hide_deck_key_columns_from_readonly_role.js');
 
 const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 const ROLE = 'readonly_checks';
@@ -211,6 +212,8 @@ const WIDER_PRIVILEGES =
       ['error_events', 'url'],
       ['dropbox_uploads', 'link'],
       ['users', 'signup_origin'],
+      ['uploads', 'key'],
+      ['deck_shares', 'upload_key'],
     ])('refuses the role %s.%s', async (table, column) => {
       await everyTableMigration.up(db);
 
@@ -227,6 +230,7 @@ const WIDER_PRIVILEGES =
       ['abandoned_checkout_recovery_emails', 'recovery_url_expires_at'],
       ['google_drive_uploads', 'url'],
       ['notion_top_level_pages', 'url'],
+      ['feature_flags', 'key'],
     ])(
       'still lets the role read %s.%s, which no table-qualified entry names',
       async (table, column) => {
@@ -421,6 +425,117 @@ const WIDER_PRIVILEGES =
 
       await capabilityUrlMigration.down(db);
       expect(await capabilityColumnAccess()).toEqual(CAPABILITY_COLUMNS_HIDDEN);
+    });
+  }
+);
+
+(RUN_INTEGRATION ? describe : describe.skip)(
+  '20261228230000 hides deck key columns against a migrated Postgres (integration)',
+  () => {
+    const db = Knex(KnexConfig);
+    let createdRole = false;
+
+    async function tablePrivilege(table: string): Promise<boolean> {
+      const result = await db.raw(
+        'select has_table_privilege(?, ?, ?) as allowed',
+        [ROLE, table, 'SELECT']
+      );
+      return result.rows[0].allowed;
+    }
+
+    async function columnSelect(
+      table: string,
+      column: string
+    ): Promise<boolean> {
+      const result = await db.raw(
+        'select has_column_privilege(?, ?, ?, ?) as allowed',
+        [ROLE, table, column, 'SELECT']
+      );
+      return result.rows[0].allowed;
+    }
+
+    async function roleExists(): Promise<boolean> {
+      const result = await db.raw(
+        'select count(*)::int as n from pg_catalog.pg_roles where rolname = ?',
+        [ROLE]
+      );
+      return result.rows[0].n === 1;
+    }
+
+    async function deckKeyColumnAccess() {
+      return {
+        uploadsWholeTable: await tablePrivilege('public.uploads'),
+        uploadsKey: await columnSelect('public.uploads', 'key'),
+        uploadsFilename: await columnSelect('public.uploads', 'filename'),
+        uploadsCreatedAt: await columnSelect('public.uploads', 'created_at'),
+        deckSharesWholeTable: await tablePrivilege('public.deck_shares'),
+        deckSharesUploadKey: await columnSelect(
+          'public.deck_shares',
+          'upload_key'
+        ),
+        deckSharesViewCount: await columnSelect(
+          'public.deck_shares',
+          'view_count'
+        ),
+        featureFlagsKey: await columnSelect('public.feature_flags', 'key'),
+      };
+    }
+
+    const DECK_KEY_COLUMNS_HIDDEN = {
+      uploadsWholeTable: false,
+      uploadsKey: false,
+      uploadsFilename: true,
+      uploadsCreatedAt: true,
+      deckSharesWholeTable: false,
+      deckSharesUploadKey: false,
+      deckSharesViewCount: true,
+      featureFlagsKey: true,
+    };
+
+    afterAll(async () => {
+      try {
+        if (createdRole) {
+          await db.raw('drop owned by readonly_checks');
+          await db.raw('drop role if exists readonly_checks');
+        }
+      } finally {
+        await db.destroy();
+      }
+    });
+
+    it('does nothing when the read-only role does not exist', async (context) => {
+      if (await roleExists()) {
+        context.skip();
+      }
+      await expect(deckKeyMigration.up(db)).resolves.toBeUndefined();
+      await expect(deckKeyMigration.down(db)).resolves.toBeUndefined();
+      expect(await roleExists()).toBe(false);
+    });
+
+    it('takes back uploads.key and deck_shares.upload_key that the earlier grants exposed', async () => {
+      if (!(await roleExists())) {
+        await db.raw('create role readonly_checks nologin');
+        createdRole = true;
+      }
+      await db.raw(
+        'grant select (id, key, filename, created_at) on public.uploads to readonly_checks'
+      );
+      await db.raw('grant select on public.deck_shares to readonly_checks');
+      expect(await columnSelect('public.uploads', 'key')).toBe(true);
+      expect(await columnSelect('public.deck_shares', 'upload_key')).toBe(true);
+
+      await deckKeyMigration.up(db);
+
+      expect(await deckKeyColumnAccess()).toEqual(DECK_KEY_COLUMNS_HIDDEN);
+    });
+
+    it('gives the same grants when it runs again, and keeps them on rollback', async () => {
+      await deckKeyMigration.up(db);
+      await deckKeyMigration.up(db);
+      expect(await deckKeyColumnAccess()).toEqual(DECK_KEY_COLUMNS_HIDDEN);
+
+      await deckKeyMigration.down(db);
+      expect(await deckKeyColumnAccess()).toEqual(DECK_KEY_COLUMNS_HIDDEN);
     });
   }
 );
