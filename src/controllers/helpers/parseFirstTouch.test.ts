@@ -78,6 +78,37 @@ describe('parseFirstTouch', () => {
     expect(parseFirstTouch(raw).signupReferrer).toBeNull();
   });
 
+  it.each([
+    ['/s/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
+    ['/s/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10/', '/s/'],
+    ['/S/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
+    ['/users/r/9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ['/Users/R/9f3a2b1c8d7e6f5a4b3c2d1e/extra', '/users/r/'],
+  ])(
+    'drops the bearer token from a share or password reset landing path %s',
+    (landingPath, expected) => {
+      const raw = JSON.stringify({ landingPath, referrer: null });
+      expect(parseFirstTouch(raw).signupOrigin).toBe(expected);
+    }
+  );
+
+  it.each([
+    '/',
+    '/pricing',
+    '/pdf-to-anki',
+    '/step1-anki',
+    '/convert/docx-to-anki',
+    '/answers/notion-toggle-to-anki',
+    '/documentation/getting-started',
+    '/mcp',
+    '/s',
+    '/share/abc',
+    '/users',
+  ])('keeps the non-bearer landing path %s as it was', (landingPath) => {
+    const raw = JSON.stringify({ landingPath, referrer: null });
+    expect(parseFirstTouch(raw).signupOrigin).toBe(landingPath);
+  });
+
   it('keeps a valid landing path even when the referrer is invalid', () => {
     const raw = JSON.stringify({
       landingPath: '/quizlet-to-anki',
