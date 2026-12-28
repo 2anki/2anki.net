@@ -56,7 +56,7 @@
 }
 
 @media (max-width: 640px) {
-  .table thead {
+  .deckTable thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -65,11 +65,11 @@
     white-space: nowrap;
   }
 
-  .table tbody {
+  .deckTable tbody {
     display: block;
   }
 
-  .table tr {
+  .deckTable tr {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
     grid-template-areas:
@@ -82,43 +82,43 @@
     border-bottom: 1px solid var(--color-border-light);
   }
 
-  .table tr:last-child {
+  .deckTable tr:last-child {
     border-bottom: none;
   }
 
-  .table td:not([colspan]) {
+  .deckTable td:not([colspan]) {
     padding: 0;
     border-bottom: none;
     min-width: 0;
   }
 
-  .table td:nth-child(1) {
+  .deckTable td:nth-child(1) {
     grid-area: name;
   }
 
-  .table td:nth-child(2) {
+  .deckTable td:nth-child(2) {
     grid-area: source;
   }
 
-  .table td:nth-child(3) {
+  .deckTable td:nth-child(3) {
     grid-area: created;
   }
 
-  .table td:nth-child(4) {
+  .deckTable td:nth-child(4) {
     grid-area: actions;
   }
 
-  .table tr:has(> td[colspan]) {
+  .deckTable tr:has(> td[colspan]) {
     display: block;
     padding: 0;
     border-bottom: none;
   }
 
-  .table td[colspan] {
+  .deckTable td[colspan] {
     display: block;
   }
 
-  .fileName {
+  .deckTable .fileName {
     display: -webkit-box;
     max-width: 100%;
     white-space: normal;
@@ -127,11 +127,11 @@
     -webkit-box-orient: vertical;
   }
 
-  .timeAgo {
+  .deckTable .timeAgo {
     white-space: nowrap;
   }
 
-  .actions {
+  .deckTable .actions {
     flex-wrap: wrap;
   }
 }

@@ -687,7 +687,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
 
               <div className={styles.card}>
                 <div style={{ overflowX: 'auto' }}>
-                  <table className={styles.table}>
+                  <table className={`${styles.table} ${styles.deckTable}`}>
                     <thead>
                       <tr>
                         <th>{t('downloads.columns.name')}</th>
