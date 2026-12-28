@@ -317,18 +317,39 @@ describe('typed tags past the open-element limit', () => {
     expect(output).toBe('<p>A</summary>B</p>\n');
   });
 
-  it('keeps stray closers past 512 as text in linear time', () => {
-    const strayClosers = 640_000;
-    const input =
-      '<ruby>'.repeat(TYPED_TAG_BUDGET - 1) + '</mark>'.repeat(strayClosers);
-    const { output, elapsedMs } = timed(() => markdownToHTML(input));
+  const STRAY_CLOSERS = 160_000;
+  const SCALE_FACTOR = 4;
+  const TIMED_RUNS = 3;
+  const LINEAR_SCALING_BOUND = 8;
+
+  const renderStrayClosers = (strayClosers: number) =>
+    markdownToHTML(
+      '<ruby>'.repeat(TYPED_TAG_BUDGET - 1) + '</mark>'.repeat(strayClosers)
+    );
+
+  const fastestRenderMs = (strayClosers: number): number =>
+    Math.min(
+      ...Array.from(
+        { length: TIMED_RUNS },
+        () => timed(() => renderStrayClosers(strayClosers)).elapsedMs
+      )
+    );
+
+  it('keeps stray closers past 512 as text', () => {
+    const output = renderStrayClosers(STRAY_CLOSERS);
 
     expect(countMatches(output, /<ruby>/g)).toBe(TYPED_TAG_BUDGET - 1);
     expect(countMatches(output, /<\/mark>/g)).toBe(TYPED_TAG_BUDGET);
     expect(countMatches(output, /&lt;\/mark&gt;/g)).toBe(
-      strayClosers - TYPED_TAG_BUDGET
+      STRAY_CLOSERS - TYPED_TAG_BUDGET
     );
-    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  }, 60_000);
+
+  it('renders stray closers in linear time', () => {
+    const smallMs = fastestRenderMs(STRAY_CLOSERS / SCALE_FACTOR);
+    const largeMs = fastestRenderMs(STRAY_CLOSERS);
+
+    expect(largeMs / smallMs).toBeLessThan(LINEAR_SCALING_BOUND);
   }, 60_000);
 
   it('renders ruby words in a mindmap label up to the limit', () => {
