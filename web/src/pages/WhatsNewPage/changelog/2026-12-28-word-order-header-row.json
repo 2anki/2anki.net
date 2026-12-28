@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-word-order-header-row",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Word documents keep their cards in the order you wrote them, and a Term and Definition row at the top of a table no longer becomes a card"
+}

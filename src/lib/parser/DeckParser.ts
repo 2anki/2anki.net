@@ -178,6 +178,30 @@ function isListItem(node: AnyNode): boolean {
   return isTag(node) && node.name === 'li';
 }
 
+function createOutermostListFinder(): (node: AnyNode) => AnyNode | null {
+  const outermost = new Map<AnyNode, AnyNode | null>();
+  return (node) => {
+    const unresolved: AnyNode[] = [];
+    let current: AnyNode | null = node;
+    let found: AnyNode | null = null;
+    while (current != null) {
+      if (outermost.has(current)) {
+        found = outermost.get(current) ?? null;
+        break;
+      }
+      unresolved.push(current);
+      current = current.parent;
+    }
+    for (let index = unresolved.length - 1; index >= 0; index--) {
+      if (found == null && isListElement(unresolved[index])) {
+        found = unresolved[index];
+      }
+      outermost.set(unresolved[index], found);
+    }
+    return found;
+  };
+}
+
 function createNestingCounter(
   counts: (node: AnyNode) => boolean
 ): (node: AnyNode) => number {
@@ -370,6 +394,8 @@ export class DeckParser {
   rescueCandidates: RescueCandidate[] = [];
 
   private sawUnclassifiedParse: boolean;
+
+  private readonly fallbackCardSources = new WeakMap<Note, AnyNode>();
 
   private readonly cardLimit?: number;
   private readonly siblingNames: string[];
@@ -968,10 +994,10 @@ export class DeckParser {
         cards.push(...overlappingLineNotes);
       } else {
         this.sawUnclassifiedParse = true;
-        const unclassified = [
+        const unclassified = this.inDocumentOrder(dom, [
           ...this.extractCardsFromLists(dom, disableIndentedBullets),
           ...paragraphs,
-        ].filter((note) => this.unclassifiedCardSurvives(note));
+        ]).filter((note) => this.unclassifiedCardSurvives(note));
         cards.push(...unclassified);
       }
     } else if (this.settings.disableIndentedBulletPoints) {
@@ -3073,7 +3099,39 @@ export class DeckParser {
 
   private extractCardsFromParagraph(dom: cheerio.CheerioAPI) {
     const paragraphs = dom('p').toArray();
-    return paragraphs.map((p) => new Note(dom(p).html() ?? '', ''));
+    return paragraphs.map((p) => this.fallbackCard(dom(p).html() ?? '', p));
+  }
+
+  private fallbackCard(front: string, source: AnyNode): Note {
+    const note = new Note(front, '');
+    this.fallbackCardSources.set(note, source);
+    return note;
+  }
+
+  private inDocumentOrder(dom: cheerio.CheerioAPI, notes: Note[]): Note[] {
+    const position = new Map<AnyNode, number>();
+    dom('*').each((index, element) => {
+      position.set(element, index);
+    });
+    const outermostList = createOutermostListFinder();
+    const positionOf = (note: Note): number => {
+      const source = this.fallbackCardSources.get(note);
+      if (source == null) {
+        return Number.POSITIVE_INFINITY;
+      }
+      return (
+        position.get(outermostList(source) ?? source) ??
+        Number.POSITIVE_INFINITY
+      );
+    };
+    const isBlank = (note: Note): boolean => note.name.trim() === '';
+    const ordered = notes
+      .filter((note) => !isBlank(note))
+      .map((note) => ({ note, at: positionOf(note) }))
+      .sort((first, second) => first.at - second.at)
+      .map(({ note }) => note);
+    let next = 0;
+    return notes.map((note) => (isBlank(note) ? note : ordered[next++]));
   }
 
   private extractCardsFromLists(
@@ -3108,11 +3166,11 @@ export class DeckParser {
       listDepth(list) === MAX_LIST_FALLBACK_DEPTH;
     lists.forEach((list) => {
       if (disableIndentedBullets) {
-        cards.push(new Note(dom(list).html() ?? '', ''));
+        cards.push(this.fallbackCard(dom(list).html() ?? '', list));
       } else if (listDepth(list) <= MAX_LIST_FALLBACK_DEPTH) {
         for (const child of dom(list).find('li')) {
           if (makesCardPerList(child) || isTopItemPastCap(child, list)) {
-            cards.push(new Note(htmlOfItem(child), ''));
+            cards.push(this.fallbackCard(htmlOfItem(child), list));
           }
         }
       }
