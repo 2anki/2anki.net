@@ -9,6 +9,7 @@ import {
   UploadIdentityStats,
 } from '../../../lib/parser/DeckParser';
 import Deck from '../../../lib/parser/Deck';
+import { withoutConvertedExtension } from '../../../lib/parser/helpers/convertedDeckName';
 import {
   isCSVFile,
   isHTMLFile,
@@ -1601,6 +1602,8 @@ async function buildClaudeDeck(
     deckInfo.length === 1
       ? deckInfo[0].name
       : (input.name ?? deckInfo[0]?.name ?? 'Untitled Deck');
+  const packageName =
+    deckInfo.length === 1 ? deckName : withoutConvertedExtension(deckName);
   const exporter = new CustomExporter(deckName, input.workspace.location);
   exporter.configure(deckInfo, { isFree: !input.noLimits });
   const tExport = Date.now();
@@ -1618,7 +1621,7 @@ async function buildClaudeDeck(
   const partOfFile = tripped && paidWithCredits(input);
   const stop = partOfFile ? takeCreditPaidStop(input.userId ?? null) : null;
   return {
-    name: getDeckFilename(deckName),
+    name: getDeckFilename(packageName),
     apkg,
     apkgPath: exporter.savedApkgPath ?? undefined,
     deck: [],

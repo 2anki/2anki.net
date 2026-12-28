@@ -163,6 +163,7 @@ interface BatchBuildContext {
   knownGuids?: KnownGuids;
   uploadIdentity?: UploadIdentityContext;
   remoteImageDownloads: RemoteImageDownloader;
+  siblingNames: string[];
 }
 
 async function buildDeckBatch(
@@ -179,14 +180,18 @@ async function buildDeckBatch(
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames,
   } = ctx;
   const packages: Package[] = [];
   const warnings: string[] = [];
 
+  const deckWorkspaces = fileNames.map(() =>
+    Workspace.subdir(workspace.location)
+  );
   const settled = await Promise.allSettled(
-    fileNames.map((fileName) => {
+    fileNames.map((fileName, index) => {
       const relevantFiles = getRelevantFiles(fileName, zipHandler.files);
-      const deckSubWorkspace = Workspace.subdir(workspace.location);
+      const deckSubWorkspace = deckWorkspaces[index];
       return convertSkippingLockedPdf(fileName, () =>
         prepareDeckInfoOnly(
           {
@@ -200,9 +205,10 @@ async function buildDeckBatch(
             knownGuids,
             uploadIdentity,
             remoteImageDownloads,
+            siblingNames,
           },
           deckSubWorkspace,
-          workspace
+          deckSubWorkspace
         )
       );
     })
@@ -213,6 +219,7 @@ async function buildDeckBatch(
   const emptyReasons: EmptyDeckReason[] = [];
   const rescueCandidateSets: RescueCandidate[][] = [];
   const preparedResults: DeckInfoOnlyResult[] = [];
+  const workspaceOf = new Map<DeckInfoOnlyResult, Workspace>();
   settled.forEach((result, index) => {
     if (result.status === 'rejected') {
       rethrowWholeUploadFailure(result.reason);
@@ -224,6 +231,7 @@ async function buildDeckBatch(
       lockedPdfs.push(result.value.filename);
     } else {
       preparedResults.push(result.value);
+      workspaceOf.set(result.value, deckWorkspaces[index]);
       const reason = reasonFromZeroCardResult(result.value);
       if (reason != null) emptyReasons.push(reason);
       rescueCandidateSets.push(rescueFromZeroCardResult(result.value));
@@ -257,12 +265,12 @@ async function buildDeckBatch(
       );
     }
 
-    batchResults.forEach((result) => {
+    for (const result of batchResults) {
       if (!producedPaths.has(result.outputPath)) {
         if (result.cardCount > 0) {
           stragglers.push(result);
         }
-        return;
+        continue;
       }
       const pkg = new Package(
         result.name,
@@ -294,9 +302,13 @@ async function buildDeckBatch(
       pkg.notionEmptyBackCount = result.notionEmptyBackCount ?? 0;
       pkg.blankBackCount = result.blankBackCount ?? 0;
       pkg.apkgPath = path.resolve(result.outputPath);
+      const deckWorkspace = workspaceOf.get(result);
+      if (deckWorkspace != null) {
+        await liftDecksToParent(deckWorkspace, workspace, [pkg]);
+      }
       packages.push(pkg);
       if (result.warning) warnings.push(result.warning);
-    });
+    }
   }
 
   const stragglerOutcomes = await buildStragglerDecks(
@@ -335,6 +347,7 @@ async function buildStragglerDecks(
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames,
   } = ctx;
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -348,21 +361,32 @@ async function buildStragglerDecks(
       straggler.inputFileName,
       zipHandler.files
     );
+    const deckWorkspace = Workspace.subdir(workspace.location);
     let outcome;
     try {
-      outcome = await convertSkippingLockedPdf(straggler.inputFileName, () =>
-        PrepareDeck({
-          name: straggler.inputFileName,
-          files: relevantFiles,
-          settings,
-          noLimits: paying,
-          workspace,
-          userId,
-          anonymousPassId,
-          knownGuids,
-          uploadIdentity,
-          remoteImageDownloads,
-        })
+      outcome = await convertSkippingLockedPdf(
+        straggler.inputFileName,
+        async () => {
+          const result = await PrepareDeck({
+            name: straggler.inputFileName,
+            files: relevantFiles,
+            settings,
+            noLimits: paying,
+            workspace: deckWorkspace,
+            userId,
+            anonymousPassId,
+            knownGuids,
+            uploadIdentity,
+            remoteImageDownloads,
+            siblingNames,
+          });
+          await liftDecksToParent(
+            deckWorkspace,
+            workspace,
+            result == null ? [] : [result]
+          );
+          return result;
+        }
       );
     } catch (error) {
       rethrowWholeUploadFailure(error);
@@ -498,6 +522,7 @@ async function buildAllInOneSlot(
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames,
   } = ctx;
   // Partial delivery only has a coherent "first N cards" meaning for a zip that
   // resolves to a single deck; a per-file limit on a multi-deck zip would cap
@@ -528,6 +553,7 @@ async function buildAllInOneSlot(
             uploadIdentity,
             cardLimit: perFileCardLimit,
             remoteImageDownloads,
+            siblingNames,
           });
           await liftDecksToParent(
             deckWorkspace,
@@ -754,6 +780,7 @@ export const getPackagesFromZip = async (
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames: supportedFileNames,
   };
 
   if (supportedFileNames.length <= 1 || batchSize <= 1) {

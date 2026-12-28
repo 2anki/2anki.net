@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-converted-deck-names",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Decks from Word, Google Docs, PowerPoint, Excel and image files no longer carry the file ending in their name"
+}

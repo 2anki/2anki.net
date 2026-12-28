@@ -222,7 +222,8 @@ async function processFile(
   cardLimit?: number,
   anonymousPassId?: number | null,
   aiGift?: AiGiftMode | null,
-  boughtCredits?: boolean
+  boughtCredits?: boolean,
+  siblingNames?: string[]
 ): Promise<FileResult> {
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -333,6 +334,7 @@ async function processFile(
       crossFileDedup,
       cardLimit,
       remoteImageDownloads,
+      siblingNames,
     });
 
     if (d) {
@@ -435,11 +437,20 @@ async function convertInSequence(
   workspace: Workspace,
   convert: (file: UploadedFile, ws: Workspace) => Promise<FileResult>
 ): Promise<FileResult[]> {
-  const results: FileResult[] = [];
-  for (const file of files) {
-    results.push(await convert(file, workspace));
+  if (files.length < 2) {
+    return Promise.all(files.map((file) => convert(file, workspace)));
   }
-  return results;
+  const finished: { result: FileResult; decksOnly: Workspace }[] = [];
+  for (const file of files) {
+    const result = await convert(file, workspace);
+    const decksOnly = Workspace.subdir(workspace.location);
+    await liftDecksToParent(workspace, decksOnly, result.packages);
+    finished.push({ result, decksOnly });
+  }
+  for (const { result, decksOnly } of finished) {
+    await liftDecksToParent(decksOnly, workspace, result.packages);
+  }
+  return finished.map(({ result }) => result);
 }
 
 // A credit-paid job may take one file's decks back out, so each file builds in
@@ -674,7 +685,10 @@ async function doGenerationWork(
       parserCardLimit,
       anonymousPassId,
       aiGift,
-      boughtCredits
+      boughtCredits,
+      files
+        .filter((other) => other !== upload)
+        .map((other) => other.originalname)
     );
   };
   const concurrency =

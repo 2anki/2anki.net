@@ -214,11 +214,11 @@ describe('PrepareDeck — a page-image deck whose file name a URL would escape',
   );
 
   it.each([
-    { name: 'Cells &amp; Tissues.ppt', deckName: 'Cells &amp; Tissues.pdf' },
-    { name: 'Week <3> & 4.ppt', deckName: 'Week <3> & 4.pdf' },
-    { name: '50% done.ppt', deckName: '50% done.pdf' },
+    { name: 'Cells &amp; Tissues.ppt', deckName: 'Cells &amp; Tissues' },
+    { name: 'Week <3> & 4.ppt', deckName: 'Week <3> & 4' },
+    { name: '50% done.ppt', deckName: '50% done' },
   ])(
-    'names the deck $deckName, as the file is named',
+    'names the deck $deckName, as the file is named without its ending',
     async ({ name, deckName }) => {
       const decks = await prepare(name);
 

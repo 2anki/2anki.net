@@ -304,7 +304,7 @@ describe('getPackagesFromZip — batch concurrency', () => {
     }
   });
 
-  it('passes parent workspace as outputWorkspace so .apkg files land where the downloader looks', async () => {
+  it('builds each batched deck in its own workspace, never at a path two decks could share', async () => {
     const fileNames = ['deck0.html', 'deck1.html', 'deck2.html'];
 
     mockZipHandlerClass.mockImplementation(function () {
@@ -349,11 +349,10 @@ describe('getPackagesFromZip — batch concurrency', () => {
       workspace
     );
 
-    expect(mockPrepareDeckInfoOnly).toHaveBeenCalled();
+    expect(mockPrepareDeckInfoOnly).toHaveBeenCalledTimes(fileNames.length);
     for (const call of mockPrepareDeckInfoOnly.mock.calls) {
       const [, deckSubWorkspace, outputWorkspace] = call;
-      expect(outputWorkspace).toBe(workspace);
-      expect(outputWorkspace.location).toBe(FAKE_WORKSPACE_LOCATION);
+      expect(outputWorkspace).toBe(deckSubWorkspace);
       expect(deckSubWorkspace.location).not.toBe(FAKE_WORKSPACE_LOCATION);
     }
   });

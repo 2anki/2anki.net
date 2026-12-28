@@ -865,3 +865,70 @@ class TestContentGuidAssignmentScales:
         assert len(set(guids)) == 4000
         assert guids[0] == guid_for("Deck", "Same", "basic", 2001)
         assert guids[1999] == guid_for("Deck", "Same", "basic", 4000)
+
+
+def _built(tmp_path, folder: str, deck_info: list) -> tuple:
+    build_dir = tmp_path / folder
+    build_dir.mkdir()
+    data_file = build_dir / "deck_info.json"
+    data_file.write_text(json.dumps(deck_info))
+    previous_dir = os.getcwd()
+    os.chdir(build_dir)
+    try:
+        apkg_path = build_one_deck(str(data_file), TEMPLATE_DIR)
+    finally:
+        os.chdir(previous_dir)
+    records = json.loads((build_dir / "guids.json").read_text())
+    return apkg_path, [record["guid"] for record in records]
+
+
+CONVERTED_CARDS = [("Capital of Peru?", "Lima"), ("Capital of Chile?", "Santiago")]
+
+
+def _content_guid_deck(name: str, cards: list, guid_deck_name=None) -> list:
+    deck_info = _deck_info_cards(name, cards)
+    deck_info[0]["useContentGuid"] = True
+    if guid_deck_name is not None:
+        deck_info[0]["guidDeckName"] = guid_deck_name
+    return deck_info
+
+
+def test_guid_deck_name_keeps_the_guids_a_deck_had_under_its_old_name(tmp_path):
+    _, old = _built(tmp_path, "old", _content_guid_deck("Geo.docx.html", CONVERTED_CARDS))
+    _, new = _built(
+        tmp_path, "new", _content_guid_deck("Geo", CONVERTED_CARDS, "Geo.docx.html")
+    )
+    _, unguarded = _built(tmp_path, "unguarded", _content_guid_deck("Geo", CONVERTED_CARDS))
+
+    assert new == old
+    assert len(set(new)) == 2
+    assert set(unguarded).isdisjoint(old)
+
+
+def test_reimport_under_the_clean_name_updates_old_notes_and_files_new_ones_there(tmp_path):
+    pytest.importorskip("anki.collection")
+    from anki.collection import Collection, ImportAnkiPackageRequest
+
+    old_apkg, _ = _built(
+        tmp_path, "old", _content_guid_deck("Geo.docx.html", CONVERTED_CARDS)
+    )
+    new_apkg, _ = _built(
+        tmp_path,
+        "new",
+        _content_guid_deck(
+            "Geo", [*CONVERTED_CARDS, ("Capital of Cuba?", "Havana")], "Geo.docx.html"
+        ),
+    )
+
+    collection = Collection(str(tmp_path / "collection.anki2"))
+    try:
+        for apkg_path in (old_apkg, new_apkg):
+            collection.import_anki_package(
+                ImportAnkiPackageRequest(package_path=apkg_path)
+            )
+        assert collection.note_count() == 3
+        assert len(collection.find_cards('deck:"Geo.docx.html"')) == 2
+        assert len(collection.find_cards('deck:"Geo"')) == 1
+        assert len(collection.find_cards('deck:"Geo" Cuba')) == 1
+    finally:
+        collection.close()
