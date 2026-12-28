@@ -56,7 +56,9 @@ describe('AI credit literals in English copy match the server allowance', () => 
   });
 
   it('the comparison table cells show the pass and monthly credits', () => {
-    expect(pricingtableEn.cells.creditsPass).toBe(`${dayPass} / ${weekPass}`);
+    expect(pricingtableEn.cells.creditsPass).toBe(
+      `${dayPass} / ${weekPass} / ${semesterPass}`
+    );
     expect(pricingtableEn.cells.creditsMonth).toBe(`${subscription} / mo`);
   });
 

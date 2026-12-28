@@ -35,6 +35,7 @@
       "cardsUnlimited": "Onbeperkt aantal kaarten",
       "upgrade": "Upgraden",
       "manageSubscription": "Abonnement beheren",
+      "yourPass": "Je pas",
       "cardSettings": "Kaartinstellingen",
       "cardsLeft": "{{remaining}} / {{limit}} kaarten over deze maand"
     }

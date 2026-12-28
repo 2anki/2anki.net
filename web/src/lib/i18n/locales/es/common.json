@@ -35,6 +35,7 @@
       "cardsUnlimited": "Tarjetas ilimitadas",
       "upgrade": "Mejorar plan",
       "manageSubscription": "Gestionar suscripción",
+      "yourPass": "Tu pase",
       "cardSettings": "Ajustes de tarjetas",
       "cardsLeft": "{{remaining}} / {{limit}} tarjetas restantes este mes"
     }

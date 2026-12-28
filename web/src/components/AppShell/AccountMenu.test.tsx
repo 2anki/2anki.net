@@ -10,6 +10,7 @@ import { getSubscriptionStatus } from '../../lib/backend/getSubscriptionStatus';
 import { getAiGift } from '../../lib/backend/aiGift';
 import { formatGiftDate } from '../AiGift/formatGiftDate';
 import { STRIPE_CUSTOMER_PORTAL_URL } from '../../lib/stripePortal';
+import { formatPassEnd } from '../../lib/checkout/formatPassEnd';
 import { AccountMenu } from './AccountMenu';
 
 vi.mock('../../lib/analytics/track', () => ({
@@ -63,6 +64,7 @@ interface RenderOpts {
     subscriber?: boolean;
     autoSyncActive?: boolean;
     passKind?: '24h' | '7d' | '120d' | 'unlimited' | null;
+    passExpiresAt?: string | null;
     planSource?: 'stripe' | 'apple' | 'lifetime' | null;
     subscriptionInfo?: { email?: string | null } | null;
   } | null;
@@ -270,6 +272,67 @@ describe('AccountMenu header and balance', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('names the pass, when it ends, and links to it for a pass holder', () => {
+    const passExpiresAt = '2027-01-04T15:00:00.000Z';
+    renderMenu({
+      locals: { subscriber: true, passKind: '7d', passExpiresAt },
+    });
+    openMenu();
+    expect(screen.getByText('Week Pass')).toBeInTheDocument();
+    expect(
+      screen.getByText(`Ends ${formatPassEnd(passExpiresAt, 'en')}`)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Your pass' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Manage subscription' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Pro')).not.toBeInTheDocument();
+  });
+
+  it('links to the pass without an end line when the end date is missing', () => {
+    renderMenu({ locals: { subscriber: true, passKind: '120d' } });
+    openMenu();
+    expect(screen.getByText('Semester Pass')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Your pass' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Ends /)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['an Auto Sync subscriber', { subscriber: true, autoSyncActive: true }],
+    [
+      'an Apple-billed subscriber',
+      { subscriber: true, passKind: 'unlimited' as const },
+    ],
+  ])('keeps Pro and Manage subscription for %s', (_label, locals) => {
+    renderMenu({ locals });
+    openMenu();
+    expect(screen.getByText('Pro')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Manage subscription' })
+    ).toHaveAttribute('href', '/account');
+    expect(
+      screen.queryByRole('link', { name: 'Your pass' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows no pass link to a free user or a lifetime member', () => {
+    const { unmount } = renderMenu();
+    openMenu();
+    expect(
+      screen.queryByRole('link', { name: 'Your pass' })
+    ).not.toBeInTheDocument();
+    unmount();
+    renderMenu({ locals: { patreon: true, passKind: '24h' } });
+    openMenu();
+    expect(screen.getByText('Lifetime')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Your pass' })
     ).not.toBeInTheDocument();
   });
 
@@ -808,7 +871,7 @@ describe('AccountMenu after a failed renewal', () => {
     [
       'a pass holder with a lapsed plan',
       { subscriber: true, patreon: false, passKind: '7d' as const },
-      'Pro',
+      'Week Pass',
     ],
     [
       'an Apple subscriber with a lapsed plan',

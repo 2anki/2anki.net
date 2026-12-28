@@ -18,7 +18,9 @@ import { useLapsedPayment } from '../../lib/hooks/useLapsedPayment';
 import { STRIPE_CUSTOMER_PORTAL_URL } from '../../lib/stripePortal';
 import { track } from '../../lib/analytics/track';
 import { formatLongDate } from '../../pages/AccountPage/utils/formatLongDate';
+import { formatPassEnd } from '../../lib/checkout/formatPassEnd';
 import {
+  getDatedPassName,
   getPlanLabel,
   isPayingUser,
 } from '../NavigationBar/helpers/getPlanLabel';
@@ -143,6 +145,30 @@ function AiCreditsLine({
   );
 }
 
+function PassLinks({
+  passExpiresAt,
+  onNavigate,
+}: Readonly<{
+  passExpiresAt: string | null | undefined;
+  onNavigate: () => void;
+}>) {
+  const { t, i18n } = useTranslation();
+  const passEnd =
+    passExpiresAt == null ? null : formatPassEnd(passExpiresAt, i18n.language);
+  return (
+    <>
+      {passEnd != null && (
+        <span className={styles.identityUsage}>
+          {t('account:planDetails.passEnds', { date: passEnd })}
+        </span>
+      )}
+      <Link to="/account" onClick={onNavigate} className={styles.accountAction}>
+        {t('nav.accountMenu.yourPass')}
+      </Link>
+    </>
+  );
+}
+
 function avatarInitial(email: string | null | undefined): string {
   const first = email?.trim().charAt(0);
   return first ? first.toUpperCase() : '?';
@@ -241,6 +267,7 @@ export function AccountMenu({
   const panelId = useId();
   const isLoggedIn = locals != null;
   const paying = isPayingUser(locals);
+  const holdsDatedPass = getDatedPassName(locals) != null;
   const { subscription: lapsedSubscription, checking } = useLapsedPayment(
     locals,
     open
@@ -379,7 +406,13 @@ export function AccountMenu({
                 {t('nav.accountMenu.upgrade')}
               </Link>
             )}
-            {locals?.subscriber && !locals.patreon && (
+            {holdsDatedPass && (
+              <PassLinks
+                passExpiresAt={locals?.passExpiresAt}
+                onNavigate={close}
+              />
+            )}
+            {locals?.subscriber && !locals.patreon && !holdsDatedPass && (
               <Link
                 to="/account"
                 onClick={close}

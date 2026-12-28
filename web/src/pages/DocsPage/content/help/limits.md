@@ -39,7 +39,7 @@ PDFs over the free limit fail with: _This file has more than 100 pages, over the
 
 ## AI-generated flashcards
 
-The **Generate flashcards with Claude AI** card option is a Subscription / Lifetime feature. Free accounts see the toggle but the conversion falls back to the standard parser.
+The **Generate flashcards with Claude AI** card option is part of every paid plan: Subscription, Day Pass, Week Pass, Semester Pass, and Lifetime. Free accounts see the toggle but the conversion falls back to the standard parser.
 
 ## Chat
 
@@ -98,15 +98,15 @@ If your subscription lapses, your stored decks are removed in the next daily cle
 
 Free covers the conversion paths most people need: drag in a file, get a deck back. The paid plans add AI-generated flashcards, larger uploads, and longer storage.
 
-| Capability                                       | Free               | Subscription | Lifetime   |
-| ------------------------------------------------ | ------------------ | ------------ | ---------- |
-| Cards per month                                  | 100 (21 anonymous) | Unlimited    | Unlimited  |
-| Anonymous file upload                            | ✓                  | ✓            | ✓          |
-| Account features (history, favorites, templates) | sign-in required   | ✓            | ✓          |
-| AI-generated flashcards (Claude)                 | —                  | ✓            | ✓          |
-| Chat (study assistant)                           | —                  | AI credits   | AI credits |
-| Long-term deck storage                           | 24 h               | active sub   | indefinite |
-| Auto Sync (Notion → Anki)                        | —                  | —            | ✓          |
+| Capability                                       | Free               | Day / Week / Semester Pass | Subscription | Lifetime   |
+| ------------------------------------------------ | ------------------ | -------------------------- | ------------ | ---------- |
+| Cards per month                                  | 100 (21 anonymous) | Unlimited                  | Unlimited    | Unlimited  |
+| Anonymous file upload                            | ✓                  | ✓                          | ✓            | ✓          |
+| Account features (history, favorites, templates) | sign-in required   | ✓                          | ✓            | ✓          |
+| AI-generated flashcards (Claude)                 | —                  | ✓                          | ✓            | ✓          |
+| Chat (study assistant)                           | —                  | AI credits                 | AI credits   | AI credits |
+| Long-term deck storage                           | 24 h               | active pass                | active sub   | indefinite |
+| Auto Sync (Notion → Anki)                        | —                  | —                          | —            | ✓          |
 
 Auto Sync isn't on sale right now, and it can't be switched on by request. Lifetime accounts keep it, and so do accounts we gave access to. An Auto Sync subscription keeps it only while the subscription stays active. See the [pricing page](/pricing/) for the current plan list. Privacy details — what we read, what we don't — are on the [privacy policy](/documentation/reference/privacy).
 

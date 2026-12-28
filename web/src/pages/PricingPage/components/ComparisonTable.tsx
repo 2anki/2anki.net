@@ -5,7 +5,7 @@ import { FALLBACK_PASS_PRICES } from '../payment.links';
 import type { PassPriceDisplay } from '../../../lib/hooks/usePassPrices';
 import styles from './ComparisonTable.module.css';
 
-const PLANS = ['Free', 'Day / Week pass', 'Pro'];
+const PLANS = ['Free', 'Day / Week / Semester Pass', 'Pro'];
 
 type Cell = boolean | string;
 
@@ -167,7 +167,7 @@ export function ComparisonTable({
 
   const planPrices = [
     '$0',
-    `${passPrices['24h']} / ${passPrices['7d']}`,
+    `${passPrices['24h']} / ${passPrices['7d']} / ${passPrices['120d']}`,
     `${unlimitedMonthlyPrice} / mo`,
   ];
 

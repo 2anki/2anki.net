@@ -39,7 +39,7 @@ PDFs über dem kostenlosen Limit schlagen fehl mit: _Diese Datei hat mehr als 10
 
 ## KI-generierte Karteikarten
 
-Die Kartenoption **Karteikarten mit Claude AI erstellen** ist eine Subscription-/Lifetime-Funktion. Kostenlose Konten sehen den Schalter, aber die Konvertierung fällt auf den Standard-Parser zurück.
+Die Kartenoption **Karteikarten mit Claude AI erstellen** gehört zu jedem bezahlten Plan: Subscription, Day Pass, Week Pass, Semester Pass und Lifetime. Kostenlose Konten sehen den Schalter, aber die Konvertierung fällt auf den Standard-Parser zurück.
 
 ## Chat
 
@@ -76,15 +76,15 @@ Wenn dein Abo ausläuft, werden deine gespeicherten Decks in der nächsten tägl
 
 Free deckt die Konvertierungswege ab, die die meisten Leute brauchen: eine Datei hineinziehen, ein Deck zurückbekommen. Die kostenpflichtigen Pläne fügen KI-generierte Karteikarten, größere Uploads und längere Speicherung hinzu.
 
-| Fähigkeit                                      | Free            | Subscription | Lifetime   |
-| ---------------------------------------------- | --------------- | ------------ | ---------- |
-| Karten pro Monat                               | 100 (21 anonym) | Unbegrenzt   | Unbegrenzt |
-| Anonymer Datei-Upload                          | ✓               | ✓            | ✓          |
-| Kontofunktionen (Verlauf, Favoriten, Vorlagen) | Anmeldung nötig | ✓            | ✓          |
-| KI-generierte Karteikarten (Claude)            | —               | ✓            | ✓          |
-| Chat (Lernassistent)                           | —               | KI-Credits   | KI-Credits |
-| Langzeit-Deckspeicherung                       | 24 h            | aktives Abo  | unbegrenzt |
-| Auto Sync (Notion → Anki)                      | —               | —            | ✓          |
+| Fähigkeit                                      | Free            | Day / Week / Semester Pass | Subscription | Lifetime   |
+| ---------------------------------------------- | --------------- | -------------------------- | ------------ | ---------- |
+| Karten pro Monat                               | 100 (21 anonym) | Unbegrenzt                 | Unbegrenzt   | Unbegrenzt |
+| Anonymer Datei-Upload                          | ✓               | ✓                          | ✓            | ✓          |
+| Kontofunktionen (Verlauf, Favoriten, Vorlagen) | Anmeldung nötig | ✓                          | ✓            | ✓          |
+| KI-generierte Karteikarten (Claude)            | —               | ✓                          | ✓            | ✓          |
+| Chat (Lernassistent)                           | —               | KI-Credits                 | KI-Credits   | KI-Credits |
+| Langzeit-Deckspeicherung                       | 24 h            | aktiver Pass               | aktives Abo  | unbegrenzt |
+| Auto Sync (Notion → Anki)                      | —               | —                          | —            | ✓          |
 
 Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Lifetime-Konten behalten es, ebenso Konten, denen wir Zugang gegeben haben. Mit einem Auto-Sync-Abo bleibt es nur, solange das Abo aktiv ist. Siehe die [Preisseite](/pricing/) für die aktuelle Planliste. Datenschutzdetails — was wir lesen, was nicht — findest du in der [Datenschutzerklärung](/documentation/reference/privacy).
 
