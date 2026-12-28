@@ -891,7 +891,10 @@ describe('runUploadGenerationInWorker — files converted in parallel', () => {
     );
 
     expect(events).toEqual(['start a.html', 'end a.html', 'start zip']);
-    expect(mockSubdir).not.toHaveBeenCalled();
+    expect([
+      mockPrepareDeck.mock.calls[0][0].workspace.location,
+      mockGetPackagesFromZip.mock.calls[0][3].location,
+    ]).toEqual(['/tmp/ws-parent', '/tmp/ws-parent']);
   });
 
   it('converts a single file in the shared workspace, as before', async () => {
