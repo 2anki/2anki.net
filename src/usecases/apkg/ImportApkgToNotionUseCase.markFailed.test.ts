@@ -250,6 +250,7 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
   const PRIVATE_NOTE_FRONT = 'private-front-field-9c1e';
   const PRIVATE_NOTE_BACK = 'private-back-field-2b8d';
   const PRIVATE_PARENT_PAGE = 'private-parent-page-5e4f';
+  const LOGGED_JOB_OBJECT_ID = '6c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
   const BACKOFF_TOTAL_MS = 5_000 + 10_000 + 15_000;
   const CONSOLE_METHODS = ['error', 'warn', 'log', 'info', 'debug'] as const;
 
@@ -315,7 +316,10 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
     return deck;
   }
 
-  function startImportWhoseDatabaseDiesWithTheNotionCall(jobId: string) {
+  function startImportWhoseDatabaseDiesWithTheNotionCall(
+    jobId: string,
+    jobRowId: number | null = null
+  ) {
     const notionApi = {
       createPage: vi.fn().mockImplementation(() => {
         databaseDown = true;
@@ -340,7 +344,7 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
         '1',
         notionApi,
         jobId,
-        { maxNotes: 100 }
+        { maxNotes: 100, jobRowId }
       )
       .then(() => {
         settled = true;
@@ -357,9 +361,16 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
   }
 
   it('stops after four write attempts and three backoff waits', async () => {
-    await repo.create('import-exhausted', '1', 'Deck', 'apkg_import');
-    const importRun =
-      startImportWhoseDatabaseDiesWithTheNotionCall('import-exhausted');
+    const created = await repo.create(
+      'import-exhausted',
+      '1',
+      'Deck',
+      'apkg_import'
+    );
+    const importRun = startImportWhoseDatabaseDiesWithTheNotionCall(
+      'import-exhausted',
+      created?.id ?? null
+    );
 
     await vi.advanceTimersByTimeAsync(BACKOFF_TOTAL_MS + 60_000);
     await vi.advanceTimersByTimeAsync(10 * 60_000);
@@ -372,9 +383,9 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
         .mock.calls.map(([line]) => String(line))
         .filter((line) => line.includes('retrying'))
     ).toEqual([
-      '[apkg-import] job=import-exhausted failure write hit a connection error; retrying in 5000ms',
-      '[apkg-import] job=import-exhausted failure write hit a connection error; retrying in 10000ms',
-      '[apkg-import] job=import-exhausted failure write hit a connection error; retrying in 15000ms',
+      `[apkg-import] job=${created?.id} request=none failure write hit a connection error; retrying in 5000ms`,
+      `[apkg-import] job=${created?.id} request=none failure write hit a connection error; retrying in 10000ms`,
+      `[apkg-import] job=${created?.id} request=none failure write hit a connection error; retrying in 15000ms`,
     ]);
   });
 
@@ -398,10 +409,17 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
     expect(await failInProcessJobs(repo)).toBe(0);
   });
 
-  it('logs that the job could not be marked failed, without deck content or the Notion page', async () => {
-    await repo.create('import-logged', '1', 'Deck', 'apkg_import');
-    const importRun =
-      startImportWhoseDatabaseDiesWithTheNotionCall('import-logged');
+  it('logs that the job could not be marked failed, without deck content, the Notion page or the job object id', async () => {
+    const created = await repo.create(
+      LOGGED_JOB_OBJECT_ID,
+      '1',
+      'Deck',
+      'apkg_import'
+    );
+    const importRun = startImportWhoseDatabaseDiesWithTheNotionCall(
+      LOGGED_JOB_OBJECT_ID,
+      created?.id ?? null
+    );
 
     await vi.advanceTimersByTimeAsync(BACKOFF_TOTAL_MS + 60_000);
     await importRun.run;
@@ -412,11 +430,13 @@ describe('ImportApkgToNotionUseCase when every failed write is lost', () => {
         .mock.calls.filter(
           ([line]) =>
             line ===
-            '[apkg-import] job=import-logged could not be marked failed'
+            `[apkg-import] job=${created?.id} request=none could not be marked failed`
         )
     ).toHaveLength(1);
     const logged = everyLoggedLine();
+    expect(created?.id).toEqual(expect.any(Number));
     for (const privateValue of [
+      LOGGED_JOB_OBJECT_ID,
       PRIVATE_DECK_TITLE,
       PRIVATE_NOTE_FRONT,
       PRIVATE_NOTE_BACK,

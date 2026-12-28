@@ -193,6 +193,9 @@ describe('accessLogWithoutStripeIds', () => {
     ['//s/', 'https://2anki.net/s//'],
     ['/v//', 'https://2anki.net//v/'],
     ['/users//r/', 'https://2anki.net/users%2Fr%2F'],
+    ['/%64ownload/', 'https://2anki.net/%44OWNLOAD/'],
+    ['/v%2F', 'https://2anki.net/%56/'],
+    ['/%61pi/%73hares/', 'https://2anki.net/API/%2573HARES/'],
   ])(
     'writes the request %s and the referrer %s without the token',
     async (requestPrefix, referrerPrefix) => {

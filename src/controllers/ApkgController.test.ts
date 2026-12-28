@@ -553,6 +553,50 @@ describe('ApkgController.importToNotion', () => {
       message: 'Import failed to start.',
     });
   });
+
+  it('hands the import the request id so its log lines can name the request', async () => {
+    const controller = makeController();
+    const req = makeReq() as Request;
+    const res = makeRes({ requestId: 'req-9b2c' }) as Response;
+
+    await controller.importToNotion(req, res);
+
+    expect(executeMock.mock.calls[0][5]).toMatchObject({
+      requestId: 'req-9b2c',
+    });
+  });
+
+  it('logs an import that fails to start by its request, with the error class and code but not the Notion page id', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const pageId = '1a2b3c4d5e6f47a8b9c0d1e2f3a4b5c6';
+    const controller = makeController();
+    const notionService = controller['notionService'] as Mocked<NotionService>;
+    (notionService.getNotionAPI as Mock).mockRejectedValue(
+      Object.assign(new Error(`Request to page ${pageId} timed out`), {
+        name: 'RequestTimeoutError',
+        code: 'notionhq_client_request_timeout',
+      })
+    );
+    const req = makeReq({ body: {} }) as Request;
+    const res = makeRes({ requestId: 'req-9b2c' }) as Response;
+
+    await controller.importToNotion(req, res);
+    const calls = errorSpy.mock.calls;
+    errorSpy.mockRestore();
+
+    expect(calls).toEqual([
+      [
+        '[apkg-import] request=req-9b2c start failed',
+        {
+          error: expect.objectContaining({
+            name: 'RequestTimeoutError',
+            code: 'notionhq_client_request_timeout',
+          }),
+        },
+      ],
+    ]);
+    expect(JSON.stringify(calls)).not.toContain(pageId);
+  });
 });
 
 describe('ApkgController preview of an upload that is not a zip', () => {

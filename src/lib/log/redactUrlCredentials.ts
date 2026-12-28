@@ -5,6 +5,7 @@ import {
   SEGMENT_CHAR,
   SLASH,
   queryValuePatterns,
+  routeWord,
 } from './encodedUrlSeparators';
 
 // Sign-in, password reset, claim, email-change and unsubscribe links carry
@@ -20,8 +21,11 @@ const TOKEN_SEGMENT = `(?:${SEGMENT_CHAR})+`;
 // stays linear (CWE-1333).
 const SLASHES = `${SLASH}+`;
 
+const API = routeWord('api');
+const USERS = routeWord('users');
+
 const TOKEN_IN_PATH = new RegExp(
-  `(${SLASH}(?:api${SLASHES})?users${SLASHES}r${SLASHES}|${SLASH}api${SLASHES}users${SLASHES}verify${SLASHES}|${SLASH}api${SLASHES}users${SLASHES}magic${SLASHES}(?!confirm(?:[/?#&\\s"%]|$))|${SLASH}api${SLASHES}download${SLASHES}recover${SLASHES})${TOKEN_SEGMENT}`,
+  `(${SLASH}(?:${API}${SLASHES})?${USERS}${SLASHES}${routeWord('r')}${SLASHES}|${SLASH}${API}${SLASHES}${USERS}${SLASHES}${routeWord('verify')}${SLASHES}|${SLASH}${API}${SLASHES}${USERS}${SLASHES}${routeWord('magic')}${SLASHES}(?!${routeWord('confirm')}(?:[/?#&\\s"%]|$))|${SLASH}${API}${SLASHES}${routeWord('download')}${SLASHES}${routeWord('recover')}${SLASHES})${TOKEN_SEGMENT}`,
   'gi'
 );
 // Share links (/s/, /api/shares/), Ankify session links (/v/), deck
@@ -32,7 +36,7 @@ const TOKEN_IN_PATH = new RegExp(
 // contains an /s/ segment is left alone. The host is matched forward and
 // bounded, never in a lookbehind, so a long header stays linear (CWE-1333).
 const BEARER_TOKEN_IN_PATH = new RegExp(
-  `(${SLASH}api${SLASHES}(?:shares|mcp${SLASHES}decks)${SLASHES}|(?:^|[\\s"]|${EQUALS}|${COLON}${SLASH}${SLASH}(?:${SEGMENT_CHAR}){1,255})${SLASHES}(?:[sv]|download)${SLASHES})${TOKEN_SEGMENT}`,
+  `(${SLASH}${API}${SLASHES}(?:${routeWord('shares')}|${routeWord('mcp')}${SLASHES}${routeWord('decks')})${SLASHES}|(?:^|[\\s"]|${EQUALS}|${COLON}${SLASH}${SLASH}(?:${SEGMENT_CHAR}){1,255})${SLASHES}(?:${routeWord('s')}|${routeWord('v')}|${routeWord('download')})${SLASHES})${TOKEN_SEGMENT}`,
   'gi'
 );
 export const URL_CREDENTIAL_QUERY_KEYS = [
