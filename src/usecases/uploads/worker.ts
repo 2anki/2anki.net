@@ -803,7 +803,7 @@ function generationWorkOf(
   if (job == null) return doGenerationWork(task, onProgress);
   const jobCancelled = createJobCancelReader(getDatabase());
   return runCancellableConversion(
-    { jobId: job.objectId, cancelled: () => jobCancelled(job) },
+    { jobRowId: job.jobRowId, cancelled: () => jobCancelled(job) },
     () => doGenerationWork(task, onProgress)
   );
 }

@@ -1,10 +1,12 @@
 import JobRepository from '../../data_layer/JobRepository';
+import { errorWithoutObjectIds } from '../../lib/log/errorWithoutObjectIds';
 
 export const RESTARTED_DURING_IMPORT_REASON =
   '2anki.net restarted before this import finished. Import the file again.';
 
 interface InProcessJob {
   objectId: string;
+  jobRowId: number | null;
   owner: string;
   statusAtShutdown: 'failed' | 'interrupted';
   reasonAtShutdown: string;
@@ -43,8 +45,8 @@ async function endAtShutdown(
     return row != null;
   } catch (err) {
     console.error('[shutdown] Could not end an in-process job', {
-      jobId: job.objectId,
-      err,
+      job: job.jobRowId,
+      err: errorWithoutObjectIds(err),
     });
     return false;
   }

@@ -179,7 +179,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function cancelledAfterFirstCallCameBack(options: Record<string, unknown>) {
   return runCancellableConversion(
-    { jobId: 'job-ws', cancelled: async () => edge.state.finished >= 1 },
+    { jobRowId: null, cancelled: async () => edge.state.finished >= 1 },
     () => convert(options)
   ).catch((caught: unknown) => caught);
 }
@@ -259,7 +259,7 @@ describe('two jobs of one account on bought credits, one cancelled', () => {
     const [cancelled, kept] = await Promise.all([
       cancelledAfterFirstCallCameBack({ isPaying: false, boughtCredits: true }),
       runCancellableConversion(
-        { jobId: 'job-kept', cancelled: async () => false },
+        { jobRowId: null, cancelled: async () => false },
         () => convert({ isPaying: false, boughtCredits: true })
       ),
     ]);
@@ -272,7 +272,7 @@ describe('two jobs of one account on bought credits, one cancelled', () => {
 describe('an 8-chunk document whose job is never cancelled', () => {
   it('sends the halves of every truncated chunk', async () => {
     await runCancellableConversion(
-      { jobId: 'job-ws', cancelled: async () => false },
+      { jobRowId: null, cancelled: async () => false },
       () => convert({ isPaying: true })
     );
 

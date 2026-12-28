@@ -27,7 +27,6 @@ class Workspace {
   }
 
   private ensureExists() {
-    console.log('Ensuring workspace exists', this.location);
     if (!fs.existsSync(this.location)) {
       fs.mkdirSync(this.location, { recursive: true });
     }
@@ -37,7 +36,6 @@ class Workspace {
     const files = await fsp.readdir(this.location);
     const apkg = files.find((file) => file.endsWith('.apkg'));
     if (!apkg) {
-      console.log('No APKG file found', this.location);
       throw new Error('No APKG file found');
     }
     return fsp.readFile(path.join(this.location, apkg));

@@ -45,6 +45,7 @@ import type {
 } from '../lib/parser/DeckParser';
 import StorageHandler from '../lib/storage/StorageHandler';
 import { logFileLabel } from '../lib/logging/logFileLabel';
+import { errorWithoutObjectIds } from '../lib/log/errorWithoutObjectIds';
 import {
   APKG_OVERSIZE_WARNING_RE,
   apkgOversizeWarning,
@@ -673,8 +674,7 @@ function persistConversionSettings(workspaceDir: string, body: unknown): void {
     );
   } catch (error) {
     console.warn('[UploadService] failed to persist conversion settings', {
-      workspaceDir,
-      error,
+      error: errorWithoutObjectIds(error),
     });
   }
 }
@@ -699,8 +699,7 @@ function loadPersistedConversionSettings(
     return new CardOption(input);
   } catch (error) {
     console.warn('[UploadService] ignoring unreadable conversion settings', {
-      workspaceDir,
-      error,
+      error: errorWithoutObjectIds(error),
     });
     return null;
   }
@@ -1016,8 +1015,13 @@ function cardsCountedTowardMonth(
   return admittedOnCredits ? cardsNotMadeByClaude(decks) : cardsIn(decks);
 }
 
+interface RestartedJob {
+  id: number;
+  object_id: string;
+}
+
 function noteCardsLeftUncounted(
-  jobId: string,
+  job: number | null,
   decks: readonly DeckToStore[],
   counted: number,
   funding: UploadCreditFunding
@@ -1027,13 +1031,13 @@ function noteCardsLeftUncounted(
   if (funding.boughtCredits === true) {
     console.info(
       '[ai-credits] cards made with bought credits left out of the monthly count',
-      { jobId, claudeCards, giftFirst: funding.aiGift === 'only' }
+      { job, claudeCards, giftFirst: funding.aiGift === 'only' }
     );
     return;
   }
   console.info(
     '[ai-gift] cards made with gift credits left out of the monthly count',
-    { jobId, claudeCards }
+    { job, claudeCards }
   );
 }
 
@@ -1597,13 +1601,14 @@ class UploadService {
     runInProcessJob(
       {
         objectId: job.object_id,
+        jobRowId: job.id,
         owner,
         statusAtShutdown: 'interrupted',
         reasonAtShutdown: WORKER_INTERRUPTED_REASON,
       },
       () =>
         this.runClaudeRestart(
-          job.object_id,
+          job,
           owner,
           workspaceDir,
           paying,
@@ -1621,9 +1626,7 @@ class UploadService {
       // Only the write is tracked: shutdown waits for it, not for a restart
       // still running, which failInProcessJobs ends.
       trackJobOutcome(
-        this.recordRestartEnd(job.object_id, owner, err).finally(
-          releaseRestartHold
-        )
+        this.recordRestartEnd(job, owner, err).finally(releaseRestartHold)
       );
     });
 
@@ -1631,13 +1634,14 @@ class UploadService {
   }
 
   private async recordRestartEnd(
-    objectId: string,
+    restarted: RestartedJob,
     owner: string,
     err: unknown
   ): Promise<void> {
+    const objectId = restarted.object_id;
     if (isWorkerTerminationError(err)) {
       console.info('[UploadService] restart interrupted by pool drain', {
-        jobId: objectId,
+        job: restarted.id,
       });
       await this.jobRepository.updateJobStatus(
         objectId,
@@ -1730,14 +1734,14 @@ class UploadService {
       await this.discardPartialPromotion(owner, storage, storedKeys, rowKeys);
       throw error;
     }
+    await this.usersRepository.incrementCardUsage(Number(owner), cardsCounted);
+    const job = await this.jobRepository.findJobById(objectId, owner);
     if (decks.length > 1) {
       console.info('[UploadService] async job stored several decks', {
-        jobId: objectId,
+        job: job?.id ?? null,
         decks: decks.length,
       });
     }
-    await this.usersRepository.incrementCardUsage(Number(owner), cardsCounted);
-    const job = await this.jobRepository.findJobById(objectId, owner);
     if (job) {
       await this.jobRepository.deleteJob(String(job.id), owner);
     }
@@ -1769,7 +1773,7 @@ class UploadService {
   }
 
   private async runClaudeRestart(
-    objectId: string,
+    restarted: RestartedJob,
     owner: string,
     workspaceDir: string,
     paying: boolean,
@@ -1777,6 +1781,7 @@ class UploadService {
     requestId: string | undefined,
     onProgress: (step: string) => Promise<void>
   ) {
+    const objectId = restarted.object_id;
     const restartGift = credits.gift;
     const aiGift = restartGift === 'off' ? 'only' : restartGift;
     const boughtCredits = credits.boughtCredits;
@@ -1822,7 +1827,7 @@ class UploadService {
     const { deckInfoArrays, tripped, skippedFiles } =
       await runCancellableConversion(
         {
-          jobId: objectId,
+          jobRowId: restarted.id,
           cancelled: async () =>
             (await this.jobRepository.findJobById(objectId, owner)) == null,
         },
@@ -1842,10 +1847,10 @@ class UploadService {
       deckInfoArrays.flat().filter((d) => d.cards.length > 0),
       settings ?? new CardOption({})
     );
-    const cancelled = await this.jobWasCancelled(objectId, owner);
+    const cancelled = await this.jobWasCancelled(objectId, owner, restarted.id);
     if (cancelled && deckInfo.length === 0) {
       console.info('[UploadService] cancelled job ended with nothing kept', {
-        jobId: objectId,
+        job: restarted.id,
       });
       return;
     }
@@ -1873,11 +1878,11 @@ class UploadService {
     const counted = cardsCountedTowardMonth(paidWithCredits(funding), decks);
 
     await this.checkMonthlyCardLimit(owner, counted, paying);
-    noteCardsLeftUncounted(objectId, decks, counted, funding);
+    noteCardsLeftUncounted(restarted.id, decks, counted, funding);
     if (cancelled) {
       await this.promoteClaudeJobToUpload(objectId, owner, decks, counted);
       console.info('[UploadService] cancelled job kept the cards Claude made', {
-        jobId: objectId,
+        job: restarted.id,
         decks: decks.length,
         cards: cardsIn(decks),
       });
@@ -2452,8 +2457,11 @@ class UploadService {
     let jobRowRemovedHere = false;
     const title =
       files.length === 1 ? files[0].originalname : `${files.length} files`;
+    let job: number | null;
     try {
-      await this.jobRepository.create(ws.id, owner, title, jobType);
+      job =
+        (await this.jobRepository.create(ws.id, owner, title, jobType))?.id ??
+        null;
     } catch (err) {
       this.inFlightConversions.delete(fingerprint);
       throw err;
@@ -2500,13 +2508,13 @@ class UploadService {
           requestId: res.locals.requestId,
           anonymousPassId: getAnonymousPassId(res),
           ...creditContextOf(res),
-          cancelWithJob: { objectId: ws.id, owner },
+          cancelWithJob: { objectId: ws.id, owner, jobRowId: job },
         }
       )
       .then(async ({ packages, warnings, cardFingerprints }) => {
-        if (await this.jobWasCancelled(ws.id, owner)) {
+        if (await this.jobWasCancelled(ws.id, owner, job)) {
           await this.keepWhatClaudeMadeBeforeCancel(
-            ws,
+            { ws, job },
             { owner, ownerId, paying, funding },
             settings,
             packages,
@@ -2526,19 +2534,19 @@ class UploadService {
         if (includesPartialCreditsWarning(warnings)) {
           console.info(
             '[UploadService] async upload stopped part-way on AI credits, shipping the part Claude made',
-            { jobId: ws.id }
+            { job }
           );
         } else if (includesAiCreditsWarning(warnings)) {
           console.info(
             '[UploadService] async upload fell back to the parser on AI credits',
-            { jobId: ws.id }
+            { job }
           );
         }
         const skippedAiFiles = aiFileFailures(warnings ?? []);
         if (skippedAiFiles.length > 0) {
           console.info(
             '[UploadService] async upload shipped without files Claude made no cards from',
-            { jobId: ws.id, skippedAiFiles: skippedAiFiles.length }
+            { job, skippedAiFiles: skippedAiFiles.length }
           );
         }
         const totalCards = packages.reduce((s, p) => s + (p.cardCount ?? 0), 0);
@@ -2572,7 +2580,7 @@ class UploadService {
           const deliveredCards = cardsIn(decks);
           const counted = cardsCountedTowardMonth(admittedOnCredits, decks);
           await this.checkMonthlyCardLimit(owner, counted, paying);
-          noteCardsLeftUncounted(ws.id, decks, counted, funding);
+          noteCardsLeftUncounted(job, decks, counted, funding);
           jobRowRemovedHere = true;
           await this.promoteClaudeJobToUpload(
             ws.id,
@@ -2632,11 +2640,14 @@ class UploadService {
         }
       })
       .catch(async (err: unknown) => {
-        if (!jobRowRemovedHere && (await this.jobWasCancelled(ws.id, owner))) {
+        if (
+          !jobRowRemovedHere &&
+          (await this.jobWasCancelled(ws.id, owner, job))
+        ) {
           console.info(
             '[UploadService] cancelled job ended with nothing kept',
             {
-              jobId: ws.id,
+              job,
               kind: err instanceof Error ? err.name : 'unknown',
             }
           );
@@ -2644,7 +2655,7 @@ class UploadService {
         }
         if (isWorkerTerminationError(err)) {
           console.info('[UploadService] async job interrupted by pool drain', {
-            jobId: ws.id,
+            job,
           });
           await this.jobRepository.updateJobStatus(
             ws.id,
@@ -2654,10 +2665,10 @@ class UploadService {
           );
           return;
         }
-        const message = err instanceof Error ? err.message : String(err);
         if (isExpectedUploadState(err)) {
           console.info('[UploadService] async job user-input state', {
-            jobId: ws.id,
+            job,
+            requestId: res.locals.requestId,
             kind: err instanceof Error ? err.name : 'unknown',
           });
           // Expected, so nothing alerts, but the refusal is still counted
@@ -2671,9 +2682,9 @@ class UploadService {
           }
         } else {
           console.error('[UploadService] async job failed', {
-            jobId: ws.id,
-            message,
-            err,
+            job,
+            requestId: res.locals.requestId,
+            error: errorWithoutObjectIds(err),
           });
           this.trackUploadFailed(
             req,
@@ -2702,14 +2713,18 @@ class UploadService {
   }
 
   // Cancel in My decks deletes the job row, from whichever process served it.
-  private async jobWasCancelled(objectId: string, owner: string) {
+  private async jobWasCancelled(
+    objectId: string,
+    owner: string,
+    job: number | null
+  ) {
     try {
       return (await this.jobRepository.findJobById(objectId, owner)) == null;
     } catch (error) {
       console.warn(
         '[UploadService] could not read whether the job was cancelled',
         {
-          jobId: objectId,
+          job,
           name: error instanceof Error ? error.name : 'unknown',
         }
       );
@@ -2722,7 +2737,7 @@ class UploadService {
   // built is dropped, so cancelling never ships parser cards it did not ask
   // for, and never starts the AI fallback.
   private async keepWhatClaudeMadeBeforeCancel(
-    ws: Workspace,
+    { ws, job }: { ws: Workspace; job: number | null },
     account: {
       owner: string;
       ownerId: number | null;
@@ -2740,7 +2755,7 @@ class UploadService {
     );
     if (madeByClaude.length === 0) {
       console.info('[UploadService] cancelled job ended with nothing kept', {
-        jobId: ws.id,
+        job,
       });
       return;
     }
@@ -2758,10 +2773,10 @@ class UploadService {
     );
     const counted = cardsCountedTowardMonth(paidWithCredits(funding), decks);
     await this.checkMonthlyCardLimit(owner, counted, paying);
-    noteCardsLeftUncounted(ws.id, decks, counted, funding);
+    noteCardsLeftUncounted(job, decks, counted, funding);
     await this.promoteClaudeJobToUpload(ws.id, owner, decks, counted, source);
     console.info('[UploadService] cancelled job kept the cards Claude made', {
-      jobId: ws.id,
+      job,
       decks: decks.length,
       cards: cardsIn(decks),
     });

@@ -546,8 +546,36 @@ describe('the server error log for a mind map upload', () => {
     expect(ended.status).toBe('failed');
     expect(errorLog).toHaveBeenCalledWith(
       '[UploadService] async job failed',
-      expect.objectContaining({ message: 'deck builder exploded' })
+      expect.objectContaining({
+        error: expect.objectContaining({
+          name: 'Error',
+          message: 'deck builder exploded',
+        }),
+      })
     );
     expect(conversionFailures()).toHaveLength(1);
+  });
+
+  it('names the request on the error line of a crashed background job', async () => {
+    const errorLog = silencedErrorLog();
+    deckBuilder.crash = new Error('deck builder exploded');
+
+    await backgroundJobEnd('Map.opml', readableOpml);
+
+    expect(errorLog).toHaveBeenCalledWith(
+      '[UploadService] async job failed',
+      expect.objectContaining({ requestId: 'mindmap-background-request' })
+    );
+  });
+
+  it('names the request on the user-input line of a background job it cannot read', async () => {
+    silencedErrorLog();
+
+    await backgroundJobEnd('Map.opml', '<opml version="2.0"></opml>');
+
+    expect(console.info).toHaveBeenCalledWith(
+      '[UploadService] async job user-input state',
+      expect.objectContaining({ requestId: 'mindmap-background-request' })
+    );
   });
 });

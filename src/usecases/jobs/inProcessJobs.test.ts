@@ -33,9 +33,10 @@ async function makeDb(): Promise<Knex> {
   return db;
 }
 
-function importJob(objectId: string) {
+function importJob(objectId: string, jobRowId: number | null = null) {
   return {
     objectId,
+    jobRowId,
     owner: '1',
     statusAtShutdown: 'failed' as const,
     reasonAtShutdown: RESTARTED_DURING_IMPORT_REASON,
@@ -107,6 +108,7 @@ describe('inProcessJobs', () => {
     void runInProcessJob(
       {
         objectId: 'job-1',
+        jobRowId: null,
         owner: '1',
         statusAtShutdown: 'interrupted',
         reasonAtShutdown: 'restart it',
@@ -136,5 +138,32 @@ describe('inProcessJobs', () => {
 
     expect(await failInProcessJobs(repo)).toBe(1);
     expect((await rowOf('job-2')).status).toBe('failed');
+  });
+
+  it('logs a failed shutdown write with the job number and without the workspace id', async () => {
+    const workspaceId = '3f2b8c1e-9d4a-4e6f-8b7c-1a2d3e4f5a6b';
+    const created = await repo.create(workspaceId, '1', 'Deck', 'upload');
+    void runInProcessJob(
+      importJob(workspaceId, created?.id ?? null),
+      () => new Promise(() => {})
+    );
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(repo, 'updateJobStatus').mockRejectedValue(
+      new Error(`update failed for /tmp/workspaces/${workspaceId}`)
+    );
+
+    expect(await failInProcessJobs(repo)).toBe(0);
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    const logged = JSON.stringify(errorLog.mock.calls, (_key, value) =>
+      value instanceof Error
+        ? { message: value.message, stack: value.stack }
+        : value
+    );
+    expect(logged).not.toContain(workspaceId);
+    expect(errorLog).toHaveBeenCalledWith(
+      '[shutdown] Could not end an in-process job',
+      expect.objectContaining({ job: created?.id })
+    );
+    expect(created?.id).toEqual(expect.any(Number));
   });
 });

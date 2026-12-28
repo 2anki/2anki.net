@@ -195,7 +195,7 @@ describe('plan hold line: a waiter whose job is cancelled', () => {
     let cancelled = false;
     const claudeCall = vi.fn().mockResolvedValue('cards');
     const waiting = runCancellableConversion(
-      { jobId: 'job-1', cancelled: async () => cancelled },
+      { jobRowId: null, cancelled: async () => cancelled },
       () => withAiBudget(subject, claudeCall, deps)
     );
     const outcome = waiting.catch((error: unknown) => error);
