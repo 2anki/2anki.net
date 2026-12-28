@@ -769,6 +769,8 @@ describe('handleGoogleDrive — the Drive access token and id length', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getOwner).mockReset();
+    vi.mocked(getOwner).mockReturnValue(null);
     mockedAxios.get.mockResolvedValue({
       data: Buffer.from('fake content'),
     } as never);
@@ -826,8 +828,8 @@ describe('handleGoogleDrive — the Drive access token and id length', () => {
     }
   );
 
-  it('accepts an id at the 256-character cap', async () => {
-    const id = 'a'.repeat(256);
+  it('accepts an id at the 255-character cap', async () => {
+    const id = 'a'.repeat(255);
     const { handleUpload } = await importWith(
       [{ ...basePdfFile, id }],
       realLookingToken
@@ -841,9 +843,9 @@ describe('handleGoogleDrive — the Drive access token and id length', () => {
     expect(handleUpload).toHaveBeenCalled();
   });
 
-  it('answers an id over the 256-character cap with the no-files 400 and fetches nothing', async () => {
+  it('answers an id over the 255-character cap with the no-files 400 and fetches nothing', async () => {
     const { res, handleUpload } = await importWith(
-      [{ ...basePdfFile, id: 'a'.repeat(257) }],
+      [{ ...basePdfFile, id: 'a'.repeat(256) }],
       realLookingToken
     );
 
@@ -851,6 +853,21 @@ describe('handleGoogleDrive — the Drive access token and id length', () => {
     expect(res.sentBody).toBe(
       'No Google Drive files selected, one is required.'
     );
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+  it("refuses a signed-in caller's 256-character id before saving it to the 255-character column", async () => {
+    vi.mocked(getOwner).mockReturnValue(42);
+    const { res, handleUpload } = await importWith(
+      [{ ...basePdfFile, id: 'a'.repeat(256) }],
+      realLookingToken
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(res.sentBody).toBe(
+      'No Google Drive files selected, one is required.'
+    );
+    expect(GoogleDriveRepository).not.toHaveBeenCalled();
     expect(mockedAxios.get).not.toHaveBeenCalled();
     expect(handleUpload).not.toHaveBeenCalled();
   });

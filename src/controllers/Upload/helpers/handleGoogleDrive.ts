@@ -34,7 +34,7 @@ interface DownloadedDriveFile {
 class DriveDownloadTooLargeError extends Error {}
 
 const DRIVE_FILE_ID = /^[A-Za-z0-9_-]+$/;
-const LONGEST_DRIVE_FILE_ID = 256;
+const LONGEST_DRIVE_FILE_ID = 255;
 const LONGEST_DRIVE_ACCESS_TOKEN = 4096;
 
 function isGoogleDrivePick(value: unknown): value is GoogleDriveFile {
