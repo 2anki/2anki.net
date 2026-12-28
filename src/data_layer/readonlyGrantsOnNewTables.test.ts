@@ -15,26 +15,40 @@ const CREATES_A_TABLE =
 const CALLS_THE_HELPER = /\bapplyReadonlyGrants\s*\(/;
 
 type MigrationSource = { name: string; source: string };
+type HiddenColumns = { names: string[]; suffix: RegExp };
 
-function hiddenColumnsFrom(grantScript: string): string[] {
+function hiddenColumnsFrom(grantScript: string): HiddenColumns {
   const list = /hidden_columns\s+text\[\]\s*:=\s*ARRAY\[([^\]]*)\]/.exec(
     grantScript
   );
-  if (list == null) {
-    throw new Error('prod-readonly-grants.sql has no hidden_columns list');
+  const suffix = /hidden_suffix\s+text\s*:=\s*'([^']+)'/.exec(grantScript);
+  if (list == null || suffix == null) {
+    throw new Error(
+      'prod-readonly-grants.sql has no hidden_columns list or hidden_suffix'
+    );
   }
-  return [...list[1].matchAll(/'([a-z_]+)'/g)].map((match) => match[1]);
+  return {
+    names: [...list[1].matchAll(/'([a-z_]+)'/g)].map((match) => match[1]),
+    suffix: new RegExp(suffix[1]),
+  };
 }
 
-function namesAHiddenColumn(source: string, hiddenColumns: string[]): boolean {
-  return hiddenColumns.some((column) =>
-    new RegExp(`['"\`]${column}['"\`]`).test(source)
+function namesAHiddenColumn(
+  source: string,
+  hiddenColumns: HiddenColumns
+): boolean {
+  const quotedNames = [...source.matchAll(/['"`]([a-z_]+)['"`]/g)].map(
+    (match) => match[1]
+  );
+  return quotedNames.some(
+    (name) =>
+      hiddenColumns.names.includes(name) || hiddenColumns.suffix.test(name)
   );
 }
 
 function migrationsMissingReadonlyGrants(
   migrations: MigrationSource[],
-  hiddenColumns: string[]
+  hiddenColumns: HiddenColumns
 ): string[] {
   return migrations
     .filter(({ name }) => name > FIRST_MIGRATION_WITH_THE_HELPER)
@@ -53,10 +67,25 @@ const HIDDEN_COLUMNS = hiddenColumnsFrom(
 
 describe('migrations after 20261228160000 keep the read-only grants current', () => {
   it('reads the hidden column list from the grant script', () => {
-    expect(HIDDEN_COLUMNS).toEqual(
-      expect.arrayContaining(['password', 'token_hash', 'payment_intent_id'])
+    expect(HIDDEN_COLUMNS.names).toEqual(
+      expect.arrayContaining([
+        'password',
+        'token_hash',
+        'payment_intent_id',
+        'pending_grant',
+        'state_hash',
+        'handoff_hash',
+        'challenge',
+      ])
     );
   });
+
+  it.each(['webhook_secret', 'invite_token', 'nonce_hash'])(
+    'reads a suffix from the grant script that hides %s',
+    (column) => {
+      expect(HIDDEN_COLUMNS.suffix.test(column)).toBe(true);
+    }
+  );
 
   it.each([
     [
@@ -74,6 +103,10 @@ describe('migrations after 20261228160000 keep the read-only grants current', ()
     [
       'a hidden column added to an existing table',
       "exports.up = (knex) => knex.schema.alterTable('users', (t) => { t.text('token_hash'); });",
+    ],
+    [
+      'a column with a hidden suffix added to an existing table',
+      "exports.up = (knex) => knex.schema.alterTable('users', (t) => { t.text('webhook_secret'); });",
     ],
   ])('flags %s that does not call applyReadonlyGrants', (_label, source) => {
     expect(

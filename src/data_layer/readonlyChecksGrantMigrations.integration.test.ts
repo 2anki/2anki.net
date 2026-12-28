@@ -189,6 +189,66 @@ const WIDER_PRIVILEGES =
       });
     });
 
+    it.each([
+      ['notion_native_connect_attempts', 'pending_grant'],
+      ['notion_native_connect_attempts', 'state_hash'],
+      ['notion_native_connect_attempts', 'handoff_hash'],
+      ['notion_native_connect_attempts', 'challenge'],
+      ['mcp_access_tokens', 'token_hash'],
+      ['mcp_refresh_tokens', 'token_hash'],
+      ['mcp_authorization_codes', 'code_hash'],
+      ['api_keys', 'key_hash'],
+      ['oauth_identities', 'refresh_token'],
+    ])('refuses the role %s.%s', async (table, column) => {
+      await everyTableMigration.up(db);
+
+      expect(await columnSelect(`public.${table}`, column)).toBe(false);
+    });
+
+    it('still lets the role read the rest of notion_native_connect_attempts', async () => {
+      await everyTableMigration.up(db);
+
+      expect(
+        await Promise.all(
+          ['id', 'owner', 'state_used_at', 'expires_at'].map((column) =>
+            columnSelect('public.notion_native_connect_attempts', column)
+          )
+        )
+      ).toEqual([true, true, true, true]);
+    });
+
+    it('hides a new _hash, _token or _secret column that no list names', async () => {
+      const probe = 'public.readonly_grants_pattern_probe';
+      await db.raw(
+        'create table ?? (id int, label text, webhook_secret text, invite_token text, nonce_hash text, email_hash text)',
+        [probe]
+      );
+
+      try {
+        await everyTableMigration.up(db);
+
+        expect({
+          wholeTable: await tablePrivilege(probe, 'SELECT'),
+          id: await columnSelect(probe, 'id'),
+          label: await columnSelect(probe, 'label'),
+          webhookSecret: await columnSelect(probe, 'webhook_secret'),
+          inviteToken: await columnSelect(probe, 'invite_token'),
+          nonceHash: await columnSelect(probe, 'nonce_hash'),
+          emailHash: await columnSelect(probe, 'email_hash'),
+        }).toEqual({
+          wholeTable: false,
+          id: true,
+          label: true,
+          webhookSecret: false,
+          inviteToken: false,
+          nonceHash: false,
+          emailHash: true,
+        });
+      } finally {
+        await db.raw('drop table ??', [probe]);
+      }
+    });
+
     it('gives the same grants when it runs again, and keeps them on rollback', async () => {
       await everyTableMigration.up(db);
       await everyTableMigration.up(db);
