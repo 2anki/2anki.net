@@ -1,4 +1,6 @@
 import * as cheerio from 'cheerio';
+import type { Cheerio, CheerioAPI } from 'cheerio';
+import type { AnyNode, Element } from 'domhandler';
 
 function isAnswerOption(text: string): boolean {
   return /^\*?[A-Za-z][.)]\s/.test(text.trim());
@@ -104,6 +106,31 @@ function collectParagraphFanOut(
   return { units, contextParts };
 }
 
+interface BulletCard {
+  question: string | null;
+  answer: string;
+}
+
+function hasTextOrImage(nodes: Cheerio<AnyNode>): boolean {
+  return (
+    nodes.text().trim().length > 0 ||
+    nodes.is('img') ||
+    nodes.find('img').length > 0
+  );
+}
+
+function toBulletCard($: CheerioAPI, li: Element): BulletCard {
+  const nestedLists = $(li).children('ul, ol');
+  const ownContent = $(li)
+    .contents()
+    .filter((_, node) => !$(node).is('ul, ol'));
+
+  if (hasTextOrImage(ownContent) && hasTextOrImage(nestedLists)) {
+    return { question: $.html(ownContent), answer: $.html(nestedLists) };
+  }
+  return { question: null, answer: $(li).html() ?? '' };
+}
+
 function buildSectionToggles(
   $: any,
   summary: string,
@@ -115,16 +142,16 @@ function buildSectionToggles(
     return `<details><summary>${summary}</summary>${contentHTML}</details>`;
   }
 
-  const bullets: string[] = [];
+  const bullets: BulletCard[] = [];
   const otherParts: string[] = [];
 
   for (const el of siblings) {
     const $el = $(el);
     if ($el.is('ul, ol')) {
       $el.children('li').each((_: number, li: any) => {
-        const inner = $(li).html();
-        if (inner != null && inner.trim().length > 0) {
-          bullets.push(inner);
+        const bullet = toBulletCard($, li);
+        if (bullet.answer.trim().length > 0) {
+          bullets.push(bullet);
         }
       });
     } else {
@@ -141,7 +168,7 @@ function buildSectionToggles(
     if (paragraphFanOut === null) {
       return `<details><summary>${summary}</summary>${otherParts.join('')}</details>`;
     }
-    units = paragraphFanOut.units;
+    units = paragraphFanOut.units.map((answer) => ({ question: null, answer }));
     contextParts = paragraphFanOut.contextParts;
   }
 
@@ -154,7 +181,9 @@ function buildSectionToggles(
   units.forEach((unit, index) => {
     const cue =
       units.length > 1 ? `${summary} — ${index + 1}/${units.length}` : summary;
-    toggles.push(`<details><summary>${cue}</summary>${unit}</details>`);
+    toggles.push(
+      `<details><summary>${unit.question ?? cue}</summary>${unit.answer}</details>`
+    );
   });
   return toggles.join('');
 }

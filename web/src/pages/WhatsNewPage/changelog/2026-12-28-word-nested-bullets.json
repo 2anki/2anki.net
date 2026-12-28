@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-word-nested-bullets",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Word and Google Docs bullets with bullets nested under them become the question, with the nested bullets as the answer"
+}
