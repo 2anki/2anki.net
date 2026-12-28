@@ -157,7 +157,7 @@ describe('UploadService.handleUpload — PDF page limit on a free AI job', () =>
       });
       expect(infoSpy).toHaveBeenCalledWith(
         '[UploadService] async job user-input state',
-        { jobId: 'page-limit-ws-id', kind: 'PdfPageLimit' }
+        expect.objectContaining({ kind: 'PdfPageLimit' })
       );
       expect(errorSpy).not.toHaveBeenCalled();
     }

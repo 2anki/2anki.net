@@ -6326,7 +6326,12 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     expect(reason).not.toContain('tables.ts');
     expect(errorSpy).toHaveBeenCalledWith(
       '[UploadService] async job failed',
-      expect.objectContaining({ err: crash })
+      expect.objectContaining({
+        error: expect.objectContaining({
+          name: 'TypeError',
+          message: crash.message,
+        }),
+      })
     );
     errorSpy.mockRestore();
   });
