@@ -169,6 +169,16 @@ describe('emitLandingPages', () => {
     expect(html).toContain('What you actually get in Anki');
   });
 
+  it('names Notion, not Anki, as the destination on the deck-to-Notion page', () => {
+    emitLandingPages(buildDir);
+    const html = readFileSync(
+      join(buildDir, 'anki-to-notion', 'index.html'),
+      'utf8'
+    );
+    expect(html).toMatch(/<h2[^>]*>What you get in Notion<\/h2>/);
+    expect(html).not.toContain('What you actually get in Anki');
+  });
+
   it('prerenders every FAQ question and answer as visible body text', () => {
     emitLandingPages(buildDir);
     const html = readFileSync(

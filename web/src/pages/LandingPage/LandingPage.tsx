@@ -136,6 +136,8 @@ function LandingPage({
     i18n.getResource(appLanguage, 'landing', key) == null
       ? copyLanguage
       : appLanguage;
+  const pageText = (key: string, fallback: string) =>
+    i18n.exists(key, { ns: 'landing' }) ? t(key) : fallback;
   const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
   const isSignedIn = userLocals?.user?.id != null;
   // Shown before locals load for a visitor with no session, so the choice is
@@ -186,6 +188,19 @@ function LandingPage({
         extra: t(`${exampleKey}.extra`),
       }
     : undefined;
+
+  const pageKeyPrefix = `pages.${pageKey}`;
+  const whatComesAcrossHeadingKey = `${pageKeyPrefix}.whatComesAcrossHeading`;
+  const whatComesAcrossHeading =
+    copy.whatComesAcrossHeading == null
+      ? t('sections.whatYouGet', {
+          defaultValue: 'What you actually get in Anki',
+        })
+      : pageText(whatComesAcrossHeadingKey, copy.whatComesAcrossHeading);
+  const whatComesAcrossHeadingLang =
+    copy.whatComesAcrossHeading == null
+      ? undefined
+      : languageOfKey(whatComesAcrossHeadingKey);
 
   const faqJsonLd = buildFaqJsonLd(copy.faqs);
   const passPrices = usePassPrices();
@@ -310,15 +325,22 @@ function LandingPage({
               defaultValue: 'Supported formats',
             })}
           </h2>
-          <ul
-            className={styles.formatsList}
-            lang={copy.formats == null ? undefined : copyLanguage}
-          >
-            {(copy.formats ?? FORMATS).map((format) => (
-              <li key={format} className={styles.formatItem}>
-                {format}
-              </li>
-            ))}
+          <ul className={styles.formatsList}>
+            {copy.formats == null
+              ? FORMATS.map((format) => (
+                  <li key={format} className={styles.formatItem}>
+                    {format}
+                  </li>
+                ))
+              : copy.formats.map((format, idx) => (
+                  <li
+                    key={format}
+                    className={styles.formatItem}
+                    lang={languageOfKey(`${pageKeyPrefix}.formats.${idx}`)}
+                  >
+                    {pageText(`${pageKeyPrefix}.formats.${idx}`, format)}
+                  </li>
+                ))}
           </ul>
         </div>
       </section>
@@ -326,18 +348,30 @@ function LandingPage({
       {copy.whatComesAcross != null && (
         <section className={styles.section}>
           <div className={styles.container}>
-            <h2 className={styles.sectionHeading}>
-              {t('sections.whatYouGet', {
-                defaultValue: 'What you actually get in Anki',
-              })}
+            <h2
+              className={styles.sectionHeading}
+              lang={whatComesAcrossHeadingLang}
+            >
+              {whatComesAcrossHeading}
             </h2>
-            <dl className={styles.proofList} lang={copyLanguage}>
-              {copy.whatComesAcross.map((item) => (
-                <div key={item.title} className={styles.proofItem}>
-                  <dt className={styles.proofTitle}>{item.title}</dt>
-                  <dd className={styles.proofBody}>{item.body}</dd>
-                </div>
-              ))}
+            <dl className={styles.proofList}>
+              {copy.whatComesAcross.map((item, idx) => {
+                const itemKey = `${pageKeyPrefix}.whatComesAcross.${idx}`;
+                return (
+                  <div
+                    key={item.title}
+                    className={styles.proofItem}
+                    lang={languageOfKey(`${itemKey}.title`)}
+                  >
+                    <dt className={styles.proofTitle}>
+                      {pageText(`${itemKey}.title`, item.title)}
+                    </dt>
+                    <dd className={styles.proofBody}>
+                      {pageText(`${itemKey}.body`, item.body)}
+                    </dd>
+                  </div>
+                );
+              })}
             </dl>
           </div>
         </section>
@@ -352,13 +386,24 @@ function LandingPage({
               defaultValue: 'Common questions',
             })}
           </h2>
-          <dl className={styles.faqList} lang={copyLanguage}>
-            {copy.faqs.map((faq) => (
-              <div key={faq.q} className={styles.faqItem}>
-                <dt className={styles.faqQuestion}>{faq.q}</dt>
-                <dd className={styles.faqAnswer}>{faq.a}</dd>
-              </div>
-            ))}
+          <dl className={styles.faqList}>
+            {copy.faqs.map((faq, idx) => {
+              const faqKey = `${pageKeyPrefix}.faqs.${idx}`;
+              return (
+                <div
+                  key={faq.q}
+                  className={styles.faqItem}
+                  lang={languageOfKey(`${faqKey}.q`)}
+                >
+                  <dt className={styles.faqQuestion}>
+                    {pageText(`${faqKey}.q`, faq.q)}
+                  </dt>
+                  <dd className={styles.faqAnswer}>
+                    {pageText(`${faqKey}.a`, faq.a)}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </div>
       </section>
@@ -381,12 +426,15 @@ function LandingPage({
               <h2 className={styles.relatedHeading}>
                 {t('sections.related', { defaultValue: 'Related' })}
               </h2>
-              <ul className={styles.relatedList} lang={copyLanguage}>
-                {copy.relatedLinks.map((link) => (
-                  <li key={link.href}>
-                    <a href={link.href}>{link.label}</a>
-                  </li>
-                ))}
+              <ul className={styles.relatedList}>
+                {copy.relatedLinks.map((link, idx) => {
+                  const linkKey = `${pageKeyPrefix}.relatedLinks.${idx}`;
+                  return (
+                    <li key={link.href} lang={languageOfKey(linkKey)}>
+                      <a href={link.href}>{pageText(linkKey, link.label)}</a>
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
           )}

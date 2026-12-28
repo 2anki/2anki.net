@@ -140,7 +140,76 @@
     },
     "anki-to-notion": {
       "h1": "Importe baralhos do Anki para o Notion",
-      "subhead": "Envie um arquivo .apkg. Receba cada cartão como um toggle em uma página do Notion que você pode estudar, pesquisar e editar."
+      "subhead": "Envie um arquivo .apkg. Receba cada cartão como um toggle em uma página do Notion que você pode estudar, pesquisar e editar.",
+      "steps": {
+        "0": {
+          "title": "Envie seu .apkg",
+          "body": "Qualquer arquivo de baralho do Anki, seu ou compartilhado."
+        },
+        "1": {
+          "title": "Escolha uma página do Notion",
+          "body": "Conecte o Notion e escolha onde os cartões vão ficar."
+        },
+        "2": {
+          "title": "Estude no Notion",
+          "body": "Cada cartão vira um toggle que você pode pesquisar e editar."
+        }
+      },
+      "formats": {
+        "0": ".apkg na entrada",
+        "1": "toggles do Notion na saída"
+      },
+      "whatComesAcrossHeading": "O que você recebe no Notion",
+      "whatComesAcross": {
+        "0": {
+          "title": "Frente e verso dos cartões",
+          "body": "Cada cartão vira um título com toggle (frente) e o verso fica dentro dele."
+        },
+        "1": {
+          "title": "Imagens",
+          "body": "As imagens aparecem dentro do toggle."
+        },
+        "2": {
+          "title": "Omissões (cloze)",
+          "body": "As respostas cloze aparecem em negrito, então cada frase fica completa."
+        },
+        "3": {
+          "title": "Tags",
+          "body": "As tags do cartão aparecem em itálico no fim de cada toggle."
+        },
+        "4": {
+          "title": "Subbaralhos",
+          "body": "Cada subbaralho vira uma página aninhada no Notion."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Preciso de um complemento para o Notion ou o Anki?",
+          "a": "Não. Você envia seu arquivo .apkg no 2anki.net e nós escrevemos os cartões em uma página do Notion que você escolhe. Nada para instalar em nenhum dos lados."
+        },
+        "1": {
+          "q": "O que é importado?",
+          "a": "Frente, verso, imagens, omissões cloze, tags e a estrutura de subbaralhos. O estilo dos cartões (CSS personalizado) não é importado, porque as páginas do Notion não o suportam."
+        },
+        "2": {
+          "q": "As edições no Notion voltam para o Anki?",
+          "a": "Uma importação única é um retrato do baralho. As mudanças não voltam para o Anki automaticamente."
+        },
+        "3": {
+          "q": "É grátis?",
+          "a": "Sim. O plano grátis cobre até 1 000 cartões por importação. Para baralhos maiores, assine o Pro ou divida o baralho no Anki (File → Export → Selected Deck) e faça duas importações."
+        },
+        "4": {
+          "q": "Qual o tamanho máximo do baralho?",
+          "a": "Grátis: 1 000 cartões por importação. Pro: até 10 000 notas por importação. Acima do limite, importamos as primeiras notas e informamos no topo da página do Notion quantas ficaram de fora."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta páginas do Notion para o Anki",
+        "1": "Exporte um baralho do Anki para CSV",
+        "2": "Converta tabelas do Notion para o Anki",
+        "3": "Veja todos os conversores"
+      }
     },
     "goodnotes-to-anki": {
       "h1": "Transforme o GoodNotes em flashcards do Anki",

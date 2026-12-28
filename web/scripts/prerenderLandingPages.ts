@@ -176,7 +176,7 @@ function buildBodyFragment(copy: LandingCopy): string {
     copy.whatComesAcross == null || copy.whatComesAcross.length === 0
       ? ''
       : sectionFragment(
-          'What you actually get in Anki',
+          copy.whatComesAcrossHeading ?? 'What you actually get in Anki',
           copy.whatComesAcross
             .map(
               (item) =>
