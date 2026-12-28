@@ -1,5 +1,6 @@
 import { getNotionObjectTitle } from 'get-notion-object-title';
 import { forgetPendingUpload } from '../upload/pendingUpload';
+import { forgetHeldFiles } from '../upload/heldFile';
 import { forgetLastDeck } from '../upload/lastDeck';
 import { NotionResource } from '../interfaces/NotionResource';
 import type JobResponse from '@server/types/JobResponse';
@@ -222,6 +223,7 @@ export class Backend {
     localStorage.clear();
     sessionStorage.clear();
     await forgetPendingUpload();
+    await forgetHeldFiles();
     await forgetLastDeck();
   }
 

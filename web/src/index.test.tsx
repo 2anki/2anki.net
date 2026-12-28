@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import i18n from 'i18next';
 import type * as ReactDomClient from 'react-dom/client';
 import { act, waitFor } from '@testing-library/react';
+import { HELD_FILE_TTL_MS, type RecordStore } from './lib/upload/heldFile';
 import {
   afterAll,
   afterEach,
@@ -74,9 +75,10 @@ function trackCreatedRoots() {
   });
 }
 
-async function startEntryAt(path: string) {
+async function startEntryAt(path: string, beforeStart?: () => Promise<void>) {
   window.history.replaceState({}, '', path);
   vi.resetModules();
+  await beforeStart?.();
   Object.assign(i18n, {
     isInitialized: false,
     language: undefined,
@@ -263,6 +265,34 @@ describe('app entry', () => {
     expect(i18n.resolvedLanguage).toBe('en');
     expect(document.documentElement.lang).toBe('en');
     expect(unhandled).toEqual([]);
+  }, 30000);
+
+  it('deletes a file held for a sign-in past its hour on any page the app starts on', async () => {
+    const held: RecordStore[] = [];
+    const record = {
+      files: [new File(['deck'], 'Biology.apkg')],
+      savedAt: Date.now() - HELD_FILE_TTL_MS - 1,
+      token: 'tab',
+      ownerId: null,
+    };
+
+    await startEntryAt('/', async () => {
+      const heldFile = await import('./lib/upload/heldFile');
+      heldFile.setHeldFileRecordsForTests(() => {
+        const records = heldFile.memoryRecords(true);
+        void records.put(record);
+        held.push(records);
+        return records;
+      });
+    });
+
+    await waitFor(async () => {
+      expect(held).toHaveLength(2);
+      expect(await Promise.all(held.map((records) => records.get()))).toEqual([
+        null,
+        null,
+      ]);
+    }, RENDER_TIMEOUT);
   }, 30000);
 
   it('does not reload the page for a failed locale chunk but does for a route chunk', async () => {

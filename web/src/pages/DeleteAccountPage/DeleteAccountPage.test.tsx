@@ -7,6 +7,12 @@ import {
   resetLastDeckStoreForTests,
 } from '../../lib/upload/lastDeck';
 import { resetPendingUploadStoreForTests } from '../../lib/upload/pendingUpload';
+import {
+  heldFileStoreOnThisDevice,
+  memoryRecords,
+  setHeldFileRecordsForTests,
+  type RecordStore,
+} from '../../lib/upload/heldFile';
 
 const keptDeck = {
   recoveryToken: '0b6f2c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b',
@@ -402,6 +408,39 @@ describe('DeleteAccountPage', () => {
 
     await waitFor(() => expect(location.href).toBe('/'));
     expect(await getLastDeckStore().load()).toBeNull();
+  });
+
+  it('forgets every file held on this device for a sign-in', async () => {
+    const held: RecordStore[] = [];
+    setHeldFileRecordsForTests(() => {
+      const records = memoryRecords(true);
+      held.push(records);
+      return records;
+    });
+    try {
+      vi.stubGlobal('indexedDB', undefined);
+      heldFileStoreOnThisDevice('aiGift');
+      heldFileStoreOnThisDevice('print');
+      const record = {
+        files: [new File(['deck'], 'Biology.apkg')],
+        savedAt: Date.now(),
+        token: 'tab',
+        ownerId: 7,
+      };
+      await Promise.all(held.map((records) => records.put(record)));
+      render(<DeleteAccountPage setError={vi.fn()} />);
+
+      confirmWithPassword();
+
+      await waitFor(() => expect(location.href).toBe('/'));
+      expect(held).toHaveLength(2);
+      expect(await Promise.all(held.map((records) => records.get()))).toEqual([
+        null,
+        null,
+      ]);
+    } finally {
+      setHeldFileRecordsForTests(null);
+    }
   });
 
   it('still leaves the page when the browser store never answers', async () => {

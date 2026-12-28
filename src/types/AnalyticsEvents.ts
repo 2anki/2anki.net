@@ -203,6 +203,7 @@ export const KNOWN_EVENTS = new Set([
   'deck_upload_resolved',
   'print_preview_shown',
   'print_sign_in_shown',
+  'print_held_deck_returned',
   'ankify_decklist_sorted',
   'empty_back_notice_shown',
   'cherry_skipped_notice_shown',

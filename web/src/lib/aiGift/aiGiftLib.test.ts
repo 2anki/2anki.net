@@ -16,12 +16,14 @@ import {
   readByClaudeCards,
 } from './giftFileKinds';
 import {
-  HELD_GIFT_FILE_TTL_MS,
   HELD_GIFT_SIGNUP_KEY,
   createHeldGiftFileStore,
   createMemoryHeldGiftFileStore,
-  memoryRecords,
 } from './heldGiftFile';
+import {
+  HELD_FILE_TTL_MS as HELD_GIFT_FILE_TTL_MS,
+  memoryRecords,
+} from '../upload/heldFile';
 import { giftHandoffState, readGiftHandoff } from './giftHandoff';
 import {
   forgetGiftSignupOrigin,

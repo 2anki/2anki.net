@@ -17,9 +17,11 @@ import { track } from '../../../../lib/analytics/track';
 import {
   createHeldGiftFileStore,
   createMemoryHeldGiftFileStore,
-  memoryRecords,
-  type HeldGiftFileStore,
 } from '../../../../lib/aiGift/heldGiftFile';
+import {
+  memoryRecords,
+  type HeldFileStore as HeldGiftFileStore,
+} from '../../../../lib/upload/heldFile';
 import { readGiftHandoff } from '../../../../lib/aiGift/giftHandoff';
 import { takeGiftSignupOrigin } from '../../../../lib/aiGift/giftSignupOrigin';
 import { reportUploadZoneActivity } from '../../../../lib/upload/uploadZoneActivity';

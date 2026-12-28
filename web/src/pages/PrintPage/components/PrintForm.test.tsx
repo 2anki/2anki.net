@@ -1,10 +1,22 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import PrintForm from './PrintForm';
 import { APKG_TOOL_MAX_BYTES } from '../../../lib/upload/uploadSizeLimits';
+import {
+  HELD_FILE_TTL_MS,
+  memoryRecords,
+  type HeldFileStore,
+} from '../../../lib/upload/heldFile';
+import { createHeldPrintFileStore } from './heldPrintFile';
 
 const { localsHolder, trackMock, refetchMock } = vi.hoisted(() => ({
   localsHolder: {
@@ -1233,5 +1245,237 @@ describe('PrintForm Google Analytics events', () => {
 
     await screen.findByText(/first 3 of 42 cards/i);
     expect(gtagEventNames()).toEqual(['print_started']);
+  });
+});
+
+const KEPT_LINE =
+  "This deck stays on this device for 1 hour while you log in, and its preview starts when you're back.";
+const NOT_KEPT_LINE =
+  "This browser can't keep the deck while you log in. Add it again here afterwards.";
+
+const PAYING = {
+  ...SIGNED_IN,
+  data: {
+    ...SIGNED_IN.data,
+    locals: { patreon: false, subscriber: true },
+    freePrintAvailable: null,
+  },
+};
+
+function previewedFileNames(): string[] {
+  return previewCalls().map((call) => {
+    const body = (call as [string, RequestInit])[1].body as FormData;
+    return (body.get('file') as File).name;
+  });
+}
+
+function renderWithHeldDeck(heldFile: HeldFileStore) {
+  const view = render(
+    <MemoryRouter>
+      <PrintForm heldFile={heldFile} />
+    </MemoryRouter>
+  );
+  return () =>
+    view.rerender(
+      <MemoryRouter>
+        <PrintForm heldFile={heldFile} />
+      </MemoryRouter>
+    );
+}
+
+describe('PrintForm keeps the deck through sign-in', () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    globalThis.fetch = vi.fn();
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    trackMock.mockClear();
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  test('keeps the picked deck on this device while a signed-out visitor logs in, and sends nothing', async () => {
+    localsHolder.value = SIGNED_OUT;
+    const heldFile = createHeldPrintFileStore(memoryRecords(true));
+    renderWithHeldDeck(heldFile);
+
+    pickApkg('Biology.apkg');
+
+    expect(await screen.findByText(KEPT_LINE, { exact: false })).toBeVisible();
+    expect((await heldFile.take())?.map((file) => file.name)).toEqual([
+      'Biology.apkg',
+    ]);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  test('says to add the deck again when this browser cannot keep it', async () => {
+    localsHolder.value = SIGNED_OUT;
+    renderWithHeldDeck(createHeldPrintFileStore(memoryRecords(false)));
+
+    pickApkg('Biology.apkg');
+
+    expect(
+      await screen.findByText(NOT_KEPT_LINE, { exact: false })
+    ).toBeVisible();
+  });
+
+  test.each([
+    ['a free account', SIGNED_IN],
+    ['a paying account', PAYING],
+  ])(
+    'previews the held deck when the visitor comes back signed in to %s, without picking it again',
+    async (_who, locals) => {
+      const records = memoryRecords(true);
+      const heldFile = createHeldPrintFileStore(records);
+      await heldFile.save([new File(['deck'], 'Biology.apkg')]);
+      localsHolder.value = locals;
+
+      renderWithHeldDeck(heldFile);
+
+      expect(
+        await screen.findByText(/first 3 of 42 cards/i)
+      ).toBeInTheDocument();
+      expect(previewedFileNames()).toEqual(['Biology.apkg']);
+      expect(trackMock).toHaveBeenCalledWith('print_held_deck_returned');
+      expect(await records.get()).toBeNull();
+    }
+  );
+
+  test('leaves the held deck alone for a visitor who is still signed out', async () => {
+    const heldFile = createHeldPrintFileStore(memoryRecords(true));
+    await heldFile.save([new File(['deck'], 'Biology.apkg')]);
+    localsHolder.value = SIGNED_OUT;
+
+    renderWithHeldDeck(heldFile);
+
+    expect(
+      screen.getByLabelText(/Drop an Anki deck/i, {
+        selector: 'input[type="file"]',
+      })
+    ).toBeInTheDocument();
+    await waitFor(async () =>
+      expect((await heldFile.take())?.map((file) => file.name)).toEqual([
+        'Biology.apkg',
+      ])
+    );
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  test('drops a deck held for more than an hour and shows the drop zone', async () => {
+    let now = 0;
+    const records = memoryRecords(true);
+    const heldFile = createHeldPrintFileStore(records, () => now);
+    await heldFile.save([new File(['deck'], 'Biology.apkg')]);
+    now = HELD_FILE_TTL_MS + 1;
+    localsHolder.value = SIGNED_IN;
+
+    renderWithHeldDeck(heldFile);
+
+    await waitFor(async () => expect(await records.get()).toBeNull());
+    expect(
+      screen.getByLabelText(/Drop an Anki deck/i, {
+        selector: 'input[type="file"]',
+      })
+    ).toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  test('forgets the held deck when the visitor cancels', async () => {
+    localsHolder.value = SIGNED_OUT;
+    const records = memoryRecords(true);
+    renderWithHeldDeck(createHeldPrintFileStore(records));
+
+    pickApkg('Biology.apkg');
+    await screen.findByText(KEPT_LINE, { exact: false });
+    expect(await records.get()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(async () => expect(await records.get()).toBeNull());
+  });
+
+  test('keeps the deck when the session ends before the preview', async () => {
+    localsHolder.value = SIGNED_IN;
+    routeFetch({
+      preview: jsonResponse(401, { message: 'Authentication required' }),
+    });
+    const heldFile = createHeldPrintFileStore(memoryRecords(true));
+    renderWithHeldDeck(heldFile);
+
+    pickApkg('Biology.apkg');
+
+    expect(await screen.findByText(KEPT_LINE, { exact: false })).toBeVisible();
+    expect((await heldFile.take(7))?.map((file) => file.name)).toEqual([
+      'Biology.apkg',
+    ]);
+  });
+
+  test('never hands a deck held when one account was signed out to another account', async () => {
+    localsHolder.value = SIGNED_IN;
+    routeFetch({
+      preview: jsonResponse(401, { message: 'Authentication required' }),
+    });
+    const records = memoryRecords(true);
+    const heldFile = createHeldPrintFileStore(records);
+    renderWithHeldDeck(heldFile);
+    pickApkg('Biology.apkg');
+    await screen.findByText(KEPT_LINE, { exact: false });
+    cleanup();
+
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    localsHolder.value = {
+      ...SIGNED_IN,
+      data: { ...SIGNED_IN.data, user: { id: 8 } },
+    };
+    renderWithHeldDeck(heldFile);
+
+    await waitFor(async () => expect(await records.get()).toBeNull());
+    expect(
+      await screen.findByText('Drop an Anki deck (.apkg) here')
+    ).toBeVisible();
+    expect(trackMock).not.toHaveBeenCalledWith('print_held_deck_returned');
+    expect(previewedFileNames()).toEqual(['Biology.apkg']);
+  });
+
+  test('previews once and clears the held deck when the visitor signs in with the prompt open', async () => {
+    localsHolder.value = SIGNED_OUT;
+    const records = memoryRecords(true);
+    const rerender = renderWithHeldDeck(createHeldPrintFileStore(records));
+
+    pickApkg('Biology.apkg');
+    await screen.findByText(KEPT_LINE, { exact: false });
+    expect(await records.get()).not.toBeNull();
+    localsHolder.value = SIGNED_IN;
+    rerender();
+
+    expect(await screen.findByText(/first 3 of 42 cards/i)).toBeInTheDocument();
+    await waitFor(async () => expect(await records.get()).toBeNull());
+    expect(previewCalls()).toHaveLength(1);
+  });
+
+  test('prints the deck handed over from the upload page, not an older held one', async () => {
+    const records = memoryRecords(true);
+    const heldFile = createHeldPrintFileStore(records);
+    await heldFile.save([new File(['deck'], 'Older.apkg')]);
+    localsHolder.value = SIGNED_IN;
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/print',
+            state: { handoffFile: new File(['deck'], 'Biology.apkg') },
+          },
+        ]}
+      >
+        <PrintForm heldFile={heldFile} />
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/first 3 of 42 cards/i);
+    await waitFor(async () => expect(await records.get()).toBeNull());
+    expect(previewedFileNames()).toEqual(['Biology.apkg']);
   });
 });

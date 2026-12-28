@@ -7,6 +7,12 @@ import {
   RecoveryUnavailableError,
 } from './Backend';
 import { UserNotice } from '../errors/UserNotice';
+import {
+  heldFileStoreOnThisDevice,
+  memoryRecords,
+  setHeldFileRecordsForTests,
+  type RecordStore,
+} from '../upload/heldFile';
 import { SignOutFailedError } from '../errors/SignOutFailedError';
 import { SignOutEverywhereFailedError } from '../errors/SignOutEverywhereFailedError';
 import {
@@ -933,6 +939,48 @@ describe('Backend', () => {
           {}
         );
         expect(page.cookie).toBe('token=page-set');
+      }
+    );
+
+    it.each([
+      ['logout', () => backend.logout()],
+      ['logoutEverywhere', () => backend.logoutEverywhere()],
+    ])(
+      'forgets every file held on this device for a sign-in (%s)',
+      async (_label, signOut) => {
+        const held: RecordStore[] = [];
+        setHeldFileRecordsForTests(() => {
+          const records = memoryRecords(true);
+          held.push(records);
+          return records;
+        });
+        try {
+          vi.stubGlobal('location', { href: '' });
+          vi.stubGlobal('localStorage', {
+            clear: vi.fn(),
+            getItem: vi.fn(() => null),
+          });
+          vi.stubGlobal('sessionStorage', { clear: vi.fn() });
+          vi.mocked(api.post).mockResolvedValue(createMockResponse(200, true));
+          heldFileStoreOnThisDevice('aiGift');
+          heldFileStoreOnThisDevice('print');
+          const record = {
+            files: [new File(['deck'], 'Biology.apkg')],
+            savedAt: Date.now(),
+            token: 'tab',
+            ownerId: 7,
+          };
+          await Promise.all(held.map((records) => records.put(record)));
+
+          await signOut();
+
+          expect(held).toHaveLength(2);
+          expect(
+            await Promise.all(held.map((records) => records.get()))
+          ).toEqual([null, null]);
+        } finally {
+          setHeldFileRecordsForTests(null);
+        }
       }
     );
 
