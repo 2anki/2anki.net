@@ -214,9 +214,11 @@ unused, until the next attempt.
 ## Afterwards
 
 - A table added by a later migration belongs to the app role from the start.
-  The read-only role still cannot read it until `scripts/prod-readonly-grants.sql`
-  is run again, by an admin or as the app role, which owns the table
-  ("Read-only database role" in `.claude/docs/prod-ops.md`).
+  The migration that creates it runs `scripts/prod-readonly-grants.sql` as the
+  app role, which owns every table, so the read-only role can read it with the
+  secret columns hidden ("Read-only database role" in
+  `.claude/docs/prod-ops.md`). A migration that runs as a role owning only some
+  tables fails on the first one it does not own, so keep ownership whole.
 - Run `scripts/prod-app-role.sql` again at any time to check the state. A run
   that changes nothing prints the same two rows.
 

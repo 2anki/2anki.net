@@ -373,7 +373,7 @@ class DownloadController {
     track('deck_downloaded', {
       userId: identity.userId,
       anonymousId: analyticsAnonId(req, identity.anonymousId),
-      props: { workspace_id: id, bulk: false },
+      props: { bulk: false },
     });
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Disposition', buildContentDisposition(filename));
@@ -444,7 +444,7 @@ class DownloadController {
       track('deck_downloaded', {
         userId: identity.userId,
         anonymousId: analyticsAnonId(req, identity.anonymousId),
-        props: { workspace_id: id, bulk: true, file_count: ankiFiles.length },
+        props: { bulk: true, file_count: ankiFiles.length },
       });
 
       archive.pipe(res);

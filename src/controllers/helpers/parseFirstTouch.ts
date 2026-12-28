@@ -14,6 +14,16 @@ const EMPTY: FirstTouchAttribution = {
 
 const PATH_PATTERN = /^\/[a-zA-Z0-9\-_/]{0,199}$/;
 
+const BEARER_ROUTE_PREFIXES = ['/s/', '/users/r/'];
+
+function withoutBearerSegment(path: string): string {
+  const lowered = path.toLowerCase();
+  const bearerPrefix = BEARER_ROUTE_PREFIXES.find((prefix) =>
+    lowered.startsWith(prefix)
+  );
+  return bearerPrefix ?? path;
+}
+
 function sanitizeLandingPath(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
@@ -24,7 +34,7 @@ function sanitizeLandingPath(value: unknown): string | null {
   if (!PATH_PATTERN.test(value)) {
     return null;
   }
-  return value;
+  return withoutBearerSegment(value);
 }
 
 function sanitizeReferrerHost(value: unknown): string | null {

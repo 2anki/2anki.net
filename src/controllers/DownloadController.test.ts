@@ -425,7 +425,7 @@ describe('DownloadController.getBulkDownload', () => {
     expect(trackMock).toHaveBeenCalledWith('deck_downloaded', {
       userId: null,
       anonymousId: null,
-      props: { workspace_id: id, bulk: true, file_count: 3 },
+      props: { bulk: true, file_count: 3 },
     });
   });
 
@@ -454,10 +454,28 @@ describe('DownloadController.getBulkDownload', () => {
       expect(trackMock).toHaveBeenCalledWith('deck_downloaded', {
         userId: null,
         anonymousId: expectedAnonymousId,
-        props: { workspace_id: id, bulk: true, file_count: 1 },
+        props: { bulk: true, file_count: 1 },
       });
     }
   );
+
+  it('keeps the download id out of the bulk deck_downloaded props', async () => {
+    const id = randomUUID();
+    const workspace = path.join(workspaceBase, id);
+    fs.mkdirSync(workspace);
+    fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
+
+    const controller = new DownloadController(makeService() as never);
+    const req = { params: { id } } as unknown as Request;
+    const { res, done } = streamingResponse();
+
+    controller.getBulkDownload(req, res);
+    await done;
+
+    const [, payload] = trackMock.mock.calls[0];
+    expect(JSON.stringify(payload.props)).not.toContain(id);
+    expect(payload.props).toEqual({ bulk: true, file_count: 1 });
+  });
 
   it('does not fire deck_downloaded when the workspace has no .apkg files', async () => {
     const id = '9c739379-9a55-5a7e-b633-0fdb88ff7e66';
@@ -804,7 +822,7 @@ describe('DownloadController.getLocalFile', () => {
     expect(trackMock).toHaveBeenCalledWith('deck_downloaded', {
       userId: null,
       anonymousId: null,
-      props: { workspace_id: id, bulk: false },
+      props: { bulk: false },
     });
     expect(res.sendFile).toHaveBeenCalled();
   });
@@ -850,10 +868,27 @@ describe('DownloadController.getLocalFile', () => {
       expect(trackMock).toHaveBeenCalledWith('deck_downloaded', {
         userId: 42,
         anonymousId: expectedAnonymousId,
-        props: { workspace_id: id, bulk: false },
+        props: { bulk: false },
       });
     }
   );
+
+  it('keeps the download id out of the single-file deck_downloaded props', () => {
+    const id = randomUUID();
+    const workspace = path.join(workspaceBase, id);
+    fs.mkdirSync(workspace);
+    fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
+
+    const controller = new DownloadController(makeService() as never);
+    const req = { params: { id, filename: 'one.apkg' } } as unknown as Request;
+    const res = fileResponse();
+
+    controller.getLocalFile(req, res);
+
+    const [, payload] = trackMock.mock.calls[0];
+    expect(JSON.stringify(payload.props)).not.toContain(id);
+    expect(payload.props).toEqual({ bulk: false });
+  });
 
   it('does not fire deck_downloaded when the file is missing', () => {
     const id = 'ad5c7386-1074-58d2-9ac7-471484ad1c86';

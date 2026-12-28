@@ -139,7 +139,7 @@ jobs:
           src/data_layer/UsersRepository.endEveryAccess.concurrency.test.ts
           src/data_layer/UsersRepository.test.ts
           src/data_layer/ankify/AnkifySessionTokensRepository.concurrency.test.ts
-          src/data_layer/grantReadonlySelectOnPasswordAttemptsMigration.integration.test.ts
+          src/data_layer/readonlyChecksGrantMigrations.integration.test.ts
           src/routes/UserRouter.deleteAccountNotice.test.ts
           src/routes/mcp/createMcpRouter.codeReplay.test.ts
           src/routes/mcp/createMcpRouter.registration.test.ts
