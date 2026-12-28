@@ -40,6 +40,7 @@
     "paywallText": "Kostenloser Tarif — eine Konvertierung gleichzeitig.",
     "upgrade": "Upgrade",
     "paywallSuffix": " oder warte.",
+    "oneAtATimeCue": "Kostenloser Tarif: 1 Konvertierung gleichzeitig. Konvertiere diese Seite, sobald dein aktueller Stapel fertig ist.",
     "conflict": "Diese Seite wird bereits konvertiert.",
     "error": "Diese Seite konnte nicht eingereiht werden. Versuch es erneut.",
     "inProgress": "In Arbeit",

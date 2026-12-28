@@ -9,6 +9,7 @@ interface SearchContainerProps {
   setError: ErrorHandlerType;
   workSpace: string | null;
   isLoggedIn: boolean;
+  freePlan: boolean;
 }
 
 export default function SearchContainer({
@@ -16,6 +17,7 @@ export default function SearchContainer({
   setError,
   workSpace,
   isLoggedIn,
+  freePlan,
 }: Readonly<SearchContainerProps>) {
   const {
     myPages,
@@ -36,6 +38,7 @@ export default function SearchContainer({
       triggerSearch={triggerSearch}
       workSpace={workSpace}
       isLoggedIn={isLoggedIn}
+      freePlan={freePlan}
     />
   );
 }

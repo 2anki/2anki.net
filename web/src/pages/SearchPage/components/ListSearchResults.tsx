@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useMemo } from 'react';
+import { Dispatch, SetStateAction, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMessage';
 import NotionObject from '../../../lib/interfaces/NotionObject';
@@ -12,6 +12,7 @@ interface ListSearchResultsProps {
   setError: ErrorHandlerType;
   searchQuery?: string;
   workSpace?: string | null;
+  freePlan?: boolean;
 }
 
 function relevanceRank(title: string, query: string): number {
@@ -35,7 +36,9 @@ export default function ListSearchResults(
     setError,
     searchQuery,
     workSpace,
+    freePlan = false,
   } = props;
+  const [conversionRunning, setConversionRunning] = useState(false);
 
   const orderedResults = useMemo(() => {
     if (!searchQuery?.trim()) return results;
@@ -88,6 +91,8 @@ export default function ListSearchResults(
           icon={p.icon}
           url={p.url}
           id={p.id}
+          conversionRunningElsewhere={freePlan && conversionRunning}
+          onConversionRunning={() => setConversionRunning(true)}
         />
       ))}
     </>

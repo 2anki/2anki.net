@@ -26,6 +26,7 @@ vi.mock('../data_layer/JobRepository');
 vi.mock('../usecases/jobs/FindOrCreateJobUseCase');
 vi.mock('../usecases/jobs/ClaimJobForRestartUseCase');
 vi.mock('../usecases/jobs/CheckJobLimitUseCase');
+vi.mock('../usecases/jobs/CheckRoomForNewJobUseCase');
 vi.mock('../usecases/jobs/CancelJobUseCase');
 
 import { runConversion } from '../lib/conversionPool';
@@ -33,6 +34,7 @@ import JobRepository from '../data_layer/JobRepository';
 import { FindOrCreateJobUseCase } from '../usecases/jobs/FindOrCreateJobUseCase';
 import { ClaimJobForRestartUseCase } from '../usecases/jobs/ClaimJobForRestartUseCase';
 import { CheckJobLimitUseCase } from '../usecases/jobs/CheckJobLimitUseCase';
+import { CheckRoomForNewJobUseCase } from '../usecases/jobs/CheckRoomForNewJobUseCase';
 import { CancelJobUseCase } from '../usecases/jobs/CancelJobUseCase';
 
 const BROWSER =
@@ -84,6 +86,9 @@ function jobMocks(updateJobStatus: Mock) {
     return { execute: vi.fn().mockResolvedValue(true) };
   });
   (CheckJobLimitUseCase as Mock).mockImplementation(function () {
+    return { execute: vi.fn().mockResolvedValue(true) };
+  });
+  (CheckRoomForNewJobUseCase as Mock).mockImplementation(function () {
     return { execute: vi.fn().mockResolvedValue(true) };
   });
   (CancelJobUseCase as Mock).mockImplementation(function () {

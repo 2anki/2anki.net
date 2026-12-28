@@ -53,7 +53,10 @@ function setupConvertMocks(updateJobStatus: Mock) {
     JobRepository as unknown as { TERMINAL_STATUSES: string[] }
   ).TERMINAL_STATUSES = ['done', 'failed', 'cancelled', 'interrupted'];
   (JobRepository as unknown as Mock).mockImplementation(function () {
-    return { updateJobStatus };
+    return {
+      updateJobStatus,
+      countOtherActiveJobsByOwner: vi.fn().mockResolvedValue(0),
+    };
   });
   (FindOrCreateJobUseCase as Mock).mockImplementation(function () {
     return {

@@ -40,6 +40,7 @@
     "paywallText": "Plano grátis — uma conversão por vez.",
     "upgrade": "Fazer upgrade",
     "paywallSuffix": " ou espere.",
+    "oneAtATimeCue": "Plano grátis: 1 conversão por vez. Converta esta página quando seu baralho atual estiver pronto.",
     "conflict": "Já convertendo esta página.",
     "error": "Não foi possível enfileirar esta página. Tente de novo.",
     "inProgress": "Em andamento",

@@ -26,6 +26,8 @@ interface Props {
   type: string;
   setFavorites: Dispatch<SetStateAction<NotionObject[]>>;
   setError: ErrorHandlerType;
+  conversionRunningElsewhere?: boolean;
+  onConversionRunning?: () => void;
 }
 
 type ConvertStatus =
@@ -43,8 +45,24 @@ const getType = (data: string | { object: string }): string | null => {
   return typeof data === 'string' ? data : null;
 };
 
+const isOneAtATimeRefusal = (body: unknown): boolean =>
+  typeof body === 'object' &&
+  body != null &&
+  'reason' in body &&
+  body.reason === 'free_plan_one_at_a_time';
+
 function SearchObjectEntry(props: Readonly<Props>) {
-  const { title, icon, url, id, type, setError } = props;
+  const {
+    title,
+    icon,
+    url,
+    id,
+    type,
+    setError,
+    conversionRunningElsewhere = false,
+    onConversionRunning,
+  } = props;
+  const oneAtATimeCueId = useId();
   const { t, i18n } = useTranslation('search');
   const navigate = useNavigate();
   const titleId = useId();
@@ -79,12 +97,14 @@ function SearchObjectEntry(props: Readonly<Props>) {
           const body = await response.json().catch(() => null);
           setRestarted(body?.restarted === true);
           setStatus('queued');
+          onConversionRunning?.();
         } else if (response.status === 409) {
           setStatus('conflict');
         } else if (response.status === 402) {
           const body: unknown = await response.json().catch(() => null);
           setMonthlyLimit(monthlyLimitRefusalFromBody(body));
           setStatus('paywall');
+          if (isOneAtATimeRefusal(body)) onConversionRunning?.();
         } else if (response.status === 401) {
           setStatus('idle');
           redirectToLogin();
@@ -100,6 +120,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
 
   const isConverting = status === 'in_progress';
   const isQueued = status === 'queued';
+  const showsOneAtATimeCue = status === 'idle' && conversionRunningElsewhere;
 
   return (
     <div className={styles.entry} data-hj-suppress>
@@ -129,6 +150,14 @@ function SearchObjectEntry(props: Readonly<Props>) {
             {t('entry.paywallSuffix')}
           </span>
         )}
+        {showsOneAtATimeCue && (
+          <span
+            className={`${styles.convertStatus} ${styles.convertStatusWrap}`}
+          >
+            <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
+            <Link to="/pricing/">{t('entry.upgrade')}</Link>
+          </span>
+        )}
         {status === 'conflict' && (
           <span className={styles.convertStatus}>{t('entry.conflict')}</span>
         )}
@@ -140,6 +169,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
           className={styles.convertBtn}
           onClick={handleConvert}
           disabled={isConverting || isQueued}
+          aria-describedby={showsOneAtATimeCue ? oneAtATimeCueId : undefined}
           aria-label={
             isConverting || isQueued
               ? t('entry.inProgress')

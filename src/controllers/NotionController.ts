@@ -22,6 +22,7 @@ import JobRepository from '../data_layer/JobRepository';
 import { FindOrCreateJobUseCase } from '../usecases/jobs/FindOrCreateJobUseCase';
 import { ClaimJobForRestartUseCase } from '../usecases/jobs/ClaimJobForRestartUseCase';
 import { CheckJobLimitUseCase } from '../usecases/jobs/CheckJobLimitUseCase';
+import { CheckRoomForNewJobUseCase } from '../usecases/jobs/CheckRoomForNewJobUseCase';
 import { CancelJobUseCase } from '../usecases/jobs/CancelJobUseCase';
 import { trackJobOutcome } from '../usecases/jobs/jobOutcomes';
 import CardOption from '../lib/parser/Settings';
@@ -486,6 +487,8 @@ class NotionController {
 
       const jobRepository = new JobRepository(database);
 
+      await this.refuseWithoutRoom(jobRepository, id, owner, paying);
+
       const findOrCreate = new FindOrCreateJobUseCase(jobRepository);
       const { job, created } = await findOrCreate.execute({
         id,
@@ -609,7 +612,10 @@ class NotionController {
         return res.status(409).json({ reason: 'already_in_progress' });
       }
       if (err instanceof JobLimitError) {
-        return res.status(402).json({ reason: 'free_plan_one_at_a_time' });
+        return res.status(402).json({
+          reason: 'free_plan_one_at_a_time',
+          code: 'free_plan_one_at_a_time',
+        });
       }
       console.error('[notion/convert] enqueue failed', {
         requestId: safeString(res.locals.requestId),
@@ -635,6 +641,27 @@ class NotionController {
         jobId,
       });
       throw new InProgressJobError(objectId);
+    }
+  }
+
+  private async refuseWithoutRoom(
+    jobRepository: JobRepository,
+    id: string,
+    owner: string,
+    paying: boolean
+  ): Promise<void> {
+    if (paying) {
+      return;
+    }
+    const checkRoom = new CheckRoomForNewJobUseCase(jobRepository);
+    const hasRoom = await checkRoom.execute({
+      owner,
+      objectId: id,
+      maxJobs: 1,
+    });
+    if (!hasRoom) {
+      console.info('[event] paywall_shown', { owner, jobId: null });
+      throw new JobLimitError(owner);
     }
   }
 

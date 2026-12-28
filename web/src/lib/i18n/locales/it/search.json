@@ -40,6 +40,7 @@
     "paywallText": "Piano gratuito — una conversione alla volta.",
     "upgrade": "Fai l'upgrade",
     "paywallSuffix": " oppure aspetta.",
+    "oneAtATimeCue": "Piano gratuito: 1 conversione alla volta. Converti questa pagina quando il tuo mazzo attuale è pronto.",
     "conflict": "Questa pagina è già in conversione.",
     "error": "Non siamo riusciti a mettere in coda questa pagina. Riprova.",
     "inProgress": "In corso",

@@ -40,6 +40,7 @@
     "paywallText": "Free plan — one conversion at a time.",
     "upgrade": "Upgrade",
     "paywallSuffix": " or wait.",
+    "oneAtATimeCue": "Free plan: 1 conversion at a time. Convert this page once your current deck is ready.",
     "conflict": "Already converting this page.",
     "error": "Couldn't queue this page. Try again.",
     "inProgress": "In progress",

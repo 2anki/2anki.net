@@ -40,6 +40,7 @@
     "paywallText": "Gratis abonnement — één conversie tegelijk.",
     "upgrade": "Upgraden",
     "paywallSuffix": " of wachten.",
+    "oneAtATimeCue": "Gratis abonnement: 1 conversie tegelijk. Converteer deze pagina zodra je huidige deck klaar is.",
     "conflict": "Deze pagina wordt al geconverteerd.",
     "error": "Kon deze pagina niet in de wachtrij zetten. Probeer het opnieuw.",
     "inProgress": "Bezig",

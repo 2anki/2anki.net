@@ -12,10 +12,17 @@ vi.mock('./helpers/useNotionData', () => ({
   default: () => mockUseNotionData(),
 }));
 
-const searchContainerProps: { setError?: (error: unknown) => void } = {};
+const searchContainerProps: {
+  setError?: (error: unknown) => void;
+  freePlan?: boolean;
+} = {};
 vi.mock('./components/SearchContainer', () => ({
-  default: (props: { setError: (error: unknown) => void }) => {
+  default: (props: {
+    setError: (error: unknown) => void;
+    freePlan: boolean;
+  }) => {
     searchContainerProps.setError = props.setError;
+    searchContainerProps.freePlan = props.freePlan;
     return <div data-testid="search-container" />;
   },
 }));
@@ -244,5 +251,49 @@ describe('SearchPage Notion connect links', () => {
     expect(
       screen.getByRole('link', { name: 'Switch workspace' })
     ).toHaveAttribute('href', START_PATH);
+  });
+});
+
+describe('SearchPage tells the page list which plan converts', () => {
+  beforeEach(() => {
+    mockUseNotionData.mockReturnValue({
+      connected: true,
+      connectionLink: '/api/notion/connect',
+      error: null,
+      loading: false,
+      refetch: vi.fn(),
+      workSpace: 'Workspace',
+    });
+    mockUseCardUsage.mockReturnValue(null);
+    delete searchContainerProps.freePlan;
+  });
+
+  it.each([
+    [
+      'a signed-in free user',
+      { user: { id: 1 }, locals: { patreon: false, subscriber: false } },
+      true,
+    ],
+    [
+      'a subscriber or pass holder',
+      { user: { id: 1 }, locals: { patreon: false, subscriber: true } },
+      false,
+    ],
+    [
+      'a lifetime user',
+      { user: { id: 1 }, locals: { patreon: true, subscriber: false } },
+      false,
+    ],
+    ['a session still loading', undefined, false],
+  ])('marks %s as free plan: %s', (_who, data, freePlan) => {
+    mockUseUserLocals.mockReturnValue({ data } as unknown);
+
+    render(
+      <MemoryRouter>
+        <SearchPage setError={vi.fn()} />
+      </MemoryRouter>
+    );
+
+    expect(searchContainerProps.freePlan).toBe(freePlan);
   });
 });
