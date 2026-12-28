@@ -151,6 +151,13 @@ for (const theme of THEMES) {
   });
 }
 
+test('the plus marker sits at the right edge at 1280px', async ({ page }) => {
+  await openHome(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator(LIMITS_SUMMARY)).toBeVisible();
+  await expectMarkerAtRightEdge(page);
+});
+
 test.describe('home plan limits disclosure at 375px', () => {
   test.beforeEach(async ({ page }) => {
     await openHome(page);
