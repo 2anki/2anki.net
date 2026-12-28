@@ -8,7 +8,7 @@ interface OverlappingClozePreviewProps {
   style: OverlappingClozeStyle;
 }
 
-const LINES = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter'] as const;
+const LINE_KEYS = ['mercury', 'venus', 'earth', 'mars', 'jupiter'] as const;
 const HIDDEN_SLOT = '[ … ]';
 
 function prefersReducedMotion(): boolean {
@@ -34,26 +34,29 @@ function Frame({
   hiddenIndex: number;
   position: number;
 }>) {
+  const { t } = useTranslation('chrome');
   return (
     <span
       className={styles.frame}
       data-testid="frame"
       style={{ '--frame-index': position } as React.CSSProperties}
     >
-      {LINES.map((line, lineIndex) => {
+      {LINE_KEYS.map((lineKey, lineIndex) => {
         if (!isInWindow(style, hiddenIndex, lineIndex)) {
           return null;
         }
         if (lineIndex === hiddenIndex) {
           return (
-            <span key={line} className={styles.line}>
+            <span key={lineKey} className={styles.line}>
               <span className={styles.slot}>{HIDDEN_SLOT}</span>
             </span>
           );
         }
         return (
-          <span key={line} className={styles.line}>
-            <span className={styles.lineText}>{line}</span>
+          <span key={lineKey} className={styles.line}>
+            <span className={styles.lineText}>
+              {t(`cloze.lines.${lineKey}`)}
+            </span>
           </span>
         );
       })}
@@ -71,7 +74,9 @@ export function OverlappingClozePreview({
     setReducedMotion(prefersReducedMotion());
   }, []);
 
-  const hiddenIndices = reducedMotion ? [0] : LINES.map((_, index) => index);
+  const hiddenIndices = reducedMotion
+    ? [0]
+    : LINE_KEYS.map((_, index) => index);
 
   return (
     <span

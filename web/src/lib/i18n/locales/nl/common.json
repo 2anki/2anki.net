@@ -942,7 +942,16 @@
       "removeMp3Hint": "Verbergt ruwe MP3-URL's die als zichtbare tekst op kaarten verschijnen. Ingebedde audio speelt nog steeds: alleen de zichtbare link wordt verwijderd."
     },
     "tts": {
-      "dontSpeak": "Niet uitspreken"
+      "dontSpeak": "Niet uitspreken",
+      "languages": {
+        "enUS": "Engels (VS)",
+        "esES": "Spaans (Spanje)",
+        "frFR": "Frans (Frankrijk)",
+        "deDE": "Duits",
+        "jaJP": "Japans",
+        "zhCN": "Mandarijn (vereenvoudigd)",
+        "ptBR": "Portugees (Brazilië)"
+      }
     },
     "templates": {
       "heading": "Sjablonen",

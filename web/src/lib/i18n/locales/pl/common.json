@@ -1000,7 +1000,16 @@
       "removeMp3Hint": "Ukrywa surowe adresy MP3, które pojawiają się jako widoczny tekst na kartach. Osadzony dźwięk nadal się odtwarza: usuwany jest tylko widoczny link."
     },
     "tts": {
-      "dontSpeak": "Nie czytaj"
+      "dontSpeak": "Nie czytaj",
+      "languages": {
+        "enUS": "Angielski (USA)",
+        "esES": "Hiszpański (Hiszpania)",
+        "frFR": "Francuski (Francja)",
+        "deDE": "Niemiecki",
+        "jaJP": "Japoński",
+        "zhCN": "Mandaryński (uproszczony)",
+        "ptBR": "Portugalski (Brazylia)"
+      }
     },
     "templates": {
       "heading": "Szablony",

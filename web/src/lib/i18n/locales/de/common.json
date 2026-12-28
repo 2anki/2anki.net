@@ -942,7 +942,16 @@
       "removeMp3Hint": "Verbirgt rohe MP3-URLs, die als sichtbarer Text auf Karten erscheinen. Eingebettetes Audio wird weiterhin abgespielt: nur der sichtbare Link wird entfernt."
     },
     "tts": {
-      "dontSpeak": "Nicht sprechen"
+      "dontSpeak": "Nicht sprechen",
+      "languages": {
+        "enUS": "Englisch (USA)",
+        "esES": "Spanisch (Spanien)",
+        "frFR": "Französisch (Frankreich)",
+        "deDE": "Deutsch",
+        "jaJP": "Japanisch",
+        "zhCN": "Mandarin (vereinfacht)",
+        "ptBR": "Portugiesisch (Brasilien)"
+      }
     },
     "templates": {
       "heading": "Vorlagen",

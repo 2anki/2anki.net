@@ -34,15 +34,38 @@
   },
   "cloze": {
     "previewAlt": "Anteprima: ogni carta nasconde una riga dell'elenco",
-    "caption": "5 righe diventano 5 carte, ognuna ne nasconde una"
+    "caption": "5 righe diventano 5 carte, ognuna ne nasconde una",
+    "lines": {
+      "mercury": "Mercurio",
+      "venus": "Venere",
+      "earth": "Terra",
+      "mars": "Marte",
+      "jupiter": "Giove"
+    }
   },
   "textColor": {
     "label": "Colore del testo",
-    "description": "Imposta il colore del testo sulle carte generate. Il valore predefinito segue il tema di Anki, così resta leggibile in modalità chiara e scura."
+    "description": "Imposta il colore del testo sulle carte generate. Il valore predefinito segue il tema di Anki, così resta leggibile in modalità chiara e scura.",
+    "swatches": {
+      "default": "Predefinito",
+      "blue": "Blu",
+      "green": "Verde",
+      "red": "Rosso",
+      "amber": "Ambra",
+      "purple": "Viola",
+      "teal": "Verde acqua",
+      "pink": "Rosa"
+    }
   },
   "textAlign": {
     "label": "Allineamento del testo",
-    "description": "Imposta l'allineamento del testo sulle carte generate. Il valore predefinito mantiene l'allineamento del modello. Scegli Sinistra per adattarlo al testo di Notion."
+    "description": "Imposta l'allineamento del testo sulle carte generate. Il valore predefinito mantiene l'allineamento del modello. Scegli Sinistra per adattarlo al testo di Notion.",
+    "options": {
+      "default": "Predefinito",
+      "left": "Sinistra",
+      "center": "Centro",
+      "right": "Destra"
+    }
   },
   "fontSize": {
     "label": "Dimensione del carattere",

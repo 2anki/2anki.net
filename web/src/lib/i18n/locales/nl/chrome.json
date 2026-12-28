@@ -34,15 +34,38 @@
   },
   "cloze": {
     "previewAlt": "Voorbeeld: elke kaart verbergt één regel van de lijst",
-    "caption": "5 regels worden 5 kaarten, elke verbergt er één"
+    "caption": "5 regels worden 5 kaarten, elke verbergt er één",
+    "lines": {
+      "mercury": "Mercurius",
+      "venus": "Venus",
+      "earth": "Aarde",
+      "mars": "Mars",
+      "jupiter": "Jupiter"
+    }
   },
   "textColor": {
     "label": "Tekstkleur",
-    "description": "Stelt de tekstkleur op je gegenereerde kaarten in. De standaard volgt het thema van Anki, zodat het leesbaar blijft in lichte en donkere modus."
+    "description": "Stelt de tekstkleur op je gegenereerde kaarten in. De standaard volgt het thema van Anki, zodat het leesbaar blijft in lichte en donkere modus.",
+    "swatches": {
+      "default": "Standaard",
+      "blue": "Blauw",
+      "green": "Groen",
+      "red": "Rood",
+      "amber": "Barnsteen",
+      "purple": "Paars",
+      "teal": "Blauwgroen",
+      "pink": "Roze"
+    }
   },
   "textAlign": {
     "label": "Tekstuitlijning",
-    "description": "Stelt de tekstuitlijning op je gegenereerde kaarten in. De standaard behoudt de uitlijning van het sjabloon. Kies Links om aan te sluiten op je Notion-tekst."
+    "description": "Stelt de tekstuitlijning op je gegenereerde kaarten in. De standaard behoudt de uitlijning van het sjabloon. Kies Links om aan te sluiten op je Notion-tekst.",
+    "options": {
+      "default": "Standaard",
+      "left": "Links",
+      "center": "Midden",
+      "right": "Rechts"
+    }
   },
   "fontSize": {
     "label": "Lettergrootte",
