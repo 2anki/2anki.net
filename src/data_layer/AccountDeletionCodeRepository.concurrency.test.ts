@@ -106,5 +106,38 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(await repo.useLiveCode(userId, 'hash-older', later)).toBe(false);
       expect(await repo.useLiveCode(userId, 'hash-newer', later)).toBe(true);
     });
+
+    it('accepts the older code and refuses the newer one once the newer is voided', async () => {
+      const userId = await createUser();
+      const repo = new AccountDeletionCodeRepository(db);
+      const now = new Date();
+      await issue(repo, userId, 'hash-delivered', now);
+      await issue(repo, userId, 'hash-undelivered', now);
+
+      await repo.voidCode(userId, 'hash-undelivered');
+
+      const later = new Date(now.getTime() + 1000);
+      expect(await repo.useLiveCode(userId, 'hash-undelivered', later)).toBe(
+        false
+      );
+      expect(await repo.useLiveCode(userId, 'hash-delivered', later)).toBe(
+        true
+      );
+    });
+
+    it('counts a voided code toward the three per window', async () => {
+      const userId = await createUser();
+      const repo = new AccountDeletionCodeRepository(db);
+      const now = new Date();
+      await issue(repo, userId, 'hash-0', now);
+      await repo.voidCode(userId, 'hash-0');
+
+      const outcomes = [];
+      for (let index = 1; index <= 3; index += 1) {
+        outcomes.push(await issue(repo, userId, `hash-${index}`, now));
+      }
+
+      expect(outcomes).toEqual(['issued', 'issued', 'rate_limited']);
+    });
   }
 );

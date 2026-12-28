@@ -20,7 +20,7 @@ export interface IAccountDeletionCodeRepository {
     request: IssueAccountDeletionCode
   ): Promise<IssueAccountDeletionCodeOutcome>;
   useLiveCode(userId: number, codeHash: string, now: Date): Promise<boolean>;
-  withdrawCode(userId: number, codeHash: string): Promise<void>;
+  voidCode(userId: number, codeHash: string): Promise<void>;
 }
 
 export class AccountDeletionCodeRepository implements IAccountDeletionCodeRepository {
@@ -41,11 +41,6 @@ export class AccountDeletionCodeRepository implements IAccountDeletionCodeReposi
       if (Number(row?.count ?? 0) >= maxPerWindow) {
         return 'rate_limited';
       }
-      await trx(TABLE)
-        .where({ user_id: userId })
-        .whereNull('used_at')
-        .where('expires_at', '>', now)
-        .update({ expires_at: now });
       await trx(TABLE).insert({
         user_id: userId as UsersId,
         code_hash: codeHash,
@@ -61,7 +56,10 @@ export class AccountDeletionCodeRepository implements IAccountDeletionCodeReposi
     codeHash: string,
     now: Date
   ): Promise<boolean> {
-    const newestId = this.database(TABLE).where({ user_id: userId }).max('id');
+    const newestId = this.database(TABLE)
+      .where({ user_id: userId })
+      .where('expires_at', '>', this.database.ref('created_at'))
+      .max('id');
     const used = await this.database(TABLE)
       .where({ user_id: userId, code_hash: codeHash })
       .where('id', newestId)
@@ -71,10 +69,10 @@ export class AccountDeletionCodeRepository implements IAccountDeletionCodeReposi
     return used > 0;
   }
 
-  async withdrawCode(userId: number, codeHash: string): Promise<void> {
+  async voidCode(userId: number, codeHash: string): Promise<void> {
     await this.database(TABLE)
       .where({ user_id: userId, code_hash: codeHash })
       .whereNull('used_at')
-      .del();
+      .update({ expires_at: this.database.ref('created_at') });
   }
 }

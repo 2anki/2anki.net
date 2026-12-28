@@ -263,7 +263,7 @@ describe('EmailService send failures', () => {
       [
         'account deleted notice',
         'Failed to send account deleted notice email',
-        () => service.sendAccountDeletedNoticeEmail(LEAKED_ADDRESS),
+        () => service.sendAccountDeletedNoticeEmail(LEAKED_ADDRESS, null),
       ],
       [
         'contact confirmation',

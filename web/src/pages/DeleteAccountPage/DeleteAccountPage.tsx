@@ -57,7 +57,8 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
   const errorId = React.useId();
   const passwordInput = React.useRef<HTMLInputElement>(null);
   const codeInput = React.useRef<HTMLInputElement>(null);
-  const focusCodeOnceShown = React.useRef(false);
+  const sendCodeButton = React.useRef<HTMLButtonElement>(null);
+  const focusCodeOnceSent = React.useRef(false);
 
   React.useEffect(() => {
     let active = true;
@@ -76,17 +77,22 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
   const asksForProof = count > 0;
 
   React.useEffect(() => {
-    if (asksForProof && method === 'password') {
+    if (!asksForProof) {
+      return;
+    }
+    if (method === 'password') {
       passwordInput.current?.focus();
+    } else if (!focusCodeOnceSent.current) {
+      sendCodeButton.current?.focus();
     }
   }, [asksForProof, method]);
 
   React.useEffect(() => {
-    if (focusCodeOnceShown.current && method === 'email_code') {
-      focusCodeOnceShown.current = false;
+    if (focusCodeOnceSent.current && codeState === 'sent') {
+      focusCodeOnceSent.current = false;
       codeInput.current?.focus();
     }
-  }, [method]);
+  }, [method, codeState]);
 
   const showError = (message: string, rejectsTheValue: boolean) => {
     setProofError(message);
@@ -94,12 +100,9 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
   };
   const clearError = () => showError('', false);
   const fieldErrorProps =
-    proofError === ''
-      ? {}
-      : {
-          'aria-describedby': errorId,
-          ...(proofRejected ? { 'aria-invalid': true } : {}),
-        };
+    proofError !== '' && proofRejected
+      ? { 'aria-describedby': errorId, 'aria-invalid': true }
+      : {};
   const proofReady =
     method === 'password' ? password.length > 0 : SIX_DIGITS.test(code.trim());
   const deleteButtonText = asksForProof
@@ -129,7 +132,7 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
       .requestDeleteAccountCode()
       .catch(() => null);
     if (response?.ok) {
-      focusCodeOnceShown.current = method === 'password';
+      focusCodeOnceSent.current = true;
       setMethod('email_code');
       setCodeState('sent');
       return;
@@ -250,6 +253,7 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
                   {t('deleteAccount.codeIntro')}
                 </p>
                 <button
+                  ref={sendCodeButton}
                   type="button"
                   className={styles.secondaryButton}
                   onClick={sendCode}

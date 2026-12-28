@@ -813,9 +813,10 @@ class UsersController {
         'account_deletion'
       ).revokeForUser(user.id);
 
+      const noticeLanguage = user.language ?? null;
       await this.userService.deleteUser(owner, new NotionRepository(this.db));
       if (res.locals.unprovenDeletion === true) {
-        await this.#sendDeletedNotice(user.email);
+        await this.#sendDeletedNotice(user.email, noticeLanguage);
       }
       res.clearCookie('token', clearSessionCookieOptions());
       res.status(200).json({});
@@ -826,12 +827,12 @@ class UsersController {
     }
   }
 
-  async #sendDeletedNotice(email: string) {
+  async #sendDeletedNotice(email: string, language: string | null) {
     if (this.emailService == null) {
       return;
     }
     try {
-      await this.emailService.sendAccountDeletedNoticeEmail(email);
+      await this.emailService.sendAccountDeletedNoticeEmail(email, language);
       console.info('account.delete_notice', { outcome: 'sent' });
     } catch {
       console.error('account.delete_notice', { outcome: 'failed' });

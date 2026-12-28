@@ -193,7 +193,10 @@ export interface IEmailService {
     newEmail: string
   ): Promise<void>;
   sendAccountDeletionCodeEmail(to: string, code: string): Promise<void>;
-  sendAccountDeletedNoticeEmail(to: string): Promise<void>;
+  sendAccountDeletedNoticeEmail(
+    to: string,
+    language: string | null
+  ): Promise<void>;
   sendLowRatingFeedbackEmail(
     params: LowRatingFeedbackEmailParams
   ): Promise<void>;
@@ -1041,8 +1044,10 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       throw error;
     }
   }
-  async sendAccountDeletedNoticeEmail(to: string): Promise<void> {
-    const language = await this.resolveLanguage(to);
+  async sendAccountDeletedNoticeEmail(
+    to: string,
+    language: string | null
+  ): Promise<void> {
     const copy = getEmailStrings(language).accountDeletedNotice;
     const msg = {
       to,
@@ -1825,7 +1830,10 @@ export class UnimplementedEmailService
     console.info('sendAccountDeletionCodeEmail not handled');
   }
 
-  async sendAccountDeletedNoticeEmail(_to: string): Promise<void> {
+  async sendAccountDeletedNoticeEmail(
+    _to: string,
+    _language: string | null
+  ): Promise<void> {
     console.info('sendAccountDeletedNoticeEmail not handled');
   }
 

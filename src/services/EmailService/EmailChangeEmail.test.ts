@@ -83,7 +83,7 @@ describe('EmailService email-change mails', () => {
   it('tells the account address its account was deleted, with no code or link to act on', async () => {
     const service = getDefaultEmailService();
 
-    await service.sendAccountDeletedNoticeEmail('owner@example.com');
+    await service.sendAccountDeletedNoticeEmail('owner@example.com', null);
 
     const msg = lastMessage();
     expect(msg.to).toBe('owner@example.com');

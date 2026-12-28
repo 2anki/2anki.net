@@ -95,14 +95,20 @@ describe('account deleted notice email', () => {
   });
 
   it('lists what was removed with a serial comma', async () => {
-    await serviceFor(null).sendAccountDeletedNoticeEmail('owner@example.com');
+    await serviceFor(null).sendAccountDeletedNoticeEmail(
+      'owner@example.com',
+      null
+    );
 
     expect(lastMessage().text).toContain('uploads, favorites, and settings');
     expect(lastMessage().html).toContain('uploads, favorites, and settings');
   });
 
   it('renders in German for a German account', async () => {
-    await serviceFor('de').sendAccountDeletedNoticeEmail('owner@example.com');
+    await serviceFor(null).sendAccountDeletedNoticeEmail(
+      'owner@example.com',
+      'de'
+    );
 
     const msg = lastMessage();
     expect(msg.subject).toBe('Dein 2anki-Konto wurde gelöscht');

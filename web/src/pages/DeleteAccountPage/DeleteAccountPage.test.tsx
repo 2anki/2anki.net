@@ -207,6 +207,50 @@ describe('DeleteAccountPage', () => {
     await waitFor(() => expect(document.activeElement).toBe(codeField));
   });
 
+  it('moves focus to the send button when the account proves with an emailed code', async () => {
+    answerApi({ method: 'email_code' });
+    render(<DeleteAccountPage setError={vi.fn()} />);
+
+    openConfirmation();
+
+    const sendButton = await screen.findByRole('button', {
+      name: 'Email me a code',
+    });
+    await waitFor(() => expect(document.activeElement).toBe(sendButton));
+  });
+
+  it('moves focus to the code field once the code is sent to a passwordless account', async () => {
+    answerApi({ method: 'email_code' });
+    render(<DeleteAccountPage setError={vi.fn()} />);
+    openConfirmation();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Email me a code' })
+    );
+
+    await screen.findByRole('status');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByLabelText('Code from the email')
+      )
+    );
+  });
+
+  it('does not tie a failed code send to the password field', async () => {
+    answerApi({ code: () => json({ code: 'send_failed' }, 502) });
+    render(<DeleteAccountPage setError={vi.fn()} />);
+    openConfirmation();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Email me a code instead' })
+    );
+
+    await screen.findByRole('alert');
+    const field = screen.getByLabelText('Your password');
+    expect(field).not.toHaveAttribute('aria-describedby');
+    expect(field).not.toHaveAttribute('aria-invalid');
+  });
+
   it('gives the switch to an emailed code a 44px hit height', () => {
     answerApi();
     render(<DeleteAccountPage setError={vi.fn()} />);

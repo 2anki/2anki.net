@@ -46,6 +46,7 @@ import {
   NOTION_STATE_COOKIE,
 } from '../lib/auth/oauthState';
 import hmacToken from '../lib/misc/hmacToken';
+import { EmailSendError } from '../services/EmailService/sendMail';
 import UsersService from '../services/UsersService';
 import { SubscriptionService } from '../services/SubscriptionService';
 import { createPasswordAttemptsTable } from '../test/passwordAttemptsTable';
@@ -580,39 +581,58 @@ describe('the emailed deletion code', () => {
     expect(accepted.sort()).toEqual([403, 409]);
   });
 
-  it('answers an error and leaves no usable code when the code email fails', async () => {
+  it('answers an error and refuses the code whose email failed', async () => {
     const account = await addAccount('learner@example.com');
     const session = await webSession(account);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    holder.sendDeletionCode!.mockRejectedValueOnce(new Error('mail down'));
+    holder.sendDeletionCode!.mockRejectedValueOnce(
+      new EmailSendError('Service Unavailable', 503)
+    );
 
     const failed = await requestCode(session);
     const undelivered = sentCode();
 
     expect(failed.status).toBe(502);
     expect(await failed.json()).toEqual({ code: 'send_failed' });
-    expect(await holder.db!('account_deletion_codes').count('* as n')).toEqual([
-      { n: 0 },
-    ]);
     expect((await deleteAccount(session, { code: undelivered })).status).toBe(
       403
     );
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
-  it('keeps all three codes for the user after a failed send', async () => {
+  it('a failed send still counts toward the three codes', async () => {
     const account = await addAccount('learner@example.com');
     const session = await webSession(account);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    holder.sendDeletionCode!.mockRejectedValueOnce(new Error('mail down'));
-    await requestCode(session);
+    holder.sendDeletionCode!.mockRejectedValueOnce(
+      new EmailSendError('timeout of 10000ms exceeded', 'ECONNABORTED')
+    );
+    expect((await requestCode(session)).status).toBe(502);
 
     const statuses = [];
     for (let attempt = 0; attempt < 3; attempt += 1) {
       statuses.push((await requestCode(session)).status);
     }
 
-    expect(statuses).toEqual([200, 200, 200]);
+    expect(statuses).toEqual([200, 200, 429]);
+    expect(holder.sendDeletionCode).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the earlier code working after a failed resend', async () => {
+    const account = await addAccount('learner@example.com');
+    const session = await webSession(account);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect((await requestCode(session)).status).toBe(200);
+    const delivered = sentCode();
+    holder.sendDeletionCode!.mockRejectedValueOnce(
+      new EmailSendError('Bad Gateway', 502)
+    );
+    expect((await requestCode(session)).status).toBe(502);
+
+    const res = await deleteAccount(session, { code: delivered });
+
+    expect(res.status).toBe(200);
+    expect(deleteUser).toHaveBeenCalledTimes(1);
   });
 
   it('sends at most three codes every 15 minutes', async () => {
@@ -715,13 +735,31 @@ describe('the iOS/Mac app', () => {
     expect(deleteUser).toHaveBeenCalledTimes(1);
   });
 
+  it("the iOS/Mac app's bare request still deletes with an unmarked session minted a second before the cutover margin ends", async () => {
+    const account = await addAccount('learner@example.com');
+    vi.setSystemTime(new Date('2026-12-30T09:00:00Z'));
+
+    const res = await deleteAccount(
+      await unmarkedSessionIssuedAt(
+        account,
+        new Date(MARKED_SESSIONS_SINCE.getTime() + DAY_MS - 1000)
+      ),
+      null,
+      APP_HEADERS
+    );
+
+    expect(res.status).toBe(200);
+    expect(deleteUser).toHaveBeenCalledTimes(1);
+  });
+
   it('emails the account a notice after a bare request deletes it', async () => {
     const account = await addAccount('learner@example.com');
 
     await deleteAccount(await appSession(account), null, APP_HEADERS);
 
     expect(holder.sendDeletedNotice).toHaveBeenCalledWith(
-      'learner@example.com'
+      'learner@example.com',
+      null
     );
   });
 

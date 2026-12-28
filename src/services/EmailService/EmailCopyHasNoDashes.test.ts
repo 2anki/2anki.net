@@ -166,7 +166,7 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
   ],
   [
     'account deleted notice',
-    (s) => s.sendAccountDeletedNoticeEmail('a@example.com'),
+    (s) => s.sendAccountDeletedNoticeEmail('a@example.com', null),
   ],
   [
     'contact confirmation',

@@ -48,7 +48,7 @@ export class SendAccountDeletionCodeUseCase {
     try {
       await this.emailService.sendAccountDeletionCodeEmail(user.email, code);
     } catch (error) {
-      await this.codesRepo.withdrawCode(userId, codeHash);
+      await this.codesRepo.voidCode(userId, codeHash);
       console.error('account.delete_code send failed', {
         error: error instanceof Error ? error.name : 'unknown',
       });
