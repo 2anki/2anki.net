@@ -84,6 +84,15 @@ describe('parseFirstTouch', () => {
     ['/S/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
     ['/users/r/9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
     ['/Users/R/9f3a2b1c8d7e6f5a4b3c2d1e/extra', '/users/r/'],
+    ['//s/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
+    ['///S//0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
+    ['/users//r/9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ['//Users///R/9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ['/s%2F0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
+    ['%2Fs%2f0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
+    ['/users%2Fr%2F9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ['/users/r%252F9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ['/%2F%2FS%2F0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
   ])(
     'drops the bearer token from a share or password reset landing path %s',
     (landingPath, expected) => {
@@ -107,6 +116,19 @@ describe('parseFirstTouch', () => {
   ])('keeps the non-bearer landing path %s as it was', (landingPath) => {
     const raw = JSON.stringify({ landingPath, referrer: null });
     expect(parseFirstTouch(raw).signupOrigin).toBe(landingPath);
+  });
+
+  it.each(['/pricing%2Fextra', '/convert%2Fdocx-to-anki', '/s?x=1'])(
+    'still refuses the non-bearer landing path %s',
+    (landingPath) => {
+      const raw = JSON.stringify({ landingPath, referrer: null });
+      expect(parseFirstTouch(raw).signupOrigin).toBeNull();
+    }
+  );
+
+  it('keeps a non-bearer landing path with repeated slashes as it was', () => {
+    const raw = JSON.stringify({ landingPath: '//pricing', referrer: null });
+    expect(parseFirstTouch(raw).signupOrigin).toBe('//pricing');
   });
 
   it('keeps a valid landing path even when the referrer is invalid', () => {

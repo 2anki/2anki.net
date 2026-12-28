@@ -19,6 +19,7 @@ import { track } from '../services/events/track';
 import { analyticsAnonId } from '../lib/http/consentRegion';
 import { createZipArchive } from '../lib/archiver/createZipArchive';
 import { isRecoveryToken } from '../lib/upload/anonymousRecovery';
+import { errorName } from '../lib/log/errorName';
 
 export interface DownloadFileViewModel {
   originalName: string;
@@ -89,6 +90,14 @@ async function pruneStaleSpoolFiles(spoolDir: string): Promise<void> {
   }
 }
 
+function fsFailure(error: unknown): { name: string; code: string | null } {
+  const code = (error as { code?: unknown })?.code;
+  return {
+    name: errorName(error),
+    code: typeof code === 'string' ? code : null,
+  };
+}
+
 function isDeckFilename(filename: string): boolean {
   return filename.endsWith('.apkg') && path.basename(filename) === filename;
 }
@@ -114,7 +123,6 @@ class DownloadController {
       return res.status(400).send();
     }
 
-    console.debug(`download ${key}`);
     const { owner } = res.locals;
     try {
       const stored = await this.service.getFileStream(owner, key, storage);
@@ -340,7 +348,7 @@ class DownloadController {
       const page = DownloadPage(viewModel);
       res.send(page);
     } catch (err) {
-      console.error(err);
+      console.error('Download page read failed', fsFailure(err));
       res.status(500).send('Error reading directory');
     }
   }
@@ -417,7 +425,7 @@ class DownloadController {
       };
 
       archive.on('error', (err) => {
-        console.error('Archive error:', err);
+        console.error('Archive error', fsFailure(err));
         stopArchive();
         if (res.headersSent) {
           res.destroy(err);
@@ -430,7 +438,7 @@ class DownloadController {
         if (res.writableFinished || archiveStopped) {
           return;
         }
-        console.info('Bulk download abandoned', { workspace_id: id });
+        console.info('Bulk download abandoned');
         stopArchive();
       });
 
@@ -457,7 +465,7 @@ class DownloadController {
 
       await Promise.race([archive.finalize(), once(res, 'close')]);
     } catch (err) {
-      console.error('Bulk download failed:', err);
+      console.error('Bulk download failed', fsFailure(err));
       if (!res.headersSent) {
         res.status(500).send('Error creating bulk download');
       }

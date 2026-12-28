@@ -307,6 +307,30 @@ describe('UsersController.register', () => {
     );
   });
 
+  it('stores only the share route prefix when the first touch was a share link with doubled slashes', async () => {
+    const register = vi.fn().mockResolvedValue([{ id: 1 }]);
+    const { controller } = buildController({ register });
+    const req = {
+      body: { email: 'jane.doe@example.com', password: SAMPLE_PW },
+      query: {},
+      cookies: {
+        first_touch: JSON.stringify({
+          landingPath: '//S/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10',
+        }),
+      },
+    } as unknown as express.Request;
+
+    await controller.register(req, buildRes(), vi.fn());
+
+    expect(register).toHaveBeenCalledWith(
+      '',
+      'hashed',
+      'jane.doe@example.com',
+      '/s/',
+      expect.objectContaining({ method: 'password' })
+    );
+  });
+
   it('prefers the first_touch cookie over the legacy source field', async () => {
     const register = vi.fn().mockResolvedValue([{ id: 1 }]);
     const { controller } = buildController({ register });

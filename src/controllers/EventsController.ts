@@ -5,6 +5,7 @@ import { isAutomatedUserAgent } from '../lib/http/isAutomatedUserAgent';
 import { KNOWN_EVENTS } from '../types/AnalyticsEvents';
 import { TrackEventUseCase } from '../usecases/events/TrackEventUseCase';
 import { parseFirstTouch } from './helpers/parseFirstTouch';
+import { withoutBearerSegment } from '../lib/attribution/withoutBearerSegment';
 import {
   signedInWallArmFor,
   signedInWallArmProps,
@@ -112,7 +113,10 @@ export class EventsController {
     req: Request
   ): Record<string, unknown> {
     if (typeof props.signup_origin === 'string') {
-      return props;
+      return {
+        ...props,
+        signup_origin: withoutBearerSegment(props.signup_origin),
+      };
     }
     const { signupOrigin } = parseFirstTouch(req.cookies?.first_touch);
     if (signupOrigin == null) {

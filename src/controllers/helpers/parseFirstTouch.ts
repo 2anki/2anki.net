@@ -23,10 +23,11 @@ function sanitizeLandingPath(value: unknown): string | null {
   if (value.length === 0 || value.length > PATH_MAX_LENGTH) {
     return null;
   }
-  if (!PATH_PATTERN.test(value)) {
-    return null;
+  const scrubbed = withoutBearerSegment(value);
+  if (scrubbed !== value) {
+    return scrubbed;
   }
-  return withoutBearerSegment(value);
+  return PATH_PATTERN.test(value) ? value : null;
 }
 
 function sanitizeReferrerHost(value: unknown): string | null {
