@@ -17,7 +17,7 @@ describe('20261228150000 widen dropbox_uploads.bytes DDL shape', () => {
     capturedSql = [];
   });
 
-  it('widens the column in one statement so NOT NULL is kept, not dropped and re-checked', async () => {
+  it('widens bytes to bigint in a single ALTER COLUMN TYPE after a 5s lock timeout', async () => {
     await migration.up(recordingKnex());
 
     expect(capturedSql).toEqual([
@@ -26,7 +26,7 @@ describe('20261228150000 widen dropbox_uploads.bytes DDL shape', () => {
     ]);
   });
 
-  it('narrows back to integer on rollback without a cast that would clamp or drop a row', async () => {
+  it('narrows bytes back to integer in a single ALTER COLUMN TYPE with no USING clause', async () => {
     await migration.down(recordingKnex());
 
     expect(capturedSql).toEqual([
