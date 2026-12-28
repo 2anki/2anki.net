@@ -292,6 +292,22 @@ describe('SharePopover', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the lookup failure message when the session has expired', async () => {
+    const fetchMock = routeFetch({
+      [LIST]: [json(401, { message: 'Authentication required' })],
+    });
+
+    openPopover();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't check whether this deck is shared. Try again."
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Create share link' })
+    ).not.toBeInTheDocument();
+    expect(callsTo(fetchMock, CREATE)).toBe(0);
+  });
+
   it('recovers when retrying a failed status check finds no link', async () => {
     routeFetch({ [LIST]: [json(503, {}), json(200, [])] });
 

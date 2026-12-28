@@ -35,10 +35,14 @@
 }
 
 @media (max-width: 640px) {
+  .anchor {
+    position: static;
+  }
+
   .popover {
-    right: auto;
+    right: 0;
     left: 0;
-    width: min(340px, calc(100vw - 3rem));
+    width: auto;
   }
 }
 
