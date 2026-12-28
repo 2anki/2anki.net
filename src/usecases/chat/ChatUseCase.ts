@@ -427,6 +427,17 @@ export function extractCards(
   };
 }
 
+const FOREIGN_KEY_VIOLATION_CODES = new Set([
+  '23503',
+  'SQLITE_CONSTRAINT_FOREIGNKEY',
+]);
+
+function isForeignKeyViolation(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const { code } = error as Error & { code?: unknown };
+  return typeof code === 'string' && FOREIGN_KEY_VIOLATION_CODES.has(code);
+}
+
 export class ChatConversationNotFoundError extends Error {
   constructor() {
     super('Conversation not found');
@@ -920,12 +931,19 @@ export class ChatUseCase {
     conversationId: number,
     content: string
   ): Promise<void> {
-    await this.messagesRepo.insert({
-      userId,
-      conversationId,
-      role: 'assistant',
-      content,
-    });
+    try {
+      await this.messagesRepo.insert({
+        userId,
+        conversationId,
+        role: 'assistant',
+        content,
+      });
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new ChatConversationNotFoundError();
+      }
+      throw error;
+    }
     await this.conversationsRepo.touch({ userId, conversationId });
     await this.conversationsRepo.saveDraft({
       userId,

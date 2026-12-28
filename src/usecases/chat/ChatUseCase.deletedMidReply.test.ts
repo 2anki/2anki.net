@@ -19,7 +19,7 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
-import { ChatUseCase } from './ChatUseCase';
+import { ChatConversationNotFoundError, ChatUseCase } from './ChatUseCase';
 import { ConversationsUseCase } from './ConversationsUseCase';
 import { ConversationsRepository } from '../../data_layer/ConversationsRepository';
 import { ChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
@@ -88,7 +88,7 @@ describe('a reply that finishes after its chat was deleted', () => {
       conversationId,
     });
 
-    await expect(reply).rejects.toThrow();
+    await expect(reply).rejects.toBeInstanceOf(ChatConversationNotFoundError);
     expect(
       await database('chat_messages').where({ user_id: OWNER }).select('id')
     ).toEqual([]);
@@ -129,7 +129,7 @@ describe('a reply that finishes after its chat was deleted', () => {
 
     await expect(
       chat.regenerate({ user: { owner: OWNER }, conversationId })
-    ).rejects.toThrow();
+    ).rejects.toBeInstanceOf(ChatConversationNotFoundError);
     expect(
       await database('chat_messages').where({ user_id: OWNER }).select('id')
     ).toEqual([]);

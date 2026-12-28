@@ -148,6 +148,7 @@ export class ConversationsUseCase {
   // Rows go first and in one statement, so a storage outage never leaves the
   // messages behind. The object sweep is idempotent and best-effort: the
   // bucket lifecycle rule and a later delete-all sweep catch what it misses.
+  // Attachments still uploading at delete time can outlive the sweep until that expiry rule removes them.
   async delete(input: {
     userId: number;
     conversationId: number;
