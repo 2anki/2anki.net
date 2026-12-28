@@ -100,6 +100,23 @@ export interface SubscriptionResumingSoonStrings {
   replyLine: string;
 }
 
+export interface AccountDeletionCodeStrings {
+  subject: string;
+  title: string;
+  intro: string;
+  expiry: string;
+  notYou: string;
+  signoff: string;
+}
+
+export interface AccountDeletedNoticeStrings {
+  subject: string;
+  deleted: string;
+  wasYou: string;
+  wasNotYou: string;
+  signoff: string;
+}
+
 export interface CommercialSharedStrings {
   unsubscribe: string;
 }
@@ -116,6 +133,8 @@ export interface EmailStrings {
   semesterRenewal: SemesterRenewalStrings;
   aiGiftReminder: AiGiftReminderStrings;
   subscriptionResumingSoon: SubscriptionResumingSoonStrings;
+  accountDeletionCode: AccountDeletionCodeStrings;
+  accountDeletedNotice: AccountDeletedNoticeStrings;
   commercialShared: CommercialSharedStrings;
 }
 

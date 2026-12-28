@@ -185,6 +185,83 @@ describe('DeleteAccountPage', () => {
     expect(screen.queryByLabelText('Your password')).toBeNull();
   });
 
+  it('moves focus to the password field when it appears', () => {
+    answerApi();
+    render(<DeleteAccountPage setError={vi.fn()} />);
+
+    openConfirmation();
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Your password'));
+  });
+
+  it('moves focus to the code field after switching to an emailed code', async () => {
+    answerApi();
+    render(<DeleteAccountPage setError={vi.fn()} />);
+    openConfirmation();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Email me a code instead' })
+    );
+
+    const codeField = await screen.findByLabelText('Code from the email');
+    await waitFor(() => expect(document.activeElement).toBe(codeField));
+  });
+
+  it('gives the switch to an emailed code a 44px hit height', () => {
+    answerApi();
+    render(<DeleteAccountPage setError={vi.fn()} />);
+    openConfirmation();
+
+    expect(
+      screen.getByRole('button', { name: 'Email me a code instead' })
+    ).toHaveStyle({ minHeight: '44px' });
+  });
+
+  it('ties a wrong password error to the password field', async () => {
+    answerApi({ deletion: () => json({ code: 'reauth_failed' }, 403) });
+    render(<DeleteAccountPage setError={vi.fn()} />);
+
+    confirmWithPassword(WRONG_PW);
+
+    const alert = await screen.findByRole('alert');
+    const field = screen.getByLabelText('Your password');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAttribute('aria-describedby', alert.id);
+    expect(alert.id).not.toBe('');
+  });
+
+  it('ties a wrong code error to the code field', async () => {
+    answerApi({
+      method: 'email_code',
+      deletion: () => json({ code: 'reauth_failed' }, 403),
+    });
+    render(<DeleteAccountPage setError={vi.fn()} />);
+    openConfirmation();
+    fireEvent.change(await screen.findByLabelText('Code from the email'), {
+      target: { value: '000000' },
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Yes, delete account' })
+    );
+
+    const alert = await screen.findByRole('alert');
+    const field = screen.getByLabelText('Code from the email');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAttribute('aria-describedby', alert.id);
+  });
+
+  it('leaves the field unmarked while there is no error', () => {
+    answerApi();
+    render(<DeleteAccountPage setError={vi.fn()} />);
+
+    openConfirmation();
+
+    const field = screen.getByLabelText('Your password');
+    expect(field).not.toHaveAttribute('aria-invalid');
+    expect(field).not.toHaveAttribute('aria-describedby');
+  });
+
   it('says a code was wrong or expired', async () => {
     answerApi({
       method: 'email_code',

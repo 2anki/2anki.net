@@ -53,6 +53,11 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
   const [code, setCode] = React.useState('');
   const [codeState, setCodeState] = React.useState<CodeState>('idle');
   const [proofError, setProofError] = React.useState('');
+  const [proofRejected, setProofRejected] = React.useState(false);
+  const errorId = React.useId();
+  const passwordInput = React.useRef<HTMLInputElement>(null);
+  const codeInput = React.useRef<HTMLInputElement>(null);
+  const focusCodeOnceShown = React.useRef(false);
 
   React.useEffect(() => {
     let active = true;
@@ -69,6 +74,32 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
   }, []);
 
   const asksForProof = count > 0;
+
+  React.useEffect(() => {
+    if (asksForProof && method === 'password') {
+      passwordInput.current?.focus();
+    }
+  }, [asksForProof, method]);
+
+  React.useEffect(() => {
+    if (focusCodeOnceShown.current && method === 'email_code') {
+      focusCodeOnceShown.current = false;
+      codeInput.current?.focus();
+    }
+  }, [method]);
+
+  const showError = (message: string, rejectsTheValue: boolean) => {
+    setProofError(message);
+    setProofRejected(rejectsTheValue);
+  };
+  const clearError = () => showError('', false);
+  const fieldErrorProps =
+    proofError === ''
+      ? {}
+      : {
+          'aria-describedby': errorId,
+          ...(proofRejected ? { 'aria-invalid': true } : {}),
+        };
   const proofReady =
     method === 'password' ? password.length > 0 : SIX_DIGITS.test(code.trim());
   const deleteButtonText = asksForProof
@@ -93,20 +124,22 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
   const sendCode = async () => {
     const codeWasSent = codeState === 'sent';
     setCodeState('sending');
-    setProofError('');
+    clearError();
     const response = await get2ankiApi()
       .requestDeleteAccountCode()
       .catch(() => null);
     if (response?.ok) {
+      focusCodeOnceShown.current = method === 'password';
       setMethod('email_code');
       setCodeState('sent');
       return;
     }
     setCodeState(codeWasSent ? 'sent' : 'idle');
-    setProofError(
+    showError(
       response?.status === 429
         ? t('deleteAccount.tooManyCodes')
-        : t('deleteAccount.codeFailed')
+        : t('deleteAccount.codeFailed'),
+      false
     );
   };
 
@@ -120,14 +153,14 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
     const proof: DeleteAccountProof =
       method === 'password' ? { password } : { code: code.trim() };
     setIsDeleting(true);
-    setProofError('');
+    clearError();
     try {
       const response = await get2ankiApi().deleteAccount(proof);
       if (!response.ok) {
         const body = await readRefusal(response);
         const refusal = proofRefusal(response.status, body);
         if (refusal != null) {
-          setProofError(refusal);
+          showError(refusal, body.code === 'reauth_failed');
           setIsDeleting(false);
           return;
         }
@@ -182,12 +215,14 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
                     {t('deleteAccount.passwordLabel')}
                   </span>
                   <input
+                    ref={passwordInput}
                     type="password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     autoComplete="current-password"
                     required
                     disabled={isDeleting}
+                    {...fieldErrorProps}
                   />
                 </label>
                 <button
@@ -195,7 +230,11 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
                   className={sharedStyles.btnGhost}
                   onClick={sendCode}
                   disabled={isDeleting || codeState === 'sending'}
-                  style={{ alignSelf: 'flex-start', padding: 0 }}
+                  style={{
+                    alignSelf: 'flex-start',
+                    padding: 0,
+                    minHeight: '44px',
+                  }}
                 >
                   {codeState === 'sending'
                     ? t('deleteAccount.sendingCode')
@@ -233,6 +272,7 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
                     {t('deleteAccount.codeLabel')}
                   </span>
                   <input
+                    ref={codeInput}
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
@@ -242,12 +282,13 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
                     onChange={(event) => setCode(event.target.value)}
                     required
                     disabled={isDeleting}
+                    {...fieldErrorProps}
                   />
                 </label>
               </>
             )}
             {proofError !== '' && (
-              <p role="alert" style={alertText}>
+              <p id={errorId} role="alert" style={alertText}>
                 {proofError}
               </p>
             )}

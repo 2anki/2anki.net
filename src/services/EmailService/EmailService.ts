@@ -283,6 +283,19 @@ function renderDeckReadyMarkup(
   );
 }
 
+function fillTemplate(
+  template: string,
+  values: Record<string, string>
+): string {
+  const escaped = new Map(
+    Object.entries(values).map(([name, value]) => [name, escapeHtml(value)])
+  );
+  return template.replace(
+    /\{\{(\w+)\}\}/g,
+    (placeholder, name: string) => escaped.get(name) ?? placeholder
+  );
+}
+
 function deckReadyText(
   deckName: string,
   cardCount: number | undefined,
@@ -1000,14 +1013,22 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
   }
 
   async sendAccountDeletionCodeEmail(to: string, code: string): Promise<void> {
+    const language = await this.resolveLanguage(to);
+    const copy = getEmailStrings(language).accountDeletionCode;
     const msg = {
       to,
       from: this.defaultSender,
-      subject: 'Your 2anki account deletion code',
-      text: `Use this code to confirm you want to delete your 2anki account: ${code}. It works once and expires in 10 minutes. Deleting removes your uploads, favorites and settings, and cancels any subscription. Didn't ask for this? Without the code your account stays as it is, but someone may be signed in to it, so change your password and email support@2anki.net.`,
-      html: ACCOUNT_DELETION_CODE_TEMPLATE.replace('{{code}}', () =>
-        escapeHtml(code)
-      ),
+      subject: copy.subject,
+      text: `${copy.intro} ${code}. ${copy.expiry} ${copy.notYou}`,
+      html: fillTemplate(ACCOUNT_DELETION_CODE_TEMPLATE, {
+        lang: language === 'de' ? 'de' : 'en',
+        title: copy.title,
+        intro: copy.intro,
+        code,
+        expiry: copy.expiry,
+        notYou: copy.notYou,
+        signoff: copy.signoff,
+      }),
       replyTo: 'support@2anki.net',
     };
     try {
@@ -1021,12 +1042,21 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     }
   }
   async sendAccountDeletedNoticeEmail(to: string): Promise<void> {
+    const language = await this.resolveLanguage(to);
+    const copy = getEmailStrings(language).accountDeletedNotice;
     const msg = {
       to,
       from: this.defaultSender,
-      subject: 'Your 2anki account was deleted',
-      text: "Your 2anki account was deleted from the 2anki app. Your uploads, favorites and settings are gone, and any subscription was cancelled. Was this you? Then there is nothing to do. Wasn't you? Reply to this email or write to support@2anki.net, and tell us when you last signed in.",
-      html: ACCOUNT_DELETED_NOTICE_TEMPLATE,
+      subject: copy.subject,
+      text: `${copy.deleted} ${copy.wasYou} ${copy.wasNotYou}`,
+      html: fillTemplate(ACCOUNT_DELETED_NOTICE_TEMPLATE, {
+        lang: language === 'de' ? 'de' : 'en',
+        subject: copy.subject,
+        deleted: copy.deleted,
+        wasYou: copy.wasYou,
+        wasNotYou: copy.wasNotYou,
+        signoff: copy.signoff,
+      }),
       replyTo: 'support@2anki.net',
     };
     try {
