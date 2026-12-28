@@ -313,8 +313,9 @@
 }
 
 .planCardUpgradeStrong:hover {
-  border-color: var(--color-primary-hover, var(--color-primary));
-  background: var(--color-primary-hover, var(--color-primary));
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+  color: var(--color-bg-primary);
 }
 
 .planCardUpgrade:focus-visible {

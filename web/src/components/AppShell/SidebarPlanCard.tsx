@@ -109,6 +109,7 @@ export function SidebarPlanCard({
     lapsedOrChecking ||
     usage == null ||
     usage.loading ||
+    usage.unavailable ||
     usage.unlimited
   ) {
     return null;

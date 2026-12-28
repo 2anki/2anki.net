@@ -145,12 +145,28 @@ describe('Sidebar plan card for a free user', () => {
     [23, 'room'],
     [80, 'near'],
     [100, 'limit'],
+    [130, 'limit'],
   ])('at %i of 100 cards marks the card %s', async (cardsUsed, state) => {
     freeUsage(cardsUsed);
     renderSidebar(FREE);
 
     const card = await screen.findByRole('region', { name: 'Your plan' });
     expect(card).toHaveAttribute('data-usage', state);
+  });
+
+  it('renders no card when the usage request fails', async () => {
+    vi.mocked(getCardUsage).mockResolvedValue(null);
+    renderSidebar(FREE);
+
+    await vi.waitFor(() => expect(getCardUsage).toHaveBeenCalled());
+    await screen.findByRole('link', { name: 'Make flashcards' });
+    expect(
+      screen.queryByRole('region', { name: 'Your plan' })
+    ).not.toBeInTheDocument();
+    expect(track).not.toHaveBeenCalledWith(
+      'sidebar_upgrade_shown',
+      expect.anything()
+    );
   });
 
   it('stays hidden while the server reports unlimited cards', async () => {

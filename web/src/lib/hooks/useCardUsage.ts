@@ -6,6 +6,7 @@ export const CARD_USAGE_QUERY_KEY = ['cardUsage'] as const;
 
 interface CardUsageState extends CardUsageResponse {
   loading: boolean;
+  unavailable?: true;
 }
 
 export const useCardUsage = (enabled: boolean): CardUsageState | null => {
@@ -16,7 +17,7 @@ export const useCardUsage = (enabled: boolean): CardUsageState | null => {
   } = useUserLocals();
   const sessionUnknown = sessionFailed && userLocals == null;
   const signedInUserId = userLocals?.user?.id ?? null;
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isSuccess, isError } = useQuery({
     queryKey: [...CARD_USAGE_QUERY_KEY, signedInUserId],
     queryFn: getCardUsage,
     enabled:
@@ -28,12 +29,13 @@ export const useCardUsage = (enabled: boolean): CardUsageState | null => {
   }
 
   if (data == null) {
-    return {
+    const fallback = {
       cards_used: 0,
       cards_limit: 100,
       unlimited: false,
       loading: isFetching || sessionLoading,
     };
+    return isSuccess || isError ? { ...fallback, unavailable: true } : fallback;
   }
 
   return { ...data, loading: false };

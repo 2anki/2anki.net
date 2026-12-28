@@ -73,6 +73,7 @@ describe('useCardUsage', () => {
       cards_limit: 100,
       unlimited: false,
       loading: false,
+      unavailable: true,
     });
   });
 
