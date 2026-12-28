@@ -2,7 +2,9 @@ import { vi, type Mock } from 'vitest';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { Response } from 'express';
 
-import sendErrorResponse from './sendErrorResponse';
+import sendErrorResponse, {
+  sendUnloggedErrorResponse,
+} from './sendErrorResponse';
 
 interface FakeResponse {
   statusCode: number;
@@ -114,5 +116,34 @@ describe('sendErrorResponse', () => {
 
     expect(res.statusCode).toBe(500);
     expect(res.json).toHaveBeenCalledWith({ message: 'Unknown error.' });
+  });
+
+  it('logs an unexpected error whole and an Unauthorized one by its code', () => {
+    const unexpected = makeAPIResponseError(APIErrorCode.ObjectNotFound, 404);
+
+    sendErrorResponse(unexpected, makeResponse() as unknown as Response);
+    sendErrorResponse(
+      makeAPIResponseError(APIErrorCode.Unauthorized, 401),
+      makeResponse() as unknown as Response
+    );
+
+    expect((console.error as Mock).mock.calls).toEqual([[unexpected]]);
+    expect((console.info as Mock).mock.calls).toEqual([
+      ['[notion] expected user error', APIErrorCode.Unauthorized],
+    ]);
+  });
+
+  it('sends the same answer without a log line from sendUnloggedErrorResponse', () => {
+    const res = makeResponse();
+
+    sendUnloggedErrorResponse(
+      makeAPIResponseError(APIErrorCode.ObjectNotFound, 404),
+      res as unknown as Response
+    );
+
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toMatchObject({ code: 'notion_object_not_found' });
+    expect((console.error as Mock).mock.calls).toEqual([]);
+    expect((console.info as Mock).mock.calls).toEqual([]);
   });
 });

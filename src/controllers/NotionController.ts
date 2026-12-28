@@ -65,6 +65,7 @@ import { getDatabase } from '../data_layer';
 import { getNotionId } from '../services/NotionService/getNotionId';
 import { getOwner } from '../lib/User/getOwner';
 import sendErrorResponse from '../lib/sendErrorResponse';
+import { errorWithoutObjectIds } from '../lib/log/errorWithoutObjectIds';
 import { toNotionUploadError } from '../lib/notion/toNotionUploadError';
 import { isPaying } from '../lib/isPaying';
 import { cardAllowanceFor } from '../lib/limits';
@@ -452,6 +453,7 @@ class NotionController {
     const safeString = (v: unknown): string | undefined =>
       typeof v === 'string' && v.length > 0 ? v : undefined;
 
+    let jobRowId: number | null = null;
     try {
       if (!paying) {
         const usersRepository = new UsersRepository(database);
@@ -491,6 +493,7 @@ class NotionController {
         title: title ?? 'Untitled',
         type: type || 'conversion',
       });
+      jobRowId = job.id;
 
       const restarted = JobRepository.TERMINAL_STATUSES.includes(job.status);
 
@@ -536,7 +539,6 @@ class NotionController {
           const resumable = isResumableNotionRequest(conversionRequest);
           console.info('[notion/convert] worker interrupted by pool drain', {
             ...correlation,
-            pageId: id,
             resumable,
           });
           await jobRepository.updateJobStatus(
@@ -553,8 +555,7 @@ class NotionController {
           // failed with a user-facing reason and record the funnel loss.
           console.error('[notion/convert] conversion process crashed', {
             ...correlation,
-            pageId: id,
-            error: err,
+            error: errorWithoutObjectIds(err),
           });
           await jobRepository.updateJobStatus(
             id,
@@ -579,8 +580,7 @@ class NotionController {
         // updateJobStatus keeps this from overwriting a job that already finished.
         console.error('[notion/convert] worker failed', {
           ...correlation,
-          pageId: id,
-          error: err,
+          error: errorWithoutObjectIds(err),
         });
         const failedJob = await jobRepository.updateJobStatus(
           id,
@@ -613,9 +613,9 @@ class NotionController {
       }
       console.error('[notion/convert] enqueue failed', {
         requestId: safeString(res.locals.requestId),
+        jobId: jobRowId,
         owner,
-        pageId: id,
-        error: err,
+        error: errorWithoutObjectIds(err),
       });
       return res.status(500).json({ error: 'conversion failed' });
     }
