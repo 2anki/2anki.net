@@ -256,6 +256,16 @@ describe('EmailService send failures', () => {
           ),
       ],
       [
+        'account deletion code',
+        'Failed to send account deletion code email',
+        () => service.sendAccountDeletionCodeEmail(LEAKED_ADDRESS, '123456'),
+      ],
+      [
+        'account deleted notice',
+        'Failed to send account deleted notice email',
+        () => service.sendAccountDeletedNoticeEmail(LEAKED_ADDRESS, null),
+      ],
+      [
         'contact confirmation',
         'Failed to send contact confirmation email',
         () => service.sendContactConfirmationEmail(LEAKED_ADDRESS),

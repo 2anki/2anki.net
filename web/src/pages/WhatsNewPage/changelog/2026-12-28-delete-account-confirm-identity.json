@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-delete-account-confirm-identity",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Deleting your account on the web asks for your password or a 6-digit code from your email first"
+}

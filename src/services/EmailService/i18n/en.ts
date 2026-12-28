@@ -147,6 +147,25 @@ export const en: EmailStrings = {
       " before {{resumeDate}}. Cancelling during the pause ends your subscription right away, and you won't be charged again.",
     replyLine: 'Questions? Reply to this email.',
   },
+  accountDeletionCode: {
+    subject: 'Your 2anki account deletion code',
+    title: 'Your account deletion code',
+    intro: 'Use this code to confirm you want to delete your 2anki account:',
+    expiry:
+      'It works once and expires in 10 minutes. Deleting removes your uploads, favorites, and settings, and cancels any subscription.',
+    notYou:
+      "Didn't ask for this? Without the code your account stays as it is. Someone may be signed in to it. Write to support@2anki.net.",
+    signoff: 'The 2anki Team',
+  },
+  accountDeletedNotice: {
+    subject: 'Your 2anki account was deleted',
+    deleted:
+      'Your 2anki account was deleted from the 2anki app. Your uploads, favorites, and settings are gone, and any subscription was cancelled.',
+    wasYou: 'Was this you? Then there is nothing to do.',
+    wasNotYou:
+      "Wasn't you? Reply to this email or write to support@2anki.net, and tell us when you last signed in.",
+    signoff: 'The 2anki Team',
+  },
   commercialShared: {
     unsubscribe: "Don't want emails like this? Unsubscribe",
   },

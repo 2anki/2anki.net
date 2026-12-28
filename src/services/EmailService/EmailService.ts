@@ -28,6 +28,8 @@ import {
   SUBSCRIPTION_RESUMING_SOON_TEMPLATE,
   EMAIL_CHANGE_CONFIRMATION_TEMPLATE,
   EMAIL_CHANGE_NOTIFICATION_TEMPLATE,
+  ACCOUNT_DELETION_CODE_TEMPLATE,
+  ACCOUNT_DELETED_NOTICE_TEMPLATE,
 } from './constants';
 import { isValidDeckName, addDeckNameSuffix } from '../../lib/anki/format';
 import { attachmentDeckName, cleanDeckName } from './cleanDeckName';
@@ -190,6 +192,11 @@ export interface IEmailService {
     oldEmail: string,
     newEmail: string
   ): Promise<void>;
+  sendAccountDeletionCodeEmail(to: string, code: string): Promise<void>;
+  sendAccountDeletedNoticeEmail(
+    to: string,
+    language: string | null
+  ): Promise<void>;
   sendLowRatingFeedbackEmail(
     params: LowRatingFeedbackEmailParams
   ): Promise<void>;
@@ -276,6 +283,19 @@ function renderDeckReadyMarkup(
   return template.replace(
     /\{\{(\w+)\}\}/g,
     (placeholder, name) => values.get(name) ?? placeholder
+  );
+}
+
+function fillTemplate(
+  template: string,
+  values: Record<string, string>
+): string {
+  const escaped = new Map(
+    Object.entries(values).map(([name, value]) => [name, escapeHtml(value)])
+  );
+  return template.replace(
+    /\{\{(\w+)\}\}/g,
+    (placeholder, name: string) => escaped.get(name) ?? placeholder
   );
 }
 
@@ -989,6 +1009,66 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         'Failed to send email change notification email:',
+        summarizeOutboundError(error)
+      );
+      throw error;
+    }
+  }
+
+  async sendAccountDeletionCodeEmail(to: string, code: string): Promise<void> {
+    const language = await this.resolveLanguage(to);
+    const copy = getEmailStrings(language).accountDeletionCode;
+    const msg = {
+      to,
+      from: this.defaultSender,
+      subject: copy.subject,
+      text: `${copy.intro} ${code}. ${copy.expiry} ${copy.notYou}`,
+      html: fillTemplate(ACCOUNT_DELETION_CODE_TEMPLATE, {
+        lang: language === 'de' ? 'de' : 'en',
+        title: copy.title,
+        intro: copy.intro,
+        code,
+        expiry: copy.expiry,
+        notYou: copy.notYou,
+        signoff: copy.signoff,
+      }),
+      replyTo: 'support@2anki.net',
+    };
+    try {
+      await this.deliver(msg, EMAIL_CATEGORIES.accountDeletionCode);
+    } catch (error) {
+      console.error(
+        'Failed to send account deletion code email:',
+        summarizeOutboundError(error)
+      );
+      throw error;
+    }
+  }
+  async sendAccountDeletedNoticeEmail(
+    to: string,
+    language: string | null
+  ): Promise<void> {
+    const copy = getEmailStrings(language).accountDeletedNotice;
+    const msg = {
+      to,
+      from: this.defaultSender,
+      subject: copy.subject,
+      text: `${copy.deleted} ${copy.wasYou} ${copy.wasNotYou}`,
+      html: fillTemplate(ACCOUNT_DELETED_NOTICE_TEMPLATE, {
+        lang: language === 'de' ? 'de' : 'en',
+        subject: copy.subject,
+        deleted: copy.deleted,
+        wasYou: copy.wasYou,
+        wasNotYou: copy.wasNotYou,
+        signoff: copy.signoff,
+      }),
+      replyTo: 'support@2anki.net',
+    };
+    try {
+      await this.deliver(msg, EMAIL_CATEGORIES.accountDeletedNotice);
+    } catch (error) {
+      console.error(
+        'Failed to send account deleted notice email:',
         summarizeOutboundError(error)
       );
       throw error;
@@ -1741,6 +1821,20 @@ export class UnimplementedEmailService
     _newEmail: string
   ): Promise<void> {
     console.info('sendEmailChangeNotificationEmail not handled');
+  }
+
+  async sendAccountDeletionCodeEmail(
+    _to: string,
+    _code: string
+  ): Promise<void> {
+    console.info('sendAccountDeletionCodeEmail not handled');
+  }
+
+  async sendAccountDeletedNoticeEmail(
+    _to: string,
+    _language: string | null
+  ): Promise<void> {
+    console.info('sendAccountDeletedNoticeEmail not handled');
   }
 
   async sendLowRatingFeedbackEmail(

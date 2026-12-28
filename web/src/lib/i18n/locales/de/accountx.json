@@ -53,7 +53,22 @@
     "deleting": "Konto wird gelöscht und Abos werden gekündigt",
     "deletingShort": "Wird gelöscht",
     "disconnectPrefix": "Vielleicht möchtest du auch ",
-    "disconnectLink": "2anki aus deinem Notion-Workspace trennen"
+    "disconnectLink": "2anki aus deinem Notion-Workspace trennen",
+    "passwordLabel": "Dein Passwort",
+    "useCodeInstead": "Stattdessen einen Code per E-Mail senden",
+    "codeIntro": "Wir schicken dir einen 6-stelligen Code per E-Mail, um zu bestätigen, dass du es bist.",
+    "sendCode": "Code per E-Mail senden",
+    "sendingCode": "Wird gesendet",
+    "resendCode": "Neuen Code senden",
+    "codeSent": "Code gesendet. Sieh in deinen E-Mails nach. Er gilt einmal und läuft nach 10 Minuten ab.",
+    "codeLabel": "Code aus der E-Mail",
+    "wrongPassword": "Das Passwort stimmt nicht. Versuch es noch einmal oder schick dir einen Code.",
+    "wrongCode": "Der Code ist falsch oder abgelaufen. Fordere einen neuen an und versuch es noch einmal.",
+    "proofMissing": "Gib dein Passwort oder einen Code aus deiner E-Mail ein, um dein Konto zu löschen.",
+    "tooManyTries": "Zu viele Versuche. Warte 15 Minuten und versuch es dann noch einmal.",
+    "tooManyCodes": "Du hast in 15 Minuten 3 Codes angefordert. Nutze den neuesten oder warte und fordere später einen an.",
+    "codeFailed": "Wir konnten den Code nicht senden. Versuch es in einer Minute noch einmal.",
+    "emailUnreachable": "Wir können an die E-Mail-Adresse dieses Kontos keinen Code senden. Schreib an support@2anki.net, dann löschen wir das Konto für dich."
   },
   "cardOptions": {
     "back": "Zurück",

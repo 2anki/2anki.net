@@ -7,6 +7,9 @@ import RequireAuthentication, {
 import { throttlePasswordConfirmation } from './middleware/passwordConfirmThrottle';
 import { capAccountPasswordConfirmations } from './middleware/accountPasswordAttemptCap';
 import { ipRateLimit } from './middleware/ipRateLimit';
+import { requireAccountDeletionProof } from './middleware/requireAccountDeletionProof';
+import { AccountDeletionProofController } from '../controllers/AccountDeletionProofController';
+import { createAccountDeletionProof } from '../usecases/users/createAccountDeletionProof';
 import UsersController from '../controllers/UsersControllers';
 import SubscriptionLifecycleController from '../controllers/SubscriptionLifecycleController';
 import { EmailPreferencesController } from '../controllers/EmailPreferencesController';
@@ -59,6 +62,15 @@ const UserRouter = () => {
     magicTokenRepository
   );
   const passwordAttemptCap = createPasswordAttemptCap(database);
+  const accountDeletionProof = createAccountDeletionProof(
+    database,
+    authService,
+    emailService
+  );
+  const accountDeletionProofController = new AccountDeletionProofController(
+    accountDeletionProof.check,
+    accountDeletionProof.sendCode
+  );
   const controller = new UsersController(
     usersService,
     authService,
@@ -470,11 +482,22 @@ const UserRouter = () => {
    * /api/users/delete-account:
    *   post:
    *     summary: Delete user account
-   *     description: Permanently delete the authenticated user's account and all associated data
+   *     description: Permanently delete the authenticated user's account and all associated data. A web session proves it is the owner with the account password or an emailed code; an iOS or Mac app session needs no proof yet.
    *     tags: [Users]
    *     security:
    *       - bearerAuth: []
    *       - cookieAuth: []
+   *     requestBody:
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               password:
+   *                 type: string
+   *               code:
+   *                 type: string
+   *                 description: Six-digit code from POST /api/users/delete-account/code
    *     responses:
    *       200:
    *         description: Account deleted successfully
@@ -488,9 +511,66 @@ const UserRouter = () => {
    *           application/json:
    *             schema:
    *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: "Proof missing ({ code: reauth_required, method: password | email_code }) or wrong ({ code: reauth_failed })"
+   *       429:
+   *         description: Too many attempts
    */
-  router.post('/api/users/delete-account', RequireAuthentication, (req, res) =>
-    controller.deleteAccount(req, res)
+  router.post(
+    '/api/users/delete-account',
+    RequireAuthentication,
+    requireAccountDeletionProof(accountDeletionProof.check, [
+      throttlePasswordConfirmation(),
+      capAccountPasswordConfirmations(passwordAttemptCap),
+    ]),
+    (req, res) => controller.deleteAccount(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/users/delete-account/proof:
+   *   get:
+   *     summary: Which proof deleting this account asks for
+   *     tags: [Users]
+   *     security:
+   *       - cookieAuth: []
+   *     responses:
+   *       200:
+   *         description: "{ method: password | email_code }"
+   *       401:
+   *         description: Authentication required
+   */
+  router.get(
+    '/api/users/delete-account/proof',
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
+    RequireAuthentication,
+    (req, res) => accountDeletionProofController.proofMethod(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/users/delete-account/code:
+   *   post:
+   *     summary: Email a six-digit code that confirms account deletion
+   *     description: The code works once, for 10 minutes. At most three codes per account every 15 minutes.
+   *     tags: [Users]
+   *     security:
+   *       - cookieAuth: []
+   *     responses:
+   *       200:
+   *         description: "{ sent: true }"
+   *       401:
+   *         description: Authentication required
+   *       422:
+   *         description: "{ code: email_unreachable } when the account's address cannot receive mail"
+   *       429:
+   *         description: "{ code: rate_limited }"
+   */
+  router.post(
+    '/api/users/delete-account/code',
+    ipRateLimit(ACCOUNT_REQUESTS_PER_MINUTE),
+    RequireAuthentication,
+    (req, res) => accountDeletionProofController.requestCode(req, res)
   );
 
   /**

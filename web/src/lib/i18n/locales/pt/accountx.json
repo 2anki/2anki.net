@@ -53,7 +53,22 @@
     "deleting": "Excluindo sua conta e cancelando assinaturas",
     "deletingShort": "Excluindo",
     "disconnectPrefix": "Você também pode querer ",
-    "disconnectLink": "desconectar o 2anki do seu espaço de trabalho do Notion"
+    "disconnectLink": "desconectar o 2anki do seu espaço de trabalho do Notion",
+    "passwordLabel": "Sua senha",
+    "useCodeInstead": "Prefiro receber um código por e-mail",
+    "codeIntro": "Vamos enviar um código de 6 dígitos para o seu e-mail para confirmar que é você.",
+    "sendCode": "Enviar um código por e-mail",
+    "sendingCode": "Enviando",
+    "resendCode": "Enviar um novo código",
+    "codeSent": "Código enviado. Confira seu e-mail. Ele funciona uma vez e expira em 10 minutos.",
+    "codeLabel": "Código do e-mail",
+    "wrongPassword": "Essa senha não está certa. Tente de novo ou envie um código para você.",
+    "wrongCode": "Esse código está errado ou expirou. Peça um novo e tente de novo.",
+    "proofMissing": "Digite sua senha ou um código do seu e-mail para excluir sua conta.",
+    "tooManyTries": "Tentativas demais. Espere 15 minutos e tente de novo.",
+    "tooManyCodes": "Você pediu 3 códigos em 15 minutos. Use o mais recente ou espere e peça de novo.",
+    "codeFailed": "Não conseguimos enviar o código. Tente de novo em um minuto.",
+    "emailUnreachable": "Não conseguimos enviar um código para o e-mail desta conta. Escreva para support@2anki.net e excluiremos a conta para você."
   },
   "cardOptions": {
     "back": "Voltar",

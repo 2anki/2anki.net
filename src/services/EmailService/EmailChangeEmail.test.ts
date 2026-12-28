@@ -66,4 +66,32 @@ describe('EmailService email-change mails', () => {
     expect(msg.html).toContain('new@example.com');
     expect(msg.text).toContain('new@example.com');
   });
+
+  it('sends the account deletion code to the account address', async () => {
+    const service = getDefaultEmailService();
+
+    await service.sendAccountDeletionCodeEmail('owner@example.com', '042517');
+
+    const msg = lastMessage();
+    expect(msg.to).toBe('owner@example.com');
+    expect(msg.subject).toBe('Your 2anki account deletion code');
+    expect(msg.html).toContain('042517');
+    expect(msg.text).toContain('042517');
+    expect(msg.text).toContain('expires in 10 minutes');
+  });
+
+  it('tells the account address its account was deleted, with no code or link to act on', async () => {
+    const service = getDefaultEmailService();
+
+    await service.sendAccountDeletedNoticeEmail('owner@example.com', null);
+
+    const msg = lastMessage();
+    expect(msg.to).toBe('owner@example.com');
+    expect(msg.subject).toBe('Your 2anki account was deleted');
+    expect(msg.text).toContain('support@2anki.net');
+    expect(msg.text).not.toMatch(/https?:\/\//);
+    expect(msg.html.match(/href="[^"]*"/g)).toEqual([
+      'href="https://2anki.net"',
+    ]);
+  });
 });

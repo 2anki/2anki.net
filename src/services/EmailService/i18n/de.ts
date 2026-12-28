@@ -155,6 +155,26 @@ export const de: DeepPartial<EmailStrings> = {
       '. Eine Kündigung während der Pause beendet dein Abo sofort, und dir wird nichts mehr berechnet.',
     replyLine: 'Fragen? Antworte auf diese E-Mail.',
   },
+  accountDeletionCode: {
+    subject: 'Dein Code zum Löschen deines 2anki-Kontos',
+    title: 'Dein Code zum Löschen deines Kontos',
+    intro:
+      'Mit diesem Code bestätigst du, dass du dein 2anki-Konto löschen willst:',
+    expiry:
+      'Er funktioniert einmal und läuft in 10 Minuten ab. Beim Löschen verschwinden deine Uploads, Favoriten und Einstellungen, und ein laufendes Abo wird gekündigt.',
+    notYou:
+      'Das warst nicht du? Ohne den Code bleibt dein Konto, wie es ist. Vielleicht ist jemand darin angemeldet. Schreib an support@2anki.net.',
+    signoff: 'Das 2anki-Team',
+  },
+  accountDeletedNotice: {
+    subject: 'Dein 2anki-Konto wurde gelöscht',
+    deleted:
+      'Dein 2anki-Konto wurde in der 2anki-App gelöscht. Deine Uploads, Favoriten und Einstellungen sind weg, und ein laufendes Abo wurde gekündigt.',
+    wasYou: 'Warst du das? Dann musst du nichts tun.',
+    wasNotYou:
+      'Warst du das nicht? Antworte auf diese E-Mail oder schreib an support@2anki.net und sag uns, wann du dich zuletzt angemeldet hast.',
+    signoff: 'Das 2anki-Team',
+  },
   commercialShared: {
     unsubscribe: 'Keine E-Mails wie diese? Abmelden',
   },

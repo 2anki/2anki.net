@@ -53,7 +53,22 @@
     "deleting": "Je account wordt verwijderd en abonnementen worden opgezegd",
     "deletingShort": "Verwijderen",
     "disconnectPrefix": "Je wilt misschien ook ",
-    "disconnectLink": "2anki loskoppelen van je Notion-werkruimte"
+    "disconnectLink": "2anki loskoppelen van je Notion-werkruimte",
+    "passwordLabel": "Je wachtwoord",
+    "useCodeInstead": "Stuur me liever een code per e-mail",
+    "codeIntro": "We sturen je een code van 6 cijfers per e-mail om te bevestigen dat jij het bent.",
+    "sendCode": "Stuur me een code",
+    "sendingCode": "Bezig met verzenden",
+    "resendCode": "Stuur een nieuwe code",
+    "codeSent": "Code verstuurd. Kijk in je e-mail. Hij werkt één keer en verloopt na 10 minuten.",
+    "codeLabel": "Code uit de e-mail",
+    "wrongPassword": "Dat wachtwoord klopt niet. Probeer het opnieuw of stuur jezelf een code.",
+    "wrongCode": "Die code klopt niet of is verlopen. Vraag een nieuwe aan en probeer het opnieuw.",
+    "proofMissing": "Vul je wachtwoord of een code uit je e-mail in om je account te verwijderen.",
+    "tooManyTries": "Te veel pogingen. Wacht 15 minuten en probeer het dan opnieuw.",
+    "tooManyCodes": "Je hebt 3 codes gevraagd in 15 minuten. Gebruik de nieuwste of wacht even en vraag er dan een aan.",
+    "codeFailed": "We konden de code niet versturen. Probeer het over een minuut opnieuw.",
+    "emailUnreachable": "We kunnen geen code sturen naar het e-mailadres van dit account. Mail support@2anki.net, dan verwijderen wij het account voor je."
   },
   "cardOptions": {
     "back": "Terug",

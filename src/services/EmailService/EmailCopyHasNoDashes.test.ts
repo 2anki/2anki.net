@@ -161,6 +161,14 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
     (s) => s.sendEmailChangeNotificationEmail('a@example.com', 'b@example.com'),
   ],
   [
+    'account deletion code',
+    (s) => s.sendAccountDeletionCodeEmail('a@example.com', '123456'),
+  ],
+  [
+    'account deleted notice',
+    (s) => s.sendAccountDeletedNoticeEmail('a@example.com', null),
+  ],
+  [
     'contact confirmation',
     (s) => s.sendContactConfirmationEmail('a@example.com'),
   ],

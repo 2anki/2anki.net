@@ -196,7 +196,10 @@ describe('an existing account stored with a non-email address', () => {
 
       await signIn(controller, res);
 
-      expect(newJWTToken).toHaveBeenCalledWith(LEGACY_ROW.id);
+      expect(newJWTToken).toHaveBeenCalledWith(
+        LEGACY_ROW.id,
+        expect.any(String)
+      );
       expect(repository.createUserAndSeedFromTombstone).not.toHaveBeenCalled();
       expect(res.redirect).not.toHaveBeenCalledWith(
         expect.stringContaining('_email_invalid')

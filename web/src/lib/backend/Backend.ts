@@ -187,6 +187,10 @@ export interface CheckoutPrices {
   lockInDeadline: string | null;
 }
 
+export type DeleteAccountProof = { password: string } | { code: string };
+
+export type DeleteAccountProofMethod = 'password' | 'email_code';
+
 export class Backend {
   public baseURL = '/api/';
 
@@ -882,8 +886,23 @@ export class Backend {
     return post(endpoint, payload);
   }
 
-  async deleteAccount(confirmed: boolean): Promise<Response> {
-    return post(`${this.baseURL}users/delete-account`, { confirmed });
+  async deleteAccount(proof: DeleteAccountProof): Promise<Response> {
+    return post(`${this.baseURL}users/delete-account`, proof);
+  }
+
+  async getDeleteAccountProofMethod(): Promise<DeleteAccountProofMethod> {
+    try {
+      const body = (await get(`${this.baseURL}users/delete-account/proof`)) as {
+        method?: unknown;
+      } | null;
+      return body?.method === 'email_code' ? 'email_code' : 'password';
+    } catch {
+      return 'password';
+    }
+  }
+
+  async requestDeleteAccountCode(): Promise<Response> {
+    return post(`${this.baseURL}users/delete-account/code`, {});
   }
 
   async markAnkifyWelcomeSeen(): Promise<void> {
