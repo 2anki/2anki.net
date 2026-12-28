@@ -6,7 +6,11 @@ import {
 } from './preprocessDocxHTML';
 import { DocxImageMediaSink } from './docxImageMediaSink';
 import { readMammothXmlWithoutDom } from './officeXmlTreeReader';
-import { refuseHtmlTooLargeToParse } from '../../../lib/parser/htmlTooLargeToParse';
+import {
+  isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+  refuseHtmlTooLargeToParse,
+} from '../../../lib/parser/htmlTooLargeToParse';
 import { refuseOversizedDocx } from './docxArchiveLimits';
 
 const STRIKETHROUGH_TO_TAG_STYLE_MAP = ['strike => del'];
@@ -38,6 +42,9 @@ async function convertWithMammoth(
   try {
     return preprocessDocxHTML(result.value, preprocessOptions);
   } catch (err) {
+    if (isHtmlNestedTooDeeplyError(err) || isHtmlTooLargeToParseError(err)) {
+      throw err;
+    }
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`docx_parse_failed: ${msg}`);
   }

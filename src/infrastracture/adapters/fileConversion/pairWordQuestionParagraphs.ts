@@ -1,8 +1,8 @@
-import * as cheerio from 'cheerio';
 import type { CheerioAPI } from 'cheerio';
 import type { AnyNode, Element } from 'domhandler';
 
 import type { WordLayoutRule } from '../../../types/RescueCandidate';
+import { loadCardDocument } from '../../../lib/parser/loadCardHtml';
 import { firstDescendantTag } from '../../../lib/parser/helpers/firstDescendantTag';
 import type { InducedRule } from '../../../lib/parser/induction/candidateRules';
 import {
@@ -385,7 +385,7 @@ function renderSegment(dom: CheerioAPI, segment: Segment): string {
 }
 
 export function pairWordQuestionParagraphs(html: string): string {
-  const dom = cheerio.load(html, { xmlMode: false });
+  const dom = loadCardDocument(html);
   const units = readUnits(dom);
   if (units == null || hasRecognisedStructure(dom, units)) {
     return html;
@@ -805,7 +805,7 @@ const LAYOUT_SEGMENTS = new Map<
 ]);
 
 export function forceWordLayout(html: string, layout: WordLayoutRule): string {
-  const dom = cheerio.load(html, { xmlMode: false });
+  const dom = loadCardDocument(html);
   const units = readUnits(dom);
   if (
     units == null ||

@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Cheerio, CheerioAPI } from 'cheerio';
 import type { AnyNode, Element } from 'domhandler';
+import { replaceWithCardHtml } from '../../../lib/parser/loadCardHtml';
 import { escapeHtml } from '../../../lib/notion-render/escape';
 
 function isAnswerOption(text: string): boolean {
@@ -275,7 +276,7 @@ function convertHeadingsToToggles(
       }
     });
 
-    $heading.replaceWith(toggles);
+    replaceWithCardHtml($heading, toggles);
     converted = true;
   });
 
@@ -311,7 +312,7 @@ export function preprocessDocxHTML(
     });
 
     if (hasFlashcards) {
-      $(list).replaceWith(toggles.join('\n'));
+      replaceWithCardHtml($(list), toggles.join('\n'));
       mcConverted = true;
     }
   });
