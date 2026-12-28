@@ -60,5 +60,9 @@
     "badgeNew": "Neu",
     "badgeFix": "Fix",
     "badgeDesign": "Design"
+  },
+  "planCard": {
+    "label": "Dein Tarif",
+    "freePlan": "Kostenloser Tarif"
   }
 }

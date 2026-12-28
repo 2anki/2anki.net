@@ -60,5 +60,9 @@
     "badgeNew": "Nouveau",
     "badgeFix": "Correctif",
     "badgeDesign": "Design"
+  },
+  "planCard": {
+    "label": "Ton offre",
+    "freePlan": "Offre gratuite"
   }
 }

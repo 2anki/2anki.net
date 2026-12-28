@@ -28,6 +28,7 @@ import { useUnreadMessageCount } from '../../pages/OpsPage/useUnreadMessageCount
 import { OPS_WINDOW_PARAM, isOpsWindow } from '../../pages/OpsPage/opsWindow';
 import styles from './AppShell.module.css';
 import { useSidebarCollapseState } from './useSidebarCollapseState';
+import { SidebarPlanCard } from './SidebarPlanCard';
 
 export interface SidebarLocals {
   patreon?: boolean;
@@ -419,6 +420,7 @@ export function Sidebar({
             </div>
           )}
         </nav>
+        <SidebarPlanCard locals={locals} onNavigate={onNavigate} />
       </aside>
       <button
         type="button"

@@ -179,6 +179,10 @@
   .sidebar.sidebarCollapsed .sidebarGroupLabel {
     display: none;
   }
+
+  .sidebar.sidebarCollapsed .planCardSlot {
+    display: none;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -227,6 +231,95 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+}
+
+.planCardSlot {
+  margin-top: auto;
+  padding-top: var(--space-5);
+}
+
+.planCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+}
+
+.planCardName,
+.planCardUsage {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.planCardName {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+}
+
+.planCardUsage {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.planCardUsageHero {
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+
+.planCardMeter {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.planCardMeterFill {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.planCard[data-usage='near'] .planCardMeterFill,
+.planCard[data-usage='limit'] .planCardMeterFill {
+  background: var(--color-warning);
+}
+
+.planCardUpgrade {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-primary);
+  color: var(--color-text-link);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.planCardUpgrade:hover,
+.planCardUpgradeStrong {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-bg-primary);
+}
+
+.planCardUpgradeStrong:hover {
+  border-color: var(--color-primary-hover, var(--color-primary));
+  background: var(--color-primary-hover, var(--color-primary));
+}
+
+.planCardUpgrade:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .sidebarFolderHeader {

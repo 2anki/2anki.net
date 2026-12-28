@@ -60,5 +60,9 @@
     "badgeNew": "Nieuw",
     "badgeFix": "Fix",
     "badgeDesign": "Ontwerp"
+  },
+  "planCard": {
+    "label": "Je abonnement",
+    "freePlan": "Gratis abonnement"
   }
 }
