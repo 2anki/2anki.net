@@ -24,6 +24,7 @@ import {
   pageOverTagWorkInEndTags,
   pageOverTagWorkInText,
   paragraphWithAttributes,
+  strayEndTagsPastFormatting,
 } from '../../test/fakes/nestedHtml';
 import { CENSUS_MAX_HTML_CHARS } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
 
@@ -116,6 +117,37 @@ describe('the tag work of a page', () => {
     );
   });
 
+  it('counts the formatting entries each end tag looks through', () => {
+    const formatting = 100;
+    const endTags = 1000;
+    const without = tallyMarkupUpToLimit(
+      strayEndTagsPastFormatting(formatting, 0)
+    );
+    const tally = tallyMarkupUpToLimit(
+      strayEndTagsPastFormatting(formatting, endTags)
+    );
+
+    expect(tally.tagWork - without.tagWork).toBeGreaterThan(
+      formatting * endTags
+    );
+  });
+
+  it('counts the open elements searched for formatting to reopen', () => {
+    const formatting = 100;
+    const tags = Array.from(
+      { length: formatting },
+      (_unused, n) => `<b a="${n}">`
+    ).join('');
+    const reopened = tallyMarkupUpToLimit(
+      `<p>${tags}</p>${'<div>'.repeat(formatting)}a`
+    );
+    const open = tallyMarkupUpToLimit(`${tags}${'<div>'.repeat(formatting)}a`);
+
+    expect(reopened.tagWork - open.tagWork).toBeGreaterThan(
+      formatting * formatting
+    );
+  });
+
   it('stops counting once the limit is passed', () => {
     const tenTimesTheLimit = Math.ceil(
       (10 * MAX_IN_PROCESS_TAG_WORK) / MAX_NESTING_LEVELS
@@ -140,6 +172,7 @@ describe('isHtmlFitToReadInProcess', () => {
       'formatting tags differing in one attribute',
       formattingDifferingInTheLastAttribute(),
     ],
+    ['end tags past open formatting', strayEndTagsPastFormatting()],
   ])('refuses a page whose %s pass the tag work limit', (_label, html) => {
     expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThanOrEqual(
       MAX_NESTING_LEVELS

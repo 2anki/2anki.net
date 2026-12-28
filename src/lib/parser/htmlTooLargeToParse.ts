@@ -57,14 +57,16 @@ export const MAX_NESTING_LEVELS = 1000;
 // The tag work of a page is the sum, over every start and end tag and every
 // run of text read while formatting is open, of the elements open when the
 // tree builder reads it, plus, for each attribute name, the attributes its
-// tag already holds, and for each formatting tag, the open formatting times
-// its attributes. parse5 walks the open elements for each of those, so
-// the work of reading a page grows with this sum, not with its size alone.
-// It bounds the readers in the server process.
-// Of the real fixtures, the densest holds 0.42 a character and the heaviest
-// 22.8 an element: a page that dense at the 5 MB empty-deck reading cap is
+// tag already holds, for each formatting tag, the open formatting times its
+// attributes, for each look through the formatting, its length, and for each
+// formatting reopened, the elements open. parse5 walks the open elements or
+// the formatting for each of those, so the work of reading a page grows with
+// this sum, not with its size alone. It bounds the readers in the server
+// process.
+// Of the real fixtures, the densest holds 0.44 a character and the heaviest
+// 23.8 an element: a page that dense at the 5 MB empty-deck reading cap is
 // 2.2 million, 13 times under the limit, and one that heavy at the 900,000
-// element limit is 20.5 million, 1.46 times under. A page nested 990 levels
+// element limit is 21.4 million, 1.4 times under. A page nested 990 levels
 // deep passes it in about 30,000 tags.
 export const MAX_IN_PROCESS_TAG_WORK = 30_000_000;
 
@@ -529,6 +531,34 @@ class AttributeCountingTokenizer extends Tokenizer {
   }
 }
 
+// Each of these walks the formatting list, so each charges its length.
+function chargeEachScanOfTheFormatting(
+  formatting: Parser<CountedTreeMap>['activeFormattingElements'],
+  counter: ParseCounter
+): void {
+  const chargeTheScan =
+    <A extends unknown[], R>(scan: (...args: A) => R) =>
+    (...args: A): R => {
+      counter.tag(formatting.entries.length);
+      return scan(...args);
+    };
+  formatting.getElementEntryInScopeWithTagName = chargeTheScan(
+    formatting.getElementEntryInScopeWithTagName.bind(formatting)
+  );
+  formatting.getElementEntry = chargeTheScan(
+    formatting.getElementEntry.bind(formatting)
+  );
+  formatting.removeEntry = chargeTheScan(
+    formatting.removeEntry.bind(formatting)
+  );
+  formatting.insertElementAfterBookmark = chargeTheScan(
+    formatting.insertElementAfterBookmark.bind(formatting)
+  );
+  formatting.clearToLastMarker = chargeTheScan(
+    formatting.clearToLastMarker.bind(formatting)
+  );
+}
+
 // The parser cheerio.load runs, charging each start and end tag, and each
 // run of text read while formatting is open, the elements open when the tree
 // builder reads it, each attribute name the ones its tag already holds, and
@@ -552,6 +582,20 @@ function tagCountingParser(counter: ParseCounter) {
         counter.tag(formatting.entries.length * (token.attrs.length + 1));
         pushFormatting(element, token);
       };
+      chargeEachScanOfTheFormatting(formatting, counter);
+    }
+
+    override _reconstructActiveFormattingElements(): void {
+      const entries = this.activeFormattingElements.entries.length;
+      if (entries === 0) {
+        super._reconstructActiveFormattingElements();
+        return;
+      }
+      counter.tag(entries);
+      const openBefore = this.openElements.stackTop;
+      super._reconstructActiveFormattingElements();
+      const reopened = this.openElements.stackTop - openBefore;
+      counter.tag(reopened * (this.openElements.stackTop + 1));
     }
 
     override onCharacter(token: Token.CharacterToken): void {

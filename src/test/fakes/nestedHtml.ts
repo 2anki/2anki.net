@@ -72,3 +72,14 @@ export function formattingDifferingInTheLastAttribute(
   ).join('');
   return `<!doctype html><html><body>${tags}Notes</body></html>`;
 }
+
+export function strayEndTagsPastFormatting(
+  formatting = LEVELS_UNDER_THE_LIMIT,
+  endTags = TAGS_PAST_THE_TAG_WORK_LIMIT
+): string {
+  const tags = Array.from(
+    { length: formatting },
+    (_unused, n) => `<b a="${n}">`
+  ).join('');
+  return `<!doctype html><html><body><p>${tags}Notes</p>${'</i>'.repeat(endTags)}</body></html>`;
+}
