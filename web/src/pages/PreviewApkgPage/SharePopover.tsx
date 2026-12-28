@@ -13,23 +13,122 @@ interface SharePopoverProps {
   uploadKey: string;
 }
 
-type ShareStatus = 'loading' | 'consent' | 'creating' | 'ready' | 'error';
+type ShareStatus =
+  | 'loading'
+  | 'lookupFailed'
+  | 'consent'
+  | 'creating'
+  | 'ready'
+  | 'error';
 
-interface PopoverBodyProps {
-  status: ShareStatus;
-  share: ActiveShare | null;
-  showConfirm: boolean;
-  onCreate: () => void;
-  onCopy: () => void;
+type RemovalState = 'idle' | 'confirming' | 'removing' | 'failed';
+
+interface FocusedButtonProps {
+  className: string;
+  onClick: () => void;
+  label: string;
+}
+
+function FocusedButton({
+  className,
+  onClick,
+  label,
+}: Readonly<FocusedButtonProps>) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return (
+    <button ref={ref} type="button" className={className} onClick={onClick}>
+      {label}
+    </button>
+  );
+}
+
+interface RemovalControlsProps {
+  removal: RemovalState;
   onStopRequest: () => void;
   onStopConfirm: () => void;
   onKeepSharing: () => void;
 }
 
+function RemovalControls({
+  removal,
+  onStopRequest,
+  onStopConfirm,
+  onKeepSharing,
+}: Readonly<RemovalControlsProps>) {
+  const { t } = useTranslation('previews');
+  if (removal === 'idle') {
+    return (
+      <button type="button" className={styles.stopLink} onClick={onStopRequest}>
+        {t('share.stopSharing')}
+      </button>
+    );
+  }
+  if (removal === 'failed') {
+    return (
+      <div className={styles.confirmDialog}>
+        <p className={styles.errorText} role="alert">
+          {t('share.stopFailed')}
+        </p>
+        <div className={styles.confirmButtons}>
+          <FocusedButton
+            className={styles.stopButton}
+            onClick={onStopConfirm}
+            label={t('share.tryAgain')}
+          />
+          <button
+            type="button"
+            className={styles.keepButton}
+            onClick={onKeepSharing}
+          >
+            {t('share.keepSharing')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  const removing = removal === 'removing';
+  return (
+    <div className={styles.confirmDialog}>
+      <p className={styles.confirmText}>{t('share.stopConfirm')}</p>
+      <div className={styles.confirmButtons}>
+        <button
+          type="button"
+          className={styles.stopButton}
+          onClick={onStopConfirm}
+          disabled={removing}
+          aria-busy={removing}
+        >
+          {t('share.stopSharing')}
+        </button>
+        <button
+          type="button"
+          className={styles.keepButton}
+          onClick={onKeepSharing}
+          disabled={removing}
+        >
+          {t('share.keepSharing')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface PopoverBodyProps extends RemovalControlsProps {
+  status: ShareStatus;
+  share: ActiveShare | null;
+  onRetryLookup: () => void;
+  onCreate: () => void;
+  onCopy: () => void;
+}
+
 function PopoverBody({
   status,
   share,
-  showConfirm,
+  removal,
+  onRetryLookup,
   onCreate,
   onCopy,
   onStopRequest,
@@ -39,6 +138,20 @@ function PopoverBody({
   const { t } = useTranslation('previews');
   if (status === 'loading') {
     return <p className={styles.loadingText}>{t('share.loading')}</p>;
+  }
+  if (status === 'lookupFailed') {
+    return (
+      <>
+        <p className={styles.errorText} role="alert">
+          {t('share.lookupFailed')}
+        </p>
+        <FocusedButton
+          className={styles.createButton}
+          onClick={onRetryLookup}
+          label={t('share.tryAgain')}
+        />
+      </>
+    );
   }
   if (status === 'creating') {
     return <p className={styles.loadingText}>{t('share.creatingLink')}</p>;
@@ -90,35 +203,12 @@ function PopoverBody({
         </button>
       </div>
       <p className={styles.helperText}>{t('share.helper')}</p>
-      {showConfirm ? (
-        <div className={styles.confirmDialog}>
-          <p className={styles.confirmText}>{t('share.stopConfirm')}</p>
-          <div className={styles.confirmButtons}>
-            <button
-              type="button"
-              className={styles.stopButton}
-              onClick={onStopConfirm}
-            >
-              {t('share.stopSharing')}
-            </button>
-            <button
-              type="button"
-              className={styles.keepButton}
-              onClick={onKeepSharing}
-            >
-              {t('share.keepSharing')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className={styles.stopLink}
-          onClick={onStopRequest}
-        >
-          {t('share.stopSharing')}
-        </button>
-      )}
+      <RemovalControls
+        removal={removal}
+        onStopRequest={onStopRequest}
+        onStopConfirm={onStopConfirm}
+        onKeepSharing={onKeepSharing}
+      />
     </>
   );
 }
@@ -128,9 +218,11 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
   const [open, setOpen] = useState(false);
   const [share, setShare] = useState<ActiveShare | null>(null);
   const [status, setStatus] = useState<ShareStatus>('loading');
-  const [showConfirm, setShowConfirm] = useState(false);
+  const [removal, setRemoval] = useState<RemovalState>('idle');
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   const [showToast, setShowToast] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
+  const removalInFlight = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -147,12 +239,12 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
         }
       })
       .catch(() => {
-        if (!cancelled) setStatus('consent');
+        if (!cancelled) setStatus('lookupFailed');
       });
     return () => {
       cancelled = true;
     };
-  }, [open, uploadKey]);
+  }, [open, uploadKey, lookupAttempt]);
 
   useEffect(() => {
     if (!open) return;
@@ -163,7 +255,7 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
         !anchorRef.current.contains(e.target)
       ) {
         setOpen(false);
-        setShowConfirm(false);
+        setRemoval('idle');
       }
     };
     document.addEventListener('mousedown', handleClick);
@@ -200,13 +292,19 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
   };
 
   const stopSharing = async () => {
-    if (share == null) return;
+    if (share == null || removalInFlight.current) return;
+    removalInFlight.current = true;
+    setRemoval('removing');
     try {
       await revokeDeckShare(share.token);
       setShare(null);
-      setShowConfirm(false);
+      setRemoval('idle');
       setOpen(false);
-    } catch {}
+    } catch {
+      setRemoval('failed');
+    } finally {
+      removalInFlight.current = false;
+    }
   };
 
   return (
@@ -217,7 +315,7 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
           className={styles.trigger}
           onClick={() => {
             setOpen((prev) => !prev);
-            setShowConfirm(false);
+            setRemoval('idle');
           }}
           aria-expanded={open}
           aria-haspopup="dialog"
@@ -235,12 +333,13 @@ export function SharePopover({ uploadKey }: Readonly<SharePopoverProps>) {
             <PopoverBody
               status={status}
               share={share}
-              showConfirm={showConfirm}
+              removal={removal}
+              onRetryLookup={() => setLookupAttempt((n) => n + 1)}
               onCreate={createLink}
               onCopy={copyLink}
-              onStopRequest={() => setShowConfirm(true)}
+              onStopRequest={() => setRemoval('confirming')}
               onStopConfirm={stopSharing}
-              onKeepSharing={() => setShowConfirm(false)}
+              onKeepSharing={() => setRemoval('idle')}
             />
           </dialog>
         )}

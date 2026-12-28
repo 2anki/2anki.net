@@ -120,6 +120,7 @@
   },
   "share": {
     "loading": "Ładowanie…",
+    "lookupFailed": "Nie udało się sprawdzić, czy ta talia jest udostępniona. Spróbuj ponownie.",
     "creatingLink": "Tworzenie linku…",
     "createLink": "Utwórz link do udostępniania",
     "createFailed": "Nie udało się utworzyć linku. Spróbuj ponownie.",
@@ -130,6 +131,7 @@
     "stopConfirm": "Zatrzymać udostępnianie tej talii? Link przestanie działać.",
     "stopSharing": "Zatrzymaj udostępnianie",
     "keepSharing": "Udostępniaj dalej",
+    "stopFailed": "Nie udało się zatrzymać udostępniania. Link może nadal działać. Spróbuj ponownie.",
     "share": "Udostępnij",
     "shareThisDeck": "Udostępnij tę talię",
     "linkCopied": "Skopiowano link"

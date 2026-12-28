@@ -100,6 +100,7 @@
   },
   "share": {
     "loading": "Laden…",
+    "lookupFailed": "Kan niet controleren of dit deck gedeeld wordt. Probeer het opnieuw.",
     "creatingLink": "Link maken…",
     "createLink": "Deellink maken",
     "createFailed": "Kan geen link maken. Probeer het opnieuw.",
@@ -110,6 +111,7 @@
     "stopConfirm": "Delen van dit deck stoppen? De link werkt dan niet meer.",
     "stopSharing": "Stoppen met delen",
     "keepSharing": "Blijven delen",
+    "stopFailed": "Kan niet stoppen met delen. De link werkt misschien nog. Probeer het opnieuw.",
     "share": "Delen",
     "shareThisDeck": "Dit deck delen",
     "linkCopied": "Link gekopieerd"

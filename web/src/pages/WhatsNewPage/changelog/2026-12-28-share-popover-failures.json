@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-share-popover-failures",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Deck sharing says when it couldn't stop a link or check whether a deck is shared, with a Try again button"
+}

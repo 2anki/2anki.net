@@ -100,6 +100,7 @@
   },
   "share": {
     "loading": "Loading…",
+    "lookupFailed": "Couldn't check whether this deck is shared. Try again.",
     "creatingLink": "Creating link…",
     "createLink": "Create share link",
     "createFailed": "Couldn't create the link. Try again.",
@@ -110,6 +111,7 @@
     "stopConfirm": "Stop sharing this deck? The link will stop working.",
     "stopSharing": "Stop sharing",
     "keepSharing": "Keep sharing",
+    "stopFailed": "Couldn't stop sharing. The link may still work. Try again.",
     "share": "Share",
     "shareThisDeck": "Share this deck",
     "linkCopied": "Link copied"
