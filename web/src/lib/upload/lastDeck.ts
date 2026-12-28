@@ -127,7 +127,7 @@ function readBrowserSession(): string | null {
   return null;
 }
 
-function currentBrowserSession(): string | null {
+export function browserSessionForGuestRecord(): string | null {
   const existing = readBrowserSession();
   if (existing != null || globalThis.document == null) return existing;
   const secure = globalThis.location?.protocol === 'https:' ? '; Secure' : '';
@@ -135,9 +135,9 @@ function currentBrowserSession(): string | null {
   return readBrowserSession();
 }
 
-function madeInThisBrowserSession(deck: LastDeck): boolean {
+export function isThisBrowserSession(browserSession?: string): boolean {
   const session = readBrowserSession();
-  return session != null && deck.browserSession === session;
+  return session != null && browserSession === session;
 }
 
 // Every reader of the kept deck goes through here. A deck from an earlier
@@ -147,7 +147,7 @@ export async function loadLastDeckOfThisSession(): Promise<LastDeck | null> {
   const store = getLastDeckStore();
   const deck = await store.load();
   if (deck == null) return null;
-  if (madeInThisBrowserSession(deck)) return deck;
+  if (isThisBrowserSession(deck.browserSession)) return deck;
   await store.clear();
   return null;
 }
@@ -168,7 +168,7 @@ async function saveAndConfirm(
   now: () => number
 ): Promise<boolean> {
   const store = getLastDeckStore();
-  const browserSession = currentBrowserSession() ?? undefined;
+  const browserSession = browserSessionForGuestRecord() ?? undefined;
   await store.save({
     recoveryToken: upload.recoveryToken,
     deckName: upload.deckName,

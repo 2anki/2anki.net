@@ -49,7 +49,9 @@ import {
 import { LastDeckOffer } from './LastDeckOffer';
 import { LastDeckGoneNotice } from './LastDeckGoneNotice';
 import {
+  browserSessionForGuestRecord,
   dismissLastDeckGoneAtSignIn,
+  isThisBrowserSession,
   keepLastDeck,
 } from '../../../../lib/upload/lastDeck';
 import {
@@ -2712,6 +2714,7 @@ function UploadForm({
   ) => {
     const first = files[0];
     if (first == null) return;
+    const guestSession = sender == null ? browserSessionForGuestRecord() : null;
     void getPendingUploadStore().save({
       files: withinStorableSize(files),
       filename: first.name,
@@ -2720,6 +2723,7 @@ function UploadForm({
       recoveryToken,
       ownerId: sender ?? null,
       ownerUnknown: sender === undefined,
+      ...(guestSession == null ? {} : { browserSession: guestSession }),
       aiFlag: aiFlagSent,
       claudeResend,
       ...(claudeResend && lastAnswerServerMsRef.current != null
@@ -2777,11 +2781,19 @@ function UploadForm({
   // A file left by someone else on this browser is never offered: on a shared
   // computer it would land in the next person's account, and its name alone
   // says too much. One whose sender was never known goes only to a signed-out
-  // page, and is held when picked up.
-  const savedBySomeoneElse = (upload: PendingUpload): boolean =>
-    upload.ownerUnknown === true
+  // page, and is held when picked up. A guest's goes only to the browser
+  // session that sent it.
+  const savedBySomeoneElse = (upload: PendingUpload): boolean => {
+    if (
+      upload.ownerId == null &&
+      !isThisBrowserSession(upload.browserSession)
+    ) {
+      return true;
+    }
+    return upload.ownerUnknown === true
       ? currentOwnerId != null
       : upload.ownerId !== currentOwnerId;
+  };
 
   const [resumeOffer, setResumeOffer] = useState<ResumeOffer | null>(null);
   const [resumeClosedKey, setResumeClosedKey] = useState<string | null>(null);

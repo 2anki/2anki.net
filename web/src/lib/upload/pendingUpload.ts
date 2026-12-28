@@ -16,6 +16,9 @@ export interface PendingUpload {
   // nothing and the files are never sent back. Saves made before this field
   // existed read as known, as they always did.
   ownerUnknown?: boolean;
+  // A guest's upload is offered back only in the browser session that sent
+  // it: after the browser closes, on a shared computer, it is someone else's.
+  browserSession?: string;
   aiFlag: string | null;
   // Sent by a Claude button, so a resume asks for Claude again with two pages
   // make one card off. Saves from before this field read as not one.

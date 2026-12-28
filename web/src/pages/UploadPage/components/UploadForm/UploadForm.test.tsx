@@ -98,6 +98,7 @@ import {
 } from '../../../../lib/upload/pendingUpload';
 import { clearPassToken, storePassToken } from '../../../../lib/anonymousPass';
 import {
+  browserSessionForGuestRecord,
   createMemoryLastDeckStore,
   getLastDeckStore,
   keepLastDeck,
@@ -8100,6 +8101,23 @@ describe('UploadForm reattach recovery', () => {
     expect(pending?.files.map((file) => file.name)).toEqual(['biochem.pdf']);
   });
 
+  it('ties a guest file kept on this device to the browser session that sent it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => new Promise(() => {}))
+    );
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    selectFile(container, 'biochem.pdf');
+    await submitForm(container);
+
+    const pending = await getPendingUploadStore().load();
+    expect(pending?.browserSession).toMatch(/^[0-9a-f-]{36}$/);
+    expect(pending?.browserSession).toBe(browserSessionForGuestRecord());
+  });
+
   it('forgets the sent file once the server responds', async () => {
     vi.stubGlobal('fetch', okApkgFetch());
     globalThis.URL.createObjectURL = vi.fn(() => 'blob:deck');
@@ -8213,6 +8231,7 @@ describe('UploadForm reattach recovery', () => {
       submittedAt: Date.now(),
       recoveryToken: ownerId == null ? 'token-1' : null,
       ownerId,
+      browserSession: browserSessionForGuestRecord() ?? undefined,
       pdfPageRange: '2-4',
       aiFlag: null,
     };
@@ -10751,6 +10770,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       submittedAt: Date.now(),
       recoveryToken: null,
       ownerId: 7,
+      browserSession: browserSessionForGuestRecord() ?? undefined,
       aiFlag: 'false',
       ...overrides,
     });
@@ -11114,6 +11134,39 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(screen.queryByText(RECOVERED_NOTE)).toBeNull();
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
   });
+
+  it.each([
+    ['with the deck made', '5c1d7e2a-9b3f-4a6e-8d2c-7f1e3b9a4c60'],
+    ['with the files only', null],
+  ])(
+    'offers nothing from a guest upload a closed browser left behind, %s',
+    async (_kept, token) => {
+      setUserLocals(signedOut);
+      await saveInterruptedUpload({ recoveryToken: token, ownerId: null });
+      document.cookie =
+        '2anki_deck_session=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      const getAnonymousRecoveredDeck = vi
+        .fn()
+        .mockResolvedValue(new Blob(['apkg']));
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi.fn().mockResolvedValue(null),
+        getAnonymousRecoveredDeck,
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      stubServer([]);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      await waitFor(async () =>
+        expect(await getPendingUploadStore().load()).toBeNull()
+      );
+      await settle();
+      expect(getAnonymousRecoveredDeck).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+      expect(screen.queryByText(/lecture/)).toBeNull();
+    }
+  );
 
   it('shows the deck a signed-out Claude resend made, found by its recovery token, when its offering answer had no server time', async () => {
     const token = '5c1d7e2a-9b3f-4a6e-8d2c-7f1e3b9a4c60';
