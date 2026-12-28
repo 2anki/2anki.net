@@ -1,5 +1,6 @@
-import * as cheerio from 'cheerio';
+import type * as cheerio from 'cheerio';
 import type { AnyNode } from 'domhandler';
+import { loadCardDocument } from '../../parser/loadCardHtml';
 import type { Heading } from './types';
 
 const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6';
@@ -25,7 +26,7 @@ function collectBodyUntilNextHeading(
 }
 
 export function detectHtml(source: string): Heading[] {
-  const $ = cheerio.load(source);
+  const $ = loadCardDocument(source);
   const headings: Heading[] = [];
 
   $(HEADING_SELECTOR).each((_, el) => {
