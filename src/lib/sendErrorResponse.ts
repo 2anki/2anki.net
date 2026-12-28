@@ -7,9 +7,10 @@ import {
   UNMAPPED_NOTION_ERROR_MESSAGE,
 } from './notion/toNotionUploadError';
 import { NotionNotConnectedError } from './notion/NotionNotConnectedError';
+import { errorWithoutObjectIds } from './log/errorWithoutObjectIds';
 import type { UploadErrorBody } from '../types/UploadErrorBody';
 
-function isExpectedUserError(error: unknown): boolean {
+export function isExpectedUserError(error: unknown): boolean {
   if (error instanceof NotionNotConnectedError) return true;
   if (!(error instanceof APIResponseError)) return false;
   // Notion returning Unauthorized means the user revoked access or
@@ -18,7 +19,7 @@ function isExpectedUserError(error: unknown): boolean {
   return error.code === APIErrorCode.Unauthorized;
 }
 
-export default function sendErrorResponse(
+export function sendUnloggedErrorResponse(
   error: Error | APIResponseError | unknown,
   response: Response
 ) {
@@ -37,14 +38,21 @@ export default function sendErrorResponse(
     body = { message: UNMAPPED_NOTION_ERROR_MESSAGE };
   }
 
+  return response.status(status).json(body).send();
+}
+
+export default function sendErrorResponse(
+  error: Error | APIResponseError | unknown,
+  response: Response
+) {
   if (isExpectedUserError(error)) {
     console.info(
       '[notion] expected user error',
       (error as APIResponseError).code
     );
   } else {
-    console.error(error);
+    console.error(errorWithoutObjectIds(error));
   }
 
-  return response.status(status).json(body).send();
+  return sendUnloggedErrorResponse(error, response);
 }

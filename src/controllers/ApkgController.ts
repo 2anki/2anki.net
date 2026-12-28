@@ -42,7 +42,10 @@ import { WaitAbandonedError } from '../lib/rateLimit/WeightedSemaphore';
 import { clientGoneSignal } from '../lib/http/clientGoneSignal';
 import { setSandboxedMediaHeaders } from '../lib/http/sandboxedMediaHeaders';
 import JobRepository from '../data_layer/JobRepository';
-import sendErrorResponse from '../lib/sendErrorResponse';
+import sendErrorResponse, {
+  isExpectedUserError,
+  sendUnloggedErrorResponse,
+} from '../lib/sendErrorResponse';
 import { isPaying } from '../lib/isPaying';
 import { errorWithoutObjectIds } from '../lib/log/errorWithoutObjectIds';
 import { getApkgImportNoteCap } from '../lib/apkg/importLimits';
@@ -849,7 +852,7 @@ function sendImportStartError(res: Response, error: unknown): void {
     res.status(400).json({ message: error.message });
     return;
   }
-  if (error instanceof APIResponseError) {
+  if (error instanceof APIResponseError && isExpectedUserError(error)) {
     sendErrorResponse(error, res);
     return;
   }
@@ -857,6 +860,10 @@ function sendImportStartError(res: Response, error: unknown): void {
     `[apkg-import] request=${res.locals.requestId ?? 'none'} start failed`,
     { error: errorWithoutObjectIds(error) }
   );
+  if (error instanceof APIResponseError) {
+    sendUnloggedErrorResponse(error, res);
+    return;
+  }
   res.status(500).json({ message: 'Import failed to start.' });
 }
 

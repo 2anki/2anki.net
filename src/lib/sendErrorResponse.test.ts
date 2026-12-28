@@ -1,8 +1,11 @@
 import { vi, type Mock } from 'vitest';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { Response } from 'express';
+import { inspect } from 'node:util';
 
-import sendErrorResponse from './sendErrorResponse';
+import sendErrorResponse, {
+  sendUnloggedErrorResponse,
+} from './sendErrorResponse';
 
 interface FakeResponse {
   statusCode: number;
@@ -114,5 +117,125 @@ describe('sendErrorResponse', () => {
 
     expect(res.statusCode).toBe(500);
     expect(res.json).toHaveBeenCalledWith({ message: 'Unknown error.' });
+  });
+
+  it.each([
+    ['a dashed page id', '5d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b'],
+    ['an undashed page id', '5d1f2a3b4c5d4e6f8a7b9c0d1e2f3a4b'],
+  ])(
+    'logs a Notion error naming %s without it, keeping the class and code',
+    (_label, pageId) => {
+      const notionError = new APIResponseError({
+        code: APIErrorCode.ObjectNotFound,
+        status: 404,
+        message: `Could not find page with ID: ${pageId}.`,
+        headers: {},
+        rawBodyText: `{"object":"error","message":"Could not find page with ID: ${pageId}."}`,
+        additional_data: undefined,
+        request_id: 'notion-req-1',
+      });
+
+      sendErrorResponse(notionError, makeResponse() as unknown as Response);
+
+      const calls = (console.error as Mock).mock.calls;
+      expect(calls).toEqual([
+        [
+          expect.objectContaining({
+            name: 'APIResponseError',
+            code: APIErrorCode.ObjectNotFound,
+          }),
+        ],
+      ]);
+      expect(inspect(calls, { depth: null })).not.toContain(pageId);
+    }
+  );
+
+  it('logs a non-Notion error by its class and message', () => {
+    sendErrorResponse(
+      Object.assign(new Error('db down'), { code: 'ECONNREFUSED' }),
+      makeResponse() as unknown as Response
+    );
+
+    expect((console.error as Mock).mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          name: 'Error',
+          code: 'ECONNREFUSED',
+          message: 'db down',
+        }),
+      ],
+    ]);
+  });
+
+  it('logs an Unauthorized Notion error only by its code', () => {
+    sendErrorResponse(
+      makeAPIResponseError(APIErrorCode.Unauthorized, 401),
+      makeResponse() as unknown as Response
+    );
+
+    expect((console.error as Mock).mock.calls).toEqual([]);
+    expect((console.info as Mock).mock.calls).toEqual([
+      ['[notion] expected user error', APIErrorCode.Unauthorized],
+    ]);
+  });
+
+  it.each([
+    ['an object with no prototype', () => Object.create(null)],
+    [
+      'an error whose message is not a string',
+      () => Object.assign(new Error('x'), { message: 42 }),
+    ],
+    [
+      'an error whose stack is not a string',
+      () => Object.assign(new Error('x'), { stack: { frames: [] } }),
+    ],
+    [
+      'a Notion error whose message is not a string',
+      () =>
+        Object.assign(makeAPIResponseError(APIErrorCode.ObjectNotFound, 404), {
+          message: { text: 'odd' },
+        }),
+    ],
+  ])(
+    'sends the answer it sends without a log line for %s',
+    (_case, makeError) => {
+      const logged = makeResponse();
+      const unlogged = makeResponse();
+
+      sendErrorResponse(makeError(), logged as unknown as Response);
+      sendUnloggedErrorResponse(makeError(), unlogged as unknown as Response);
+
+      expect({ status: logged.statusCode, body: logged.body }).toEqual({
+        status: unlogged.statusCode,
+        body: unlogged.body,
+      });
+    }
+  );
+
+  it('keeps the mapped status of a Notion error whose message is not a string', () => {
+    const res = makeResponse();
+
+    sendErrorResponse(
+      Object.assign(makeAPIResponseError(APIErrorCode.ObjectNotFound, 404), {
+        message: { text: 'odd' },
+      }),
+      res as unknown as Response
+    );
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('sends the same answer without a log line from sendUnloggedErrorResponse', () => {
+    const res = makeResponse();
+
+    sendUnloggedErrorResponse(
+      makeAPIResponseError(APIErrorCode.ObjectNotFound, 404),
+      res as unknown as Response
+    );
+
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toMatchObject({ code: 'notion_object_not_found' });
+    expect((console.error as Mock).mock.calls).toEqual([]);
+    expect((console.info as Mock).mock.calls).toEqual([]);
   });
 });

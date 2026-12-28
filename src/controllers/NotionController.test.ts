@@ -1003,7 +1003,10 @@ describe('NotionController', () => {
           requestId: 'req-abc-123',
           jobId: 77,
           owner: 'owner1',
-          error: workerError,
+          error: expect.objectContaining({
+            name: 'Error',
+            message: workerError.message,
+          }),
         })
       );
       expect(updateJobStatus).toHaveBeenCalledWith(
@@ -1193,6 +1196,265 @@ describe('NotionController', () => {
         })
       );
       consoleErrorSpy.mockRestore();
+    });
+
+    describe('log lines of a page whose id a Notion error names', () => {
+      const notionErrorNaming = (id: string) =>
+        new APIResponseError({
+          code: APIErrorCode.ObjectNotFound,
+          status: 404,
+          message: `Could not find block with ID: ${id}.`,
+          headers: {},
+          rawBodyText: `{"object":"error","message":"Could not find block with ID: ${id}."}`,
+          additional_data: undefined,
+          request_id: 'notion-req-1',
+        });
+      const scrubbedNotionError = expect.objectContaining({
+        name: 'APIResponseError',
+        code: APIErrorCode.ObjectNotFound,
+      });
+      const ids = [
+        ['dashed', '5d1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b'],
+        ['undashed', '5d1f2a3b4c5d4e6f8a7b9c0d1e2f3a4b'],
+      ];
+
+      let errorSpy: ReturnType<typeof vi.spyOn>;
+      let infoSpy: ReturnType<typeof vi.spyOn>;
+
+      beforeEach(() => {
+        errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+        res.locals = { owner: 'owner1', requestId: 'req-ids-1' };
+      });
+
+      afterEach(() => {
+        errorSpy.mockRestore();
+        infoSpy.mockRestore();
+      });
+
+      const logged = () =>
+        inspect([errorSpy.mock.calls, infoSpy.mock.calls], { depth: null });
+
+      it.each(ids)(
+        'logs an enqueue that fails before the job row exists by request, without the %s page id',
+        async (_label, id) => {
+          setupConvertMocks();
+          req.body = { ...req.body, id };
+          (FindOrCreateJobUseCase as Mock).mockImplementation(function () {
+            return {
+              execute: vi.fn().mockRejectedValue(notionErrorNaming(id)),
+            };
+          });
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+
+          expect(res.status).toHaveBeenCalledWith(500);
+          expect(errorSpy.mock.calls).toEqual([
+            [
+              '[notion/convert] enqueue failed',
+              {
+                requestId: 'req-ids-1',
+                jobId: null,
+                owner: 'owner1',
+                error: scrubbedNotionError,
+              },
+            ],
+          ]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
+      it('names the job number when the enqueue fails after the job row exists', async () => {
+        const id = ids[0][1];
+        setupConvertMocks();
+        req.body = { ...req.body, id };
+        (CheckJobLimitUseCase as Mock).mockImplementation(function () {
+          return {
+            execute: vi.fn().mockRejectedValue(notionErrorNaming(id)),
+          };
+        });
+
+        await controller.convert(
+          req as express.Request,
+          res as express.Response
+        );
+
+        expect(errorSpy.mock.calls).toEqual([
+          [
+            '[notion/convert] enqueue failed',
+            {
+              requestId: 'req-ids-1',
+              jobId: 77,
+              owner: 'owner1',
+              error: scrubbedNotionError,
+            },
+          ],
+        ]);
+        expect(logged()).not.toContain(id);
+      });
+
+      it.each(ids)(
+        'logs a worker that fails on a Notion error by job and request, without the %s page id',
+        async (_label, id) => {
+          setupConvertMocks();
+          req.body = { ...req.body, id };
+          (JobRepository as unknown as Mock).mockImplementation(function () {
+            return { updateJobStatus: vi.fn().mockResolvedValue(undefined) };
+          });
+          (runConversion as Mock).mockRejectedValue(notionErrorNaming(id));
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+          await new Promise((resolve) => setTimeout(resolve, 10));
+
+          expect(errorSpy.mock.calls).toEqual([
+            [
+              '[notion/convert] worker failed',
+              {
+                requestId: 'req-ids-1',
+                jobId: 77,
+                owner: 'owner1',
+                error: scrubbedNotionError,
+              },
+            ],
+          ]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
+      it('logs a crashed conversion process by job and request, without the page id', async () => {
+        const id = ids[0][1];
+        setupConvertMocks();
+        req.body = { ...req.body, id };
+        (JobRepository as unknown as Mock).mockImplementation(function () {
+          return { updateJobStatus: vi.fn().mockResolvedValue(undefined) };
+        });
+        (runConversion as Mock).mockRejectedValue(
+          new ConversionChildCrashedError({
+            exitCode: 137,
+            signal: null,
+            lastRssBytes: 2_000_000_000,
+            reason: 'conversion_process_crashed',
+          })
+        );
+
+        await controller.convert(
+          req as express.Request,
+          res as express.Response
+        );
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        expect(errorSpy.mock.calls).toEqual([
+          [
+            '[notion/convert] conversion process crashed',
+            expect.objectContaining({
+              requestId: 'req-ids-1',
+              jobId: 77,
+              owner: 'owner1',
+            }),
+          ],
+        ]);
+        expect(logged()).not.toContain(id);
+      });
+
+      it.each(ids)(
+        'logs a duplicate conversion it turns down by job number, without the %s page id',
+        async (_label, id) => {
+          setupConvertMocks({
+            created: false,
+            claimed: false,
+            jobStatus: 'started',
+          });
+          req.body = { ...req.body, id };
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+
+          expect(res.status).toHaveBeenCalledWith(409);
+          expect(infoSpy.mock.calls).toContainEqual([
+            '[event] duplicate_conversion_rejected',
+            { owner: 'owner1', jobId: 77 },
+          ]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
+      it.each(ids)(
+        'logs a free account turned away at the job limit by job number, without the %s page id',
+        async (_label, id) => {
+          setupConvertMocks({ withinLimit: false });
+          req.body = { ...req.body, id };
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+
+          expect(res.status).toHaveBeenCalledWith(402);
+          expect(infoSpy.mock.calls).toContainEqual([
+            '[event] paywall_shown',
+            { owner: 'owner1', jobId: 77 },
+          ]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
+      it.each(ids)(
+        'logs a Notion search error that names a page by its %s id without the id',
+        async (_label, id) => {
+          service = {
+            getNotionLinkInfo: vi.fn().mockResolvedValue({ isConnected: true }),
+            search: vi.fn().mockRejectedValue(notionErrorNaming(id)),
+          } as unknown as NotionService;
+          controller = new NotionController(service);
+          req = { body: { query: 'test' }, params: {}, query: {} };
+
+          await controller.search(
+            req as express.Request,
+            res as express.Response
+          );
+
+          expect(res.status).toHaveBeenCalledWith(404);
+          expect(errorSpy.mock.calls).toEqual([[scrubbedNotionError]]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
+      it('logs a worker the pool drain interrupted by job and request, without the page id', async () => {
+        const id = ids[0][1];
+        setupConvertMocks();
+        req.body = { ...req.body, id };
+        (JobRepository as unknown as Mock).mockImplementation(function () {
+          return { updateJobStatus: vi.fn().mockResolvedValue(undefined) };
+        });
+        (runConversion as Mock).mockRejectedValue(
+          new Error('Terminating worker thread')
+        );
+
+        await controller.convert(
+          req as express.Request,
+          res as express.Response
+        );
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        expect(infoSpy.mock.calls).toContainEqual([
+          '[notion/convert] worker interrupted by pool drain',
+          {
+            requestId: 'req-ids-1',
+            jobId: 77,
+            owner: 'owner1',
+            resumable: true,
+          },
+        ]);
+        expect(logged()).not.toContain(id);
+      });
     });
 
     it('returns 400 when id is missing', async () => {

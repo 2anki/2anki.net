@@ -144,4 +144,29 @@ describe('errorWithoutObjectIds', () => {
       message: 'failed in /tmp/<redacted>',
     });
   });
+
+  it('logs an object with no prototype as a placeholder', () => {
+    expect(errorWithoutObjectIds(Object.create(null))).toEqual({
+      name: 'Error',
+      message: '<unprintable error>',
+    });
+  });
+
+  it('logs an error whose message is not a string with an empty message', () => {
+    const error = Object.assign(new Error('x'), { message: 42 });
+
+    expect(errorWithoutObjectIds(error)).toMatchObject({
+      name: 'Error',
+      message: '',
+    });
+  });
+
+  it('leaves out a stack that is not a string', () => {
+    const error = Object.assign(new Error('x'), { stack: { frames: [] } });
+
+    expect(errorWithoutObjectIds(error)).toEqual({
+      name: 'Error',
+      message: 'x',
+    });
+  });
 });

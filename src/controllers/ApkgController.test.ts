@@ -21,6 +21,7 @@ import ExportApkgToCsvUseCase, {
 } from '../usecases/apkg/ExportApkgToCsvUseCase';
 import { track } from '../services/events/track';
 import { readFile } from 'node:fs/promises';
+import { inspect } from 'node:util';
 import { strToU8, zipSync } from 'fflate';
 import {
   InvalidApkgError,
@@ -596,6 +597,88 @@ describe('ApkgController.importToNotion', () => {
       ],
     ]);
     expect(JSON.stringify(calls)).not.toContain(pageId);
+  });
+
+  it.each([
+    ['a dashed page id', '1a2b3c4d-5e6f-47a8-b9c0-d1e2f3a4b5c6'],
+    ['an undashed page id', '1a2b3c4d5e6f47a8b9c0d1e2f3a4b5c6'],
+  ])(
+    'logs a Notion error that stops an import from starting by its request, with the class and code but not %s',
+    async (_label, pageId) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const notionError = new APIResponseError({
+        code: APIErrorCode.ObjectNotFound,
+        status: 404,
+        message: `Could not find page with ID: ${pageId}.`,
+        headers: {},
+        rawBodyText: `{"object":"error","message":"Could not find page with ID: ${pageId}."}`,
+        additional_data: undefined,
+        request_id: 'notion-req-1',
+      });
+      const controller = makeController();
+      const notionService = controller[
+        'notionService'
+      ] as Mocked<NotionService>;
+      (notionService.getNotionAPI as Mock).mockResolvedValue({
+        searchTopLevelPages: vi.fn().mockRejectedValue(notionError),
+        createPage: vi.fn(),
+      });
+      const req = makeReq({ body: {} }) as Request;
+      const res = makeRes({ requestId: 'req-4f1e' }) as Response;
+      (res.json as Mock).mockReturnThis();
+      (res as unknown as Record<string, Mock>).send = vi.fn();
+
+      await controller.importToNotion(req, res);
+      const calls = errorSpy.mock.calls;
+      errorSpy.mockRestore();
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'notion_object_not_found' })
+      );
+      expect(calls).toEqual([
+        [
+          '[apkg-import] request=req-4f1e start failed',
+          {
+            error: expect.objectContaining({
+              name: 'APIResponseError',
+              code: APIErrorCode.ObjectNotFound,
+            }),
+          },
+        ],
+      ]);
+      expect(inspect(calls, { depth: null })).not.toContain(pageId);
+    }
+  );
+
+  it('logs only the code when Notion says the connection is no longer valid at import start', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const controller = makeController();
+    const notionService = controller['notionService'] as Mocked<NotionService>;
+    (notionService.getNotionAPI as Mock).mockResolvedValue({
+      searchTopLevelPages: vi
+        .fn()
+        .mockRejectedValue(
+          makeAPIResponseError(APIErrorCode.Unauthorized, 401)
+        ),
+      createPage: vi.fn(),
+    });
+    const req = makeReq({ body: {} }) as Request;
+    const res = makeRes({ requestId: 'req-4f1e' }) as Response;
+    (res.json as Mock).mockReturnThis();
+    (res as unknown as Record<string, Mock>).send = vi.fn();
+
+    await controller.importToNotion(req, res);
+    const errorCalls = errorSpy.mock.calls;
+    const infoCalls = infoSpy.mock.calls;
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+
+    expect(errorCalls).toEqual([]);
+    expect(infoCalls).toEqual([
+      ['[notion] expected user error', APIErrorCode.Unauthorized],
+    ]);
   });
 });
 
