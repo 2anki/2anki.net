@@ -17,6 +17,8 @@ export default interface MindmapStorageCleanups {
   created_at: Date;
 
   last_attempt_at: Date | null;
+
+  object_key: string | null;
 }
 
 /** Represents the initializer for the table public.mindmap_storage_cleanups */
@@ -35,6 +37,8 @@ export interface MindmapStorageCleanupsInitializer {
   created_at?: Date;
 
   last_attempt_at?: Date | null;
+
+  object_key?: string | null;
 }
 
 /** Represents the mutator for the table public.mindmap_storage_cleanups */
@@ -50,4 +54,6 @@ export interface MindmapStorageCleanupsMutator {
   created_at?: Date;
 
   last_attempt_at?: Date | null;
+
+  object_key?: string | null;
 }

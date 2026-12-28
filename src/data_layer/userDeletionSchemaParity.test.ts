@@ -51,7 +51,7 @@ const EMAIL_KEYED_TABLES = new Set([
 const KEPT_AFTER_DELETION = new Map<string, string>([
   [
     'mindmap_storage_cleanups.user_id',
-    "Kept until the daily sweep erases the deleted map's stored images, which live under the user id, and then deletes the row.",
+    "Kept until the daily sweep erases the map's stored images, which live under the user id, and then deletes the row; a row that runs out of attempts stays for a person to look at.",
   ],
 ]);
 

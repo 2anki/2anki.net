@@ -8,6 +8,7 @@ import {
 import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import {
   MindmapStorageCleanupRepositoryInterface,
+  PendingCleanupQuery,
   PendingMindmapStorageCleanup,
 } from '../../data_layer/MindmapStorageCleanupRepository';
 import Mindmaps, { MindmapsId } from '../../data_layer/public/Mindmaps';
@@ -88,10 +89,11 @@ class FakeMindmapDatabase
     return storedId;
   }
 
-  async listPending(limit: number) {
+  async listPending(query: PendingCleanupQuery) {
     return [...this.cleanups.values()]
-      .slice(0, limit)
-      .map(({ mindmapId, userId }) => ({ mindmapId, userId }));
+      .filter(({ attempts }) => attempts < query.maxAttempts)
+      .slice(0, query.limit)
+      .map(({ mindmapId, userId }) => ({ mindmapId, userId, objectKey: null }));
   }
 
   async complete(mindmapId: MindmapsId) {
@@ -100,7 +102,19 @@ class FakeMindmapDatabase
 
   async recordFailedAttempt(mindmapId: MindmapsId) {
     const entry = this.cleanups.get(mindmapId);
-    if (entry != null) entry.attempts += 1;
+    if (entry == null) return 0;
+    entry.attempts += 1;
+    return entry.attempts;
+  }
+
+  async completeObject() {}
+
+  async recordFailedObjectAttempt() {
+    return 0;
+  }
+
+  async isObjectReferenced() {
+    return false;
   }
 }
 

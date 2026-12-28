@@ -6,6 +6,33 @@ import { MINDMAP_STORAGE_CLEANUPS_TABLE } from './MindmapStorageCleanupRepositor
 
 const TABLE = 'mindmaps';
 
+function imageFolder(userId: UsersId, mapId: MindmapsId): string {
+  return `mindmaps/${userId}/${mapId}/`;
+}
+
+function imageUrlOf(node: unknown): unknown {
+  if (node == null || typeof node !== 'object') return null;
+  const { image } = node as { image?: unknown };
+  if (image == null || typeof image !== 'object') return null;
+  return (image as { url?: unknown }).url;
+}
+
+function storedImageKeys(data: unknown, folder: string): string[] {
+  const nodes =
+    data != null && typeof data === 'object'
+      ? (data as { nodes?: unknown }).nodes
+      : null;
+  if (!Array.isArray(nodes)) return [];
+  const keys = new Set<string>();
+  for (const node of nodes) {
+    const url = imageUrlOf(node);
+    if (typeof url !== 'string' || !url.startsWith(folder)) continue;
+    const file = url.slice(folder.length);
+    if (file.length > 0 && !file.includes('/')) keys.add(url);
+  }
+  return [...keys];
+}
+
 export interface MindmapRepositoryInterface {
   create(
     input: Omit<MindmapsInitializer, 'id' | 'created_at' | 'updated_at'>
@@ -57,7 +84,48 @@ export class MindmapRepository implements MindmapRepositoryInterface {
     userId: UsersId,
     patch: Partial<Pick<Mindmaps, 'title' | 'data'>>
   ): Promise<Mindmaps | null> {
-    const [row] = await this.database<Mindmaps>(TABLE)
+    if (patch.data == null) {
+      return this.updateRow(this.database, id, userId, patch);
+    }
+    return this.database.transaction(async (trx) => {
+      const previous = await trx<Mindmaps>(TABLE)
+        .select('data')
+        .where({ id, user_id: userId })
+        .forUpdate()
+        .first();
+      if (previous == null) return null;
+      const row = await this.updateRow(trx, id, userId, patch);
+      if (row == null) return null;
+      const folder = imageFolder(userId, row.id);
+      const stillShown = new Set(storedImageKeys(row.data, folder));
+      const removed = storedImageKeys(previous.data, folder).filter(
+        (key) => !stillShown.has(key)
+      );
+      if (removed.length > 0) {
+        const removedAt = new Date();
+        await trx(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .insert(
+            removed.map((objectKey) => ({
+              mindmap_id: row.id,
+              user_id: userId,
+              object_key: objectKey,
+              created_at: removedAt,
+            }))
+          )
+          .onConflict('object_key')
+          .merge(['created_at']);
+      }
+      return row;
+    });
+  }
+
+  private async updateRow(
+    executor: Knex | Knex.Transaction,
+    id: MindmapsId,
+    userId: UsersId,
+    patch: Partial<Pick<Mindmaps, 'title' | 'data'>>
+  ): Promise<Mindmaps | null> {
+    const [row] = await executor<Mindmaps>(TABLE)
       .where({ id, user_id: userId })
       .update({ ...patch, updated_at: new Date() })
       .returning<Mindmaps[]>('*');
@@ -74,7 +142,7 @@ export class MindmapRepository implements MindmapRepositoryInterface {
       if (storedId == null) return null;
       await trx(MINDMAP_STORAGE_CLEANUPS_TABLE)
         .insert({ mindmap_id: storedId, user_id: userId })
-        .onConflict('mindmap_id')
+        .onConflict()
         .ignore();
       return storedId;
     });

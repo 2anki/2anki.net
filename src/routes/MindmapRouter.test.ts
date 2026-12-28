@@ -55,7 +55,7 @@ vi.mock('../data_layer/MindmapRepository', () => ({
 }));
 
 const mockCleanupComplete = vi.fn().mockResolvedValue(undefined);
-const mockCleanupRecordFailedAttempt = vi.fn().mockResolvedValue(undefined);
+const mockCleanupRecordFailedAttempt = vi.fn().mockResolvedValue(1);
 
 vi.mock('../data_layer/MindmapStorageCleanupRepository', () => ({
   MindmapStorageCleanupRepository: vi.fn().mockImplementation(function () {
@@ -63,6 +63,9 @@ vi.mock('../data_layer/MindmapStorageCleanupRepository', () => ({
       listPending: vi.fn().mockResolvedValue([]),
       complete: mockCleanupComplete,
       recordFailedAttempt: mockCleanupRecordFailedAttempt,
+      completeObject: vi.fn().mockResolvedValue(undefined),
+      recordFailedObjectAttempt: vi.fn().mockResolvedValue(1),
+      isObjectReferenced: vi.fn().mockResolvedValue(false),
     };
   }),
 }));

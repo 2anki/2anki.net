@@ -20,6 +20,7 @@ import {
   type AnkifyAccessSubscription,
 } from '../lib/ankify/access';
 import { UserPassRepository } from './UserPassRepository';
+import { MINDMAP_STORAGE_CLEANUPS_TABLE } from './MindmapStorageCleanupRepository';
 import type { SignupCountryCount } from '../types/ops/BusinessMetrics';
 
 export type { SignupCountryCount };
@@ -453,6 +454,10 @@ class UsersRepository {
       for (const tableName of ownerTables) {
         await trx(tableName).where({ owner }).del();
       }
+      await trx.raw(
+        'insert into ?? (mindmap_id, user_id) select id, user_id from ?? where user_id = ? on conflict do nothing',
+        [MINDMAP_STORAGE_CLEANUPS_TABLE, 'mindmaps', owner]
+      );
       await trx(this.table).where({ id: owner }).del();
     });
   }
