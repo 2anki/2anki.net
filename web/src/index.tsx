@@ -18,6 +18,7 @@ import {
 } from './lib/reportClientError';
 import { installUncaughtErrorReporting } from './lib/reportUncaughtError';
 import { captureConnectorClaim } from './pages/PricingPage/connectorClaim';
+import { sweepHeldFiles } from './lib/upload/heldFile';
 
 installUncaughtErrorReporting(window);
 
@@ -79,6 +80,7 @@ function main() {
   // Before window load, so no session recorder sees the claim in the address.
   captureConnectorClaim();
   rememberLandingCampaign(window.location.search);
+  void sweepHeldFiles();
   initTheme();
   initI18n().then(renderApp);
 }

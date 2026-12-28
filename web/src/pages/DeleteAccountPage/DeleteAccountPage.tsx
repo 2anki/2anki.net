@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { forgetPendingUpload } from '../../lib/upload/pendingUpload';
+import { forgetHeldFiles } from '../../lib/upload/heldFile';
 import { forgetLastDeck } from '../../lib/upload/lastDeck';
 import { redirectToFrontPage } from '../../lib/redirects';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
@@ -184,6 +185,7 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
       localStorage.clear();
       sessionStorage.clear();
       await forgetPendingUpload();
+      await forgetHeldFiles();
       await forgetLastDeck();
       redirectToFrontPage();
     } catch (error) {

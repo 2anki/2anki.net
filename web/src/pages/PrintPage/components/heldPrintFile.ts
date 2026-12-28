@@ -1,13 +1,12 @@
 import {
+  HELD_FILE_SURFACES,
   createHeldFileStore,
   heldFileStoreOnThisDevice,
   type HeldFileStore,
   type RecordStore,
 } from '../../../lib/upload/heldFile';
 
-export const HELD_PRINT_SIGNIN_KEY = '2anki-print-signin';
-
-const RECORD_KEY = 'print-deck';
+export const HELD_PRINT_SIGNIN_KEY = HELD_FILE_SURFACES.print.tabKey;
 
 export function createHeldPrintFileStore(
   records: RecordStore,
@@ -16,9 +15,6 @@ export function createHeldPrintFileStore(
   return createHeldFileStore(records, HELD_PRINT_SIGNIN_KEY, now);
 }
 
-let defaultStore: HeldFileStore | null = null;
-
 export function getHeldPrintFileStore(): HeldFileStore {
-  defaultStore ??= heldFileStoreOnThisDevice(RECORD_KEY, HELD_PRINT_SIGNIN_KEY);
-  return defaultStore;
+  return heldFileStoreOnThisDevice('print');
 }

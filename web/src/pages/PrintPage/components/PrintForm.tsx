@@ -209,6 +209,7 @@ export default function PrintForm({
   const previewOnSignInRef = useRef(false);
   const [deckKept, setDeckKept] = useState<boolean | null>(null);
   const heldDeckTakenRef = useRef(false);
+  const lastUserIdRef = useRef<number | null>(null);
 
   const [backgroundColor, setBackgroundColor] = useState('#ffffff');
   const [paperSize, setPaperSize] = useState<PaperSize>('A4');
@@ -274,7 +275,7 @@ export default function PrintForm({
     const file = selectedFileRef.current;
     if (file == null) return;
     setDeckKept(null);
-    void heldFile.save([file]).then((kept) => {
+    void heldFile.save([file], lastUserIdRef.current).then((kept) => {
       if (selectedFileRef.current === file) setDeckKept(kept);
     });
   };
@@ -363,10 +364,15 @@ export default function PrintForm({
     void heldFile.sweep();
   }, [heldFile]);
 
+  const userId = data?.user?.id ?? null;
+  useEffect(() => {
+    if (userId != null) lastUserIdRef.current = userId;
+  }, [userId]);
+
   useEffect(() => {
     if (session !== 'signedIn' || heldDeckTakenRef.current) return;
     heldDeckTakenRef.current = true;
-    void heldFile.take().then((files) => {
+    void heldFile.take(userId).then((files) => {
       const file = files?.[0];
       if (file == null || selectedFileRef.current != null) return;
       selectedFileRef.current = file;
@@ -375,7 +381,7 @@ export default function PrintForm({
       void runPreview(file);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, heldFile]);
+  }, [session, heldFile, userId]);
 
   useEffect(() => {
     if (state === 'signIn') {

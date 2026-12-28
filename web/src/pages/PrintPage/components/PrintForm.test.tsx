@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -1401,9 +1407,36 @@ describe('PrintForm keeps the deck through sign-in', () => {
     pickApkg('Biology.apkg');
 
     expect(await screen.findByText(KEPT_LINE, { exact: false })).toBeVisible();
-    expect((await heldFile.take())?.map((file) => file.name)).toEqual([
+    expect((await heldFile.take(7))?.map((file) => file.name)).toEqual([
       'Biology.apkg',
     ]);
+  });
+
+  test('never hands a deck held when one account was signed out to another account', async () => {
+    localsHolder.value = SIGNED_IN;
+    routeFetch({
+      preview: jsonResponse(401, { message: 'Authentication required' }),
+    });
+    const records = memoryRecords(true);
+    const heldFile = createHeldPrintFileStore(records);
+    renderWithHeldDeck(heldFile);
+    pickApkg('Biology.apkg');
+    await screen.findByText(KEPT_LINE, { exact: false });
+    cleanup();
+
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    localsHolder.value = {
+      ...SIGNED_IN,
+      data: { ...SIGNED_IN.data, user: { id: 8 } },
+    };
+    renderWithHeldDeck(heldFile);
+
+    await waitFor(async () => expect(await records.get()).toBeNull());
+    expect(
+      await screen.findByText('Drop an Anki deck (.apkg) here')
+    ).toBeVisible();
+    expect(trackMock).not.toHaveBeenCalledWith('print_held_deck_returned');
+    expect(previewedFileNames()).toEqual(['Biology.apkg']);
   });
 
   test('previews once and clears the held deck when the visitor signs in with the prompt open', async () => {

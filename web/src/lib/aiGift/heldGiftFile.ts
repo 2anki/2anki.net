@@ -1,4 +1,5 @@
 import {
+  HELD_FILE_SURFACES,
   createHeldFileStore,
   heldFileStoreOnThisDevice,
   memoryRecords,
@@ -6,9 +7,7 @@ import {
   type RecordStore,
 } from '../upload/heldFile';
 
-export const HELD_GIFT_SIGNUP_KEY = '2anki-ai-gift-signup';
-
-const RECORD_KEY = 'ai-gift-file';
+export const HELD_GIFT_SIGNUP_KEY = HELD_FILE_SURFACES.aiGift.tabKey;
 
 export function createHeldGiftFileStore(
   records: RecordStore,
@@ -23,9 +22,6 @@ export function createMemoryHeldGiftFileStore(
   return createHeldGiftFileStore(memoryRecords(true), now);
 }
 
-let defaultStore: HeldFileStore | null = null;
-
 export function getHeldGiftFileStore(): HeldFileStore {
-  defaultStore ??= heldFileStoreOnThisDevice(RECORD_KEY, HELD_GIFT_SIGNUP_KEY);
-  return defaultStore;
+  return heldFileStoreOnThisDevice('aiGift');
 }
