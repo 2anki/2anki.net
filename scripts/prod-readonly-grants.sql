@@ -10,8 +10,9 @@
 -- object_id in its storage name, a held deck's storage_key, a chat
 -- attachment's s3_key and a mind map cleanup's object_key are the bucket keys
 -- of a user's stored file, and a mind map's data and an image occlusion
--- draft's images hold image keys inside the user's own content. hidden_table_columns hides a column on one table
--- only, where the same name elsewhere is safe to read. It fails closed: a
+-- draft's images hold image keys inside the user's own content.
+-- hidden_table_columns hides a column on one table only, where the same name
+-- elsewhere is safe to read. It fails closed: a
 -- column ending in _hash, _token or _secret is hidden
 -- too unless readable_hash_columns names it as the hash of a value that is not
 -- a secret (an email, an IP, an error message), which ops reads to group rows.

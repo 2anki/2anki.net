@@ -629,6 +629,12 @@ const WIDER_PRIVILEGES =
         mindmapsData: await columnSelect('public.mindmaps', 'data'),
         mindmapsTitle: await columnSelect('public.mindmaps', 'title'),
         mindmapsUpdatedAt: await columnSelect('public.mindmaps', 'updated_at'),
+        ioDraftsWholeTable: await tablePrivilege('public.io_drafts'),
+        ioDraftsId: await columnSelect('public.io_drafts', 'id'),
+        ioDraftsImages: await columnSelect('public.io_drafts', 'images'),
+        ioDraftsName: await columnSelect('public.io_drafts', 'name'),
+        ioDraftsMode: await columnSelect('public.io_drafts', 'mode'),
+        ioDraftsUpdatedAt: await columnSelect('public.io_drafts', 'updated_at'),
       };
     }
 
@@ -652,6 +658,12 @@ const WIDER_PRIVILEGES =
       mindmapsData: false,
       mindmapsTitle: true,
       mindmapsUpdatedAt: true,
+      ioDraftsWholeTable: false,
+      ioDraftsId: true,
+      ioDraftsImages: false,
+      ioDraftsName: true,
+      ioDraftsMode: true,
+      ioDraftsUpdatedAt: true,
     };
 
     afterAll(async () => {
@@ -689,10 +701,12 @@ const WIDER_PRIVILEGES =
         'grant select on public.mindmap_storage_cleanups to readonly_checks'
       );
       await db.raw('grant select on public.mindmaps to readonly_checks');
+      await db.raw('grant select on public.io_drafts to readonly_checks');
       expect(
         await columnSelect('public.mindmap_storage_cleanups', 'object_key')
       ).toBe(true);
       expect(await columnSelect('public.mindmaps', 'data')).toBe(true);
+      expect(await columnSelect('public.io_drafts', 'images')).toBe(true);
       expect(await columnSelect('public.held_decks', 'storage_key')).toBe(true);
       expect(await columnSelect('public.chat_attachments', 's3_key')).toBe(
         true
