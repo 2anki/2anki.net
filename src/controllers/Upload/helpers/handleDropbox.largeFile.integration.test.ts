@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { vi } from 'vitest';
 import type express from 'express';
+import { AxiosError } from 'axios';
 
 vi.mock('../../../services/observability/instrumentedAxios');
 
@@ -9,6 +10,7 @@ import { getDatabase } from '../../../data_layer';
 import { DropboxRepository } from '../../../data_layer/DropboxRepository';
 import { GetDropboxUploadsUseCase } from '../../../usecases/uploads/GetDropboxUploadsUseCase';
 import { handleDropbox } from './handleDropbox';
+import { TOO_LARGE_UPLOAD_BODY } from '../tooLargeUploadBody';
 
 const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 const LARGEST_INTEGER_COLUMN_VALUE = 2 ** 31 - 1;
@@ -23,9 +25,6 @@ const LARGEST_INTEGER_COLUMN_VALUE = 2 ** 31 - 1;
     afterAll(() => db.destroy());
 
     async function pick(bytes: number, locals: Record<string, unknown>) {
-      vi.mocked(instrumentedAxios.get).mockResolvedValue({
-        data: Buffer.from('PK\x03\x04 lecture recording'),
-      } as never);
       const req = {
         body: {
           files: JSON.stringify([
@@ -51,11 +50,14 @@ const LARGEST_INTEGER_COLUMN_VALUE = 2 ** 31 - 1;
       const handleUpload = vi.fn();
 
       await handleDropbox(req, res, handleUpload);
-      return { status, handleUpload };
+      return { status, json, handleUpload };
     }
 
     beforeEach(() => {
       vi.clearAllMocks();
+      vi.mocked(instrumentedAxios.get).mockResolvedValue({
+        data: Buffer.from('PK\x03\x04 lecture recording'),
+      } as never);
       owner = crypto.randomInt(1_500_000_000, LARGEST_INTEGER_COLUMN_VALUE);
     });
 
@@ -88,6 +90,29 @@ const LARGEST_INTEGER_COLUMN_VALUE = 2 ** 31 - 1;
         new DropboxRepository(db)
       ).execute(owner, 10, 0);
       expect(rows).toMatchObject([{ bytes: LARGEST_INTEGER_COLUMN_VALUE }]);
+    });
+
+    it('records a paying pick declared over the paying cap, then refuses its download with 413', async () => {
+      const elevenThousandMegabytes = 11_000 * 1024 * 1024;
+      vi.mocked(instrumentedAxios.get).mockRejectedValue(
+        new AxiosError(
+          'maxContentLength size of 10485760000 exceeded',
+          AxiosError.ERR_BAD_RESPONSE
+        )
+      );
+
+      const { status, json, handleUpload } = await pick(
+        elevenThousandMegabytes,
+        { subscriber: true }
+      );
+
+      expect(status).toHaveBeenCalledWith(413);
+      expect(json).toHaveBeenCalledWith(TOO_LARGE_UPLOAD_BODY);
+      expect(handleUpload).not.toHaveBeenCalled();
+      const rows = await new GetDropboxUploadsUseCase(
+        new DropboxRepository(db)
+      ).execute(owner, 10, 0);
+      expect(rows).toMatchObject([{ bytes: elevenThousandMegabytes }]);
     });
   }
 );
