@@ -1,6 +1,10 @@
 -- Grants the read-only role readonly_checks SELECT on every table in schema
--- public, leaving out the columns that hold credentials or payment provider
--- ids. It fails closed: a column ending in _hash, _token or _secret is hidden
+-- public, leaving out the columns that hold credentials, payment provider ids
+-- or a value that works as one: the anon_id cookie claims a held deck, an
+-- upload's object_id downloads a connector deck, a job's object_id names the
+-- workspace /download/:id serves without a session, and a recovery_url opens
+-- a Stripe checkout. hidden_table_columns hides a column on one table only,
+-- where the same name elsewhere is safe to read. It fails closed: a column ending in _hash, _token or _secret is hidden
 -- too unless readable_hash_columns names it as the hash of a value that is not
 -- a secret (an email, an IP, an error message), which ops reads to group rows.
 -- Migrations run it through applyReadonlyGrants in
@@ -20,7 +24,12 @@ DECLARE
     'token_hash', 'key_hash', 'code_hash', 'code_challenge', 'stripe_customer_id',
     'stripe_session_id', 'checkout_session_id', 'session_id',
     'day_pass_payment_intent_id', 'stripe_payment_intent_id', 'stripe_subscription_id',
-    'payment_intent_id', 'state_hash', 'handoff_hash', 'challenge', 'pending_grant'
+    'payment_intent_id', 'state_hash', 'handoff_hash', 'challenge', 'pending_grant',
+    'recovery_url', 'anon_id', 'anonymous_id'
+  ];
+  hidden_table_columns text[] := ARRAY[
+    'subscriptions.payload', 'subscriptions_developer.payload', 'uploads.object_id',
+    'jobs.object_id'
   ];
   hidden_suffix text := '(_hash|_token|_secret)$';
   readable_hash_columns text[] := ARRAY[
@@ -48,6 +57,7 @@ BEGIN
     FROM pg_catalog.pg_attribute a
     WHERE a.attrelid = relation.oid AND a.attnum > 0 AND NOT a.attisdropped
       AND (a.attname = ANY (hidden_columns)
+        OR (relation.relname || '.' || a.attname) = ANY (hidden_table_columns)
         OR (a.attname ~ hidden_suffix AND NOT (a.attname = ANY (readable_hash_columns))));
 
     IF present_hidden_columns IS NULL THEN
@@ -58,6 +68,7 @@ BEGIN
       FROM pg_catalog.pg_attribute a
       WHERE a.attrelid = relation.oid AND a.attnum > 0 AND NOT a.attisdropped
         AND NOT (a.attname = ANY (hidden_columns)
+          OR (relation.relname || '.' || a.attname) = ANY (hidden_table_columns)
           OR (a.attname ~ hidden_suffix AND NOT (a.attname = ANY (readable_hash_columns))));
 
       EXECUTE pg_catalog.format('REVOKE SELECT ON public.%I FROM readonly_checks', relation.relname);

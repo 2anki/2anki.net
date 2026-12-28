@@ -21,26 +21,47 @@ function hiddenColumnsFrom(grantScript: string): HiddenColumns {
   const list = /hidden_columns\s+text\[\]\s*:=\s*ARRAY\[([^\]]*)\]/.exec(
     grantScript
   );
+  const tableList =
+    /hidden_table_columns\s+text\[\]\s*:=\s*ARRAY\[([^\]]*)\]/.exec(
+      grantScript
+    );
   const suffix = /hidden_suffix\s+text\s*:=\s*'([^']+)'/.exec(grantScript);
-  if (list == null || suffix == null) {
+  if (list == null || tableList == null || suffix == null) {
     throw new Error(
-      'prod-readonly-grants.sql has no hidden_columns list or hidden_suffix'
+      'prod-readonly-grants.sql has no hidden_columns, hidden_table_columns or hidden_suffix'
     );
   }
   return {
-    names: [...list[1].matchAll(/'([a-z_]+)'/g)].map((match) => match[1]),
+    names: [
+      ...[...list[1].matchAll(/'([a-z_]+)'/g)].map((match) => match[1]),
+      ...[...tableList[1].matchAll(/'[a-z_]+\.([a-z_]+)'/g)].map(
+        (match) => match[1]
+      ),
+    ],
     suffix: new RegExp(suffix[1]),
   };
+}
+
+const RAW_SQL_COLUMN_NAMES = [
+  /\badd\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?([a-z_]+)/gi,
+  /\brename\s+(?:column\s+)?[a-z_]+\s+to\s+([a-z_]+)/gi,
+];
+
+function columnNamesIn(source: string): string[] {
+  const quotedNames = [...source.matchAll(/['"`]([a-z_]+)['"`]/g)].map(
+    (match) => match[1]
+  );
+  const rawSqlNames = RAW_SQL_COLUMN_NAMES.flatMap((pattern) =>
+    [...source.matchAll(pattern)].map((match) => match[1].toLowerCase())
+  );
+  return [...quotedNames, ...rawSqlNames];
 }
 
 function namesAHiddenColumn(
   source: string,
   hiddenColumns: HiddenColumns
 ): boolean {
-  const quotedNames = [...source.matchAll(/['"`]([a-z_]+)['"`]/g)].map(
-    (match) => match[1]
-  );
-  return quotedNames.some(
+  return columnNamesIn(source).some(
     (name) =>
       hiddenColumns.names.includes(name) || hiddenColumns.suffix.test(name)
   );
@@ -76,6 +97,11 @@ describe('migrations after 20261228170000 keep the read-only grants current', ()
         'state_hash',
         'handoff_hash',
         'challenge',
+        'recovery_url',
+        'anon_id',
+        'anonymous_id',
+        'payload',
+        'object_id',
       ])
     );
   });
@@ -107,6 +133,22 @@ describe('migrations after 20261228170000 keep the read-only grants current', ()
     [
       'a column with a hidden suffix added to an existing table',
       "exports.up = (knex) => knex.schema.alterTable('users', (t) => { t.text('webhook_secret'); });",
+    ],
+    [
+      'a raw ADD COLUMN with an unquoted hidden suffix',
+      "exports.up = (knex) => knex.raw('ALTER TABLE users ADD COLUMN invite_token text');",
+    ],
+    [
+      'a raw ADD COLUMN IF NOT EXISTS with an unquoted hidden name',
+      "exports.up = (knex) => knex.raw('alter table held_decks add column if not exists anon_id text');",
+    ],
+    [
+      'a raw RENAME COLUMN to an unquoted hidden name',
+      "exports.up = (knex) => knex.raw('ALTER TABLE users RENAME COLUMN nickname TO api_token');",
+    ],
+    [
+      'a column a table-qualified entry hides',
+      "exports.up = (knex) => knex.schema.alterTable('subscriptions', (t) => { t.jsonb('payload'); });",
     ],
   ])('flags %s that does not call applyReadonlyGrants', (_label, source) => {
     expect(

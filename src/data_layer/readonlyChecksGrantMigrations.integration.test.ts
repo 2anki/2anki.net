@@ -199,10 +199,67 @@ const WIDER_PRIVILEGES =
       ['mcp_authorization_codes', 'code_hash'],
       ['api_keys', 'key_hash'],
       ['oauth_identities', 'refresh_token'],
+      ['abandoned_checkout_recovery_emails', 'recovery_url'],
+      ['subscriptions', 'payload'],
+      ['subscriptions_developer', 'payload'],
+      ['held_decks', 'anon_id'],
+      ['events', 'anonymous_id'],
+      ['feature_interest', 'anonymous_id'],
+      ['uploads', 'object_id'],
+      ['jobs', 'object_id'],
     ])('refuses the role %s.%s', async (table, column) => {
       await everyTableMigration.up(db);
 
       expect(await columnSelect(`public.${table}`, column)).toBe(false);
+    });
+
+    it.each([
+      ['blocks', 'payload'],
+      ['settings', 'payload'],
+      ['templates', 'payload'],
+      ['ankify_sync_logs', 'payload'],
+      ['settings', 'object_id'],
+      ['held_decks', 'storage_key'],
+      ['abandoned_checkout_recovery_emails', 'recovery_url_expires_at'],
+    ])(
+      'still lets the role read %s.%s, which no table-qualified entry names',
+      async (table, column) => {
+        await everyTableMigration.up(db);
+
+        expect(await columnSelect(`public.${table}`, column)).toBe(true);
+      }
+    );
+
+    it('takes back a hidden column that an earlier whole-table grant exposed', async () => {
+      const probe = 'public.readonly_grants_table_grant_probe';
+      await db.raw('create table ?? (id int, invite_token text)', [probe]);
+
+      try {
+        await db.raw('grant select on ?? to readonly_checks', [probe]);
+        await db.raw('grant select on public.held_decks to readonly_checks');
+        expect(await columnSelect(probe, 'invite_token')).toBe(true);
+
+        await everyTableMigration.up(db);
+
+        expect({
+          probeWholeTable: await tablePrivilege(probe, 'SELECT'),
+          probeId: await columnSelect(probe, 'id'),
+          probeInviteToken: await columnSelect(probe, 'invite_token'),
+          heldDecksWholeTable: await tablePrivilege(
+            'public.held_decks',
+            'SELECT'
+          ),
+          heldDecksAnonId: await columnSelect('public.held_decks', 'anon_id'),
+        }).toEqual({
+          probeWholeTable: false,
+          probeId: true,
+          probeInviteToken: false,
+          heldDecksWholeTable: false,
+          heldDecksAnonId: false,
+        });
+      } finally {
+        await db.raw('drop table ??', [probe]);
+      }
     });
 
     it('still lets the role read the rest of notion_native_connect_attempts', async () => {
