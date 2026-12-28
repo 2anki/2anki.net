@@ -125,6 +125,7 @@ jobs:
           pnpm exec vitest run
           src/controllers/Upload/helpers/handleDropbox.largeFile.integration.test.ts
           src/data_layer/AccountDeletionCodeRepository.concurrency.test.ts
+          src/data_layer/AccountDeletionCodeRepository.usedNewer.test.ts
           src/data_layer/AiCreditGiftsRepository.disposableEmail.test.ts
           src/data_layer/AnonymousPassRepository.concurrency.test.ts
           src/data_layer/DeletedUserUsageRepository.test.ts
@@ -138,6 +139,7 @@ jobs:
           src/data_layer/UsersRepository.test.ts
           src/data_layer/ankify/AnkifySessionTokensRepository.concurrency.test.ts
           src/data_layer/grantReadonlySelectOnPasswordAttemptsMigration.integration.test.ts
+          src/routes/UserRouter.deleteAccountNotice.test.ts
           src/routes/mcp/createMcpRouter.codeReplay.test.ts
           src/routes/mcp/createMcpRouter.registration.test.ts
           src/routes/mcp/createMcpRouter.registrationPayloads.test.ts
@@ -155,4 +157,4 @@ jobs:
       - name: Refuse a skipped or partial database-gated run
         run: |
           jq -r '"pg gated: files=\(.testResults | length) total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-gated-results.json
-          jq -e '(.testResults | length) == 27 and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-gated-results.json > /dev/null
+          jq -e '(.testResults | length) == 29 and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-gated-results.json > /dev/null
