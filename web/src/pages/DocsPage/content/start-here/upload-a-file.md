@@ -33,9 +33,9 @@ Use [Connect Notion](/documentation/start-here/connect-notion/) when the source 
 ## Drop in a file
 
 1. Go to [2anki.net/upload](https://2anki.net/upload/).
-2. Drag your file onto the drop area, or click to pick one.
-3. Open the settings panel if you want to change card options. Defaults are tuned for first-time use. See [Card options](/documentation/cards/card-options/) for what each one does.
-4. Click **Convert**. When it finishes, click **Download** to grab the `.apkg`.
+2. If you want to change card options, click **Card options** before you add the file. Defaults are tuned for first-time use. See [Card options](/documentation/cards/card-options/) for what each one does.
+3. Drag your file onto the drop area, or click **Choose files** to pick one. 2anki starts making the deck right away. There is no button to press.
+4. When the deck is ready, the `.apkg` downloads on its own. If it doesn't, click **Download deck**.
 5. Open the file in Anki. See [Open your deck in Anki](/documentation/start-here/open-in-anki/).
 
 ## Upload from Dropbox or Google Drive

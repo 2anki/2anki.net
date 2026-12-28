@@ -21,6 +21,7 @@ import { getLocalStorageBooleanValue } from '../../lib/data_layer/getLocalStorag
 import { getLocalStorageValue } from '../../lib/data_layer/getLocalStorageValue';
 import CardOption from '../../lib/data_layer/model/CardOption';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
+import { syncPreferencesNow } from '../../lib/data_layer/userPreferencesSync';
 import { useAiGiftFromHeader } from '../../lib/hooks/useAiGift';
 import {
   hasRecordedAiChoice,
@@ -933,12 +934,28 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
         initialSnapshot !== null && currentSnapshot !== initialSnapshot,
     }));
 
-    const onSubmit = async (event: React.MouseEvent<HTMLButtonElement>) => {
-      if (!pageId) {
-        onSaved?.(event);
-        return;
+    const saveAccountDefaults = async (): Promise<boolean> => {
+      if (savingRef.current) return false;
+      savingRef.current = true;
+      setIsSaving(true);
+      setSaveFailed(false);
+      try {
+        const synced = await syncPreferencesNow();
+        if (!synced) {
+          setSaveFailed(true);
+          return false;
+        }
+        setInitialSnapshot(currentSnapshot);
+        if (onSaved == null) setJustSaved(true);
+        return true;
+      } finally {
+        savingRef.current = false;
+        setIsSaving(false);
       }
-      const ok = await serverSave();
+    };
+
+    const onSubmit = async (event: React.MouseEvent<HTMLButtonElement>) => {
+      const ok = pageId ? await serverSave() : await saveAccountDefaults();
       if (ok) onSaved?.(event);
     };
 

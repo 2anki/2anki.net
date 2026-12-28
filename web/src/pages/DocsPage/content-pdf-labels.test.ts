@@ -89,3 +89,25 @@ describe('PDF help copy uses the labels the upload page shows', () => {
     }
   );
 });
+
+const UPLOAD_STEP_LABELS = [
+  { language: 'en', root: './content/', common: enCommon },
+  { language: 'de', root: './content/de/', common: deCommon },
+];
+
+function uploadSteps(page: string | undefined): string[] {
+  return (page ?? '').split('\n').filter((line) => /^\d+\. /.test(line));
+}
+
+describe('Upload guide steps use the labels the upload page shows', () => {
+  it.each(UPLOAD_STEP_LABELS)(
+    '$language guide names only buttons the upload page has',
+    ({ root, common }) => {
+      const steps = uploadSteps(pages[`${root}start-here/upload-a-file.md`]);
+      expect(steps.join('\n')).not.toContain('**Convert**');
+      expect(steps[1]).toContain(`**${common.home.hero.cardOptions}**`);
+      expect(steps[2]).toContain(`**${common.upload.dropzone.chooseFiles}**`);
+      expect(steps[3]).toContain(`**${common.upload.form.downloadDeck}**`);
+    }
+  );
+});

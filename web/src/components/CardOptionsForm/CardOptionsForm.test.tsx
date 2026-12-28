@@ -899,6 +899,139 @@ describe('CardOptionsForm save defaults feedback', () => {
   });
 });
 
+describe('CardOptionsForm save feedback for the account-default view', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    cancelPendingSync();
+    setUserLocalsPaying(false);
+    localStorage.clear();
+    mockGetSettingsCardOptions.mockResolvedValue([]);
+    fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{}', { status: 200 }));
+  });
+
+  afterEach(() => {
+    cancelPendingSync();
+    fetchSpy.mockRestore();
+    delete document.documentElement.dataset.auth;
+  });
+
+  const preferenceCalls = () =>
+    fetchSpy.mock.calls.filter(
+      ([url]: Parameters<typeof fetch>) => url === '/api/users/me/preferences'
+    );
+
+  it('saves a signed-in account to the server and confirms it', async () => {
+    document.documentElement.dataset.auth = '1';
+    renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
+    const saveButton = await makeDirty();
+
+    fireEvent.click(saveButton);
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('Defaults saved');
+    expect(screen.queryByRole('button', { name: 'Save defaults' })).toBeNull();
+    expect(preferenceCalls()).toHaveLength(1);
+    const [, init] = preferenceCalls()[0] as [string, RequestInit];
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(String(init.body)).cardOptions).toMatchObject({
+      deckName: 'Pharmacology II',
+    });
+  });
+
+  it('shows an inline error and keeps the button when the server save fails', async () => {
+    document.documentElement.dataset.auth = '1';
+    fetchSpy.mockResolvedValue(new Response('{}', { status: 500 }));
+    renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
+    const saveButton = await makeDirty();
+
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't save your defaults. Try again."
+      );
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save defaults' })).toBeEnabled();
+  });
+
+  it('shows an inline error when the server cannot be reached', async () => {
+    document.documentElement.dataset.auth = '1';
+    fetchSpy.mockRejectedValue(new TypeError('offline'));
+    renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
+    const saveButton = await makeDirty();
+
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't save your defaults. Try again."
+      );
+    });
+  });
+
+  it('confirms a signed-out save, which stays on this device, without a server call', async () => {
+    renderForm(false, { onReset: vi.fn(), setError: vi.fn() });
+    const saveButton = await makeDirty();
+
+    fireEvent.click(saveButton);
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('Defaults saved');
+    expect(localStorage.getItem('deckName')).toBe('Pharmacology II');
+    expect(preferenceCalls()).toHaveLength(0);
+  });
+
+  it('still hands over to onSaved, without the status, when a caller closes the form', async () => {
+    document.documentElement.dataset.auth = '1';
+    const onSaved = vi.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <CardOptionsForm pageId={null} onSaved={onSaved} setError={vi.fn()} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const saveButton = await makeDirty();
+
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('does not hand over to onSaved when the server save fails', async () => {
+    document.documentElement.dataset.auth = '1';
+    fetchSpy.mockResolvedValue(new Response('{}', { status: 500 }));
+    const onSaved = vi.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <CardOptionsForm pageId={null} onSaved={onSaved} setError={vi.fn()} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const saveButton = await makeDirty();
+
+    fireEvent.click(saveButton);
+
+    await screen.findByRole('alert');
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+});
+
 describe('CardOptionsForm user instructions disclosure', () => {
   beforeEach(() => {
     vi.clearAllMocks();

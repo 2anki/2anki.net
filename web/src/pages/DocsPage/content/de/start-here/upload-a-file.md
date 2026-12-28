@@ -33,9 +33,9 @@ Nutze [Notion verbinden](/documentation/start-here/connect-notion/), wenn die Qu
 ## Eine Datei hineinwerfen
 
 1. Geh zu [2anki.net/upload](https://2anki.net/upload/).
-2. Zieh deine Datei auf den Ablagebereich, oder klick, um eine auszuwählen.
-3. Öffne das Einstellungspanel, wenn du Kartenoptionen ändern möchtest. Die Standardwerte sind für die erste Nutzung abgestimmt: siehe [Kartenoptionen](/documentation/cards/card-options/) für die Bedeutung jeder Option.
-4. Klick auf **Convert**. Wenn es fertig ist, klick auf **Download**, um die `.apkg` zu holen.
+2. Wenn du Kartenoptionen ändern möchtest, klick auf **Kartenoptionen**, bevor du die Datei hinzufügst. Die Standardwerte sind für die erste Nutzung abgestimmt: siehe [Kartenoptionen](/documentation/cards/card-options/) für die Bedeutung jeder Option.
+3. Zieh deine Datei auf den Ablagebereich, oder klick auf **Dateien auswählen**, um eine auszuwählen. 2anki beginnt sofort mit dem Deck. Du musst keine Schaltfläche drücken.
+4. Wenn das Deck fertig ist, wird die `.apkg` von selbst heruntergeladen. Falls nicht, klick auf **Stapel herunterladen**.
 5. Öffne die Datei in Anki. Siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/).
 
 ## Von Dropbox oder Google Drive hochladen

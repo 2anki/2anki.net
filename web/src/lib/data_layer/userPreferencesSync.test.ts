@@ -8,6 +8,7 @@ import {
   hydrateFromServer,
   migrateToServer,
   scheduleSync,
+  syncPreferencesNow,
 } from './userPreferencesSync';
 import i18n from '../i18n';
 
@@ -75,6 +76,11 @@ describe('userPreferencesSync — signed-out page (no session hint)', () => {
   it('acknowledgeAnkiWeb still writes localStorage but does not call fetch', async () => {
     await acknowledgeAnkiWeb();
     expect(localStorage.getItem('ankify_anki_web_acknowledged')).toBe('true');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('syncPreferencesNow succeeds without calling fetch, since this browser holds the settings', async () => {
+    await expect(syncPreferencesNow()).resolves.toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
@@ -228,6 +234,32 @@ describe('userPreferencesSync — signed-in page (server session hint)', () => {
       (fetchSpy.mock.calls[0][1] as { body: string }).body
     );
     expect(body.language).toBe('de');
+  });
+
+  it('syncPreferencesNow PATCHes at once and replaces the pending debounced sync', async () => {
+    localStorage.setItem('deckName', 'Pharmacology');
+    scheduleSync();
+
+    await expect(syncPreferencesNow()).resolves.toBe(true);
+    await flushDebounce();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(
+      (fetchSpy.mock.calls[0][1] as { body: string }).body
+    );
+    expect(body.cardOptions).toEqual({ deckName: 'Pharmacology' });
+  });
+
+  it('syncPreferencesNow reports a refused save', async () => {
+    fetchSpy.mockResolvedValue(new Response('{}', { status: 500 }));
+
+    await expect(syncPreferencesNow()).resolves.toBe(false);
+  });
+
+  it('syncPreferencesNow reports an unreachable server', async () => {
+    fetchSpy.mockRejectedValue(new TypeError('offline'));
+
+    await expect(syncPreferencesNow()).resolves.toBe(false);
   });
 });
 
