@@ -508,6 +508,63 @@ describe('UpdateMindmapUseCase links', () => {
     }
   );
 
+  describe('a stored map already over the link limit', () => {
+    const storedEdges = everyPair.slice(
+      0,
+      nodes.length * MAX_LINKS_PER_NODE + 5
+    );
+
+    function saveOverStored(edges: MindmapData['edges']) {
+      const stored = makeMap(nodes.length);
+      stored.data = {
+        nodes,
+        edges: [...storedEdges, storedEdges[0]],
+      };
+      const repo = makeRepo(stored);
+      (repo.findById as Mock).mockResolvedValue(stored);
+      const saving = new UpdateMindmapUseCase(repo).execute({
+        id: 'map-1' as MindmapsId,
+        userId: 1 as UsersId,
+        data: { nodes, edges },
+        user: FREE_USER,
+        subscriptions: [],
+        isPaying: false,
+      });
+      return { repo, saving };
+    }
+
+    it('still saves an edit that keeps its links', async () => {
+      const { repo, saving } = saveOverStored([...storedEdges, storedEdges[1]]);
+      await saving;
+
+      const saved = (repo.update as Mock).mock.calls[0][2] as {
+        data: MindmapData;
+      };
+      expect(saved.data.edges).toEqual(storedEdges);
+    });
+
+    it('still saves an edit that removes links', async () => {
+      const { repo, saving } = saveOverStored(storedEdges.slice(1));
+      await saving;
+
+      const saved = (repo.update as Mock).mock.calls[0][2] as {
+        data: MindmapData;
+      };
+      expect(saved.data.edges).toHaveLength(storedEdges.length - 1);
+    });
+
+    it('refuses an edit that adds a link', async () => {
+      const added = everyPair[storedEdges.length];
+      const { repo, saving } = saveOverStored([...storedEdges, added]);
+
+      await expect(saving).rejects.toMatchObject({
+        status: 400,
+        code: 'mindmap_too_many_links',
+      });
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+  });
+
   it('saves a map at the link limit', async () => {
     const edges = everyPair.slice(0, nodes.length * MAX_LINKS_PER_NODE);
     const { repo, saving } = save(edges);

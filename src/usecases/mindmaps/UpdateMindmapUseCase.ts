@@ -142,6 +142,17 @@ function distinctLinks(edges: MindmapData['edges']): MindmapData['edges'] {
   });
 }
 
+// A map saved before the link limit keeps the links it has: an edit to it is
+// refused only when it adds links past what is already stored.
+function storedLinkCount(stored: Mindmaps | null): number {
+  const data = stored?.data as Partial<MindmapData> | undefined;
+  if (!Array.isArray(data?.nodes) || !Array.isArray(data?.edges)) return 0;
+  const nodeIds = new Set(data.nodes.map((node) => node?.id));
+  return distinctLinks(data.edges).filter(
+    (edge) => nodeIds.has(edge?.source) && nodeIds.has(edge?.target)
+  ).length;
+}
+
 interface UpdateInput {
   id: MindmapsId;
   userId: UsersId;
@@ -185,9 +196,11 @@ export class UpdateMindmapUseCase {
         ? storedKeysByNode(await this.repo.findById(id, userId), userId, id)
         : new Map<string, string>();
       const sanitized = sanitizeData(data, userId, id, storedKeys);
+      const linkLimit = sanitized.nodes.length * MAX_LINKS_PER_NODE;
       if (
+        sanitized.edges.length > linkLimit &&
         sanitized.edges.length >
-        sanitized.nodes.length * MAX_LINKS_PER_NODE
+          storedLinkCount(await this.repo.findById(id, userId))
       ) {
         throw new MindmapTooManyLinksError();
       }
