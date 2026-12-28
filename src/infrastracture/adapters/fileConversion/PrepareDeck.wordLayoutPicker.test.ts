@@ -508,6 +508,20 @@ describe('PrepareDeck: Word layout picker', () => {
         });
       });
 
+      it('builds a picked term and definition layout when Claude is on but not allowed', async () => {
+        const { faces, blankBackCount, wordLayout } = await convert(
+          oneWordGlossary(),
+          { 'claude-ai-flashcards': 'true', 'rescue-rule': 'term-definition' },
+          100
+        );
+        expect(faces).toEqual(oneWordCards());
+        expect(blankBackCount).toBe(0);
+        expect(wordLayout).toEqual({
+          layout: 'term-definition',
+          source: 'picked',
+        });
+      });
+
       it('asks again when the saved layout is labels', async () => {
         const choice = await askFor(oneWordGlossary(), {
           'word-layout': 'labels',
