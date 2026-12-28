@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-dropbox-large-files",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Dropbox files over 2 GB import on paid plans instead of failing with an error"
+}

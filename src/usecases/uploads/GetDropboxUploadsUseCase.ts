@@ -18,7 +18,7 @@ export class GetDropboxUploadsUseCase {
     const rows = await this.repository.getByOwner(owner, limit, offset);
     return rows.map((row) => ({
       id: row.id,
-      bytes: row.bytes,
+      bytes: Number(row.bytes),
       name: row.name,
       created_at: row.created_at,
     }));

@@ -8,7 +8,7 @@ export type DropboxUploadsId = number & { __brand: 'public.dropbox_uploads' };
 export default interface DropboxUploads {
   id: DropboxUploadsId;
 
-  bytes: number;
+  bytes: string;
 
   icon: string;
 
@@ -32,7 +32,7 @@ export interface DropboxUploadsInitializer {
   /** Default value: nextval('dropbox_uploads_id_seq'::regclass) */
   id?: DropboxUploadsId;
 
-  bytes: number;
+  bytes: string;
 
   icon: string;
 
@@ -56,7 +56,7 @@ export interface DropboxUploadsInitializer {
 export interface DropboxUploadsMutator {
   id?: DropboxUploadsId;
 
-  bytes?: number;
+  bytes?: string;
 
   icon?: string;
 
