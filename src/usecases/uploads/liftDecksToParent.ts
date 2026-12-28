@@ -18,7 +18,8 @@ async function realPathOrNull(candidate: string): Promise<string | null> {
 // built in `from` follows its file to the new name, so a background job still
 // stores exactly the files its packages wrote. The deck writer reports a real
 // path while the workspace may sit under a symlink, so files are matched by
-// real path.
+// real path. Several lifts into one parent run at once, so nothing may await
+// between finding a free name and taking it.
 export async function liftDecksToParent(
   from: Workspace,
   to: Workspace,
@@ -35,6 +36,8 @@ export async function liftDecksToParent(
   const lifted: string[] = [];
   for (const entry of entries) {
     if (!entry.endsWith('.apkg')) continue;
+    const origin = path.join(from.location, entry);
+    const originReal = await realPathOrNull(origin);
     const extension = path.extname(entry);
     const base = entry.slice(0, -extension.length);
     let candidate = entry;
@@ -43,10 +46,8 @@ export async function liftDecksToParent(
       candidate = `${base} (${suffix})${extension}`;
       suffix += 1;
     }
-    const origin = path.join(from.location, entry);
-    const originReal = await realPathOrNull(origin);
     const destination = path.resolve(to.location, candidate);
-    await fs.promises.rename(origin, destination);
+    fs.renameSync(origin, destination);
     builtDecks.forEach((built, index) => {
       if (originReal != null && builtReal[index] === originReal) {
         built.apkgPath = destination;

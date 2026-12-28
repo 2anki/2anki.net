@@ -185,10 +185,13 @@ async function buildDeckBatch(
   const packages: Package[] = [];
   const warnings: string[] = [];
 
+  const deckWorkspaces = fileNames.map(() =>
+    Workspace.subdir(workspace.location)
+  );
   const settled = await Promise.allSettled(
-    fileNames.map((fileName) => {
+    fileNames.map((fileName, index) => {
       const relevantFiles = getRelevantFiles(fileName, zipHandler.files);
-      const deckSubWorkspace = Workspace.subdir(workspace.location);
+      const deckSubWorkspace = deckWorkspaces[index];
       return convertSkippingLockedPdf(fileName, () =>
         prepareDeckInfoOnly(
           {
@@ -205,7 +208,7 @@ async function buildDeckBatch(
             siblingNames,
           },
           deckSubWorkspace,
-          workspace
+          deckSubWorkspace
         )
       );
     })
@@ -216,6 +219,7 @@ async function buildDeckBatch(
   const emptyReasons: EmptyDeckReason[] = [];
   const rescueCandidateSets: RescueCandidate[][] = [];
   const preparedResults: DeckInfoOnlyResult[] = [];
+  const workspaceOf = new Map<DeckInfoOnlyResult, Workspace>();
   settled.forEach((result, index) => {
     if (result.status === 'rejected') {
       rethrowWholeUploadFailure(result.reason);
@@ -227,6 +231,7 @@ async function buildDeckBatch(
       lockedPdfs.push(result.value.filename);
     } else {
       preparedResults.push(result.value);
+      workspaceOf.set(result.value, deckWorkspaces[index]);
       const reason = reasonFromZeroCardResult(result.value);
       if (reason != null) emptyReasons.push(reason);
       rescueCandidateSets.push(rescueFromZeroCardResult(result.value));
@@ -260,12 +265,12 @@ async function buildDeckBatch(
       );
     }
 
-    batchResults.forEach((result) => {
+    for (const result of batchResults) {
       if (!producedPaths.has(result.outputPath)) {
         if (result.cardCount > 0) {
           stragglers.push(result);
         }
-        return;
+        continue;
       }
       const pkg = new Package(
         result.name,
@@ -297,9 +302,13 @@ async function buildDeckBatch(
       pkg.notionEmptyBackCount = result.notionEmptyBackCount ?? 0;
       pkg.blankBackCount = result.blankBackCount ?? 0;
       pkg.apkgPath = path.resolve(result.outputPath);
+      const deckWorkspace = workspaceOf.get(result);
+      if (deckWorkspace != null) {
+        await liftDecksToParent(deckWorkspace, workspace, [pkg]);
+      }
       packages.push(pkg);
       if (result.warning) warnings.push(result.warning);
-    });
+    }
   }
 
   const stragglerOutcomes = await buildStragglerDecks(
