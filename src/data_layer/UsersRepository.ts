@@ -897,10 +897,49 @@ class UsersRepository {
     return row?.password;
   }
 
-  updatePatreonByEmail(email: string, patreon: boolean): Promise<number> {
-    return this.database(this.table)
-      .whereRaw('TRIM(LOWER(email)) = ?', [email.toLowerCase().trim()])
-      .update({ patreon });
+  async hasAccountForPayer(
+    email: string | null,
+    customerId: string | null
+  ): Promise<boolean> {
+    if (email == null && customerId == null) {
+      return false;
+    }
+    const row = await this.database(this.table)
+      .where((payer) => {
+        if (email != null) {
+          payer.orWhereRaw('TRIM(LOWER(email)) = ?', [
+            email.toLowerCase().trim(),
+          ]);
+        }
+        if (customerId != null) {
+          payer.orWhere('stripe_customer_id', customerId);
+        }
+      })
+      .first('id');
+    return row != null;
+  }
+
+  async hasLifetimeForPayer(
+    email: string | null,
+    customerId: string | null
+  ): Promise<boolean> {
+    if (email == null && customerId == null) {
+      return false;
+    }
+    const row = await this.database(this.table)
+      .where('patreon', true)
+      .where((payer) => {
+        if (email != null) {
+          payer.orWhereRaw('TRIM(LOWER(email)) = ?', [
+            email.toLowerCase().trim(),
+          ]);
+        }
+        if (customerId != null) {
+          payer.orWhere('stripe_customer_id', customerId);
+        }
+      })
+      .first('id');
+    return row != null;
   }
 
   async getCardUsage(id: string | number): Promise<{
