@@ -1,5 +1,7 @@
 -- Photo-to-deck funnel — weekly counts
 -- Run against the production events table to read experiment results.
+-- It reads events.anonymous_id, which the readonly_checks role cannot read,
+-- so scripts/prod-sql.sh refuses it: run it as the owner role.
 -- "weekly active uploader" is defined as a distinct user who fired
 -- `upload_started` in the same 7-day window (the event fired in UploadForm
 -- on every conversion attempt). Replace with a different baseline event

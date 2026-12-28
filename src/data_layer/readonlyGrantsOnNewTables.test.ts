@@ -11,8 +11,16 @@ const FIRST_MIGRATION_WITH_THE_HELPER =
   '20261228170000_apply_readonly_grants_to_every_table.js';
 
 const CREATES_A_TABLE =
-  /\bcreateTable(?:IfNotExists|Like)?\s*\(|\bcreate\s+table\b/i;
+  /\bcreateTable(?:IfNotExists|Like)?\s*\(|\bcreate\s+(?:(?:unlogged|temp|temporary)\s+)?table\b/i;
 const CALLS_THE_HELPER = /\bapplyReadonlyGrants\s*\(/;
+const COMMENTS = /\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm;
+
+function withoutComments(source: string): string {
+  return source.replace(
+    COMMENTS,
+    (_comment, before: string | undefined) => before ?? ''
+  );
+}
 
 type MigrationSource = { name: string; source: string };
 type HiddenColumns = { names: string[]; suffix: RegExp };
@@ -33,8 +41,8 @@ function hiddenColumnsFrom(grantScript: string): HiddenColumns {
   }
   return {
     names: [
-      ...[...list[1].matchAll(/'([a-z_]+)'/g)].map((match) => match[1]),
-      ...[...tableList[1].matchAll(/'[a-z_]+\.([a-z_]+)'/g)].map(
+      ...[...list[1].matchAll(/'([a-z0-9_]+)'/g)].map((match) => match[1]),
+      ...[...tableList[1].matchAll(/'[a-z0-9_]+\.([a-z0-9_]+)'/g)].map(
         (match) => match[1]
       ),
     ],
@@ -43,12 +51,12 @@ function hiddenColumnsFrom(grantScript: string): HiddenColumns {
 }
 
 const RAW_SQL_COLUMN_NAMES = [
-  /\badd\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?([a-z_]+)/gi,
-  /\brename\s+(?:column\s+)?[a-z_]+\s+to\s+([a-z_]+)/gi,
+  /\badd\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?([a-z0-9_]+)/gi,
+  /\brename\s+(?:column\s+)?[a-z0-9_]+\s+to\s+([a-z0-9_]+)/gi,
 ];
 
 function columnNamesIn(source: string): string[] {
-  const quotedNames = [...source.matchAll(/['"`]([a-z_]+)['"`]/g)].map(
+  const quotedNames = [...source.matchAll(/['"`]([a-z0-9_]+)['"`]/g)].map(
     (match) => match[1]
   );
   const rawSqlNames = RAW_SQL_COLUMN_NAMES.flatMap((pattern) =>
@@ -78,7 +86,7 @@ function migrationsMissingReadonlyGrants(
         CREATES_A_TABLE.test(source) ||
         namesAHiddenColumn(source, hiddenColumns)
     )
-    .filter(({ source }) => !CALLS_THE_HELPER.test(source))
+    .filter(({ source }) => !CALLS_THE_HELPER.test(withoutComments(source)))
     .map(({ name }) => name);
 }
 
@@ -87,6 +95,10 @@ const HIDDEN_COLUMNS = hiddenColumnsFrom(
 );
 
 describe('migrations after 20261228170000 keep the read-only grants current', () => {
+  it('keeps every ? out of the grant script, since knex rewrites it to a binding', () => {
+    expect(readFileSync(READONLY_GRANTS_SCRIPT, 'utf8')).not.toContain('?');
+  });
+
   it('reads the hidden column list from the grant script', () => {
     expect(HIDDEN_COLUMNS.names).toEqual(
       expect.arrayContaining([
@@ -145,6 +157,22 @@ describe('migrations after 20261228170000 keep the read-only grants current', ()
     [
       'a raw RENAME COLUMN to an unquoted hidden name',
       "exports.up = (knex) => knex.raw('ALTER TABLE users RENAME COLUMN nickname TO api_token');",
+    ],
+    [
+      'a hidden suffix column whose name has a digit',
+      "exports.up = (knex) => knex.schema.alterTable('users', (t) => { t.text('s3_token'); });",
+    ],
+    [
+      'a raw CREATE UNLOGGED TABLE',
+      "exports.up = (knex) => knex.raw('CREATE UNLOGGED TABLE public.t (id int)');",
+    ],
+    [
+      'a table-creating migration that names the helper only in a comment',
+      "// await applyReadonlyGrants(knex);\nexports.up = (knex) => knex.schema.createTable('t', () => {});",
+    ],
+    [
+      'a table-creating migration that names the helper only in a block comment',
+      "/* applyReadonlyGrants(knex) */\nexports.up = (knex) => knex.schema.createTable('t', () => {});",
     ],
     [
       'a column a table-qualified entry hides',
