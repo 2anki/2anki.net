@@ -129,7 +129,14 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "Flashcards de IA para o Anki, escritos a partir das suas anotações",
-      "subhead": "Envie um PDF ou suas anotações. Com qualquer plano pago, a partir de um Day Pass, o Claude lê o arquivo e escreve os cartões. Contas gratuitas recebem um baralho montado a partir da estrutura do arquivo, até 100 cartões por mês."
+      "subhead": "Envie um PDF ou suas anotações. Com qualquer plano pago, a partir de um Day Pass, o Claude lê o arquivo e escreve os cartões. Contas gratuitas recebem um baralho montado a partir da estrutura do arquivo, até 100 cartões por mês.",
+      "example": {
+        "deck": "Economia::Anotações de aula",
+        "noteType": "Basic",
+        "front": "O que um preço máximo abaixo do equilíbrio provoca?",
+        "back": "Escassez",
+        "extra": "A quantidade demandada supera a quantidade ofertada."
+      }
     },
     "anki-to-notion": {
       "h1": "Importe baralhos do Anki para o Notion",
@@ -137,39 +144,102 @@
     },
     "goodnotes-to-anki": {
       "h1": "Transforme o GoodNotes em flashcards do Anki",
-      "subhead": "Exporte seu caderno como PDF, solte aqui e baixe um baralho do Anki."
+      "subhead": "Exporte seu caderno como PDF, solte aqui e baixe um baralho do Anki.",
+      "example": {
+        "deck": "GoodNotes::Química orgânica",
+        "noteType": "Basic",
+        "front": "O que acontece com a estereoquímica em uma reação SN2?",
+        "back": "Inversão da configuração",
+        "extra": "O nucleófilo ataca pelo lado oposto ao grupo de saída."
+      }
     },
     "anki-for-japanese": {
       "h1": "Notion para Anki para japonês e estudo de idiomas",
-      "subhead": "Solte uma página do Notion com frases mineradas ou vocabulário. Capturas de tela, áudio e leituras vêm exatamente como você escreveu."
+      "subhead": "Solte uma página do Notion com frases mineradas ou vocabulário. Capturas de tela, áudio e leituras vêm exatamente como você escreveu.",
+      "example": {
+        "deck": "Japonês::JLPT N5",
+        "noteType": "Basic (and reversed card)",
+        "front": "勉強",
+        "back": "べんきょう: estudo",
+        "extra": "毎日、日本語を勉強します。 Estudo japonês todos os dias."
+      }
     },
     "markdown-to-anki": {
       "h1": "Transforme anotações em Markdown em cartões do Anki",
-      "subhead": "Solte um arquivo .md e baixe um baralho — marcadores e pares de P/R vêm junto."
+      "subhead": "Solte um arquivo .md e baixe um baralho — marcadores e pares de P/R vêm junto.",
+      "example": {
+        "deck": "Programação::Git",
+        "noteType": "Basic",
+        "front": "Qual comando mostra o histórico de commits?",
+        "back": "git log",
+        "extra": "Adicione --oneline para ver uma linha por commit."
+      }
     },
     "mcat-anki": {
       "h1": "Transforme sua revisão de conteúdo do MCAT em cartões do Anki que você controla",
-      "subhead": "Solte um PDF ou exportação do Notion das suas anotações de revisão — aminoácidos, reações de química orgânica, termos de psicologia e sociologia. Cada toggle do Notion vira um cartão e, em um PDF de texto, cada título vai na frente e o texto abaixo dele no verso."
+      "subhead": "Solte um PDF ou exportação do Notion das suas anotações de revisão — aminoácidos, reações de química orgânica, termos de psicologia e sociologia. Cada toggle do Notion vira um cartão e, em um PDF de texto, cada título vai na frente e o texto abaixo dele no verso.",
+      "example": {
+        "deck": "MCAT::Bioquímica",
+        "noteType": "Cloze",
+        "front": "Km é a concentração de substrato em que se atinge [...].",
+        "back": "Metade da Vmax",
+        "extra": "Um Km menor indica maior afinidade pelo substrato."
+      }
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Transforme slides de aula em cartões do Anki",
-      "subhead": "Envie um PDF dos seus slides — cada slide com texto vira um cartão, com o título do slide na frente e os marcadores no verso."
+      "subhead": "Envie um PDF dos seus slides — cada slide com texto vira um cartão, com o título do slide na frente e os marcadores no verso.",
+      "example": {
+        "deck": "Fisiologia::Aula 3 Rim",
+        "noteType": "Cloze",
+        "front": "Os diuréticos de alça bloqueiam o [...] no ramo ascendente espesso.",
+        "back": "Cotransportador Na⁺-K⁺-2Cl⁻ (NKCC2)",
+        "extra": "A furosemida é o exemplo clássico."
+      }
     },
     "nclex-anki": {
       "h1": "Transforme suas anotações de revisão do NCLEX em cartões do Anki que você controla",
-      "subhead": "Solte um PDF ou exportação do Notion das suas anotações do Saunders, UWorld ou ATI — valores laboratoriais, sufixos de medicamentos, prioridade e delegação. Cada toggle do Notion vira um cartão, e uma página do Notion que é uma tabela de duas colunas com valores laboratoriais vira um cartão para cada linha."
+      "subhead": "Solte um PDF ou exportação do Notion das suas anotações do Saunders, UWorld ou ATI — valores laboratoriais, sufixos de medicamentos, prioridade e delegação. Cada toggle do Notion vira um cartão, e uma página do Notion que é uma tabela de duas colunas com valores laboratoriais vira um cartão para cada linha.",
+      "example": {
+        "deck": "NCLEX::Líquidos e eletrólitos",
+        "noteType": "Basic",
+        "front": "Qual alteração no ECG sugere hipercalemia?",
+        "back": "Ondas T altas e apiculadas",
+        "extra": "O potássio sérico normal vai de 3,5 a 5,0 mEq/L."
+      }
     },
     "notion-to-anki": {
       "h1": "Notion para Anki — páginas, toggles e tabelas viram cartões",
-      "subhead": "Conecte o Notion e cole o link de uma página, ou envie uma exportação. Os toggles viram cartões de frente e verso. Baixe um .apkg."
+      "subhead": "Conecte o Notion e cole o link de uma página, ou envie uma exportação. Os toggles viram cartões de frente e verso. Baixe um .apkg.",
+      "example": {
+        "deck": "Biologia::Respiração celular",
+        "noteType": "Basic",
+        "front": "Onde a célula produz a maior parte do ATP?",
+        "back": "Nas mitocôndrias",
+        "extra": "Por fosforilação oxidativa na membrana interna."
+      }
     },
     "nursing-flashcards": {
       "h1": "Flashcards do Anki a partir de slides e anotações de enfermagem",
-      "subhead": "Solte um PDF ou exportação do Notion. O 2anki extrai os termos, medicamentos e procedimentos."
+      "subhead": "Solte um PDF ou exportação do Notion. O 2anki extrai os termos, medicamentos e procedimentos.",
+      "example": {
+        "deck": "Enfermagem::Farmacologia",
+        "noteType": "Basic",
+        "front": "O que você deve verificar antes de administrar digoxina?",
+        "back": "O pulso apical por 1 minuto inteiro",
+        "extra": "Suspenda a dose se estiver abaixo de 60 bpm em um adulto."
+      }
     },
     "pdf-to-anki": {
       "h1": "Crie flashcards do Anki a partir de um PDF",
-      "subhead": "Solte um PDF e nós extraímos o texto que você pode transformar em cartões."
+      "subhead": "Solte um PDF e nós extraímos o texto que você pode transformar em cartões.",
+      "example": {
+        "deck": "Bioquímica::Aula 4 Glicólise",
+        "noteType": "Basic",
+        "front": "Qual enzima catalisa a etapa limitante da glicólise?",
+        "back": "Fosfofrutoquinase-1 (PFK-1)",
+        "extra": "ATP e citrato a inibem, AMP a ativa."
+      }
     },
     "powerpoint-to-anki": {
       "h1": "Crie flashcards do Anki a partir de um PowerPoint",
@@ -187,39 +257,102 @@
           "title": "Abra no Anki",
           "body": "Dê dois cliques no arquivo .apkg. Seus cartões estão prontos para estudar."
         }
+      },
+      "example": {
+        "deck": "Farmacologia::Aula 12 Antibióticos",
+        "noteType": "Basic",
+        "front": "Como os betalactâmicos matam as bactérias?",
+        "back": "Bloqueiam a síntese da parede celular",
+        "extra": "Ligam-se às proteínas de ligação à penicilina."
       }
     },
     "quizlet-to-anki": {
       "h1": "Migre seu conjunto do Quizlet para o Anki",
-      "subhead": "Exporte do Quizlet, solte o arquivo aqui e baixe um baralho do Anki."
+      "subhead": "Exporte do Quizlet, solte o arquivo aqui e baixe um baralho do Anki.",
+      "example": {
+        "deck": "Quizlet::Termos de biologia",
+        "noteType": "Basic (and reversed card)",
+        "front": "Osmose",
+        "back": "Difusão de água através de uma membrana semipermeável",
+        "extra": "A água vai para onde a concentração de soluto é maior."
+      }
     },
     "step1-anki": {
       "h1": "Transforme suas anotações do First Aid e de aula em cartões do Step 1 que você controla",
-      "subhead": "Envie suas páginas anotadas do First Aid, esquemas do Pathoma ou PDFs de aula. O 2anki cria cada cartão a partir do texto do seu arquivo e, em um PDF de slides com texto, o título vai na frente e os marcadores no verso."
+      "subhead": "Envie suas páginas anotadas do First Aid, esquemas do Pathoma ou PDFs de aula. O 2anki cria cada cartão a partir do texto do seu arquivo e, em um PDF de slides com texto, o título vai na frente e os marcadores no verso.",
+      "example": {
+        "deck": "Step 1::Microbiologia",
+        "noteType": "Basic",
+        "front": "Qual microrganismo causa escarro em geleia de groselha?",
+        "back": "Klebsiella pneumoniae",
+        "extra": "Pense em transtorno por uso de álcool e pneumonia aspirativa."
+      }
     },
     "usmle-anki": {
       "h1": "Baralhos do USMLE Step 1 e Step 2 a partir das suas próprias anotações",
-      "subhead": "Envie slides de aula, exportações do First Aid ou qualquer PDF. Em um PDF de slides com texto, cada slide vira um cartão, com o título na frente e os marcadores no verso."
+      "subhead": "Envie slides de aula, exportações do First Aid ou qualquer PDF. Em um PDF de slides com texto, cada slide vira um cartão, com o título na frente e os marcadores no verso.",
+      "example": {
+        "deck": "USMLE::Step 2 CK::Cardiologia",
+        "noteType": "Basic",
+        "front": "Qual é o fármaco de primeira linha na torsades de pointes?",
+        "back": "Sulfato de magnésio IV",
+        "extra": "Mesmo com magnésio sérico normal."
+      }
     },
     "convert-notion-to-anki": {
       "h1": "Notion para Anki — transforme suas anotações em flashcards",
-      "subhead": "Conecte o Notion uma vez, cole o link de qualquer página, receba um baralho .apkg. Toggles viram cartões. Sem add-on, sem copiar e colar."
+      "subhead": "Conecte o Notion uma vez, cole o link de qualquer página, receba um baralho .apkg. Toggles viram cartões. Sem add-on, sem copiar e colar.",
+      "example": {
+        "deck": "História::Primeira Guerra Mundial",
+        "noteType": "Basic",
+        "front": "Quando terminaram os combates na Frente Ocidental?",
+        "back": "Em 11 de novembro de 1918",
+        "extra": "O armistício foi assinado em um vagão de trem perto de Compiègne."
+      }
     },
     "convert-pdf-to-anki": {
       "h1": "Converter PDF para Anki — flashcards de slides de aula e capítulos de livros",
-      "subhead": "Solte um PDF de aula, exportação de slides ou capítulo de livro e baixe um baralho .apkg. O 2anki lê o texto em cartões de pergunta e resposta, pergunta o que fazer quando um PDF não tem texto aproveitável, e pode escrever cartões com IA quando o PDF é denso."
+      "subhead": "Solte um PDF de aula, exportação de slides ou capítulo de livro e baixe um baralho .apkg. O 2anki lê o texto em cartões de pergunta e resposta, pergunta o que fazer quando um PDF não tem texto aproveitável, e pode escrever cartões com IA quando o PDF é denso.",
+      "example": {
+        "deck": "Psicologia::Capítulo 6 Memória",
+        "noteType": "Basic",
+        "front": "Quantos itens a memória de curto prazo retém, segundo Miller?",
+        "back": "7 ± 2",
+        "extra": "Do artigo de George Miller de 1956."
+      }
     },
     "convert-markdown-to-anki": {
       "h1": "Markdown para Anki — converta arquivos .md e anotações do Obsidian",
-      "subhead": "Solte um arquivo .md e baixe um baralho — marcadores, pares de P/R e blocos de código vêm todos junto."
+      "subhead": "Solte um arquivo .md e baixe um baralho — marcadores, pares de P/R e blocos de código vêm todos junto.",
+      "example": {
+        "deck": "Obsidian::Estatística",
+        "noteType": "Cloze",
+        "front": "O valor-p é a probabilidade de dados pelo menos tão extremos se [...] for verdadeira.",
+        "back": "A hipótese nula",
+        "extra": "Não é a probabilidade de a hipótese nula ser verdadeira."
+      }
     },
     "convert-csv-to-anki": {
       "h1": "CSV para Anki — importe planilhas como baralhos de flashcards",
-      "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, tudo depois de A se junta no verso. Funciona com exportações do Excel também."
+      "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, tudo depois de A se junta no verso. Funciona com exportações do Excel também.",
+      "example": {
+        "deck": "Química::Elementos",
+        "noteType": "Basic (and reversed card)",
+        "front": "Fe",
+        "back": "Ferro",
+        "extra": "Número atômico 26."
+      }
     },
     "convert-html-to-anki": {
       "h1": "HTML para Anki — transforme páginas web em baralhos de flashcards",
-      "subhead": "Solte um arquivo .html e baixe um baralho .apkg. Títulos, marcadores e tabelas vêm todos junto."
+      "subhead": "Solte um arquivo .html e baixe um baralho .apkg. Títulos, marcadores e tabelas vêm todos junto.",
+      "example": {
+        "deck": "Biologia::Fotossíntese",
+        "noteType": "Basic",
+        "front": "Que gás as plantas liberam na fotossíntese?",
+        "back": "Oxigênio",
+        "extra": "Vem da quebra de moléculas de água."
+      }
     },
     "convert-apkg-to-csv": {
       "h1": "Baralho do Anki para CSV — exporte cartões para uma planilha",
@@ -227,47 +360,124 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabelas do Notion para Anki — uma linha, um cartão",
-      "subhead": "Cole uma página do Notion com uma tabela. A coluna 1 vira a frente, a coluna 2 vira o verso."
+      "subhead": "Cole uma página do Notion com uma tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
+      "example": {
+        "deck": "Geografia::Capitais europeias",
+        "noteType": "Basic",
+        "front": "Qual é a capital de Portugal?",
+        "back": "Lisboa",
+        "extra": "Fica no estuário do Tejo."
+      }
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Toggles do Notion para Anki — um toggle, um cartão",
-      "subhead": "Escreva suas notas no Notion como toggles. O título vira a frente, o conteúdo oculto vira o verso. Conecte, cole um link, receba um .apkg."
+      "subhead": "Escreva suas notas no Notion como toggles. O título vira a frente, o conteúdo oculto vira o verso. Conecte, cole um link, receba um .apkg.",
+      "example": {
+        "deck": "Química::Ácidos e bases",
+        "noteType": "Basic",
+        "front": "Qual é o pH da água pura a 25 °C?",
+        "back": "7",
+        "extra": "É neutra: [H⁺] é igual a [OH⁻]."
+      }
     },
     "convert-notion-export-to-anki": {
       "h1": "Exportação do Notion para Anki — envie um .zip, receba um baralho",
-      "subhead": "Já exportou sua página do Notion? Solte o arquivo .zip ou HTML e baixe um .apkg. Sem conexão, sem reformatação."
+      "subhead": "Já exportou sua página do Notion? Solte o arquivo .zip ou HTML e baixe um .apkg. Sem conexão, sem reformatação.",
+      "example": {
+        "deck": "Física::Mecânica::Leis de Newton",
+        "noteType": "Basic",
+        "front": "O que diz a segunda lei de Newton?",
+        "back": "F = ma",
+        "extra": "A força resultante é igual à massa vezes a aceleração."
+      }
     },
     "convert-brainscape-to-anki": {
       "h1": "Migre seus flashcards do Brainscape para o Anki",
-      "subhead": "Exporte seu baralho do Brainscape como CSV, solte aqui, receba um baralho .apkg que abre limpo no Anki."
+      "subhead": "Exporte seu baralho do Brainscape como CSV, solte aqui, receba um baralho .apkg que abre limpo no Anki.",
+      "example": {
+        "deck": "Brainscape::Astronomia",
+        "noteType": "Basic",
+        "front": "Qual planeta tem o ano mais curto?",
+        "back": "Mercúrio, cerca de 88 dias terrestres",
+        "extra": "Também é o planeta mais próximo do Sol."
+      }
     },
     "convert-lingvist-to-anki": {
       "h1": "Migre seus flashcards do Lingvist para o Anki",
-      "subhead": "Exporte seu vocabulário do Lingvist como CSV, solte aqui e receba um baralho .apkg. Suas palavras e traduções vêm como cartões básicos."
+      "subhead": "Exporte seu vocabulário do Lingvist como CSV, solte aqui e receba um baralho .apkg. Suas palavras e traduções vêm como cartões básicos.",
+      "example": {
+        "deck": "Lingvist::Francês",
+        "noteType": "Cloze",
+        "front": "Ce soir, je [...] au cinéma.",
+        "back": "vais",
+        "extra": "Hoje à noite vou ao cinema."
+      }
     },
     "convert-studystack-to-anki": {
       "h1": "Migre seus flashcards do StudyStack para o Anki",
-      "subhead": "Exporte seu StudyStack como CSV, solte aqui e receba um baralho .apkg. Termos e definições viram cartões básicos prontos para revisar no Anki."
+      "subhead": "Exporte seu StudyStack como CSV, solte aqui e receba um baralho .apkg. Termos e definições viram cartões básicos prontos para revisar no Anki.",
+      "example": {
+        "deck": "StudyStack::História dos EUA",
+        "noteType": "Basic",
+        "front": "Quem foi o primeiro presidente dos Estados Unidos?",
+        "back": "George Washington",
+        "extra": "Governou de 1789 a 1797."
+      }
     },
     "convert-pleco-to-anki": {
       "h1": "Migre seus flashcards do Pleco para o Anki",
-      "subhead": "Exporte seu userdict do Pleco como arquivo .txt, solte aqui e receba um baralho .apkg. Hanzi, pinyin e definições vêm como cartões básicos."
+      "subhead": "Exporte seu userdict do Pleco como arquivo .txt, solte aqui e receba um baralho .apkg. Hanzi, pinyin e definições vêm como cartões básicos.",
+      "example": {
+        "deck": "Pleco::HSK 1",
+        "noteType": "Basic",
+        "front": "谢谢",
+        "back": "xièxie: obrigado",
+        "extra": "Resposta: 不客气 (bú kèqi), de nada."
+      }
     },
     "convert-zorbi-to-anki": {
       "h1": "Migre seus flashcards do Zorbi para o Anki",
-      "subhead": "Exporte seu baralho do Zorbi como CSV, solte aqui e receba um baralho .apkg. Perguntas e respostas viram cartões básicos do Anki."
+      "subhead": "Exporte seu baralho do Zorbi como CSV, solte aqui e receba um baralho .apkg. Perguntas e respostas viram cartões básicos do Anki.",
+      "example": {
+        "deck": "Zorbi::Farmacologia",
+        "noteType": "Basic",
+        "front": "Qual é o antídoto para overdose de paracetamol?",
+        "back": "N-acetilcisteína",
+        "extra": "Funciona melhor nas primeiras 8 horas após a ingestão."
+      }
     },
     "convert-language-reactor-to-anki": {
       "h1": "Migre seus salvos do Language Reactor para o Anki",
-      "subhead": "Solte o zip de exportação do Language Reactor — suas frases salvas, imagens e áudio vêm como um .apkg limpo que você estuda em qualquer dispositivo."
+      "subhead": "Solte o zip de exportação do Language Reactor — suas frases salvas, imagens e áudio vêm como um .apkg limpo que você estuda em qualquer dispositivo.",
+      "example": {
+        "deck": "Language Reactor::Espanhol",
+        "noteType": "Basic",
+        "front": "¿Sabes dónde está la estación?",
+        "back": "Você sabe onde fica a estação?",
+        "extra": "estación: estação"
+      }
     },
     "convert-epub-to-anki": {
       "h1": "Destaques de EPUB para Anki — de destaques de ebook a cartões",
-      "subhead": "Solte um .epub sem DRM e baixe um .apkg. Cada trecho que você destacou vira um cartão, com o título e o autor do livro no verso."
+      "subhead": "Solte um .epub sem DRM e baixe um .apkg. Cada trecho que você destacou vira um cartão, com o título e o autor do livro no verso.",
+      "example": {
+        "deck": "Livros::A Origem das Espécies",
+        "noteType": "Basic",
+        "front": "Que mecanismo Darwin propôs para a evolução?",
+        "back": "A seleção natural",
+        "extra": "O livro foi publicado em 1859."
+      }
     },
     "convert-kindle-to-anki": {
       "h1": "Destaques do Kindle para Anki — de My Clippings.txt a um baralho",
-      "subhead": "Copie o My Clippings.txt do seu Kindle, solte aqui e baixe um .apkg. Cada trecho que você destacou — e qualquer nota que você digitou — vira um cartão."
+      "subhead": "Copie o My Clippings.txt do seu Kindle, solte aqui e baixe um .apkg. Cada trecho que você destacou — e qualquer nota que você digitou — vira um cartão.",
+      "example": {
+        "deck": "Kindle::A Riqueza das Nações",
+        "noteType": "Cloze",
+        "front": "Smith aponta a [...] do trabalho como a causa do maior avanço da sua força produtiva.",
+        "back": "divisão",
+        "extra": "Livro I, capítulo 1."
+      }
     }
   }
 }

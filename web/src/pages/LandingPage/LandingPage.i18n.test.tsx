@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from '../../lib/i18n';
 import LandingPage from './LandingPage';
 import usmleCopy from './copy/usmle';
+import nursingCopy from './copy/nursing';
 
 function renderLandingPage() {
   const queryClient = new QueryClient({
@@ -58,5 +59,33 @@ describe('LandingPage in German', () => {
     expect(
       screen.getByRole('link', { name: 'kostenlos registrieren' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('LandingPage example card in German', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('de');
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the nursing card in German on the nursing page', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <HelmetProvider>
+            <LandingPage copy={nursingCopy} setErrorMessage={vi.fn()} />
+          </HelmetProvider>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    expect(
+      screen.getByRole('figure', { name: 'Eine Beispielkarte' })
+    ).toHaveTextContent('Was prüfst du vor der Gabe von Digoxin?');
   });
 });

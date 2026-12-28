@@ -24,6 +24,7 @@ import { ankiFidelityProof } from './copy/ankiFidelityProof';
 import powerpointCopy from './copy/powerpoint';
 import goodnotesCopy from './copy/goodnotes';
 import aiFlashcardGeneratorCopy from './copy/ai-flashcard-generator';
+import notionZuAnkiCopy from './copy/notion-zu-anki';
 import { FALLBACK_PASS_PRICES } from '../PricingPage/payment.links';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import {
@@ -700,3 +701,45 @@ describe.each([
     });
   }
 );
+
+describe('LandingPage example card', () => {
+  function exampleCard() {
+    return screen.getByRole('figure', { name: 'An example card' });
+  }
+
+  it('shows a nursing card on the nursing page', () => {
+    renderLandingPage(
+      <LandingPage copy={nursingCopy} setErrorMessage={vi.fn()} />
+    );
+    expect(exampleCard()).toHaveTextContent(
+      'What should you check before giving digoxin?'
+    );
+    expect(exampleCard()).toHaveTextContent('Nursing::Pharmacology');
+    expect(exampleCard()).not.toHaveTextContent(
+      'Which nerve supplies the deltoid?'
+    );
+  });
+
+  it('shows a toggle-shaped card on the Notion toggles converter page', () => {
+    renderLandingPage(
+      <LandingPage
+        copy={CONVERT_LANDING_PAGES.get('notion-toggles-to-anki')!}
+        setErrorMessage={vi.fn()}
+      />
+    );
+    expect(exampleCard()).toHaveTextContent(
+      'What is the pH of pure water at 25 °C?'
+    );
+  });
+
+  it.each([
+    ['anki-to-notion', ankiToNotionCopy],
+    ['excel-to-anki', CONVERT_LANDING_PAGES.get('excel-to-anki')!],
+    ['notion-zu-anki', notionZuAnkiCopy],
+  ])('keeps the generic card on %s, which has no example', (_, copy) => {
+    renderLandingPage(<LandingPage copy={copy} setErrorMessage={vi.fn()} />);
+    expect(exampleCard()).toHaveTextContent(
+      'Which nerve supplies the deltoid?'
+    );
+  });
+});

@@ -129,7 +129,14 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "KI-Karteikarten für Anki, aus deinen Notizen geschrieben",
-      "subhead": "Lade ein PDF oder deine Notizen hoch. Mit jedem bezahlten Plan, schon ab einem Day Pass, liest Claude die Datei und schreibt die Karten. Kostenlose Konten bekommen einen Stapel, der aus dem Aufbau der Datei entsteht, bis zu 100 Karten im Monat."
+      "subhead": "Lade ein PDF oder deine Notizen hoch. Mit jedem bezahlten Plan, schon ab einem Day Pass, liest Claude die Datei und schreibt die Karten. Kostenlose Konten bekommen einen Stapel, der aus dem Aufbau der Datei entsteht, bis zu 100 Karten im Monat.",
+      "example": {
+        "deck": "VWL::Vorlesungsnotizen",
+        "noteType": "Basic",
+        "front": "Was bewirkt ein Höchstpreis unter dem Gleichgewichtspreis?",
+        "back": "Einen Nachfrageüberhang",
+        "extra": "Die nachgefragte Menge übersteigt die angebotene Menge."
+      }
     },
     "anki-to-notion": {
       "h1": "Importiere Anki-Stapel in Notion",
@@ -137,39 +144,102 @@
     },
     "goodnotes-to-anki": {
       "h1": "Verwandle GoodNotes in Anki-Karteikarten",
-      "subhead": "Exportiere dein Notizbuch als PDF, leg es hier ab und lade einen Anki-Stapel herunter."
+      "subhead": "Exportiere dein Notizbuch als PDF, leg es hier ab und lade einen Anki-Stapel herunter.",
+      "example": {
+        "deck": "GoodNotes::Organische Chemie",
+        "noteType": "Basic",
+        "front": "Was passiert mit der Stereochemie bei einer SN2-Reaktion?",
+        "back": "Inversion der Konfiguration",
+        "extra": "Das Nukleophil greift von der Gegenseite der Abgangsgruppe an."
+      }
     },
     "anki-for-japanese": {
       "h1": "Notion zu Anki fürs Japanische und Sprachenlernen",
-      "subhead": "Leg eine Notion-Seite mit gesammelten Sätzen oder Vokabeln ab. Screenshots, Audio und Lesungen kommen so mit, wie du sie geschrieben hast."
+      "subhead": "Leg eine Notion-Seite mit gesammelten Sätzen oder Vokabeln ab. Screenshots, Audio und Lesungen kommen so mit, wie du sie geschrieben hast.",
+      "example": {
+        "deck": "Japanisch::JLPT N5",
+        "noteType": "Basic (and reversed card)",
+        "front": "勉強",
+        "back": "べんきょう: Lernen",
+        "extra": "毎日、日本語を勉強します。 Ich lerne jeden Tag Japanisch."
+      }
     },
     "markdown-to-anki": {
       "h1": "Verwandle Markdown-Notizen in Anki-Karten",
-      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter — Aufzählungen und Frage-Antwort-Paare kommen mit."
+      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter — Aufzählungen und Frage-Antwort-Paare kommen mit.",
+      "example": {
+        "deck": "Programmierung::Git",
+        "noteType": "Basic",
+        "front": "Welcher Befehl zeigt den Commit-Verlauf?",
+        "back": "git log",
+        "extra": "Mit --oneline bekommst du eine Zeile pro Commit."
+      }
     },
     "mcat-anki": {
       "h1": "Verwandle deine MCAT-Inhaltswiederholung in Anki-Karten, die du steuerst",
-      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab — Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. Jedes Notion-Toggle wird zu einer Karte, und in einem Text-PDF kommt jede Überschrift auf die Vorderseite und der Text darunter auf die Rückseite."
+      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab — Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. Jedes Notion-Toggle wird zu einer Karte, und in einem Text-PDF kommt jede Überschrift auf die Vorderseite und der Text darunter auf die Rückseite.",
+      "example": {
+        "deck": "MCAT::Biochemie",
+        "noteType": "Cloze",
+        "front": "Km ist die Substratkonzentration, bei der [...] erreicht wird.",
+        "back": "Die Hälfte von Vmax",
+        "extra": "Ein kleinerer Km-Wert bedeutet höhere Affinität zum Substrat."
+      }
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Verwandle Vorlesungsfolien in Anki-Karten",
-      "subhead": "Lade ein PDF deiner Folien hoch — jede Textfolie wird zu einer Karte, mit dem Folientitel auf der Vorderseite und den Aufzählungspunkten auf der Rückseite."
+      "subhead": "Lade ein PDF deiner Folien hoch — jede Textfolie wird zu einer Karte, mit dem Folientitel auf der Vorderseite und den Aufzählungspunkten auf der Rückseite.",
+      "example": {
+        "deck": "Physiologie::Vorlesung 3 Niere",
+        "noteType": "Cloze",
+        "front": "Schleifendiuretika hemmen den [...] im dicken aufsteigenden Schenkel.",
+        "back": "Na⁺-K⁺-2Cl⁻-Cotransporter (NKCC2)",
+        "extra": "Furosemid ist das klassische Beispiel."
+      }
     },
     "nclex-anki": {
       "h1": "Verwandle deine NCLEX-Wiederholungsnotizen in Anki-Karten, die du steuerst",
-      "subhead": "Leg ein PDF oder einen Notion-Export deiner Saunders-, UWorld- oder ATI-Notizen ab — Laborwerte, Medikamenten-Endungen, Priorisierung und Delegation. Jedes Notion-Toggle wird zu einer Karte, und aus einer Notion-Seite, die eine zweispaltige Tabelle mit Laborwerten ist, wird für jede Zeile eine Karte."
+      "subhead": "Leg ein PDF oder einen Notion-Export deiner Saunders-, UWorld- oder ATI-Notizen ab — Laborwerte, Medikamenten-Endungen, Priorisierung und Delegation. Jedes Notion-Toggle wird zu einer Karte, und aus einer Notion-Seite, die eine zweispaltige Tabelle mit Laborwerten ist, wird für jede Zeile eine Karte.",
+      "example": {
+        "deck": "NCLEX::Flüssigkeit und Elektrolyte",
+        "noteType": "Basic",
+        "front": "Welche EKG-Veränderung deutet auf eine Hyperkaliämie hin?",
+        "back": "Hohe, spitze T-Wellen",
+        "extra": "Normales Serumkalium liegt bei 3,5 bis 5,0 mmol/l."
+      }
     },
     "notion-to-anki": {
       "h1": "Notion zu Anki — Seiten, Toggles und Tabellen werden zu Karten",
-      "subhead": "Verbinde Notion und füge einen Seitenlink ein oder lade einen Export hoch. Toggles werden zu Vorder- und Rückseitenkarten. Lade eine .apkg herunter."
+      "subhead": "Verbinde Notion und füge einen Seitenlink ein oder lade einen Export hoch. Toggles werden zu Vorder- und Rückseitenkarten. Lade eine .apkg herunter.",
+      "example": {
+        "deck": "Biologie::Zellatmung",
+        "noteType": "Basic",
+        "front": "Wo in der Zelle wird das meiste ATP gebildet?",
+        "back": "In den Mitochondrien",
+        "extra": "Durch oxidative Phosphorylierung an der inneren Membran."
+      }
     },
     "nursing-flashcards": {
       "h1": "Anki-Karteikarten aus Pflege-Vorlesungsfolien und -Notizen",
-      "subhead": "Leg ein PDF oder einen Notion-Export ab. 2anki zieht die Begriffe, Medikamente und Verfahren heraus."
+      "subhead": "Leg ein PDF oder einen Notion-Export ab. 2anki zieht die Begriffe, Medikamente und Verfahren heraus.",
+      "example": {
+        "deck": "Pflege::Pharmakologie",
+        "noteType": "Basic",
+        "front": "Was prüfst du vor der Gabe von Digoxin?",
+        "back": "Apikaler Puls über 1 volle Minute",
+        "extra": "Halte die Dosis zurück, wenn er bei Erwachsenen unter 60/min liegt."
+      }
     },
     "pdf-to-anki": {
       "h1": "Erstelle Anki-Karteikarten aus einem PDF",
-      "subhead": "Leg ein PDF ab und wir ziehen den Text heraus, aus dem du Karten machen kannst."
+      "subhead": "Leg ein PDF ab und wir ziehen den Text heraus, aus dem du Karten machen kannst.",
+      "example": {
+        "deck": "Biochemie::Vorlesung 4 Glykolyse",
+        "noteType": "Basic",
+        "front": "Welches Enzym katalysiert den geschwindigkeitsbestimmenden Schritt der Glykolyse?",
+        "back": "Phosphofructokinase-1 (PFK-1)",
+        "extra": "ATP und Citrat hemmen sie, AMP aktiviert sie."
+      }
     },
     "powerpoint-to-anki": {
       "h1": "Erstelle Anki-Karteikarten aus einer PowerPoint",
@@ -187,39 +257,102 @@
           "title": "Öffne ihn in Anki",
           "body": "Doppelklicke die .apkg-Datei. Deine Karten sind bereit zum Lernen."
         }
+      },
+      "example": {
+        "deck": "Pharmakologie::Vorlesung 12 Antibiotika",
+        "noteType": "Basic",
+        "front": "Wie töten Betalaktam-Antibiotika Bakterien ab?",
+        "back": "Sie hemmen die Zellwandsynthese",
+        "extra": "Sie binden an Penicillin-bindende Proteine."
       }
     },
     "quizlet-to-anki": {
       "h1": "Übertrage dein Quizlet-Set zu Anki",
-      "subhead": "Exportiere aus Quizlet, leg die Datei hier ab und lade einen Anki-Stapel herunter."
+      "subhead": "Exportiere aus Quizlet, leg die Datei hier ab und lade einen Anki-Stapel herunter.",
+      "example": {
+        "deck": "Quizlet::Biologie-Begriffe",
+        "noteType": "Basic (and reversed card)",
+        "front": "Osmose",
+        "back": "Diffusion von Wasser durch eine semipermeable Membran",
+        "extra": "Wasser wandert zur höheren Konzentration gelöster Stoffe."
+      }
     },
     "step1-anki": {
       "h1": "Verwandle deine First-Aid-Anmerkungen und Vorlesungsnotizen in Step-1-Karten, die du steuerst",
-      "subhead": "Lade deine annotierten First-Aid-Seiten, Pathoma-Übersichten oder Vorlesungs-PDFs hoch. 2anki macht jede Karte aus dem Text deiner Datei, und in einem PDF mit Textfolien kommt der Folientitel auf die Vorderseite, die Aufzählungspunkte auf die Rückseite."
+      "subhead": "Lade deine annotierten First-Aid-Seiten, Pathoma-Übersichten oder Vorlesungs-PDFs hoch. 2anki macht jede Karte aus dem Text deiner Datei, und in einem PDF mit Textfolien kommt der Folientitel auf die Vorderseite, die Aufzählungspunkte auf die Rückseite.",
+      "example": {
+        "deck": "Step 1::Mikrobiologie",
+        "noteType": "Basic",
+        "front": "Welcher Erreger verursacht johannisbeergeleeartiges Sputum?",
+        "back": "Klebsiella pneumoniae",
+        "extra": "Denk an Alkoholabhängigkeit und Aspirationspneumonie."
+      }
     },
     "usmle-anki": {
       "h1": "USMLE-Step-1- und Step-2-Stapel aus deinen eigenen Notizen",
-      "subhead": "Lade Vorlesungsfolien, First-Aid-Exporte oder ein beliebiges PDF hoch. In einem PDF mit Textfolien wird jede Folie zu einer Karte, mit dem Folientitel auf der Vorderseite und den Aufzählungspunkten auf der Rückseite."
+      "subhead": "Lade Vorlesungsfolien, First-Aid-Exporte oder ein beliebiges PDF hoch. In einem PDF mit Textfolien wird jede Folie zu einer Karte, mit dem Folientitel auf der Vorderseite und den Aufzählungspunkten auf der Rückseite.",
+      "example": {
+        "deck": "USMLE::Step 2 CK::Kardiologie",
+        "noteType": "Basic",
+        "front": "Welches Medikament ist bei Torsade de pointes Mittel der ersten Wahl?",
+        "back": "Magnesiumsulfat i.v.",
+        "extra": "Auch bei normalem Serummagnesium."
+      }
     },
     "convert-notion-to-anki": {
       "h1": "Notion zu Anki — mach aus deinen Notizen Karteikarten",
-      "subhead": "Verbinde Notion einmal, füge einen beliebigen Seitenlink ein und erhalte einen .apkg-Stapel. Toggles werden zu Karten. Kein Add-on, kein Kopieren und Einfügen."
+      "subhead": "Verbinde Notion einmal, füge einen beliebigen Seitenlink ein und erhalte einen .apkg-Stapel. Toggles werden zu Karten. Kein Add-on, kein Kopieren und Einfügen.",
+      "example": {
+        "deck": "Geschichte::Erster Weltkrieg",
+        "noteType": "Basic",
+        "front": "Wann endeten die Kämpfe an der Westfront?",
+        "back": "Am 11. November 1918",
+        "extra": "Der Waffenstillstand wurde in einem Eisenbahnwagen bei Compiègne unterzeichnet."
+      }
     },
     "convert-pdf-to-anki": {
       "h1": "PDF zu Anki — Karteikarten aus Vorlesungsfolien und Lehrbuchkapiteln",
-      "subhead": "Leg ein Vorlesungs-PDF, einen Folienexport oder ein Lehrbuchkapitel ab und lade einen .apkg-Stapel herunter. 2anki liest den Text in Frage-Antwort-Karten, fragt nach, was daraus werden soll, wenn ein PDF keinen brauchbaren Text hat, und kann Karten mit KI schreiben, wenn das PDF dicht ist."
+      "subhead": "Leg ein Vorlesungs-PDF, einen Folienexport oder ein Lehrbuchkapitel ab und lade einen .apkg-Stapel herunter. 2anki liest den Text in Frage-Antwort-Karten, fragt nach, was daraus werden soll, wenn ein PDF keinen brauchbaren Text hat, und kann Karten mit KI schreiben, wenn das PDF dicht ist.",
+      "example": {
+        "deck": "Psychologie::Kapitel 6 Gedächtnis",
+        "noteType": "Basic",
+        "front": "Wie viele Elemente fasst das Kurzzeitgedächtnis laut Miller?",
+        "back": "7 ± 2",
+        "extra": "Aus George Millers Aufsatz von 1956."
+      }
     },
     "convert-markdown-to-anki": {
       "h1": "Markdown zu Anki — .md-Dateien und Obsidian-Notizen umwandeln",
-      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter — Aufzählungen, Frage-Antwort-Paare und Codeblöcke kommen alle mit."
+      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter — Aufzählungen, Frage-Antwort-Paare und Codeblöcke kommen alle mit.",
+      "example": {
+        "deck": "Obsidian::Statistik",
+        "noteType": "Cloze",
+        "front": "Der p-Wert ist die Wahrscheinlichkeit für mindestens so extreme Daten, wenn [...] gilt.",
+        "back": "Die Nullhypothese",
+        "extra": "Er ist nicht die Wahrscheinlichkeit, dass die Nullhypothese stimmt."
+      }
     },
     "convert-csv-to-anki": {
       "h1": "CSV zu Anki — Tabellen als Karteikartenstapel importieren",
-      "subhead": "Leg eine .csv-Datei ab und erhalte einen .apkg-Stapel. Spalte A wird zur Vorderseite, alles nach A bildet die Rückseite. Funktioniert auch mit Excel-Exporten."
+      "subhead": "Leg eine .csv-Datei ab und erhalte einen .apkg-Stapel. Spalte A wird zur Vorderseite, alles nach A bildet die Rückseite. Funktioniert auch mit Excel-Exporten.",
+      "example": {
+        "deck": "Chemie::Elemente",
+        "noteType": "Basic (and reversed card)",
+        "front": "Fe",
+        "back": "Eisen",
+        "extra": "Ordnungszahl 26."
+      }
     },
     "convert-html-to-anki": {
       "h1": "HTML zu Anki — aus Webseiten Karteikartenstapel machen",
-      "subhead": "Leg eine .html-Datei ab und lade einen .apkg-Stapel herunter. Überschriften, Aufzählungen und Tabellen kommen alle mit."
+      "subhead": "Leg eine .html-Datei ab und lade einen .apkg-Stapel herunter. Überschriften, Aufzählungen und Tabellen kommen alle mit.",
+      "example": {
+        "deck": "Biologie::Fotosynthese",
+        "noteType": "Basic",
+        "front": "Welches Gas geben Pflanzen bei der Fotosynthese ab?",
+        "back": "Sauerstoff",
+        "extra": "Er stammt aus der Spaltung von Wassermolekülen."
+      }
     },
     "convert-apkg-to-csv": {
       "h1": "Anki-Stapel zu CSV — Karten in eine Tabelle exportieren",
@@ -227,47 +360,124 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-Tabellen zu Anki — eine Zeile, eine Karte",
-      "subhead": "Füge eine Notion-Seite mit einer Tabelle ein. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite."
+      "subhead": "Füge eine Notion-Seite mit einer Tabelle ein. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite.",
+      "example": {
+        "deck": "Geografie::Hauptstädte Europas",
+        "noteType": "Basic",
+        "front": "Was ist die Hauptstadt von Portugal?",
+        "back": "Lissabon",
+        "extra": "Es liegt an der Mündung des Tejo."
+      }
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Notion-Toggles zu Anki — ein Toggle, eine Karte",
-      "subhead": "Schreibe deine Notizen in Notion als Toggles. Die Überschrift wird zur Vorderseite, der eingeklappte Inhalt zur Rückseite. Verbinde Notion, füge einen Link ein, hol dir eine .apkg."
+      "subhead": "Schreibe deine Notizen in Notion als Toggles. Die Überschrift wird zur Vorderseite, der eingeklappte Inhalt zur Rückseite. Verbinde Notion, füge einen Link ein, hol dir eine .apkg.",
+      "example": {
+        "deck": "Chemie::Säuren und Basen",
+        "noteType": "Basic",
+        "front": "Welchen pH-Wert hat reines Wasser bei 25 °C?",
+        "back": "7",
+        "extra": "Es ist neutral: [H⁺] ist gleich [OH⁻]."
+      }
     },
     "convert-notion-export-to-anki": {
       "h1": "Notion-Export zu Anki — lade eine .zip hoch, hol dir einen Stapel",
-      "subhead": "Deine Notion-Seite schon exportiert? Lege die .zip- oder HTML-Datei ab und lade eine .apkg herunter. Keine Verbindung, kein Umformatieren."
+      "subhead": "Deine Notion-Seite schon exportiert? Lege die .zip- oder HTML-Datei ab und lade eine .apkg herunter. Keine Verbindung, kein Umformatieren.",
+      "example": {
+        "deck": "Physik::Mechanik::Newtonsche Gesetze",
+        "noteType": "Basic",
+        "front": "Was besagt das zweite newtonsche Gesetz?",
+        "back": "F = ma",
+        "extra": "Die resultierende Kraft ist Masse mal Beschleunigung."
+      }
     },
     "convert-brainscape-to-anki": {
       "h1": "Übertrage deine Brainscape-Karteikarten zu Anki",
-      "subhead": "Exportiere deinen Brainscape-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel, der sauber in Anki öffnet."
+      "subhead": "Exportiere deinen Brainscape-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel, der sauber in Anki öffnet.",
+      "example": {
+        "deck": "Brainscape::Astronomie",
+        "noteType": "Basic",
+        "front": "Welcher Planet hat das kürzeste Jahr?",
+        "back": "Merkur, etwa 88 Erdtage",
+        "extra": "Er ist auch der sonnennächste Planet."
+      }
     },
     "convert-lingvist-to-anki": {
       "h1": "Übertrage deine Lingvist-Karteikarten zu Anki",
-      "subhead": "Exportiere deine Lingvist-Vokabeln als CSV, leg sie hier ab und erhalte einen .apkg-Stapel. Deine Wörter und Übersetzungen kommen als Basic-Karten mit."
+      "subhead": "Exportiere deine Lingvist-Vokabeln als CSV, leg sie hier ab und erhalte einen .apkg-Stapel. Deine Wörter und Übersetzungen kommen als Basic-Karten mit.",
+      "example": {
+        "deck": "Lingvist::Französisch",
+        "noteType": "Cloze",
+        "front": "Ce soir, je [...] au cinéma.",
+        "back": "vais",
+        "extra": "Heute Abend gehe ich ins Kino."
+      }
     },
     "convert-studystack-to-anki": {
       "h1": "Übertrage deine StudyStack-Karteikarten zu Anki",
-      "subhead": "Exportiere deinen StudyStack als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Begriffe und Definitionen werden zu Basic-Karten, bereit zum Wiederholen in Anki."
+      "subhead": "Exportiere deinen StudyStack als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Begriffe und Definitionen werden zu Basic-Karten, bereit zum Wiederholen in Anki.",
+      "example": {
+        "deck": "StudyStack::US-Geschichte",
+        "noteType": "Basic",
+        "front": "Wer war der erste Präsident der Vereinigten Staaten?",
+        "back": "George Washington",
+        "extra": "Er war von 1789 bis 1797 im Amt."
+      }
     },
     "convert-pleco-to-anki": {
       "h1": "Übertrage deine Pleco-Karteikarten zu Anki",
-      "subhead": "Exportiere dein Pleco-userdict als .txt-Datei, leg sie hier ab und erhalte einen .apkg-Stapel. Hanzi, Pinyin und Definitionen kommen als Basic-Karten mit."
+      "subhead": "Exportiere dein Pleco-userdict als .txt-Datei, leg sie hier ab und erhalte einen .apkg-Stapel. Hanzi, Pinyin und Definitionen kommen als Basic-Karten mit.",
+      "example": {
+        "deck": "Pleco::HSK 1",
+        "noteType": "Basic",
+        "front": "谢谢",
+        "back": "xièxie: danke",
+        "extra": "Antwort: 不客气 (bú kèqi), gern geschehen."
+      }
     },
     "convert-zorbi-to-anki": {
       "h1": "Übertrage deine Zorbi-Karteikarten zu Anki",
-      "subhead": "Exportiere deinen Zorbi-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Fragen und Antworten werden zu Basic-Anki-Karten."
+      "subhead": "Exportiere deinen Zorbi-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Fragen und Antworten werden zu Basic-Anki-Karten.",
+      "example": {
+        "deck": "Zorbi::Pharmakologie",
+        "noteType": "Basic",
+        "front": "Was ist das Antidot bei einer Paracetamol-Überdosis?",
+        "back": "N-Acetylcystein",
+        "extra": "Es wirkt am besten innerhalb von 8 Stunden nach der Einnahme."
+      }
     },
     "convert-language-reactor-to-anki": {
       "h1": "Übertrage deine Language-Reactor-Speicherungen zu Anki",
-      "subhead": "Leg die Export-ZIP von Language Reactor ab — deine gespeicherten Sätze, Bilder und Audios kommen als sauberer .apkg-Stapel mit, den du auf jedem Gerät lernen kannst."
+      "subhead": "Leg die Export-ZIP von Language Reactor ab — deine gespeicherten Sätze, Bilder und Audios kommen als sauberer .apkg-Stapel mit, den du auf jedem Gerät lernen kannst.",
+      "example": {
+        "deck": "Language Reactor::Spanisch",
+        "noteType": "Basic",
+        "front": "¿Sabes dónde está la estación?",
+        "back": "Weißt du, wo der Bahnhof ist?",
+        "extra": "estación: Bahnhof"
+      }
     },
     "convert-epub-to-anki": {
       "h1": "EPUB-Markierungen zu Anki — von E-Book-Markierungen zu Karten",
-      "subhead": "Leg eine DRM-freie .epub-Datei ab und lade eine .apkg herunter. Jede markierte Passage wird zu einer Karte, mit Buchtitel und Autor auf der Rückseite."
+      "subhead": "Leg eine DRM-freie .epub-Datei ab und lade eine .apkg herunter. Jede markierte Passage wird zu einer Karte, mit Buchtitel und Autor auf der Rückseite.",
+      "example": {
+        "deck": "Bücher::Über die Entstehung der Arten",
+        "noteType": "Basic",
+        "front": "Welchen Mechanismus schlug Darwin für die Evolution vor?",
+        "back": "Natürliche Selektion",
+        "extra": "Das Buch erschien 1859."
+      }
     },
     "convert-kindle-to-anki": {
       "h1": "Kindle-Markierungen zu Anki — von My Clippings.txt zum Stapel",
-      "subhead": "Kopiere My Clippings.txt von deinem Kindle, leg sie hier ab und lade eine .apkg herunter. Jede markierte Passage — und jede von dir getippte Notiz — wird zu einer Karte."
+      "subhead": "Kopiere My Clippings.txt von deinem Kindle, leg sie hier ab und lade eine .apkg herunter. Jede markierte Passage — und jede von dir getippte Notiz — wird zu einer Karte.",
+      "example": {
+        "deck": "Kindle::Der Wohlstand der Nationen",
+        "noteType": "Cloze",
+        "front": "Smith sieht in der [...] die Ursache der größten Steigerung der Produktivkraft der Arbeit.",
+        "back": "Arbeitsteilung",
+        "extra": "Buch I, Kapitel 1."
+      }
     }
   }
 }

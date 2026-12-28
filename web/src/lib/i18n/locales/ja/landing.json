@@ -129,7 +129,14 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "あなたのノートから AI が作る Anki カード",
-      "subhead": "PDF やノートをドロップしてください。Day Pass 以上の有料プランなら、Claude がファイルを読んでカードを書きます。無料アカウントでは、ファイルの構成からデッキを作成します（月 100 枚まで）。"
+      "subhead": "PDF やノートをドロップしてください。Day Pass 以上の有料プランなら、Claude がファイルを読んでカードを書きます。無料アカウントでは、ファイルの構成からデッキを作成します（月 100 枚まで）。",
+      "example": {
+        "deck": "経済学::講義ノート",
+        "noteType": "Basic",
+        "front": "均衡価格より低い上限価格を設けるとどうなる？",
+        "back": "品不足が起こる",
+        "extra": "需要量が供給量を上回ります。"
+      }
     },
     "anki-to-notion": {
       "h1": "Anki デッキを Notion に取り込む",
@@ -137,39 +144,102 @@
     },
     "goodnotes-to-anki": {
       "h1": "GoodNotes を Anki フラッシュカードに変える",
-      "subhead": "ノートブックを PDF としてエクスポートし、ここにドロップして Anki デッキをダウンロードしましょう。"
+      "subhead": "ノートブックを PDF としてエクスポートし、ここにドロップして Anki デッキをダウンロードしましょう。",
+      "example": {
+        "deck": "GoodNotes::有機化学",
+        "noteType": "Basic",
+        "front": "SN2反応で立体化学はどうなる？",
+        "back": "立体配置が反転する",
+        "extra": "求核剤は脱離基の反対側から攻撃します。"
+      }
     },
     "anki-for-japanese": {
       "h1": "日本語・語学学習のための Notion から Anki",
-      "subhead": "マイニングした例文や語彙の Notion ページをドロップ。スクリーンショット、音声、読みが、書いたとおりに反映されます。"
+      "subhead": "マイニングした例文や語彙の Notion ページをドロップ。スクリーンショット、音声、読みが、書いたとおりに反映されます。",
+      "example": {
+        "deck": "日本語::JLPT N5",
+        "noteType": "Basic (and reversed card)",
+        "front": "勉強",
+        "back": "べんきょう: study",
+        "extra": "毎日、日本語を勉強します。 I study Japanese every day."
+      }
     },
     "markdown-to-anki": {
       "h1": "Markdown のノートを Anki カードに変える",
-      "subhead": ".md ファイルをドロップしてデッキをダウンロード — 箇条書きと Q/A のペアが反映されます。"
+      "subhead": ".md ファイルをドロップしてデッキをダウンロード — 箇条書きと Q/A のペアが反映されます。",
+      "example": {
+        "deck": "プログラミング::Git",
+        "noteType": "Basic",
+        "front": "コミット履歴を表示するコマンドは？",
+        "back": "git log",
+        "extra": "--onelineを付けると1コミット1行で表示されます。"
+      }
     },
     "mcat-anki": {
       "h1": "MCAT の内容復習を、自分でコントロールできる Anki カードに変える",
-      "subhead": "内容復習ノートの PDF や Notion エクスポートをドロップ — アミノ酸、有機化学の反応、心理・社会の用語。Notion の各トグルが 1 枚のカードになり、テキストの PDF では各見出しが表に、その下の本文が裏になります。"
+      "subhead": "内容復習ノートの PDF や Notion エクスポートをドロップ — アミノ酸、有機化学の反応、心理・社会の用語。Notion の各トグルが 1 枚のカードになり、テキストの PDF では各見出しが表に、その下の本文が裏になります。",
+      "example": {
+        "deck": "MCAT::生化学",
+        "noteType": "Cloze",
+        "front": "Kmは反応速度が[...]になるときの基質濃度です。",
+        "back": "Vmaxの半分",
+        "extra": "Kmが小さいほど基質への親和性が高くなります。"
+      }
     },
     "anki-from-medical-lecture-slides": {
       "h1": "講義スライドを Anki カードに変える",
-      "subhead": "スライドの PDF をアップロード — テキストのスライド 1 枚がカード 1 枚になり、スライドのタイトルが表に、箇条書きが裏になります。"
+      "subhead": "スライドの PDF をアップロード — テキストのスライド 1 枚がカード 1 枚になり、スライドのタイトルが表に、箇条書きが裏になります。",
+      "example": {
+        "deck": "生理学::第3回 腎臓",
+        "noteType": "Cloze",
+        "front": "ループ利尿薬はヘンレ係蹄の太い上行脚にある[...]を阻害します。",
+        "back": "Na⁺-K⁺-2Cl⁻共輸送体（NKCC2）",
+        "extra": "代表例はフロセミドです。"
+      }
     },
     "nclex-anki": {
       "h1": "NCLEX の復習ノートを、自分でコントロールできる Anki カードに変える",
-      "subhead": "Saunders、UWorld、ATI のノートの PDF や Notion エクスポートをドロップ — 検査値、薬剤の接尾辞、優先順位と委譲。Notion の各トグルが 1 枚のカードになり、検査値を 2 列の表にまとめた Notion ページは、行ごとにカードになります。"
+      "subhead": "Saunders、UWorld、ATI のノートの PDF や Notion エクスポートをドロップ — 検査値、薬剤の接尾辞、優先順位と委譲。Notion の各トグルが 1 枚のカードになり、検査値を 2 列の表にまとめた Notion ページは、行ごとにカードになります。",
+      "example": {
+        "deck": "NCLEX::水分・電解質",
+        "noteType": "Basic",
+        "front": "高カリウム血症を示す心電図変化は？",
+        "back": "高く尖ったT波（テント状T波）",
+        "extra": "血清カリウムの基準値は3.5〜5.0 mEq/Lです。"
+      }
     },
     "notion-to-anki": {
       "h1": "Notion から Anki へ — ページ・トグル・テーブルをカードに",
-      "subhead": "Notion を接続してページのリンクを貼るか、エクスポートをアップロードします。トグルは表裏のカードになります。.apkg をダウンロードできます。"
+      "subhead": "Notion を接続してページのリンクを貼るか、エクスポートをアップロードします。トグルは表裏のカードになります。.apkg をダウンロードできます。",
+      "example": {
+        "deck": "生物学::細胞呼吸",
+        "noteType": "Basic",
+        "front": "細胞内でATPが最も多く作られる場所は？",
+        "back": "ミトコンドリア",
+        "extra": "内膜での酸化的リン酸化によって作られます。"
+      }
     },
     "nursing-flashcards": {
       "h1": "看護の講義スライドとノートから Anki フラッシュカード",
-      "subhead": "PDF や Notion エクスポートをドロップ。2anki が用語、薬剤、手技を抽出します。"
+      "subhead": "PDF や Notion エクスポートをドロップ。2anki が用語、薬剤、手技を抽出します。",
+      "example": {
+        "deck": "看護::薬理学",
+        "noteType": "Basic",
+        "front": "ジゴキシン投与前に確認することは？",
+        "back": "心尖拍動を1分間しっかり測る",
+        "extra": "成人で60回/分未満なら投与を保留します。"
+      }
     },
     "pdf-to-anki": {
       "h1": "PDF から Anki フラッシュカードを作る",
-      "subhead": "PDF をドロップすれば、カードにできるテキストを抽出します。"
+      "subhead": "PDF をドロップすれば、カードにできるテキストを抽出します。",
+      "example": {
+        "deck": "生化学::第4回 解糖系",
+        "noteType": "Basic",
+        "front": "解糖系の律速段階を触媒する酵素は？",
+        "back": "ホスホフルクトキナーゼ1（PFK-1）",
+        "extra": "ATPとクエン酸で阻害され、AMPで活性化されます。"
+      }
     },
     "powerpoint-to-anki": {
       "h1": "PowerPoint から Anki フラッシュカードを作る",
@@ -187,39 +257,102 @@
           "title": "Anki で開く",
           "body": ".apkg ファイルをダブルクリック。カードはすぐに学習できます。"
         }
+      },
+      "example": {
+        "deck": "薬理学::第12回 抗菌薬",
+        "noteType": "Basic",
+        "front": "βラクタム系抗菌薬はどのように細菌を殺す？",
+        "back": "細胞壁の合成を阻害する",
+        "extra": "ペニシリン結合タンパク質に結合します。"
       }
     },
     "quizlet-to-anki": {
       "h1": "Quizlet のセットを Anki に移す",
-      "subhead": "Quizlet からエクスポートし、ファイルをここにドロップして、Anki デッキをダウンロードしましょう。"
+      "subhead": "Quizlet からエクスポートし、ファイルをここにドロップして、Anki デッキをダウンロードしましょう。",
+      "example": {
+        "deck": "Quizlet::生物用語",
+        "noteType": "Basic (and reversed card)",
+        "front": "浸透",
+        "back": "半透膜を通した水の拡散",
+        "extra": "水は溶質濃度の高い側へ移動します。"
+      }
     },
     "step1-anki": {
       "h1": "First Aid の書き込みや講義ノートを、自分でコントロールできる Step 1 カードに変える",
-      "subhead": "書き込んだ First Aid のページ、Pathoma のアウトライン、講義 PDF をアップロード。2anki はファイルのテキストからカードを作り、テキストのスライド PDF ではスライドのタイトルが表に、箇条書きが裏になります。"
+      "subhead": "書き込んだ First Aid のページ、Pathoma のアウトライン、講義 PDF をアップロード。2anki はファイルのテキストからカードを作り、テキストのスライド PDF ではスライドのタイトルが表に、箇条書きが裏になります。",
+      "example": {
+        "deck": "Step 1::微生物学",
+        "noteType": "Basic",
+        "front": "カラントゼリー状の喀痰を起こす病原体は？",
+        "back": "Klebsiella pneumoniae（肺炎桿菌）",
+        "extra": "アルコール使用障害と誤嚥性肺炎を思い浮かべます。"
+      }
     },
     "usmle-anki": {
       "h1": "自分のノートから作る USMLE Step 1・Step 2 デッキ",
-      "subhead": "講義スライド、First Aid エクスポート、あらゆる PDF をアップロード。テキストのスライド PDF では、スライド 1 枚がカード 1 枚になり、タイトルが表に、箇条書きが裏になります。"
+      "subhead": "講義スライド、First Aid エクスポート、あらゆる PDF をアップロード。テキストのスライド PDF では、スライド 1 枚がカード 1 枚になり、タイトルが表に、箇条書きが裏になります。",
+      "example": {
+        "deck": "USMLE::Step 2 CK::循環器",
+        "noteType": "Basic",
+        "front": "トルサード・ド・ポアンツの第一選択薬は？",
+        "back": "硫酸マグネシウム静注",
+        "extra": "血清マグネシウムが正常でも投与します。"
+      }
     },
     "convert-notion-to-anki": {
       "h1": "Notion から Anki へ — ノートをフラッシュカードに変える",
-      "subhead": "Notion を一度接続し、どのページのリンクでも貼れば、.apkg デッキが手に入ります。トグルがカードになります。アドオン不要、コピペ不要。"
+      "subhead": "Notion を一度接続し、どのページのリンクでも貼れば、.apkg デッキが手に入ります。トグルがカードになります。アドオン不要、コピペ不要。",
+      "example": {
+        "deck": "歴史::第一次世界大戦",
+        "noteType": "Basic",
+        "front": "西部戦線の戦闘が終わったのはいつ？",
+        "back": "1918年11月11日",
+        "extra": "休戦協定はコンピエーニュ近くの鉄道車両で調印されました。"
+      }
     },
     "convert-pdf-to-anki": {
       "h1": "PDF を Anki に変換 — 講義スライドと教科書の章からフラッシュカード",
-      "subhead": "講義 PDF、スライドエクスポート、教科書の章をドロップして .apkg デッキをダウンロード。2anki はテキストを質問と回答のカードに読み取り、使えるテキストがない PDF では何を作るかを確認し、PDF が濃密なときは AI でカードを書けます。"
+      "subhead": "講義 PDF、スライドエクスポート、教科書の章をドロップして .apkg デッキをダウンロード。2anki はテキストを質問と回答のカードに読み取り、使えるテキストがない PDF では何を作るかを確認し、PDF が濃密なときは AI でカードを書けます。",
+      "example": {
+        "deck": "心理学::第6章 記憶",
+        "noteType": "Basic",
+        "front": "ミラーによると、短期記憶に保持できる項目数は？",
+        "back": "7 ± 2",
+        "extra": "ジョージ・ミラーの1956年の論文より。"
+      }
     },
     "convert-markdown-to-anki": {
       "h1": "Markdown を Anki に変換 — .md ファイルと Obsidian ノート",
-      "subhead": ".md ファイルをドロップしてデッキをダウンロード — 箇条書き、Q/A のペア、コードブロックもすべて反映されます。"
+      "subhead": ".md ファイルをドロップしてデッキをダウンロード — 箇条書き、Q/A のペア、コードブロックもすべて反映されます。",
+      "example": {
+        "deck": "Obsidian::統計学",
+        "noteType": "Cloze",
+        "front": "p値とは、[...]が正しいときに、これと同じかより極端なデータが得られる確率です。",
+        "back": "帰無仮説",
+        "extra": "帰無仮説が正しい確率ではありません。"
+      }
     },
     "convert-csv-to-anki": {
       "h1": "CSV を Anki に変換 — スプレッドシートをフラッシュカードデッキとしてインポート",
-      "subhead": ".csv ファイルをドロップして .apkg デッキを入手。A 列が表になり、A 列より後がまとまって裏になります。Excel エクスポートにも対応します。"
+      "subhead": ".csv ファイルをドロップして .apkg デッキを入手。A 列が表になり、A 列より後がまとまって裏になります。Excel エクスポートにも対応します。",
+      "example": {
+        "deck": "化学::元素",
+        "noteType": "Basic (and reversed card)",
+        "front": "Fe",
+        "back": "鉄",
+        "extra": "原子番号26。"
+      }
     },
     "convert-html-to-anki": {
       "h1": "HTML を Anki に変換 — ウェブページをフラッシュカードデッキに",
-      "subhead": ".html ファイルをドロップして .apkg デッキをダウンロード。見出し、箇条書き、表もすべて反映されます。"
+      "subhead": ".html ファイルをドロップして .apkg デッキをダウンロード。見出し、箇条書き、表もすべて反映されます。",
+      "example": {
+        "deck": "生物学::光合成",
+        "noteType": "Basic",
+        "front": "光合成で植物が放出する気体は？",
+        "back": "酸素",
+        "extra": "水分子の分解によって生じます。"
+      }
     },
     "convert-apkg-to-csv": {
       "h1": "Anki デッキを CSV に — カードをスプレッドシートにエクスポート",
@@ -227,47 +360,124 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion のテーブルを Anki に — 1 行が 1 枚のカード",
-      "subhead": "テーブルのある Notion ページを貼り付け。1 列目が表、2 列目が裏になります。"
+      "subhead": "テーブルのある Notion ページを貼り付け。1 列目が表、2 列目が裏になります。",
+      "example": {
+        "deck": "地理::ヨーロッパの首都",
+        "noteType": "Basic",
+        "front": "ポルトガルの首都は？",
+        "back": "リスボン",
+        "extra": "テージョ川の河口に位置します。"
+      }
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Notion のトグルを Anki に — 1 つのトグルが 1 枚のカード",
-      "subhead": "Notion でメモをトグルとして書きます。見出しが表、折りたたまれた内容が裏になります。接続してリンクを貼り、.apkg を入手できます。"
+      "subhead": "Notion でメモをトグルとして書きます。見出しが表、折りたたまれた内容が裏になります。接続してリンクを貼り、.apkg を入手できます。",
+      "example": {
+        "deck": "化学::酸と塩基",
+        "noteType": "Basic",
+        "front": "25 °Cの純水のpHは？",
+        "back": "7",
+        "extra": "中性で、[H⁺]と[OH⁻]が等しくなります。"
+      }
     },
     "convert-notion-export-to-anki": {
       "h1": "Notion のエクスポートを Anki に — .zip をアップロードしてデッキを入手",
-      "subhead": "Notion ページをもうエクスポート済みですか？ .zip または HTML ファイルを置いて .apkg をダウンロードします。接続も再整形も不要です。"
+      "subhead": "Notion ページをもうエクスポート済みですか？ .zip または HTML ファイルを置いて .apkg をダウンロードします。接続も再整形も不要です。",
+      "example": {
+        "deck": "物理::力学::ニュートンの法則",
+        "noteType": "Basic",
+        "front": "ニュートンの第二法則とは？",
+        "back": "F = ma",
+        "extra": "合力は質量と加速度の積に等しくなります。"
+      }
     },
     "convert-brainscape-to-anki": {
       "h1": "Brainscape のフラッシュカードを Anki に移す",
-      "subhead": "Brainscape のデッキを CSV としてエクスポートし、ここにドロップすれば、Anki できれいに開ける .apkg デッキが手に入ります。"
+      "subhead": "Brainscape のデッキを CSV としてエクスポートし、ここにドロップすれば、Anki できれいに開ける .apkg デッキが手に入ります。",
+      "example": {
+        "deck": "Brainscape::天文学",
+        "noteType": "Basic",
+        "front": "1年が最も短い惑星は？",
+        "back": "水星、約88日",
+        "extra": "太陽に最も近い惑星でもあります。"
+      }
     },
     "convert-lingvist-to-anki": {
       "h1": "Lingvist のフラッシュカードを Anki に移す",
-      "subhead": "Lingvist の語彙を CSV としてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。単語と訳が Basic カードとして反映されます。"
+      "subhead": "Lingvist の語彙を CSV としてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。単語と訳が Basic カードとして反映されます。",
+      "example": {
+        "deck": "Lingvist::フランス語",
+        "noteType": "Cloze",
+        "front": "Ce soir, je [...] au cinéma.",
+        "back": "vais",
+        "extra": "今夜、映画館に行きます。"
+      }
     },
     "convert-studystack-to-anki": {
       "h1": "StudyStack のフラッシュカードを Anki に移す",
-      "subhead": "StudyStack を CSV としてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。用語と定義が、Anki で復習できる Basic カードになります。"
+      "subhead": "StudyStack を CSV としてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。用語と定義が、Anki で復習できる Basic カードになります。",
+      "example": {
+        "deck": "StudyStack::アメリカ史",
+        "noteType": "Basic",
+        "front": "アメリカ合衆国の初代大統領は？",
+        "back": "ジョージ・ワシントン",
+        "extra": "在任期間は1789年から1797年です。"
+      }
     },
     "convert-pleco-to-anki": {
       "h1": "Pleco のフラッシュカードを Anki に移す",
-      "subhead": "Pleco の userdict を .txt ファイルとしてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。漢字、ピンイン、定義が Basic カードとして反映されます。"
+      "subhead": "Pleco の userdict を .txt ファイルとしてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。漢字、ピンイン、定義が Basic カードとして反映されます。",
+      "example": {
+        "deck": "Pleco::HSK 1",
+        "noteType": "Basic",
+        "front": "谢谢",
+        "back": "xièxie: ありがとう",
+        "extra": "返事: 不客气 (bú kèqi)、どういたしまして。"
+      }
     },
     "convert-zorbi-to-anki": {
       "h1": "Zorbi のフラッシュカードを Anki に移す",
-      "subhead": "Zorbi のデッキを CSV としてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。質問と回答が Basic の Anki カードになります。"
+      "subhead": "Zorbi のデッキを CSV としてエクスポートし、ここにドロップすれば、.apkg デッキが手に入ります。質問と回答が Basic の Anki カードになります。",
+      "example": {
+        "deck": "Zorbi::薬理学",
+        "noteType": "Basic",
+        "front": "アセトアミノフェン過量服用の解毒薬は？",
+        "back": "N-アセチルシステイン",
+        "extra": "服用後8時間以内の投与が最も効果的です。"
+      }
     },
     "convert-language-reactor-to-anki": {
       "h1": "Language Reactor の保存を Anki に移す",
-      "subhead": "Language Reactor のエクスポート zip をドロップ — 保存したフレーズ、画像、音声が、どのデバイスでも学習できるきれいな .apkg として反映されます。"
+      "subhead": "Language Reactor のエクスポート zip をドロップ — 保存したフレーズ、画像、音声が、どのデバイスでも学習できるきれいな .apkg として反映されます。",
+      "example": {
+        "deck": "Language Reactor::スペイン語",
+        "noteType": "Basic",
+        "front": "¿Sabes dónde está la estación?",
+        "back": "駅がどこにあるか知ってる？",
+        "extra": "estación: 駅"
+      }
     },
     "convert-epub-to-anki": {
       "h1": "EPUB のハイライトを Anki に — 電子書籍のハイライトからカードへ",
-      "subhead": "DRM のない .epub をドロップして .apkg をダウンロード。ハイライトした各一節がカードになり、裏に本のタイトルと著者が入ります。"
+      "subhead": "DRM のない .epub をドロップして .apkg をダウンロード。ハイライトした各一節がカードになり、裏に本のタイトルと著者が入ります。",
+      "example": {
+        "deck": "本::種の起源",
+        "noteType": "Basic",
+        "front": "ダーウィンが提唱した進化の仕組みは？",
+        "back": "自然選択",
+        "extra": "1859年に出版されました。"
+      }
     },
     "convert-kindle-to-anki": {
       "h1": "Kindle のハイライトを Anki に — My Clippings.txt からデッキへ",
-      "subhead": "Kindle から My Clippings.txt をコピーし、ここにドロップして .apkg をダウンロード。ハイライトした各一節 — そして入力したメモ — がカードになります。"
+      "subhead": "Kindle から My Clippings.txt をコピーし、ここにドロップして .apkg をダウンロード。ハイライトした各一節 — そして入力したメモ — がカードになります。",
+      "example": {
+        "deck": "Kindle::国富論",
+        "noteType": "Cloze",
+        "front": "スミスは、労働の生産力を最も高めたのは[...]だと述べています。",
+        "back": "分業",
+        "extra": "第1編第1章。"
+      }
     }
   }
 }

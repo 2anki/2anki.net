@@ -17,7 +17,10 @@ import { usePassPrices } from '../../lib/hooks/usePassPrices';
 import { TrustNote } from '../../components/TrustNote/TrustNote';
 import { LandingPassPrices } from '../../components/LandingPassPrices/LandingPassPrices';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
-import { ExampleCard } from '../../components/ExampleCard/ExampleCard';
+import {
+  ExampleCard,
+  type ExampleCardContent,
+} from '../../components/ExampleCard/ExampleCard';
 import styles from './LandingPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 import type { LandingCopy } from './types';
@@ -170,6 +173,20 @@ function LandingPage({
   const registerHref = `/register?source=${encodeURIComponent(copy.pathname)}`;
   const pageKey = pageKeyFromPathname(copy.pathname);
 
+  const exampleKey = `pages.${pageKey}.example`;
+  const example: ExampleCardContent | undefined = i18n.exists(
+    `${exampleKey}.front`,
+    { ns: 'landing' }
+  )
+    ? {
+        deck: t(`${exampleKey}.deck`),
+        noteType: t(`${exampleKey}.noteType`),
+        front: t(`${exampleKey}.front`),
+        back: t(`${exampleKey}.back`),
+        extra: t(`${exampleKey}.extra`),
+      }
+    : undefined;
+
   const faqJsonLd = buildFaqJsonLd(copy.faqs);
   const passPrices = usePassPrices();
 
@@ -241,7 +258,7 @@ function LandingPage({
             <LandingPassPrices centered={copy.homeHero === true} />
           </div>
           <div className={styles.heroExample}>
-            <ExampleCard />
+            <ExampleCard content={example} />
           </div>
         </div>
       </section>
