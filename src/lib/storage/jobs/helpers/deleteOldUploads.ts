@@ -7,6 +7,7 @@ import { deleteDanglingUploadsInBucket } from './deleteDanglingUploadsInBucket';
 import { deleteDeadUploadRowsInDatabase } from './deleteDeadUploadRowsInDatabase';
 import { deleteExpiredHeldDecks } from './deleteExpiredHeldDecks';
 import { deleteExpiredRecoveryDecks } from './deleteExpiredRecoveryDecks';
+import { createMindmapStorageCleanup } from '../../../../usecases/mindmaps/CleanUpMindmapStorageUseCase';
 
 export const MS_21 = CLEANUP_AGE_SECONDS * 1000;
 
@@ -63,4 +64,5 @@ export default async function deleteOldUploads(db: Knex) {
   await deleteExpiredHeldDecks(db, storage);
   await deleteResolvedFeedbackAttachments(db, storage);
   await deleteExpiredRecoveryDecks(storage);
+  await createMindmapStorageCleanup(db, storage).retryPending();
 }

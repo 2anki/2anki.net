@@ -2,6 +2,7 @@ import { Knex } from 'knex';
 
 import Mindmaps, { MindmapsId, MindmapsInitializer } from './public/Mindmaps';
 import { UsersId } from './public/Users';
+import { MINDMAP_STORAGE_CLEANUPS_TABLE } from './MindmapStorageCleanupRepository';
 
 const TABLE = 'mindmaps';
 
@@ -16,7 +17,7 @@ export interface MindmapRepositoryInterface {
     userId: UsersId,
     patch: Partial<Pick<Mindmaps, 'title' | 'data'>>
   ): Promise<Mindmaps | null>;
-  delete(id: MindmapsId, userId: UsersId): Promise<void>;
+  delete(id: MindmapsId, userId: UsersId): Promise<boolean>;
   countByUserId(userId: UsersId): Promise<number>;
 }
 
@@ -63,8 +64,19 @@ export class MindmapRepository implements MindmapRepositoryInterface {
     return row ?? null;
   }
 
-  async delete(id: MindmapsId, userId: UsersId): Promise<void> {
-    await this.database(TABLE).where({ id, user_id: userId }).del();
+  async delete(id: MindmapsId, userId: UsersId): Promise<boolean> {
+    return this.database.transaction(async (trx) => {
+      const removed = await trx(TABLE)
+        .where({ id, user_id: userId })
+        .del()
+        .returning('id');
+      if (removed.length === 0) return false;
+      await trx(MINDMAP_STORAGE_CLEANUPS_TABLE)
+        .insert({ mindmap_id: id, user_id: userId })
+        .onConflict('mindmap_id')
+        .ignore();
+      return true;
+    });
   }
 
   async countByUserId(userId: UsersId): Promise<number> {

@@ -1,6 +1,10 @@
 import Knex from 'knex';
 import KnexConfig from '../KnexConfig';
 import { MindmapRepository } from './MindmapRepository';
+import {
+  MINDMAP_STORAGE_CLEANUPS_TABLE,
+  MindmapStorageCleanupRepository,
+} from './MindmapStorageCleanupRepository';
 import { MindmapsId } from './public/Mindmaps';
 import { UsersId } from './public/Users';
 import { MindmapData } from '../usecases/mindmaps/MindmapData';
@@ -27,6 +31,7 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
     });
 
     afterEach(async () => {
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({ user_id: userId }).del();
       await db('mindmaps').where({ user_id: userId }).del();
       await db('users').where({ id: userId }).del();
     });
@@ -144,15 +149,115 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(await repo.findById(created.id, userId)).toBeNull();
     });
 
-    it('delete with a non-existent id does not throw', async () => {
+    it('delete with a non-existent id returns false and queues nothing', async () => {
       const repo = new MindmapRepository(db);
+      const missing = '00000000-0000-0000-0000-000000000000' as MindmapsId;
 
-      await expect(
-        repo.delete(
-          '00000000-0000-0000-0000-000000000000' as MindmapsId,
-          userId
-        )
-      ).resolves.toBeUndefined();
+      await expect(repo.delete(missing, userId)).resolves.toBe(false);
+
+      expect(
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({ mindmap_id: missing })
+      ).toEqual([]);
+    });
+
+    it('delete queues the image cleanup for that map only', async () => {
+      const repo = new MindmapRepository(db);
+      const doomed = await repo.create({ user_id: userId, title: 'Doomed' });
+      const kept = await repo.create({ user_id: userId, title: 'Kept' });
+
+      await expect(repo.delete(doomed.id, userId)).resolves.toBe(true);
+
+      const queued = await new MindmapStorageCleanupRepository(db).listPending(
+        1000
+      );
+      expect(queued.filter((entry) => entry.userId === userId)).toEqual([
+        { mindmapId: doomed.id, userId },
+      ]);
+      expect(await repo.findById(kept.id, userId)).toMatchObject({
+        id: kept.id,
+      });
+    });
+
+    it('delete by another user keeps the map and queues nothing', async () => {
+      const repo = new MindmapRepository(db);
+      const created = await repo.create({ user_id: userId, title: 'Mine' });
+      const stranger = (userId + 1_000_000) as UsersId;
+
+      await expect(repo.delete(created.id, stranger)).resolves.toBe(false);
+
+      expect(await repo.findById(created.id, userId)).toMatchObject({
+        id: created.id,
+      });
+      expect(
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({
+          mindmap_id: created.id,
+        })
+      ).toEqual([]);
+    });
+
+    it('delete keeps the map and its data when queueing the cleanup fails', async () => {
+      const repo = new MindmapRepository(db);
+      const data: MindmapData = {
+        nodes: [
+          {
+            id: '1',
+            label: 'Root',
+            image: {
+              url: `mindmaps/${userId}/x/a.png`,
+              width: 1,
+              height: 1,
+            },
+          },
+        ],
+        edges: [],
+      };
+      const created = await repo.create({ user_id: userId, title: 'T', data });
+      await db.raw(
+        `CREATE FUNCTION reject_mindmap_cleanup() RETURNS trigger AS $body$
+         BEGIN RAISE EXCEPTION 'cleanup queue unavailable'; END
+         $body$ LANGUAGE plpgsql`
+      );
+      await db.raw(
+        `CREATE TRIGGER reject_mindmap_cleanup BEFORE INSERT ON ${MINDMAP_STORAGE_CLEANUPS_TABLE}
+         FOR EACH ROW EXECUTE FUNCTION reject_mindmap_cleanup()`
+      );
+      try {
+        await expect(repo.delete(created.id, userId)).rejects.toThrow();
+      } finally {
+        await db.raw(
+          `DROP TRIGGER reject_mindmap_cleanup ON ${MINDMAP_STORAGE_CLEANUPS_TABLE}`
+        );
+        await db.raw('DROP FUNCTION reject_mindmap_cleanup()');
+      }
+
+      const survivor = await repo.findById(created.id, userId);
+      expect(survivor?.data).toEqual(data);
+    });
+
+    it('the cleanup queue records failed attempts and completes idempotently', async () => {
+      const repo = new MindmapRepository(db);
+      const queue = new MindmapStorageCleanupRepository(db);
+      const created = await repo.create({ user_id: userId, title: 'Q' });
+      await repo.delete(created.id, userId);
+      const at = new Date('2026-12-28T10:00:00.000Z');
+
+      await queue.recordFailedAttempt(created.id, at);
+      await queue.recordFailedAttempt(created.id, at);
+
+      expect(
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+          .where({ mindmap_id: created.id })
+          .first()
+      ).toMatchObject({ attempts: 2, last_attempt_at: at, user_id: userId });
+
+      await queue.complete(created.id);
+      await queue.complete(created.id);
+
+      expect(
+        await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({
+          mindmap_id: created.id,
+        })
+      ).toEqual([]);
     });
 
     it('countByUserId returns 1 after one create', async () => {

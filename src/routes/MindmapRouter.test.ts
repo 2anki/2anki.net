@@ -54,6 +54,19 @@ vi.mock('../data_layer/MindmapRepository', () => ({
   }),
 }));
 
+const mockCleanupComplete = vi.fn().mockResolvedValue(undefined);
+const mockCleanupRecordFailedAttempt = vi.fn().mockResolvedValue(undefined);
+
+vi.mock('../data_layer/MindmapStorageCleanupRepository', () => ({
+  MindmapStorageCleanupRepository: vi.fn().mockImplementation(function () {
+    return {
+      listPending: vi.fn().mockResolvedValue([]),
+      complete: mockCleanupComplete,
+      recordFailedAttempt: mockCleanupRecordFailedAttempt,
+    };
+  }),
+}));
+
 vi.mock('../services/SubscriptionService', () => ({
   __esModule: true,
   default: {
@@ -369,14 +382,80 @@ describe('MindmapRouter', () => {
   });
 
   describe('DELETE /api/mindmaps/:id', () => {
-    it('deletes and returns 204', async () => {
-      mockDelete.mockResolvedValue(undefined);
+    const ownImage = `mindmaps/42/${MAP_ID}/a.png`;
+
+    beforeEach(() => {
+      mockListByPrefix.mockReset().mockResolvedValue([]);
+      mockDeleteObjects.mockReset().mockResolvedValue(undefined);
+      mockCleanupComplete.mockClear();
+      mockCleanupRecordFailedAttempt.mockClear();
+    });
+
+    it('deletes the map, then its images, and returns 204', async () => {
+      mockDelete.mockResolvedValue(true);
+      mockListByPrefix.mockResolvedValueOnce([ownImage]);
 
       const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
         method: 'DELETE',
       });
+
       expect(res.status).toBe(204);
       expect(mockDelete).toHaveBeenCalledWith(MAP_ID, 42);
+      expect(mockListByPrefix).toHaveBeenCalledWith(`mindmaps/42/${MAP_ID}/`);
+      expect(mockDeleteObjects).toHaveBeenCalledWith([ownImage]);
+      expect(mockDelete.mock.invocationCallOrder[0]).toBeLessThan(
+        mockListByPrefix.mock.invocationCallOrder[0]
+      );
+      expect(mockCleanupComplete).toHaveBeenCalledWith(MAP_ID);
+    });
+
+    it('returns 204 without touching storage when no map of the caller matched', async () => {
+      mockDelete.mockResolvedValue(false);
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      expect(res.status).toBe(204);
+      expect(mockListByPrefix).not.toHaveBeenCalled();
+      expect(mockDeleteObjects).not.toHaveBeenCalled();
+    });
+
+    it('returns 204 and keeps the cleanup queued when storage fails after the map is gone', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mockDelete.mockResolvedValue(true);
+      mockListByPrefix.mockRejectedValue(new Error('storage down'));
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      warn.mockRestore();
+      expect(res.status).toBe(204);
+      expect(mockCleanupRecordFailedAttempt).toHaveBeenCalledWith(
+        MAP_ID,
+        expect.any(Date)
+      );
+      expect(mockCleanupComplete).not.toHaveBeenCalled();
+    });
+
+    afterAll(() => {
+      mockListByPrefix.mockReset().mockResolvedValue([]);
+      mockDelete.mockReset();
+    });
+
+    it('fails the request and touches no storage when the map delete fails', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockDelete.mockRejectedValue(new Error('database down'));
+
+      const res = await fetch(`${url}/api/mindmaps/${MAP_ID}`, {
+        method: 'DELETE',
+      });
+
+      error.mockRestore();
+      expect(res.status).toBe(400);
+      expect(mockListByPrefix).not.toHaveBeenCalled();
+      expect(mockDeleteObjects).not.toHaveBeenCalled();
     });
   });
 

@@ -98,6 +98,16 @@ vi.mock('./deleteDeadUploadRowsInDatabase', () => ({
   deleteDeadUploadRowsInDatabase: vi.fn().mockResolvedValue(undefined),
 }));
 
+const retryPendingMindmapCleanups = vi
+  .fn()
+  .mockResolvedValue({ completed: 0, failed: 0 });
+
+vi.mock('../../../../usecases/mindmaps/CleanUpMindmapStorageUseCase', () => ({
+  createMindmapStorageCleanup: vi.fn(() => ({
+    retryPending: retryPendingMindmapCleanups,
+  })),
+}));
+
 vi.mock('../../StorageHandler', () => {
   return {
     __esModule: true,
@@ -107,6 +117,7 @@ vi.mock('../../StorageHandler', () => {
 
 import StorageHandler from '../../StorageHandler';
 import { deleteDeadUploadRowsInDatabase } from './deleteDeadUploadRowsInDatabase';
+import { createMindmapStorageCleanup } from '../../../../usecases/mindmaps/CleanUpMindmapStorageUseCase';
 
 describe('deleteResolvedFeedbackAttachments (via deleteOldUploads)', () => {
   beforeEach(() => {
@@ -190,6 +201,20 @@ describe('deleteResolvedFeedbackAttachments (via deleteOldUploads)', () => {
 
     expect(deleteDeadUploadRowsInDatabase).toHaveBeenCalledTimes(1);
     expect(deleteDeadUploadRowsInDatabase).toHaveBeenCalledWith(dbFn, storage);
+  });
+
+  it('retries pending mind map image cleanups as part of the daily sweep', async () => {
+    const storage = makeStorage();
+    (StorageHandler as unknown as Mock).mockImplementation(function () {
+      return storage;
+    });
+    const { dbFn } = makeDb([]);
+    retryPendingMindmapCleanups.mockClear();
+
+    await deleteOldUploads(dbFn);
+
+    expect(createMindmapStorageCleanup).toHaveBeenCalledWith(dbFn, storage);
+    expect(retryPendingMindmapCleanups).toHaveBeenCalledTimes(1);
   });
 
   it('sweeps expired held decks as part of the daily sweep', async () => {
