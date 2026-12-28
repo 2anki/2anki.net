@@ -431,6 +431,7 @@ describe('PricingPage paywall telemetry', () => {
     'note-type-ai-paywall',
     'chat-paywall',
     'upload-partial',
+    'upload-throwaway-hint',
   ])(
     'fires paywall_pricing_viewed with the paywall that sent the visitor (source=%s)',
     (source) => {

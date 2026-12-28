@@ -46,6 +46,7 @@ import {
   takeGiftSignupOrigin,
 } from '../../lib/aiGift/giftSignupOrigin';
 import { IosAppLink } from '../../components/IosAppLink/IosAppLink';
+import { ThrowawayEmailUploadHint } from '../../components/ThrowawayEmailPhotoNotice/ThrowawayEmailPhotoNotice';
 import pageStyles from './UploadPage.module.css';
 
 const SIGNUP_FLAG_KEY = 'signup_completed_tracked';
@@ -193,6 +194,8 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
 
   const isSignedIn = userLocals?.user?.id != null;
   const isPaying = isPayingUser(userLocals?.locals);
+  const onThrowawayAddress =
+    isSignedIn && !isPaying && userLocals?.user?.disposable_email === true;
   const gift = useAiGift(isSignedIn);
   const giftOffer = isSignedIn ? giftOfferOf(gift) : null;
   const giftCredits = giftOffer?.hasCredits === true ? giftOffer.credits : null;
@@ -436,6 +439,11 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
           <div className={pageStyles.notice} role="status" aria-live="polite">
             <span>{passConfirmation}</span>
           </div>
+        )}
+        {onThrowawayAddress && (
+          <p className={pageStyles.notice}>
+            <ThrowawayEmailUploadHint />
+          </p>
         )}
         <AiGiftUploadCard
           signedIn={localsLoaded ? isSignedIn : undefined}

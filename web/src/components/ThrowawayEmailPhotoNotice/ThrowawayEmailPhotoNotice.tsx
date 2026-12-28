@@ -31,6 +31,20 @@ export function ThrowawayEmailPhotoHint() {
   );
 }
 
+const UPLOAD_HINT_PLANS_PATH = '/pricing/?source=upload-throwaway-hint';
+
+export function ThrowawayEmailUploadHint() {
+  return (
+    <Trans
+      i18nKey="accountx:limit.disposableEmailUploadHint"
+      components={{
+        email: <Link to="/account" />,
+        plans: <Link to={UPLOAD_HINT_PLANS_PATH} />,
+      }}
+    />
+  );
+}
+
 export function UploadErrorDetail({
   code,
   text,
