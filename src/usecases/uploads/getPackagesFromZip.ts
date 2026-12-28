@@ -361,22 +361,32 @@ async function buildStragglerDecks(
       straggler.inputFileName,
       zipHandler.files
     );
+    const deckWorkspace = Workspace.subdir(workspace.location);
     let outcome;
     try {
-      outcome = await convertSkippingLockedPdf(straggler.inputFileName, () =>
-        PrepareDeck({
-          name: straggler.inputFileName,
-          files: relevantFiles,
-          settings,
-          noLimits: paying,
-          workspace,
-          userId,
-          anonymousPassId,
-          knownGuids,
-          uploadIdentity,
-          remoteImageDownloads,
-          siblingNames,
-        })
+      outcome = await convertSkippingLockedPdf(
+        straggler.inputFileName,
+        async () => {
+          const result = await PrepareDeck({
+            name: straggler.inputFileName,
+            files: relevantFiles,
+            settings,
+            noLimits: paying,
+            workspace: deckWorkspace,
+            userId,
+            anonymousPassId,
+            knownGuids,
+            uploadIdentity,
+            remoteImageDownloads,
+            siblingNames,
+          });
+          await liftDecksToParent(
+            deckWorkspace,
+            workspace,
+            result == null ? [] : [result]
+          );
+          return result;
+        }
       );
     } catch (error) {
       rethrowWholeUploadFailure(error);
