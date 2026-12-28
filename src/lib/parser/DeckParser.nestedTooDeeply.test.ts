@@ -1,12 +1,20 @@
 import { setupTests } from '../../test/configure-jest';
 import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
+import Note from './Note';
 import Workspace from './WorkSpace';
 import {
   HtmlNestedTooDeeplyError,
   MAX_NESTING_LEVELS,
   tallyMarkupUpToLimit,
 } from './htmlTooLargeToParse';
+import { detectMarkdownMCQ, detectNotionApiMCQ } from './findNotionToggleLists';
+import extractListItems from './helpers/extractListItems';
+import extractTextLines from './helpers/extractTextLines';
+import handleClozeDeletions from './helpers/handleClozeDeletions';
+import hasInlineClozeCode from './helpers/hasInlineClozeCode';
+import { toSampleText } from './induction/toSampleText';
+import { SLIDE_SOURCE_ATTRIBUTE, hasOnlySlideSource } from './slideSource';
 import { SPLIT_HTML_ABOVE_BYTES } from './splitLargeHtml';
 
 beforeEach(() => setupTests());
@@ -152,5 +160,199 @@ describe('DeckParser on a page nested too deeply', () => {
     );
 
     expect(cards).toHaveLength(1);
+  });
+});
+
+const OPEN_DIVS = '<div>'.repeat(5_000);
+
+const LEGACY_BACK_THAT_LOSES_A_QUOTE = `<ul><br t="<ul "></ul><i t="${OPEN_DIVS}">z</i>`;
+
+const LEGACY_IMAGE_THAT_LOSES_A_QUOTE = `<ul><img t="<ul "></ul><i t="${OPEN_DIVS}">z</i>`;
+
+const READS_DIFFERENTLY_ONCE_WRITTEN_OUT = `<form><math><mtext></form><form><mglyph><style></math>${OPEN_DIVS}</style></mglyph></form></mtext></math></form>`;
+
+function build(html: string, settings: Record<string, string>) {
+  const parser = parse([{ name: 'notes.html', contents: html }], settings);
+  return parser.build(new Workspace(true, 'fs'));
+}
+
+describe('DeckParser on a card that nests too deeply only after a rewrite', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['its images are embedded', '<img src="a.png">', {}],
+    ['the image is inside it', LEGACY_IMAGE_THAT_LOSES_A_QUOTE, {}],
+    [
+      'its audio is embedded',
+      '<a href="a.mp3">sound</a>',
+      { 'embed-images': 'false' },
+    ],
+    [
+      'its bold is typed',
+      '<strong>bold</strong>',
+      { 'enable-input': 'true', cloze: 'false', tags: 'false' },
+    ],
+    ['its struck tags are read', '<del>tag</del>', { cloze: 'false' }],
+    [
+      'its code becomes the cloze',
+      '<code>answer</code>',
+      { 'cloze-from-toggle-content': 'true' },
+    ],
+    [
+      'its list becomes overlapping clozes',
+      '<ul><li>one</li><li>two</li></ul>',
+      { 'overlapping-cloze': 'show-all' },
+    ],
+    ['its answer becomes plain text', 'answer', { paragraph: 'true' }],
+    [
+      'its slide source is read',
+      `<p ${SLIDE_SOURCE_ATTRIBUTE}="">footer</p>`,
+      { 'enable-input': 'true' },
+    ],
+  ] as [string, string, Record<string, string>][])(
+    'refuses it when %s',
+    async (_name, content, settings) => {
+      const html = page(
+        toggle(
+          'A <strong>question</strong>',
+          `${content}${LEGACY_BACK_THAT_LOSES_A_QUOTE}`
+        )
+      );
+      expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThan(20);
+
+      const converting = (async () =>
+        build(html, { 'max-one-toggle-per-card': 'true', ...settings }))();
+
+      await expect(converting).rejects.toThrow(HtmlNestedTooDeeplyError);
+      expect(
+        vi
+          .mocked(console.info)
+          .mock.calls.filter(([message]) =>
+            String(message).includes('nested too deeply')
+          )
+      ).toHaveLength(1);
+    }
+  );
+
+  it.each([
+    [
+      'a toggle heading is expanded',
+      `<details><summary>Heading</summary>${toggle('Question', READS_DIFFERENTLY_ONCE_WRITTEN_OUT)}</details>`,
+      {},
+    ],
+    [
+      'a nested toggle is kept inside its parent',
+      `<div style="display:contents">${toggle(
+        'Question',
+        `<div style="display:contents">${toggle('Nested', READS_DIFFERENTLY_ONCE_WRITTEN_OUT)}</div>`
+      )}</div>`,
+      { 'max-one-toggle-per-card': 'true' },
+    ],
+    [
+      'a nested cloze title is unwrapped',
+      toggle(
+        'Question',
+        toggle(`<code>${READS_DIFFERENTLY_ONCE_WRITTEN_OUT}</code>`, 'Answer')
+      ),
+      { 'promote-nested-cloze': 'true' },
+    ],
+  ] as [string, string, Record<string, string>][])(
+    'refuses markup that reads differently once written out when %s',
+    (_name, body, settings) => {
+      const html = page(body);
+      expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThan(40);
+
+      expect(() =>
+        parse([{ name: 'notes.html', contents: html }], settings)
+      ).toThrow(HtmlNestedTooDeeplyError);
+    }
+  );
+
+  it.each([
+    ['hasInlineClozeCode', hasInlineClozeCode],
+    ['handleClozeDeletions', handleClozeDeletions],
+    ['extractListItems', extractListItems],
+    ['extractTextLines', extractTextLines],
+    ['hasOnlySlideSource', hasOnlySlideSource],
+    ['toSampleText', toSampleText],
+    ['detectMarkdownMCQ', detectMarkdownMCQ],
+    ['detectNotionApiMCQ', detectNotionApiMCQ],
+  ] as [string, (html: string) => unknown][])(
+    '%s refuses a string nested too deeply',
+    (_name, read) => {
+      const html = `<code ${SLIDE_SOURCE_ATTRIBUTE}="">x</code>${OPEN_DIVS}`;
+
+      expect(() => read(html)).toThrow(HtmlNestedTooDeeplyError);
+    }
+  );
+
+  it('refuses bold or struck text nested too deeply', () => {
+    const parser = parse([
+      { name: 'notes.html', contents: page(toggle('Question', 'Answer')) },
+    ]);
+
+    expect(() => parser.treatBoldAsInput(OPEN_DIVS, false)).toThrow(
+      HtmlNestedTooDeeplyError
+    );
+    expect(() =>
+      parser.locateTags(new Note(`<del>tag</del>${OPEN_DIVS}`, ''), [])
+    ).toThrow(HtmlNestedTooDeeplyError);
+  });
+});
+
+describe('DeckParser on a card with ordinary nested toggles', () => {
+  const nested = toggle(
+    'First',
+    `<p>one <strong>bold</strong></p>${toggle('Second', '<p>two <code>x</code></p><img src="https://example.com/a.svg">')}`
+  );
+
+  it('keeps them on the back with the legacy export', () => {
+    expect(cardsOf(page(toggle('Question', nested)))[0].back).toBe(
+      '<ul class="toggle"><li><details class="toggle"><summary class="toggle">First</summary><p>one <strong>bold</strong></p><ul class="toggle"><li><details class="toggle"><summary class="toggle">Second</summary><p>two <code>x</code></p><img src="https://example.com/a.svg"></details></li></ul></details></li></ul>'
+    );
+  });
+
+  it('rewrites them the same way with one toggle per card', () => {
+    const parser = parse(
+      [
+        {
+          name: 'notes.html',
+          contents: page(toggle('Question', `<p>zero</p>${nested}`)),
+        },
+      ],
+      { 'max-one-toggle-per-card': 'true' }
+    );
+
+    expect(parser.payload[0].cards[0].back).toBe('<p>zero</p>');
+  });
+
+  it('keeps them on the back with the display:contents export', () => {
+    const wrap = (html: string) =>
+      `<div style="display:contents">${html}</div>`;
+    const html = page(
+      wrap(toggle('Question', wrap(toggle('First', '<p>one</p>'))))
+    );
+    const parser = parse([{ name: 'notes.html', contents: html }], {
+      'max-one-toggle-per-card': 'true',
+    });
+
+    expect(parser.payload[0].cards[0].back.replace(/>\s+</g, '><')).toBe(
+      '<details style="margin-left: 20px; margin-bottom: 10px;" class="toggle"><summary class="toggle">First</summary><p>one</p></details>'
+    );
+  });
+
+  it('keeps the promoted toggles of an expanded heading', () => {
+    const html = page(
+      `<details><summary>Heading</summary>${toggle('One', '<p>1</p>')}${toggle('Two', '<p>2</p>')}</details>`
+    );
+
+    expect(cardsOf(html).map(({ name, back }) => [name, back])).toEqual([
+      ["<div class='toggle'>One</div>", '<p>1</p>'],
+      ["<div class='toggle'>Two</div>", '<p>2</p>'],
+    ]);
   });
 });

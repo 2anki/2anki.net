@@ -1,5 +1,10 @@
-import { html as parse5Html, parse } from 'parse5';
-import type { Token, TreeAdapter, TreeAdapterTypeMap } from 'parse5';
+import { html as parse5Html, parse, parseFragment } from 'parse5';
+import type {
+  ParserOptions,
+  Token,
+  TreeAdapter,
+  TreeAdapterTypeMap,
+} from 'parse5';
 
 // Fitted to the heap cheerio.load held for 22 synthetic pages (Node 22, a
 // 4 GB heap, two full GCs before and after). The estimate is within 3% of
@@ -446,14 +451,12 @@ export function pieceHeapCeiling(html: string): number {
   return bytes;
 }
 
-// Runs parse5's own tree builder, the one cheerio.load runs, so every
-// element it creates is counted, repairs, reopened formatting and
-// adoption-agency clones included, with the same scripting setting cheerio
-// passes. Parsing stops as soon as the tally passes the limit.
-export function tallyMarkupUpToLimit(html: string): MarkupTally {
+function tallyUpToLimit(
+  build: (options: ParserOptions<CountedTreeMap>) => void
+): MarkupTally {
   const counter = new ParseCounter();
   try {
-    parse(html, {
+    build({
       treeAdapter: countingTreeAdapter(counter),
       scriptingEnabled: true,
     });
@@ -463,18 +466,36 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
   return counter.tally;
 }
 
-export function refuseHtmlTooLargeToParse(html: string): void {
+// Runs parse5's own tree builder, the one cheerio.load runs, so every
+// element it creates is counted, repairs, reopened formatting and
+// adoption-agency clones included, with the same scripting setting cheerio
+// passes. Parsing stops as soon as the tally passes the limit.
+export function tallyMarkupUpToLimit(html: string): MarkupTally {
+  return tallyUpToLimit((options) => parse(html, options));
+}
+
+// The same for cheerio.load in fragment mode and for a string handed to
+// replaceWith, which parse5 reads by other rules than a document. parse5 holds
+// a fragment under one element of its own, so the level reads one high.
+export function tallyFragmentUpToLimit(html: string): MarkupTally {
+  return tallyUpToLimit((options) => parseFragment(null, html, options));
+}
+
+export function refuseNestedTooDeeply(html: string): never {
+  console.info('[DeckParser] page nested too deeply to convert, refused', {
+    bytes: html.length,
+    thresholdLevels: MAX_NESTING_LEVELS,
+  });
+  throw new HtmlNestedTooDeeplyError();
+}
+
+function refuseOverTheLimit(
+  html: string,
+  tallyOf: (html: string) => MarkupTally
+): void {
   const tally =
-    pieceHeapCeiling(html) > MAX_PARSE_HEAP_BYTES
-      ? null
-      : tallyMarkupUpToLimit(html);
-  if (tally != null && isNestedTooDeeply(tally)) {
-    console.info('[DeckParser] page nested too deeply to convert, refused', {
-      bytes: html.length,
-      thresholdLevels: MAX_NESTING_LEVELS,
-    });
-    throw new HtmlNestedTooDeeplyError();
-  }
+    pieceHeapCeiling(html) > MAX_PARSE_HEAP_BYTES ? null : tallyOf(html);
+  if (tally != null && isNestedTooDeeply(tally)) refuseNestedTooDeeply(html);
   if (tally != null && !isOverTheLimit(tally)) return;
   console.info('[DeckParser] page too large to parse, refused', {
     bytes: html.length,
@@ -482,6 +503,14 @@ export function refuseHtmlTooLargeToParse(html: string): void {
     thresholdElements: MAX_PARSABLE_ELEMENTS,
   });
   throw new HtmlTooLargeToParseError();
+}
+
+export function refuseHtmlTooLargeToParse(html: string): void {
+  refuseOverTheLimit(html, tallyMarkupUpToLimit);
+}
+
+export function refuseHtmlFragmentTooLargeToParse(html: string): void {
+  refuseOverTheLimit(html, tallyFragmentUpToLimit);
 }
 
 // For a reader that has something sensible to do without the page.

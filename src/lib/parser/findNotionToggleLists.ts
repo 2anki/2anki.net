@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { loadCardDocument } from './loadCardHtml';
 import type { CheerioAPI } from 'cheerio';
 import hasVisibleContent from './hasVisibleContent';
 import type { Element } from 'domhandler';
@@ -69,7 +69,7 @@ function isBlankOption($: CheerioAPI, li: Element): boolean {
 }
 
 export function detectNotionApiMCQ(bodyHtml: string): MarkdownMcqResult {
-  const $ = cheerio.load(bodyHtml);
+  const $ = loadCardDocument(bodyHtml);
   const todoItems = $('ul.to-do-list > li').toArray() as Element[];
   const hasTodoItems = todoItems.length > 0;
   const listed = hasTodoItems
@@ -91,7 +91,7 @@ export function detectNotionApiMCQ(bodyHtml: string): MarkdownMcqResult {
 }
 
 export function detectMarkdownMCQ(bodyHtml: string): MarkdownMcqResult {
-  const $ = cheerio.load(bodyHtml);
+  const $ = loadCardDocument(bodyHtml);
   const taskItems = $('ul > li')
     .filter((_, li) => $(li).children('input[type="checkbox"]').length > 0)
     .toArray() as Element[];

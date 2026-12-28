@@ -1,0 +1,95 @@
+import * as cheerio from 'cheerio';
+import type { AnyNode } from 'domhandler';
+
+import {
+  MAX_NESTING_LEVELS,
+  refuseHtmlFragmentTooLargeToParse,
+  refuseHtmlTooLargeToParse,
+  refuseNestedTooDeeply,
+  tallyFragmentUpToLimit,
+} from './htmlTooLargeToParse';
+
+// A start tag puts at most three elements on the way down to any one node (a
+// cell typed straight into a table brings its body and row with it), and a
+// formatting element parse5 reopens or clones replaces the one it closed. The
+// rest are the ones a parse can add once: the document wrappers and the
+// paragraph or line break an unmatched end tag makes.
+const LEVELS_A_TAG_CAN_ADD = 3;
+const LEVELS_ADDED_ONCE = 8;
+
+function startsWithLetter(code: number): boolean {
+  const lowerCased = code | 32;
+  return lowerCased >= 97 && lowerCased <= 122;
+}
+
+// Counts what could be a start tag, wherever it sits, so it needs no parse and
+// lets an ordinary card through without one.
+export function cannotNestDeeperThan(html: string, levels: number): boolean {
+  let tagsLeft = Math.floor(
+    (levels - LEVELS_ADDED_ONCE) / LEVELS_A_TAG_CAN_ADD
+  );
+  let at = html.indexOf('<');
+  while (at !== -1 && tagsLeft >= 0) {
+    if (startsWithLetter(html.charCodeAt(at + 1))) tagsLeft--;
+    at = html.indexOf('<', at + 1);
+  }
+  return tagsLeft >= 0;
+}
+
+// loadDOM checks the page, but a card is cut out of it, written out and
+// rewritten as text, so what cheerio reads back can nest differently.
+export function loadCardDocument(html: string): cheerio.CheerioAPI {
+  if (!cannotNestDeeperThan(html, MAX_NESTING_LEVELS)) {
+    refuseHtmlTooLargeToParse(html);
+  }
+  return cheerio.load(html);
+}
+
+// The same string can nest differently as a fragment than as a document.
+export function loadCardFragment(html: string): cheerio.CheerioAPI {
+  if (!cannotNestDeeperThan(html, MAX_NESTING_LEVELS)) {
+    refuseHtmlFragmentTooLargeToParse(html);
+  }
+  return cheerio.load(html, null, false);
+}
+
+function levelsAbove(node: AnyNode): number {
+  let levels = 0;
+  for (let above = node.parent; above != null; above = above.parent) levels++;
+  return levels;
+}
+
+function levelsWithin(root: AnyNode): number {
+  let deepest = 0;
+  const pending = [{ node: root, level: 1 }];
+  for (let next = pending.pop(); next != null; next = pending.pop()) {
+    const { node, level } = next;
+    deepest = Math.max(deepest, level);
+    if ('children' in node) {
+      for (const child of node.children) {
+        pending.push({ node: child, level: level + 1 });
+      }
+    }
+  }
+  return deepest;
+}
+
+// Markup put back into the page may take it past the limit only as far as the
+// markup it replaces already did. cheerio replaces nothing, and reads nothing,
+// for a target already taken out of its tree.
+export function replaceWithCardHtml<T extends AnyNode>(
+  target: cheerio.Cheerio<T>,
+  html: string
+): void {
+  const replaced = target.get(0);
+  if (replaced?.parent == null) return;
+  const room = MAX_NESTING_LEVELS - levelsAbove(replaced);
+  if (!cannotNestDeeperThan(html, room)) {
+    refuseHtmlFragmentTooLargeToParse(html);
+    const levels = tallyFragmentUpToLimit(html).deepestLevel - 1;
+    if (levels > Math.max(room, levelsWithin(replaced))) {
+      refuseNestedTooDeeply(html);
+    }
+  }
+  target.replaceWith(html);
+}
