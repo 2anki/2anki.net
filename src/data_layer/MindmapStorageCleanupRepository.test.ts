@@ -49,13 +49,18 @@ describe('MindmapStorageCleanupRepository — generated SQL', () => {
     return queries;
   }
 
-  it('lists retryable rows with the fewest attempts first, then oldest', async () => {
+  it('lists whole maps first, then a capped share of single images per account', async () => {
     const queries = await recordSql((repo) =>
-      repo.listPending({ limit: 500, maxAttempts: 10, removedBefore: AT })
+      repo.listPending({
+        limit: 500,
+        maxAttempts: 10,
+        removedBefore: AT,
+        imagesPerAccount: 50,
+      })
     );
 
     expect(queries).toEqual([
-      'select "mindmap_id", "user_id", "object_key" from "mindmap_storage_cleanups" where "attempts" < $1 and ("object_key" is null or "created_at" <= $2) order by "attempts" asc, "id" asc limit $3',
+      'select "mindmap_id", "user_id", "object_key" from (select "mindmap_id", "user_id", "object_key", "attempts", "id", row_number() over (partition by "user_id", "object_key" is null order by "attempts" asc, "id" asc) as "account_rank" from "mindmap_storage_cleanups" where "attempts" < $1 and ("object_key" is null or "created_at" <= $2)) as "ranked" where ("object_key" is null or "account_rank" <= $3) order by "object_key" is not null, "attempts" asc, "id" asc limit $4',
     ]);
   });
 
@@ -118,7 +123,17 @@ describe('MindmapStorageCleanupRepository — generated SQL', () => {
       limit: 10_000,
       maxAttempts: 10,
       removedBefore: new Date('2100-01-01T00:00:00.000Z'),
+      imagesPerAccount: 10_000,
     };
+
+    function imageRow(mindmapId: MindmapsId, file: string) {
+      return {
+        mindmap_id: mindmapId,
+        user_id: userId,
+        object_key: `mindmaps/${userId}/${mindmapId}/${file}`,
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      };
+    }
 
     async function pendingFor(
       repo: MindmapStorageCleanupRepository,
@@ -145,6 +160,54 @@ describe('MindmapStorageCleanupRepository — generated SQL', () => {
       const ours = (await pendingFor(repo)).map((entry) => entry.mindmapId);
 
       expect(ours).toEqual([fresh, stuck]);
+    });
+
+    it('lists a whole map before older single images', async () => {
+      const repo = new MindmapStorageCleanupRepository(db);
+      const edited = randomUUID() as MindmapsId;
+      const deleted = randomUUID() as MindmapsId;
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert(
+        imageRow(edited, 'a.png')
+      );
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert({
+        mindmap_id: deleted,
+        user_id: userId,
+      });
+
+      const ours = (await pendingFor(repo)).map((entry) => entry.objectKey);
+
+      expect(ours).toEqual([null, `mindmaps/${userId}/${edited}/a.png`]);
+    });
+
+    it('lists at most the per-account share of single images, and every whole map', async () => {
+      const repo = new MindmapStorageCleanupRepository(db);
+      const edited = randomUUID() as MindmapsId;
+      const deleted = [
+        randomUUID(),
+        randomUUID(),
+        randomUUID(),
+      ] as MindmapsId[];
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert(
+        ['a.png', 'b.png', 'c.png', 'd.png'].map((file) =>
+          imageRow(edited, file)
+        )
+      );
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert(
+        deleted.map((mindmapId) => ({ mindmap_id: mindmapId, user_id: userId }))
+      );
+
+      const ours = await pendingFor(repo, {
+        ...OPEN_QUERY,
+        imagesPerAccount: 2,
+      });
+
+      expect(ours.map((entry) => entry.objectKey)).toEqual([
+        null,
+        null,
+        null,
+        `mindmaps/${userId}/${edited}/a.png`,
+        `mindmaps/${userId}/${edited}/b.png`,
+      ]);
     });
 
     it('stops listing a row once it has used every attempt', async () => {

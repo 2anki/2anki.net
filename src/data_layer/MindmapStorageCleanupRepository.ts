@@ -18,6 +18,7 @@ export interface PendingCleanupQuery {
   limit: number;
   maxAttempts: number;
   removedBefore: Date;
+  imagesPerAccount: number;
 }
 
 export interface MindmapStorageCleanupRepositoryInterface {
@@ -41,14 +42,15 @@ export class MindmapStorageCleanupRepository implements MindmapStorageCleanupRep
       mindmap_id: string;
       user_id: number;
       object_key: string | null;
-    }[] = await this.database(MINDMAP_STORAGE_CLEANUPS_TABLE)
+    }[] = await this.database
+      .from(this.rankedRetryable(query).as('ranked'))
       .select('mindmap_id', 'user_id', 'object_key')
-      .where('attempts', '<', query.maxAttempts)
-      .andWhere((qb) =>
+      .where((qb) =>
         qb
           .whereNull('object_key')
-          .orWhere('created_at', '<=', query.removedBefore)
+          .orWhere('account_rank', '<=', query.imagesPerAccount)
       )
+      .orderByRaw('?? is not null', ['object_key'])
       .orderBy([
         { column: 'attempts', order: 'asc' },
         { column: 'id', order: 'asc' },
@@ -103,6 +105,27 @@ export class MindmapStorageCleanupRepository implements MindmapStorageCleanupRep
       .whereRaw('strpos(??::text, ?) > 0', ['data', objectKey])
       .first();
     return row != null;
+  }
+
+  private rankedRetryable(query: PendingCleanupQuery) {
+    return this.database(MINDMAP_STORAGE_CLEANUPS_TABLE)
+      .select(
+        'mindmap_id',
+        'user_id',
+        'object_key',
+        'attempts',
+        'id',
+        this.database.raw(
+          'row_number() over (partition by ??, ?? is null order by ?? asc, ?? asc) as ??',
+          ['user_id', 'object_key', 'attempts', 'id', 'account_rank']
+        )
+      )
+      .where('attempts', '<', query.maxAttempts)
+      .andWhere((qb) =>
+        qb
+          .whereNull('object_key')
+          .orWhere('created_at', '<=', query.removedBefore)
+      );
   }
 
   private failedAttempt(at: Date) {

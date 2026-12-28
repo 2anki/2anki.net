@@ -20,6 +20,7 @@ export interface MindmapStorageRetryResult {
 
 export const MAX_CLEANUP_ATTEMPTS = 10;
 export const REMOVED_IMAGE_WAIT_MS = 7 * 24 * 60 * 60 * 1000;
+export const IMAGE_CLEANUPS_PER_ACCOUNT_PER_SWEEP = 50;
 
 const DELETE_BATCH_SIZE = 1000;
 const RETRY_BATCH_SIZE = 500;
@@ -71,6 +72,7 @@ export class CleanUpMindmapStorageUseCase {
       limit: RETRY_BATCH_SIZE,
       maxAttempts: MAX_CLEANUP_ATTEMPTS,
       removedBefore: new Date(now.getTime() - REMOVED_IMAGE_WAIT_MS),
+      imagesPerAccount: IMAGE_CLEANUPS_PER_ACCOUNT_PER_SWEEP,
     });
     const result: MindmapStorageRetryResult = { completed: 0, failed: 0 };
     for (const entry of pending) {

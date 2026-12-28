@@ -1,6 +1,9 @@
 import Knex from 'knex';
 import KnexConfig from '../KnexConfig';
-import { MindmapRepository } from './MindmapRepository';
+import {
+  MAX_QUEUED_IMAGES_PER_MAP,
+  MindmapRepository,
+} from './MindmapRepository';
 import {
   MINDMAP_STORAGE_CLEANUPS_TABLE,
   MindmapStorageCleanupRepository,
@@ -171,6 +174,7 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
         limit: 1000,
         maxAttempts: 10,
         removedBefore: new Date(),
+        imagesPerAccount: 10_000,
       });
       expect(queued.filter((entry) => entry.userId === userId)).toEqual([
         { mindmapId: created.id, userId, objectKey: null },
@@ -188,6 +192,7 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
         limit: 1000,
         maxAttempts: 10,
         removedBefore: new Date(),
+        imagesPerAccount: 10_000,
       });
       expect(queued.filter((entry) => entry.userId === userId)).toEqual([
         { mindmapId: doomed.id, userId, objectKey: null },
@@ -428,6 +433,66 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(
         await db(MINDMAP_STORAGE_CLEANUPS_TABLE).where({ user_id: userId })
       ).toEqual([]);
+    });
+
+    it('update queues no more than the per-map cap of removed images', async () => {
+      const { repo, created } = await newMap();
+      const removed = ['x.png', 'y.png', 'z.png'].map((file) =>
+        imageKey(created.id, file)
+      );
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert(
+        Array.from({ length: MAX_QUEUED_IMAGES_PER_MAP - 1 }, (_, index) => ({
+          mindmap_id: created.id,
+          user_id: userId,
+          object_key: imageKey(created.id, `queued-${index}.png`),
+        }))
+      );
+      await repo.update(created.id, userId, {
+        data: {
+          nodes: removed.map((key, index) => imageNode(`n${index}`, key)),
+          edges: [],
+        },
+      });
+
+      await repo.update(created.id, userId, { data: { nodes: [], edges: [] } });
+
+      const queued = await queuedImages(created.id);
+      expect(queued).toHaveLength(MAX_QUEUED_IMAGES_PER_MAP);
+      expect(queued.filter((key) => removed.includes(key))).toEqual([
+        removed[0],
+      ]);
+    });
+
+    it('update at the per-map cap still restarts the wait of an image queued before', async () => {
+      const { repo, created } = await newMap();
+      const image = imageKey(created.id, 'again.png');
+      const before = new Date('2026-01-01T00:00:00.000Z');
+      await db(MINDMAP_STORAGE_CLEANUPS_TABLE).insert([
+        {
+          mindmap_id: created.id,
+          user_id: userId,
+          object_key: image,
+          created_at: before,
+        },
+        ...Array.from(
+          { length: MAX_QUEUED_IMAGES_PER_MAP - 1 },
+          (_, index) => ({
+            mindmap_id: created.id,
+            user_id: userId,
+            object_key: imageKey(created.id, `queued-${index}.png`),
+          })
+        ),
+      ]);
+      await repo.update(created.id, userId, {
+        data: { nodes: [imageNode('n0', image)], edges: [] },
+      });
+
+      await repo.update(created.id, userId, { data: { nodes: [], edges: [] } });
+
+      const row = await db(MINDMAP_STORAGE_CLEANUPS_TABLE)
+        .where({ object_key: image })
+        .first('created_at');
+      expect(row.created_at.getTime()).toBeGreaterThan(before.getTime());
     });
 
     it('update restarts the wait when an image is removed again', async () => {

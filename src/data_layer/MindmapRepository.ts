@@ -6,6 +6,8 @@ import { MINDMAP_STORAGE_CLEANUPS_TABLE } from './MindmapStorageCleanupRepositor
 
 const TABLE = 'mindmaps';
 
+export const MAX_QUEUED_IMAGES_PER_MAP = 250;
+
 function imageFolder(userId: UsersId, mapId: MindmapsId): string {
   return `mindmaps/${userId}/${mapId}/`;
 }
@@ -101,22 +103,42 @@ export class MindmapRepository implements MindmapRepositoryInterface {
       const removed = storedImageKeys(previous.data, folder).filter(
         (key) => !stillShown.has(key)
       );
-      if (removed.length > 0) {
-        const removedAt = new Date();
-        await trx(MINDMAP_STORAGE_CLEANUPS_TABLE)
-          .insert(
-            removed.map((objectKey) => ({
-              mindmap_id: row.id,
-              user_id: userId,
-              object_key: objectKey,
-              created_at: removedAt,
-            }))
-          )
-          .onConflict('object_key')
-          .merge(['created_at']);
-      }
+      await this.queueRemovedImages(trx, row.id, userId, removed);
       return row;
     });
+  }
+
+  private async queueRemovedImages(
+    trx: Knex.Transaction,
+    mapId: MindmapsId,
+    userId: UsersId,
+    removed: string[]
+  ) {
+    if (removed.length === 0) return;
+    const queued = new Set<string>(
+      await trx(MINDMAP_STORAGE_CLEANUPS_TABLE)
+        .where({ mindmap_id: mapId })
+        .whereNotNull('object_key')
+        .pluck('object_key')
+    );
+    const room = Math.max(MAX_QUEUED_IMAGES_PER_MAP - queued.size, 0);
+    const toQueue = [
+      ...removed.filter((key) => queued.has(key)),
+      ...removed.filter((key) => !queued.has(key)).slice(0, room),
+    ];
+    if (toQueue.length === 0) return;
+    const removedAt = new Date();
+    await trx(MINDMAP_STORAGE_CLEANUPS_TABLE)
+      .insert(
+        toQueue.map((objectKey) => ({
+          mindmap_id: mapId,
+          user_id: userId,
+          object_key: objectKey,
+          created_at: removedAt,
+        }))
+      )
+      .onConflict('object_key')
+      .merge(['created_at']);
   }
 
   private async updateRow(

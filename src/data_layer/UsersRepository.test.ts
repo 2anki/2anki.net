@@ -699,6 +699,7 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
           limit: 10_000,
           maxAttempts: 10,
           removedBefore: new Date(),
+          imagesPerAccount: 10_000,
         });
         await queue.complete(mindmapId);
 

@@ -9,6 +9,7 @@ import UsersRepository from '../../data_layer/UsersRepository';
 import { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { UsersId } from '../../data_layer/public/Users';
 import {
+  IMAGE_CLEANUPS_PER_ACCOUNT_PER_SWEEP,
   MAX_CLEANUP_ATTEMPTS,
   MindmapImageStorage,
   REMOVED_IMAGE_WAIT_MS,
@@ -255,6 +256,38 @@ function imageNode(id: string, url: string) {
         expect([...storage.objects]).toEqual(keys);
       }
     );
+
+    it("still erases another account's deleted map and removed image while one account floods the queue", async () => {
+      const flooder = await mapWithImages(userId, []);
+      const floodSize = 600;
+      await trx(MINDMAP_STORAGE_CLEANUPS_TABLE).insert(
+        Array.from({ length: floodSize }, (_, index) => ({
+          mindmap_id: flooder.map.id,
+          user_id: userId,
+          object_key: key(userId, flooder.map.id, `made-up-${index}.png`),
+          created_at: REMOVED_AT,
+        }))
+      );
+      const deleted = await mapWithImages(otherUserId, ['d.png']);
+      const edited = await mapWithImages(otherUserId, ['gone.png']);
+      const storage = new FakeObjectStorage([...deleted.keys, ...edited.keys]);
+      await deleted.repo.delete(deleted.map.id, otherUserId);
+      await edited.repo.update(edited.map.id, otherUserId, {
+        data: { nodes: [], edges: [] },
+      });
+
+      await sweepAt(storage, afterTheWait);
+
+      expect([...storage.objects]).toEqual([]);
+      expect(
+        await trx(MINDMAP_STORAGE_CLEANUPS_TABLE).where({
+          user_id: otherUserId,
+        })
+      ).toEqual([]);
+      expect(
+        await trx(MINDMAP_STORAGE_CLEANUPS_TABLE).where({ user_id: userId })
+      ).toHaveLength(floodSize - IMAGE_CLEANUPS_PER_ACCOUNT_PER_SWEEP);
+    });
 
     it("erases every image of the maps a deleted account still owned, and no one else's", async () => {
       const first = await mapWithImages(userId, ['a.png', 'b.png']);
