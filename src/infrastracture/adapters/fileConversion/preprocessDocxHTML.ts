@@ -1,4 +1,6 @@
 import * as cheerio from 'cheerio';
+import type { Cheerio, CheerioAPI } from 'cheerio';
+import type { AnyNode, Element } from 'domhandler';
 
 function isAnswerOption(text: string): boolean {
   return /^\*?[A-Za-z][.)]\s/.test(text.trim());
@@ -104,27 +106,93 @@ function collectParagraphFanOut(
   return { units, contextParts };
 }
 
+const CARD_FILTER_MARKERS = ['🍒', '🥑'];
+
+interface BulletCard {
+  question: string | null;
+  answer: string;
+}
+
+function hasTextOrImage(
+  nodes: Cheerio<AnyNode>,
+  strikethroughBecomesTag: boolean
+): boolean {
+  const pending: AnyNode[] = nodes.toArray();
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (node == null) continue;
+    if (node.type === 'text') {
+      if (node.data.trim().length > 0) return true;
+      continue;
+    }
+    if (node.type !== 'tag') continue;
+    if (node.name === 'img') return true;
+    if (node.name === 'del' && strikethroughBecomesTag) continue;
+    for (const child of node.children) {
+      pending.push(child);
+    }
+  }
+  return false;
+}
+
+function toBulletCard(
+  $: CheerioAPI,
+  li: Element,
+  strikethroughBecomesTag: boolean
+): BulletCard {
+  const nestedLists = $(li).children('ul, ol');
+  const ownContent = $(li)
+    .contents()
+    .filter((_, node) => !$(node).is('ul, ol'));
+
+  if (
+    hasTextOrImage(ownContent, strikethroughBecomesTag) &&
+    hasTextOrImage(nestedLists, strikethroughBecomesTag)
+  ) {
+    return { question: $.html(ownContent), answer: $.html(nestedLists) };
+  }
+  return { question: null, answer: $(li).html() ?? '' };
+}
+
+function withHeadingMarkers(
+  question: string,
+  answer: string,
+  heading: string
+): string {
+  const missing = CARD_FILTER_MARKERS.filter(
+    (marker) =>
+      heading.includes(marker) &&
+      !question.includes(marker) &&
+      !answer.includes(marker)
+  );
+  return [question, ...missing].join(' ');
+}
+
 function buildSectionToggles(
   $: any,
   summary: string,
   siblings: any[],
-  bulletFanOut: boolean
+  options: PreprocessDocxOptions
 ): string {
-  if (!bulletFanOut) {
+  if (options.bulletFanOut !== true) {
     const contentHTML = siblings.map((el: any) => $.html(el)).join('');
     return `<details><summary>${summary}</summary>${contentHTML}</details>`;
   }
 
-  const bullets: string[] = [];
+  const bullets: BulletCard[] = [];
   const otherParts: string[] = [];
 
   for (const el of siblings) {
     const $el = $(el);
     if ($el.is('ul, ol')) {
       $el.children('li').each((_: number, li: any) => {
-        const inner = $(li).html();
-        if (inner != null && inner.trim().length > 0) {
-          bullets.push(inner);
+        const bullet = toBulletCard(
+          $,
+          li,
+          options.strikethroughBecomesTag === true
+        );
+        if (bullet.answer.trim().length > 0) {
+          bullets.push(bullet);
         }
       });
     } else {
@@ -141,7 +209,7 @@ function buildSectionToggles(
     if (paragraphFanOut === null) {
       return `<details><summary>${summary}</summary>${otherParts.join('')}</details>`;
     }
-    units = paragraphFanOut.units;
+    units = paragraphFanOut.units.map((answer) => ({ question: null, answer }));
     contextParts = paragraphFanOut.contextParts;
   }
 
@@ -154,7 +222,13 @@ function buildSectionToggles(
   units.forEach((unit, index) => {
     const cue =
       units.length > 1 ? `${summary} — ${index + 1}/${units.length}` : summary;
-    toggles.push(`<details><summary>${cue}</summary>${unit}</details>`);
+    const front =
+      unit.question == null
+        ? cue
+        : withHeadingMarkers(unit.question, unit.answer, summary);
+    toggles.push(
+      `<details><summary>${front}</summary>${unit.answer}</details>`
+    );
   });
   return toggles.join('');
 }
@@ -162,7 +236,7 @@ function buildSectionToggles(
 function convertHeadingsToToggles(
   $: any,
   originalHTML: string,
-  bulletFanOut: boolean
+  options: PreprocessDocxOptions
 ): string {
   const headings = $('h1, h2, h3, h4, h5, h6');
   if (headings.length === 0) {
@@ -189,12 +263,7 @@ function convertHeadingsToToggles(
 
     if (sectionSiblings.length === 0) return;
 
-    const toggles = buildSectionToggles(
-      $,
-      summary,
-      sectionSiblings,
-      bulletFanOut
-    );
+    const toggles = buildSectionToggles($, summary, sectionSiblings, options);
 
     sectionSiblings.forEach(() => {
       const next = $heading.next();
@@ -212,6 +281,7 @@ function convertHeadingsToToggles(
 
 export interface PreprocessDocxOptions {
   bulletFanOut?: boolean;
+  strikethroughBecomesTag?: boolean;
 }
 
 export function preprocessDocxHTML(
@@ -247,5 +317,5 @@ export function preprocessDocxHTML(
     return $.html();
   }
 
-  return convertHeadingsToToggles($, html, options.bulletFanOut === true);
+  return convertHeadingsToToggles($, html, options);
 }

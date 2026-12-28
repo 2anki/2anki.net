@@ -208,15 +208,97 @@ describe('preprocessDocxHTML bullet fan-out', () => {
     expect(result).not.toContain('1/1');
   });
 
-  it('preserves nested lists inside a bullet on that card back', () => {
+  it('puts a bullet with nested bullets on the front and the nested list on the back', () => {
     const input =
-      '<h2>Topic</h2>' +
-      '<ul><li>Parent point<ul><li>child detail</li></ul></li><li>Second</li></ul>';
+      '<h2>Capitals</h2>' +
+      '<ul><li>What is the capital of Norway?<ul><li>Oslo</li></ul></li>' +
+      '<li>What is the capital of Japan?<ol><li>Tokyo<ul><li>formerly Edo</li></ul></li></ol></li></ul>';
+
+    const result = preprocessDocxHTML(input, { bulletFanOut: true });
+
+    expect(result).toBe(
+      '<html><head></head><body>' +
+        '<details><summary>What is the capital of Norway?</summary><ul><li>Oslo</li></ul></details>' +
+        '<details><summary>What is the capital of Japan?</summary><ol><li>Tokyo<ul><li>formerly Edo</li></ul></li></ol></details>' +
+        '</body></html>'
+    );
+  });
+
+  it('keeps document order and list positions when plain and nested bullets mix', () => {
+    const input =
+      '<h2>Topic</h2><p>Intro</p>' +
+      '<ul><li>Plain one</li><li>Parent<ul><li>child</li></ul></li></ul>' +
+      '<ol><li>Plain two</li></ol>';
+
+    const result = preprocessDocxHTML(input, { bulletFanOut: true });
+
+    expect(result).toBe(
+      '<html><head></head><body>' +
+        '<details><summary>Topic</summary><p>Intro</p></details>' +
+        '<details><summary>Topic — 1/3</summary>Plain one</details>' +
+        '<details><summary>Parent</summary><ul><li>child</li></ul></details>' +
+        '<details><summary>Topic — 3/3</summary>Plain two</details>' +
+        '</body></html>'
+    );
+  });
+
+  it('keeps inline formatting and images on the front of a bullet with nested bullets', () => {
+    const input =
+      '<h2>Bones</h2><ul><li><strong>Name</strong> this <img src="bone.png"><ul><li>Femur</li></ul></li></ul>';
 
     const result = preprocessDocxHTML(input, { bulletFanOut: true });
 
     expect(result).toContain(
-      '<details><summary>Topic — 1/2</summary>Parent point<ul><li>child detail</li></ul></details>'
+      '<details><summary><strong>Name</strong> this <img src="bone.png"></summary><ul><li>Femur</li></ul></details>'
+    );
+  });
+
+  it('fronts a bullet whose only own content is an image', () => {
+    const input =
+      '<h2>Bones</h2><ul><li><img src="bone.png"><ul><li>Femur</li></ul></li></ul>';
+
+    const result = preprocessDocxHTML(input, { bulletFanOut: true });
+
+    expect(result).toContain(
+      '<details><summary><img src="bone.png"></summary><ul><li>Femur</li></ul></details>'
+    );
+  });
+
+  it('puts a nested list holding only an image on the back', () => {
+    const input =
+      '<h2>Bones</h2><ul><li>Femur?<ul><li><img src="bone.png"></li></ul></li></ul>';
+
+    const result = preprocessDocxHTML(input, { bulletFanOut: true });
+
+    expect(result).toContain(
+      '<details><summary>Femur?</summary><ul><li><img src="bone.png"></li></ul></details>'
+    );
+  });
+
+  it.each([
+    ['no text of its own', '<ul><li>child</li></ul>'],
+    ['only spaces of its own', '&nbsp; <ul><li>child</li></ul>'],
+    ['only an empty bookmark', '<a id="mark"></a><ul><li>child</li></ul>'],
+    ['a blank nested list', 'Parent<ul><li>&nbsp;</li></ul>'],
+  ])('keeps the heading cue for a bullet with %s', (_label, inner) => {
+    const input = `<h2>Topic</h2><ul><li>${inner}</li><li>Second</li></ul>`;
+
+    const result = preprocessDocxHTML(input, { bulletFanOut: true });
+
+    expect(result).toBe(
+      '<html><head></head><body>' +
+        `<details><summary>Topic — 1/2</summary>${inner}</details>` +
+        '<details><summary>Topic — 2/2</summary>Second</details>' +
+        '</body></html>'
+    );
+  });
+
+  it('keeps nested bullets inside the lumped section without the flag', () => {
+    const list =
+      '<ul><li>Parent<ul><li>child</li></ul></li><li>Second</li></ul>';
+
+    expect(preprocessDocxHTML(`<h2>Topic</h2>${list}`)).toBe(
+      `<html><head></head><body><details><summary>Topic</summary>${list}</details></body></html>`
     );
   });
 
@@ -243,6 +325,19 @@ describe('preprocessDocxHTML bullet fan-out', () => {
 
     expect(result).toContain('<strong>B. right</strong>');
   });
+
+  it('keeps the heading cue for a bullet of blank formatted runs without quadratic work', () => {
+    const blankRuns = '<strong><em> </em></strong> '.repeat(80_000);
+    const started = performance.now();
+
+    const result = preprocessDocxHTML(
+      `<h1>Cells</h1><ul><li>${blankRuns}<ul><li>a</li></ul></li></ul>`,
+      { bulletFanOut: true }
+    );
+
+    expect(result).toContain('<summary>Cells</summary>');
+    expect(performance.now() - started).toBeLessThan(10_000);
+  }, 60_000);
 });
 
 describe('preprocessDocxHTML paragraph fan-out', () => {

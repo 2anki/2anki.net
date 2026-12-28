@@ -314,7 +314,7 @@ const wordToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'What carries over from a .docx file',
-      body: "2anki reads the document's structure. Each heading becomes a card front, and the text under it becomes the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front and the item and its nested bullets on the back. The whole document becomes one deck. Images embed directly in the cards. Bold, italics, and lists keep their formatting. Strikethrough text on a card becomes a tag on that card.",
+      body: "2anki reads the document's structure. Each heading becomes a card front, and the text under it becomes the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on the front and the item on the back. A list item with its own list nested under it is a question: the item is the front, the nested list is the back. The whole document becomes one deck. Images embed directly in the cards. Bold, italics, and lists keep their formatting. Strikethrough text on a card becomes a tag on that card.",
     },
     {
       heading: 'Format your document for clean cards',
@@ -434,7 +434,7 @@ const googleDocsToAnki: AnswerConfig = {
     },
     {
       heading: 'What carries over',
-      body: '2anki reads the structure of a .docx export. Each heading becomes a card front, and the text under it becomes the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front and the item and its nested bullets on the back. The whole doc becomes one deck. Images in a .docx file embed directly in the cards. Bold, italics, and lists keep their formatting. Strikethrough text on a card becomes a tag on that card.',
+      body: '2anki reads the structure of a .docx export. Each heading becomes a card front, and the text under it becomes the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on the front and the item on the back. A list item with its own list nested under it is a question: the item is the front, the nested list is the back. The whole doc becomes one deck. Images in a .docx file embed directly in the cards. Bold, italics, and lists keep their formatting. Strikethrough text on a card becomes a tag on that card.',
     },
     {
       heading: 'Format your doc for clean cards',

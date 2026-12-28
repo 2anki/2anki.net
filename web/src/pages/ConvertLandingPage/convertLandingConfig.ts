@@ -845,7 +845,7 @@ const wordToAnki: LandingCopy = {
     },
     {
       q: 'What in my document becomes the front of the card?',
-      a: 'Headings. Each heading (H1 through H6) starts a new card and becomes its front; the paragraphs and images beneath it, up to the next heading, become the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front. If your notes have no headings, add them where each card should begin.',
+      a: 'Headings. Each heading (H1 through H6) starts a new card and becomes its front; the paragraphs and images beneath it, up to the next heading, become the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front. A list item with its own list nested under it is the front instead, and the nested list is the back. If your notes have no headings, add them where each card should begin.',
     },
     {
       q: 'Can I convert a Google Doc to Anki this way?',

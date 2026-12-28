@@ -380,6 +380,7 @@ async function convertFile(
     const overlappingClozeOff = input.settings.overlappingCloze === 'off';
     const html = await convertDocxToHTML(docxBytes, recordingSink, {
       bulletFanOut: overlappingClozeOff,
+      strikethroughBecomesTag: input.settings.useTags,
     });
     const pairedHtml = overlappingClozeOff
       ? pairWordQuestionParagraphs(html)
