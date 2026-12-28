@@ -29,6 +29,7 @@ import { wordDocumentWithText } from '../test/fakes/chatWordDocuments';
 import {
   nestedDivs,
   pageNestedTooDeeply,
+  pageOverHalfTheTagWork,
   pageOverTagWork,
   pageOverTagWorkInEndTags,
   pageUnderTagWork,
@@ -80,7 +81,18 @@ function zipOf(html: string): Express.Multer.File {
   );
 }
 
-async function send(file: Express.Multer.File) {
+function zipOfPages(pages: Record<string, string>): Express.Multer.File {
+  const entries = Object.fromEntries(
+    Object.entries(pages).map(([name, html]) => [name, strToU8(html)])
+  );
+  return attachment(
+    'notes.zip',
+    'application/zip',
+    Buffer.from(zipSync(entries))
+  );
+}
+
+async function send(...files: Express.Multer.File[]) {
   const { client, stream } = fakeAnthropicStreaming([
     { type: 'text', text: 'answer' },
   ]);
@@ -101,7 +113,7 @@ async function send(file: Express.Multer.File) {
     locals: { owner: 42, chat_consent_at: new Date() },
   } as unknown as Response;
   await controller.sendMessage(
-    { body: { content: 'Make cards' }, files: [file] } as unknown as Request,
+    { body: { content: 'Make cards' }, files } as unknown as Request,
     res
   );
   const events = ((res.write as Mock).mock.calls as [string][]).map(
@@ -156,6 +168,36 @@ describe('ChatController.sendMessage with an attachment nested too deeply', () =
       expect(stream).not.toHaveBeenCalled();
     }
   );
+
+  it('says so when the pages of one zip pass the tag work limit together', async () => {
+    const { events, stream } = await send(
+      zipOfPages({
+        'one.html': pageOverHalfTheTagWork('First page.'),
+        'two.html': pageOverHalfTheTagWork('Second page.'),
+      })
+    );
+
+    expect(events).toEqual([REFUSAL]);
+    expect(stream).not.toHaveBeenCalled();
+  });
+
+  it('says so when attachments of one message pass the tag work limit together', async () => {
+    const { events, stream } = await send(
+      zipOf(pageOverHalfTheTagWork('First page.')),
+      zipOf(pageOverHalfTheTagWork('Second page.'))
+    );
+
+    expect(events).toEqual([REFUSAL]);
+    expect(stream).not.toHaveBeenCalled();
+  });
+
+  it('reads one of those pages alone', async () => {
+    const { stream } = await send(zipOf(pageOverHalfTheTagWork('First page.')));
+
+    expect(stream.mock.calls[0][0].messages.at(-1).content).toContain(
+      'First page.'
+    );
+  });
 
   it('reads a deep HTML page under the tag work limit inside a zip', async () => {
     const { events, stream } = await send(

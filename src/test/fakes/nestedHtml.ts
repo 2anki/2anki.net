@@ -20,6 +20,21 @@ export function pageOverTagWorkInEndTags(): string {
   return `<!doctype html><html><body>${spans}Notes${'</x>'.repeat(TAGS_PAST_THE_TAG_WORK_LIMIT)}</body></html>`;
 }
 
+export function pageOverTagWorkInText(): string {
+  return `<!doctype html><html><body><b>${'<div>'.repeat(LEVELS_UNDER_THE_LIMIT)}${'a '.repeat(TAGS_PAST_THE_TAG_WORK_LIMIT)}</body></html>`;
+}
+
+export function pageOverHalfTheTagWork(innermost: string): string {
+  return pageInsideDivs(
+    `<p>${innermost}</p>${'<li>'.repeat(Math.floor(TAGS_PAST_THE_TAG_WORK_LIMIT * 0.6))}`
+  );
+}
+
+export function paragraphWithAttributes(count: number): string {
+  const attributes = Array.from({ length: count }, (_unused, n) => `a${n}`);
+  return `<!doctype html><html><body><p ${attributes.join(' ')}>Notes</p></body></html>`;
+}
+
 export function pageUnderTagWork(innermost: string): string {
   return pageInsideDivs(
     `<p>${innermost}</p>${'<li>'.repeat(Math.floor(TAGS_PAST_THE_TAG_WORK_LIMIT / 4))}`

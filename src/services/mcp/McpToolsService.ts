@@ -99,6 +99,9 @@ const MAX_URL_BYTES = 100 * 1024 * 1024;
 export const MCP_URL_FETCH_DEADLINE_MS = 120_000;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PREVIEW_CARD_LIMIT = 20;
+// A typed answer is a few words; a back past this is read as not typable
+// without parsing it, so 500 cards do not each cost a full page read.
+const MAX_TYPABLE_BACK_CHARS = 1000;
 const DEFAULT_DECK_NAME = 'MCP deck';
 const DATA_URL_PREFIX = /^data:[^,]*,/;
 const NO_CARDS_FOUND_MESSAGE =
@@ -1158,7 +1161,11 @@ export class McpToolsService {
       options.noteType === 'cloze' ? hasClozeMarkup(markdown) : false;
     const inputAnswerTypable =
       options.noteType === 'input'
-        ? cards.every((card) => isTypableAnswer(card.back))
+        ? cards.every(
+            (card) =>
+              card.back.length <= MAX_TYPABLE_BACK_CHARS &&
+              isTypableAnswer(card.back)
+          )
         : true;
     const { applied, ignored } = buildAppliedOptions(
       options,

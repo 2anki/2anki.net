@@ -1,5 +1,8 @@
 import { isTypableAnswer, typableAnswerText } from './isTypableAnswer';
-import { MAX_NESTING_LEVELS } from './htmlTooLargeToParse';
+import {
+  MAX_IN_PROCESS_TAG_WORK,
+  MAX_NESTING_LEVELS,
+} from './htmlTooLargeToParse';
 
 const tooDeeplyNestedAnswer = `${'<b>'.repeat(MAX_NESTING_LEVELS)}Lyon${'</b>'.repeat(MAX_NESTING_LEVELS)}`;
 
@@ -75,5 +78,15 @@ describe('typableAnswerText', () => {
 describe('isTypableAnswer on an answer nested too deeply', () => {
   it('rejects it', () => {
     expect(isTypableAnswer(tooDeeplyNestedAnswer)).toBe(false);
+  });
+});
+
+describe('isTypableAnswer on an answer over the tag work limit', () => {
+  it('rejects it', () => {
+    const spans = MAX_NESTING_LEVELS - 10;
+    const strayEndTags = Math.ceil(MAX_IN_PROCESS_TAG_WORK / spans) + 100;
+    const answer = `${'<span>'.repeat(spans)}Lyon${'</x>'.repeat(strayEndTags)}`;
+
+    expect(isTypableAnswer(answer)).toBe(false);
   });
 });

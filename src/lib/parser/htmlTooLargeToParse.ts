@@ -1,7 +1,9 @@
-import { html as parse5Html, Parser } from 'parse5';
+import { html as parse5Html, Parser, Tokenizer } from 'parse5';
 import type {
   ParserOptions,
   Token,
+  TokenHandler,
+  TokenizerOptions,
   TreeAdapter,
   TreeAdapterTypeMap,
 } from 'parse5';
@@ -52,16 +54,23 @@ export const MAX_PARSABLE_ELEMENTS = 900_000;
 // their indented blocks, is 805 levels, so the limit has to stay above that.
 export const MAX_NESTING_LEVELS = 1000;
 
-// The tag work of a page is the sum, over every start and end tag, of the
-// elements open when the tree builder reads it. parse5 walks the open
-// elements for many tags, so the work of reading a page grows with this sum,
-// not with its size alone. It bounds the readers in the server process.
-// Of the real fixtures, the densest holds 0.38 a character and the heaviest
-// 18.3 an element: a page that dense at the 5 MB empty-deck reading cap is 2
-// million, 15 times under the limit, and one that heavy at the 900,000
-// element limit is 16.5 million, 1.8 times under. A page nested 990 levels
+// The tag work of a page is the sum, over every start and end tag and every
+// run of text read while formatting is open, of the elements open when the
+// tree builder reads it, plus, for each attribute name, the attributes its
+// tag already holds. parse5 walks the open elements for each of those, so
+// the work of reading a page grows with this sum, not with its size alone.
+// It bounds the readers in the server process.
+// Of the real fixtures, the densest holds 0.42 a character and the heaviest
+// 22.8 an element: a page that dense at the 5 MB empty-deck reading cap is
+// 2.2 million, 13 times under the limit, and one that heavy at the 900,000
+// element limit is 20.5 million, 1.46 times under. A page nested 990 levels
 // deep passes it in about 30,000 tags.
 export const MAX_IN_PROCESS_TAG_WORK = 30_000_000;
+
+// parse5 compares each attribute name with the ones its tag already holds, so
+// the work of one tag grows with the square of its attributes. The real
+// fixtures hold at most 4 on a tag.
+export const MAX_ATTRIBUTES_PER_TAG = 1000;
 
 const HTML_TOO_LARGE_TO_PARSE = 'HtmlTooLargeToParseError';
 const HTML_NESTED_TOO_DEEPLY = 'HtmlNestedTooDeeplyError';
@@ -104,6 +113,7 @@ export interface MarkupTally {
   dictionaryAttributes: number;
   deepestLevel: number;
   tagWork: number;
+  mostAttributesOnATag: number;
 }
 
 export function heapBytesOf(tally: MarkupTally): number {
@@ -123,6 +133,7 @@ export function heapBytesOf(tally: MarkupTally): number {
 function isOverTheLimit(tally: MarkupTally): boolean {
   return (
     tally.elements > MAX_PARSABLE_ELEMENTS ||
+    tally.mostAttributesOnATag > MAX_ATTRIBUTES_PER_TAG ||
     heapBytesOf(tally) > MAX_PARSE_HEAP_BYTES
   );
 }
@@ -131,8 +142,18 @@ function isNestedTooDeeply(tally: MarkupTally): boolean {
   return tally.deepestLevel > MAX_NESTING_LEVELS;
 }
 
-function isOverTheTagWorkLimit(tally: MarkupTally): boolean {
-  return tally.tagWork > MAX_IN_PROCESS_TAG_WORK;
+// One request reads its pages out of one budget, so a request of many pages
+// is held to the work of one.
+export class TagWorkBudget {
+  private remaining = MAX_IN_PROCESS_TAG_WORK;
+
+  get left(): number {
+    return Math.max(0, this.remaining);
+  }
+
+  spend(tagWork: number): void {
+    this.remaining -= tagWork;
+  }
 }
 
 const NUL = 0;
@@ -298,6 +319,7 @@ class ParseCounter {
     dictionaryAttributes: 0,
     deepestLevel: 0,
     tagWork: 0,
+    mostAttributesOnATag: 0,
   };
 
   constructor(private readonly tagWorkLimit: number) {}
@@ -349,6 +371,15 @@ class ParseCounter {
 
   tag(openElements: number): void {
     this.tally.tagWork += openElements;
+    this.stopPastTheLimit();
+  }
+
+  attributeName(attributesHeld: number): void {
+    this.tally.tagWork += attributesHeld;
+    this.tally.mostAttributesOnATag = Math.max(
+      this.tally.mostAttributesOnATag,
+      attributesHeld + 1
+    );
     this.stopPastTheLimit();
   }
 
@@ -479,10 +510,63 @@ export function pieceHeapCeiling(html: string): number {
   return bytes;
 }
 
-// The parser cheerio.load runs, charging each start and end tag the
-// elements open when the tree builder reads it.
+class AttributeCountingTokenizer extends Tokenizer {
+  constructor(
+    options: TokenizerOptions,
+    handler: TokenHandler,
+    private readonly counter: ParseCounter
+  ) {
+    super(options, handler);
+  }
+
+  protected override _leaveAttrName(): void {
+    const token = this.currentToken;
+    if (token != null && 'attrs' in token) {
+      this.counter.attributeName(token.attrs.length);
+    }
+    super._leaveAttrName();
+  }
+}
+
+// The parser cheerio.load runs, charging each start and end tag, and each
+// run of text read while formatting is open, the elements open when the tree
+// builder reads it, and each attribute name the ones its tag already holds.
 function tagCountingParser(counter: ParseCounter) {
   return class TagCountingParser extends Parser<CountedTreeMap> {
+    constructor(
+      options?: ParserOptions<CountedTreeMap>,
+      document?: CountedTreeMap['document'],
+      fragmentContext?: CountedTreeMap['element'] | null
+    ) {
+      super(options, document, fragmentContext);
+      this.tokenizer = new AttributeCountingTokenizer(
+        this.options,
+        this,
+        counter
+      );
+    }
+
+    override onCharacter(token: Token.CharacterToken): void {
+      this.chargeTextUnderFormatting();
+      super.onCharacter(token);
+    }
+
+    override onWhitespaceCharacter(token: Token.CharacterToken): void {
+      this.chargeTextUnderFormatting();
+      super.onWhitespaceCharacter(token);
+    }
+
+    override onNullCharacter(token: Token.CharacterToken): void {
+      this.chargeTextUnderFormatting();
+      super.onNullCharacter(token);
+    }
+
+    private chargeTextUnderFormatting(): void {
+      if (this.activeFormattingElements.entries.length > 0) {
+        counter.tag(this.openElements.stackTop + 1);
+      }
+    }
+
     override onStartTag(token: Token.TagToken): void {
       counter.tag(this.openElements.stackTop + 1);
       super.onStartTag(token);
@@ -555,11 +639,12 @@ export function refuseNestedTooDeeply(html: string): never {
   throw new HtmlNestedTooDeeplyError();
 }
 
-function refuseOverTheTagWorkLimit(html: string): never {
+function refuseOverTheTagWorkLimit(html: string, tagWorkLeft: number): never {
   console.info(
     '[DeckParser] page over the in-process tag work limit, refused',
     {
       bytes: html.length,
+      tagWorkLeft,
       thresholdTagWork: MAX_IN_PROCESS_TAG_WORK,
     }
   );
@@ -578,6 +663,7 @@ function refuseOverTheLimit(
     bytes: html.length,
     thresholdHeapBytes: MAX_PARSE_HEAP_BYTES,
     thresholdElements: MAX_PARSABLE_ELEMENTS,
+    thresholdAttributesPerTag: MAX_ATTRIBUTES_PER_TAG,
   });
   throw new HtmlTooLargeToParseError();
 }
@@ -590,11 +676,19 @@ export function refuseHtmlFragmentTooLargeToParse(html: string): void {
   refuseOverTheLimit(html, tallyFragmentUpToLimit);
 }
 
-// For a reader in the server process, which also bounds the tag work.
-export function refuseHtmlTooLargeToReadInProcess(html: string): void {
+// For a reader in the server process, which also bounds the tag work. A
+// reader of several pages passes the budget of its request.
+export function refuseHtmlTooLargeToReadInProcess(
+  html: string,
+  budget: TagWorkBudget = new TagWorkBudget()
+): void {
   refuseOverTheLimit(html, (page) => {
-    const tally = tallyMarkupUpToTagWorkLimit(page);
-    if (isOverTheTagWorkLimit(tally)) refuseOverTheTagWorkLimit(page);
+    const tagWorkLeft = budget.left;
+    const tally = tallyUpToLimit(parseDocument(page), tagWorkLeft);
+    if (tally.tagWork > tagWorkLeft) {
+      refuseOverTheTagWorkLimit(page, tagWorkLeft);
+    }
+    budget.spend(tally.tagWork);
     return tally;
   });
 }
@@ -619,6 +713,9 @@ export function isHtmlFitToParse(html: string): boolean {
   return isFit(html, refuseHtmlTooLargeToParse);
 }
 
-export function isHtmlFitToReadInProcess(html: string): boolean {
-  return isFit(html, refuseHtmlTooLargeToReadInProcess);
+export function isHtmlFitToReadInProcess(
+  html: string,
+  budget: TagWorkBudget = new TagWorkBudget()
+): boolean {
+  return isFit(html, (page) => refuseHtmlTooLargeToReadInProcess(page, budget));
 }

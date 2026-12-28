@@ -4,7 +4,10 @@ import { logUploadCensuses } from './logUploadCensuses';
 import { READING_MAX_FILES } from './readEmptyUpload';
 import { wordDocumentWithText } from '../../test/fakes/chatWordDocuments';
 import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
-import { pageOverTagWork } from '../../test/fakes/nestedHtml';
+import {
+  pageOverHalfTheTagWork,
+  pageOverTagWork,
+} from '../../test/fakes/nestedHtml';
 
 function wordFiles(count: number, text: string) {
   return Array.from({ length: count }, (_unused, n) => ({
@@ -72,4 +75,25 @@ describe('logUploadCensuses', () => {
       expect(censusLines[0]).toContain('"words":2');
     }
   );
+
+  it('censuses the files of a request out of one tag work budget', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await logUploadCensuses([
+      {
+        originalname: 'one.html',
+        buffer: Buffer.from(pageOverHalfTheTagWork('one')),
+      },
+      {
+        originalname: 'two.html',
+        buffer: Buffer.from(pageOverHalfTheTagWork('two three')),
+      },
+    ]);
+
+    const censusLines = info.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.startsWith('  census='));
+    expect(censusLines).toHaveLength(1);
+    expect(censusLines[0]).toContain('"words":1');
+  });
 });

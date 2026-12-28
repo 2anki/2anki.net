@@ -9,6 +9,7 @@ import {
 import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
 import {
   pageNestedTooDeeply,
+  pageOverHalfTheTagWork,
   pageOverTagWork,
   pageUnderTagWork,
 } from '../../test/fakes/nestedHtml';
@@ -199,6 +200,20 @@ describe('readEmptyUpload', () => {
       bytesFrom({
         'busy.html': pageOverTagWork(),
         'notes.html': '<p>two words</p>',
+      })
+    );
+    expect(reading).toMatchObject({ kind: 'document', words: 2 });
+  });
+
+  it('reads the files of a request out of one tag work budget', async () => {
+    const reading = await readEmptyUpload(
+      [
+        { originalname: 'one.html', size: 10 },
+        { originalname: 'two.html', size: 10 },
+      ],
+      bytesFrom({
+        'one.html': pageOverHalfTheTagWork('two words'),
+        'two.html': pageOverHalfTheTagWork('three more words'),
       })
     );
     expect(reading).toMatchObject({ kind: 'document', words: 2 });

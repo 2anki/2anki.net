@@ -2,24 +2,31 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  MAX_ATTRIBUTES_PER_TAG,
   MAX_IN_PROCESS_TAG_WORK,
   MAX_NESTING_LEVELS,
   MAX_PARSABLE_ELEMENTS,
   isHtmlFitToParse,
   isHtmlFitToReadInProcess,
   isHtmlNestedTooDeeplyError,
+  isHtmlTooLargeToParseError,
+  refuseHtmlTooLargeToParse,
   refuseHtmlTooLargeToReadInProcess,
   tallyMarkupUpToLimit,
   tallyMarkupUpToTagWorkLimit,
+  TagWorkBudget,
 } from './htmlTooLargeToParse';
 import {
+  pageOverHalfTheTagWork,
   pageOverTagWork,
   pageOverTagWorkInEndTags,
+  pageOverTagWorkInText,
+  paragraphWithAttributes,
 } from '../../test/fakes/nestedHtml';
 import { CENSUS_MAX_HTML_CHARS } from '../../infrastracture/adapters/fileConversion/documentStructureCensus';
 
 const MARGIN_AT_THE_READING_CAP = 10;
-const MARGIN_AT_THE_ELEMENT_LIMIT = 1.5;
+const MARGIN_AT_THE_ELEMENT_LIMIT = 1.4;
 
 const FIXTURE_DIRECTORIES = [
   path.join(__dirname, '../../test/fixtures'),
@@ -73,6 +80,28 @@ describe('the tag work of a page', () => {
     expect(tally.tagWork).toBeGreaterThan(500 * 1000);
   });
 
+  it('counts text read while a formatting element is open', () => {
+    const levels = 500;
+    const words = 1000;
+    const plain = tallyMarkupUpToLimit(
+      `${'<div>'.repeat(levels)}${'a '.repeat(words)}`
+    );
+    const formatted = tallyMarkupUpToLimit(
+      `<b>${'<div>'.repeat(levels)}${'a '.repeat(words)}`
+    );
+
+    expect(formatted.tagWork - plain.tagWork).toBeGreaterThan(
+      2 * words * levels
+    );
+  });
+
+  it('counts the attributes a tag already holds as each new one is read', () => {
+    const count = 500;
+    const tally = tallyMarkupUpToLimit(paragraphWithAttributes(count));
+
+    expect(tally.tagWork).toBeGreaterThan((count * (count - 1)) / 2);
+  });
+
   it('stops counting once the limit is passed', () => {
     const tenTimesTheLimit = Math.ceil(
       (10 * MAX_IN_PROCESS_TAG_WORK) / MAX_NESTING_LEVELS
@@ -92,6 +121,7 @@ describe('isHtmlFitToReadInProcess', () => {
   it.each([
     ['start tags', pageOverTagWork()],
     ['end tags that close nothing', pageOverTagWorkInEndTags()],
+    ['words inside formatting', pageOverTagWorkInText()],
   ])('refuses a page whose %s pass the tag work limit', (_label, html) => {
     expect(tallyMarkupUpToLimit(html).deepestLevel).toBeLessThanOrEqual(
       MAX_NESTING_LEVELS
@@ -106,6 +136,22 @@ describe('isHtmlFitToReadInProcess', () => {
     );
 
     expect(isHtmlNestedTooDeeplyError(failure)).toBe(true);
+  });
+
+  it('spends one budget across the pages of a request', () => {
+    const budget = new TagWorkBudget();
+
+    expect(
+      isHtmlFitToReadInProcess(pageOverHalfTheTagWork('one'), budget)
+    ).toBe(true);
+    expect(
+      isHtmlFitToReadInProcess(pageOverHalfTheTagWork('two'), budget)
+    ).toBe(false);
+  });
+
+  it('reads each of those pages with a budget of its own', () => {
+    expect(isHtmlFitToReadInProcess(pageOverHalfTheTagWork('one'))).toBe(true);
+    expect(isHtmlFitToReadInProcess(pageOverHalfTheTagWork('two'))).toBe(true);
   });
 
   it('leaves the conversion child its own limits', () => {
@@ -150,5 +196,34 @@ describe('isHtmlFitToReadInProcess', () => {
         `<html><body>${body.repeat(copies)}</body></html>`
       )
     ).toBe(true);
+  });
+});
+
+describe('a tag with too many attributes', () => {
+  it.each([
+    ['the conversion child', refuseHtmlTooLargeToParse],
+    ['a reader in the server process', refuseHtmlTooLargeToReadInProcess],
+  ])('is refused as too large to parse by %s', (_label, refuse) => {
+    const failure = failureOf(() =>
+      refuse(paragraphWithAttributes(MAX_ATTRIBUTES_PER_TAG + 1))
+    );
+
+    expect(isHtmlTooLargeToParseError(failure)).toBe(true);
+  });
+
+  it('is read at the limit', () => {
+    expect(
+      isHtmlFitToReadInProcess(paragraphWithAttributes(MAX_ATTRIBUTES_PER_TAG))
+    ).toBe(true);
+  });
+
+  it('leaves every real fixture far under the limit', () => {
+    const most = Math.max(
+      ...realFixturePages().map(
+        (html) => tallyMarkupUpToLimit(html).mostAttributesOnATag
+      )
+    );
+
+    expect(most * 10).toBeLessThanOrEqual(MAX_ATTRIBUTES_PER_TAG);
   });
 });

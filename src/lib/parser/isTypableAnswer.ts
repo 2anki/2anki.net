@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { isHtmlFitToParse } from './htmlTooLargeToParse';
+import { isHtmlFitToReadInProcess } from './htmlTooLargeToParse';
 
 const MAX_TYPABLE_ANSWER_LENGTH = 40;
 const STRUCTURAL_TAGS =
@@ -14,7 +14,7 @@ function extractText(back: string): string {
 }
 
 export function isTypableAnswer(back: string): boolean {
-  if (typeof back !== 'string' || !isHtmlFitToParse(back)) {
+  if (typeof back !== 'string' || !isHtmlFitToReadInProcess(back)) {
     return false;
   }
   const text = extractText(back);

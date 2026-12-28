@@ -1,5 +1,8 @@
 import * as cheerio from 'cheerio';
-import { refuseHtmlTooLargeToReadInProcess } from '../../../lib/parser/htmlTooLargeToParse';
+import {
+  refuseHtmlTooLargeToReadInProcess,
+  TagWorkBudget,
+} from '../../../lib/parser/htmlTooLargeToParse';
 import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
 import { runCensusDocxToHtml } from '../../../lib/conversionPool';
@@ -215,8 +218,11 @@ function countWords(root: CensusNode): number {
   return words;
 }
 
-export function censusFromHtml(html: string): DocumentStructureCensus {
-  refuseHtmlTooLargeToReadInProcess(html);
+export function censusFromHtml(
+  html: string,
+  tagWork: TagWorkBudget = new TagWorkBudget()
+): DocumentStructureCensus {
+  refuseHtmlTooLargeToReadInProcess(html, tagWork);
   const $ = cheerio.load(html);
   return {
     chars: html.length,
@@ -239,11 +245,13 @@ export function censusFromHtml(html: string): DocumentStructureCensus {
 // only a fast path that spares the child an honest oversized file; a crafted
 // directory just sends the file to the child. One allowance is spent across
 // the Word documents of a request, and the HTML that comes back is capped.
+// The pages of a request are read out of one tag work budget.
 export const CENSUS_MAX_DOCX_TEXT_BYTES = WORD_SCAN_MAX_CHARS;
 export const CENSUS_MAX_HTML_CHARS = WORD_SCAN_MAX_CHARS;
 
 export class CensusAllowance {
   left = CENSUS_MAX_DOCX_TEXT_BYTES;
+  readonly tagWork = new TagWorkBudget();
 }
 
 const WORD_PICTURE_PREFIX = 'word/media/';
@@ -299,7 +307,7 @@ async function censusWordDocument(
   }
   allowance.left -= Math.max(0, html.length - declared);
   if (html.length > CENSUS_MAX_HTML_CHARS) return skipped('html_over_cap');
-  return censusFromHtml(html);
+  return censusFromHtml(html, allowance.tagWork);
 }
 
 export async function censusUploadedFile(
@@ -321,7 +329,7 @@ export async function censusUploadedFile(
       return await censusWordDocument(buffer, allowance);
     }
     if (TEXTUAL_EXTENSIONS.test(originalname) && !opensAsZipArchive(buffer)) {
-      return censusFromHtml(buffer.toString('utf8'));
+      return censusFromHtml(buffer.toString('utf8'), allowance.tagWork);
     }
     return null;
   } catch {
