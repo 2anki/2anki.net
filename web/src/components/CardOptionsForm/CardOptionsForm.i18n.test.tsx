@@ -338,4 +338,24 @@ describe('CardOptionsForm in Japanese', () => {
       })
     );
   });
+
+  it.each([
+    ['a paying subscriber', { patreon: false, subscriber: true }],
+    ['a lifetime member', { patreon: true, subscriber: false }],
+  ])('shows the same Japanese labels to %s', async (_who, locals) => {
+    mockUseUserLocals.mockReturnValue({
+      data: { locals },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderForm();
+
+    expect(
+      await screen.findByRole('option', { name: '日本語' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '青' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '左' })).toBeInTheDocument();
+  });
 });
