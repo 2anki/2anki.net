@@ -501,7 +501,7 @@ class NotionController {
         await this.claimExistingJob(jobRepository, id, owner, job.id);
       }
 
-      await this.enforceJobLimit(jobRepository, id, owner, paying);
+      await this.enforceJobLimit(jobRepository, id, owner, paying, job.id);
 
       const correlation = {
         requestId: safeString(res.locals.requestId),
@@ -642,7 +642,8 @@ class NotionController {
     jobRepository: JobRepository,
     id: string,
     owner: string,
-    paying: boolean
+    paying: boolean,
+    jobId: number
   ): Promise<void> {
     const checkLimit = new CheckJobLimitUseCase(jobRepository);
     const maxJobs = paying ? Infinity : 1;
@@ -654,7 +655,7 @@ class NotionController {
         owner,
         reason: 'Free plan — one conversion at a time',
       });
-      console.info('[event] paywall_shown', { owner, attemptedJobId: id });
+      console.info('[event] paywall_shown', { owner, jobId });
       throw new JobLimitError(owner);
     }
   }

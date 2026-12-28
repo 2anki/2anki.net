@@ -31,15 +31,26 @@ function loggableCode(error: unknown): string | number | undefined {
     : undefined;
 }
 
+const UNPRINTABLE_ERROR = '<unprintable error>';
+
+function printed(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return UNPRINTABLE_ERROR;
+  }
+}
+
 export function errorWithoutObjectIds(error: unknown): LoggableError {
   if (!(error instanceof Error)) {
-    return { name: 'Error', message: withoutObjectIds(String(error)) };
+    return { name: 'Error', message: withoutObjectIds(printed(error)) };
   }
   const code = loggableCode(error);
+  const { message, stack } = error as { message: unknown; stack?: unknown };
   return {
     name: errorName(error),
     ...(code == null ? {} : { code }),
-    message: withoutObjectIds(error.message),
-    ...(error.stack == null ? {} : { stack: withoutObjectIds(error.stack) }),
+    message: typeof message === 'string' ? withoutObjectIds(message) : '',
+    ...(typeof stack === 'string' ? { stack: withoutObjectIds(stack) } : {}),
   };
 }

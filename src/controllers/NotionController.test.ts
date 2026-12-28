@@ -1387,6 +1387,26 @@ describe('NotionController', () => {
       );
 
       it.each(ids)(
+        'logs a free account turned away at the job limit by job number, without the %s page id',
+        async (_label, id) => {
+          setupConvertMocks({ withinLimit: false });
+          req.body = { ...req.body, id };
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+
+          expect(res.status).toHaveBeenCalledWith(402);
+          expect(infoSpy.mock.calls).toContainEqual([
+            '[event] paywall_shown',
+            { owner: 'owner1', jobId: 77 },
+          ]);
+          expect(logged()).not.toContain(id);
+        }
+      );
+
+      it.each(ids)(
         'logs a Notion search error that names a page by its %s id without the id',
         async (_label, id) => {
           service = {

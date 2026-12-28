@@ -179,6 +179,52 @@ describe('sendErrorResponse', () => {
     ]);
   });
 
+  it.each([
+    ['an object with no prototype', () => Object.create(null)],
+    [
+      'an error whose message is not a string',
+      () => Object.assign(new Error('x'), { message: 42 }),
+    ],
+    [
+      'an error whose stack is not a string',
+      () => Object.assign(new Error('x'), { stack: { frames: [] } }),
+    ],
+    [
+      'a Notion error whose message is not a string',
+      () =>
+        Object.assign(makeAPIResponseError(APIErrorCode.ObjectNotFound, 404), {
+          message: { text: 'odd' },
+        }),
+    ],
+  ])(
+    'sends the answer it sends without a log line for %s',
+    (_case, makeError) => {
+      const logged = makeResponse();
+      const unlogged = makeResponse();
+
+      sendErrorResponse(makeError(), logged as unknown as Response);
+      sendUnloggedErrorResponse(makeError(), unlogged as unknown as Response);
+
+      expect({ status: logged.statusCode, body: logged.body }).toEqual({
+        status: unlogged.statusCode,
+        body: unlogged.body,
+      });
+    }
+  );
+
+  it('keeps the mapped status of a Notion error whose message is not a string', () => {
+    const res = makeResponse();
+
+    sendErrorResponse(
+      Object.assign(makeAPIResponseError(APIErrorCode.ObjectNotFound, 404), {
+        message: { text: 'odd' },
+      }),
+      res as unknown as Response
+    );
+
+    expect(res.statusCode).toBe(404);
+  });
+
   it('sends the same answer without a log line from sendUnloggedErrorResponse', () => {
     const res = makeResponse();
 
