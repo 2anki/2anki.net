@@ -57,6 +57,7 @@ import { MonthlyLimitPartial } from '../../../../services/NotionService/helpers/
 import { toCardCountBucket } from '../../../analytics/cardCountBucket';
 import { startOfNextMonthUtc } from '../../../User/startOfMonthUtc';
 import type { ConversionWorkerRequest } from '../../../conversionRequestTypes';
+import { errorName } from '../../../log/errorName';
 
 type ConversionSource = 'notion' | 'upload' | 'google_drive';
 
@@ -314,8 +315,7 @@ async function replaceEarlierDecksOfPage(
       await uploadRepository.deleteUpload(Number(owner), earlier.key);
     } catch (error) {
       console.error(`${logPrefix} failed to remove an earlier deck`, {
-        key: earlier.key,
-        error,
+        name: errorName(error),
       });
     }
   }
@@ -345,7 +345,7 @@ export default async function performConversion(
   const logPrefix = conversionLogPrefix({ jobDbId, requestId });
   api.logPrefix = logPrefix;
   const startedAt = Date.now();
-  console.info(`${logPrefix} started`, { pageId: id });
+  console.info(`${logPrefix} started`);
   const resolvedSignupOrigin = signupOrigin ?? null;
 
   const storage = new StorageHandler();
@@ -666,13 +666,12 @@ export default async function performConversion(
   } catch (error) {
     if (error instanceof PythonExitError) {
       console.error(`${logPrefix} python crash`, {
-        pageId: id,
         kind: error.kind,
         code: error.code,
         rawOutput: scrubPythonRawOutputTail(error.rawOutput),
       });
     } else {
-      console.error(`${logPrefix} failed`, { pageId: id, error });
+      console.error(`${logPrefix} failed`, { error });
     }
     if (isNotionUnauthorizedError(error)) {
       const ownerNum = Number(owner);
@@ -715,9 +714,8 @@ export default async function performConversion(
         fs.rmSync(workspaceLocation, { recursive: true, force: true });
       } catch (cleanupError) {
         console.error(`${logPrefix} workspace cleanup failed`, {
-          pageId: id,
-          message:
-            cleanupError instanceof Error ? cleanupError.message : 'unknown',
+          name: errorName(cleanupError),
+          code: (cleanupError as NodeJS.ErrnoException)?.code,
         });
       }
     }

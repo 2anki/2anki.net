@@ -186,6 +186,29 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain(token);
   });
 
+  it.each([
+    ['//download/', 'https://2anki.net//download/'],
+    ['/download//', 'https://2anki.net/download//'],
+    ['/%2Fdownload%2F', 'https://2anki.net/%2Fdownload%2F'],
+    ['//s/', 'https://2anki.net/s//'],
+    ['/v//', 'https://2anki.net//v/'],
+    ['/users//r/', 'https://2anki.net/users%2Fr%2F'],
+  ])(
+    'writes the request %s and the referrer %s without the token',
+    async (requestPrefix, referrerPrefix) => {
+      const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+      const line = await logRequest(
+        `${requestPrefix}${token}`,
+        `${referrerPrefix}${token}`
+      );
+
+      expect(line).toContain(`"GET ${requestPrefix}<redacted> HTTP/1.1"`);
+      expect(line).toContain(`"${referrerPrefix}<redacted>"`);
+      expect(line).not.toContain(token);
+    }
+  );
+
   it('writes a referrer without a reset token encoded in its return address', async () => {
     const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
 

@@ -102,6 +102,25 @@ describe('parseFirstTouch', () => {
   );
 
   it.each([
+    ['/download/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/download/'],
+    ['/download//0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10/bulk', '/download/'],
+    ['%2Fdownload%2F0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/download/'],
+    ['/v/9f3a2b1c8d7e6f5a4b3c2d1e', '/v/'],
+    ['//V/9f3a2b1c8d7e6f5a4b3c2d1e', '/v/'],
+    ['/api/users/magic/9f3a2b1c8d7e6f5a4b3c2d1e', '/api/users/magic/'],
+    [
+      '/api/mcp/decks/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10/download',
+      '/api/mcp/decks/',
+    ],
+  ])(
+    'drops the capability id from a download, session, magic link or MCP deck landing path %s',
+    (landingPath, expected) => {
+      const raw = JSON.stringify({ landingPath, referrer: null });
+      expect(parseFirstTouch(raw).signupOrigin).toBe(expected);
+    }
+  );
+
+  it.each([
     '/',
     '/pricing',
     '/pdf-to-anki',

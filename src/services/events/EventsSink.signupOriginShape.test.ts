@@ -39,6 +39,9 @@ describe('EventsSink signup_origin from a stored variant', () => {
     ['/s%2F0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
     ['/users//r/9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
     ['/users%2Fr%2F9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ['/download/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/download/'],
+    ['//download//0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/download/'],
+    ['/v%2F9f3a2b1c8d7e6f5a4b3c2d1e', '/v/'],
     ['/nclex', '/nclex'],
   ])(
     'stores %s as %s on a server-side event',

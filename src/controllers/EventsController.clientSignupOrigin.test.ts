@@ -52,6 +52,9 @@ describe('EventsController client-supplied signup_origin', () => {
     ['/s%2F0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/s/'],
     ['/users//r/9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
     ['/USERS%2FR%2F9f3a2b1c8d7e6f5a4b3c2d1e', '/users/r/'],
+    ['/download/0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/download/'],
+    ['/download%2F%2F0b7c6a1e-4f7d-4c39-9a51-3f0e2d8b9c10', '/download/'],
+    ['//v/9f3a2b1c8d7e6f5a4b3c2d1e', '/v/'],
   ])('stores %s as %s', (sent, expected) => {
     const executeSpy = trackWithClientOrigin(sent);
     expect(executeSpy).toHaveBeenCalledWith(

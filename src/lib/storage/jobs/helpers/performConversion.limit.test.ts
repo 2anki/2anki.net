@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { inspect } from 'node:util';
 import type { Knex } from 'knex';
 import { vi, type Mock } from 'vitest';
 
@@ -461,6 +462,29 @@ describe('performConversion — re-converting a page keeps the earlier deck unti
       expect(storage.delete).not.toHaveBeenCalledWith('deck-key');
     }
   );
+
+  it('logs a failed removal of the earlier deck without its storage key', async () => {
+    deliverDeckOfCards(10, storeBuiltDeck);
+    storage.delete.mockImplementation(async (key: string) => {
+      if (key === EARLIER_KEY) {
+        throw Object.assign(new Error(`Access Denied for ${EARLIER_KEY}`), {
+          name: 'AccessDenied',
+          Key: EARLIER_KEY,
+        });
+      }
+      return true;
+    });
+
+    await performConversion(database, request(false));
+    storage.delete.mockResolvedValue(true);
+
+    const errorCalls = vi.mocked(console.error).mock.calls;
+    expect(errorCalls).toContainEqual([
+      '[conversion] job=1 request=none failed to remove an earlier deck',
+      { name: 'AccessDenied' },
+    ]);
+    expect(inspect(errorCalls, { depth: 10 })).not.toContain(EARLIER_KEY);
+  });
 
   it('keeps the earlier deck when another conversion used the rest of the month during the build', async () => {
     deliverDeckOfCards(60, async () => {

@@ -1,4 +1,15 @@
-const BEARER_ROUTE_PREFIXES = ['/s/', '/users/r/'];
+const BEARER_ROUTE_PREFIXES = [
+  '/s/',
+  '/v/',
+  '/download/',
+  '/users/r/',
+  '/api/shares/',
+  '/api/download/recover/',
+  '/api/users/r/',
+  '/api/users/magic/',
+  '/api/users/verify/',
+  '/api/mcp/decks/',
+];
 const ENCODED_SLASH = /%(?:25)*2f/gi;
 const BACKSLASHES = /\\/g;
 const REPEATED_SLASHES = /\/{2,}/g;

@@ -69,6 +69,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { inspect } from 'node:util';
 import { APIResponseError, APIErrorCode } from '@notionhq/client';
 import performConversion from './performConversion';
 import NotionAPIWrapper from '../../../../services/NotionService/NotionAPIWrapper';
@@ -2030,8 +2031,11 @@ describe('performConversion — workspace cleanup', () => {
 });
 
 describe('performConversion — log correlation', () => {
+  const LOGGED_PAGE_ID = '7d0c1f8e-page-object-id-3b9a';
   let errorSpy: MockInstance;
   let infoSpy: MockInstance;
+  let warnSpy: MockInstance;
+  let debugSpy: MockInstance;
   let setJobFailedExecute: Mock;
 
   beforeEach(() => {
@@ -2040,6 +2044,12 @@ describe('performConversion — log correlation', () => {
       return undefined;
     });
     infoSpy = vi.spyOn(console, 'info').mockImplementation(function () {
+      return undefined;
+    });
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(function () {
+      return undefined;
+    });
+    debugSpy = vi.spyOn(console, 'debug').mockImplementation(function () {
       return undefined;
     });
     setJobFailedExecute = vi.fn().mockResolvedValue(undefined);
@@ -2101,7 +2111,7 @@ describe('performConversion — log correlation', () => {
     });
   }
 
-  it('stamps the start line with the [conversion] prefix and the db job id, keeping the raw page id out of the message', async () => {
+  it('stamps the start line with the [conversion] prefix and the db job id, and leaves the page id out', async () => {
     mockSuccessfulPipeline();
     const injectionId = 'page\ninjected-log-line';
 
@@ -2123,7 +2133,99 @@ describe('performConversion — log correlation', () => {
       '[conversion] job=42 request=req-start-1 started'
     );
     expect(startCall?.[0]).not.toContain('injected-log-line');
-    expect(startCall?.[1]).toEqual({ pageId: injectionId });
+    expect(startCall).toHaveLength(1);
+  });
+
+  function everyLoggedLine(): string {
+    return [errorSpy, infoSpy, warnSpy, debugSpy]
+      .flatMap((spy) => spy.mock.calls)
+      .map((call) => inspect(call, { depth: 10 }))
+      .join('\n');
+  }
+
+  it.each([
+    [
+      'successful',
+      () => {
+        mockSuccessfulPipeline();
+      },
+    ],
+    [
+      'failed',
+      () => {
+        (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+          return {
+            execute: vi.fn().mockRejectedValue(new Error('random error')),
+          };
+        });
+      },
+    ],
+    [
+      'crashed',
+      () => {
+        mockSuccessfulPipeline();
+        (BuildDeckForJobUseCase as Mock).mockImplementation(function () {
+          return {
+            execute: vi.fn().mockRejectedValue(
+              new PythonExitError('python died', {
+                kind: 'unknown',
+                rawOutput: 'ValueError: no back',
+                code: 1,
+              })
+            ),
+          };
+        });
+      },
+    ],
+  ])(
+    'keeps the page id out of every line of a %s conversion, with the job and request ids kept',
+    async (_outcome, arrange) => {
+      arrange();
+
+      await performConversion(mockDatabase, {
+        ...baseRequest,
+        id: LOGGED_PAGE_ID,
+        jobDbId: 42,
+        requestId: 'req-ids-4',
+      });
+
+      const logged = everyLoggedLine();
+      expect(logged).toContain('[conversion] job=42 request=req-ids-4');
+      expect(logged).not.toContain(LOGGED_PAGE_ID);
+    }
+  );
+
+  it('logs a failed workspace cleanup without the page id or the workspace path', async () => {
+    mockSuccessfulPipeline();
+    const ws = makeRealWorkspace();
+    mockWorkspaceCreation(ws);
+    const rmSpy = vi.spyOn(fs, 'rmSync').mockImplementation(() => {
+      throw Object.assign(
+        new Error(`EACCES: permission denied, rmdir '${ws.location}'`),
+        { code: 'EACCES' }
+      );
+    });
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      id: LOGGED_PAGE_ID,
+      jobDbId: 42,
+      requestId: 'req-clean-5',
+    });
+    rmSpy.mockRestore();
+    fs.rmSync(ws.location, { recursive: true, force: true });
+
+    const cleanupCall = errorSpy.mock.calls.find(
+      ([message]) =>
+        typeof message === 'string' &&
+        message.endsWith('workspace cleanup failed')
+    );
+    expect(cleanupCall).toEqual([
+      '[conversion] job=42 request=req-clean-5 workspace cleanup failed',
+      { name: 'Error', code: 'EACCES' },
+    ]);
+    expect(everyLoggedLine()).not.toContain(ws.location);
+    expect(everyLoggedLine()).not.toContain(LOGGED_PAGE_ID);
   });
 
   it('emits a completion line carrying the db job id and request id so duration can be derived', async () => {

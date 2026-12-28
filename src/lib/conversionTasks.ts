@@ -33,8 +33,7 @@ export async function runConversionInWorker(
       `${conversionLogPrefix({
         jobDbId: request.jobDbId,
         requestId: request.requestId,
-      })} notion token expired — marking job failed`,
-      { pageId: request.id }
+      })} notion token expired — marking job failed`
     );
     const jobRepo = new JobRepository(database);
     const setJobFailed = new SetJobFailedUseCase(jobRepo);

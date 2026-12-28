@@ -130,11 +130,9 @@ describe('runConversionInWorker', () => {
     );
 
     expect(infoSpy).toHaveBeenCalledWith(
-      expect.stringContaining(
-        '[conversion] job=99 request=req-expired-1 notion token expired'
-      ),
-      { pageId: baseRequest.id }
+      '[conversion] job=99 request=req-expired-1 notion token expired — marking job failed'
     );
+    expect(JSON.stringify(infoSpy.mock.calls)).not.toContain(baseRequest.id);
     expect(trackConversionFailed).toHaveBeenCalledWith(
       baseRequest.owner,
       baseRequest.anonId,
