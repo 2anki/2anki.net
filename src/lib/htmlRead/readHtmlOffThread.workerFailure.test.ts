@@ -1,14 +1,21 @@
 import { EventEmitter } from 'node:events';
 
-import { HtmlTooLargeToParseError } from '../parser/htmlTooLargeToParse';
+import {
+  HtmlNestedTooDeeplyError,
+  HtmlTooLargeToParseError,
+} from '../parser/htmlTooLargeToParse';
 import type { HtmlReadReply, HtmlReadRequest } from './readHtmlOffThread';
 
 type Answer = (worker: FakeWorker, request: HtmlReadRequest) => void;
 
+const SHORT_LIMIT_MS = 20;
 const answers: Answer[] = [];
 const started: FakeWorker[] = [];
+const hung: FakeWorker[] = [];
 
 class FakeWorker extends EventEmitter {
+  terminated = false;
+
   constructor(
     readonly filename: string,
     readonly options: { resourceLimits?: { maxOldGenerationSizeMb?: number } }
@@ -30,6 +37,7 @@ class FakeWorker extends EventEmitter {
   unref(): void {}
 
   terminate(): Promise<number> {
+    this.terminated = true;
     setImmediate(() => this.emit('exit', 1));
     return Promise.resolve(1);
   }
@@ -50,20 +58,56 @@ function exitMidRead(worker: FakeWorker): void {
   worker.emit('exit', 1);
 }
 
+function neverAnswer(worker: FakeWorker): void {
+  hung.push(worker);
+}
+
 vi.mock('node:worker_threads', () => ({ Worker: FakeWorker }));
 
 type Pool = typeof import('./readHtmlOffThread');
 let readHtmlOffThread: Pool['readHtmlOffThread'];
+let runningHtmlReadWorkers: Pool['runningHtmlReadWorkers'];
+let HTML_READ_WORKERS: Pool['HTML_READ_WORKERS'];
 let HTML_READ_WORKER_HEAP_MB: Pool['HTML_READ_WORKER_HEAP_MB'];
 
 describe('readHtmlOffThread when a worker fails', () => {
   beforeAll(async () => {
-    ({ readHtmlOffThread, HTML_READ_WORKER_HEAP_MB } =
-      await import('./readHtmlOffThread'));
+    ({
+      readHtmlOffThread,
+      runningHtmlReadWorkers,
+      HTML_READ_WORKERS,
+      HTML_READ_WORKER_HEAP_MB,
+    } = await import('./readHtmlOffThread'));
   });
 
   beforeEach(() => {
     answers.length = 0;
+    hung.length = 0;
+    for (const worker of started) worker.emit('exit', 1);
+    expect(runningHtmlReadWorkers()).toBe(0);
+  });
+
+  it('stops the worker of each read over the time limit and is back to the pool size once they exit', async () => {
+    answers.push(neverAnswer, neverAnswer);
+
+    const settled = await Promise.allSettled([
+      readHtmlOffThread('previewText', '<p>a</p>', 'user:1', SHORT_LIMIT_MS),
+      readHtmlOffThread('previewText', '<p>b</p>', 'user:1', SHORT_LIMIT_MS),
+      readHtmlOffThread('census', '<p>c</p>', 'user:1'),
+      readHtmlOffThread('previewText', '<p>d</p>', 'user:1'),
+    ]);
+
+    expect(settled).toMatchObject([
+      { status: 'rejected', reason: expect.any(HtmlNestedTooDeeplyError) },
+      { status: 'rejected', reason: expect.any(HtmlNestedTooDeeplyError) },
+      { status: 'fulfilled', value: 'read' },
+      { status: 'fulfilled', value: 'read' },
+    ]);
+    expect(hung).toHaveLength(2);
+    expect(hung.map((worker) => worker.terminated)).toEqual([true, true]);
+    await vi.waitFor(() =>
+      expect(runningHtmlReadWorkers()).toBeLessThanOrEqual(HTML_READ_WORKERS)
+    );
   });
 
   it('refuses a read whose worker runs out of memory as too large to parse', async () => {

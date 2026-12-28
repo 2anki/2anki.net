@@ -129,7 +129,13 @@ describe('readHtmlOffThread', () => {
         status: 'fulfilled',
         value: previewTextOf(FIXTURE),
       });
-      expect(runningHtmlReadWorkers()).toBeLessThanOrEqual(HTML_READ_WORKERS);
+      await vi.waitFor(
+        () =>
+          expect(runningHtmlReadWorkers()).toBeLessThanOrEqual(
+            HTML_READ_WORKERS
+          ),
+        { timeout: 5_000 }
+      );
     },
     WORKER_TEST_TIMEOUT_MS
   );
