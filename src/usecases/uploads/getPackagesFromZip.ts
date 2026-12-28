@@ -163,6 +163,7 @@ interface BatchBuildContext {
   knownGuids?: KnownGuids;
   uploadIdentity?: UploadIdentityContext;
   remoteImageDownloads: RemoteImageDownloader;
+  siblingNames: string[];
 }
 
 async function buildDeckBatch(
@@ -179,6 +180,7 @@ async function buildDeckBatch(
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames,
   } = ctx;
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -200,6 +202,7 @@ async function buildDeckBatch(
             knownGuids,
             uploadIdentity,
             remoteImageDownloads,
+            siblingNames,
           },
           deckSubWorkspace,
           workspace
@@ -335,6 +338,7 @@ async function buildStragglerDecks(
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames,
   } = ctx;
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -362,6 +366,7 @@ async function buildStragglerDecks(
           knownGuids,
           uploadIdentity,
           remoteImageDownloads,
+          siblingNames,
         })
       );
     } catch (error) {
@@ -498,6 +503,7 @@ async function buildAllInOneSlot(
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames,
   } = ctx;
   // Partial delivery only has a coherent "first N cards" meaning for a zip that
   // resolves to a single deck; a per-file limit on a multi-deck zip would cap
@@ -528,6 +534,7 @@ async function buildAllInOneSlot(
             uploadIdentity,
             cardLimit: perFileCardLimit,
             remoteImageDownloads,
+            siblingNames,
           });
           await liftDecksToParent(
             deckWorkspace,
@@ -754,6 +761,7 @@ export const getPackagesFromZip = async (
     knownGuids,
     uploadIdentity,
     remoteImageDownloads,
+    siblingNames: supportedFileNames,
   };
 
   if (supportedFileNames.length <= 1 || batchSize <= 1) {

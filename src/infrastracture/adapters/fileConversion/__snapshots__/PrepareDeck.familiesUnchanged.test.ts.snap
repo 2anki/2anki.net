@@ -208,12 +208,12 @@ exports[`PrepareDeck: inputs that never ask how a Word file is written > builds 
           true,
         ],
       ],
-      "name": "lecture.pdf",
+      "name": "lecture",
     },
   ],
   "emptyBackCount": 0,
   "mcqCount": 0,
-  "name": "lecture.pdf.apkg",
+  "name": "lecture.apkg",
   "warning": undefined,
 }
 `;
@@ -271,12 +271,12 @@ exports[`PrepareDeck: inputs that never ask how a Word file is written > builds 
           true,
         ],
       ],
-      "name": "pairs.docx.html",
+      "name": "pairs",
     },
   ],
   "emptyBackCount": 0,
   "mcqCount": 0,
-  "name": "pairs.docx.html.apkg",
+  "name": "pairs.apkg",
   "warning": undefined,
 }
 `;
@@ -350,12 +350,12 @@ exports[`PrepareDeck: inputs that never ask how a Word file is written > builds 
           true,
         ],
       ],
-      "name": "options.docx.html",
+      "name": "options",
     },
   ],
   "emptyBackCount": 0,
   "mcqCount": 0,
-  "name": "options.docx.html.apkg",
+  "name": "options.apkg",
   "warning": undefined,
 }
 `;
@@ -461,12 +461,12 @@ exports[`PrepareDeck: inputs that never ask how a Word file is written > builds 
           true,
         ],
       ],
-      "name": "sim.xlsx",
+      "name": "sim",
     },
   ],
   "emptyBackCount": 0,
   "mcqCount": 0,
-  "name": "sim.xlsx.apkg",
+  "name": "sim.apkg",
   "warning": undefined,
 }
 `;

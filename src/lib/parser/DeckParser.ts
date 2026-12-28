@@ -117,6 +117,7 @@ import {
   EmptyDeckReason,
 } from '../../usecases/jobs/EmptyDeckError';
 import { extractName } from '../extractDeckName';
+import { convertedDeckName } from './helpers/convertedDeckName';
 import {
   InducedRescue,
   InducedRule,
@@ -227,6 +228,7 @@ export interface DeckParserInput {
   crossFileDedup?: CrossFileDedupState;
   cardLimit?: number;
   remoteImageDownloads?: RemoteImageDownloader;
+  siblingNames?: string[];
 }
 
 // Present only for signed-in uploads of a format whose fronts are stable
@@ -364,6 +366,7 @@ export class DeckParser {
   private sawUnclassifiedParse: boolean;
 
   private readonly cardLimit?: number;
+  private readonly siblingNames: string[];
 
   private readonly remoteImageDownloads: RemoteImageDownloader;
 
@@ -419,6 +422,7 @@ export class DeckParser {
     this.meaningfulTextSeen = false;
     this.sawUnclassifiedParse = false;
     this.cardLimit = input.cardLimit;
+    this.siblingNames = input.siblingNames ?? [];
     this.remoteImageDownloads =
       input.remoteImageDownloads ?? createRemoteImageDownloader();
     this.payload = [];
@@ -894,17 +898,30 @@ export class DeckParser {
     const style = buildDeckStyle(this.settings);
     let image: string | undefined = this.extractCoverImage(dom);
 
-    const name = extractName({
-      name:
-        deckName ||
-        this.applyDeckNameNumbering(dom('title').text()) ||
-        this.applyDeckNameNumbering(this.getFirstHeadingText(dom) ?? '') ||
-        this.applyDeckNameNumbering(fileName) ||
-        'Default',
-      pageIcon: this.extractPageIcon(dom),
-      decksCount: decks.length,
-      settings: this.settings,
-    });
+    const pageIcon = this.extractPageIcon(dom);
+    const withPageIcon = (plainName: string) =>
+      extractName({
+        name: plainName,
+        pageIcon,
+        decksCount: decks.length,
+        settings: this.settings,
+      });
+    const documentName =
+      dom('title').text() || this.getFirstHeadingText(dom) || fileName;
+    const nameBeforeCleaning = withPageIcon(
+      deckName || this.applyDeckNameNumbering(documentName) || 'Default'
+    );
+    const name = withPageIcon(
+      deckName ||
+        convertedDeckName({
+          chosenName: documentName,
+          fileName,
+          uploadedNames: this.files.map((file) => file.name),
+          siblingNames: this.siblingNames,
+          applyNumbering: (plainName) => this.applyDeckNameNumbering(plainName),
+        }) ||
+        'Default'
+    );
 
     const fileGlobalTags = [
       ...new Set([...inheritedGlobalTags, ...this.extractGlobalTags(dom)]),
@@ -989,6 +1006,9 @@ export class DeckParser {
       get16DigitRandomId(),
       this.settings
     );
+    if (name !== nameBeforeCleaning) {
+      deck.guidDeckName = nameBeforeCleaning.replace(/\n/g, ' ');
+    }
     deck.globalTags = fileGlobalTags;
     this.classifiedCardCounts.set(deck, classifiedCount);
     deck.mcqCount = extractResult.mcqCount;

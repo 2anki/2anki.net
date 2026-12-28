@@ -222,7 +222,8 @@ async function processFile(
   cardLimit?: number,
   anonymousPassId?: number | null,
   aiGift?: AiGiftMode | null,
-  boughtCredits?: boolean
+  boughtCredits?: boolean,
+  siblingNames?: string[]
 ): Promise<FileResult> {
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -333,6 +334,7 @@ async function processFile(
       crossFileDedup,
       cardLimit,
       remoteImageDownloads,
+      siblingNames,
     });
 
     if (d) {
@@ -674,7 +676,10 @@ async function doGenerationWork(
       parserCardLimit,
       anonymousPassId,
       aiGift,
-      boughtCredits
+      boughtCredits,
+      files
+        .filter((other) => other !== upload)
+        .map((other) => other.originalname)
     );
   };
   const concurrency =

@@ -29,6 +29,8 @@ export default class Deck {
   // guid_for(blockId). Data on the payload, never an env flag.
   useContentGuid?: boolean;
 
+  guidDeckName?: string;
+
   // Read by create_deck: a free export names 2anki in the deck description.
   freeExport?: boolean;
 

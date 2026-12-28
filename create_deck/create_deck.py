@@ -375,7 +375,7 @@ def build_one_deck(data_file, template_dir):
                 if card.get("frontEscaped", False):
                     guid_value = html.unescape(guid_value)
                 guid = _content_guid(
-                    (deck["name"], guid_value, card_type), back, content_guid_seen, pinned_backs
+                    (deck.get("guidDeckName") or deck["name"], guid_value, card_type), back, content_guid_seen, pinned_backs
                 )
             my_note = N2ANote(model, fields=fields, tags=tags,
                               guid=guid, mod=card.get("mod"))

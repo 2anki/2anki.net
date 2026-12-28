@@ -140,9 +140,10 @@ describe('retrying a locked PDF whose file name is over 255 bytes', () => {
 
   it('names the deck and package from the full original name', async () => {
     const result = await retry();
+    const documentName = path.basename(LONG_NAME, '.pdf');
 
-    expect(builtDecks.map((deck) => deck.name)).toEqual([LONG_NAME]);
-    expect(result).toMatchObject({ name: getDeckFilename(LONG_NAME) });
+    expect(builtDecks.map((deck) => deck.name)).toEqual([documentName]);
+    expect(result).toMatchObject({ name: getDeckFilename(documentName) });
   });
 
   it('hands the PDF tools file names that fit in 255 bytes', async () => {
