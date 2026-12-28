@@ -6,6 +6,7 @@ const migration = require('../../migrations/20261228004145_grant_readonly_select
 const everyTableMigration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
 const capabilityUrlMigration = require('../../migrations/20261228220000_hide_capability_url_columns_from_readonly_role.js');
 const deckKeyMigration = require('../../migrations/20261228230000_hide_deck_key_columns_from_readonly_role.js');
+const storedFileKeyMigration = require('../../migrations/20261228235000_hide_stored_file_keys_from_readonly_role.js');
 
 const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 const ROLE = 'readonly_checks';
@@ -214,6 +215,8 @@ const WIDER_PRIVILEGES =
       ['users', 'signup_origin'],
       ['uploads', 'key'],
       ['deck_shares', 'upload_key'],
+      ['held_decks', 'storage_key'],
+      ['chat_attachments', 's3_key'],
     ])('refuses the role %s.%s', async (table, column) => {
       await everyTableMigration.up(db);
 
@@ -226,7 +229,8 @@ const WIDER_PRIVILEGES =
       ['templates', 'payload'],
       ['ankify_sync_logs', 'payload'],
       ['settings', 'object_id'],
-      ['held_decks', 'storage_key'],
+      ['held_decks', 'filename'],
+      ['chat_attachments', 'filename'],
       ['abandoned_checkout_recovery_emails', 'recovery_url_expires_at'],
       ['google_drive_uploads', 'url'],
       ['notion_top_level_pages', 'url'],
@@ -536,6 +540,138 @@ const WIDER_PRIVILEGES =
 
       await deckKeyMigration.down(db);
       expect(await deckKeyColumnAccess()).toEqual(DECK_KEY_COLUMNS_HIDDEN);
+    });
+  }
+);
+
+(RUN_INTEGRATION ? describe : describe.skip)(
+  '20261228235000 hides stored file key columns against a migrated Postgres (integration)',
+  () => {
+    const db = Knex(KnexConfig);
+    let createdRole = false;
+
+    async function tablePrivilege(table: string): Promise<boolean> {
+      const result = await db.raw(
+        'select has_table_privilege(?, ?, ?) as allowed',
+        [ROLE, table, 'SELECT']
+      );
+      return result.rows[0].allowed;
+    }
+
+    async function columnSelect(
+      table: string,
+      column: string
+    ): Promise<boolean> {
+      const result = await db.raw(
+        'select has_column_privilege(?, ?, ?, ?) as allowed',
+        [ROLE, table, column, 'SELECT']
+      );
+      return result.rows[0].allowed;
+    }
+
+    async function roleExists(): Promise<boolean> {
+      const result = await db.raw(
+        'select count(*)::int as n from pg_catalog.pg_roles where rolname = ?',
+        [ROLE]
+      );
+      return result.rows[0].n === 1;
+    }
+
+    async function storedFileKeyColumnAccess() {
+      return {
+        heldDecksWholeTable: await tablePrivilege('public.held_decks'),
+        heldDecksStorageKey: await columnSelect(
+          'public.held_decks',
+          'storage_key'
+        ),
+        heldDecksFilename: await columnSelect('public.held_decks', 'filename'),
+        heldDecksCreatedAt: await columnSelect(
+          'public.held_decks',
+          'created_at'
+        ),
+        chatAttachmentsWholeTable: await tablePrivilege(
+          'public.chat_attachments'
+        ),
+        chatAttachmentsS3Key: await columnSelect(
+          'public.chat_attachments',
+          's3_key'
+        ),
+        chatAttachmentsByteSize: await columnSelect(
+          'public.chat_attachments',
+          'byte_size'
+        ),
+        chatAttachmentsContentType: await columnSelect(
+          'public.chat_attachments',
+          'content_type'
+        ),
+      };
+    }
+
+    const STORED_FILE_KEY_COLUMNS_HIDDEN = {
+      heldDecksWholeTable: false,
+      heldDecksStorageKey: false,
+      heldDecksFilename: true,
+      heldDecksCreatedAt: true,
+      chatAttachmentsWholeTable: false,
+      chatAttachmentsS3Key: false,
+      chatAttachmentsByteSize: true,
+      chatAttachmentsContentType: true,
+    };
+
+    afterAll(async () => {
+      try {
+        if (createdRole) {
+          await db.raw('drop owned by readonly_checks');
+          await db.raw('drop role if exists readonly_checks');
+        }
+      } finally {
+        await db.destroy();
+      }
+    });
+
+    it('does nothing when the read-only role does not exist', async (context) => {
+      if (await roleExists()) {
+        context.skip();
+      }
+      await expect(storedFileKeyMigration.up(db)).resolves.toBeUndefined();
+      await expect(storedFileKeyMigration.down(db)).resolves.toBeUndefined();
+      expect(await roleExists()).toBe(false);
+    });
+
+    it('takes back held_decks.storage_key and chat_attachments.s3_key that the earlier grants exposed', async () => {
+      if (!(await roleExists())) {
+        await db.raw('create role readonly_checks nologin');
+        createdRole = true;
+      }
+      await db.raw(
+        'grant select (id, storage_key, filename, created_at) on public.held_decks to readonly_checks'
+      );
+      await db.raw(
+        'grant select on public.chat_attachments to readonly_checks'
+      );
+      expect(await columnSelect('public.held_decks', 'storage_key')).toBe(true);
+      expect(await columnSelect('public.chat_attachments', 's3_key')).toBe(
+        true
+      );
+
+      await storedFileKeyMigration.up(db);
+
+      expect(await storedFileKeyColumnAccess()).toEqual(
+        STORED_FILE_KEY_COLUMNS_HIDDEN
+      );
+    });
+
+    it('gives the same grants when it runs again, and keeps them on rollback', async () => {
+      await storedFileKeyMigration.up(db);
+      await storedFileKeyMigration.up(db);
+      expect(await storedFileKeyColumnAccess()).toEqual(
+        STORED_FILE_KEY_COLUMNS_HIDDEN
+      );
+
+      await storedFileKeyMigration.down(db);
+      expect(await storedFileKeyColumnAccess()).toEqual(
+        STORED_FILE_KEY_COLUMNS_HIDDEN
+      );
     });
   }
 );
