@@ -1,13 +1,15 @@
 import type { Knex } from 'knex';
 import LifetimeGrantsRepository from '../../data_layer/LifetimeGrantsRepository';
+import RefundedPaymentIntentsRepository from '../../data_layer/RefundedPaymentIntentsRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
 import {
   EndRefundedLifetimeUseCase,
   type LifetimeStripe,
 } from './EndRefundedLifetimeUseCase';
+import { GrantLifetimeForCheckoutUseCase } from './GrantLifetimeForCheckoutUseCase';
 
 export interface LifetimeUseCases {
-  grantForPayment: (email: string, paymentIntentId: string) => Promise<number>;
+  grantForCheckout: GrantLifetimeForCheckoutUseCase;
   endRefunded: EndRefundedLifetimeUseCase;
 }
 
@@ -18,8 +20,10 @@ export function createLifetimeUseCases(
 ): LifetimeUseCases {
   const grants = new LifetimeGrantsRepository(database);
   return {
-    grantForPayment: (email, paymentIntentId) =>
-      grants.grantForPayment(email, paymentIntentId),
+    grantForCheckout: new GrantLifetimeForCheckoutUseCase(
+      grants,
+      new RefundedPaymentIntentsRepository(database)
+    ),
     endRefunded: new EndRefundedLifetimeUseCase(
       stripe,
       new UsersRepository(database),

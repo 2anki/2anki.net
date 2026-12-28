@@ -168,7 +168,7 @@ vi.mock('../data_layer/PassClaimTokensRepository', () => ({
   }),
 }));
 
-const mockUpdatePatreonByEmail = vi.fn();
+const mockGrantLifetime = vi.fn();
 const mockGetByEmail = vi.fn().mockResolvedValue(null);
 const mockGetById = vi.fn().mockResolvedValue(undefined);
 const mockHasLifetimeForPayer = vi.fn().mockResolvedValue(false);
@@ -176,7 +176,6 @@ vi.mock('../data_layer/UsersRepository', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
     return {
-      updatePatreonByEmail: mockUpdatePatreonByEmail,
       hasLifetimeForPayer: mockHasLifetimeForPayer,
       getByEmail: mockGetByEmail,
       getById: mockGetById,
@@ -188,7 +187,7 @@ vi.mock('../data_layer/LifetimeGrantsRepository', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
     return {
-      grantForPayment: vi.fn().mockResolvedValue(1),
+      grantForPayment: mockGrantLifetime,
       findByPaymentIntentId: vi.fn().mockResolvedValue([]),
       hasOtherActiveGrant: vi.fn().mockResolvedValue(false),
       reverse: vi.fn().mockResolvedValue(false),
@@ -1827,7 +1826,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
       id: 'cus_abc',
       email: 'user@example.com',
     });
-    mockUpdatePatreonByEmail.mockResolvedValue(1);
+    mockGrantLifetime.mockResolvedValue(1);
   });
 
   afterEach(() => {
@@ -1870,9 +1869,9 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     const res = await postWebhookLifetime();
     expect(res.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).toHaveBeenCalledWith(
+    expect(mockGrantLifetime).toHaveBeenCalledWith(
       'user@example.com',
-      true
+      'checkout_session:cs_lifetime_test'
     );
   });
 
@@ -1884,8 +1883,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
     ],
     [
       'the account update fails',
-      () =>
-        mockUpdatePatreonByEmail.mockRejectedValueOnce(new Error('db down')),
+      () => mockGrantLifetime.mockRejectedValueOnce(new Error('db down')),
     ],
   ])('answers 500 when %s so Stripe delivers again', async (_name, fail) => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -1901,9 +1899,9 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     expect(failed.status).toBe(500);
     expect(redelivered.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).toHaveBeenLastCalledWith(
+    expect(mockGrantLifetime).toHaveBeenLastCalledWith(
       'user@example.com',
-      true
+      'checkout_session:cs_lifetime_test'
     );
     errorSpy.mockRestore();
   });
@@ -1939,7 +1937,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
       id: 'cs_lifetime_test',
       line_items: { data: [{ price: { product: LIFETIME_PRODUCT_ID } }] },
     });
-    mockUpdatePatreonByEmail.mockRejectedValueOnce(
+    mockGrantLifetime.mockRejectedValueOnce(
       new Error(
         `update "users" set "patreon" = true where "email" = 'user@example.com' - Connection terminated unexpectedly`
       )
@@ -1980,9 +1978,9 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     expect(res.status).toBe(200);
     expect(mockCustomersRetrieve).not.toHaveBeenCalled();
-    expect(mockUpdatePatreonByEmail).toHaveBeenCalledWith(
+    expect(mockGrantLifetime).toHaveBeenCalledWith(
       'guest@example.com',
-      true
+      'checkout_session:cs_lifetime_test'
     );
   });
 
@@ -2006,7 +2004,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     expect(failed.status).toBe(500);
     expect(redelivered.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+    expect(mockGrantLifetime).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });
 
@@ -2048,7 +2046,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
         '[webhook] checkout.session.completed: lifetime customer has no email; quota not unlocked',
         { customer_id_hash: 'hashed:cus_abc' }
       );
-      expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+      expect(mockGrantLifetime).not.toHaveBeenCalled();
     } finally {
       errorSpy.mockRestore();
     }
@@ -2063,7 +2061,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     const res = await postWebhookLifetime();
     expect(res.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+    expect(mockGrantLifetime).not.toHaveBeenCalled();
   });
 
   it('does not grant lifetime access when LIFETIME_PRICE_IDS is not configured', async () => {
@@ -2076,7 +2074,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     const res = await postWebhookLifetime();
     expect(res.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+    expect(mockGrantLifetime).not.toHaveBeenCalled();
   });
 
   it('grants lifetime access when the allowlist holds the price ID rather than the product ID', async () => {
@@ -2093,9 +2091,9 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     const res = await postWebhookLifetime();
     expect(res.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).toHaveBeenCalledWith(
+    expect(mockGrantLifetime).toHaveBeenCalledWith(
       'user@example.com',
-      true
+      'checkout_session:cs_lifetime_test'
     );
   });
 
@@ -2110,7 +2108,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     const res = await postWebhookLifetime();
     expect(res.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+    expect(mockGrantLifetime).not.toHaveBeenCalled();
     expect(mockRecordError).toHaveBeenCalledWith(
       expect.objectContaining({
         surface: 'stripe_provisioning',
@@ -2153,7 +2151,7 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     const res = await postWebhookLifetime();
     expect(res.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+    expect(mockGrantLifetime).not.toHaveBeenCalled();
     expect(mockRecordError).toHaveBeenCalledWith(
       expect.objectContaining({
         surface: 'stripe_provisioning',
@@ -2188,9 +2186,9 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
 
     const res = await postWebhookLifetime();
     expect(res.status).toBe(200);
-    expect(mockUpdatePatreonByEmail).toHaveBeenCalledWith(
+    expect(mockGrantLifetime).toHaveBeenCalledWith(
       'user@example.com',
-      true
+      'checkout_session:cs_lifetime_test'
     );
   });
 });

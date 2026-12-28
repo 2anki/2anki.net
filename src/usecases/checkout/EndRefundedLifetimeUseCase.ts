@@ -67,7 +67,8 @@ function sessionPaymentIntentId(
  * Access ends only when this payment is the account's sole source of
  * lifetime, shown by the lifetime_grants row the checkout webhook wrote for
  * it: the account did not have lifetime before (no legacy Patreon link or
- * manual grant), and no other unrefunded lifetime payment covers it. Locking
+ * manual grant), and no other unreversed grant row covers it. The repository
+ * checks both again under a lock on the account before it writes. Locking
  * out a paid account is worse than leaving one refunded, so everything else
  * keeps access and returns needs_review for a person to decide, including
  * every lifetime payment made before grants were recorded.
@@ -114,8 +115,11 @@ export class EndRefundedLifetimeUseCase {
       ) {
         return { status: 'needs_review', reason: 'other_lifetime_payment' };
       }
-      const ended = await this.grants.reverse(grant, now);
-      return ended ? { status: 'ended' } : { status: 'already_ended' };
+      const reversal = await this.grants.reverse(grant, now);
+      if (reversal === 'ended' || reversal === 'already_ended') {
+        return { status: reversal };
+      }
+      return { status: 'needs_review', reason: reversal };
     }
 
     return this.withoutGrantRecord(charge.payer, paymentIntentId);

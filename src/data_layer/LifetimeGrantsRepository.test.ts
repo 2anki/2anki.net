@@ -86,16 +86,55 @@ describe('LifetimeGrantsRepository', () => {
     expect(await grants.findByPaymentIntentId(INTENT)).toEqual([]);
   });
 
-  it('asks Postgres for another grant whose own payment was not refunded', async () => {
+  it('counts any unreversed grant for another payment as a source, refunded or not', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    await db('lifetime_grants').insert({
+      user_id: 1,
+      payment_intent_id: 'pi_refunded_but_not_reversed',
+      held_before: true,
+    });
+    await new RefundedPaymentIntentsRepository(db).markRefunded(
+      'pi_refunded_but_not_reversed',
+      new Date()
+    );
+
+    expect(await grants.hasOtherActiveGrant(1, INTENT)).toBe(true);
+  });
+
+  it('counts a hand grant recorded as a manual row as another source', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    await db('lifetime_grants').insert({
+      user_id: 1,
+      payment_intent_id: 'manual:2026-12-28',
+      held_before: true,
+    });
+
+    expect(await grants.hasOtherActiveGrant(1, INTENT)).toBe(true);
+  });
+
+  it('does not count a reversed grant for another payment as a source', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    await db('lifetime_grants').insert({
+      user_id: 1,
+      payment_intent_id: 'pi_reversed',
+      held_before: false,
+      reversed_at: new Date(),
+    });
+
+    expect(await grants.hasOtherActiveGrant(1, INTENT)).toBe(false);
+  });
+
+  it('locks the account rows on Postgres before reading or ending lifetime', async () => {
     const pg = knex({ client: 'pg' });
-    const sql = new LifetimeGrantsRepository(pg)
-      .otherActiveGrantQuery(1, INTENT)
+    const repository = new LifetimeGrantsRepository(pg);
+    const byEmailSql = repository
+      .lockAccountsByEmailQuery(pg, EMAIL)
       .toString();
+    const byIdSql = repository.lockAccountQuery(pg, 1).toString();
     await pg.destroy();
 
-    expect(sql).toContain(
-      'not exists (select 1 from "refunded_payment_intents" where "refunded_payment_intents"."payment_intent_id" = "lifetime_grants"."payment_intent_id")'
-    );
+    expect(byEmailSql).toMatch(/from "users" .* for update$/);
+    expect(byIdSql).toMatch(/from "users" where "id" = 1 .*for update$/);
   });
 
   it('reverses a grant once', async () => {
@@ -105,7 +144,35 @@ describe('LifetimeGrantsRepository', () => {
     const first = await grants.reverse(grant, new Date());
     const second = await grants.reverse(grant, new Date());
 
-    expect([first, second]).toEqual([true, false]);
+    expect([first, second]).toEqual(['ended', 'already_ended']);
     expect(await patreon()).toBe(false);
+  });
+
+  it('keeps access when another grant was committed after the caller checked', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    const [grant] = await grants.findByPaymentIntentId(INTENT);
+    await grants.grantForPayment(EMAIL, 'pi_second_lifetime');
+
+    const outcome = await grants.reverse(grant, new Date());
+
+    expect(outcome).toBe('other_lifetime_payment');
+    expect(await patreon()).toBe(true);
+    expect(await grants.findByPaymentIntentId(INTENT)).toEqual([
+      expect.objectContaining({ reversed: false }),
+    ]);
+  });
+
+  it('keeps access when the stored grant says the account held lifetime before', async () => {
+    await db('users').where({ id: 1 }).update({ patreon: true });
+    await grants.grantForPayment(EMAIL, INTENT);
+    const [grant] = await grants.findByPaymentIntentId(INTENT);
+
+    const outcome = await grants.reverse(
+      { ...grant, heldBefore: false },
+      new Date()
+    );
+
+    expect(outcome).toBe('held_before_purchase');
+    expect(await patreon()).toBe(true);
   });
 });

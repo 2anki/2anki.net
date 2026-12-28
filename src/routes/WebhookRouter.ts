@@ -848,25 +848,22 @@ const WebhooksRouter = () => {
                     '[webhook] checkout.session.completed: lifetime customer has no email; quota not unlocked',
                     { customer_id_hash: customerIdHash }
                   );
-                } else if (
-                  lifetimePaymentIntentId != null &&
-                  (await new RefundedPaymentIntentsRepository(
-                    getDatabase()
-                  ).isRefunded(lifetimePaymentIntentId))
-                ) {
-                  console.info('lifetime.grant.already_reversed', {
-                    payment_intent_id_hash: hashToken(lifetimePaymentIntentId),
-                  });
                 } else {
-                  const users = new UsersRepository(getDatabase());
-                  const rowsAffected =
-                    lifetimePaymentIntentId == null
-                      ? await users.updatePatreonByEmail(lifeTimeEmail, true)
-                      : await lifetimeUseCases.grantForPayment(
-                          lifeTimeEmail,
-                          lifetimePaymentIntentId
-                        );
-                  if (rowsAffected === 0) {
+                  const grant = await lifetimeUseCases.grantForCheckout.execute(
+                    {
+                      email: lifeTimeEmail,
+                      paymentIntentId: lifetimePaymentIntentId,
+                      checkoutSessionId: session.id,
+                    }
+                  );
+                  if (grant.status === 'already_reversed') {
+                    console.info('lifetime.grant.already_reversed', {
+                      payment_intent_id_hash:
+                        lifetimePaymentIntentId == null
+                          ? null
+                          : hashToken(lifetimePaymentIntentId),
+                    });
+                  } else if (grant.rowsAffected === 0) {
                     await recordErrorUseCase.execute({
                       userId: null,
                       surface: 'stripe_provisioning',
@@ -886,7 +883,7 @@ const WebhooksRouter = () => {
                       '[webhook] checkout.session.completed: unlocked lifetime access',
                       {
                         email_hash: hashToken(lifeTimeEmail),
-                        rows_updated: rowsAffected,
+                        rows_updated: grant.rowsAffected,
                       }
                     );
                   }

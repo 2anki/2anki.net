@@ -6,6 +6,7 @@ const TABLE = 'lifetime_grants';
 // a refund of this payment only ends access the payment was the sole source
 // of. reversed_at is set once a full refund or lost dispute ended it.
 exports.up = async (knex) => {
+  await knex.raw("SET LOCAL lock_timeout = '5s'");
   await knex.schema.createTable(TABLE, (table) => {
     table.bigIncrements('id').primary();
     table
@@ -29,5 +30,6 @@ exports.up = async (knex) => {
 // Dropping the table forgets which accounts a Stripe payment unlocked; every
 // later lifetime refund then goes to manual review. users.patreon is untouched.
 exports.down = async (knex) => {
+  await knex.raw("SET LOCAL lock_timeout = '5s'");
   await knex.schema.dropTableIfExists(TABLE);
 };

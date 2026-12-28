@@ -181,7 +181,7 @@ describe('EndRefundedLifetimeUseCase', () => {
     });
   });
 
-  it('ends access when the account’s other lifetime payment was refunded too', async () => {
+  it('keeps access for review when the account’s other lifetime payment was refunded but not ended', async () => {
     await grants.grantForPayment(EMAIL, INTENT);
     await db('lifetime_grants').insert({
       user_id: 1,
@@ -198,7 +198,40 @@ describe('EndRefundedLifetimeUseCase', () => {
       NOW
     );
 
-    expect(outcome).toEqual({ status: 'ended' });
+    expect(outcome).toEqual({
+      status: 'needs_review',
+      reason: 'other_lifetime_payment',
+    });
+    expect(await patreonById()).toEqual({ 1: true, 2: true });
+  });
+
+  it('keeps access for review when a second grant is committed between the check and the reversal', async () => {
+    await grants.grantForPayment(EMAIL, INTENT);
+    const racing = {
+      findByPaymentIntentId: (id: string) => grants.findByPaymentIntentId(id),
+      hasOtherActiveGrant: async (userId: number, intent: string) => {
+        const found = await grants.hasOtherActiveGrant(userId, intent);
+        await grants.grantForPayment(EMAIL, OTHER_INTENT);
+        return found;
+      },
+      reverse: (
+        grant: Parameters<LifetimeGrantsRepository['reverse']>[0],
+        at: Date
+      ) => grants.reverse(grant, at),
+    };
+
+    const outcome = await new EndRefundedLifetimeUseCase(
+      fakeStripe().stripe,
+      new UsersRepository(db),
+      racing,
+      () => [PRICE]
+    ).execute(fullReversal(), NOW);
+
+    expect(outcome).toEqual({
+      status: 'needs_review',
+      reason: 'other_lifetime_payment',
+    });
+    expect(await patreonById()).toEqual({ 1: true, 2: true });
   });
 
   it('keeps access for review when one payment unlocked several accounts', async () => {
