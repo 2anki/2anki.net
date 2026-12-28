@@ -100,6 +100,7 @@
   },
   "share": {
     "loading": "A carregar…",
+    "lookupFailed": "Não foi possível verificar se este baralho está partilhado. Tenta novamente.",
     "creatingLink": "A criar ligação…",
     "createLink": "Criar ligação de partilha",
     "createFailed": "Não foi possível criar a ligação. Tenta novamente.",
@@ -110,6 +111,7 @@
     "stopConfirm": "Parar de partilhar este baralho? A ligação deixará de funcionar.",
     "stopSharing": "Parar de partilhar",
     "keepSharing": "Continuar a partilhar",
+    "stopFailed": "Não foi possível parar de partilhar. A ligação pode ainda funcionar. Tenta novamente.",
     "share": "Partilhar",
     "shareThisDeck": "Partilhar este baralho",
     "linkCopied": "Ligação copiada"

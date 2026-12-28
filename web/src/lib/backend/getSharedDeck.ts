@@ -86,7 +86,9 @@ export async function getActiveSharesForUploadKey(
   uploadKey: string
 ): Promise<ActiveShare | null> {
   const response = await fetch('/api/shares', { credentials: 'include' });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    throw await shareApiError('GET', '/api/shares', response);
+  }
   const shares = (await response.json()) as ActiveShare[];
   return shares.find((s) => s.upload_key === uploadKey) ?? null;
 }

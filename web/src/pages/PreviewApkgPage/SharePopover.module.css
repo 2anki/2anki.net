@@ -34,6 +34,18 @@
   z-index: 100;
 }
 
+@media (max-width: 640px) {
+  .anchor {
+    position: static;
+  }
+
+  .popover {
+    right: 0;
+    left: 0;
+    width: auto;
+  }
+}
+
 .popoverTitle {
   font-weight: var(--font-semibold);
   font-size: var(--text-base);
@@ -131,6 +143,12 @@
     var(--color-bg-secondary)
   );
   border-color: var(--color-text-secondary);
+}
+
+.stopButton:disabled,
+.keepButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .keepButton {

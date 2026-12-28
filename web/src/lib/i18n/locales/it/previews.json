@@ -100,6 +100,7 @@
   },
   "share": {
     "loading": "Caricamento…",
+    "lookupFailed": "Impossibile verificare se questo mazzo è condiviso. Riprova.",
     "creatingLink": "Creazione del link…",
     "createLink": "Crea link di condivisione",
     "createFailed": "Impossibile creare il link. Riprova.",
@@ -110,6 +111,7 @@
     "stopConfirm": "Interrompere la condivisione di questo mazzo? Il link smetterà di funzionare.",
     "stopSharing": "Interrompi la condivisione",
     "keepSharing": "Continua a condividere",
+    "stopFailed": "Impossibile interrompere la condivisione. Il link potrebbe funzionare ancora. Riprova.",
     "share": "Condividi",
     "shareThisDeck": "Condividi questo mazzo",
     "linkCopied": "Link copiato"

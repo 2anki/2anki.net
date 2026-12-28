@@ -195,14 +195,16 @@ describe('getSharedDeck', () => {
       ).resolves.toBeNull();
     });
 
-    it('returns null when the request fails', async () => {
+    it('throws instead of reporting no link when the request fails', async () => {
       vi.mocked(globalThis.fetch).mockResolvedValue(
-        new Response('', { status: 401 })
+        new Response('', { status: 503, statusText: 'Service Unavailable' })
       );
 
       await expect(
         getActiveSharesForUploadKey('uploads/x.apkg')
-      ).resolves.toBeNull();
+      ).rejects.toThrow(
+        'HTTP error! GET /api/shares status: 503, message: Service Unavailable'
+      );
     });
   });
 });

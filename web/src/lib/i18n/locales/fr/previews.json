@@ -100,6 +100,7 @@
   },
   "share": {
     "loading": "Chargement…",
+    "lookupFailed": "Impossible de vérifier si ce paquet est partagé. Réessaie.",
     "creatingLink": "Création du lien…",
     "createLink": "Créer un lien de partage",
     "createFailed": "Impossible de créer le lien. Réessaie.",
@@ -110,6 +111,7 @@
     "stopConfirm": "Arrêter de partager ce paquet ? Le lien cessera de fonctionner.",
     "stopSharing": "Arrêter le partage",
     "keepSharing": "Continuer à partager",
+    "stopFailed": "Impossible d'arrêter le partage. Le lien fonctionne peut-être encore. Réessaie.",
     "share": "Partager",
     "shareThisDeck": "Partager ce paquet",
     "linkCopied": "Lien copié"

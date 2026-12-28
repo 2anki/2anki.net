@@ -100,6 +100,7 @@
   },
   "share": {
     "loading": "Cargando…",
+    "lookupFailed": "No se pudo comprobar si este mazo está compartido. Inténtalo de nuevo.",
     "creatingLink": "Creando enlace…",
     "createLink": "Crear enlace para compartir",
     "createFailed": "No se pudo crear el enlace. Inténtalo de nuevo.",
@@ -110,6 +111,7 @@
     "stopConfirm": "¿Dejar de compartir este mazo? El enlace dejará de funcionar.",
     "stopSharing": "Dejar de compartir",
     "keepSharing": "Seguir compartiendo",
+    "stopFailed": "No se pudo dejar de compartir. Es posible que el enlace siga funcionando. Inténtalo de nuevo.",
     "share": "Compartir",
     "shareThisDeck": "Compartir este mazo",
     "linkCopied": "Enlace copiado"

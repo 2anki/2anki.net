@@ -100,6 +100,7 @@
   },
   "share": {
     "loading": "Wird geladen…",
+    "lookupFailed": "Wir konnten nicht prüfen, ob dieser Stapel geteilt wird. Versuch es erneut.",
     "creatingLink": "Link wird erstellt…",
     "createLink": "Teilen-Link erstellen",
     "createFailed": "Der Link konnte nicht erstellt werden. Versuch es erneut.",
@@ -110,6 +111,7 @@
     "stopConfirm": "Teilen dieses Stapels beenden? Der Link funktioniert dann nicht mehr.",
     "stopSharing": "Teilen beenden",
     "keepSharing": "Weiter teilen",
+    "stopFailed": "Teilen konnte nicht beendet werden. Der Link funktioniert eventuell noch. Versuch es erneut.",
     "share": "Teilen",
     "shareThisDeck": "Diesen Stapel teilen",
     "linkCopied": "Link kopiert"
