@@ -46,7 +46,7 @@ export interface IConversationsRepository {
     conversationId: number;
     title: string;
   }): Promise<boolean>;
-  softDelete(input: {
+  deleteForUser(input: {
     userId: number;
     conversationId: number;
   }): Promise<boolean>;
@@ -162,15 +162,20 @@ export class ConversationsRepository implements IConversationsRepository {
     return updated > 0;
   }
 
-  async softDelete(input: {
+  // Hard delete: the chat_messages FK cascade removes the messages and their
+  // attachment_text, and the chat_attachments FK cascade removes the
+  // attachment rows, all in this one statement. A reply still streaming for
+  // this conversation then fails its insert on the same FK instead of
+  // writing messages back.
+  async deleteForUser(input: {
     userId: number;
     conversationId: number;
   }): Promise<boolean> {
-    const updated = await this.database(this.table)
+    const deleted = await this.database(this.table)
       .where({ id: input.conversationId, user_id: input.userId })
       .whereNull('deleted_at')
-      .update({ deleted_at: this.database.fn.now() });
-    return updated > 0;
+      .del();
+    return deleted > 0;
   }
 
   // Hard delete, soft-deleted rows included — "delete all" is the purge path,
@@ -297,19 +302,29 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     return true;
   }
 
-  async softDelete(input: {
+  async deleteForUser(input: {
     userId: number;
     conversationId: number;
   }): Promise<boolean> {
-    const conv = this.rows.find(
+    const index = this.rows.findIndex(
       (r) =>
         r.id === input.conversationId &&
         r.user_id === input.userId &&
         r.deleted_at == null
     );
-    if (conv == null) return false;
-    conv.deleted_at = new Date();
+    if (index === -1) return false;
+    this.rows.splice(index, 1);
+    for (let i = this.messages.length - 1; i >= 0; i--) {
+      if (this.messages[i].conversation_id === input.conversationId) {
+        this.messages.splice(i, 1);
+      }
+    }
     return true;
+  }
+
+  markSoftDeleted(conversationId: number): void {
+    const conv = this.rows.find((r) => r.id === conversationId);
+    if (conv != null) conv.deleted_at = new Date();
   }
 
   async deleteAllForUser(userId: number): Promise<number> {

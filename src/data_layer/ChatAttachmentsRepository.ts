@@ -27,10 +27,6 @@ export interface IChatAttachmentsRepository {
     userId: number;
     messageId: number;
   }): Promise<number>;
-  deleteForConversation(input: {
-    userId: number;
-    conversationId: number;
-  }): Promise<number>;
   deleteOlderThan(cutoff: Date): Promise<number>;
 }
 
@@ -87,22 +83,6 @@ export class ChatAttachmentsRepository implements IChatAttachmentsRepository {
       .del();
   }
 
-  async deleteForConversation(input: {
-    userId: number;
-    conversationId: number;
-  }): Promise<number> {
-    return this.database(this.table)
-      .where({ user_id: input.userId })
-      .whereIn(
-        'message_id',
-        this.database('chat_messages').select('id').where({
-          user_id: input.userId,
-          conversation_id: input.conversationId,
-        })
-      )
-      .del();
-  }
-
   async deleteOlderThan(cutoff: Date): Promise<number> {
     return this.database(this.table).where('created_at', '<', cutoff).del();
   }
@@ -110,7 +90,6 @@ export class ChatAttachmentsRepository implements IChatAttachmentsRepository {
 
 export class InMemoryChatAttachmentsRepository implements IChatAttachmentsRepository {
   readonly rows: Array<ChatAttachmentInsert & { createdAt: Date }> = [];
-  messageConversations = new Map<number, number>();
 
   async insertMany(entries: ChatAttachmentInsert[]): Promise<void> {
     for (const entry of entries) {
@@ -142,17 +121,6 @@ export class InMemoryChatAttachmentsRepository implements IChatAttachmentsReposi
   }): Promise<number> {
     return this.remove(
       (row) => row.userId === input.userId && row.messageId === input.messageId
-    );
-  }
-
-  async deleteForConversation(input: {
-    userId: number;
-    conversationId: number;
-  }): Promise<number> {
-    return this.remove(
-      (row) =>
-        row.userId === input.userId &&
-        this.messageConversations.get(row.messageId) === input.conversationId
     );
   }
 

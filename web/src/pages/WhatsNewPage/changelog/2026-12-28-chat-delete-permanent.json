@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-chat-delete-permanent",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Deleting a chat removes it for good, with its messages and the text read from any files you attached"
+}

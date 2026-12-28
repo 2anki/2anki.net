@@ -5,7 +5,6 @@ import {
   InvalidDraftError,
 } from './ConversationsUseCase';
 import { InMemoryConversationsRepository } from '../../data_layer/ConversationsRepository';
-import { InMemoryChatAttachmentsRepository } from '../../data_layer/ChatAttachmentsRepository';
 
 const USER_A = 1;
 const USER_B = 2;
@@ -30,7 +29,7 @@ describe('ConversationsUseCase', () => {
 
       const keep = await repo.create({ userId: USER_A, title: 'Keep' });
       const drop = await repo.create({ userId: USER_A, title: 'Drop' });
-      await repo.softDelete({ userId: USER_A, conversationId: drop });
+      repo.markSoftDeleted(drop);
 
       const list = await useCase.list(USER_A);
       expect(list.map((c) => c.id)).toEqual([keep]);
@@ -309,14 +308,25 @@ describe('ConversationsUseCase', () => {
   });
 
   describe('delete', () => {
-    it('soft-deletes the conversation', async () => {
+    it('removes the conversation and its messages', async () => {
       const repo = new InMemoryConversationsRepository();
       const useCase = new ConversationsUseCase(repo);
       const id = await repo.create({ userId: USER_A, title: 'gone' });
 
+      repo.recordMessage({
+        userId: USER_A,
+        conversationId: id,
+        role: 'user',
+        content: 'an invented note',
+        attachmentText: 'an extracted excerpt',
+      });
+
       const ok = await useCase.delete({ userId: USER_A, conversationId: id });
       expect(ok).toBe(true);
       expect(await useCase.list(USER_A)).toEqual([]);
+      expect(
+        await useCase.get({ userId: USER_A, conversationId: id })
+      ).toBeNull();
     });
 
     it("returns false when deleting another user's conversation", async () => {
@@ -328,25 +338,11 @@ describe('ConversationsUseCase', () => {
       expect(ok).toBe(false);
     });
 
-    it('sweeps the conversation attachment prefix and rows on delete', async () => {
+    it('sweeps the conversation attachment prefix on delete', async () => {
       const repo = new InMemoryConversationsRepository();
-      const attachments = new InMemoryChatAttachmentsRepository();
       const deleteByPrefix = vi.fn().mockResolvedValue(1);
-      const useCase = new ConversationsUseCase(repo, attachments, {
-        deleteByPrefix,
-      });
+      const useCase = new ConversationsUseCase(repo, { deleteByPrefix });
       const id = await repo.create({ userId: USER_A, title: 'gone' });
-      attachments.messageConversations.set(11, id);
-      await attachments.insertMany([
-        {
-          userId: USER_A,
-          messageId: 11,
-          s3Key: `chat-attachments/${USER_A}/${id}/11/0-notes.pdf`,
-          filename: 'notes.pdf',
-          contentType: 'application/pdf',
-          byteSize: 4,
-        },
-      ]);
 
       const ok = await useCase.delete({ userId: USER_A, conversationId: id });
 
@@ -354,17 +350,25 @@ describe('ConversationsUseCase', () => {
       expect(deleteByPrefix).toHaveBeenCalledWith(
         `chat-attachments/${USER_A}/${id}/`
       );
-      expect(attachments.rows).toEqual([]);
+    });
+
+    it('leaves a legacy soft-deleted conversation alone', async () => {
+      const repo = new InMemoryConversationsRepository();
+      const deleteByPrefix = vi.fn();
+      const useCase = new ConversationsUseCase(repo, { deleteByPrefix });
+      const id = await repo.create({ userId: USER_A, title: 'hidden' });
+      repo.markSoftDeleted(id);
+
+      const ok = await useCase.delete({ userId: USER_A, conversationId: id });
+
+      expect(ok).toBe(false);
+      expect(deleteByPrefix).not.toHaveBeenCalled();
     });
 
     it('does not sweep when the conversation was not deleted', async () => {
       const repo = new InMemoryConversationsRepository();
       const deleteByPrefix = vi.fn();
-      const useCase = new ConversationsUseCase(
-        repo,
-        new InMemoryChatAttachmentsRepository(),
-        { deleteByPrefix }
-      );
+      const useCase = new ConversationsUseCase(repo, { deleteByPrefix });
 
       const ok = await useCase.delete({ userId: USER_A, conversationId: 999 });
 

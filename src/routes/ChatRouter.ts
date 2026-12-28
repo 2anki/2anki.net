@@ -59,7 +59,6 @@ const ChatRouter = () => {
   const tagCardsController = new TagCardsController(tagCardsUseCase);
   const conversationsUseCase = new ConversationsUseCase(
     conversationsRepo,
-    attachmentsRepo,
     storage
   );
   const deleteAllConversationsUseCase = new DeleteAllConversationsUseCase(
@@ -439,7 +438,7 @@ const ChatRouter = () => {
    *       404:
    *         description: Conversation not found
    *   delete:
-   *     summary: Soft-delete a conversation
+   *     summary: Permanently delete a conversation and its messages
    *     tags: [Chat]
    *     security:
    *       - bearerAuth: []

@@ -3,7 +3,6 @@ import type {
   ConversationSummary,
   ConversationWithMessages,
 } from '../../data_layer/ConversationsRepository';
-import type { IChatAttachmentsRepository } from '../../data_layer/ChatAttachmentsRepository';
 import { chatAttachmentsConversationPrefix } from '../../lib/storage/chatAttachmentKeys';
 import { extractCards, ChatCard } from './ChatUseCase';
 import { isChatCardTemplate, templateForbidsCloze } from './chatTemplates';
@@ -82,7 +81,6 @@ function hydrateMessages(
 export class ConversationsUseCase {
   constructor(
     private readonly repo: IConversationsRepository,
-    private readonly attachmentsRepo?: IChatAttachmentsRepository,
     private readonly storage?: IChatAttachmentPrefixStorage
   ) {}
 
@@ -147,22 +145,23 @@ export class ConversationsUseCase {
     });
   }
 
-  // A soft-deleted conversation keeps its message rows, so the FK cascade
-  // never fires — attachment rows and objects go explicitly here instead.
+  // Rows go first and in one statement, so a storage outage never leaves the
+  // messages behind. The object sweep is idempotent and best-effort: the
+  // bucket lifecycle rule and a later delete-all sweep catch what it misses.
+  // Attachments still uploading at delete time can outlive the sweep until that expiry rule removes them.
   async delete(input: {
     userId: number;
     conversationId: number;
   }): Promise<boolean> {
-    const deleted = await this.repo.softDelete(input);
+    const deleted = await this.repo.deleteForUser(input);
     if (!deleted) return false;
     try {
       await this.storage?.deleteByPrefix(
         chatAttachmentsConversationPrefix(input.userId, input.conversationId)
       );
-      await this.attachmentsRepo?.deleteForConversation(input);
     } catch (error) {
       console.error(
-        '[chat] attachment cleanup failed for deleted conversation',
+        '[chat] attachment sweep failed for deleted conversation',
         error
       );
     }
