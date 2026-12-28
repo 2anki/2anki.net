@@ -538,7 +538,7 @@ class ApkgController {
       }
 
       const jobId = randomUUID();
-      await this.jobRepository.create(
+      const created = await this.jobRepository.create(
         jobId,
         owner,
         file.originalname,
@@ -555,6 +555,7 @@ class ApkgController {
       void useCase.execute(fileBuffer, parentPageId, owner, notionApi, jobId, {
         isPaying: userIsPaying,
         maxNotes,
+        jobRowId: created?.id ?? null,
       });
 
       res.status(202).json({ job_id: jobId, status: 'queued' });

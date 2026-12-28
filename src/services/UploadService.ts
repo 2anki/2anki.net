@@ -674,8 +674,7 @@ function persistConversionSettings(workspaceDir: string, body: unknown): void {
     );
   } catch (error) {
     console.warn('[UploadService] failed to persist conversion settings', {
-      workspaceDir,
-      error,
+      error: errorWithoutObjectIds(error),
     });
   }
 }
@@ -700,8 +699,7 @@ function loadPersistedConversionSettings(
     return new CardOption(input);
   } catch (error) {
     console.warn('[UploadService] ignoring unreadable conversion settings', {
-      workspaceDir,
-      error,
+      error: errorWithoutObjectIds(error),
     });
     return null;
   }
@@ -1603,6 +1601,7 @@ class UploadService {
     runInProcessJob(
       {
         objectId: job.object_id,
+        jobRowId: job.id,
         owner,
         statusAtShutdown: 'interrupted',
         reasonAtShutdown: WORKER_INTERRUPTED_REASON,
@@ -1828,6 +1827,7 @@ class UploadService {
     const { deckInfoArrays, tripped, skippedFiles } =
       await runCancellableConversion(
         {
+          jobRowId: restarted.id,
           cancelled: async () =>
             (await this.jobRepository.findJobById(objectId, owner)) == null,
         },
@@ -2508,7 +2508,7 @@ class UploadService {
           requestId: res.locals.requestId,
           anonymousPassId: getAnonymousPassId(res),
           ...creditContextOf(res),
-          cancelWithJob: { objectId: ws.id, owner },
+          cancelWithJob: { objectId: ws.id, owner, jobRowId: job },
         }
       )
       .then(async ({ packages, warnings, cardFingerprints }) => {
@@ -2668,6 +2668,7 @@ class UploadService {
         if (isExpectedUploadState(err)) {
           console.info('[UploadService] async job user-input state', {
             job,
+            requestId: res.locals.requestId,
             kind: err instanceof Error ? err.name : 'unknown',
           });
           // Expected, so nothing alerts, but the refusal is still counted
@@ -2682,6 +2683,7 @@ class UploadService {
         } else {
           console.error('[UploadService] async job failed', {
             job,
+            requestId: res.locals.requestId,
             error: errorWithoutObjectIds(err),
           });
           this.trackUploadFailed(

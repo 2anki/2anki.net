@@ -197,6 +197,30 @@ describe('gracefulShutdown with a Claude restart running in this process', () =>
     });
   });
 
+  it('names the restart by its job number, not its workspace id, when the shutdown write fails', async () => {
+    await startRestart(async (onProgress) => {
+      await onProgress('step2_creating_flashcards');
+      return new Promise(() => {});
+    });
+    await vi.waitFor(async () => {
+      expect((await rowOf('job-restart')).status).toBe(
+        'step2_creating_flashcards'
+      );
+    });
+    const jobNumber = (await rowOf('job-restart')).id;
+    vi.spyOn(JobRepository.prototype, 'updateJobStatus').mockRejectedValue(
+      new Error('write failed for /workspaces/job-restart')
+    );
+
+    await gracefulShutdown('SIGINT', fakeServer, db);
+
+    expect(jobNumber).toEqual(expect.any(Number));
+    expect(console.error).toHaveBeenCalledWith(
+      '[shutdown] Could not end an in-process job',
+      expect.objectContaining({ job: jobNumber })
+    );
+  });
+
   describe('when the restart fails during the shutdown', () => {
     let databaseClosed: boolean;
     let unhandled: unknown[];

@@ -6,6 +6,7 @@ export const RESTARTED_DURING_IMPORT_REASON =
 
 interface InProcessJob {
   objectId: string;
+  jobRowId: number | null;
   owner: string;
   statusAtShutdown: 'failed' | 'interrupted';
   reasonAtShutdown: string;
@@ -44,6 +45,7 @@ async function endAtShutdown(
     return row != null;
   } catch (err) {
     console.error('[shutdown] Could not end an in-process job', {
+      job: job.jobRowId,
       err: errorWithoutObjectIds(err),
     });
     return false;

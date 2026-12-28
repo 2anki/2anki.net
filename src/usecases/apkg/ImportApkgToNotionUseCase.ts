@@ -114,11 +114,12 @@ export default class ImportApkgToNotionUseCase {
     owner: string,
     notionApi: NotionAPIWrapper,
     jobId: string,
-    options: { isPaying?: boolean; maxNotes: number }
+    options: { isPaying?: boolean; maxNotes: number; jobRowId?: number | null }
   ): Promise<void> {
     return runInProcessJob(
       {
         objectId: jobId,
+        jobRowId: options.jobRowId ?? null,
         owner,
         statusAtShutdown: 'failed',
         reasonAtShutdown: RESTARTED_DURING_IMPORT_REASON,

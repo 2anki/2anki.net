@@ -731,6 +731,10 @@ describe('the log lines of a cancelled Claude job', () => {
       decks: 1,
       cards: CARDS_PER_RESPONSE,
     });
+    expect(info).toHaveBeenCalledWith(
+      '[conversion-cancel] job cancelled, no further AI calls',
+      { job: 7 }
+    );
     expect(everyLoggedLine()).not.toContain(workspaceId);
   }, 20_000);
 });
@@ -797,6 +801,10 @@ describe('Cancel on a restarted Claude job', () => {
       decks: 1,
       cards: CARDS_PER_RESPONSE,
     });
+    expect(info).toHaveBeenCalledWith(
+      '[conversion-cancel] job cancelled, no further AI calls',
+      { job: 7 }
+    );
     expect(everyLoggedLine()).not.toContain('job-ws');
   }, 20_000);
 
@@ -832,4 +840,72 @@ describe('Cancel on a restarted Claude job', () => {
       expect(users.cardsUsed()).toBe(CARDS_PER_RESPONSE);
     }, 20_000);
   });
+});
+
+describe('conversion settings a workspace cannot keep', () => {
+  const SETTINGS_FILE = 'conversion-settings.json';
+
+  function warnLines(line: string) {
+    return vi
+      .mocked(console.warn)
+      .mock.calls.filter(([logged]) => logged === line);
+  }
+
+  it('logs a settings write that fails without the workspace id', async () => {
+    const write = fs.writeFileSync;
+    vi.spyOn(fs, 'writeFileSync').mockImplementation((file, ...rest) => {
+      if (String(file).endsWith(SETTINGS_FILE)) {
+        throw Object.assign(
+          new Error(`EACCES: permission denied, open '${String(file)}'`),
+          { code: 'EACCES', path: String(file) }
+        );
+      }
+      return write(file, ...rest);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { jobs } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: 40,
+      locals: PAYING,
+      cancel: true,
+    });
+    await cancelledJobSettled();
+
+    const workspaceId = jobs.create.mock.calls[0][0];
+    expect(
+      warnLines('[UploadService] failed to persist conversion settings')
+    ).toHaveLength(1);
+    expect(everyLoggedLine()).not.toContain(workspaceId);
+  }, 20_000);
+
+  it('logs a settings read that fails on restart without the workspace id', async () => {
+    const workspaceId = '5e4d3c2b-1a09-4f8e-9d7c-6b5a4f3e2d1c';
+    const jobs = fakeJobsTable();
+    jobs.seed(workspaceId, 'failed');
+    const service = serviceWith(
+      jobs,
+      usersWith(MONTHLY_CARD_LIMIT),
+      recordingUploads()
+    );
+    sdk.duringFirstCall = cancelFromMyDecks(jobs, service);
+    const workspaceDir = path.join(workspaceBase, workspaceId);
+    fs.mkdirSync(path.join(workspaceDir, SETTINGS_FILE), { recursive: true });
+    fs.writeFileSync(
+      path.join(workspaceDir, 'page-0.html'),
+      notionPage('gamma0')
+    );
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const response = responseWith(FREE);
+    await service.restartClaudeJob(
+      { params: { jobId: workspaceId } } as unknown as express.Request,
+      response.res
+    );
+    expect(response.status()).toBe(202);
+    await cancelledJobSettled();
+
+    expect(
+      warnLines('[UploadService] ignoring unreadable conversion settings')
+    ).toHaveLength(1);
+    expect(everyLoggedLine()).not.toContain(workspaceId);
+  }, 20_000);
 });

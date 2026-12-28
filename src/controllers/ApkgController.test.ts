@@ -484,6 +484,18 @@ describe('ApkgController.importToNotion', () => {
     expect(executeCall[5]).toMatchObject({ isPaying: true, maxNotes: 10000 });
   });
 
+  it('hands the import its job number so a shutdown log can name it', async () => {
+    const controller = makeController();
+    const jobRepository = controller['jobRepository'] as Mocked<JobRepository>;
+    (jobRepository.create as Mock).mockResolvedValue({ id: 77 });
+    const req = makeReq() as Request;
+    const res = makeRes({ patreon: false, subscriber: false }) as Response;
+
+    await controller.importToNotion(req, res);
+
+    expect(executeMock.mock.calls[0][5]).toMatchObject({ jobRowId: 77 });
+  });
+
   it('returns 400 when the user has no accessible Notion pages', async () => {
     const controller = makeController();
     const notionService = controller['notionService'] as Mocked<NotionService>;

@@ -127,7 +127,7 @@ describe('gracefulShutdown with an .apkg import running in this process', () => 
   }
 
   async function startStuckImport(jobId: string) {
-    await repo.create(jobId, '1', 'Deck', 'apkg_import');
+    const created = await repo.create(jobId, '1', 'Deck', 'apkg_import');
     const notionApi = {
       createPage: vi.fn().mockResolvedValue({ id: 'page-1' }),
       appendBlocks: vi.fn(() => new Promise(() => {})),
@@ -145,11 +145,29 @@ describe('gracefulShutdown with an .apkg import running in this process', () => 
     );
     void useCase.execute(Buffer.from('apkg'), 'parent', '1', notionApi, jobId, {
       maxNotes: 100,
+      jobRowId: created?.id ?? null,
     });
     await vi.waitFor(async () => {
       expect((await rowOf(jobId)).status).toBe('processing');
     });
+    return created?.id;
   }
+
+  it('names the import by its job number, not its object id, when the shutdown write fails', async () => {
+    const objectId = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
+    const jobNumber = await startStuckImport(objectId);
+    vi.spyOn(JobRepository.prototype, 'updateJobStatus').mockRejectedValue(
+      new Error(`write failed for ${objectId}`)
+    );
+
+    await gracefulShutdown('SIGINT', fakeServer, db);
+
+    expect(jobNumber).toEqual(expect.any(Number));
+    expect(console.error).toHaveBeenCalledWith(
+      '[shutdown] Could not end an in-process job',
+      expect.objectContaining({ job: jobNumber })
+    );
+  });
 
   it('fails the import this process was still writing, though it was edited after the new color booted', async () => {
     await startStuckImport('import-live');

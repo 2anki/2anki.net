@@ -802,8 +802,9 @@ function generationWorkOf(
   const job = task.cancelWithJob;
   if (job == null) return doGenerationWork(task, onProgress);
   const jobCancelled = createJobCancelReader(getDatabase());
-  return runCancellableConversion({ cancelled: () => jobCancelled(job) }, () =>
-    doGenerationWork(task, onProgress)
+  return runCancellableConversion(
+    { jobRowId: job.jobRowId, cancelled: () => jobCancelled(job) },
+    () => doGenerationWork(task, onProgress)
   );
 }
 

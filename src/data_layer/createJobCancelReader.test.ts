@@ -32,13 +32,13 @@ describe('createJobCancelReader', () => {
     });
 
     await expect(
-      wasCancelled({ objectId: 'job-1', owner: '42' })
+      wasCancelled({ objectId: 'job-1', owner: '42', jobRowId: null })
     ).resolves.toBe(false);
   });
 
   it('reads a job whose row Cancel deleted as cancelled', async () => {
     await expect(
-      wasCancelled({ objectId: 'job-1', owner: '42' })
+      wasCancelled({ objectId: 'job-1', owner: '42', jobRowId: null })
     ).resolves.toBe(true);
   });
 
@@ -50,7 +50,7 @@ describe('createJobCancelReader', () => {
     });
 
     await expect(
-      wasCancelled({ objectId: 'job-1', owner: '42' })
+      wasCancelled({ objectId: 'job-1', owner: '42', jobRowId: null })
     ).resolves.toBe(true);
   });
 });
