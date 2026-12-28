@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-word-one-word-terms",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Word glossaries with one-word terms before a colon get a card per term from the layout question"
+}
