@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-const migration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
+const everyTableMigration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
+const capabilityUrlMigration = require('../../migrations/20261228180000_hide_capability_url_columns_from_readonly_role.js');
 const {
   READONLY_GRANTS_SCRIPT,
 } = require('../../migrations/support/readonlyGrants.js');
@@ -8,7 +9,13 @@ const {
 const ROLE_CHECK =
   "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'readonly_checks') AS present";
 
-describe('20261228170000 apply the read-only grants to every table', () => {
+describe.each([
+  [
+    '20261228170000 apply the read-only grants to every table',
+    everyTableMigration,
+  ],
+  ['20261228180000 hide capability URL columns', capabilityUrlMigration],
+])('%s', (_name, migration) => {
   let capturedSql: string[];
 
   const recordingKnex = (roleExists: boolean) => ({

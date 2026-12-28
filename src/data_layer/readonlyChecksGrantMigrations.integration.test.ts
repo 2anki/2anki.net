@@ -4,6 +4,7 @@ import KnexConfig from '../KnexConfig';
 
 const migration = require('../../migrations/20261228004145_grant_readonly_select_on_password_attempts.js');
 const everyTableMigration = require('../../migrations/20261228170000_apply_readonly_grants_to_every_table.js');
+const capabilityUrlMigration = require('../../migrations/20261228180000_hide_capability_url_columns_from_readonly_role.js');
 
 const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 const ROLE = 'readonly_checks';
@@ -208,6 +209,8 @@ const WIDER_PRIVILEGES =
       ['uploads', 'object_id'],
       ['jobs', 'object_id'],
       ['error_events', 'url'],
+      ['dropbox_uploads', 'link'],
+      ['users', 'signup_origin'],
     ])('refuses the role %s.%s', async (table, column) => {
       await everyTableMigration.up(db);
 
@@ -316,6 +319,108 @@ const WIDER_PRIVILEGES =
 
       await everyTableMigration.down(db);
       expect(await lifetimeGrantsAccess()).toEqual(HIDDEN_PAYMENT_ID_ONLY);
+    });
+  }
+);
+
+(RUN_INTEGRATION ? describe : describe.skip)(
+  '20261228180000 hides capability URL columns against a migrated Postgres (integration)',
+  () => {
+    const db = Knex(KnexConfig);
+    let createdRole = false;
+
+    async function tablePrivilege(table: string): Promise<boolean> {
+      const result = await db.raw(
+        'select has_table_privilege(?, ?, ?) as allowed',
+        [ROLE, table, 'SELECT']
+      );
+      return result.rows[0].allowed;
+    }
+
+    async function columnSelect(
+      table: string,
+      column: string
+    ): Promise<boolean> {
+      const result = await db.raw(
+        'select has_column_privilege(?, ?, ?, ?) as allowed',
+        [ROLE, table, column, 'SELECT']
+      );
+      return result.rows[0].allowed;
+    }
+
+    async function roleExists(): Promise<boolean> {
+      const result = await db.raw(
+        'select count(*)::int as n from pg_catalog.pg_roles where rolname = ?',
+        [ROLE]
+      );
+      return result.rows[0].n === 1;
+    }
+
+    async function capabilityColumnAccess() {
+      return {
+        dropboxWholeTable: await tablePrivilege('public.dropbox_uploads'),
+        dropboxLink: await columnSelect('public.dropbox_uploads', 'link'),
+        dropboxName: await columnSelect('public.dropbox_uploads', 'name'),
+        usersSignupOrigin: await columnSelect('public.users', 'signup_origin'),
+        usersSignupCountry: await columnSelect(
+          'public.users',
+          'signup_country'
+        ),
+      };
+    }
+
+    const CAPABILITY_COLUMNS_HIDDEN = {
+      dropboxWholeTable: false,
+      dropboxLink: false,
+      dropboxName: true,
+      usersSignupOrigin: false,
+      usersSignupCountry: true,
+    };
+
+    afterAll(async () => {
+      try {
+        if (createdRole) {
+          await db.raw('drop owned by readonly_checks');
+          await db.raw('drop role if exists readonly_checks');
+        }
+      } finally {
+        await db.destroy();
+      }
+    });
+
+    it('does nothing when the read-only role does not exist', async (context) => {
+      if (await roleExists()) {
+        context.skip();
+      }
+      await expect(capabilityUrlMigration.up(db)).resolves.toBeUndefined();
+      await expect(capabilityUrlMigration.down(db)).resolves.toBeUndefined();
+      expect(await roleExists()).toBe(false);
+    });
+
+    it('takes back dropbox_uploads.link and users.signup_origin that the earlier grants exposed', async () => {
+      if (!(await roleExists())) {
+        await db.raw('create role readonly_checks nologin');
+        createdRole = true;
+      }
+      await db.raw('grant select on public.dropbox_uploads to readonly_checks');
+      await db.raw(
+        'grant select (id, signup_origin, signup_country) on public.users to readonly_checks'
+      );
+      expect(await columnSelect('public.dropbox_uploads', 'link')).toBe(true);
+      expect(await columnSelect('public.users', 'signup_origin')).toBe(true);
+
+      await capabilityUrlMigration.up(db);
+
+      expect(await capabilityColumnAccess()).toEqual(CAPABILITY_COLUMNS_HIDDEN);
+    });
+
+    it('gives the same grants when it runs again, and keeps them on rollback', async () => {
+      await capabilityUrlMigration.up(db);
+      await capabilityUrlMigration.up(db);
+      expect(await capabilityColumnAccess()).toEqual(CAPABILITY_COLUMNS_HIDDEN);
+
+      await capabilityUrlMigration.down(db);
+      expect(await capabilityColumnAccess()).toEqual(CAPABILITY_COLUMNS_HIDDEN);
     });
   }
 );

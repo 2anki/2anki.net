@@ -1,5 +1,6 @@
 import { IEventsRepository, EventRow } from '../../data_layer/EventsRepository';
 import { isConnectionClassError } from '../../lib/storage/jobs/helpers/persistJobFailureWithRetry';
+import { withoutBearerSegment } from '../../lib/attribution/withoutBearerSegment';
 
 export const EVENTS_FLUSH_THRESHOLD = 100;
 export const EVENTS_FLUSH_INTERVAL_MS = 5000;
@@ -207,7 +208,10 @@ export class EventsSink {
     for (const row of needing) {
       const origin = origins.get(Number(row.user_id));
       if (origin != null) {
-        row.props = { ...row.props, signup_origin: origin };
+        row.props = {
+          ...row.props,
+          signup_origin: withoutBearerSegment(origin),
+        };
       }
     }
   }
