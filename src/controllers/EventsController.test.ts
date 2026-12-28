@@ -288,6 +288,20 @@ describe('EventsController', () => {
     );
   });
 
+  it('attaches only the reset route prefix when the first touch was an encoded reset link', () => {
+    const { controller, req, res, executeSpy } = buildMocks({
+      anonId: 'anon-x',
+      firstTouch: JSON.stringify({
+        landingPath: '/users%2Fr%2F9f3a2b1c8d7e6f5a4b3c2d1e',
+      }),
+    });
+    req.body = { name: 'upload_page_viewed' };
+    controller.track(req, res);
+    expect(executeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ props: { signup_origin: '/users/r/' } })
+    );
+  });
+
   it('does not override a client-supplied signup_origin', () => {
     const { controller, req, res, executeSpy } = buildMocks({
       firstTouch: JSON.stringify({ landingPath: '/nclex' }),

@@ -16,17 +16,18 @@ const EMPTY: FirstTouchAttribution = {
 
 const PATH_PATTERN = /^\/[a-zA-Z0-9\-_/]{0,199}$/;
 
-function sanitizeLandingPath(value: unknown): string | null {
+export function sanitizeLandingPath(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
   }
   if (value.length === 0 || value.length > PATH_MAX_LENGTH) {
     return null;
   }
-  if (!PATH_PATTERN.test(value)) {
-    return null;
+  const scrubbed = withoutBearerSegment(value);
+  if (scrubbed !== value) {
+    return scrubbed;
   }
-  return withoutBearerSegment(value);
+  return PATH_PATTERN.test(value) ? value : null;
 }
 
 function sanitizeReferrerHost(value: unknown): string | null {
