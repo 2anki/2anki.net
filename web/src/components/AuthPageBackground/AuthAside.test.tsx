@@ -27,6 +27,13 @@ describe('SignUpBenefits', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
+
+  it('keeps the generic example card beside the sign-up form', () => {
+    render(<SignUpBenefits />);
+    expect(
+      screen.getByRole('figure', { name: 'An example card' })
+    ).toHaveTextContent('Which nerve supplies the deltoid?');
+  });
 });
 
 describe('AuthPageBackground', () => {

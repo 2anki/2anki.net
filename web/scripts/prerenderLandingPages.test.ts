@@ -275,6 +275,17 @@ describe('emitLandingPages', () => {
     expect(html).toContain('id="upload"');
   });
 
+  it('leaves the example card out of the prerendered hero for the app to draw', () => {
+    emitLandingPages(buildDir);
+    const html = readFileSync(
+      join(buildDir, 'nursing-flashcards', 'index.html'),
+      'utf8'
+    );
+    expect(html).toContain('id="upload"');
+    expect(html).not.toContain('digoxin');
+    expect(html).not.toContain('Which nerve supplies the deltoid?');
+  });
+
   it('adds OpenGraph and Twitter meta tags to the head', () => {
     emitLandingPages(buildDir);
     const html = readFileSync(

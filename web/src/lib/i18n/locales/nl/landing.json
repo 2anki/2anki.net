@@ -129,7 +129,14 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "AI-flashcards voor Anki, geschreven uit je eigen aantekeningen",
-      "subhead": "Upload een pdf of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand."
+      "subhead": "Upload een pdf of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand.",
+      "example": {
+        "deck": "Economie::Collegeaantekeningen",
+        "noteType": "Basic",
+        "front": "Wat veroorzaakt een maximumprijs onder de evenwichtsprijs?",
+        "back": "Een tekort",
+        "extra": "De gevraagde hoeveelheid is groter dan de aangeboden hoeveelheid."
+      }
     },
     "anki-to-notion": {
       "h1": "Importeer Anki-decks in Notion",
@@ -137,39 +144,102 @@
     },
     "goodnotes-to-anki": {
       "h1": "Zet GoodNotes om in Anki-flashcards",
-      "subhead": "Exporteer je notitieboek als PDF, sleep het hierheen en download een Anki-deck."
+      "subhead": "Exporteer je notitieboek als PDF, sleep het hierheen en download een Anki-deck.",
+      "example": {
+        "deck": "GoodNotes::Organische chemie",
+        "noteType": "Basic",
+        "front": "Wat gebeurt er met de stereochemie bij een SN2-reactie?",
+        "back": "Inversie van de configuratie",
+        "extra": "Het nucleofiel valt aan tegenover de vertrekkende groep."
+      }
     },
     "anki-for-japanese": {
       "h1": "Notion naar Anki voor Japans en taalstudie",
-      "subhead": "Sleep een Notion-pagina met gemijnde zinnen of woordenschat hierheen. Screenshots, audio en lezingen komen mee zoals je ze schreef."
+      "subhead": "Sleep een Notion-pagina met gemijnde zinnen of woordenschat hierheen. Screenshots, audio en lezingen komen mee zoals je ze schreef.",
+      "example": {
+        "deck": "Japans::JLPT N5",
+        "noteType": "Basic (and reversed card)",
+        "front": "勉強",
+        "back": "べんきょう: studie",
+        "extra": "毎日、日本語を勉強します。 Ik studeer elke dag Japans."
+      }
     },
     "markdown-to-anki": {
       "h1": "Zet Markdown-notities om in Anki-kaarten",
-      "subhead": "Sleep een .md-bestand hierheen en download een deck — bullets en vraag-antwoordparen komen mee."
+      "subhead": "Sleep een .md-bestand hierheen en download een deck — bullets en vraag-antwoordparen komen mee.",
+      "example": {
+        "deck": "Programmeren::Git",
+        "noteType": "Basic",
+        "front": "Welk commando toont de commitgeschiedenis?",
+        "back": "git log",
+        "extra": "Voeg --oneline toe voor één regel per commit."
+      }
     },
     "mcat-anki": {
       "h1": "Zet je MCAT-stof om in Anki-kaarten die je zelf beheert",
-      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen — aminozuren, orgo-reacties, psych- en soc-termen. Elke toggle in Notion wordt een kaart, en in een tekst-PDF komt elke kop op de voorkant en de tekst eronder op de achterkant."
+      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen — aminozuren, orgo-reacties, psych- en soc-termen. Elke toggle in Notion wordt een kaart, en in een tekst-PDF komt elke kop op de voorkant en de tekst eronder op de achterkant.",
+      "example": {
+        "deck": "MCAT::Biochemie",
+        "noteType": "Cloze",
+        "front": "Km is de substraatconcentratie waarbij [...] wordt bereikt.",
+        "back": "De helft van Vmax",
+        "extra": "Een lagere Km betekent een hogere affiniteit voor het substraat."
+      }
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Zet collegeslides om in Anki-kaarten",
-      "subhead": "Upload een PDF van je slides — elke tekstslide wordt een kaart, met de titel van de slide op de voorkant en de bullets op de achterkant."
+      "subhead": "Upload een PDF van je slides — elke tekstslide wordt een kaart, met de titel van de slide op de voorkant en de bullets op de achterkant.",
+      "example": {
+        "deck": "Fysiologie::College 3 Nier",
+        "noteType": "Cloze",
+        "front": "Lisdiuretica blokkeren de [...] in het dikke opstijgende deel.",
+        "back": "Na⁺-K⁺-2Cl⁻-cotransporter (NKCC2)",
+        "extra": "Furosemide is het klassieke voorbeeld."
+      }
     },
     "nclex-anki": {
       "h1": "Zet je NCLEX-notities om in Anki-kaarten die je zelf beheert",
-      "subhead": "Sleep een PDF of Notion-export van je Saunders-, UWorld- of ATI-notities hierheen — labwaarden, med-suffixen, prioriteit en delegatie. Elke toggle in Notion wordt een kaart, en een Notion-pagina die een tabel met twee kolommen labwaarden is, wordt een kaart voor elke rij."
+      "subhead": "Sleep een PDF of Notion-export van je Saunders-, UWorld- of ATI-notities hierheen — labwaarden, med-suffixen, prioriteit en delegatie. Elke toggle in Notion wordt een kaart, en een Notion-pagina die een tabel met twee kolommen labwaarden is, wordt een kaart voor elke rij.",
+      "example": {
+        "deck": "NCLEX::Vocht en elektrolyten",
+        "noteType": "Basic",
+        "front": "Welke ECG-verandering wijst op hyperkaliëmie?",
+        "back": "Hoge, spitse T-toppen",
+        "extra": "Normaal serumkalium is 3,5 tot 5,0 mmol/l."
+      }
     },
     "notion-to-anki": {
       "h1": "Notion naar Anki — pagina's, toggles en tabellen worden kaarten",
-      "subhead": "Verbind Notion en plak een paginalink, of upload een export. Toggles worden voor- en achterkantkaarten. Download een .apkg."
+      "subhead": "Verbind Notion en plak een paginalink, of upload een export. Toggles worden voor- en achterkantkaarten. Download een .apkg.",
+      "example": {
+        "deck": "Biologie::Celademhaling",
+        "noteType": "Basic",
+        "front": "Waar in de cel wordt het meeste ATP gemaakt?",
+        "back": "In de mitochondriën",
+        "extra": "Door oxidatieve fosforylering aan het binnenmembraan."
+      }
     },
     "nursing-flashcards": {
       "h1": "Anki-flashcards van verpleegkundige collegeslides en notities",
-      "subhead": "Sleep een PDF of Notion-export hierheen. 2anki haalt de termen, medicatie en procedures eruit."
+      "subhead": "Sleep een PDF of Notion-export hierheen. 2anki haalt de termen, medicatie en procedures eruit.",
+      "example": {
+        "deck": "Verpleegkunde::Farmacologie",
+        "noteType": "Basic",
+        "front": "Wat controleer je voordat je digoxine geeft?",
+        "back": "De apicale pols, 1 volle minuut lang",
+        "extra": "Geef de dosis niet als die bij een volwassene onder 60/min ligt."
+      }
     },
     "pdf-to-anki": {
       "h1": "Maak Anki-flashcards van een PDF",
-      "subhead": "Sleep een PDF hierheen en we halen de tekst eruit die je in kaarten kunt omzetten."
+      "subhead": "Sleep een PDF hierheen en we halen de tekst eruit die je in kaarten kunt omzetten.",
+      "example": {
+        "deck": "Biochemie::College 4 Glycolyse",
+        "noteType": "Basic",
+        "front": "Welk enzym katalyseert de snelheidsbepalende stap van de glycolyse?",
+        "back": "Fosfofructokinase-1 (PFK-1)",
+        "extra": "ATP en citraat remmen het, AMP activeert het."
+      }
     },
     "powerpoint-to-anki": {
       "h1": "Maak Anki-flashcards van een PowerPoint",
@@ -187,39 +257,102 @@
           "title": "Open het in Anki",
           "body": "Dubbelklik op het .apkg-bestand. Je kaarten zijn klaar om te leren."
         }
+      },
+      "example": {
+        "deck": "Farmacologie::College 12 Antibiotica",
+        "noteType": "Basic",
+        "front": "Hoe doden bètalactamantibiotica bacteriën?",
+        "back": "Ze remmen de celwandsynthese",
+        "extra": "Ze binden aan penicillinebindende eiwitten."
       }
     },
     "quizlet-to-anki": {
       "h1": "Verplaats je Quizlet-set naar Anki",
-      "subhead": "Exporteer uit Quizlet, sleep het bestand hierheen en download een Anki-deck."
+      "subhead": "Exporteer uit Quizlet, sleep het bestand hierheen en download een Anki-deck.",
+      "example": {
+        "deck": "Quizlet::Biologiebegrippen",
+        "noteType": "Basic (and reversed card)",
+        "front": "Osmose",
+        "back": "Diffusie van water door een semipermeabel membraan",
+        "extra": "Water beweegt naar de hogere concentratie opgeloste stof."
+      }
     },
     "step1-anki": {
       "h1": "Zet je First Aid-aantekeningen en collegeaantekeningen om in Step 1-kaarten die je zelf beheert",
-      "subhead": "Upload je geannoteerde First Aid-pagina's, Pathoma-schema's of college-PDF's. 2anki maakt elke kaart van de tekst in je bestand, en in een PDF met tekstslides komt de titel op de voorkant en de bullets op de achterkant."
+      "subhead": "Upload je geannoteerde First Aid-pagina's, Pathoma-schema's of college-PDF's. 2anki maakt elke kaart van de tekst in je bestand, en in een PDF met tekstslides komt de titel op de voorkant en de bullets op de achterkant.",
+      "example": {
+        "deck": "Step 1::Microbiologie",
+        "noteType": "Basic",
+        "front": "Welke verwekker geeft aalbessengelei-sputum?",
+        "back": "Klebsiella pneumoniae",
+        "extra": "Denk aan een alcoholgebruiksstoornis en aspiratiepneumonie."
+      }
     },
     "usmle-anki": {
       "h1": "USMLE Step 1- en Step 2-decks van je eigen notities",
-      "subhead": "Upload collegeslides, First Aid-exports of elke PDF. In een PDF met tekstslides wordt elke slide een kaart, met de titel op de voorkant en de bullets op de achterkant."
+      "subhead": "Upload collegeslides, First Aid-exports of elke PDF. In een PDF met tekstslides wordt elke slide een kaart, met de titel op de voorkant en de bullets op de achterkant.",
+      "example": {
+        "deck": "USMLE::Step 2 CK::Cardiologie",
+        "noteType": "Basic",
+        "front": "Welk middel is eerste keus bij torsade de pointes?",
+        "back": "Magnesiumsulfaat iv",
+        "extra": "Ook als het serummagnesium normaal is."
+      }
     },
     "convert-notion-to-anki": {
       "h1": "Notion naar Anki — zet je notities om in flashcards",
-      "subhead": "Verbind Notion één keer, plak elke paginalink, krijg een .apkg-deck. Toggles worden kaarten. Geen add-on, geen kopiëren-plakken."
+      "subhead": "Verbind Notion één keer, plak elke paginalink, krijg een .apkg-deck. Toggles worden kaarten. Geen add-on, geen kopiëren-plakken.",
+      "example": {
+        "deck": "Geschiedenis::Eerste Wereldoorlog",
+        "noteType": "Basic",
+        "front": "Wanneer eindigden de gevechten aan het westfront?",
+        "back": "Op 11 november 1918",
+        "extra": "De wapenstilstand werd getekend in een treinwagon bij Compiègne."
+      }
     },
     "convert-pdf-to-anki": {
       "h1": "PDF naar Anki — flashcards van collegeslides en hoofdstukken uit studieboeken",
-      "subhead": "Sleep een college-PDF, slide-export of hoofdstuk uit een studieboek hierheen en download een .apkg-deck. 2anki leest de tekst in vraag-antwoordkaarten, vraagt wat je wilt maken wanneer een PDF geen bruikbare tekst heeft en kan met AI kaarten schrijven wanneer de PDF dicht is."
+      "subhead": "Sleep een college-PDF, slide-export of hoofdstuk uit een studieboek hierheen en download een .apkg-deck. 2anki leest de tekst in vraag-antwoordkaarten, vraagt wat je wilt maken wanneer een PDF geen bruikbare tekst heeft en kan met AI kaarten schrijven wanneer de PDF dicht is.",
+      "example": {
+        "deck": "Psychologie::Hoofdstuk 6 Geheugen",
+        "noteType": "Basic",
+        "front": "Hoeveel items houdt het kortetermijngeheugen vast, volgens Miller?",
+        "back": "7 ± 2",
+        "extra": "Uit het artikel van George Miller uit 1956."
+      }
     },
     "convert-markdown-to-anki": {
       "h1": "Markdown naar Anki — converteer .md-bestanden en Obsidian-notities",
-      "subhead": "Sleep een .md-bestand hierheen en download een deck — bullets, vraag-antwoordparen en codeblokken komen allemaal mee."
+      "subhead": "Sleep een .md-bestand hierheen en download een deck — bullets, vraag-antwoordparen en codeblokken komen allemaal mee.",
+      "example": {
+        "deck": "Obsidian::Statistiek",
+        "noteType": "Cloze",
+        "front": "De p-waarde is de kans op data die minstens zo extreem zijn als [...] waar is.",
+        "back": "De nulhypothese",
+        "extra": "Het is niet de kans dat de nulhypothese waar is."
+      }
     },
     "convert-csv-to-anki": {
       "h1": "CSV naar Anki — importeer spreadsheets als flashcard-decks",
-      "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, alles na A komt samen in de achterkant. Werkt ook met Excel-exports."
+      "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, alles na A komt samen in de achterkant. Werkt ook met Excel-exports.",
+      "example": {
+        "deck": "Scheikunde::Elementen",
+        "noteType": "Basic (and reversed card)",
+        "front": "Fe",
+        "back": "IJzer",
+        "extra": "Atoomnummer 26."
+      }
     },
     "convert-html-to-anki": {
       "h1": "HTML naar Anki — zet webpagina's om in flashcard-decks",
-      "subhead": "Sleep een .html-bestand hierheen en download een .apkg-deck. Koppen, bullets en tabellen komen allemaal mee."
+      "subhead": "Sleep een .html-bestand hierheen en download een .apkg-deck. Koppen, bullets en tabellen komen allemaal mee.",
+      "example": {
+        "deck": "Biologie::Fotosynthese",
+        "noteType": "Basic",
+        "front": "Welk gas geven planten af bij fotosynthese?",
+        "back": "Zuurstof",
+        "extra": "Het komt uit het splitsen van watermoleculen."
+      }
     },
     "convert-apkg-to-csv": {
       "h1": "Anki-deck naar CSV — exporteer kaarten naar een spreadsheet",
@@ -227,47 +360,124 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-tabellen naar Anki — één rij, één kaart",
-      "subhead": "Plak een Notion-pagina met een tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant."
+      "subhead": "Plak een Notion-pagina met een tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant.",
+      "example": {
+        "deck": "Aardrijkskunde::Europese hoofdsteden",
+        "noteType": "Basic",
+        "front": "Wat is de hoofdstad van Portugal?",
+        "back": "Lissabon",
+        "extra": "Het ligt aan de monding van de Taag."
+      }
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Notion-toggles naar Anki — één toggle, één kaart",
-      "subhead": "Schrijf je notities in Notion als toggles. De kop wordt de voorkant, de verborgen inhoud de achterkant. Verbind, plak een link, krijg een .apkg."
+      "subhead": "Schrijf je notities in Notion als toggles. De kop wordt de voorkant, de verborgen inhoud de achterkant. Verbind, plak een link, krijg een .apkg.",
+      "example": {
+        "deck": "Scheikunde::Zuren en basen",
+        "noteType": "Basic",
+        "front": "Wat is de pH van zuiver water bij 25 °C?",
+        "back": "7",
+        "extra": "Het is neutraal: [H⁺] is gelijk aan [OH⁻]."
+      }
     },
     "convert-notion-export-to-anki": {
       "h1": "Notion-export naar Anki — upload een .zip, krijg een deck",
-      "subhead": "Je Notion-pagina al geëxporteerd? Zet het .zip- of HTML-bestand neer en download een .apkg. Geen verbinding, geen herformatteren."
+      "subhead": "Je Notion-pagina al geëxporteerd? Zet het .zip- of HTML-bestand neer en download een .apkg. Geen verbinding, geen herformatteren.",
+      "example": {
+        "deck": "Natuurkunde::Mechanica::Wetten van Newton",
+        "noteType": "Basic",
+        "front": "Wat zegt de tweede wet van Newton?",
+        "back": "F = ma",
+        "extra": "De nettokracht is massa maal versnelling."
+      }
     },
     "convert-brainscape-to-anki": {
       "h1": "Verplaats je Brainscape-flashcards naar Anki",
-      "subhead": "Exporteer je Brainscape-deck als CSV, sleep het hierheen, krijg een .apkg-deck dat netjes in Anki opent."
+      "subhead": "Exporteer je Brainscape-deck als CSV, sleep het hierheen, krijg een .apkg-deck dat netjes in Anki opent.",
+      "example": {
+        "deck": "Brainscape::Sterrenkunde",
+        "noteType": "Basic",
+        "front": "Welke planeet heeft het kortste jaar?",
+        "back": "Mercurius, ongeveer 88 aardse dagen",
+        "extra": "Het is ook de planeet die het dichtst bij de zon staat."
+      }
     },
     "convert-lingvist-to-anki": {
       "h1": "Verplaats je Lingvist-flashcards naar Anki",
-      "subhead": "Exporteer je Lingvist-woordenschat als CSV, sleep het hierheen en krijg een .apkg-deck. Je woorden en vertalingen komen mee als Basic-kaarten."
+      "subhead": "Exporteer je Lingvist-woordenschat als CSV, sleep het hierheen en krijg een .apkg-deck. Je woorden en vertalingen komen mee als Basic-kaarten.",
+      "example": {
+        "deck": "Lingvist::Frans",
+        "noteType": "Cloze",
+        "front": "Ce soir, je [...] au cinéma.",
+        "back": "vais",
+        "extra": "Vanavond ga ik naar de bioscoop."
+      }
     },
     "convert-studystack-to-anki": {
       "h1": "Verplaats je StudyStack-flashcards naar Anki",
-      "subhead": "Exporteer je StudyStack als CSV, sleep het hierheen en krijg een .apkg-deck. Termen en definities worden Basic-kaarten, klaar om in Anki te herhalen."
+      "subhead": "Exporteer je StudyStack als CSV, sleep het hierheen en krijg een .apkg-deck. Termen en definities worden Basic-kaarten, klaar om in Anki te herhalen.",
+      "example": {
+        "deck": "StudyStack::Amerikaanse geschiedenis",
+        "noteType": "Basic",
+        "front": "Wie was de eerste president van de Verenigde Staten?",
+        "back": "George Washington",
+        "extra": "Hij was president van 1789 tot 1797."
+      }
     },
     "convert-pleco-to-anki": {
       "h1": "Verplaats je Pleco-flashcards naar Anki",
-      "subhead": "Exporteer je Pleco-userdict als .txt-bestand, sleep het hierheen en krijg een .apkg-deck. Hanzi, pinyin en definities komen mee als Basic-kaarten."
+      "subhead": "Exporteer je Pleco-userdict als .txt-bestand, sleep het hierheen en krijg een .apkg-deck. Hanzi, pinyin en definities komen mee als Basic-kaarten.",
+      "example": {
+        "deck": "Pleco::HSK 1",
+        "noteType": "Basic",
+        "front": "谢谢",
+        "back": "xièxie: dank je",
+        "extra": "Antwoord: 不客气 (bú kèqi), graag gedaan."
+      }
     },
     "convert-zorbi-to-anki": {
       "h1": "Verplaats je Zorbi-flashcards naar Anki",
-      "subhead": "Exporteer je Zorbi-deck als CSV, sleep het hierheen en krijg een .apkg-deck. Vragen en antwoorden worden Basic Anki-kaarten."
+      "subhead": "Exporteer je Zorbi-deck als CSV, sleep het hierheen en krijg een .apkg-deck. Vragen en antwoorden worden Basic Anki-kaarten.",
+      "example": {
+        "deck": "Zorbi::Farmacologie",
+        "noteType": "Basic",
+        "front": "Wat is het antidotum bij een paracetamoloverdosis?",
+        "back": "N-acetylcysteïne",
+        "extra": "Het werkt het best binnen 8 uur na inname."
+      }
     },
     "convert-language-reactor-to-anki": {
       "h1": "Verplaats je Language Reactor-opslag naar Anki",
-      "subhead": "Sleep de export-zip van Language Reactor hierheen — je opgeslagen zinnen, afbeeldingen en audio komen mee als een nette .apkg die je op elk apparaat leert."
+      "subhead": "Sleep de export-zip van Language Reactor hierheen — je opgeslagen zinnen, afbeeldingen en audio komen mee als een nette .apkg die je op elk apparaat leert.",
+      "example": {
+        "deck": "Language Reactor::Spaans",
+        "noteType": "Basic",
+        "front": "¿Sabes dónde está la estación?",
+        "back": "Weet je waar het station is?",
+        "extra": "estación: station"
+      }
     },
     "convert-epub-to-anki": {
       "h1": "EPUB-markeringen naar Anki — van e-bookmarkeringen naar kaarten",
-      "subhead": "Sleep een DRM-vrije .epub hierheen en download een .apkg. Elke passage die je markeerde wordt een kaart, met de boektitel en auteur op de achterkant."
+      "subhead": "Sleep een DRM-vrije .epub hierheen en download een .apkg. Elke passage die je markeerde wordt een kaart, met de boektitel en auteur op de achterkant.",
+      "example": {
+        "deck": "Boeken::Over het ontstaan van soorten",
+        "noteType": "Basic",
+        "front": "Welk mechanisme stelde Darwin voor als verklaring van evolutie?",
+        "back": "Natuurlijke selectie",
+        "extra": "Het boek verscheen in 1859."
+      }
     },
     "convert-kindle-to-anki": {
       "h1": "Kindle-markeringen naar Anki — van My Clippings.txt naar een deck",
-      "subhead": "Kopieer My Clippings.txt van je Kindle, sleep het hierheen en download een .apkg. Elke passage die je markeerde — en elke notitie die je typte — wordt een kaart."
+      "subhead": "Kopieer My Clippings.txt van je Kindle, sleep het hierheen en download een .apkg. Elke passage die je markeerde — en elke notitie die je typte — wordt een kaart.",
+      "example": {
+        "deck": "Kindle::The Wealth of Nations",
+        "noteType": "Cloze",
+        "front": "Smith noemt de [...] de grootste verbetering van de productiviteit van arbeid.",
+        "back": "arbeidsverdeling",
+        "extra": "Boek I, hoofdstuk 1."
+      }
     }
   }
 }

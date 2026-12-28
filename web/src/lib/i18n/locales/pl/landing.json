@@ -129,7 +129,14 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "Fiszki Anki pisane przez AI na podstawie Twoich notatek",
-      "subhead": "Wrzuć PDF albo swoje notatki. W każdym płatnym planie, już od Day Pass, Claude czyta plik i pisze fiszki. Konta darmowe dostają talię zbudowaną na podstawie struktury pliku, do 100 fiszek miesięcznie."
+      "subhead": "Wrzuć PDF albo swoje notatki. W każdym płatnym planie, już od Day Pass, Claude czyta plik i pisze fiszki. Konta darmowe dostają talię zbudowaną na podstawie struktury pliku, do 100 fiszek miesięcznie.",
+      "example": {
+        "deck": "Ekonomia::Notatki z wykładu",
+        "noteType": "Basic",
+        "front": "Co powoduje cena maksymalna ustalona poniżej poziomu równowagi?",
+        "back": "Niedobór",
+        "extra": "Wielkość popytu przewyższa wielkość podaży."
+      }
     },
     "anki-to-notion": {
       "h1": "Zaimportuj talie Anki do Notion",
@@ -137,39 +144,102 @@
     },
     "goodnotes-to-anki": {
       "h1": "Zamień GoodNotes w fiszki Anki",
-      "subhead": "Wyeksportuj notatnik jako PDF, upuść go tutaj i pobierz talię Anki."
+      "subhead": "Wyeksportuj notatnik jako PDF, upuść go tutaj i pobierz talię Anki.",
+      "example": {
+        "deck": "GoodNotes::Chemia organiczna",
+        "noteType": "Basic",
+        "front": "Co dzieje się ze stereochemią w reakcji SN2?",
+        "back": "Inwersja konfiguracji",
+        "extra": "Nukleofil atakuje od strony przeciwnej do grupy opuszczającej."
+      }
     },
     "anki-for-japanese": {
       "h1": "Notion do Anki dla japońskiego i nauki języków",
-      "subhead": "Upuść stronę Notion z wykopanymi zdaniami lub słownictwem. Zrzuty ekranu, dźwięk i czytania przechodzą tak, jak je zapisałeś."
+      "subhead": "Upuść stronę Notion z wykopanymi zdaniami lub słownictwem. Zrzuty ekranu, dźwięk i czytania przechodzą tak, jak je zapisałeś.",
+      "example": {
+        "deck": "Japoński::JLPT N5",
+        "noteType": "Basic (and reversed card)",
+        "front": "勉強",
+        "back": "べんきょう: nauka",
+        "extra": "毎日、日本語を勉強します。 Codziennie uczę się japońskiego."
+      }
     },
     "markdown-to-anki": {
       "h1": "Zamień notatki Markdown w karty Anki",
-      "subhead": "Upuść plik .md i pobierz talię — punkty i pary pytanie/odpowiedź przechodzą razem."
+      "subhead": "Upuść plik .md i pobierz talię — punkty i pary pytanie/odpowiedź przechodzą razem.",
+      "example": {
+        "deck": "Programowanie::Git",
+        "noteType": "Basic",
+        "front": "Które polecenie pokazuje historię commitów?",
+        "back": "git log",
+        "extra": "Dodaj --oneline, aby dostać jedną linię na commit."
+      }
     },
     "mcat-anki": {
       "h1": "Zamień powtórkę materiału do MCAT w karty Anki, które kontrolujesz",
-      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi — aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. Każda lista rozwijana z Notion staje się kartą, a w tekstowym PDF każdy nagłówek trafia na przód, a tekst pod nim na tył."
+      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi — aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. Każda lista rozwijana z Notion staje się kartą, a w tekstowym PDF każdy nagłówek trafia na przód, a tekst pod nim na tył.",
+      "example": {
+        "deck": "MCAT::Biochemia",
+        "noteType": "Cloze",
+        "front": "Km to stężenie substratu, przy którym osiąga się [...].",
+        "back": "Połowę Vmax",
+        "extra": "Niższe Km oznacza większe powinowactwo do substratu."
+      }
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Zamień slajdy z wykładów w karty Anki",
-      "subhead": "Prześlij PDF ze slajdami — każdy slajd z tekstem staje się kartą, z tytułem slajdu na przodzie i punktami na tyle."
+      "subhead": "Prześlij PDF ze slajdami — każdy slajd z tekstem staje się kartą, z tytułem slajdu na przodzie i punktami na tyle.",
+      "example": {
+        "deck": "Fizjologia::Wykład 3 Nerka",
+        "noteType": "Cloze",
+        "front": "Diuretyki pętlowe blokują [...] w grubym odcinku wstępującym.",
+        "back": "Kotransporter Na⁺-K⁺-2Cl⁻ (NKCC2)",
+        "extra": "Klasycznym przykładem jest furosemid."
+      }
     },
     "nclex-anki": {
       "h1": "Zamień notatki powtórkowe do NCLEX w karty Anki, które kontrolujesz",
-      "subhead": "Upuść PDF lub eksport Notion z notatkami z Saunders, UWorld lub ATI — wartości laboratoryjne, końcówki nazw leków, priorytety i delegowanie. Każda lista rozwijana z Notion staje się kartą, a strona Notion będąca dwukolumnową tabelą wartości laboratoryjnych daje kartę dla każdego wiersza."
+      "subhead": "Upuść PDF lub eksport Notion z notatkami z Saunders, UWorld lub ATI — wartości laboratoryjne, końcówki nazw leków, priorytety i delegowanie. Każda lista rozwijana z Notion staje się kartą, a strona Notion będąca dwukolumnową tabelą wartości laboratoryjnych daje kartę dla każdego wiersza.",
+      "example": {
+        "deck": "NCLEX::Płyny i elektrolity",
+        "noteType": "Basic",
+        "front": "Jaka zmiana w EKG wskazuje na hiperkaliemię?",
+        "back": "Wysokie, szpiczaste załamki T",
+        "extra": "Prawidłowe stężenie potasu w surowicy to od 3,5 do 5,0 mmol/l."
+      }
     },
     "notion-to-anki": {
       "h1": "Notion do Anki — strony, toggle i tabele zmieniają się w karty",
-      "subhead": "Połącz Notion i wklej link do strony albo prześlij eksport. Toggle zmieniają się w karty z przodem i tyłem. Pobierz plik .apkg."
+      "subhead": "Połącz Notion i wklej link do strony albo prześlij eksport. Toggle zmieniają się w karty z przodem i tyłem. Pobierz plik .apkg.",
+      "example": {
+        "deck": "Biologia::Oddychanie komórkowe",
+        "noteType": "Basic",
+        "front": "Gdzie w komórce powstaje najwięcej ATP?",
+        "back": "W mitochondriach",
+        "extra": "W fosforylacji oksydacyjnej na błonie wewnętrznej."
+      }
     },
     "nursing-flashcards": {
       "h1": "Fiszki Anki ze slajdów i notatek z wykładów pielęgniarskich",
-      "subhead": "Upuść PDF lub eksport Notion. 2anki wyłuska terminy, leki i procedury."
+      "subhead": "Upuść PDF lub eksport Notion. 2anki wyłuska terminy, leki i procedury.",
+      "example": {
+        "deck": "Pielęgniarstwo::Farmakologia",
+        "noteType": "Basic",
+        "front": "Co sprawdzasz przed podaniem digoksyny?",
+        "back": "Tętno koniuszkowe przez pełną 1 minutę",
+        "extra": "Wstrzymaj dawkę, jeśli u dorosłego wynosi poniżej 60/min."
+      }
     },
     "pdf-to-anki": {
       "h1": "Twórz fiszki Anki z pliku PDF",
-      "subhead": "Upuść PDF, a wyłuskamy tekst, który zamienisz w karty."
+      "subhead": "Upuść PDF, a wyłuskamy tekst, który zamienisz w karty.",
+      "example": {
+        "deck": "Biochemia::Wykład 4 Glikoliza",
+        "noteType": "Basic",
+        "front": "Który enzym katalizuje etap limitujący glikolizy?",
+        "back": "Fosfofruktokinaza-1 (PFK-1)",
+        "extra": "ATP i cytrynian ją hamują, AMP ją aktywuje."
+      }
     },
     "powerpoint-to-anki": {
       "h1": "Twórz fiszki Anki z prezentacji PowerPoint",
@@ -187,39 +257,102 @@
           "title": "Otwórz ją w Anki",
           "body": "Kliknij dwukrotnie plik .apkg. Twoje karty są gotowe do nauki."
         }
+      },
+      "example": {
+        "deck": "Farmakologia::Wykład 12 Antybiotyki",
+        "noteType": "Basic",
+        "front": "Jak antybiotyki beta-laktamowe zabijają bakterie?",
+        "back": "Hamują syntezę ściany komórkowej",
+        "extra": "Wiążą białka wiążące penicylinę."
       }
     },
     "quizlet-to-anki": {
       "h1": "Przenieś swój zestaw Quizlet do Anki",
-      "subhead": "Wyeksportuj z Quizlet, upuść plik tutaj i pobierz talię Anki."
+      "subhead": "Wyeksportuj z Quizlet, upuść plik tutaj i pobierz talię Anki.",
+      "example": {
+        "deck": "Quizlet::Pojęcia z biologii",
+        "noteType": "Basic (and reversed card)",
+        "front": "Osmoza",
+        "back": "Dyfuzja wody przez błonę półprzepuszczalną",
+        "extra": "Woda przemieszcza się w stronę wyższego stężenia substancji rozpuszczonej."
+      }
     },
     "step1-anki": {
       "h1": "Zamień adnotacje z First Aid i notatki z wykładów w karty do Step 1, które kontrolujesz",
-      "subhead": "Prześlij opisane strony First Aid, konspekty Pathoma lub pliki PDF z wykładów. 2anki tworzy każdą kartę z tekstu Twojego pliku, a w PDF ze slajdami tekstowymi tytuł slajdu trafia na przód, a punkty na tył."
+      "subhead": "Prześlij opisane strony First Aid, konspekty Pathoma lub pliki PDF z wykładów. 2anki tworzy każdą kartę z tekstu Twojego pliku, a w PDF ze slajdami tekstowymi tytuł slajdu trafia na przód, a punkty na tył.",
+      "example": {
+        "deck": "Step 1::Mikrobiologia",
+        "noteType": "Basic",
+        "front": "Który drobnoustrój powoduje plwocinę jak galaretka porzeczkowa?",
+        "back": "Klebsiella pneumoniae",
+        "extra": "Pomyśl o zaburzeniu używania alkoholu i zachłystowym zapaleniu płuc."
+      }
     },
     "usmle-anki": {
       "h1": "Talie do USMLE Step 1 i Step 2 z Twoich własnych notatek",
-      "subhead": "Prześlij slajdy z wykładów, eksporty First Aid lub dowolny plik PDF. W PDF ze slajdami tekstowymi każdy slajd staje się kartą, z tytułem na przodzie i punktami na tyle."
+      "subhead": "Prześlij slajdy z wykładów, eksporty First Aid lub dowolny plik PDF. W PDF ze slajdami tekstowymi każdy slajd staje się kartą, z tytułem na przodzie i punktami na tyle.",
+      "example": {
+        "deck": "USMLE::Step 2 CK::Kardiologia",
+        "noteType": "Basic",
+        "front": "Jaki lek jest pierwszego wyboru w torsade de pointes?",
+        "back": "Siarczan magnezu i.v.",
+        "extra": "Nawet przy prawidłowym stężeniu magnezu w surowicy."
+      }
     },
     "convert-notion-to-anki": {
       "h1": "Notion do Anki — zamień notatki w fiszki",
-      "subhead": "Połącz Notion raz, wklej dowolny link do strony, odbierz talię .apkg. Listy rozwijane stają się kartami. Bez dodatku, bez kopiowania i wklejania."
+      "subhead": "Połącz Notion raz, wklej dowolny link do strony, odbierz talię .apkg. Listy rozwijane stają się kartami. Bez dodatku, bez kopiowania i wklejania.",
+      "example": {
+        "deck": "Historia::I wojna światowa",
+        "noteType": "Basic",
+        "front": "Kiedy zakończyły się walki na froncie zachodnim?",
+        "back": "11 listopada 1918",
+        "extra": "Rozejm podpisano w wagonie kolejowym pod Compiègne."
+      }
     },
     "convert-pdf-to-anki": {
       "h1": "Konwertuj PDF na Anki — fiszki ze slajdów z wykładów i rozdziałów podręczników",
-      "subhead": "Upuść PDF z wykładu, eksport slajdów lub rozdział podręcznika i pobierz talię .apkg. 2anki odczytuje tekst w karty pytanie-odpowiedź, pyta, co zrobić, gdy PDF nie ma użytecznego tekstu, i potrafi napisać karty z pomocą AI, gdy PDF jest gęsty."
+      "subhead": "Upuść PDF z wykładu, eksport slajdów lub rozdział podręcznika i pobierz talię .apkg. 2anki odczytuje tekst w karty pytanie-odpowiedź, pyta, co zrobić, gdy PDF nie ma użytecznego tekstu, i potrafi napisać karty z pomocą AI, gdy PDF jest gęsty.",
+      "example": {
+        "deck": "Psychologia::Rozdział 6 Pamięć",
+        "noteType": "Basic",
+        "front": "Ile elementów mieści pamięć krótkotrwała według Millera?",
+        "back": "7 ± 2",
+        "extra": "Z artykułu George'a Millera z 1956 roku."
+      }
     },
     "convert-markdown-to-anki": {
       "h1": "Markdown do Anki — konwertuj pliki .md i notatki Obsidian",
-      "subhead": "Upuść plik .md i pobierz talię — punkty, pary pytanie/odpowiedź i bloki kodu przechodzą razem."
+      "subhead": "Upuść plik .md i pobierz talię — punkty, pary pytanie/odpowiedź i bloki kodu przechodzą razem.",
+      "example": {
+        "deck": "Obsidian::Statystyka",
+        "noteType": "Cloze",
+        "front": "Wartość p to prawdopodobieństwo danych co najmniej tak skrajnych, gdy [...] jest prawdziwa.",
+        "back": "Hipoteza zerowa",
+        "extra": "To nie jest prawdopodobieństwo, że hipoteza zerowa jest prawdziwa."
+      }
     },
     "convert-csv-to-anki": {
       "h1": "CSV do Anki — importuj arkusze jako talie fiszek",
-      "subhead": "Upuść plik .csv i odbierz talię .apkg. Kolumna A staje się przodem, wszystko po A łączy się w tył. Działa też z eksportami Excel."
+      "subhead": "Upuść plik .csv i odbierz talię .apkg. Kolumna A staje się przodem, wszystko po A łączy się w tył. Działa też z eksportami Excel.",
+      "example": {
+        "deck": "Chemia::Pierwiastki",
+        "noteType": "Basic (and reversed card)",
+        "front": "Fe",
+        "back": "Żelazo",
+        "extra": "Liczba atomowa 26."
+      }
     },
     "convert-html-to-anki": {
       "h1": "HTML do Anki — zamień strony internetowe w talie fiszek",
-      "subhead": "Upuść plik .html i pobierz talię .apkg. Nagłówki, punkty i tabele przechodzą razem."
+      "subhead": "Upuść plik .html i pobierz talię .apkg. Nagłówki, punkty i tabele przechodzą razem.",
+      "example": {
+        "deck": "Biologia::Fotosynteza",
+        "noteType": "Basic",
+        "front": "Jaki gaz uwalniają rośliny podczas fotosyntezy?",
+        "back": "Tlen",
+        "extra": "Pochodzi z rozkładu cząsteczek wody."
+      }
     },
     "convert-apkg-to-csv": {
       "h1": "Talia Anki do CSV — wyeksportuj karty do arkusza",
@@ -227,47 +360,124 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabele Notion do Anki — jeden wiersz, jedna karta",
-      "subhead": "Wklej stronę Notion z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem."
+      "subhead": "Wklej stronę Notion z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem.",
+      "example": {
+        "deck": "Geografia::Stolice Europy",
+        "noteType": "Basic",
+        "front": "Jaka jest stolica Portugalii?",
+        "back": "Lizbona",
+        "extra": "Leży nad estuarium Tagu."
+      }
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Toggle Notion do Anki — jeden toggle, jedna karta",
-      "subhead": "Zapisuj notatki w Notion jako toggle. Nagłówek staje się przodem, ukryta treść tyłem. Połącz, wklej link, odbierz plik .apkg."
+      "subhead": "Zapisuj notatki w Notion jako toggle. Nagłówek staje się przodem, ukryta treść tyłem. Połącz, wklej link, odbierz plik .apkg.",
+      "example": {
+        "deck": "Chemia::Kwasy i zasady",
+        "noteType": "Basic",
+        "front": "Jakie pH ma czysta woda w 25 °C?",
+        "back": "7",
+        "extra": "Jest obojętna: [H⁺] równa się [OH⁻]."
+      }
     },
     "convert-notion-export-to-anki": {
       "h1": "Eksport Notion do Anki — prześlij .zip, odbierz talię",
-      "subhead": "Masz już wyeksportowaną stronę Notion? Upuść plik .zip lub HTML i pobierz .apkg. Bez łączenia, bez formatowania od nowa."
+      "subhead": "Masz już wyeksportowaną stronę Notion? Upuść plik .zip lub HTML i pobierz .apkg. Bez łączenia, bez formatowania od nowa.",
+      "example": {
+        "deck": "Fizyka::Mechanika::Zasady dynamiki Newtona",
+        "noteType": "Basic",
+        "front": "Co mówi druga zasada dynamiki Newtona?",
+        "back": "F = ma",
+        "extra": "Siła wypadkowa równa się masie razy przyspieszenie."
+      }
     },
     "convert-brainscape-to-anki": {
       "h1": "Przenieś swoje fiszki Brainscape do Anki",
-      "subhead": "Wyeksportuj talię Brainscape jako CSV, upuść ją tutaj i odbierz talię .apkg, która otwiera się czysto w Anki."
+      "subhead": "Wyeksportuj talię Brainscape jako CSV, upuść ją tutaj i odbierz talię .apkg, która otwiera się czysto w Anki.",
+      "example": {
+        "deck": "Brainscape::Astronomia",
+        "noteType": "Basic",
+        "front": "Która planeta ma najkrótszy rok?",
+        "back": "Merkury, około 88 dni ziemskich",
+        "extra": "To także planeta najbliższa Słońcu."
+      }
     },
     "convert-lingvist-to-anki": {
       "h1": "Przenieś swoje fiszki Lingvist do Anki",
-      "subhead": "Wyeksportuj słownictwo Lingvist jako CSV, upuść je tutaj i odbierz talię .apkg. Twoje słowa i tłumaczenia przechodzą jako podstawowe karty."
+      "subhead": "Wyeksportuj słownictwo Lingvist jako CSV, upuść je tutaj i odbierz talię .apkg. Twoje słowa i tłumaczenia przechodzą jako podstawowe karty.",
+      "example": {
+        "deck": "Lingvist::Francuski",
+        "noteType": "Cloze",
+        "front": "Ce soir, je [...] au cinéma.",
+        "back": "vais",
+        "extra": "Dziś wieczorem idę do kina."
+      }
     },
     "convert-studystack-to-anki": {
       "h1": "Przenieś swoje fiszki StudyStack do Anki",
-      "subhead": "Wyeksportuj StudyStack jako CSV, upuść go tutaj i odbierz talię .apkg. Terminy i definicje stają się podstawowymi kartami gotowymi do powtórek w Anki."
+      "subhead": "Wyeksportuj StudyStack jako CSV, upuść go tutaj i odbierz talię .apkg. Terminy i definicje stają się podstawowymi kartami gotowymi do powtórek w Anki.",
+      "example": {
+        "deck": "StudyStack::Historia USA",
+        "noteType": "Basic",
+        "front": "Kto był pierwszym prezydentem Stanów Zjednoczonych?",
+        "back": "George Washington",
+        "extra": "Sprawował urząd od 1789 do 1797 roku."
+      }
     },
     "convert-pleco-to-anki": {
       "h1": "Przenieś swoje fiszki Pleco do Anki",
-      "subhead": "Wyeksportuj słownik użytkownika Pleco jako plik .txt, upuść go tutaj i odbierz talię .apkg. Hanzi, pinyin i definicje przechodzą jako podstawowe karty."
+      "subhead": "Wyeksportuj słownik użytkownika Pleco jako plik .txt, upuść go tutaj i odbierz talię .apkg. Hanzi, pinyin i definicje przechodzą jako podstawowe karty.",
+      "example": {
+        "deck": "Pleco::HSK 1",
+        "noteType": "Basic",
+        "front": "谢谢",
+        "back": "xièxie: dziękuję",
+        "extra": "Odpowiedź: 不客气 (bú kèqi), nie ma za co."
+      }
     },
     "convert-zorbi-to-anki": {
       "h1": "Przenieś swoje fiszki Zorbi do Anki",
-      "subhead": "Wyeksportuj talię Zorbi jako CSV, upuść ją tutaj i odbierz talię .apkg. Pytania i odpowiedzi stają się podstawowymi kartami Anki."
+      "subhead": "Wyeksportuj talię Zorbi jako CSV, upuść ją tutaj i odbierz talię .apkg. Pytania i odpowiedzi stają się podstawowymi kartami Anki.",
+      "example": {
+        "deck": "Zorbi::Farmakologia",
+        "noteType": "Basic",
+        "front": "Jakie jest antidotum przy przedawkowaniu paracetamolu?",
+        "back": "N-acetylocysteina",
+        "extra": "Działa najlepiej w ciągu 8 godzin od przyjęcia."
+      }
     },
     "convert-language-reactor-to-anki": {
       "h1": "Przenieś swoje zapisy z Language Reactor do Anki",
-      "subhead": "Upuść eksport zip z Language Reactor — Twoje zapisane frazy, obrazy i dźwięk przechodzą jako czysty .apkg, który uczysz się na dowolnym urządzeniu."
+      "subhead": "Upuść eksport zip z Language Reactor — Twoje zapisane frazy, obrazy i dźwięk przechodzą jako czysty .apkg, który uczysz się na dowolnym urządzeniu.",
+      "example": {
+        "deck": "Language Reactor::Hiszpański",
+        "noteType": "Basic",
+        "front": "¿Sabes dónde está la estación?",
+        "back": "Wiesz, gdzie jest dworzec?",
+        "extra": "estación: dworzec"
+      }
     },
     "convert-epub-to-anki": {
       "h1": "Zaznaczenia EPUB do Anki — od zaznaczeń w e-booku do kart",
-      "subhead": "Upuść plik .epub bez DRM i pobierz .apkg. Każdy zaznaczony fragment staje się kartą, z tytułem i autorem książki na tyle."
+      "subhead": "Upuść plik .epub bez DRM i pobierz .apkg. Każdy zaznaczony fragment staje się kartą, z tytułem i autorem książki na tyle.",
+      "example": {
+        "deck": "Książki::O powstawaniu gatunków",
+        "noteType": "Basic",
+        "front": "Jaki mechanizm ewolucji zaproponował Darwin?",
+        "back": "Dobór naturalny",
+        "extra": "Książka ukazała się w 1859 roku."
+      }
     },
     "convert-kindle-to-anki": {
       "h1": "Zaznaczenia Kindle do Anki — od My Clippings.txt do talii",
-      "subhead": "Skopiuj My Clippings.txt ze swojego Kindle, upuść go tutaj i pobierz .apkg. Każdy zaznaczony fragment — i każda wpisana notatka — staje się kartą."
+      "subhead": "Skopiuj My Clippings.txt ze swojego Kindle, upuść go tutaj i pobierz .apkg. Każdy zaznaczony fragment — i każda wpisana notatka — staje się kartą.",
+      "example": {
+        "deck": "Kindle::Bogactwo narodów",
+        "noteType": "Cloze",
+        "front": "Smith uznaje [...] pracy za największy postęp w jej wydajności.",
+        "back": "podział",
+        "extra": "Księga I, rozdział 1."
+      }
     }
   }
 }
