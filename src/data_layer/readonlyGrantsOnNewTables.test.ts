@@ -8,7 +8,7 @@ const {
 } = require('../../migrations/support/readonlyGrants.js');
 
 const FIRST_MIGRATION_WITH_THE_HELPER =
-  '20261228160000_apply_readonly_grants_to_every_table.js';
+  '20261228170000_apply_readonly_grants_to_every_table.js';
 
 const CREATES_A_TABLE =
   /\bcreateTable(?:IfNotExists|Like)?\s*\(|\bcreate\s+table\b/i;
@@ -65,7 +65,7 @@ const HIDDEN_COLUMNS = hiddenColumnsFrom(
   readFileSync(READONLY_GRANTS_SCRIPT, 'utf8')
 );
 
-describe('migrations after 20261228160000 keep the read-only grants current', () => {
+describe('migrations after 20261228170000 keep the read-only grants current', () => {
   it('reads the hidden column list from the grant script', () => {
     expect(HIDDEN_COLUMNS.names).toEqual(
       expect.arrayContaining([
