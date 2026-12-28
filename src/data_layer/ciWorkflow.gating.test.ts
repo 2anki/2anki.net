@@ -46,10 +46,37 @@ describe('DATABASE_URL-gated suites', () => {
     expect(otherGates).toEqual([]);
   });
 
-  it('skip in the test job, which sets no DATABASE_URL', () => {
-    const testJob = jobBlock(WORKFLOW, 'test');
+  it('skip in the test shards, which set no DATABASE_URL', () => {
+    const shardJob = jobBlock(WORKFLOW, 'test-shard');
 
-    expect(testJob.startsWith('  test:\n')).toBe(true);
-    expect(testJob).not.toContain('DATABASE_URL');
+    expect(shardJob.startsWith('  test-shard:\n')).toBe(true);
+    expect(shardJob).not.toContain('DATABASE_URL');
+  });
+});
+
+describe('sharded test job', () => {
+  it('runs all four quarters of the suite', () => {
+    const shardJob = jobBlock(WORKFLOW, 'test-shard').split('\n');
+
+    expect(shardJob).toEqual(
+      expect.arrayContaining([
+        '        shard: [1, 2, 3, 4]',
+        '        run: pnpm exec vitest run --shard=${{ matrix.shard }}/4',
+      ])
+    );
+  });
+
+  it('fails the required check unless every shard succeeded', () => {
+    const aggregate = jobBlock(WORKFLOW, 'test').split('\n');
+
+    expect(aggregate).toEqual(
+      expect.arrayContaining([
+        '    name: test (22.20.0)',
+        '    needs: test-shard',
+        '    if: always()',
+        '          if [ "${{ needs.test-shard.result }}" != "success" ]; then',
+        '            exit 1',
+      ])
+    );
   });
 });
