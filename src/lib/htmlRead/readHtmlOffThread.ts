@@ -4,6 +4,7 @@ import path from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { Worker } from 'node:worker_threads';
 
+import { AI_FILE_CONCURRENCY } from '../claude/aiFileConcurrency';
 import {
   HtmlNestedTooDeeplyError,
   HtmlTooLargeToParseError,
@@ -34,10 +35,13 @@ const BACKGROUND_TASKS: ReadonlySet<HtmlReadTask> = new Set([
   'previewText',
   'census',
 ]);
-// One request reads its pages one after another, so an owner has one read in
-// flight at a time; four leave room for a few tabs while one owner can hold at
-// most a quarter of the queue.
-export const HTML_READ_OWNER_LIMIT = 4;
+// A Claude deck reads AI_FILE_CONCURRENCY files at once under its owner, so
+// two decks and a chat page or a preview fit, while one owner can hold at most
+// half the queue.
+export const HTML_READ_OWNER_LIMIT = 2 * AI_FILE_CONCURRENCY + 2;
+// A worker that sends neither ready nor an exit would hold its waiting reads,
+// and so its owners' places, for good. A worker starts in well under a second.
+export const HTML_READ_WORKER_START_MS = 30_000;
 // Each worker heap lives inside the server process. 500,000 paragraphs, a
 // 4 MB page, read in 512 MB; 600,000 run out of it and are refused as too
 // large to parse.
@@ -141,8 +145,16 @@ function timedOut(slot: Slot): void {
   pump();
 }
 
+function startTimedOut(slot: Slot): void {
+  slot.timer = null;
+  slot.worker.terminate().catch(() => undefined);
+  retire(slot, new Error('html read worker did not start'));
+}
+
 function onReply(slot: Slot, reply: HtmlReadReply): void {
   if (reply.type === 'ready') {
+    if (slot.timer != null) clearTimeout(slot.timer);
+    slot.timer = null;
     slot.ready = true;
     pump();
     return;
@@ -165,6 +177,7 @@ function startSlot(): void {
   });
   worker.unref();
   const slot: Slot = { worker, ready: false, job: null, timer: null };
+  slot.timer = setTimeout(() => startTimedOut(slot), HTML_READ_WORKER_START_MS);
   serving.add(slot);
   running.add(slot);
   worker.on('message', (reply: HtmlReadReply) => onReply(slot, reply));
