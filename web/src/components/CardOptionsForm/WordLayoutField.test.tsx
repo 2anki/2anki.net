@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import WordLayoutField from './WordLayoutField';
+import sharedStyles from '../../styles/shared.module.css';
 
 function preferencesServer(stored: Record<string, string> | null) {
   const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
@@ -42,6 +43,14 @@ describe('WordLayoutField', () => {
     expect(
       screen.getByText(/2anki uses this only when it can't tell/)
     ).toBeInTheDocument();
+  });
+
+  it('styles the picker as a shared select so its chevron clears the text', () => {
+    preferencesServer(null);
+    render(<WordLayoutField />);
+    expect(
+      screen.getByLabelText('How your Word documents are written')
+    ).toHaveClass(sharedStyles.select);
   });
 
   it('starts on Detect automatically with nothing saved', async () => {

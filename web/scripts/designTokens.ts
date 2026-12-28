@@ -114,6 +114,18 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
     minRatio: NON_TEXT_AA,
   },
   {
+    label: 'selected segment text on primary-light bg',
+    foreground: '--color-text-primary',
+    background: '--color-primary-light',
+    minRatio: NORMAL_TEXT_AA,
+  },
+  {
+    label: 'selected segment ring on primary-light bg',
+    foreground: '--color-primary',
+    background: '--color-primary-light',
+    minRatio: NON_TEXT_AA,
+  },
+  {
     label: 'danger text on danger-light bg',
     foreground: '--color-danger-text',
     background: '--color-danger-light',

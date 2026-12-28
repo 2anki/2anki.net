@@ -35,7 +35,7 @@ export default function WordLayoutField() {
       </label>
       <select
         id="word-layout-select"
-        className={fieldStyles.deckInput}
+        className={fieldStyles.deckSelect}
         value={value}
         disabled={!loaded}
         aria-describedby="word-layout-help"
