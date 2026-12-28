@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-chat-attachment-text-expiry",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Chat follow-ups and regenerated replies stop using an attached file and its text after 90 days"
+}

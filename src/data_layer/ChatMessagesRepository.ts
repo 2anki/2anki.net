@@ -24,6 +24,7 @@ export interface ChatHistoryMessage {
   role: 'user' | 'assistant';
   content: string;
   attachmentText: string | null;
+  createdAt: Date;
 }
 
 export interface IChatMessagesRepository {
@@ -43,6 +44,10 @@ export interface IChatMessagesRepository {
   }): Promise<boolean>;
   deleteById(input: { userId: number; messageId: number }): Promise<boolean>;
   deleteAllForUser(userId: number): Promise<number>;
+  clearAttachmentTextCreatedBetween(window: {
+    from: Date;
+    before: Date;
+  }): Promise<number>;
 }
 
 export class ChatMessagesRepository implements IChatMessagesRepository {
@@ -68,7 +73,20 @@ export class ChatMessagesRepository implements IChatMessagesRepository {
     userId: number;
     conversationId: number;
   }): Promise<ChatHistoryMessage[]> {
-    const rows = await this.database(this.table)
+    const rows = await this.buildListForConversationQuery(input);
+    return rows.map((row) => ({
+      role: row.role,
+      content: row.content,
+      attachmentText: row.attachment_text,
+      createdAt: row.created_at,
+    }));
+  }
+
+  buildListForConversationQuery(input: {
+    userId: number;
+    conversationId: number;
+  }) {
+    return this.database(this.table)
       .where({
         user_id: input.userId,
         conversation_id: input.conversationId,
@@ -80,13 +98,9 @@ export class ChatMessagesRepository implements IChatMessagesRepository {
           role: 'user' | 'assistant';
           content: string;
           attachment_text: string | null;
+          created_at: Date;
         }[]
-      >('role', 'content', 'attachment_text');
-    return rows.map((row) => ({
-      role: row.role,
-      content: row.content,
-      attachmentText: row.attachment_text,
-    }));
+      >('role', 'content', 'attachment_text', 'created_at');
   }
 
   async findLatestAssistantInConversation(input: {
@@ -131,6 +145,21 @@ export class ChatMessagesRepository implements IChatMessagesRepository {
   // so the purge must catch every row.
   async deleteAllForUser(userId: number): Promise<number> {
     return this.database(this.table).where({ user_id: userId }).del();
+  }
+
+  async clearAttachmentTextCreatedBetween(window: {
+    from: Date;
+    before: Date;
+  }): Promise<number> {
+    return this.buildClearAttachmentTextQuery(window);
+  }
+
+  buildClearAttachmentTextQuery(window: { from: Date; before: Date }) {
+    return this.database(this.table)
+      .whereNotNull('attachment_text')
+      .where('created_at', '>=', window.from)
+      .where('created_at', '<', window.before)
+      .update({ attachment_text: null });
   }
 }
 
@@ -180,6 +209,7 @@ export class InMemoryChatMessagesRepository implements IChatMessagesRepository {
         role: r.role,
         content: r.content,
         attachmentText: r.attachment_text,
+        createdAt: r.created_at,
       }));
   }
 
@@ -232,6 +262,24 @@ export class InMemoryChatMessagesRepository implements IChatMessagesRepository {
       }
     }
     return removed;
+  }
+
+  async clearAttachmentTextCreatedBetween(window: {
+    from: Date;
+    before: Date;
+  }): Promise<number> {
+    let cleared = 0;
+    for (const row of this.rows) {
+      if (
+        row.attachment_text != null &&
+        row.created_at >= window.from &&
+        row.created_at < window.before
+      ) {
+        row.attachment_text = null;
+        cleared++;
+      }
+    }
+    return cleared;
   }
 
   getAll(): typeof this.rows {

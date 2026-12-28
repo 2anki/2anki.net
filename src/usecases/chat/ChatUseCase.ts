@@ -6,7 +6,10 @@ import type {
 } from '../../data_layer/ConversationsRepository';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
-import { chatAttachmentKey } from '../../lib/storage/chatAttachmentKeys';
+import {
+  chatAttachmentKey,
+  chatAttachmentRetentionCutoff,
+} from '../../lib/storage/chatAttachmentKeys';
 import type { IChatAttachmentsRepository } from '../../data_layer/ChatAttachmentsRepository';
 import {
   buildAttachmentBlocks,
@@ -236,6 +239,40 @@ function foldAttachmentIntoContent(
 ): string {
   if (attachmentText == null || attachmentText.length === 0) return content;
   return `${attachmentText}\n\n${content}`;
+}
+
+interface StoredTurn {
+  content: string;
+  attachmentText: string | null;
+  sentAt: Date;
+}
+
+function isPastAttachmentRetention(
+  sentAt: Date,
+  retentionCutoff: Date
+): boolean {
+  return sentAt.getTime() < retentionCutoff.getTime();
+}
+
+function foldRetainedAttachmentsIntoContents(turns: StoredTurn[]): string[] {
+  const retentionCutoff = chatAttachmentRetentionCutoff();
+  let withheld = 0;
+  const contents = turns.map((turn) => {
+    if (
+      turn.attachmentText != null &&
+      isPastAttachmentRetention(turn.sentAt, retentionCutoff)
+    ) {
+      withheld++;
+      return turn.content;
+    }
+    return foldAttachmentIntoContent(turn.content, turn.attachmentText);
+  });
+  if (withheld > 0) {
+    console.info('[chat] left expired attachment text out of the prompt', {
+      turns: withheld,
+    });
+  }
+  return contents;
 }
 
 function textOfMessageContent(
@@ -715,9 +752,17 @@ export class ChatUseCase {
         userId: input.userId,
         conversationId: input.conversationId,
       });
-      return persisted.slice(-MAX_HISTORY_TURNS).map((m) => ({
+      const recent = persisted.slice(-MAX_HISTORY_TURNS);
+      const contents = foldRetainedAttachmentsIntoContents(
+        recent.map((m) => ({
+          content: m.content,
+          attachmentText: m.attachmentText,
+          sentAt: m.createdAt,
+        }))
+      );
+      return recent.map((m, index) => ({
         role: m.role,
-        content: foldAttachmentIntoContent(m.content, m.attachmentText),
+        content: contents[index],
       }));
     }
     return input.clientHistory
@@ -753,12 +798,26 @@ export class ChatUseCase {
         latestAssistant?.id
       );
 
+      const replayTurns = lastTurn != null ? [...historyHead, lastTurn] : [];
+      const contents = foldRetainedAttachmentsIntoContents(
+        replayTurns.map((m) => ({
+          content: m.content,
+          attachmentText: m.attachmentText,
+          sentAt: m.created_at,
+        }))
+      );
       const foldedLastTurnText =
-        lastTurn != null
-          ? foldAttachmentIntoContent(lastTurn.content, lastTurn.attachmentText)
-          : '';
+        lastTurn != null ? contents[contents.length - 1] : '';
       let userContent: Anthropic.MessageParam['content'] = foldedLastTurnText;
       if (lastTurn?.hadBinaryAttachments) {
+        if (
+          isPastAttachmentRetention(
+            lastTurn.created_at,
+            chatAttachmentRetentionCutoff()
+          )
+        ) {
+          throw new ChatAttachmentsNotReplayableError();
+        }
         const replayed = await this.loadReplayAttachments({
           userId: user.owner,
           messageId: lastTurn.id,
@@ -783,9 +842,9 @@ export class ChatUseCase {
         user,
         conversationId: conversation.id,
         templateSlug: input.templateSlug,
-        historyMessages: historyHead.map((m) => ({
+        historyMessages: historyHead.map((m, index) => ({
           role: m.role,
-          content: foldAttachmentIntoContent(m.content, m.attachmentText),
+          content: contents[index],
         })),
         userContent,
         onToken,

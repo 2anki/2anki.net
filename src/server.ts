@@ -137,6 +137,8 @@ import AuthenticationService from './services/AuthenticationService';
 import { AppleTokenRevocationService } from './services/AppleTokenRevocationService';
 import NotionRepository from './data_layer/NotionRespository';
 import { ChatAttachmentsRepository } from './data_layer/ChatAttachmentsRepository';
+import { ChatMessagesRepository } from './data_layer/ChatMessagesRepository';
+import { ClearExpiredChatAttachmentTextUseCase } from './usecases/chat/ClearExpiredChatAttachmentTextUseCase';
 import { chatAttachmentRetentionCutoff } from './lib/storage/chatAttachmentKeys';
 import StorageHandler from './lib/storage/StorageHandler';
 import { UserDeletionService } from './services/UserDeletionService';
@@ -327,6 +329,16 @@ const serve = async () => {
   if (expiredAttachmentRows > 0) {
     console.info(
       `[startup] Removed ${expiredAttachmentRows} expired chat attachment record(s)`
+    );
+  }
+
+  const clearedAttachmentTextRows =
+    await new ClearExpiredChatAttachmentTextUseCase(
+      new ChatMessagesRepository(database)
+    ).execute();
+  if (clearedAttachmentTextRows > 0) {
+    console.info(
+      `[startup] Cleared expired chat attachment text on ${clearedAttachmentTextRows} message(s)`
     );
   }
 

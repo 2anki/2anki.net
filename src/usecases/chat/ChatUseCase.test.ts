@@ -2390,3 +2390,200 @@ describe('multiple-choice cards with a wrong shape', () => {
     }
   );
 });
+
+describe('attachment text past the 90-day retention', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const SENT_AT = new Date('2027-01-10T12:00:00Z');
+  const STORED_TEXT =
+    '<file name="notes.md">Mitochondria are the powerhouse.</file>';
+  const TYPED_TEXT = 'Make cards from my notes';
+
+  type SeedTurn = {
+    role: 'user' | 'assistant';
+    content: string;
+    attachmentText?: string | null;
+    hadBinaryAttachments?: boolean;
+  };
+
+  function daysAfterSending(days: number): Date {
+    return new Date(SENT_AT.getTime() + days * DAY_MS);
+  }
+
+  async function seedConversation(
+    deps: {
+      messagesRepo: InMemoryChatMessagesRepository;
+      conversationsRepo: InMemoryConversationsRepository;
+    },
+    turns: SeedTurn[]
+  ): Promise<number> {
+    const conversationId = await deps.conversationsRepo.create({
+      userId: PATREON_USER.owner,
+      title: 'Seeded',
+    });
+    await seedConversationTurns(deps, conversationId, turns);
+    return conversationId;
+  }
+
+  function sentText(stream: Mock): string {
+    const callArg = stream.mock.calls[0][0];
+    return callArg.messages
+      .map((m: { content: unknown }) =>
+        typeof m.content === 'string' ? m.content : JSON.stringify(m.content)
+      )
+      .join('\n');
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(SENT_AT);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    [89, true],
+    [91, false],
+  ])(
+    'a follow-up %i days after the upload replays the stored text: %s',
+    async (days, replayed) => {
+      const deps = buildUseCase('answer');
+      const conversationId = await seedConversation(deps, [
+        { role: 'user', content: TYPED_TEXT, attachmentText: STORED_TEXT },
+        { role: 'assistant', content: 'old assistant reply' },
+      ]);
+      vi.setSystemTime(daysAfterSending(days));
+
+      await deps.useCase.execute({
+        user: PATREON_USER,
+        content: 'One more card please',
+        conversationHistory: [],
+        conversationId,
+      });
+
+      const text = sentText(deps.anthropic.messages.stream);
+      expect(text.includes('Mitochondria are the powerhouse.')).toBe(replayed);
+      expect(text).toContain(TYPED_TEXT);
+      expect(text).toContain('One more card please');
+    }
+  );
+
+  it.each([
+    [89, true],
+    [91, false],
+  ])(
+    'regenerating the turn %i days after the upload replays the stored text: %s',
+    async (days, replayed) => {
+      const deps = buildUseCase('fresh');
+      const conversationId = await seedConversation(deps, [
+        { role: 'user', content: TYPED_TEXT, attachmentText: STORED_TEXT },
+        { role: 'assistant', content: 'old assistant reply' },
+      ]);
+      vi.setSystemTime(daysAfterSending(days));
+
+      await deps.useCase.regenerate({ user: PATREON_USER, conversationId });
+
+      const callArg = deps.anthropic.messages.stream.mock.calls[0][0];
+      const lastMessage = callArg.messages[callArg.messages.length - 1];
+      expect(lastMessage.role).toBe('user');
+      expect(
+        lastMessage.content.includes('Mitochondria are the powerhouse.')
+      ).toBe(replayed);
+      expect(lastMessage.content).toContain(TYPED_TEXT);
+    }
+  );
+
+  it.each([
+    [89, true],
+    [91, false],
+  ])(
+    'regenerating a later turn %i days after an earlier upload replays its text in history: %s',
+    async (days, replayed) => {
+      const deps = buildUseCase('fresh');
+      const conversationId = await seedConversation(deps, [
+        { role: 'user', content: TYPED_TEXT, attachmentText: STORED_TEXT },
+        { role: 'assistant', content: 'first reply' },
+      ]);
+      vi.setSystemTime(daysAfterSending(days));
+      await seedConversationTurns(deps, conversationId, [
+        { role: 'user', content: 'And the cell wall?' },
+        { role: 'assistant', content: 'second reply' },
+      ]);
+
+      await deps.useCase.regenerate({ user: PATREON_USER, conversationId });
+
+      const text = sentText(deps.anthropic.messages.stream);
+      expect(text.includes('Mitochondria are the powerhouse.')).toBe(replayed);
+      expect(text).toContain(TYPED_TEXT);
+      expect(text).toContain('And the cell wall?');
+    }
+  );
+
+  it.each([
+    [89, true],
+    [91, false],
+  ])(
+    'regenerating a file turn %i days after the upload sends the stored file: %s',
+    async (days, replayed) => {
+      const deps = buildUseCaseWithAttachmentPersistence('fresh');
+      const conversationId = await seedConversation(deps, [
+        {
+          role: 'user',
+          content: 'Create flashcards from the attached file.',
+          hadBinaryAttachments: true,
+        },
+        { role: 'assistant', content: 'old assistant reply' },
+      ]);
+      const key = `chat-attachments/${PATREON_USER.owner}/${conversationId}/1/0-notes.pdf`;
+      storageSeed(deps.storage, key, Buffer.from('%PDF-1.4 fake'));
+      await deps.attachmentsRepo.insertMany([
+        {
+          userId: PATREON_USER.owner,
+          messageId: 1,
+          s3Key: key,
+          filename: 'notes.pdf',
+          contentType: 'application/pdf',
+          byteSize: 13,
+        },
+      ]);
+      vi.setSystemTime(daysAfterSending(days));
+
+      const regenerating = deps.useCase.regenerate({
+        user: PATREON_USER,
+        conversationId,
+      });
+
+      if (replayed) {
+        await expect(regenerating).resolves.toMatchObject({ content: 'fresh' });
+      } else {
+        await expect(regenerating).rejects.toBeInstanceOf(
+          ChatAttachmentsNotReplayableError
+        );
+      }
+      expect(deps.storage.getCalls).toBe(replayed ? 1 : 0);
+    }
+  );
+
+  async function seedConversationTurns(
+    deps: {
+      messagesRepo: InMemoryChatMessagesRepository;
+      conversationsRepo: InMemoryConversationsRepository;
+    },
+    conversationId: number,
+    turns: SeedTurn[]
+  ): Promise<void> {
+    for (const turn of turns) {
+      await deps.messagesRepo.insert({
+        userId: PATREON_USER.owner,
+        conversationId,
+        ...turn,
+      });
+      deps.conversationsRepo.recordMessage({
+        userId: PATREON_USER.owner,
+        conversationId,
+        ...turn,
+      });
+    }
+  }
+});

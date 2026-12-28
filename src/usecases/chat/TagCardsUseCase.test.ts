@@ -151,6 +151,7 @@ describe('TagCardsUseCase', () => {
       updateContent: vi.fn().mockResolvedValue(true),
       deleteById: vi.fn().mockResolvedValue(true),
       deleteAllForUser: vi.fn().mockResolvedValue(0),
+      clearAttachmentTextCreatedBetween: vi.fn(),
     };
     const useCase = new TagCardsUseCase(client, repo);
     await useCase.execute({
@@ -184,6 +185,7 @@ describe('TagCardsUseCase', () => {
       updateContent: vi.fn(),
       deleteById: vi.fn(),
       deleteAllForUser: vi.fn(),
+      clearAttachmentTextCreatedBetween: vi.fn(),
     };
     const useCase = new TagCardsUseCase(client, repo);
     await useCase.execute({
