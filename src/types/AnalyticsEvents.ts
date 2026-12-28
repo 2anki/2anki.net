@@ -245,6 +245,8 @@ export const KNOWN_EVENTS = new Set([
   'ai_gift_feedback_answered',
   'account_menu_opened',
   'upgrade_clicked',
+  'sidebar_upgrade_shown',
+  'sidebar_upgrade_clicked',
   'anonymous_partial_gate_shown',
   'anonymous_partial_claimed',
   'anonymous_pass_held_claimed',

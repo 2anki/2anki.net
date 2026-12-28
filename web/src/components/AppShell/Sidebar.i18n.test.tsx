@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -89,11 +89,30 @@ describe('Sidebar in German', () => {
         name: new RegExp(`^${deCommon.nav.accountMenu.open}`),
       })
     );
+    const menu = screen.getByRole('dialog', {
+      name: deCommon.nav.accountMenu.open,
+    });
     const suffix = deCommon.nav.cardsThisMonth.replace('{{limit}}', '100');
-    expect(await screen.findByText(`/ ${suffix}`)).toBeInTheDocument();
+    expect(await within(menu).findByText(`/ ${suffix}`)).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: deCommon.nav.accountMenu.upgrade })
+      within(menu).getByRole('link', { name: deCommon.nav.accountMenu.upgrade })
     ).toHaveAttribute('href', '/pricing/?from=avatar');
+  });
+
+  it('shows the free plan card in German', async () => {
+    renderWithProviders(<Sidebar {...sidebarProps} />);
+
+    expect(deChrome.planCard.label).not.toBe('Your plan');
+    const card = await screen.findByRole('region', {
+      name: deChrome.planCard.label,
+    });
+    expect(within(card).getByText(deChrome.planCard.freePlan)).toBeVisible();
+    expect(card).toHaveTextContent(
+      `23 / ${deCommon.nav.cardsThisMonth.replace('{{limit}}', '100')}`
+    );
+    expect(
+      within(card).getByRole('link', { name: deCommon.nav.accountMenu.upgrade })
+    ).toHaveAttribute('href', '/pricing/?from=sidebar');
   });
 
   it('translates the collapse rail aria-label in German', () => {

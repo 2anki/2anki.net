@@ -60,5 +60,9 @@
     "badgeNew": "新機能",
     "badgeFix": "修正",
     "badgeDesign": "デザイン"
+  },
+  "planCard": {
+    "label": "ご利用プラン",
+    "freePlan": "無料プラン"
   }
 }

@@ -156,6 +156,8 @@ export const KNOWN_EVENTS = new Set([
   'ai_gift_redo_clicked',
   'account_menu_opened',
   'upgrade_clicked',
+  'sidebar_upgrade_shown',
+  'sidebar_upgrade_clicked',
   'anonymous_partial_gate_shown',
   'monthly_partial_offer_shown',
   'semester_renewal_banner_shown',
