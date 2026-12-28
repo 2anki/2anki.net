@@ -70,6 +70,7 @@ import type { PageImageCardMode } from '../../../lib/pdf/combineIntoHTML';
 import { convertXLSXToHTML } from './convertXLSXToHTML';
 import { convertDocxToHTML } from './convertDocxToHTML';
 import { pairWordQuestionParagraphs } from './pairWordQuestionParagraphs';
+import { markWordTableHeaderRows } from './markWordTableHeaderRows';
 import {
   fillsTheBacks,
   forcedWordHtml,
@@ -383,20 +384,22 @@ async function convertFile(
       bulletFanOut: overlappingClozeOff,
       strikethroughBecomesTag: input.settings.useTags,
     });
+    const parserHtml = markWordTableHeaderRows(html);
     const pairedHtml = overlappingClozeOff
-      ? pairWordQuestionParagraphs(html)
-      : html;
+      ? pairWordQuestionParagraphs(parserHtml)
+      : parserHtml;
     const result: ConvertedFile = {
       name: `${file.name}.html`,
       contents: Buffer.from(html),
       parserContents: pairedHtml === html ? undefined : Buffer.from(pairedHtml),
-      wordHtml: overlappingClozeOff ? html : undefined,
+      wordHtml: overlappingClozeOff ? parserHtml : undefined,
       extraFiles: writtenImages.length > 0 ? writtenImages : undefined,
     };
     console.log('[PrepareDeck] convertFile docx', {
       file: file.name,
       imageCount: writtenImages.length,
-      pairedQuestionParagraphs: pairedHtml !== html,
+      markedTableHeaderRows: parserHtml !== html,
+      pairedQuestionParagraphs: pairedHtml !== parserHtml,
       durationMs: Date.now() - t0,
     });
     return result;
