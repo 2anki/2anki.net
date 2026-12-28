@@ -123,11 +123,24 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const showsOneAtATimeCue = status === 'idle' && conversionRunningElsewhere;
 
   return (
-    <div className={styles.entry} data-hj-suppress>
+    <div
+      className={
+        showsOneAtATimeCue
+          ? `${styles.entry} ${styles.entryWithCue}`
+          : styles.entry
+      }
+      data-hj-suppress
+    >
       <div className={styles.objectMeta}>
         <BlockIcon icon={icon} />
         <span id={titleId}>{title}</span>
       </div>
+      {showsOneAtATimeCue && (
+        <span className={styles.oneAtATimeCue}>
+          <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
+          <Link to="/pricing/">{t('entry.upgrade')}</Link>
+        </span>
+      )}
       <div className={styles.objectActions}>
         {status === 'queued' && (
           <span className={styles.convertStatus}>
@@ -148,14 +161,6 @@ function SearchObjectEntry(props: Readonly<Props>) {
             {t('entry.paywallText')}{' '}
             <Link to="/pricing/">{t('entry.upgrade')}</Link>
             {t('entry.paywallSuffix')}
-          </span>
-        )}
-        {showsOneAtATimeCue && (
-          <span
-            className={`${styles.convertStatus} ${styles.convertStatusWrap}`}
-          >
-            <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
-            <Link to="/pricing/">{t('entry.upgrade')}</Link>
           </span>
         )}
         {status === 'conflict' && (

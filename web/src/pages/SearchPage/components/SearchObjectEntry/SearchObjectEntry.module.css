@@ -175,3 +175,26 @@
     display: none;
   }
 }
+
+.oneAtATimeCue {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  max-width: 20rem;
+}
+
+.oneAtATimeCue a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .entryWithCue {
+    flex-wrap: wrap;
+  }
+
+  .oneAtATimeCue {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
