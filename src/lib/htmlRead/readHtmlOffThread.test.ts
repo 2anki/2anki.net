@@ -5,7 +5,10 @@ import { HtmlNestedTooDeeplyError } from '../parser/htmlTooLargeToParse';
 import { censusFromHtml } from '../../infrastracture/adapters/fileConversion/censusFromHtml';
 import { prepareDocument } from '../claude/prepareDocument';
 import { attachmentTextOf, previewTextOf } from './htmlReaders';
+import { CHAT_DOCX_RUN_LIMIT_MS } from '../conversionPool';
 import {
+  HTML_READ_QUEUE_LIMIT,
+  HTML_READ_TIMEOUT_MS,
   HTML_READ_WORKERS,
   readHtmlOffThread,
   runningHtmlReadWorkers,
@@ -101,6 +104,38 @@ describe('readHtmlOffThread', () => {
         value: previewTextOf(FIXTURE),
       });
       expect(runningHtmlReadWorkers()).toBeLessThanOrEqual(HTML_READ_WORKERS);
+    },
+    WORKER_TEST_TIMEOUT_MS
+  );
+
+  it('gives a read the run limit of a chat Word attachment', () => {
+    expect(HTML_READ_TIMEOUT_MS).toBe(CHAT_DOCX_RUN_LIMIT_MS);
+  });
+
+  it(
+    'refuses a read that would queue past the queue limit',
+    async () => {
+      await Promise.all(
+        Array.from({ length: HTML_READ_WORKERS }, () =>
+          readHtmlOffThread('previewText', FIXTURE)
+        )
+      );
+      const reads = Array.from(
+        { length: HTML_READ_WORKERS + HTML_READ_QUEUE_LIMIT + 1 },
+        () => readHtmlOffThread('previewText', FIXTURE)
+      );
+      const settled = await Promise.allSettled(reads);
+
+      expect(settled[settled.length - 1]).toMatchObject({
+        status: 'rejected',
+        reason: expect.any(HtmlNestedTooDeeplyError),
+      });
+      expect(
+        settled.filter((read) => read.status === 'fulfilled').length
+      ).toBeGreaterThanOrEqual(HTML_READ_QUEUE_LIMIT);
+      await expect(readHtmlOffThread('previewText', FIXTURE)).resolves.toBe(
+        previewTextOf(FIXTURE)
+      );
     },
     WORKER_TEST_TIMEOUT_MS
   );

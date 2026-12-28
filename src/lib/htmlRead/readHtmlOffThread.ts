@@ -4,7 +4,6 @@ import path from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { Worker } from 'node:worker_threads';
 
-import { MAX_OLD_GENERATION_SIZE_MB } from '../conversionMemoryLimits';
 import {
   HtmlNestedTooDeeplyError,
   HtmlTooLargeToParseError,
@@ -13,11 +12,20 @@ import {
 } from '../parser/htmlTooLargeToParse';
 import type { HtmlReadResult, HtmlReadTask } from './htmlReadTasks';
 
-// The heaviest page the in-process tag work limit lets through reads in about
-// 1.5 seconds, the real fixtures in under 50 ms. Ten seconds leaves a loaded
-// box more than six times that, and matches the census Word lane's run limit.
-export const HTML_READ_TIMEOUT_MS = 10_000;
+// Pages the in-process tag work limit lets through can read in about 4 seconds
+// on an idle box and 9 on a loaded one, the real fixtures in under 50 ms.
+// Thirty seconds is the run limit a chat Word attachment already has in the
+// conversion child (CHAT_DOCX_RUN_LIMIT_MS), more than three times the loaded
+// read.
+export const HTML_READ_TIMEOUT_MS = 30_000;
 export const HTML_READ_WORKERS = 2;
+// A real page reads in under 50 ms, so sixteen waiting reads clear in well
+// under a second; at the time limit they wait at most four minutes.
+export const HTML_READ_QUEUE_LIMIT = 16;
+// Each worker heap lives inside the server process. 500,000 paragraphs, a
+// 4 MB page, read in 512 MB; 600,000 run out of it and are refused as too
+// large to parse.
+export const HTML_READ_WORKER_HEAP_MB = 512;
 
 export interface HtmlReadRequest {
   id: number;
@@ -136,7 +144,7 @@ function startSlot(): void {
   const { filename, execArgv } = workerEntry();
   const worker = new Worker(filename, {
     execArgv,
-    resourceLimits: { maxOldGenerationSizeMb: MAX_OLD_GENERATION_SIZE_MB },
+    resourceLimits: { maxOldGenerationSizeMb: HTML_READ_WORKER_HEAP_MB },
   });
   worker.unref();
   const slot: Slot = { worker, ready: false, job: null, timer: null };
@@ -175,13 +183,23 @@ function pump(): void {
 
 // The time limit starts once a worker takes the read, so a read queued behind
 // another or behind a worker's start is not charged for the wait. A read the
-// worker is stopped for is refused the way a page over the tag work limit is.
+// worker is stopped for, or one that finds the queue full, is refused the way a
+// page over the tag work limit is.
 export function readHtmlOffThread<Task extends HtmlReadTask>(
   task: Task,
   html: string,
   timeoutMs: number = HTML_READ_TIMEOUT_MS
 ): Promise<HtmlReadResult<Task>> {
   return new Promise<HtmlReadResult<Task>>((resolve, reject) => {
+    if (waiting.length >= HTML_READ_QUEUE_LIMIT) {
+      console.warn('[htmlRead] read queue full, read refused', {
+        task,
+        bytes: html.length,
+        waiting: waiting.length,
+      });
+      reject(new HtmlNestedTooDeeplyError());
+      return;
+    }
     lastJobId += 1;
     waiting.push({
       id: lastJobId,
