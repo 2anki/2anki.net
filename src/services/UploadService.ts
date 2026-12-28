@@ -116,6 +116,7 @@ import {
   CONVERSION_PROCESS_CRASHED_REASON,
   HTML_NESTED_TOO_DEEPLY_REASON,
   MARKDOWN_LIKELY_LOSSY_REASON,
+  isPageLimitError,
   isUnreadablePdfError,
   jobFailureReasonCode,
   jobFailureReasonFromError,
@@ -850,6 +851,13 @@ function resolveAsyncFailureReason(err: unknown, jobId: string): string {
   // driver text reached the downloads page verbatim — a user was once shown an
   // Anthropic SDK error complete with a link to its GitHub repo.
   return jobFailureReasonFromError(err, jobId);
+}
+
+function userInputStateKind(err: unknown): string {
+  if (isPageLimitError(err)) {
+    return 'PdfPageLimit';
+  }
+  return err instanceof Error ? err.name : 'unknown';
 }
 
 function uploadFailureReason(err: unknown): string {
@@ -2678,18 +2686,19 @@ class UploadService {
           );
           return;
         }
-        if (isExpectedUploadState(err)) {
+        if (isExpectedUploadState(err) || isPageLimitError(err)) {
           console.info('[UploadService] async job user-input state', {
             job,
             requestId: res.locals.requestId,
-            kind: err instanceof Error ? err.name : 'unknown',
+            kind: userInputStateKind(err),
           });
           // Expected, so nothing alerts, but the refusal is still counted
           // apart from a real out-of-memory crash.
           if (
             isWordDocumentTooLongError(err) ||
             isHtmlTooLargeToParseError(err) ||
-            isHtmlNestedTooDeeplyError(err)
+            isHtmlNestedTooDeeplyError(err) ||
+            isPageLimitError(err)
           ) {
             this.trackUploadFailed(req, res, uploadFailureReason(err));
           }
