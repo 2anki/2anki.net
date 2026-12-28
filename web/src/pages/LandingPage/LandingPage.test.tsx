@@ -24,6 +24,7 @@ import { ankiFidelityProof } from './copy/ankiFidelityProof';
 import powerpointCopy from './copy/powerpoint';
 import goodnotesCopy from './copy/goodnotes';
 import aiFlashcardGeneratorCopy from './copy/ai-flashcard-generator';
+import notionZuAnkiCopy from './copy/notion-zu-anki';
 import { FALLBACK_PASS_PRICES } from '../PricingPage/payment.links';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import {
@@ -734,6 +735,7 @@ describe('LandingPage example card', () => {
   it.each([
     ['anki-to-notion', ankiToNotionCopy],
     ['excel-to-anki', CONVERT_LANDING_PAGES.get('excel-to-anki')!],
+    ['notion-zu-anki', notionZuAnkiCopy],
   ])('keeps the generic card on %s, which has no example', (_, copy) => {
     renderLandingPage(<LandingPage copy={copy} setErrorMessage={vi.fn()} />);
     expect(exampleCard()).toHaveTextContent(
