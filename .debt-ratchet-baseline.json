@@ -35,7 +35,7 @@
     "src/controllers/Upload/helpers/handleUploadLimitError.test.ts": 2,
     "src/data_layer/GoogleDriveRepository.ts": 1,
     "src/data_layer/TokenRepository.ts": 1,
-    "src/data_layer/UsersRepository.test.ts": 39,
+    "src/data_layer/UsersRepository.test.ts": 37,
     "src/infrastracture/adapters/fileConversion/PrepareDeck.test.ts": 1,
     "src/infrastracture/adapters/fileConversion/preprocessDocxHTML.ts": 9,
     "src/lib/parser/experimental/FallbackParser.test.ts": 45,

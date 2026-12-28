@@ -38,6 +38,7 @@ export class LifetimeGrantsRepository {
   lockAccountsByEmailQuery(queryable: Queryable, email: string) {
     return queryable('users')
       .whereRaw('TRIM(LOWER(email)) = ?', [email.toLowerCase().trim()])
+      .orderBy('id')
       .forUpdate()
       .select('id', 'patreon');
   }

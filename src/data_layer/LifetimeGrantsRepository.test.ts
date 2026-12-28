@@ -133,7 +133,7 @@ describe('LifetimeGrantsRepository', () => {
     const byIdSql = repository.lockAccountQuery(pg, 1).toString();
     await pg.destroy();
 
-    expect(byEmailSql).toMatch(/from "users" .* for update$/);
+    expect(byEmailSql).toMatch(/from "users" .* order by "id" asc for update$/);
     expect(byIdSql).toMatch(/from "users" where "id" = 1 .*for update$/);
   });
 

@@ -707,6 +707,17 @@ describe('Stripe refunds and lost disputes end lifetime and pass access', () => 
         },
       ]);
     });
+
+    it('ends lifetime bought through Stripe even when patreon was also set by hand with no manual grant row', async () => {
+      await grantLifetimeByHand(LIFETIME_USER);
+
+      const status = await post(chargeRefunded());
+
+      expect(status).toBe(200);
+      expect(await patreonOf(LIFETIME_USER)).toBe(false);
+      expect(reversalStatuses(infoSpy)).toEqual(['ended']);
+      expect(await opsErrors()).toEqual([]);
+    });
   });
 
   describe('a lifetime account that predates the deploy', () => {
@@ -733,6 +744,20 @@ describe('Stripe refunds and lost disputes end lifetime and pass access', () => 
         ]);
       }
     );
+
+    it('keeps lifetime and records no review when the refund names no customer and its email matches no account', async () => {
+      await holder.db!('users')
+        .where({ id: LIFETIME_USER })
+        .update({ email: 'renamed@example.invalid' });
+
+      const status = await post(chargeRefunded({ customer: null }));
+
+      expect(status).toBe(200);
+      expect(await patreonOf(LIFETIME_USER)).toBe(true);
+      expect(reversalStatuses(infoSpy)).toEqual(['no_lifetime_payer']);
+      expect(await opsErrors()).toEqual([]);
+      expect(sessionLookupsByIntent()).toBe(0);
+    });
   });
 
   it('keeps ankify_access for a lifetime buyer whose lifetime a full refund ended', async () => {

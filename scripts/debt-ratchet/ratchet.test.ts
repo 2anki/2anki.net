@@ -30,7 +30,7 @@ const KNOWN_LAYER_SKIP_CEILING = 275;
 const DEBT_CEILINGS = {
   'console-log': 98,
   debugger: 0,
-  'explicit-any': 239,
+  'explicit-any': 237,
   'ts-ignore': 4,
   'disable-directive': 12,
   'string-replacement': 84,

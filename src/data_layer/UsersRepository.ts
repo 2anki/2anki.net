@@ -897,12 +897,6 @@ class UsersRepository {
     return row?.password;
   }
 
-  updatePatreonByEmail(email: string, patreon: boolean): Promise<number> {
-    return this.database(this.table)
-      .whereRaw('TRIM(LOWER(email)) = ?', [email.toLowerCase().trim()])
-      .update({ patreon });
-  }
-
   async hasAccountForPayer(
     email: string | null,
     customerId: string | null

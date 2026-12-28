@@ -190,7 +190,7 @@ vi.mock('../data_layer/LifetimeGrantsRepository', () => ({
       grantForPayment: mockGrantLifetime,
       findByPaymentIntentId: vi.fn().mockResolvedValue([]),
       hasOtherActiveGrant: vi.fn().mockResolvedValue(false),
-      reverse: vi.fn().mockResolvedValue(false),
+      reverse: vi.fn().mockResolvedValue('ended'),
     };
   }),
 }));
