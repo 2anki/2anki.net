@@ -1,22 +1,24 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRef } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import i18n from '../../lib/i18n';
 import deCardOptions from '../../lib/i18n/locales/de/cardoptions.json';
 import CardOption from '../../lib/data_layer/model/CardOption';
-import { CardOptionsForm } from './CardOptionsForm';
+import { CardOptionsForm, CardOptionsFormHandle } from './CardOptionsForm';
 
 const mockGetSettingsCardOptions = vi.fn();
 const mockUseUserLocals = vi.fn();
+const mockSaveSettings = vi.fn();
 
 vi.mock('../../lib/backend/get2ankiApi', () => ({
   get2ankiApi: () => ({
     resetUserCardOptions: vi.fn().mockResolvedValue(undefined),
     deleteSettings: vi.fn().mockResolvedValue(undefined),
-    saveSettings: vi.fn().mockResolvedValue(undefined),
+    saveSettings: (...args: unknown[]) => mockSaveSettings(...args),
     getSettings: vi.fn().mockResolvedValue(null),
   }),
 }));
@@ -293,5 +295,47 @@ describe('CardOptionsForm in Japanese', () => {
     await waitFor(() => {
       expect(localStorage.getItem('text-align')).toBe('left');
     });
+  });
+
+  it('saves the same voice code, hex and alignment for a Notion page', async () => {
+    mockSaveSettings.mockResolvedValue(undefined);
+    const formRef = createRef<CardOptionsFormHandle>();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <CardOptionsForm
+            ref={formRef}
+            pageId="notion-page-id"
+            pageTitle="A Notion page"
+            isLoggedIn
+            setError={vi.fn()}
+            hideActions
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const select = await screen.findByRole('combobox', { name: '言語' });
+    const japanese = screen.getByRole<HTMLOptionElement>('option', {
+      name: '日本語',
+    });
+    fireEvent.change(select, { target: { value: japanese.value } });
+    fireEvent.click(screen.getByRole('button', { name: '青' }));
+    fireEvent.click(screen.getByRole('button', { name: '左' }));
+
+    await formRef.current?.save();
+
+    expect(mockSaveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        object_id: 'notion-page-id',
+        payload: expect.objectContaining({
+          'tts-manual-lang': 'ja_JP',
+          'text-color': '#1f6feb',
+          'text-align': 'left',
+        }),
+      })
+    );
   });
 });
