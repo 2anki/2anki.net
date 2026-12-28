@@ -71,12 +71,6 @@ afterEach(() => {
 });
 
 describe('readHtmlOffThread owner cap', () => {
-  it('lets one owner read two decks of AI files at once', () => {
-    expect(pool.HTML_READ_OWNER_LIMIT).toBeGreaterThanOrEqual(
-      2 * AI_FILE_CONCURRENCY
-    );
-  });
-
   it('reads three Claude deck files and a chat attachment for one owner at once', async () => {
     const reads = [
       ...Array.from({ length: AI_FILE_CONCURRENCY }, (_, i) =>

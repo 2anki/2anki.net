@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type express from 'express';
 
+// Stands in for the conversion worker pool and the Python deck builder, which CI skips; an empty result is what sends a page to the AI preview.
 vi.mock('../usecases/uploads/GeneratePackagesUseCase', () => ({
   __esModule: true,
   default: vi.fn(),
