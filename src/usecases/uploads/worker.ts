@@ -61,7 +61,10 @@ import {
   createCrossFileDedupState,
   collectNewFingerprints,
 } from '../../lib/claude/ClaudeService';
-import { convertMindmapFileToApkg } from './ConvertMindmapFileUseCase';
+import {
+  convertMindmapFileToApkg,
+  describeMindmapCardsLeftOut,
+} from './ConvertMindmapFileUseCase';
 import {
   convertAnkiAppExportToApkg,
   describeSkippedMediaOnlyCards,
@@ -273,6 +276,9 @@ async function processFile(
         result.apkgPath
       )
     );
+    if (result.cardsLeftOut > 0) {
+      warnings.push(describeMindmapCardsLeftOut(result.cardsLeftOut));
+    }
     return { packages, warnings };
   }
 

@@ -201,7 +201,7 @@ export class UpdateMindmapUseCase {
         ? storedKeysByNode(await this.repo.findById(id, userId), userId, id)
         : new Map<string, string>();
       const sanitized = sanitizeData(data, userId, id, storedKeys);
-      const nodeCount = sanitized.nodes.length;
+      const nodeCount = new Set(sanitized.nodes.map((node) => node.id)).size;
       if (
         sanitized.edges.length > nodeCount * MAX_LINKS_PER_NODE &&
         !addsNoLink(await this.repo.findById(id, userId), sanitized.edges)

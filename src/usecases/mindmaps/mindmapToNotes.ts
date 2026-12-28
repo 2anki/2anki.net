@@ -39,6 +39,21 @@ function buildNodeBack(
   };
 }
 
+function someNodeHasSeveralParents(edges: MindmapData['edges']): boolean {
+  const targets = new Set<string>();
+  for (const edge of edges) {
+    if (targets.has(edge.target)) return true;
+    targets.add(edge.target);
+  }
+  return false;
+}
+
+export function countMindmapLinks(data: MindmapData): number {
+  const ids = new Set(data.nodes.map((n) => n.id));
+  return data.edges.filter((e) => ids.has(e.source) && ids.has(e.target))
+    .length;
+}
+
 export function mindmapToNotes(
   data: MindmapData,
   filenameMap: Record<string, string> = {}
@@ -59,6 +74,9 @@ export function mindmapToNotes(
     return side;
   };
 
+  const noteLimit = someNodeHasSeveralParents(data.edges)
+    ? MAX_MINDMAP_NOTES
+    : Infinity;
   const notes: Note[] = [];
   let chars = 0;
   for (const edge of data.edges) {
@@ -70,7 +88,7 @@ export function mindmapToNotes(
     const back = sideOf(childNode);
     const noteChars = front.html.length + back.html.length;
     if (
-      notes.length === MAX_MINDMAP_NOTES ||
+      notes.length === noteLimit ||
       chars + noteChars > MAX_MINDMAP_EXPORT_CHARS
     ) {
       warnMindmapExportCut('basic', notes.length);
