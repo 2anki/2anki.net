@@ -8,7 +8,7 @@ import {
   isMarkdownFile,
 } from '../../lib/storage/checks';
 import {
-  isHtmlFitToParse,
+  isHtmlFitToReadInProcess,
   isHtmlNestedTooDeeplyError,
   isHtmlTooLargeToParseError,
 } from '../../lib/parser/htmlTooLargeToParse';
@@ -155,7 +155,9 @@ export class ChatAttachmentNestedTooDeeplyError extends Error {
 }
 
 function htmlToText(html: string): string {
-  if (!isHtmlFitToParse(html)) throw new ChatAttachmentNestedTooDeeplyError();
+  if (!isHtmlFitToReadInProcess(html)) {
+    throw new ChatAttachmentNestedTooDeeplyError();
+  }
   const $ = cheerio.load(html);
   $('script, style').remove();
   return trimLineEnds($.root().text())

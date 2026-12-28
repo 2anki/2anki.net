@@ -26,7 +26,13 @@ import { InMemoryChatMessagesRepository } from '../data_layer/ChatMessagesReposi
 import { InMemoryConversationsRepository } from '../data_layer/ConversationsRepository';
 import { conversionChildInProcess } from '../test/fakes/conversionChildInProcess';
 import { wordDocumentWithText } from '../test/fakes/chatWordDocuments';
-import { nestedDivs, pageNestedTooDeeply } from '../test/fakes/nestedHtml';
+import {
+  nestedDivs,
+  pageNestedTooDeeply,
+  pageOverTagWork,
+  pageOverTagWorkInEndTags,
+  pageUnderTagWork,
+} from '../test/fakes/nestedHtml';
 import { resetAiSpendClaims } from '../lib/claude/aiSpendGuard';
 import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
 import { resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
@@ -139,6 +145,34 @@ describe('ChatController.sendMessage with an attachment nested too deeply', () =
   });
 
   it.each([
+    ['start tags', pageOverTagWork()],
+    ['end tags that close nothing', pageOverTagWorkInEndTags()],
+  ])(
+    'says so for an HTML page inside a zip whose %s pass the tag work limit',
+    async (_label, html) => {
+      const { events, stream } = await send(zipOf(html));
+
+      expect(events).toEqual([REFUSAL]);
+      expect(stream).not.toHaveBeenCalled();
+    }
+  );
+
+  it('reads a deep HTML page under the tag work limit inside a zip', async () => {
+    const { events, stream } = await send(
+      zipOf(pageUnderTagWork('Mitochondria make ATP.'))
+    );
+
+    expect(stream.mock.calls[0][0].messages.at(-1).content).toContain(
+      'Mitochondria make ATP.'
+    );
+    expect(events).toContainEqual(expect.objectContaining({ event: 'done' }));
+  });
+
+  it.each([
+    [
+      'returns HTML over the tag work limit',
+      () => Promise.resolve(pageOverTagWork()),
+    ],
     [
       'returns HTML nested too deeply',
       () => Promise.resolve(pageNestedTooDeeply()),

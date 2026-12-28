@@ -6,7 +6,12 @@ import {
   extractPreviewText,
   isAiPreviewExtractable,
 } from './extractPreviewText';
-import { pageNestedTooDeeply } from '../../test/fakes/nestedHtml';
+import {
+  pageNestedTooDeeply,
+  pageOverTagWork,
+  pageOverTagWorkInEndTags,
+  pageUnderTagWork,
+} from '../../test/fakes/nestedHtml';
 
 function pdfResult(pageTexts: string[]) {
   return {
@@ -130,5 +135,25 @@ describe('extractPreviewText on an HTML page nested too deeply', () => {
     await expect(
       extractPreviewText('notes.html', Buffer.from(pageNestedTooDeeply()))
     ).resolves.toBeNull();
+  });
+});
+
+describe('extractPreviewText on an HTML page over the tag work limit', () => {
+  it.each([
+    ['start tags', pageOverTagWork()],
+    ['end tags that close nothing', pageOverTagWorkInEndTags()],
+  ])('has nothing to preview when its %s pass it', async (_label, html) => {
+    await expect(
+      extractPreviewText('notes.html', Buffer.from(html))
+    ).resolves.toBeNull();
+  });
+
+  it('previews a deep page under it', async () => {
+    await expect(
+      extractPreviewText(
+        'notes.html',
+        Buffer.from(pageUnderTagWork('Mitochondria make ATP.'))
+      )
+    ).resolves.toContain('Mitochondria make ATP.');
   });
 });

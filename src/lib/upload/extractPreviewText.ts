@@ -9,7 +9,7 @@ import {
 import type { PdfExtractionResult } from '../parser/extractPdfText';
 import { AI_PREVIEW_MAX_INPUT_CHARS } from '../claude/aiPreview';
 import { readableTextBytes } from '../rtf/readableUpload';
-import { isHtmlFitToParse } from '../parser/htmlTooLargeToParse';
+import { isHtmlFitToReadInProcess } from '../parser/htmlTooLargeToParse';
 
 // Only the first pages feed the preview, so a lecture deck or a whole textbook
 // costs the same bounded call as a one-pager.
@@ -55,7 +55,7 @@ async function extractPdfPreview(
 
 function extractHtmlText(filename: string, bytes: Buffer): string | null {
   const html = readableTextBytes(filename, bytes).toString('utf-8');
-  if (!isHtmlFitToParse(html)) return null;
+  if (!isHtmlFitToReadInProcess(html)) return null;
   const $ = cheerio.load(html);
   $('style, script, head, link').remove();
   return $.root().text();

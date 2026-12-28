@@ -4,6 +4,7 @@ import { logUploadCensuses } from './logUploadCensuses';
 import { READING_MAX_FILES } from './readEmptyUpload';
 import { wordDocumentWithText } from '../../test/fakes/chatWordDocuments';
 import { conversionChildInProcess } from '../../test/fakes/conversionChildInProcess';
+import { pageOverTagWork } from '../../test/fakes/nestedHtml';
 
 function wordFiles(count: number, text: string) {
   return Array.from({ length: count }, (_unused, n) => ({
@@ -49,4 +50,26 @@ describe('logUploadCensuses', () => {
 
     expect(childTasks).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['an HTML file', () => Buffer.from(pageOverTagWork()), 'busy.html'],
+    ['a Word file', () => wordDocumentWithText('notes'), 'busy.docx'],
+  ])(
+    'logs no census for %s over the tag work limit and goes on to the next file',
+    async (_label, bytesOf, originalname) => {
+      conversionChildInProcess(() => Promise.resolve(pageOverTagWork()));
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+      await logUploadCensuses([
+        { originalname, buffer: bytesOf() },
+        { originalname: 'notes.html', buffer: Buffer.from('<p>two words</p>') },
+      ]);
+
+      const censusLines = info.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.startsWith('  census='));
+      expect(censusLines).toHaveLength(1);
+      expect(censusLines[0]).toContain('"words":2');
+    }
+  );
 });

@@ -1,4 +1,30 @@
-import { MAX_NESTING_LEVELS } from '../../lib/parser/htmlTooLargeToParse';
+import {
+  MAX_IN_PROCESS_TAG_WORK,
+  MAX_NESTING_LEVELS,
+} from '../../lib/parser/htmlTooLargeToParse';
+
+const LEVELS_UNDER_THE_LIMIT = MAX_NESTING_LEVELS - 10;
+const TAGS_PAST_THE_TAG_WORK_LIMIT =
+  Math.ceil(MAX_IN_PROCESS_TAG_WORK / LEVELS_UNDER_THE_LIMIT) + 100;
+
+function pageInsideDivs(inner: string): string {
+  return `<!doctype html><html><body>${nestedDivs(LEVELS_UNDER_THE_LIMIT, inner)}</body></html>`;
+}
+
+export function pageOverTagWork(): string {
+  return pageInsideDivs('<li>a'.repeat(TAGS_PAST_THE_TAG_WORK_LIMIT));
+}
+
+export function pageOverTagWorkInEndTags(): string {
+  const spans = '<span>'.repeat(LEVELS_UNDER_THE_LIMIT);
+  return `<!doctype html><html><body>${spans}Notes${'</x>'.repeat(TAGS_PAST_THE_TAG_WORK_LIMIT)}</body></html>`;
+}
+
+export function pageUnderTagWork(innermost: string): string {
+  return pageInsideDivs(
+    `<p>${innermost}</p>${'<li>'.repeat(Math.floor(TAGS_PAST_THE_TAG_WORK_LIMIT / 4))}`
+  );
+}
 
 export function nestedDivs(levels: number, innermost = 'innermost'): string {
   return `${'<div>'.repeat(levels)}${innermost}${'</div>'.repeat(levels)}`;
