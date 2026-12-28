@@ -295,6 +295,16 @@ describe('AccountMenu header and balance', () => {
     expect(screen.queryByText('Pro')).not.toBeInTheDocument();
   });
 
+  it('names the pass for a pass bought without an account', () => {
+    renderMenu({ email: null, locals: { subscriber: true, passKind: '24h' } });
+    openMenu();
+    expect(screen.getByText('Day Pass')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Your pass' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
+  });
+
   it('links to the pass without an end line when the end date is missing', () => {
     renderMenu({ locals: { subscriber: true, passKind: '120d' } });
     openMenu();
