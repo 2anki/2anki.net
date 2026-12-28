@@ -448,3 +448,49 @@ describe('ApkgCsvExportForm Google Analytics events', () => {
     expect(gtagEventNames()).toEqual([]);
   });
 });
+
+describe('ApkgCsvExportForm Hotjar suppression', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('suppresses the picked filename and the exported deck name', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(csvResponse());
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:csv');
+    render(
+      <MemoryRouter>
+        <ApkgCsvExportForm />
+      </MemoryRouter>
+    );
+    const input = screen.getByLabelText(
+      /Choose \.apkg file/i
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [makeApkgFile('synthetic-notes.apkg')] },
+    });
+
+    expect(
+      screen.getByText('synthetic-notes.apkg').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+
+    fireEvent.submit(input.closest('form')!);
+    const success = await screen.findByText(/Exported 1 note/i);
+    expect(success.closest('[data-hj-suppress]')).not.toBeNull();
+  });
+
+  it('suppresses the deck names offered from a zip', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: 'choose_deck',
+          decks: ['synthetic-one.apkg', 'synthetic-two.apkg'],
+        }),
+        { status: 409, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    submitFile(new File(['z'], 'synthetic-decks.zip'));
+
+    const option = await screen.findByLabelText('synthetic-two');
+    expect(option.closest('[data-hj-suppress]')).not.toBeNull();
+  });
+});

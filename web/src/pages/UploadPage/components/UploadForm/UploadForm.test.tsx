@@ -8283,6 +8283,22 @@ describe('UploadForm reattach recovery', () => {
     expect(track).toHaveBeenCalledWith('upload_resume_clicked');
   });
 
+  it('keeps the unfinished file name out of session recordings', async () => {
+    await savePending('synthetic-notes.pdf');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => new Promise(() => {}))
+    );
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+
+    expect(
+      (
+        await screen.findByText("synthetic-notes.pdf didn't finish uploading.")
+      ).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
   it('sends nothing when the pending file was cleared in another tab', async () => {
     await savePending('biochem.pdf');
     const fetchMock = vi.fn();
@@ -8371,6 +8387,21 @@ describe('UploadForm reattach recovery', () => {
       'upload_resume_shown',
       expect.anything()
     );
+  });
+
+  it('keeps the re-attach file name out of session recordings', async () => {
+    globalThis.sessionStorage.setItem(
+      'upload_pending_filename',
+      'synthetic-notes.zip'
+    );
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+
+    expect(
+      (await screen.findByText('synthetic-notes.zip')).closest(
+        '[data-hj-suppress]'
+      )
+    ).not.toBeNull();
   });
 });
 

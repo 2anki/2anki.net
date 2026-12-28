@@ -109,3 +109,35 @@ describe('ImageQueue', () => {
     expect(link.getAttribute('href')).toBe('/pricing/');
   });
 });
+
+describe('ImageQueue Hotjar suppression', () => {
+  it('suppresses the queue and keeps file names out of alt and aria-label', () => {
+    const entry = {
+      ...makeEntry(1),
+      imageName: 'synthetic-notes.png',
+      header: 'Synthetic header',
+    };
+    const uploading = {
+      ...makeEntry(2),
+      imageName: 'synthetic-upload.png',
+      uploading: true,
+    };
+    renderQueue([entry, uploading], true);
+
+    expect(
+      document.querySelector('[alt*="synthetic"], [aria-label*="synthetic"]')
+    ).toBeNull();
+    expect(
+      screen.getByRole('img', { name: 'Image 1' }).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(
+      screen.getByDisplayValue('Synthetic header').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Select image 1' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Importing image 2' })
+    ).toBeInTheDocument();
+  });
+});

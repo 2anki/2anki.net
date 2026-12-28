@@ -91,7 +91,9 @@ export default function ApkgDropZone({
         disabled={disabled}
       />
       {file ? (
-        <p className={styles.dropZoneFileName}>{file.name}</p>
+        <p className={styles.dropZoneFileName} data-hj-suppress>
+          {file.name}
+        </p>
       ) : (
         <>
           <p className={styles.dropZoneTitle}>{t('import.dropTitle')}</p>

@@ -132,7 +132,7 @@
     "emptyDescription": "Ce paquet n'a aucune carte à prévisualiser."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Aperçu de la carte ({{side}})",
     "front": "recto",
     "back": "verso",
     "restoreCard": "Restaurer la carte",

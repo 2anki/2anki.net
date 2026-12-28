@@ -685,3 +685,33 @@ describe('CardFrame edit controls', () => {
     expect(screen.getByText('<b>bold</b> answer')).toBeInTheDocument();
   });
 });
+
+describe('CardFrame Hotjar suppression', () => {
+  const syntheticCard = () =>
+    buildCard({
+      deckName: 'synthetic-notes::Chapter',
+      deckPath: ['synthetic-notes', 'Chapter'],
+      templateName: 'Synthetic Type',
+    });
+
+  it('suppresses the deck path and note type in the card header', () => {
+    render(
+      <CardFrame card={syntheticCard()} onEdit={noop} isEditable={false} />
+    );
+    expect(
+      screen.getByText('synthetic-notes').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(
+      screen.getByText('Synthetic Type').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
+  it('suppresses the card frame and keeps the deck name out of its title', async () => {
+    const { container } = render(
+      <CardFrame card={syntheticCard()} onEdit={noop} isEditable={false} />
+    );
+    const iframe = await findIframe(container);
+    expect(iframe).toHaveAttribute('data-hj-suppress');
+    expect(iframe.getAttribute('title')).toBe('Card preview (front)');
+  });
+});

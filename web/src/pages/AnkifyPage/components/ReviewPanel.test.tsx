@@ -674,3 +674,33 @@ describe('CardFrame message handling', () => {
     expect(frameHeight(container)).toBe('4096px');
   });
 });
+
+describe('ReviewPanel Hotjar suppression', () => {
+  test('suppresses deck names and the card being reviewed', async () => {
+    const backend = makeBackend({
+      getAnkifyStats: vi.fn(async () => ({
+        ...statsWithDeck(2),
+        decks: [
+          {
+            fullName: 'Notion Sync::synthetic-deck',
+            name: 'synthetic-deck',
+            depth: 1,
+            new: 3,
+            learning: 1,
+            review: 2,
+            total: 120,
+          },
+        ],
+      })),
+    });
+    renderPanel(backend);
+
+    expect(
+      (await screen.findByText('synthetic-deck')).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByTitle('Card preview')).toHaveAttribute(
+      'data-hj-suppress'
+    );
+  });
+});

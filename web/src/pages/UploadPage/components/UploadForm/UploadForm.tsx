@@ -5636,7 +5636,7 @@ function UploadForm({
         zoneState === 'idle' &&
         !isUploadLocked && (
           <div className={formStyles.resumeBanner} role="status">
-            <p className={formStyles.resumeText}>
+            <p className={formStyles.resumeText} data-hj-suppress>
               {t('upload.form.resumeContinueBody', {
                 filename: resumeOffer.upload.filename,
               })}
@@ -5676,7 +5676,7 @@ function UploadForm({
       )}
       {resumeOffer?.kind === 'reattach' && zoneState === 'idle' && (
         <div className={formStyles.resumeBanner} role="status">
-          <p className={formStyles.resumeText}>
+          <p className={formStyles.resumeText} data-hj-suppress>
             <span>{t('upload.page.reattachPrefix')} </span>
             <strong>{resumeOffer.filename}</strong>
             <span> {t('upload.page.reattachSuffix')}</span>

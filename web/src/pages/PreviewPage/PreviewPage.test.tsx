@@ -408,3 +408,16 @@ describe('PreviewPage Convert to Anki CTA', () => {
     expect(passedError).not.toBeInstanceOf(UserNotice);
   });
 });
+
+describe('PreviewPage Hotjar suppression', () => {
+  it('suppresses the rendered Notion blocks', () => {
+    mockUsePreviewStream.mockReturnValue(
+      makeStreamReturn([makeBlock('synthetic-block')])
+    );
+    renderPreview();
+
+    expect(
+      screen.getByText('synthetic-block').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+});

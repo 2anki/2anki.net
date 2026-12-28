@@ -812,7 +812,7 @@ export default function NotionSubscriptions({
             {hasNoSearchMatch && (
               <p className={styles.decksHelper}>
                 {t('subscriptions.noMatchPrefix')}
-                <span className={styles.decksSearchQuery}>
+                <span className={styles.decksSearchQuery} data-hj-suppress>
                   &ldquo;{trimmedSearch}&rdquo;
                 </span>
                 .{' '}
@@ -828,7 +828,11 @@ export default function NotionSubscriptions({
                 })}
               </p>
             )}
-            <ul className={styles.decksList} ref={menuContainerRef}>
+            <ul
+              className={styles.decksList}
+              ref={menuContainerRef}
+              data-hj-suppress
+            >
               {sortedSubscriptions.map((sub) => {
                 const displayTitle = sub.notion_page_title?.trim().length
                   ? sub.notion_page_title

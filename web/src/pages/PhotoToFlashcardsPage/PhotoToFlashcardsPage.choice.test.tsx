@@ -799,7 +799,7 @@ describe('PhotoToFlashcardsPage choices', () => {
 
       expect(cameraClick).toHaveBeenCalled();
       expect(
-        screen.queryByRole('button', { name: 'Remove screenshot.jpg' })
+        screen.queryByRole('button', { name: 'Remove photo 1' })
       ).toBeNull();
     });
 
@@ -818,7 +818,7 @@ describe('PhotoToFlashcardsPage choices', () => {
 
       expect(pickerClick).toHaveBeenCalled();
       expect(
-        screen.queryByRole('button', { name: 'Remove screenshot.jpg' })
+        screen.queryByRole('button', { name: 'Remove photo 1' })
       ).toBeNull();
       expect(
         screen.queryByRole('heading', {
@@ -874,5 +874,29 @@ describe('PhotoToFlashcardsPage choices', () => {
       screen.getByText('<img src=x onerror="alert(1)">A screenshot')
     ).toBeInTheDocument();
     expect(document.querySelector('img[src="x"]')).toBeNull();
+  });
+
+  it('suppresses what the photo shows and keeps its filename out of alt text', async () => {
+    stubFetch(jsonResponse(SINGLE_PICK));
+    renderPage();
+    await openChoiceView();
+
+    expect(
+      screen.getByText(SINGLE_PICK.seen).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(
+      screen
+        .getByRole('region', { name: 'Text found' })
+        .closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(
+      screen.getByText('A sentence card').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(document.querySelector('[alt*="screenshot"]')).toBeNull();
+    expect(
+      screen
+        .getByRole('img', { name: 'Your photo' })
+        .closest('[data-hj-suppress]')
+    ).not.toBeNull();
   });
 });

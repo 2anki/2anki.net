@@ -30,7 +30,7 @@ export default function ImportProgress({
     <div className={styles.progressContainer}>
       <p className={styles.progressTitle}>{t('import.progressTitle')}</p>
       {fileName && pageTitle && (
-        <p className={styles.progressSummary}>
+        <p className={styles.progressSummary} data-hj-suppress>
           {fileName} &rarr; {pageTitle}
         </p>
       )}

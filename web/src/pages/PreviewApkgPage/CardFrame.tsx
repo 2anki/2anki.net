@@ -307,7 +307,7 @@ export function CardFrame({
       className={`${styles.card}${isDeleted ? ` ${styles.cardDeleted}` : ''}`}
     >
       <header className={styles.cardHeader}>
-        <div className={styles.cardDeckPath}>
+        <div className={styles.cardDeckPath} data-hj-suppress>
           {deckSegments.map((segment, idx) => (
             <span key={`${segment}-${idx}`} className={styles.cardDeckSegment}>
               {idx > 0 && (
@@ -353,10 +353,9 @@ export function CardFrame({
           ref={iframeRef}
           className={styles.cardFrame}
           title={t('card.frameTitle', {
-            deck: card.deckName,
-            template: card.templateName,
             side: showBack ? t('card.back') : t('card.front'),
           })}
+          data-hj-suppress
           sandbox="allow-scripts"
           srcDoc={frameDoc.srcDoc}
           style={{ height: frameHeight }}

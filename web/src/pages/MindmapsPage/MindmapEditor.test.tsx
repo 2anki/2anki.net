@@ -43,13 +43,19 @@ vi.mock('@xyflow/react', () => ({
   ReactFlow: ({
     children,
     forceColorMode,
+    'data-hj-suppress': hjSuppress,
   }: {
     children?: ReactNode;
     forceColorMode?: string;
+    'data-hj-suppress'?: boolean;
   }) =>
     createElement(
       'div',
-      { 'data-testid': 'react-flow', 'data-force-color-mode': forceColorMode },
+      {
+        'data-testid': 'react-flow',
+        'data-force-color-mode': forceColorMode,
+        'data-hj-suppress': hjSuppress,
+      },
       children
     ),
   Controls: () => null,
@@ -335,6 +341,30 @@ describe('MindmapEditor', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /download/i }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('keeps the map title, canvas and export deck name out of session recordings', async () => {
+    mockUseMindmapById.mockReturnValue({
+      data: { ...baseMap, title: 'synthetic-map' },
+      isLoading: false,
+    });
+    setInnerWidth(375);
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+
+    expect(await screen.findByTestId('react-flow')).toHaveAttribute(
+      'data-hj-suppress'
+    );
+    expect(
+      screen.getByRole('heading', { name: 'synthetic-map' })
+    ).toHaveAttribute('data-hj-suppress');
+    const bar = screen.getByTestId('editor-mobile-bar');
+    fireEvent.click(
+      within(bar).getByRole('button', { name: /download deck/i })
+    );
+    expect(await screen.findByDisplayValue('synthetic-map')).toHaveAttribute(
+      'data-hj-suppress'
+    );
   });
 
   it('the export modal has dialog semantics and Escape closes it', async () => {

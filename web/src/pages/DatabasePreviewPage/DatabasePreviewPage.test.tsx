@@ -206,3 +206,27 @@ describe('DatabasePreviewPage', () => {
     });
   });
 });
+
+describe('DatabasePreviewPage Hotjar suppression', () => {
+  it('suppresses the property names in the table head and the mapping line', async () => {
+    mockGetDatabasePreview.mockResolvedValue({
+      ...baseResponse,
+      columns: ['synthetic-front', 'synthetic-back'],
+      mapping: {
+        frontField: 'synthetic-front',
+        backField: 'synthetic-back',
+        ambiguous: false,
+      },
+      samples: [],
+    });
+    renderPage();
+
+    const header = await screen.findByRole('columnheader', {
+      name: /synthetic-front/,
+    });
+    expect(header.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      screen.getByText(/Front: synthetic-front/).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+});

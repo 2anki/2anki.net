@@ -132,7 +132,7 @@
     "emptyDescription": "Este mazo no tiene tarjetas para previsualizar."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Vista previa de la tarjeta ({{side}})",
     "front": "anverso",
     "back": "reverso",
     "restoreCard": "Restaurar tarjeta",

@@ -265,7 +265,7 @@ export default function LeechesPanel({ backend }: Props) {
       className={styles.tabPanel}
     >
       <p className={styles.decksHelper}>{t('leeches.helper')}</p>
-      <ul className={styles.decksList} ref={menuContainerRef}>
+      <ul className={styles.decksList} ref={menuContainerRef} data-hj-suppress>
         {rows.map((leech) => {
           const front = previewText(leech);
           const back = backPreviewText(leech);

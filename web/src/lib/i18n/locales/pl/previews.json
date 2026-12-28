@@ -154,7 +154,7 @@
     "emptyDescription": "Ta talia nie ma kart do podglądu."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Podgląd karty ({{side}})",
     "front": "przód",
     "back": "tył",
     "restoreCard": "Przywróć kartę",

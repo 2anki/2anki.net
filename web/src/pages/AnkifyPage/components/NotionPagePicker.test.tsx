@@ -102,3 +102,12 @@ describe('NotionPagePicker — link to source Notion page', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('NotionPagePicker Hotjar suppression', () => {
+  test('suppresses Notion page titles from Hotjar recordings', async () => {
+    renderPicker(makeBackend([samplePage({ title: 'synthetic-notes' })]));
+
+    const title = await screen.findByText('synthetic-notes');
+    expect(title.closest('[data-hj-suppress]')).not.toBeNull();
+  });
+});

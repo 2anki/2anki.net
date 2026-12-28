@@ -121,7 +121,7 @@
     "emptyDescription": "このデッキにはプレビューするカードがありません。"
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}}（{{side}}）",
+    "frameTitle": "カードのプレビュー（{{side}}）",
     "front": "表面",
     "back": "裏面",
     "restoreCard": "カードを復元",

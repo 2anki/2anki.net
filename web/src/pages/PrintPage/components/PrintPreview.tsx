@@ -136,7 +136,11 @@ export default function PrintPreview({
     <div className={styles.previewPanel}>
       {!paying && <p className={styles.previewLede}>{freePrintLede}</p>}
       <figure className={styles.previewFigure}>
-        <div className={styles.previewImageWrap} data-zoomed={zoomed}>
+        <div
+          className={styles.previewImageWrap}
+          data-zoomed={zoomed}
+          data-hj-suppress
+        >
           <button
             type="button"
             className={styles.previewImageButton}

@@ -237,6 +237,7 @@ function ExportModal({
           value={deckName}
           onChange={(e) => setDeckName(e.target.value)}
           className={styles.exportInput}
+          data-hj-suppress
         />
         <fieldset className={styles.exportFieldset}>
           <legend className={styles.exportLegend}>
@@ -1073,6 +1074,7 @@ export function MindmapEditor() {
       suppressContentEditableWarning
       spellCheck={false}
       title={t('mindmaps.clickToRename')}
+      data-hj-suppress
       onBlur={(e) => {
         const text = e.currentTarget.innerText;
         if (text.trim().length === 0) {
@@ -1315,6 +1317,7 @@ export function MindmapEditor() {
         )}
         <MindmapNodeActionsContext.Provider value={latestNodeActions}>
           <ReactFlow
+            data-hj-suppress
             nodes={nodes}
             edges={edges}
             nodeTypes={mindmapNodeTypes}

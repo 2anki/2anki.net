@@ -97,7 +97,7 @@ export function DeckPicker({
   };
 
   return (
-    <ul className={styles.decksList}>
+    <ul className={styles.decksList} data-hj-suppress>
       {tree
         .filter((node) => !hasCollapsedAncestor(node.deck.fullName, collapsed))
         .map((node) => {
@@ -236,6 +236,7 @@ export function CardFrame({ srcDoc }: { readonly srcDoc: string }) {
       ref={iframeRef}
       title={t('reviewer.cardPreview')}
       className={reviewStyles.cardFrame}
+      data-hj-suppress
       sandbox="allow-scripts"
       allow="autoplay"
       srcDoc={srcDoc}

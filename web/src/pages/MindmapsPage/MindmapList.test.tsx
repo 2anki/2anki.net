@@ -99,3 +99,17 @@ describe('MindmapList', () => {
     expect(mockTrack).not.toHaveBeenCalled();
   });
 });
+
+describe('MindmapList Hotjar suppression', () => {
+  it('suppresses the map titles', () => {
+    mockUseMindmapList.mockReturnValue({
+      data: { maps: [{ id: 'm1', title: 'synthetic-map' }], access },
+      isLoading: false,
+    });
+    render(<MindmapList />);
+
+    expect(
+      screen.getByText('synthetic-map').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+});

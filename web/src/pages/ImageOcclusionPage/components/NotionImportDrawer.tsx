@@ -430,7 +430,11 @@ export function NotionImportDrawer({
                 const hiddenCount = section.images.length - PREVIEW_COUNT;
 
                 return (
-                  <div key={section.id} className={styles.gallerySection}>
+                  <div
+                    key={section.id}
+                    className={styles.gallerySection}
+                    data-hj-suppress
+                  >
                     <div className={styles.gallerySectionHeader}>
                       {section.icon != null && (
                         <span className={styles.gallerySectionIcon}>
@@ -485,9 +489,7 @@ export function NotionImportDrawer({
                             >
                               <img
                                 src={item.imageUrl}
-                                alt={
-                                  item.caption || t('occlusion.notionImageAlt')
-                                }
+                                alt={t('occlusion.notionImageAlt')}
                                 className={styles.galleryTileImg}
                                 loading="lazy"
                                 decoding="async"

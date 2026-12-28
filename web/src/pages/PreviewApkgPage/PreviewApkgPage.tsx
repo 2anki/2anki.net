@@ -81,7 +81,7 @@ const CardListRow = memo(function CardListRow({
           <span className={frontClass} data-hj-suppress>
             {listTextOf(card) || t('apkg.noFrontText')}
           </span>
-          <span className={styles.cardRowMeta}>
+          <span className={styles.cardRowMeta} data-hj-suppress>
             {deckLeaf(card)} · {card.templateName}
             {leftOut && ` · ${t('apkg.leftOut')}`}
           </span>
@@ -320,6 +320,7 @@ export default function PreviewApkgPage({
                   const raw = event.target.value;
                   setDeckId(raw === '' ? null : Number.parseInt(raw, 10));
                 }}
+                data-hj-suppress
               >
                 <option value="">
                   {t('apkg.allDecks', { count: totalAll })}

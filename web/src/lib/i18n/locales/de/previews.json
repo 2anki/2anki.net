@@ -132,7 +132,7 @@
     "emptyDescription": "Dieser Stapel hat keine Karten für die Vorschau."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Kartenvorschau ({{side}})",
     "front": "Vorderseite",
     "back": "Rückseite",
     "restoreCard": "Karte wiederherstellen",

@@ -137,7 +137,7 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
         <div className={sharedStyles.pageHeader}>
           <h1 className={sharedStyles.title}>{t('import.title')}</h1>
         </div>
-        <div className={sharedStyles.notificationSuccess}>
+        <div className={sharedStyles.notificationSuccess} data-hj-suppress>
           <CompletedNotice
             truncated={job.truncated}
             imported={job.progress.imported}

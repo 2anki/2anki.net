@@ -205,3 +205,30 @@ describe('LeechesPanel', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('LeechesPanel Hotjar suppression', () => {
+  test('suppresses card text and deck paths from Hotjar recordings', async () => {
+    renderPanel(
+      makeBackend({
+        listAnkifyLeeches: vi.fn(async () => ({
+          connected: true as const,
+          leeches: [
+            basicLeech({
+              deckName: 'Synthetic::Deck',
+              fields: [
+                { name: 'Front', value: 'synthetic front' },
+                { name: 'Back', value: 'synthetic back' },
+              ],
+            }),
+          ],
+        })),
+      })
+    );
+
+    const front = await screen.findByText('synthetic front');
+    expect(front.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      screen.getByText('Synthetic::Deck').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+});

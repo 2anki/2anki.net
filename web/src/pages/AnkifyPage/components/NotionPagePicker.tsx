@@ -85,7 +85,7 @@ export default function NotionPagePicker({
         if (!loading && error == null && visible.length === 0) {
           if (query.trim().length > 0) {
             return (
-              <p className={styles.pickerStatus}>
+              <p className={styles.pickerStatus} data-hj-suppress>
                 {t('pagePicker.noMatch', { query })}
               </p>
             );
@@ -101,7 +101,7 @@ export default function NotionPagePicker({
         if (visible.length === 0) return null;
 
         return (
-          <ul className={styles.pickerList}>
+          <ul className={styles.pickerList} data-hj-suppress>
             {visible.map((page) => {
               const isBusy = busyId === page.id;
               const alreadySubscribed = disabledIds?.has(page.id) ?? false;

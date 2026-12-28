@@ -1523,3 +1523,25 @@ describe('NotionSubscriptions deck sort', () => {
     );
   });
 });
+
+describe('NotionSubscriptions Hotjar suppression', () => {
+  test('suppresses page titles and deck paths from Hotjar recordings', async () => {
+    const backend = makeBackend({
+      listAnkifySubscriptions: vi.fn(async () => [
+        sampleSubscription({
+          id: 31,
+          notion_page_title: 'synthetic-notes',
+          target_deck: 'Synthetic::Deck',
+        }),
+      ]),
+    });
+
+    renderSubs(backend);
+
+    const title = await screen.findByRole('link', { name: 'synthetic-notes' });
+    expect(title.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      screen.getByText(/In Anki: Synthetic::Deck/).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+});

@@ -132,7 +132,7 @@
     "emptyDescription": "Questo mazzo non ha schede da visualizzare in anteprima."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Anteprima della scheda ({{side}})",
     "front": "fronte",
     "back": "retro",
     "restoreCard": "Ripristina scheda",

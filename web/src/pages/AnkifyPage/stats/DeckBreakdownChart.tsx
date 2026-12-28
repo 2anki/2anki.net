@@ -123,7 +123,7 @@ export default function DeckBreakdownChart({
           {t('stats.review')}
         </span>
       </div>
-      <div style={{ height: chartHeight }}>
+      <div style={{ height: chartHeight }} data-hj-suppress>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={visibleRows}

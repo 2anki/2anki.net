@@ -132,7 +132,7 @@
     "emptyDescription": "This deck has no cards to preview."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Card preview ({{side}})",
     "front": "front",
     "back": "back",
     "restoreCard": "Restore card",

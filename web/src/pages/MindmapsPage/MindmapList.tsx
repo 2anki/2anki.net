@@ -134,7 +134,11 @@ export function MindmapList() {
               onClick={() => navigate(`/mindmaps/${map.id}`)}
               className={styles.mapOpen}
             >
-              <span className={styles.mapTitle} title={map.title}>
+              <span
+                className={styles.mapTitle}
+                title={map.title}
+                data-hj-suppress
+              >
                 {displayTitle}
               </span>
             </button>

@@ -109,7 +109,7 @@ export default function TrackerParentPicker({
       )}
 
       {!loading && error == null && results.length === 0 && (
-        <p className={styles.pickerStatus}>
+        <p className={styles.pickerStatus} data-hj-suppress>
           {query.trim().length > 0
             ? t('trackerPicker.noMatch', { query })
             : t('trackerPicker.emptyList')}
@@ -120,6 +120,7 @@ export default function TrackerParentPicker({
         <ul
           className={styles.selectableList}
           aria-label={t('trackerPicker.pagesLabel')}
+          data-hj-suppress
         >
           {results.map((page) => {
             const isSelected = page.id === selectedId;

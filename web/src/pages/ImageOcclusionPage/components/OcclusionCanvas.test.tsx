@@ -178,3 +178,17 @@ describe('OcclusionCanvas', () => {
     expect(onRectsChange).toHaveBeenCalledWith([]);
   });
 });
+
+describe('OcclusionCanvas Hotjar suppression', () => {
+  it('suppresses the image and keeps its file name out of the alt text', () => {
+    const { getByRole } = render(
+      <OcclusionCanvas
+        entry={makeEntry({ imageName: 'synthetic-notes.png' })}
+        onRectsChange={vi.fn()}
+      />
+    );
+    const image = getByRole('img', { name: 'Image to cover' });
+    expect(image.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(document.querySelector('[alt*="synthetic"]')).toBeNull();
+  });
+});

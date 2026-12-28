@@ -51,7 +51,7 @@ function StatsLine({ data }: Readonly<{ data: DatabasePreviewResponse }>) {
   }
 
   return (
-    <p className={styles.stats} aria-live="polite">
+    <p className={styles.stats} aria-live="polite" data-hj-suppress>
       {rowsCopy} · {columnsLabel} ·{' '}
       {t('database.front', { field: mapping.frontField })} ·{' '}
       {t('database.back', { field: mapping.backField })}
@@ -74,7 +74,7 @@ function PreviewTable({ data }: Readonly<{ data: DatabasePreviewResponse }>) {
   return (
     <div className={styles.tableScroll}>
       <table className={styles.table}>
-        <thead>
+        <thead data-hj-suppress>
           <tr>
             {columns.map((col) => {
               const isFront = col === mapping.frontField;

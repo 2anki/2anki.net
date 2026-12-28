@@ -90,7 +90,7 @@ function mockImageDimensions(width = 800, height = 600) {
 function mockObjectUrl() {
   vi.stubGlobal('URL', {
     ...URL,
-    createObjectURL: vi.fn(() => 'blob:fake'),
+    createObjectURL: vi.fn((file: File) => `blob:${file.name}`),
     revokeObjectURL: vi.fn(),
   });
 }
@@ -184,7 +184,7 @@ describe('PhotoToFlashcardsPage', () => {
       'photo-file-input'
     ) as HTMLInputElement;
     fireEvent.change(input, { target: { files: [makePhoto(name, type)] } });
-    expect(screen.getByRole('button', { name: `Remove ${name}` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove photo 1' })).toBeTruthy();
     expect(document.querySelector('[class*="notificationDanger"]')).toBeNull();
   });
 
@@ -197,9 +197,7 @@ describe('PhotoToFlashcardsPage', () => {
     fireEvent.change(input, {
       target: { files: [makePhoto('android-pick.jpg', '')] },
     });
-    expect(
-      screen.getByRole('button', { name: 'Remove android-pick.jpg' })
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove photo 1' })).toBeTruthy();
     expect(document.querySelector('[class*="notificationDanger"]')).toBeNull();
   });
 
@@ -998,10 +996,10 @@ describe('PhotoToFlashcardsPage', () => {
       fireEvent.change(input, { target: { files: [makePhoto('second.jpg')] } });
       expect(getThumbnails()).toHaveLength(2);
       expect(
-        screen.getByRole('button', { name: 'Remove first.jpg' })
+        screen.getByRole('button', { name: 'Remove photo 1' })
       ).toBeTruthy();
       expect(
-        screen.getByRole('button', { name: 'Remove second.jpg' })
+        screen.getByRole('button', { name: 'Remove photo 2' })
       ).toBeTruthy();
     });
 
@@ -1049,7 +1047,7 @@ describe('PhotoToFlashcardsPage', () => {
       });
       expect(getThumbnails()).toHaveLength(2);
       expect(
-        screen.getByRole('button', { name: 'Remove pasted.jpg' })
+        screen.getByRole('button', { name: 'Remove photo 2' })
       ).toBeTruthy();
     });
 
@@ -1067,17 +1065,11 @@ describe('PhotoToFlashcardsPage', () => {
           ],
         },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Remove drop.jpg' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove photo 2' }));
       expect(getThumbnails()).toHaveLength(2);
       expect(
-        screen.getByRole('button', { name: 'Remove keep1.jpg' })
-      ).toBeTruthy();
-      expect(
-        screen.getByRole('button', { name: 'Remove keep2.jpg' })
-      ).toBeTruthy();
-      expect(
-        screen.queryByRole('button', { name: 'Remove drop.jpg' })
-      ).toBeNull();
+        screen.getAllByRole('img').map((img) => img.getAttribute('src'))
+      ).toEqual(['blob:keep1.jpg', 'blob:keep2.jpg']);
     });
 
     it('returns to the empty state after removing the last thumbnail', () => {
@@ -1087,7 +1079,7 @@ describe('PhotoToFlashcardsPage', () => {
       ) as HTMLInputElement;
       fireEvent.change(input, { target: { files: [makePhoto('only.jpg')] } });
       expect(getThumbnails()).toHaveLength(1);
-      fireEvent.click(screen.getByRole('button', { name: 'Remove only.jpg' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove photo 1' }));
       expect(getThumbnails()).toHaveLength(0);
       expect(
         screen.getByText('Drop photos, paste, or click to add')
@@ -1180,6 +1172,46 @@ describe('PhotoToFlashcardsPage', () => {
           screen.getByText(/10 cards from 2 photos\. Decks downloaded\./)
         ).toBeTruthy();
       });
+    });
+  });
+
+  describe('Hotjar suppression', () => {
+    it('keeps the photo filename out of alt text and accessible labels', () => {
+      renderPage();
+      const input = document.getElementById(
+        'photo-file-input'
+      ) as HTMLInputElement;
+      fireEvent.change(input, {
+        target: { files: [makePhoto('synthetic-notes.jpg')] },
+      });
+
+      expect(
+        screen.getByRole('button', { name: 'Remove photo 1' })
+      ).toBeInTheDocument();
+      expect(
+        document.querySelector(
+          '[alt*="synthetic-notes"], [aria-label*="synthetic-notes"]'
+        )
+      ).toBeNull();
+    });
+
+    it('suppresses the thumbnails and the deck name field', () => {
+      renderPage();
+      const input = document.getElementById(
+        'photo-file-input'
+      ) as HTMLInputElement;
+      fireEvent.change(input, {
+        target: { files: [makePhoto('synthetic-notes.jpg')] },
+      });
+
+      expect(
+        screen
+          .getByRole('img', { name: 'Photo 1' })
+          .closest('[data-hj-suppress]')
+      ).not.toBeNull();
+      expect(screen.getByLabelText('Deck name')).toHaveAttribute(
+        'data-hj-suppress'
+      );
     });
   });
 });
