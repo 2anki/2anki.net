@@ -164,6 +164,54 @@ describe('PrepareDeck: Word bullets with bullets nested under them', () => {
     ]);
   });
 
+  describe('with a card filter marker in the section heading', () => {
+    const twoSections = (marker: string, markedQuestion: string) =>
+      buildDocx({
+        body:
+          heading(`Capitals ${marker}`) +
+          bullet(markedQuestion) +
+          bullet('Oslo', 1) +
+          bullet('Capitals are cities') +
+          heading('Cells') +
+          bullet('What do mitochondria do?') +
+          bullet('Make ATP', 1),
+      });
+    const capitalOfNorway = 'What is the capital of Norway?';
+    const oslo = '<ul><li>Oslo</li></ul>';
+    const mitochondria = [
+      front('What do mitochondria do?'),
+      '<ul><li>Make ATP</li></ul>',
+    ];
+
+    it('keeps the cards under a 🍒 heading with cherry-pick on', async () => {
+      const { faces } = await convert(twoSections('🍒', capitalOfNorway), {
+        cherry: 'true',
+      });
+
+      expect(faces).toEqual([
+        [front(`${capitalOfNorway} 🍒`), oslo],
+        [front('Capitals 🍒 — 2/2'), 'Capitals are cities'],
+      ]);
+    });
+
+    it('skips the cards under a 🥑 heading with avocado on', async () => {
+      const { faces } = await convert(twoSections('🥑', capitalOfNorway), {
+        avocado: 'true',
+      });
+
+      expect(faces).toEqual([mitochondria]);
+    });
+
+    it('does not repeat a marker the question already has', async () => {
+      const { faces } = await convert(
+        twoSections('🍒', `${capitalOfNorway} 🍒`),
+        { cherry: 'true' }
+      );
+
+      expect(faces[0]).toEqual([front(`${capitalOfNorway} 🍒`), oslo]);
+    });
+  });
+
   it('packages a picture in the question bullet with the front', async () => {
     const { cards } = await convert(
       buildDocx({

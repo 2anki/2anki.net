@@ -106,6 +106,8 @@ function collectParagraphFanOut(
   return { units, contextParts };
 }
 
+const CARD_FILTER_MARKERS = ['🍒', '🥑'];
+
 interface BulletCard {
   question: string | null;
   answer: string;
@@ -129,6 +131,20 @@ function toBulletCard($: CheerioAPI, li: Element): BulletCard {
     return { question: $.html(ownContent), answer: $.html(nestedLists) };
   }
   return { question: null, answer: $(li).html() ?? '' };
+}
+
+function withHeadingMarkers(
+  question: string,
+  answer: string,
+  heading: string
+): string {
+  const missing = CARD_FILTER_MARKERS.filter(
+    (marker) =>
+      heading.includes(marker) &&
+      !question.includes(marker) &&
+      !answer.includes(marker)
+  );
+  return [question, ...missing].join(' ');
 }
 
 function buildSectionToggles(
@@ -181,8 +197,12 @@ function buildSectionToggles(
   units.forEach((unit, index) => {
     const cue =
       units.length > 1 ? `${summary} — ${index + 1}/${units.length}` : summary;
+    const front =
+      unit.question == null
+        ? cue
+        : withHeadingMarkers(unit.question, unit.answer, summary);
     toggles.push(
-      `<details><summary>${unit.question ?? cue}</summary>${unit.answer}</details>`
+      `<details><summary>${front}</summary>${unit.answer}</details>`
     );
   });
   return toggles.join('');
