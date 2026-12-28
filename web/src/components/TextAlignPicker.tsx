@@ -29,7 +29,7 @@ function TextAlignPicker(delegate: Readonly<TextAlignPickerDelegate>) {
         role="group"
         aria-label={label}
       >
-        {TEXT_ALIGN_OPTIONS.map(({ key, label, value }) => {
+        {TEXT_ALIGN_OPTIONS.map(({ key, value }) => {
           const isSelected = textAlign === value;
           return (
             <button
@@ -39,7 +39,7 @@ function TextAlignPicker(delegate: Readonly<TextAlignPickerDelegate>) {
               className={`${fieldStyles.segment} ${isSelected ? fieldStyles.segmentActive : ''}`}
               onClick={() => pickedTextAlign(value)}
             >
-              {label}
+              {t(`textAlign.options.${key}`)}
             </button>
           );
         })}

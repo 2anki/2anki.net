@@ -942,7 +942,16 @@
       "removeMp3Hint": "Oculta las URL de MP3 sin procesar que aparecen como texto visible en las tarjetas. El audio incrustado sigue reproduciéndose: solo se elimina el enlace visible."
     },
     "tts": {
-      "dontSpeak": "No leer"
+      "dontSpeak": "No leer",
+      "languages": {
+        "enUS": "Inglés (EE. UU.)",
+        "esES": "Español (España)",
+        "frFR": "Francés (Francia)",
+        "deDE": "Alemán",
+        "jaJP": "Japonés",
+        "zhCN": "Mandarín (simplificado)",
+        "ptBR": "Portugués (Brasil)"
+      }
     },
     "templates": {
       "heading": "Plantillas",

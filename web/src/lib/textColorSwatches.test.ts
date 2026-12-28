@@ -5,7 +5,6 @@ describe('TEXT_COLOR_SWATCHES', () => {
   it('leads with a Default no-op swatch carrying an empty hex', () => {
     expect(TEXT_COLOR_SWATCHES[0]).toEqual({
       key: 'default',
-      label: 'Default',
       hex: '',
     });
   });

@@ -34,15 +34,38 @@
   },
   "cloze": {
     "previewAlt": "Vorschau: Jede Karte verdeckt eine Zeile der Liste",
-    "caption": "5 Zeilen werden zu 5 Karten – jede verdeckt eine"
+    "caption": "5 Zeilen werden zu 5 Karten – jede verdeckt eine",
+    "lines": {
+      "mercury": "Merkur",
+      "venus": "Venus",
+      "earth": "Erde",
+      "mars": "Mars",
+      "jupiter": "Jupiter"
+    }
   },
   "textColor": {
     "label": "Textfarbe",
-    "description": "Legt die Textfarbe auf deinen erstellten Karten fest. Standard folgt dem Anki-Design und bleibt so im hellen und dunklen Modus lesbar."
+    "description": "Legt die Textfarbe auf deinen erstellten Karten fest. Standard folgt dem Anki-Design und bleibt so im hellen und dunklen Modus lesbar.",
+    "swatches": {
+      "default": "Standard",
+      "blue": "Blau",
+      "green": "Grün",
+      "red": "Rot",
+      "amber": "Bernstein",
+      "purple": "Lila",
+      "teal": "Petrol",
+      "pink": "Rosa"
+    }
   },
   "textAlign": {
     "label": "Textausrichtung",
-    "description": "Legt die Textausrichtung auf deinen erstellten Karten fest. Standard behält die Ausrichtung der Vorlage – wähle Links, um deiner Notion-Prosa zu entsprechen."
+    "description": "Legt die Textausrichtung auf deinen erstellten Karten fest. Standard behält die Ausrichtung der Vorlage – wähle Links, um deiner Notion-Prosa zu entsprechen.",
+    "options": {
+      "default": "Standard",
+      "left": "Links",
+      "center": "Zentriert",
+      "right": "Rechts"
+    }
   },
   "fontSize": {
     "label": "Schriftgröße",

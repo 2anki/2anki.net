@@ -34,15 +34,38 @@
   },
   "cloze": {
     "previewAlt": "Preview: each card hides one line of the list",
-    "caption": "5 lines become 5 cards, each hides one"
+    "caption": "5 lines become 5 cards, each hides one",
+    "lines": {
+      "mercury": "Mercury",
+      "venus": "Venus",
+      "earth": "Earth",
+      "mars": "Mars",
+      "jupiter": "Jupiter"
+    }
   },
   "textColor": {
     "label": "Text color",
-    "description": "Sets the text color on your generated cards. Default follows Anki's theme, so it stays readable in light and night mode."
+    "description": "Sets the text color on your generated cards. Default follows Anki's theme, so it stays readable in light and night mode.",
+    "swatches": {
+      "default": "Default",
+      "blue": "Blue",
+      "green": "Green",
+      "red": "Red",
+      "amber": "Amber",
+      "purple": "Purple",
+      "teal": "Teal",
+      "pink": "Pink"
+    }
   },
   "textAlign": {
     "label": "Text alignment",
-    "description": "Sets the text alignment on your generated cards. Default keeps the template alignment. Pick Left to match your Notion prose."
+    "description": "Sets the text alignment on your generated cards. Default keeps the template alignment. Pick Left to match your Notion prose.",
+    "options": {
+      "default": "Default",
+      "left": "Left",
+      "center": "Center",
+      "right": "Right"
+    }
   },
   "fontSize": {
     "label": "Font size",

@@ -942,7 +942,16 @@
       "removeMp3Hint": "Hides raw MP3 URLs that appear as visible text on cards. Embedded audio still plays: only the visible link is stripped."
     },
     "tts": {
-      "dontSpeak": "Don't speak"
+      "dontSpeak": "Don't speak",
+      "languages": {
+        "enUS": "English (US)",
+        "esES": "Spanish (Spain)",
+        "frFR": "French (France)",
+        "deDE": "German",
+        "jaJP": "Japanese",
+        "zhCN": "Mandarin (Simplified)",
+        "ptBR": "Portuguese (Brazil)"
+      }
     },
     "templates": {
       "heading": "Templates",

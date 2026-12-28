@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { OverlappingClozePreview } from './OverlappingClozePreview';
+import i18n from '../../lib/i18n';
 
 const LINES = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter'];
 const HIDDEN = '[ … ]';
@@ -97,5 +98,19 @@ describe('OverlappingClozePreview', () => {
     expect(
       screen.getByText('5 lines become 5 cards, each hides one')
     ).toBeInTheDocument();
+  });
+
+  it('names the preview lines in the chosen language', async () => {
+    await i18n.changeLanguage('ja');
+    try {
+      render(<OverlappingClozePreview style="show-all" />);
+      const lastFrame = screen.getAllByTestId('frame')[4];
+      for (const line of ['水星', '金星', '地球', '火星']) {
+        expect(within(lastFrame).getByText(line)).toBeInTheDocument();
+      }
+      expect(screen.queryByText('Mercury')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

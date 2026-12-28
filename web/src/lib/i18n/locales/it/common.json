@@ -942,7 +942,16 @@
       "removeMp3Hint": "Nasconde gli URL MP3 grezzi che appaiono come testo visibile sulle carte. L'audio incorporato continua a suonare: viene rimosso solo il link visibile."
     },
     "tts": {
-      "dontSpeak": "Non leggere"
+      "dontSpeak": "Non leggere",
+      "languages": {
+        "enUS": "Inglese (USA)",
+        "esES": "Spagnolo (Spagna)",
+        "frFR": "Francese (Francia)",
+        "deDE": "Tedesco",
+        "jaJP": "Giapponese",
+        "zhCN": "Mandarino (semplificato)",
+        "ptBR": "Portoghese (Brasile)"
+      }
     },
     "templates": {
       "heading": "Modelli",

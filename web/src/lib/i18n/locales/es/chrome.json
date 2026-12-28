@@ -34,15 +34,38 @@
   },
   "cloze": {
     "previewAlt": "Vista previa: cada tarjeta oculta una línea de la lista",
-    "caption": "5 líneas se convierten en 5 tarjetas, cada una oculta una"
+    "caption": "5 líneas se convierten en 5 tarjetas, cada una oculta una",
+    "lines": {
+      "mercury": "Mercurio",
+      "venus": "Venus",
+      "earth": "Tierra",
+      "mars": "Marte",
+      "jupiter": "Júpiter"
+    }
   },
   "textColor": {
     "label": "Color del texto",
-    "description": "Define el color del texto en las tarjetas generadas. El valor predeterminado sigue el tema de Anki, así se mantiene legible en modo claro y oscuro."
+    "description": "Define el color del texto en las tarjetas generadas. El valor predeterminado sigue el tema de Anki, así se mantiene legible en modo claro y oscuro.",
+    "swatches": {
+      "default": "Predeterminado",
+      "blue": "Azul",
+      "green": "Verde",
+      "red": "Rojo",
+      "amber": "Ámbar",
+      "purple": "Morado",
+      "teal": "Verde azulado",
+      "pink": "Rosa"
+    }
   },
   "textAlign": {
     "label": "Alineación del texto",
-    "description": "Define la alineación del texto en las tarjetas generadas. El valor predeterminado mantiene la alineación de la plantilla. Elige Izquierda para que coincida con tu prosa de Notion."
+    "description": "Define la alineación del texto en las tarjetas generadas. El valor predeterminado mantiene la alineación de la plantilla. Elige Izquierda para que coincida con tu prosa de Notion.",
+    "options": {
+      "default": "Predeterminado",
+      "left": "Izquierda",
+      "center": "Centro",
+      "right": "Derecha"
+    }
   },
   "fontSize": {
     "label": "Tamaño de fuente",

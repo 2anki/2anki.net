@@ -30,7 +30,7 @@ function TextColorPicker(delegate: Readonly<TextColorPickerDelegate>) {
         role="group"
         aria-label={label}
       >
-        {TEXT_COLOR_SWATCHES.map(({ key, label, hex }) => {
+        {TEXT_COLOR_SWATCHES.map(({ key, hex }) => {
           const isSelected = textColor === hex;
           return (
             <button
@@ -46,7 +46,7 @@ function TextColorPicker(delegate: Readonly<TextColorPickerDelegate>) {
                   style={{ backgroundColor: hex, marginRight: '0.35rem' }}
                 />
               )}
-              {label}
+              {t(`textColor.swatches.${key}`)}
             </button>
           );
         })}

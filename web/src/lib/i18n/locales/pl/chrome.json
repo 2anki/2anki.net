@@ -34,15 +34,38 @@
   },
   "cloze": {
     "previewAlt": "Podgląd: każda karta ukrywa jeden wiersz listy",
-    "caption": "5 wierszy staje się 5 kartami, każda ukrywa jeden"
+    "caption": "5 wierszy staje się 5 kartami, każda ukrywa jeden",
+    "lines": {
+      "mercury": "Merkury",
+      "venus": "Wenus",
+      "earth": "Ziemia",
+      "mars": "Mars",
+      "jupiter": "Jowisz"
+    }
   },
   "textColor": {
     "label": "Kolor tekstu",
-    "description": "Ustawia kolor tekstu na wygenerowanych kartach. Domyślnie zależy od motywu Anki, więc pozostaje czytelny w trybie jasnym i nocnym."
+    "description": "Ustawia kolor tekstu na wygenerowanych kartach. Domyślnie zależy od motywu Anki, więc pozostaje czytelny w trybie jasnym i nocnym.",
+    "swatches": {
+      "default": "Domyślny",
+      "blue": "Niebieski",
+      "green": "Zielony",
+      "red": "Czerwony",
+      "amber": "Bursztynowy",
+      "purple": "Fioletowy",
+      "teal": "Morski",
+      "pink": "Różowy"
+    }
   },
   "textAlign": {
     "label": "Wyrównanie tekstu",
-    "description": "Ustawia wyrównanie tekstu na wygenerowanych kartach. Domyślnie zachowuje wyrównanie szablonu. Wybierz Do lewej, aby dopasować do tekstu z Notion."
+    "description": "Ustawia wyrównanie tekstu na wygenerowanych kartach. Domyślnie zachowuje wyrównanie szablonu. Wybierz Do lewej, aby dopasować do tekstu z Notion.",
+    "options": {
+      "default": "Domyślne",
+      "left": "Do lewej",
+      "center": "Do środka",
+      "right": "Do prawej"
+    }
   },
   "fontSize": {
     "label": "Rozmiar czcionki",

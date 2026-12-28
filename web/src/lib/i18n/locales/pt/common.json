@@ -942,7 +942,16 @@
       "removeMp3Hint": "Esconde URLs de MP3 brutas que aparecem como texto visível nos cartões. O áudio embutido continua tocando: só o link visível é removido."
     },
     "tts": {
-      "dontSpeak": "Não falar"
+      "dontSpeak": "Não falar",
+      "languages": {
+        "enUS": "Inglês (EUA)",
+        "esES": "Espanhol (Espanha)",
+        "frFR": "Francês (França)",
+        "deDE": "Alemão",
+        "jaJP": "Japonês",
+        "zhCN": "Mandarim (simplificado)",
+        "ptBR": "Português (Brasil)"
+      }
     },
     "templates": {
       "heading": "Modelos",

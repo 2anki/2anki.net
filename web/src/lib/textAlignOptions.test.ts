@@ -5,7 +5,6 @@ describe('TEXT_ALIGN_OPTIONS', () => {
   it('leads with a Default no-op option carrying an empty value', () => {
     expect(TEXT_ALIGN_OPTIONS[0]).toEqual({
       key: 'default',
-      label: 'Default',
       value: '',
     });
   });

@@ -115,14 +115,14 @@ const CARD_STYLE_OPTIONS = [
 ] as const;
 
 const MCQ_TTS_LANGUAGE_OPTIONS = [
-  { label: "Don't speak", value: '' },
-  { label: 'English (US)', value: 'en_US' },
-  { label: 'Spanish (Spain)', value: 'es_ES' },
-  { label: 'French (France)', value: 'fr_FR' },
-  { label: 'German', value: 'de_DE' },
-  { label: 'Japanese', value: 'ja_JP' },
-  { label: 'Mandarin (Simplified)', value: 'zh_CN' },
-  { label: 'Portuguese (Brazil)', value: 'pt_BR' },
+  { labelKey: 'cardOptions.tts.dontSpeak', value: '' },
+  { labelKey: 'cardOptions.tts.languages.enUS', value: 'en_US' },
+  { labelKey: 'cardOptions.tts.languages.esES', value: 'es_ES' },
+  { labelKey: 'cardOptions.tts.languages.frFR', value: 'fr_FR' },
+  { labelKey: 'cardOptions.tts.languages.deDE', value: 'de_DE' },
+  { labelKey: 'cardOptions.tts.languages.jaJP', value: 'ja_JP' },
+  { labelKey: 'cardOptions.tts.languages.zhCN', value: 'zh_CN' },
+  { labelKey: 'cardOptions.tts.languages.ptBR', value: 'pt_BR' },
 ] as const;
 export const LEGACY_DEFAULT_USER_INSTRUCTIONS = `Some extra rules and explanations:
 - Read the document from start to finish and identify any question and answers.
@@ -1574,9 +1574,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                             >
                               {MCQ_TTS_LANGUAGE_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
-                                  {opt.value === ''
-                                    ? t('cardOptions.tts.dontSpeak')
-                                    : opt.label}
+                                  {t(opt.labelKey)}
                                 </option>
                               ))}
                             </select>
@@ -1791,7 +1789,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                       >
                         {MCQ_TTS_LANGUAGE_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
-                            {opt.label}
+                            {t(opt.labelKey)}
                           </option>
                         ))}
                       </select>
