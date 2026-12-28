@@ -10,15 +10,20 @@ import {
 
 function deepestElementLevel(root: AnyNode): number {
   let deepest = 0;
-  const pending = [{ node: root, level: 0 }];
-  for (let next = pending.pop(); next != null; next = pending.pop()) {
-    const { node, level } = next;
+  let level = 0;
+  let node: AnyNode | null = root;
+  while (node != null) {
     if (isTag(node)) deepest = Math.max(deepest, level);
-    if ('children' in node) {
-      for (const child of node.children) {
-        pending.push({ node: child, level: level + 1 });
-      }
+    if ('children' in node && node.children.length > 0) {
+      node = node.children[0];
+      level += 1;
+      continue;
     }
+    while (node != null && node !== root && node.nextSibling == null) {
+      node = node.parent;
+      level -= 1;
+    }
+    node = node == null || node === root ? null : node.nextSibling;
   }
   return deepest;
 }
