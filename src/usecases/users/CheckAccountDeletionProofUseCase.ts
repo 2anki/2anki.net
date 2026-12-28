@@ -16,7 +16,7 @@ import {
 const LONGEST_PASSWORD = 1024;
 
 export const MARKED_SESSIONS_MIGRATION =
-  '20261228140000_create_account_deletion_codes.js';
+  '20261228160000_create_account_deletion_codes.js';
 
 export const OLD_BUILD_CUTOVER_MARGIN_MS = 24 * 60 * 60 * 1000;
 
