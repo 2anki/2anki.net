@@ -1,6 +1,7 @@
 import fs from 'fs';
 
 import { resolvePath } from '../lib/constants';
+import { describeConversionPool } from '../lib/conversionPool';
 import { resolveRelease } from '../lib/release';
 
 const appInfo = JSON.parse(
@@ -20,6 +21,11 @@ class VersionService {
       sha: process.env.GIT_SHA ?? 'unknown',
       release: resolveRelease() ?? 'unknown',
     };
+  }
+
+  public countUploadsInProgress(): number {
+    const pool = describeConversionPool();
+    return pool == null ? 0 : pool.uploadRuns.length + pool.queuedInteractive;
   }
 }
 

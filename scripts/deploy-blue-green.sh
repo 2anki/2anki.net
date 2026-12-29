@@ -19,12 +19,20 @@ LOCK_FILE="${DEPLOY_LOCK_FILE:-$HOME/.2anki-deploy.lock}"
 ECOSYSTEM="${ECOSYSTEM:-$SERVER_DIR/ecosystem.blue-green.config.js}"
 PUBLIC_HEALTH_URL="${PUBLIC_HEALTH_URL:-https://2anki.net/api/version}"
 HEALTH_PATH="/api/version"
+UPLOADS_PATH="/api/version/uploads-in-progress"
 # Seconds to let Apache's pre-reload worker children — which `apachectl graceful`
 # keeps alive on the OLD config until they finish their current request — drain
 # against the still-live old color before we kill it. Without this pause the old
 # color disappears while those children are still proxying to its port, and they
 # return 503 (AH00957 "Connection refused") to whoever they were serving.
 OLD_COLOR_DRAIN_SECONDS="${OLD_COLOR_DRAIN_SECONDS:-15}"
+# An upload converts inside the request, and a stopping process gives it about 83
+# seconds. So the old color keeps running until its uploads are done, up to this
+# many seconds after the new color started. The ceiling is the new color's sweep
+# of orphaned jobs ten minutes after its boot (scheduleInterruptedJobSweep.ts):
+# the old color has to be gone before it.
+OLD_COLOR_RETIRE_BY_SECONDS="${OLD_COLOR_RETIRE_BY_SECONDS:-430}"
+UPLOAD_POLL_SECONDS="${UPLOAD_POLL_SECONDS:-5}"
 DRY_RUN="${DRY_RUN:-0}"
 
 : "${GIT_SHA:?GIT_SHA must be exported to the sha being deployed}"
@@ -102,6 +110,33 @@ wait_for_sha() {
   return 1
 }
 
+uploads_in_progress() {
+  curl -fsS --max-time 5 "$1" 2>/dev/null | jq -r '.uploadsInProgress' 2>/dev/null || true
+}
+# Returns once two reads in a row show no upload (one can be between two
+# conversion steps on a single read) or the retire-by time has passed. A color
+# that cannot answer counts as having none, so it is retired as usual.
+wait_for_uploads() {
+  local url="$1" retire_by="$2" idle_reads=0 waited_from="$SECONDS" uploads=''
+  while [ "$idle_reads" -lt 2 ]; do
+    if [ "$SECONDS" -ge "$retire_by" ]; then
+      log "out of time for uploads on server-$CURRENT after $((SECONDS - waited_from))s (last read: ${uploads:-unreadable})"
+      return 0
+    fi
+    uploads="$(uploads_in_progress "$url")"
+    if [[ "$uploads" =~ ^[1-9][0-9]*$ ]]; then
+      idle_reads=0
+      log "server-$CURRENT still has $uploads upload(s) in progress"
+    else
+      idle_reads=$((idle_reads + 1))
+    fi
+    if [ "$idle_reads" -lt 2 ]; then
+      sleep "$UPLOAD_POLL_SECONDS"
+    fi
+  done
+  log "no uploads left on server-$CURRENT after $((SECONDS - waited_from))s (last read: ${uploads:-unreadable})"
+}
+
 # /api/version only proves the process booted. The smoke check proves the
 # build serves what users get: each prerendered landing page with its own
 # title and canonical, the app bundle, and a real deck from the sample
@@ -174,6 +209,7 @@ export GIT_SHA
 export RELEASE
 
 # Bring up the next color; pm2 keeps the current color serving on its port.
+NEXT_STARTED_AT="$SECONDS"
 run pm2 start "$ECOSYSTEM" --only "server-$NEXT" --update-env
 
 # The heap ceiling is declared in the ecosystem config, but declaring it is not
@@ -215,6 +251,20 @@ if ! wait_for_sha "$PUBLIC_HEALTH_URL"; then
   exit 1
 fi
 
+# Recorded before the old color is retired: that can take minutes, and a run cut
+# off in the middle must not leave the next deploy with the wrong live color.
+if [ "$DRY_RUN" = "1" ]; then
+  log "DRY_RUN: would record live color as $NEXT in $STATE_FILE"
+  log "DRY_RUN: would record last-good sha in ${DEPLOY_LAST_GOOD_FILE:-$HOME/.deploy_last_good}"
+else
+  echo "$NEXT" > "$STATE_FILE"
+  # The sha whose build is now live on disk AND in the running process. A
+  # failed later deploy restores the checkout to this via
+  # scripts/deploy-restore-last-good.sh, so the live color can always be
+  # restarted safely (see issue #4016 / the 2026-08-06 outage).
+  git -C "$SERVER_DIR" rev-parse HEAD > "${DEPLOY_LAST_GOOD_FILE:-$HOME/.deploy_last_good}"
+fi
+
 # New color is live and verified, but `apachectl graceful` keeps the pre-reload
 # worker children alive on the OLD config until they finish their current
 # request — those children still proxy to :$CURRENT_PORT. Wait for them to turn
@@ -227,6 +277,13 @@ else
   sleep "$OLD_COLOR_DRAIN_SECONDS"
 fi
 
+if [ "$DRY_RUN" = "1" ]; then
+  log "DRY_RUN: skip waiting for uploads on :$CURRENT_PORT"
+else
+  wait_for_uploads "http://127.0.0.1:$CURRENT_PORT$UPLOADS_PATH" \
+    "$((NEXT_STARTED_AT + OLD_COLOR_RETIRE_BY_SECONDS))"
+fi
+
 # Drain the old color via SIGINT -> the graceful-shutdown handler (bounded by
 # kill_timeout), then remove it. A missing old color (first-run bootstrap leaves
 # it named "server") is not fatal here.
@@ -234,15 +291,4 @@ run pm2 stop "server-$CURRENT" || log "could not stop server-$CURRENT (already g
 run pm2 delete "server-$CURRENT" || log "could not delete server-$CURRENT (already gone?)"
 run pm2 save
 
-if [ "$DRY_RUN" = "1" ]; then
-  log "DRY_RUN: would record live color as $NEXT in $STATE_FILE"
-  log "DRY_RUN: would record last-good sha in ${DEPLOY_LAST_GOOD_FILE:-$HOME/.deploy_last_good}"
-else
-  echo "$NEXT" > "$STATE_FILE"
-  # The sha whose build is now live on disk AND in the running process. A
-  # failed later deploy restores the checkout to this via
-  # scripts/deploy-restore-last-good.sh, so the live color can always be
-  # restarted safely (see issue #4016 / the 2026-08-06 outage).
-  git -C "$SERVER_DIR" rev-parse HEAD > "${DEPLOY_LAST_GOOD_FILE:-$HOME/.deploy_last_good}"
-fi
 log "deploy complete — live color is $NEXT on :$NEXT_PORT"

@@ -39,6 +39,9 @@ jobs:
           host: 2anki.net
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          # The action's default is 10m. The build plus the wait for running
+          # uploads (scripts/deploy-blue-green.sh) can pass that.
+          command_timeout: 20m
           envs: GIT_SHA,RUN_ID,RUN_ATTEMPT,ASSET_BASE_URL,SPACES_ASSETS_ACCESS_KEY_ID,SPACES_ASSETS_SECRET_ACCESS_KEY,SPACES_ASSETS_BUCKET,SPACES_ASSETS_REGION
           script: |
             set -e
