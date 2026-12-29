@@ -194,8 +194,8 @@
       }
     },
     "pdf_processing_failed": {
-      "title": "We konden deze pdf niet lezen.",
-      "detail": "Hij is misschien beschadigd, beveiligd met een wachtwoord of een niet-ondersteunde variant. Exporteer de pdf opnieuw of splits hem in kleinere bestanden."
+      "title": "We konden deze PDF niet lezen.",
+      "detail": "Hij is misschien beschadigd, beveiligd met een wachtwoord of een niet-ondersteunde variant. Exporteer de PDF opnieuw of splits hem in kleinere bestanden."
     },
     "docx_processing_failed": {
       "title": "We konden deze .docx niet lezen.",

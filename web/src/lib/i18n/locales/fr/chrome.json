@@ -10,8 +10,8 @@
     "home": "Accueil 2anki",
     "skipToContent": "Aller au contenu",
     "sidebarLabel": "Navigation principale",
-    "expand": "Déplier",
-    "collapse": "Replier"
+    "expand": "Développer",
+    "collapse": "Réduire"
   },
   "theme": {
     "appearance": "Apparence",

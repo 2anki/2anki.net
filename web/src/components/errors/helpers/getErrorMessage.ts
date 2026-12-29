@@ -332,7 +332,7 @@ const UPLOAD_CODE_DEFAULTS: Partial<
   pdf_processing_failed: {
     title: "We couldn't read this PDF.",
     detail:
-      'It may be damaged, password-protected or an unsupported variant. Export the PDF again or split it into smaller files.',
+      'It may be damaged, password-protected, or an unsupported variant. Export the PDF again or split it into smaller files.',
   },
   docx_processing_failed: {
     title: "We couldn't read this .docx.",
