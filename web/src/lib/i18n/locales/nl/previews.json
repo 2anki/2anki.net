@@ -96,6 +96,9 @@
     "position": "{{position}} van {{total}}",
     "leftOutNotice": "Deze kaart zit niet in de download.",
     "editsNote": "Wijzigingen en weggelaten kaarten gelden alleen voor deze download. Een kaart die al in je Anki-collectie zit, blijft daar.",
+    "editsRefusedSaved_one": "Gedownload, maar {{count}} van je wijzigingen kon niet aan het bestand worden toegevoegd. Je wijzigingen staan hier nog om na te kijken.",
+    "editsRefusedSaved_other": "Gedownload, maar {{count}} van je wijzigingen konden niet aan het bestand worden toegevoegd. Je wijzigingen staan hier nog om na te kijken.",
+    "editsRefusedNothingSaved": "Niets gedownload: geen van je wijzigingen kon aan dit deck worden toegevoegd. Je wijzigingen staan hier nog om na te kijken.",
     "noFrontText": "Geen tekst op de voorkant"
   },
   "share": {
