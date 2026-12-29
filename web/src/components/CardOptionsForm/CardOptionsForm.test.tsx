@@ -765,6 +765,20 @@ describe('CardOptionsForm loads a saved per-page payload', () => {
     expect(codeTheme.value).toBe('dracula');
   });
 
+  it('keeps the saved deck name inside a Hotjar-suppressed element', async () => {
+    mockGetSettings.mockResolvedValue({ deckName: 'Qzx synthetic deck' });
+
+    renderPageForm({ setError: vi.fn() });
+
+    const deckInput = (await screen.findByPlaceholderText(
+      'Enter deck name (optional)'
+    )) as HTMLInputElement;
+    await waitFor(() => {
+      expect(deckInput.value).toBe('Qzx synthetic deck');
+    });
+    expect(deckInput.closest('[data-hj-suppress]')).not.toBeNull();
+  });
+
   it('opens a Notion page with no saved nested-toggle choice ticked after the upload offer saved it', async () => {
     mockGetSettingsCardOptions.mockResolvedValue([
       new CardOptionModel(

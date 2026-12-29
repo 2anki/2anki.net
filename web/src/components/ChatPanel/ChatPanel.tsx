@@ -278,6 +278,10 @@ function truncateName(name: string, max: number): string {
   return hasExtension ? `${truncated}…${name.slice(ext)}` : `${truncated}…`;
 }
 
+function attachmentNameId(chipId: string): string {
+  return `chat-attachment-name-${chipId}`;
+}
+
 function UserMessage({
   message,
   expanded,
@@ -504,7 +508,7 @@ function ComposerPill({
               <span className={styles.chipIcon} aria-hidden="true">
                 <ChipIcon mimeType={chip.file.type} />
               </span>
-              <span className={styles.chipName} title={chip.file.name}>
+              <span className={styles.chipName} id={attachmentNameId(chip.id)}>
                 {truncateName(chip.file.name, 32)}
               </span>
               <span className={styles.chipSeparator}> · </span>
@@ -546,7 +550,8 @@ function ComposerPill({
               <button
                 type="button"
                 className={styles.chipRemove}
-                aria-label={t('composer.remove', { name: chip.file.name })}
+                aria-label={t('composer.remove')}
+                aria-describedby={attachmentNameId(chip.id)}
                 onClick={() => onRemoveFile(chip.id)}
               >
                 ×

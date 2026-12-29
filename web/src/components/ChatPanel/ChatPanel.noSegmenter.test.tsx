@@ -73,7 +73,12 @@ describe('ChatPanel attachment names without Intl.Segmenter', () => {
         files: [new File(['%PDF'], name, { type: 'application/pdf' })],
       },
     });
-    const chipName = await screen.findByTitle(name);
-    expect(chipName.textContent).toBe(`${'x'.repeat(24)}….pdf`);
+    const removeButton = await screen.findByRole('button', {
+      name: 'Remove file',
+    });
+    const chipName = document.getElementById(
+      removeButton.getAttribute('aria-describedby') ?? ''
+    );
+    expect(chipName?.textContent).toBe(`${'x'.repeat(24)}….pdf`);
   });
 });

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-session-recordings-hide-chat-and-settings-names",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Session recordings now hide your chat titles, attached file names, note types, Settings page titles and deck names, and a pending new email address"
+}

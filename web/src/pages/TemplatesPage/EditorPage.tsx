@@ -493,6 +493,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
           </Link>
           <input
             className={editorStyles.nameInput}
+            data-hj-suppress
             value={draft.name}
             onChange={(event) => handleNameChange(event.target.value)}
             placeholder={t('templates.templateNamePlaceholder')}
@@ -531,6 +532,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       <div className={editorStyles.descriptionRow}>
         <input
           className={editorStyles.descriptionInput}
+          data-hj-suppress
           value={draft.description}
           onChange={(event) => handleDescriptionChange(event.target.value)}
           placeholder={t('templates.oneLineDesc')}
@@ -551,7 +553,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
             {t('templates.addField')}
           </button>
         </div>
-        <div className={editorStyles.fieldsList}>
+        <div className={editorStyles.fieldsList} data-hj-suppress>
           {draft.noteType.flds.map((field, index) => (
             <div
               key={`${field.ord}-${field.name}`}
@@ -575,11 +577,9 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
                     setPreviewValueOp(current, field.name, event.target.value)
                   )
                 }
-                placeholder={t('templates.fieldPreviewPlaceholder', {
-                  name: field.name,
-                })}
+                placeholder={t('templates.fieldPreviewPlaceholder')}
                 aria-label={t('templates.fieldPreviewAria', {
-                  name: field.name,
+                  index: index + 1,
                 })}
               />
               <button
@@ -590,7 +590,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
                 }
                 disabled={draft.noteType.flds.length <= 1}
                 aria-label={t('templates.removeFieldAria', {
-                  name: field.name,
+                  index: index + 1,
                 })}
               >
                 {t('templates.remove')}
@@ -600,7 +600,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         </div>
       </div>
 
-      <div className={editorStyles.workspace}>
+      <div className={editorStyles.workspace} data-hj-suppress>
         <div className={editorStyles.editorPane}>
           <div
             className={editorStyles.tabs}
@@ -836,7 +836,7 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
         <title>
           {mode === 'new'
             ? t('templates.newPageTitle')
-            : t('templates.editTitle', { name: initial.name })}{' '}
+            : t('templates.editTitle')}{' '}
           | 2anki
         </title>
       </Helmet>

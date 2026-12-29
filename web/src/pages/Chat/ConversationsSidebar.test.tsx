@@ -83,6 +83,62 @@ describe('ConversationsSidebar', () => {
   });
 });
 
+describe('ConversationsSidebar keeps chat titles out of Hotjar-recorded attributes', () => {
+  const syntheticChats: ConversationSummary[] = [
+    { id: 7, title: 'Qzx synthetic chat one', updatedAt: '2026-06-10' },
+    { id: 8, title: 'Qzx synthetic chat two', updatedAt: '2026-06-09' },
+  ];
+
+  it('puts no chat title in an aria-label, title, alt or placeholder', () => {
+    renderSidebar({ conversations: syntheticChats });
+
+    expect(
+      document.querySelectorAll(
+        ['aria-label', 'title', 'alt', 'placeholder']
+          .map((attribute) => `[${attribute}*="Qzx synthetic"]`)
+          .join(', ')
+      )
+    ).toHaveLength(0);
+  });
+
+  it.each(['Qzx synthetic chat one', 'Qzx synthetic chat two'])(
+    'describes the Conversation actions button with its chat title, %s',
+    (title) => {
+      renderSidebar({ conversations: syntheticChats });
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Conversation actions',
+          description: title,
+        })
+      ).toBeInTheDocument();
+    }
+  );
+
+  it.each(['Qzx synthetic chat one', 'Qzx synthetic chat two'])(
+    'keeps the visible chat title %s inside a Hotjar-suppressed element',
+    (title) => {
+      renderSidebar({ conversations: syntheticChats });
+
+      expect(
+        screen.getByText(title).closest('[data-hj-suppress]')
+      ).not.toBeNull();
+    }
+  );
+
+  it('builds the description id from the chat id, never the title', () => {
+    renderSidebar({ conversations: syntheticChats });
+
+    const descriptionIds = screen
+      .getAllByRole('button', { name: 'Conversation actions' })
+      .map((button) => button.getAttribute('aria-describedby'));
+    expect(descriptionIds).toEqual([
+      'chat-conversation-title-7',
+      'chat-conversation-title-8',
+    ]);
+  });
+});
+
 describe('delete all chats', () => {
   it('hides the footer button with fewer than 2 conversations', () => {
     renderSidebar({ conversations: [conversations[0]] });
@@ -119,7 +175,10 @@ describe('delete all chats', () => {
   it('keeps the rename open on Enter that confirms an IME candidate', () => {
     const props = renderSidebar();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Options for Photosynthesis' })
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Photosynthesis',
+      })
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
     const input = screen.getByRole('textbox', { name: 'Conversation title' });
