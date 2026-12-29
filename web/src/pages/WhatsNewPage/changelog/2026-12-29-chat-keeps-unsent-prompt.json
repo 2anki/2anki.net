@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-keeps-unsent-prompt",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Chat keeps your message and files when a send fails, and keeps a follow-up you type while a reply finishes"
+}

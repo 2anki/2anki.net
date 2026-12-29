@@ -1764,3 +1764,79 @@ describe('ChatPanel — typed note type requests', () => {
     );
   });
 });
+
+describe('ChatPanel — a failed send keeps the submission', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+    mockPatch.mockResolvedValue({ ok: true, status: 204 });
+  });
+
+  function messageInput() {
+    return screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+  }
+
+  it('puts the prompt back and drops the unsent bubble after an HTTP 500', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('puts the prompt back after a network rejection', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+  });
+
+  it('keeps the attached files after a failed multipart send', async () => {
+    mockPostMultipart.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    const pdf = new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' });
+    Object.defineProperty(input, 'files', { value: [pdf] });
+    fireEvent.change(input);
+    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    fireEvent.change(messageInput(), { target: { value: 'Cards please' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(
+      screen.getByRole('button', { name: 'Remove notes.pdf' })
+    ).toBeInTheDocument();
+    expect(messageInput().value).toBe('Cards please');
+  });
+});

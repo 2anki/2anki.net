@@ -844,6 +844,15 @@ export default function ChatPanel({
     const history = nextMessages
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
+    const sentChips = readyChips;
+
+    function restoreUnsentSubmission() {
+      setMessages((prev) => prev.filter((m) => m !== userMessage));
+      setInputValue((current) =>
+        current.trim().length > 0 ? current : rawContent
+      );
+      setChips((current) => [...sentChips, ...current]);
+    }
 
     function requestMessage(
       historyPayload: { role: string; content: string }[]
@@ -873,12 +882,14 @@ export default function ChatPanel({
     try {
       response = await requestMessage(history);
     } catch {
+      restoreUnsentSubmission();
       setNetworkError(t('errors.send'));
       setIsLoading(false);
       return;
     }
 
     if (response.status === 402) {
+      restoreUnsentSubmission();
       refetchUserLocals();
       setIsLoading(false);
       return;
@@ -888,12 +899,14 @@ export default function ChatPanel({
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
       };
+      restoreUnsentSubmission();
       setNetworkError(data.error ?? t('errors.send'));
       setIsLoading(false);
       return;
     }
 
     if (response.body == null) {
+      restoreUnsentSubmission();
       setNetworkError(t('errors.send'));
       setIsLoading(false);
       return;

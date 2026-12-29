@@ -573,6 +573,81 @@ describe('ChatUseCase', () => {
       });
       expect(conv?.draft).toBeNull();
     });
+
+    it('keeps a follow-up draft saved while the reply was still streaming', async () => {
+      const { conversationsRepo, anthropic, useCase } = buildUseCase('unused');
+      const id = await conversationsRepo.create({
+        userId: FREE_USER.owner,
+        title: 'With draft',
+      });
+      await conversationsRepo.saveDraft({
+        userId: FREE_USER.owner,
+        conversationId: id,
+        content: 'Draft A',
+      });
+      anthropic.messages.stream.mockReturnValueOnce({
+        on: vi.fn().mockReturnThis(),
+        finalMessage: async () => {
+          await conversationsRepo.saveDraft({
+            userId: FREE_USER.owner,
+            conversationId: id,
+            content: 'Follow-up B',
+          });
+          return { content: [{ type: 'text', text: 'Reply to A' }] };
+        },
+      });
+
+      await useCase.execute({
+        user: FREE_USER,
+        content: 'Draft A',
+        conversationHistory: [],
+        conversationId: id,
+      });
+
+      const conv = await conversationsRepo.findForUser({
+        userId: FREE_USER.owner,
+        conversationId: id,
+      });
+      expect(conv?.draft).toBe('Follow-up B');
+    });
+
+    it('leaves an unrelated draft alone when a reply is regenerated', async () => {
+      const { messagesRepo, conversationsRepo, useCase } =
+        buildUseCase('regenerated');
+      const conversationId = await conversationsRepo.create({
+        userId: FREE_USER.owner,
+        title: 'Regenerate with draft',
+      });
+      await messagesRepo.insert({
+        userId: FREE_USER.owner,
+        conversationId,
+        role: 'user',
+        content: 'first prompt',
+      });
+      await messagesRepo.insert({
+        userId: FREE_USER.owner,
+        conversationId,
+        role: 'assistant',
+        content: 'first reply',
+      });
+      await conversationsRepo.saveDraft({
+        userId: FREE_USER.owner,
+        conversationId,
+        content: 'next question',
+      });
+
+      await useCase.regenerate({
+        user: FREE_USER,
+        conversationId,
+        templateSlug: null,
+      });
+
+      const conv = await conversationsRepo.findForUser({
+        userId: FREE_USER.owner,
+        conversationId,
+      });
+      expect(conv?.draft).toBe('next question');
+    });
   });
 
   describe('conversation management', () => {
