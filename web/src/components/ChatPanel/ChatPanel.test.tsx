@@ -537,6 +537,36 @@ describe('ChatPanel — add tags feedback', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['every list is empty', { tags: [[], []], saved: false }],
+    ['the server could not save them', { tags: [['a'], ['b']], saved: false }],
+  ])('shows the retry error, not success, when %s', async (_label, payload) => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve(payload),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByText("Couldn't add tags. Try again.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Tags added to/)).not.toBeInTheDocument();
+  });
+
+  it('counts only the cards that got tags', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ tags: [[], ['anatomy']], saved: true }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(await screen.findByText('Tags added to 1 card')).toBeInTheDocument();
+  });
+
   it('does not show the success message when the tag add fails', async () => {
     mockPost.mockResolvedValueOnce({
       ok: false,
@@ -623,7 +653,7 @@ describe('ChatPanel — error announcements', () => {
     fireEvent.change(input);
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Only PDF and image files work here.'
+        'Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file.'
       );
     });
   });
@@ -922,6 +952,46 @@ describe('ChatPanel', () => {
 
     expect(document.activeElement).not.toBe(textarea);
     expect(textarea.value).toBe('Draft message');
+  });
+
+  it('Enter that confirms an IME candidate does not send the message', () => {
+    renderChatPanel();
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'にほんご' } });
+    const notPrevented = fireEvent.keyDown(textarea, {
+      key: 'Enter',
+      isComposing: true,
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('Enter with the IME process key code does not send the message', () => {
+    renderChatPanel();
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'にほんご' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 229 });
+
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('Shift+Enter does not send the message', () => {
+    renderChatPanel();
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'line one' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: true });
+
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('Enter still sends the message after Esc handler is added', async () => {
@@ -1600,6 +1670,101 @@ describe('ChatPanel — file-only send', () => {
     }
   );
 
+  const flag = '\u{1F1F3}\u{1F1F4}';
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  const technologist = '\u{1F9D1}\u{1F3FD}\u200D\u{1F4BB}';
+  const thumbsUpMediumSkin = '\u{1F44D}\u{1F3FD}';
+  const keycapOne = '1\uFE0F\u20E3';
+  const combiningAcute = 'e\u0301';
+
+  it.each([
+    [
+      'flag',
+      `${'x'.repeat(23)}${flag}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'flag that fits',
+      `${'x'.repeat(21)}${flag}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(21)}${flag}….pdf`,
+    ],
+    [
+      'flag without extension',
+      `${'x'.repeat(29)}${flag}zzzz`,
+      `${'x'.repeat(29)}…`,
+    ],
+    [
+      'ZWJ family',
+      `${'x'.repeat(20)}${family}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(20)}….pdf`,
+    ],
+    [
+      'ZWJ profession with skin tone',
+      `${'x'.repeat(21)}${technologist}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(21)}….pdf`,
+    ],
+    [
+      'skin tone modifier',
+      `${'x'.repeat(23)}${thumbsUpMediumSkin}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'keycap',
+      `${'x'.repeat(23)}${keycapOne}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'combining accent',
+      `${'x'.repeat(24)}${combiningAcute}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(24)}….pdf`,
+    ],
+    [
+      'ZWJ family that fits',
+      `${'x'.repeat(17)}${family}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(17)}${family}….pdf`,
+    ],
+    [
+      'combining accent that fits',
+      `${'x'.repeat(23)}${combiningAcute}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}${combiningAcute}….pdf`,
+    ],
+  ])(
+    'keeps a %s whole when the attached name is shortened',
+    async (_kind, name, expected) => {
+      renderChatPanel();
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(expected);
+    }
+  );
+
+  describe('without Intl.Segmenter', () => {
+    const originalSegmenter = Intl.Segmenter;
+
+    beforeEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter = undefined;
+    });
+
+    afterEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter =
+        originalSegmenter;
+    });
+
+    it('still loads the module', async () => {
+      vi.resetModules();
+      const loaded = await import('./ChatPanel');
+      expect(typeof loaded.default).toBe('function');
+    });
+
+    it('shortens a name without splitting a surrogate pair', async () => {
+      renderChatPanel();
+      const name = `${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`;
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(`${'x'.repeat(23)}😀….pdf`);
+    });
+  });
+
   it('sends a file with no text as the default instruction', async () => {
     mockPostMultipart.mockResolvedValueOnce(
       makeSseResponse([
@@ -1762,5 +1927,549 @@ describe('ChatPanel — typed note type requests', () => {
     expect(screen.getAllByRole('button', { name: /Note type/ })).toHaveLength(
       1
     );
+  });
+});
+
+describe('ChatPanel — history sent with a message', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function typeAndSend(text: string) {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: text },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+  }
+
+  it.each([
+    ['the chat page', {}],
+    [
+      'the upload page',
+      { cameFromUpload: true, initialPrompt: 'Make a card for Rome' },
+    ],
+  ])(
+    'leaves the first prompt out of history on a new chat from %s',
+    async (_surface, props) => {
+      mockPost.mockResolvedValueOnce(
+        makeSseResponse([
+          { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+        ])
+      );
+      renderChatPanel(props);
+
+      typeAndSend('Make a card for Rome');
+
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledWith(
+          '/api/chat/message',
+          expect.objectContaining({
+            content: 'Make a card for Rome',
+            history: [],
+          })
+        );
+      });
+    }
+  );
+
+  it('leaves the first prompt out of history when a file is attached', async () => {
+    mockPostMultipart.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+      ])
+    );
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: [new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })],
+      },
+    });
+    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+
+    typeAndSend('Make a card for Rome');
+
+    await waitFor(() => {
+      expect(mockPostMultipart).toHaveBeenCalled();
+    });
+    const formData = mockPostMultipart.mock.calls[0][1] as FormData;
+    expect(formData.get('content')).toBe('Make a card for Rome');
+    expect(JSON.parse(formData.get('history') as string)).toEqual([]);
+  });
+
+  it('sends earlier turns once when the same prompt is repeated', async () => {
+    mockPost
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          {
+            event: 'done',
+            data: { content: 'First reply', conversationId: 1 },
+          },
+        ])
+      )
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          {
+            event: 'done',
+            data: { content: 'Second reply', conversationId: 1 },
+          },
+        ])
+      );
+    renderChatPanel();
+
+    typeAndSend('Make a card for Rome');
+    await screen.findByText('First reply');
+    typeAndSend('Make a card for Rome');
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledTimes(2);
+    });
+    expect(mockPost.mock.calls[1][1]).toMatchObject({
+      content: 'Make a card for Rome',
+      conversationId: 1,
+      history: [
+        { role: 'user', content: 'Make a card for Rome' },
+        { role: 'assistant', content: 'First reply' },
+      ],
+    });
+  });
+});
+
+describe('ChatPanel — a failed send keeps the submission', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+    mockPatch.mockResolvedValue({ ok: true, status: 204 });
+  });
+
+  function messageInput() {
+    return screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+  }
+
+  it('puts the prompt back and drops the unsent bubble after an HTTP 500', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('puts the prompt back and drops the unsent bubble after an HTTP 402', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 402,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(messageInput().value).toBe('Explain osmosis');
+    });
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('puts the prompt back and drops the unsent bubble when a 200 response has no body', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: null,
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('leaves the composer empty after an SSE error from a 200 stream', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([{ event: 'error', data: { type: 'unknown_failure' } }])
+    );
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('');
+  });
+
+  it('puts the prompt back after a network rejection', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+  });
+
+  it('keeps the attached files after a failed multipart send', async () => {
+    mockPostMultipart.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    const pdf = new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' });
+    Object.defineProperty(input, 'files', { value: [pdf] });
+    fireEvent.change(input);
+    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    fireEvent.change(messageInput(), { target: { value: 'Cards please' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(
+      screen.getByRole('button', { name: 'Remove notes.pdf' })
+    ).toBeInTheDocument();
+    expect(messageInput().value).toBe('Cards please');
+  });
+
+  it('does not show the drop overlay while a send is pending', async () => {
+    mockPostMultipart.mockReturnValueOnce(new Promise<Response>(() => {}));
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(['notes'], 'sent.txt', { type: '' })] },
+    });
+    await screen.findByRole('button', { name: 'Remove sent.txt' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
+
+    fireEvent.dragOver(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' })
+    );
+
+    expect(screen.queryByText('Drop to attach')).toBeNull();
+  });
+
+  it('ignores files dropped while a reply streams, so a failed send keeps at most 5', async () => {
+    let failSend: () => void = () => {};
+    mockPostMultipart.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        failSend = () =>
+          resolve({
+            ok: false,
+            status: 500,
+            json: () => Promise.resolve({}),
+          } as Response);
+      })
+    );
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    const sentFiles = Array.from(
+      { length: 3 },
+      (_, i) => new File(['notes'], `sent${i + 1}.txt`, { type: '' })
+    );
+    fireEvent.change(input, { target: { files: sentFiles } });
+    await screen.findByRole('button', { name: 'Remove sent3.txt' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
+
+    const droppedFiles = Array.from(
+      { length: 5 },
+      (_, i) => new File(['notes'], `dropped${i + 1}.txt`, { type: '' })
+    );
+    fireEvent.drop(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' }),
+      { dataTransfer: { files: droppedFiles } }
+    );
+    failSend();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3);
+    expect(
+      screen.queryByRole('button', { name: /^Remove dropped/ })
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('ChatPanel — a follow-up typed while a reply streams', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPatch.mockReset();
+    mockPatch.mockResolvedValue({ ok: true, status: 204 });
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function messageInput() {
+    return screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+  }
+
+  function draftPatches() {
+    return mockPatch.mock.calls.filter(
+      ([url]) => url === '/api/chat/conversations/7/draft'
+    );
+  }
+
+  it('sends a null draft when the follow-up is cleared after the reply', async () => {
+    const encoder = new TextEncoder();
+    let finishStream: () => void = () => {};
+    const body = new ReadableStream({
+      start(controller) {
+        finishStream = () => {
+          controller.enqueue(
+            encoder.encode(
+              `event: done\ndata: ${JSON.stringify({ content: 'Reply to A', conversationId: 7 })}\n\n`
+            )
+          );
+          controller.close();
+        };
+      },
+    });
+    mockPost.mockResolvedValueOnce({ ok: true, status: 200, body });
+    renderChatPanel({
+      initialConversationId: 7,
+      initialMessages: [
+        { role: 'user', content: 'Earlier question' },
+        { role: 'assistant', content: 'Earlier answer' },
+      ],
+    });
+
+    fireEvent.change(messageInput(), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(messageInput(), { target: { value: 'B' } });
+    await waitFor(
+      () => {
+        expect(draftPatches().at(-1)).toEqual([
+          '/api/chat/conversations/7/draft',
+          { content: 'B' },
+        ]);
+      },
+      { timeout: 2000 }
+    );
+
+    finishStream();
+    await screen.findByText('Reply to A');
+    const patchesBeforeClear = draftPatches().length;
+
+    fireEvent.change(messageInput(), { target: { value: '' } });
+    await waitFor(
+      () => {
+        expect(draftPatches().slice(patchesBeforeClear)).toEqual([
+          ['/api/chat/conversations/7/draft', { content: null }],
+        ]);
+      },
+      { timeout: 2000 }
+    );
+  });
+});
+
+describe('ChatPanel — attachment type and count checks', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function pick(files: File[]) {
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { files } });
+  }
+
+  function drop(files: File[]) {
+    fireEvent.drop(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' }),
+      { dataTransfer: { files } }
+    );
+  }
+
+  function textFiles(count: number, prefix = 'notes') {
+    return Array.from(
+      { length: count },
+      (_, i) => new File(['notes'], `${prefix}${i + 1}.txt`, { type: '' })
+    );
+  }
+
+  it.each([
+    ['notes.md', '', 'text/markdown'],
+    ['NOTES.MD', '', 'text/markdown'],
+    ['notes.txt', '', 'text/plain'],
+    [
+      'notes.docx',
+      '',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ],
+    ['notes.zip', '', 'application/zip'],
+    ['notes.zip', 'application/x-zip-compressed', 'application/zip'],
+    ['notes.md', 'text/x-markdown', 'text/markdown'],
+    ['notes.pdf', 'application/pdf', 'application/pdf'],
+  ])(
+    'attaches %s with browser type "%s" and sends it as %s',
+    async (name, browserType, expectedType) => {
+      mockPostMultipart.mockResolvedValueOnce(
+        makeSseResponse([
+          { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+        ])
+      );
+      renderChatPanel();
+      pick([new File(['notes'], name, { type: browserType })]);
+      await screen.findByRole('button', { name: `Remove ${name}` });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+      await waitFor(() => {
+        expect(mockPostMultipart).toHaveBeenCalled();
+      });
+      const formData = mockPostMultipart.mock.calls[0][1] as FormData;
+      const sent = formData.getAll('files') as File[];
+      expect(sent.map((f) => [f.name, f.type])).toEqual([[name, expectedType]]);
+    }
+  );
+
+  it('attaches a dropped Markdown file with an empty browser type', async () => {
+    renderChatPanel();
+    drop([new File(['notes'], 'notes.md', { type: '' })]);
+    expect(
+      await screen.findByRole('button', { name: 'Remove notes.md' })
+    ).toBeInTheDocument();
+  });
+
+  it('names every supported format when a file type is rejected', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'clip.mp4', { type: 'video/mp4' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach clip.mp4. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
+    );
+  });
+
+  it('refuses a file with no extension and an empty browser type', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'README', { type: '' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach README. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove README' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('refuses a legacy .doc file and names .docx as the Word format', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'report.doc', { type: 'application/msword' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach report.doc. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove report.doc' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('asks to remove some files when several are dropped with no room left', async () => {
+    renderChatPanel();
+    pick(textFiles(5));
+    await screen.findByRole('button', { name: 'Remove notes5.txt' });
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeDisabled();
+
+    drop(textFiles(2, 'extra'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 2 files. A message carries up to 5 files. Remove some files to make room."
+    );
+    expect(
+      screen.queryByRole('button', { name: /^Remove extra/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('refuses six picked files with a count message and attaches none', async () => {
+    renderChatPanel();
+    pick(textFiles(6));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 6 files. A message carries up to 5 files, and there's room for 5 more."
+    );
+    expect(
+      screen.queryByRole('button', { name: /^Remove notes/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the four attached files when two more are picked', async () => {
+    renderChatPanel();
+    pick(textFiles(4));
+    await screen.findByRole('button', { name: 'Remove notes4.txt' });
+
+    pick(textFiles(2, 'extra'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 2 files. A message carries up to 5 files, and there's room for 1 more."
+    );
+    expect(
+      screen.getAllByRole('button', { name: /^Remove notes/ })
+    ).toHaveLength(4);
+    expect(
+      screen.queryByRole('button', { name: /^Remove extra/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('refuses a drop past the limit and accepts one after a file is removed', async () => {
+    renderChatPanel();
+    pick(textFiles(5));
+    await screen.findByRole('button', { name: 'Remove notes5.txt' });
+
+    drop([new File(['notes'], 'extra.md', { type: '' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 1 file. A message carries up to 5 files. Remove one to attach another."
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove notes1.txt' }));
+    drop([new File(['notes'], 'extra.md', { type: '' })]);
+
+    expect(
+      await screen.findByRole('button', { name: 'Remove extra.md' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

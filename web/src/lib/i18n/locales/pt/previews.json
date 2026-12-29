@@ -96,6 +96,9 @@
     "position": "{{position}} de {{total}}",
     "leftOutNotice": "Este cartão fica fora do download.",
     "editsNote": "Edições e cartões deixados de fora mudam só este download. Um cartão que já está na sua coleção do Anki continua lá.",
+    "editsRefusedSaved_one": "Baixado, mas {{count}} das suas alterações não pôde ser adicionada ao arquivo. Suas edições continuam aqui para conferir.",
+    "editsRefusedSaved_other": "Baixado, mas {{count}} das suas alterações não puderam ser adicionadas ao arquivo. Suas edições continuam aqui para conferir.",
+    "editsRefusedNothingSaved": "Nada foi baixado: nenhuma das suas alterações pôde ser adicionada a este baralho. Suas edições continuam aqui para conferir.",
     "noFrontText": "Sem texto na frente"
   },
   "share": {

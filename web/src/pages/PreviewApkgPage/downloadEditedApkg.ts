@@ -15,10 +15,20 @@ function readDispositionFilename(disposition: string): string | null {
   return decodedOrNull(encoded) ?? quoted ?? null;
 }
 
+function countHeader(response: Response, name: string): number {
+  const count = Number.parseInt(response.headers.get(name) ?? '', 10);
+  return Number.isFinite(count) && count > 0 ? count : 0;
+}
+
+export interface EditedDownloadOutcome {
+  saved: boolean;
+  refused: number;
+}
+
 export async function downloadEditedApkg(
   key: string,
   edits: EditPayload[]
-): Promise<void> {
+): Promise<EditedDownloadOutcome> {
   const response = await fetch(
     `/api/apkg/${encodeURIComponent(key)}/download-edited`,
     {
@@ -41,6 +51,11 @@ export async function downloadEditedApkg(
       status: response.status,
     });
   }
+  const refused = countHeader(response, 'X-Edits-Refused');
+  const applied = countHeader(response, 'X-Edits-Applied');
+  if (refused > 0 && applied === 0) {
+    return { saved: false, refused };
+  }
   const blob = await response.blob();
   const filename =
     readDispositionFilename(
@@ -54,4 +69,5 @@ export async function downloadEditedApkg(
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+  return { saved: true, refused };
 }

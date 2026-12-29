@@ -8,6 +8,7 @@ import {
   templateSwitchLabel,
 } from '../../lib/chat/templates';
 import styles from './CardPreview.module.css';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 interface ChatCard {
   front: string;
@@ -195,7 +196,7 @@ export default function CardPreview({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !isImeComposing(e)) {
       commitSave();
     } else if (e.key === 'Escape') {
       cancelNaming();

@@ -648,6 +648,111 @@ describe('ImportApkgToNotionUseCase', () => {
     expect(pageNames).toContain('Child');
   });
 
+  describe('note progress', () => {
+    function progressMessages(): string[] {
+      return jobRepository.updateJobStatus.mock.calls
+        .filter((c) => c[2] === 'processing' && /notes$/.test(String(c[3])))
+        .map((c) => String(c[3]));
+    }
+
+    function imageNoteParsed(noteCount: number): ParsedApkg {
+      const collection = makeCollection(noteCount);
+      for (const note of collection.notes.values()) {
+        note.fields = ['<img src="map.png">', 'Nile'];
+      }
+      return {
+        collection,
+        mediaMap: new Map([['map.png', '0']]),
+        mediaEntries: new Map([['0', Buffer.from('png')]]),
+        parsedAt: Date.now(),
+      };
+    }
+
+    it('counts one image note as one note, not its three blocks', async () => {
+      previewService.parse.mockResolvedValue(imageNoteParsed(1));
+
+      await useCase.execute(
+        Buffer.from('fake'),
+        'parent-page',
+        'user-1',
+        notionApi,
+        'job-1',
+        { maxNotes: 10000 }
+      );
+
+      expect(notionApi.appendBlocks.mock.calls[0][1]).toHaveLength(3);
+      expect(progressMessages()).toEqual(['0/1 notes', '1/1 notes']);
+    });
+
+    it('counts only the notes a batch finishes when one is split across batches', async () => {
+      previewService.parse.mockResolvedValue(imageNoteParsed(20));
+
+      await useCase.execute(
+        Buffer.from('fake'),
+        'parent-page',
+        'user-1',
+        notionApi,
+        'job-1',
+        { maxNotes: 10000 }
+      );
+
+      expect(notionApi.appendBlocks).toHaveBeenCalledTimes(2);
+      expect(progressMessages()).toEqual([
+        '0/20 notes',
+        '16/20 notes',
+        '20/20 notes',
+      ]);
+    });
+
+    it('does not count the truncation notice as notes', async () => {
+      previewService.parse.mockResolvedValue(makeParsed(5));
+
+      await useCase.execute(
+        Buffer.from('fake'),
+        'parent-page',
+        'user-1',
+        notionApi,
+        'job-1',
+        { isPaying: false, maxNotes: 2 }
+      );
+
+      expect(progressMessages()).toEqual(['0/2 notes', '2/2 notes']);
+    });
+
+    it('carries the count across nested decks', async () => {
+      const collection = makeCollection(1);
+      collection.decks.set(2, { id: 2, name: 'Parent::Child' });
+      collection.notes.set(2, {
+        id: 2,
+        mid: 1,
+        tags: '',
+        fields: ['Front 2', 'Back 2'],
+      });
+      collection.cards.push({ id: 2, nid: 2, did: 2, ord: 0 });
+      previewService.parse.mockResolvedValue({
+        collection,
+        mediaMap: new Map(),
+        mediaEntries: new Map(),
+        parsedAt: Date.now(),
+      });
+
+      await useCase.execute(
+        Buffer.from('fake'),
+        'parent-page',
+        'user-1',
+        notionApi,
+        'job-1',
+        { maxNotes: 10000 }
+      );
+
+      expect(progressMessages()).toEqual([
+        '0/2 notes',
+        '1/2 notes',
+        '2/2 notes',
+      ]);
+    });
+  });
+
   describe('usage event', () => {
     function recordedEvents(): Array<Record<string, unknown>> {
       return (

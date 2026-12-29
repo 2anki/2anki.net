@@ -11,6 +11,7 @@ import {
 } from './search';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import styles from './DocsPage.module.css';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 interface DocsSearchProps {
   isOpen: boolean;
@@ -111,7 +112,7 @@ export function DocsSearch({ isOpen, onClose }: Readonly<DocsSearchProps>) {
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setSelected((index) => (index - 1 + results.length) % results.length);
-    } else if (event.key === 'Enter') {
+    } else if (event.key === 'Enter' && !isImeComposing(event)) {
       event.preventDefault();
       open(results[selected]);
     }

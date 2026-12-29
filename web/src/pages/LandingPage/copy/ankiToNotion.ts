@@ -13,10 +13,10 @@ const ankiToNotionCopy: LandingCopy = {
   pathname: '/anki-to-notion',
   title: 'Anki to Notion: free import, no add-on | 2anki',
   description:
-    'Import any Anki deck into Notion. Upload your .apkg file and get every card as a Notion toggle. Free: up to 1000 cards per import, no add-on required.',
+    'Import any Anki deck into Notion. Upload your .apkg file and get each note as a Notion toggle. Free: up to 1000 notes per import, no add-on required.',
   h1: 'Import Anki decks into Notion',
   subhead:
-    'Upload an .apkg file. Get every card as a toggle in a Notion page you can study, search, and edit.',
+    'Upload an .apkg file. Each Anki note becomes a toggle in a Notion page you can study, search, and edit.',
   ctaLabel: 'Start free import',
   ctaHref: '/register?source=/anki-to-notion',
   // Deck in, Notion page out — the opposite of the shared steps, which end with
@@ -28,19 +28,19 @@ const ankiToNotionCopy: LandingCopy = {
     },
     {
       title: 'Pick a Notion page',
-      body: 'Connect Notion and choose where the cards land.',
+      body: 'Connect Notion and choose where the notes land.',
     },
     {
       title: 'Study it in Notion',
-      body: 'Every card becomes a toggle you can search and edit.',
+      body: 'Each note becomes a toggle you can search and edit.',
     },
   ],
   formats: ['.apkg in', 'Notion toggles out'],
   whatComesAcrossHeading: 'What you get in Notion',
   whatComesAcross: [
     {
-      title: 'Card fronts and backs',
-      body: 'Each card becomes a toggle heading (front) with the back as its body.',
+      title: 'Note fronts and backs',
+      body: 'Each note becomes a toggle heading (front) with the back as its body. Forward and reverse cards from the same note share one toggle.',
     },
     { title: 'Images', body: 'Images embed inline inside the toggle.' },
     {
@@ -49,14 +49,14 @@ const ankiToNotionCopy: LandingCopy = {
     },
     {
       title: 'Tags',
-      body: 'Card tags appear as italicised text at the bottom of each toggle.',
+      body: 'Note tags appear as italicised text at the bottom of each toggle.',
     },
     { title: 'Subdecks', body: 'Each subdeck becomes a nested Notion page.' },
   ],
   faqs: [
     {
       q: 'Do I need an add-on for Notion or Anki?',
-      a: 'No. You upload your .apkg file on 2anki.net and we write the cards into a Notion page you choose. Nothing to install on either side.',
+      a: 'No. You upload your .apkg file on 2anki.net and we write the notes into a Notion page you choose. Nothing to install on either side.',
     },
     {
       q: 'What survives the import?',
@@ -68,11 +68,11 @@ const ankiToNotionCopy: LandingCopy = {
     },
     {
       q: 'Is it free?',
-      a: 'Yes. Free covers up to 1000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports.',
+      a: 'Yes. Free covers up to 1000 notes per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports.',
     },
     {
       q: 'How big can my deck be?',
-      a: 'Free: 1000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out.',
+      a: 'Free: 1000 notes per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out.',
     },
   ],
 };

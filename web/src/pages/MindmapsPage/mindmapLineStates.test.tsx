@@ -34,7 +34,7 @@ vi.mock('./useMindmap', () => {
   return {
     useMindmapById: () => map,
     useMindmapList: () => ({ data: undefined }),
-    useUpdateMindmap: () => ({ mutate: vi.fn() }),
+    useUpdateMindmap: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
     exportMindmap: vi.fn(),
     uploadMindmapImage: vi.fn(),
   };

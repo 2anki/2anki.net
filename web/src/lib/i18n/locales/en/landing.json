@@ -24,7 +24,7 @@
     "notionGallery": "Listed in the <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Free for up to 1000 cards per import",
+    "freeQuota": "Free for up to 1000 notes per import",
     "orPrefix": "or ",
     "signUpFree": "sign up free",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Start free import",
       "h1": "Import Anki decks into Notion",
-      "subhead": "Upload an .apkg file. Get every card as a toggle in a Notion page you can study, search, and edit.",
+      "subhead": "Upload an .apkg file. Each Anki note becomes a toggle in a Notion page you can study, search, and edit.",
       "steps": {
         "0": {
           "title": "Upload your .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Pick a Notion page",
-          "body": "Connect Notion and choose where the cards land."
+          "body": "Connect Notion and choose where the notes land."
         },
         "2": {
           "title": "Study it in Notion",
-          "body": "Every card becomes a toggle you can search and edit."
+          "body": "Each note becomes a toggle you can search and edit."
         }
       },
       "formats": {
@@ -187,8 +187,8 @@
       "whatComesAcrossHeading": "What you get in Notion",
       "whatComesAcross": {
         "0": {
-          "title": "Card fronts and backs",
-          "body": "Each card becomes a toggle heading (front) with the back as its body."
+          "title": "Note fronts and backs",
+          "body": "Each note becomes a toggle heading (front) with the back as its body. Forward and reverse cards from the same note share one toggle."
         },
         "1": {
           "title": "Images",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tags",
-          "body": "Card tags appear as italicised text at the bottom of each toggle."
+          "body": "Note tags appear as italicised text at the bottom of each toggle."
         },
         "4": {
           "title": "Subdecks",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Do I need an add-on for Notion or Anki?",
-          "a": "No. You upload your .apkg file on 2anki.net and we write the cards into a Notion page you choose. Nothing to install on either side."
+          "a": "No. You upload your .apkg file on 2anki.net and we write the notes into a Notion page you choose. Nothing to install on either side."
         },
         "1": {
           "q": "What survives the import?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Is it free?",
-          "a": "Yes. Free covers up to 1000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports."
+          "a": "Yes. Free covers up to 1000 notes per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports."
         },
         "4": {
           "q": "How big can my deck be?",
-          "a": "Free: 1000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out."
+          "a": "Free: 1000 notes per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out."
         }
       },
       "relatedLinks": {
@@ -338,38 +338,34 @@
           "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Images come across in a .zip",
+          "body": "Upload the note and its images together in a .zip, and images written as ![](image.png) show on the card. Obsidian's ![[image]] embeds stay as text."
         },
         "2": {
-          "title": "Notion strikethrough becomes tags",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
-        },
-        "3": {
           "title": "Correct note types",
           "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
         },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        "3": {
+          "title": "Formatting, not symbols",
+          "body": "Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters."
         }
       },
       "faqs": {
         "0": {
           "q": "How are cards made from my Markdown?",
-          "a": "Each top-level bullet becomes a card front. A nested bullet underneath becomes the answer. The first heading names the deck. There's a full guide in the docs."
+          "a": "Each top-level bullet becomes a card front, and everything indented under it becomes the answer. The first line of the file names the deck, so start the file with a # heading. There's a full guide in the docs."
         },
         "1": {
           "q": "Can I write the cards as Q/A pairs instead of bullets?",
-          "a": "Yes. Write them as 'Q: question' followed by 'A: answer' on the next line and we'll detect the pattern. Mix and match with bullet-style cards in the same file."
+          "a": "Yes. Write them as 'Q: question' followed by 'A: answer' on the next line and we'll detect the pattern. Use one style per file: when a file has bullet cards, its Q: and A: lines are not read."
         },
         "2": {
           "q": "Does it handle code blocks and LaTeX?",
-          "a": "Triple-backtick code blocks come across as plain text inside the card: the content is preserved, the monospace styling is not. LaTeX inside $...$ and $$...$$ renders if you have MathJax enabled in Anki. Turn it on in card template settings."
+          "a": "Triple-backtick code blocks come across as code inside the card. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation."
         },
         "3": {
           "q": "What if my file has thousands of bullets?",
-          "a": "We'll convert all of them. Big files take longer, usually under a minute for 1000 cards. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files."
+          "a": "Every top-level bullet becomes a card. The free plan includes 100 cards a month; a subscription removes the cap. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Notion to Anki: turn pages, toggles, and tables into cards",
-      "subhead": "Connect Notion and paste a page link, or upload an export. Toggles become front-and-back cards. Download a .apkg.",
+      "subhead": "Connect Notion and pick a page, or upload an export. Toggles become front-and-back cards. Download a .apkg.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze deletions stay clickable",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "Does this work with toggles and callouts?",
-          "a": "Yes. Toggles become front/back cards. Strikethrough text in the page body becomes a tag on every card in that deck. If a block type isn't handled the way you'd like, send the page to support@2anki.net and we'll take a look."
+          "a": "Yes. Toggles become front/back cards, including toggles inside a callout. A callout inside a toggle shows on the back. Strikethrough text becomes a tag: strike through a line on the page itself to tag every card, or inside a toggle to tag just that card. If a block type isn't handled the way you'd like, send the page to support@2anki.net and we'll take a look."
         },
         "1": {
           "q": "Do I need a Notion integration token?",
-          "a": "Yes. Connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time."
+          "a": "No token to copy. Sign in to 2anki, open the Notion section, and click \"Connect to Notion\". You choose which pages to share with 2anki, we only read those, and you can revoke access from your Notion settings any time."
         },
         "2": {
           "q": "What happens to images and code blocks?",
-          "a": "Both come across. Images embed in the card, code blocks keep their formatting. Anything we can't fetch is replaced with a short note so the card still works."
+          "a": "Both come across. Images embed in the card, code blocks keep their formatting. If an image can't be downloaded, the card still comes through without it, and the downloads page tells you how many were left out."
         },
         "3": {
           "q": "Will it sync when I edit the Notion page later?",
-          "a": "A one-time conversion is a snapshot. Re-paste the link to make a fresh deck with your edits."
+          "a": "A one-time conversion is a snapshot. Convert the page again in 2anki to get a fresh deck with your edits."
         },
         "4": {
           "q": "Can I convert a Notion export without connecting?",
@@ -769,11 +765,11 @@
       "faqs": {
         "0": {
           "q": "Which slide content becomes a card?",
-          "a": "The text on each slide: titles, bullets, and body text. 2anki reads it and builds cards you can edit and rearrange in Anki afterward."
+          "a": "Each slide is one card. The slide title is the front; the bullets, a picture of the slide, and any speaker notes are the back. A slide without a title uses its first line of text as the front. If no slide in the deck has any text, the slides are paired instead: one slide on the front, the next on the back."
         },
         "1": {
           "q": "Do speaker notes come across?",
-          "a": "2anki reads the text on the slides themselves, so notes that live only in the speaker-notes pane are not picked up. Put anything you want on a card onto the slide before you upload."
+          "a": "Yes. Speaker notes go on the back of the slide's card, below its bullets and the picture of the slide. You don't need to copy them onto the slide first."
         },
         "2": {
           "q": "Does it work with slides from Google Slides?",
@@ -781,7 +777,7 @@
         },
         "3": {
           "q": "What happens to image-only slides?",
-          "a": "Slides with no text, like a full-bleed diagram or photo, have nothing for us to read, so they produce no card. Add a title or a line of notes to that slide if you want it to become a card."
+          "a": "When other slides in the deck have text, an image-only slide still becomes its own card, with that picture on the front. Add speaker notes to it if you want an answer on the back. If every slide is an image, the slides are paired: one on the front, the next on the back."
         }
       },
       "relatedLinks": {
@@ -969,7 +965,53 @@
     },
     "convert-notion-to-anki": {
       "h1": "Notion to Anki: turn your notes into flashcards",
-      "subhead": "Connect Notion once, paste any page link, get a .apkg deck. Toggles become cards. No add-on, no copy-pasting.",
+      "subhead": "Connect Notion once, find your page, and get a .apkg deck. Toggles become cards. No add-on, no copy-pasting.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Notion strikethrough becomes tags",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I connect my Notion workspace?",
+          "a": "Sign in to 2anki, open the Notion section, and click \"Connect to Notion\". You choose which pages to share with 2anki, and we only read those."
+        },
+        "1": {
+          "q": "Which Notion block types become cards?",
+          "a": "Toggle blocks are the primary card source: the toggle heading becomes the front, the body becomes the back. Strikethrough text becomes a tag: strike through a line on the page itself to tag every card, or inside a toggle to tag just that card."
+        },
+        "2": {
+          "q": "Do images and code blocks survive the conversion?",
+          "a": "Both come across. Images embed in the card, code blocks keep their formatting. If an image can't be downloaded, the card still comes through without it, and the downloads page tells you how many were left out."
+        },
+        "3": {
+          "q": "Can I re-convert a page after editing it in Notion?",
+          "a": "Yes. Convert the page again in 2anki to get a fresh deck with your edits."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion tables to Anki",
+        "1": "Convert Markdown and Obsidian notes to Anki",
+        "2": "Convert a PDF to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "History::World War I",
         "noteType": "Basic",
@@ -1044,6 +1086,48 @@
     "convert-markdown-to-anki": {
       "h1": "Markdown to Anki: convert .md files and Obsidian notes",
       "subhead": "Drop a .md file and download a deck. Bullets, Q/A pairs, and code blocks all come across.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images come across in a .zip",
+          "body": "Upload the note and its images together in a .zip, and images written as ![](image.png) show on the card. Obsidian's ![[image]] embeds stay as text."
+        },
+        "2": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "3": {
+          "title": "Formatting, not symbols",
+          "body": "Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How does it turn Markdown into cards?",
+          "a": "Each top-level bullet becomes a card front, and everything indented under it becomes the answer. The first line of the file names the deck, so start the file with a # heading."
+        },
+        "1": {
+          "q": "Can I write Q/A pairs instead of using bullet nesting?",
+          "a": "Yes. Write 'Q: question' with 'A: answer' on the next line and 2anki finds the pairs. Use one style per file: when a file has bullet cards, its Q: and A: lines are not read."
+        },
+        "2": {
+          "q": "Does Obsidian-flavoured Markdown work?",
+          "a": "Standard Obsidian formatting converts: bullets, headings, bold, italic, and code blocks. Links and embeds like [[note]] and ![[note]] come across as plain text, brackets included."
+        },
+        "3": {
+          "q": "What about LaTeX and code blocks?",
+          "a": "Triple-backtick code blocks come across as code inside the card. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion pages to Anki",
+        "1": "Convert an HTML file to Anki",
+        "2": "Convert a PDF to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "Obsidian::Statistics",
         "noteType": "Cloze",
@@ -1212,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion tables to Anki: one row, one card",
-      "subhead": "Paste a Notion page with a table. Column 1 becomes the front, column 2 becomes the back.",
+      "subhead": "Drop your Notion export here, or connect Notion and pick the page with your table. Column 1 becomes the front, column 2 becomes the back.",
       "faqs": {
         "0": {
           "q": "What if my table has more than two columns?",
@@ -1248,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Notion toggles to Anki: one toggle, one card",
-      "subhead": "Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, paste a link, get a .apkg.",
+      "subhead": "Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, pick a page, get a .apkg.",
       "steps": {
         "0": {
           "title": "Write toggles in Notion",
           "body": "Each toggle is a card: the heading is the question, the content inside is the answer. Group toggles under subpages to split them into subdecks."
         },
         "1": {
-          "title": "Connect and paste the link",
-          "body": "Connect Notion once on the upload page, paste the page URL, and convert."
+          "title": "Connect and pick the page",
+          "body": "Connect Notion once, find the page in 2anki, and convert it."
         },
         "2": {
           "title": "Open it in Anki",
@@ -1264,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Notion page link",
+        "0": "Notion page",
         "1": "Notion HTML export"
       },
       "whatComesAcross": {
@@ -1372,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "Do I need to connect Notion to convert an export?",
-          "a": "No. The export path works without a connection: you already have the file. Connecting Notion is only for pasting a live page link, which re-reads the page for you."
+          "a": "No. The export path works without a connection: you already have the file. Connecting Notion lets you skip the export: find the page in 2anki and convert it from your workspace."
         },
         "1": {
           "q": "How do I export a Notion page as HTML?",
@@ -1760,11 +1844,35 @@
       "h1": "Kindle highlights to Anki: from My Clippings.txt to a deck",
       "subhead": "Copy My Clippings.txt off your Kindle, drop it here, and download a .apkg. Each passage you highlighted, and any note you typed, becomes a card.",
       "example": {
-        "deck": "Kindle::The Wealth of Nations",
-        "noteType": "Cloze",
-        "front": "Smith credits the [...] of labour with the greatest improvement in its productive powers.",
-        "back": "division",
-        "extra": "Book I, Chapter 1."
+        "deck": "My Clippings::The Wealth of Nations",
+        "noteType": "Basic",
+        "front": "The greatest improvement in the productive powers of labour seems to have been the effects of the division of labour.",
+        "back": "The Wealth of Nations",
+        "extra": "Adam Smith"
+      },
+      "faqs": {
+        "0": {
+          "q": "Where do I find My Clippings.txt?",
+          "a": "Connect your Kindle to your computer by USB. Open the device in your file browser, go to the documents folder, and copy My Clippings.txt. That single file holds every highlight, note, and bookmark across all your books."
+        },
+        "1": {
+          "q": "What becomes a card?",
+          "a": "Every highlight and note becomes one card, with the passage on the front and the book title and author on the back. Bookmarks are skipped. You review exactly what you marked while reading."
+        },
+        "2": {
+          "q": "Which Kindle languages are recognized?",
+          "a": "Kindles set to English, German, Spanish, or French. 2anki reads the highlight and note markers in those four languages; a Kindle set to another language may not be picked up."
+        },
+        "3": {
+          "q": "Can I upload highlights from several books at once?",
+          "a": "Yes. My Clippings.txt spans every book on the device, so one upload turns all your highlights into one deck, with a subdeck for each book."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert EPUB highlights to Anki",
+        "1": "Convert a PDF to Anki",
+        "2": "Convert Markdown and Obsidian notes to Anki",
+        "3": "Browse every converter"
       }
     },
     "convert-photo-to-anki": {
@@ -1972,6 +2080,418 @@
         "0": "Convert Markdown and Obsidian notes to Anki",
         "1": "Convert a CSV or Excel sheet to Anki",
         "2": "Lecture notes to Anki: a guide",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-excel-to-anki": {
+      "h1": "Excel to Anki: turn a spreadsheet into flashcards",
+      "subhead": "Drop an .xlsx file and download a .apkg deck. Each row becomes a card: first column front, second column back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
+        },
+        "1": {
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
+        },
+        "2": {
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
+        },
+        "3": {
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I turn an Excel spreadsheet into Anki cards?",
+          "a": "Save your sheet as an .xlsx file with one column for the front of the card and one for the back, upload it here, and download the .apkg deck. Open the deck in Anki to review. No add-on or copy-paste needed."
+        },
+        "1": {
+          "q": "Which column becomes the front of the card?",
+          "a": "The first column is the front, the second column is the back. Name the header cells front and back, or question and answer, and 2anki skips that row and maps the columns by name. Any other first row becomes a card you can delete in Anki."
+        },
+        "2": {
+          "q": "Do images or cell formatting carry over from Excel?",
+          "a": "No. Text converts cleanly, including line breaks inside a cell, but embedded images, charts, colors, fonts, and formulas are dropped. A formula cell exports as its text result. For cards with images, use the HTML or Notion upload path."
+        },
+        "3": {
+          "q": "My workbook has several tabs: will all of them convert?",
+          "a": "Yes. Every visible sheet converts into the same deck, so you can keep all your tabs in one file. Hidden tabs, like lookup tables and helper sheets, are skipped."
+        },
+        "4": {
+          "q": "What if my file is a .csv instead of an .xlsx?",
+          "a": "Use the CSV to Anki path. It follows the same two-column layout, first column front and second column back. Both .csv and .xlsx are supported upload formats."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert a CSV or Excel sheet to Anki",
+        "1": "Convert Notion tables to Anki",
+        "2": "Word to Anki: a step-by-step guide",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-word-to-anki": {
+      "h1": "Word to Anki: convert a Word document into flashcards",
+      "subhead": "Upload a .docx and download a .apkg deck. Headings become card fronts, the text beneath becomes the back. No add-on.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Notion strikethrough becomes tags",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do I need an Anki add-on to convert a Word document?",
+          "a": "No. The conversion runs on 2anki, not in Anki. You upload the .docx and download a .apkg file, then import that into Anki the normal way. Nothing to install in Anki itself."
+        },
+        "1": {
+          "q": "What in my document becomes the front of the card?",
+          "a": "Headings. Each heading (H1 through H6) starts a new card and becomes its front; the paragraphs and images beneath it, up to the next heading, become the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front. A list item with its own list nested under it is the front instead, and the nested list is the back. If your notes have no headings, add them where each card should begin."
+        },
+        "2": {
+          "q": "Can I convert a Google Doc to Anki this way?",
+          "a": "Yes. In Google Docs choose File → Download → Microsoft Word (.docx), then upload that file. Docs export cleanly to .docx, so the same heading-to-card behaviour applies."
+        },
+        "3": {
+          "q": "Why won't my .docx upload?",
+          "a": "The most common cause is a file renamed from another format rather than exported as a real .docx, for example a .pages or old .doc file given a .docx extension. Open it in Word or Google Docs and re-save or re-download as .docx, then upload again."
+        },
+        "4": {
+          "q": "Do images and formatting survive the conversion?",
+          "a": "Bold, italic, bullet and numbered lists, and embedded images all come across. Images are bundled into the deck so they render on the card rather than linking out. Equations stored as text need MathJax enabled in your Anki template to display."
+        }
+      },
+      "relatedLinks": {
+        "0": "Word to Anki: a step-by-step guide",
+        "1": "Convert a PDF to Anki",
+        "2": "Convert Markdown and Obsidian notes to Anki",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-google-slides-to-anki": {
+      "h1": "Google Slides to Anki: turn a lecture deck into flashcards",
+      "subhead": "Download your Slides deck as a .pptx, upload it, and download a .apkg. Each slide becomes a card, with its title on the front and its bullets and speaker notes on the back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Notion strikethrough becomes tags",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I convert Google Slides to Anki directly, without exporting?",
+          "a": "Not directly. In Google Slides choose File, then Download, then Microsoft PowerPoint (.pptx), and upload that file. 2anki turns each slide into a card. A PDF export also works, but it leaves out your speaker notes."
+        },
+        "1": {
+          "q": "How does 2anki decide the front and back of each card?",
+          "a": "Each slide is one card. The slide title is the front; the bullets, a picture of the slide, and any speaker notes are the back. A slide without a title uses its first line of text as the front, and a slide that is only a picture shows that picture on the front."
+        },
+        "2": {
+          "q": "Will images and diagrams from my slides come through?",
+          "a": "Yes. Every card carries a picture of its slide, so charts, diagrams, and images look the way they do in Slides."
+        },
+        "3": {
+          "q": "What file do I get back, and how do I open it?",
+          "a": "You download an Anki .apkg file. Double-click it to import into Anki desktop, or open it in AnkiMobile or AnkiDroid. The whole lecture lands as a deck of cards."
+        },
+        "4": {
+          "q": "My slides are in PowerPoint, not Google Slides. Does that work?",
+          "a": "Yes. Use the PowerPoint to Anki page for .pptx files. The result is the same: one card per slide, downloadable as an Anki deck."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert PowerPoint slides to Anki",
+        "1": "Convert a PDF to Anki",
+        "2": "Anki from medical lecture slides",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-google-sheets-to-anki": {
+      "h1": "Google Sheets to Anki: turn spreadsheet rows into flashcards",
+      "subhead": "Download your sheet as .csv or .xlsx, upload it, and download a .apkg deck. Each row becomes a card, columns you pick.",
+      "whatComesAcross": {
+        "0": {
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
+        },
+        "1": {
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
+        },
+        "2": {
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
+        },
+        "3": {
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do I need a Google Sheets add-on or plugin?",
+          "a": "No. You export the sheet as a .csv or .xlsx from the built-in File → Download menu and upload that file. There's nothing to install in Sheets or in Anki."
+        },
+        "1": {
+          "q": "Which export format should I choose, .csv or .xlsx?",
+          "a": "Either works. .csv is the simplest: plain text, one row per card. Choose .xlsx if your sheet already has the columns arranged the way you want and you'd rather keep the spreadsheet structure. Both land as the same deck."
+        },
+        "2": {
+          "q": "Can I pick which columns become the front and back?",
+          "a": "Yes. Name the header cells front and back, or question and answer, and 2anki maps them by name in any order. Otherwise column A is the front and column B the back. Other columns are left off the card."
+        },
+        "3": {
+          "q": "Does each row really become one card?",
+          "a": "Yes. One row in, one card out, so a 200-row vocabulary sheet makes 200 cards. The free plan includes 100 cards a month; a subscription removes the cap."
+        },
+        "4": {
+          "q": "Can I convert an Excel file the same way?",
+          "a": "Yes. The .xlsx path is identical whether the file came from Google Sheets or Excel."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert an Excel spreadsheet to Anki",
+        "1": "Convert a CSV or Excel sheet to Anki",
+        "2": "Convert Notion tables to Anki",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-google-docs-to-anki": {
+      "h1": "Google Docs to Anki: convert docs to flashcards",
+      "subhead": "Download your doc as Word or Markdown, upload it, and download a .apkg deck. Headings become card fronts, images embed, tables become cards.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Notion strikethrough becomes tags",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I connect Google Docs to 2anki directly?",
+          "a": "No. Download the doc as Word (.docx) or Markdown first (File → Download in Google Docs), then upload the file. It converts the same way as any Word or Markdown upload."
+        },
+        "1": {
+          "q": "Do images from my Google Doc come across?",
+          "a": "Yes, when you export as Word (.docx). Images embed directly in the cards."
+        },
+        "2": {
+          "q": "Will a two-column table become flashcards?",
+          "a": "Yes. A term-and-definition table converts one card per row, with the term on the front and the definition on the back. Export as Word to keep the table structure intact."
+        },
+        "3": {
+          "q": "Do I need to install an add-on in Anki?",
+          "a": "No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports. No add-on is required."
+        },
+        "4": {
+          "q": "Is Google Docs to Anki free?",
+          "a": "The free plan covers your first 100 cards a month. Larger decks and unlimited monthly cards are on the paid plan."
+        }
+      },
+      "relatedLinks": {
+        "0": "Google Docs to Anki: a step-by-step guide",
+        "1": "Convert a Word document to Anki",
+        "2": "Convert Markdown and Obsidian notes to Anki",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-evernote-to-anki": {
+      "h1": "Evernote to Anki: turn exported notes into flashcards",
+      "subhead": "Export your Evernote notes to HTML, upload the file, and download a .apkg deck. Nested lists and headings with text under them become cards.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "3": {
+          "title": "Formatting, not symbols",
+          "body": "Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I export Evernote notes to Anki?",
+          "a": "Export the note from the Evernote desktop app as HTML (select the note, right-click, Export, choose HTML). Upload the .html file to 2anki and download an .apkg deck you import into Anki."
+        },
+        "1": {
+          "q": "Does 2anki read Evernote's .enex export?",
+          "a": "Not directly. The .enex format isn't supported. Export your notes as HTML instead. If your Evernote version only offers ENEX, open the note in the web view and save it as HTML from your browser, then upload that file."
+        },
+        "2": {
+          "q": "Will images from my Evernote notes come across?",
+          "a": "Yes, when you upload them with the HTML. Exporting a note with images gives you an .html file plus a folder of images. Zip them together and upload the zip, and the images embed in the cards."
+        },
+        "3": {
+          "q": "Why did my note become one card instead of many?",
+          "a": "Cards come from structure. A note that's one long block of prose has no front/back split to work from. Use nested lists, where each item's sub-list becomes the back, or headings with text under them, or write Q: and A: lines. On a paid plan, AI mode can also write question-and-answer cards from the text."
+        },
+        "4": {
+          "q": "Do I need an Anki add-on to import the deck?",
+          "a": "No. 2anki gives you a standard .apkg file. Open it with File → Import in Anki, or double-click it, and the cards load into a new deck. It works on desktop Anki and syncs to AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert an HTML file to Anki",
+        "1": "Convert Notion pages to Anki",
+        "2": "Convert a Word document to Anki",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-obsidian-to-anki": {
+      "h1": "Obsidian to Anki: turn your vault notes into flashcards",
+      "subhead": "Upload a Markdown note or a zipped vault folder and download a .apkg deck. No plugin, no code pasted into your notes.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images come across in a .zip",
+          "body": "Upload the note and its images together in a .zip, and images written as ![](image.png) show on the card. Obsidian's ![[image]] embeds stay as text."
+        },
+        "2": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "3": {
+          "title": "Formatting, not symbols",
+          "body": "Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I convert Obsidian notes to Anki without a plugin?",
+          "a": "Yes. Obsidian notes are plain Markdown, so you upload the .md file or a zipped folder to 2anki and download a .apkg deck. Nothing is installed in Obsidian and no code is pasted into your notes."
+        },
+        "1": {
+          "q": "How does 2anki decide what becomes a card?",
+          "a": "Two patterns. A top-level bullet becomes the front and everything indented under it becomes the back. Or write 'Q: question' with 'A: answer' on the next line. Use one pattern per note: when a note has bullet cards, its Q: and A: lines are not read."
+        },
+        "2": {
+          "q": "Can I convert my whole vault at once?",
+          "a": "Zip a folder from your vault and upload the .zip. Each note becomes its own deck, named from the note's first line, so start each note with a # heading. Uploading a folder at a time keeps the resulting decks easier to review than one giant export."
+        },
+        "3": {
+          "q": "What happens to wikilinks and block embeds?",
+          "a": "They come across as plain text, brackets included: [[wikilinks]] and ![[block embeds]] are not followed or turned into links. Bullets, headings, bold, italic, and code blocks convert normally."
+        },
+        "4": {
+          "q": "Does LaTeX from my notes render in Anki?",
+          "a": "No. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation."
+        }
+      },
+      "relatedLinks": {
+        "0": "Obsidian to Anki: a step-by-step guide",
+        "1": "Convert Markdown and Obsidian notes to Anki",
+        "2": "Convert Notion pages to Anki",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-onenote-to-anki": {
+      "h1": "OneNote to Anki: turn a notebook page into flashcards",
+      "subhead": "Export a OneNote page to Word or PDF, upload it, and download a .apkg deck. In typed notes, each heading becomes a card front and the text under it the back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "3": {
+          "title": "Word keeps the formatting",
+          "body": "From a Word export, bold, italic, and lists show as real formatting on the card. A PDF export comes across as plain text."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I export directly from OneNote to Anki?",
+          "a": "Not directly. OneNote has no Anki export. Export the page to PDF or Word first, then upload that file to 2anki to get an Anki deck. It's one extra step and takes a few seconds in OneNote's File menu."
+        },
+        "1": {
+          "q": "Should I export as PDF or Word?",
+          "a": "Either works. Word (.docx) tends to preserve headings and lists more reliably, which gives cleaner card splits. PDF is fine when Word export isn't available. Try Word first if your page has clear headings."
+        },
+        "2": {
+          "q": "How do my OneNote headings become cards?",
+          "a": "In typed notes, each heading becomes the front of a card and the text beneath it becomes the back. In a PDF, a short line followed by longer text counts as a heading. Pages you've structured with headings and short sections convert into the most useful decks; unstructured pages give the converter less to work with."
+        },
+        "3": {
+          "q": "Will my handwritten OneNote notes convert?",
+          "a": "Not into text cards. Ink and handwriting export as images, not text, so 2anki can't read the words. A PDF of handwritten pages can still become image cards: 2anki asks whether to make two pages per card or one card per page. Typed text gives you text cards you can edit."
+        },
+        "4": {
+          "q": "What file do I get back?",
+          "a": "An .apkg file. Import it into Anki on desktop or mobile, then sync to AnkiWeb if you use it. No manual card entry. The deck is ready to study."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert a Word document to Anki",
+        "1": "Convert a PDF to Anki",
+        "2": "Handwritten notes to Anki: a guide",
         "3": "Browse every converter"
       }
     }

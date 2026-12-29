@@ -46,6 +46,10 @@
       "title": "Notion から読み込めませんでした。",
       "detail": "1 分ほどしてから、もう一度お試しください。問題が続く場合は、Notion でページが 2anki 連携と共有されているか確認するか、support@2anki.net までご連絡ください。"
     },
+    "notionConnectionLookupFailed": {
+      "title": "Notion との接続を確認できませんでした。",
+      "detail": "1 分ほどしてから、もう一度お試しください。問題が続く場合は、support@2anki.net までご連絡ください。"
+    },
     "monthlyLimit": {
       "title": "今月の上限に達しました。",
       "detail": "今月さらにデッキを変換するには、プランをアップグレードしてください。",

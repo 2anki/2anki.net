@@ -573,6 +573,208 @@ describe('ChatUseCase', () => {
       });
       expect(conv?.draft).toBeNull();
     });
+
+    it('keeps a follow-up draft saved while the reply was still streaming', async () => {
+      const { conversationsRepo, anthropic, useCase } = buildUseCase('unused');
+      const id = await conversationsRepo.create({
+        userId: FREE_USER.owner,
+        title: 'With draft',
+      });
+      await conversationsRepo.saveDraft({
+        userId: FREE_USER.owner,
+        conversationId: id,
+        content: 'Draft A',
+      });
+      anthropic.messages.stream.mockReturnValueOnce({
+        on: vi.fn().mockReturnThis(),
+        finalMessage: async () => {
+          await conversationsRepo.saveDraft({
+            userId: FREE_USER.owner,
+            conversationId: id,
+            content: 'Follow-up B',
+          });
+          return { content: [{ type: 'text', text: 'Reply to A' }] };
+        },
+      });
+
+      await useCase.execute({
+        user: FREE_USER,
+        content: 'Draft A',
+        conversationHistory: [],
+        conversationId: id,
+      });
+
+      const conv = await conversationsRepo.findForUser({
+        userId: FREE_USER.owner,
+        conversationId: id,
+      });
+      expect(conv?.draft).toBe('Follow-up B');
+    });
+
+    it('leaves an unrelated draft alone when a reply is regenerated', async () => {
+      const { messagesRepo, conversationsRepo, useCase } =
+        buildUseCase('regenerated');
+      const conversationId = await conversationsRepo.create({
+        userId: FREE_USER.owner,
+        title: 'Regenerate with draft',
+      });
+      await messagesRepo.insert({
+        userId: FREE_USER.owner,
+        conversationId,
+        role: 'user',
+        content: 'first prompt',
+      });
+      await messagesRepo.insert({
+        userId: FREE_USER.owner,
+        conversationId,
+        role: 'assistant',
+        content: 'first reply',
+      });
+      await conversationsRepo.saveDraft({
+        userId: FREE_USER.owner,
+        conversationId,
+        content: 'next question',
+      });
+
+      await useCase.regenerate({
+        user: FREE_USER,
+        conversationId,
+        templateSlug: null,
+      });
+
+      const conv = await conversationsRepo.findForUser({
+        userId: FREE_USER.owner,
+        conversationId,
+      });
+      expect(conv?.draft).toBe('next question');
+    });
+
+    const clarifyBlock = {
+      type: 'tool_use',
+      name: 'reply_without_cards',
+      input: { message: 'Which chapter should the quiz cover?' },
+    };
+
+    async function draftAfterReply(params: {
+      replyBlocks: unknown[];
+      draftAtSubmit: string | null;
+      draftSavedMidReply: string | null;
+      sentContent: string;
+      templateSlug?: string;
+    }): Promise<string | null | undefined> {
+      const { conversationsRepo, anthropic, useCase } = buildUseCase('unused');
+      const id = await conversationsRepo.create({
+        userId: FREE_USER.owner,
+        title: 'Draft during reply',
+      });
+      if (params.draftAtSubmit != null) {
+        await conversationsRepo.saveDraft({
+          userId: FREE_USER.owner,
+          conversationId: id,
+          content: params.draftAtSubmit,
+        });
+      }
+      anthropic.messages.stream.mockReturnValueOnce({
+        on: vi.fn().mockReturnThis(),
+        finalMessage: async () => {
+          if (params.draftSavedMidReply != null) {
+            await conversationsRepo.saveDraft({
+              userId: FREE_USER.owner,
+              conversationId: id,
+              content: params.draftSavedMidReply,
+            });
+          }
+          return { content: params.replyBlocks };
+        },
+      });
+
+      await useCase.execute({
+        user: FREE_USER,
+        content: params.sentContent,
+        conversationHistory: [],
+        conversationId: id,
+        templateSlug: params.templateSlug,
+      });
+
+      const conv = await conversationsRepo.findForUser({
+        userId: FREE_USER.owner,
+        conversationId: id,
+      });
+      return conv?.draft;
+    }
+
+    it('keeps a follow-up saved while a clarify reply was streaming', async () => {
+      const draft = await draftAfterReply({
+        replyBlocks: [clarifyBlock],
+        draftAtSubmit: 'make a quiz',
+        draftSavedMidReply: 'chapter 3 please',
+        sentContent: 'make a quiz',
+        templateSlug: 'mcq',
+      });
+
+      expect(draft).toBe('chapter 3 please');
+    });
+
+    it('clears an unchanged draft after a clarify reply', async () => {
+      const draft = await draftAfterReply({
+        replyBlocks: [clarifyBlock],
+        draftAtSubmit: 'make a quiz',
+        draftSavedMidReply: null,
+        sentContent: 'make a quiz',
+        templateSlug: 'mcq',
+      });
+
+      expect(draft).toBeNull();
+    });
+
+    it('keeps a follow-up saved while an MCQ card reply was streaming', async () => {
+      const draft = await draftAfterReply({
+        replyBlocks: [
+          {
+            type: 'tool_use',
+            name: 'emit_mcq_cards',
+            input: {
+              cards: [
+                {
+                  front: 'Capital of Albania?',
+                  options: ['Tirana', 'Durrës', 'Vlorë', 'Shkodër'],
+                  correct_index: 0,
+                  rationale: 'Tirana is the capital.',
+                },
+              ],
+            },
+          },
+        ],
+        draftAtSubmit: 'quiz on Albania',
+        draftSavedMidReply: 'now one on Norway',
+        sentContent: 'quiz on Albania',
+        templateSlug: 'mcq',
+      });
+
+      expect(draft).toBe('now one on Norway');
+    });
+
+    it('clears the sent prompt when its draft save landed after the submit', async () => {
+      const draft = await draftAfterReply({
+        replyBlocks: [{ type: 'text', text: 'Reply' }],
+        draftAtSubmit: null,
+        draftSavedMidReply: 'Explain osmosis',
+        sentContent: 'Explain osmosis',
+      });
+
+      expect(draft).toBeNull();
+    });
+
+    it('keeps a different follow-up saved mid-reply when there was no draft at submit', async () => {
+      const draft = await draftAfterReply({
+        replyBlocks: [{ type: 'text', text: 'Reply' }],
+        draftAtSubmit: null,
+        draftSavedMidReply: 'Explain diffusion',
+        sentContent: 'Explain osmosis',
+      });
+
+      expect(draft).toBe('Explain diffusion');
+    });
   });
 
   describe('conversation management', () => {

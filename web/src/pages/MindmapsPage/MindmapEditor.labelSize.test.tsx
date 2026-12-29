@@ -19,7 +19,7 @@ const { mockUseMindmapById, mockMutate } = vi.hoisted(() => ({
 vi.mock('./useMindmap', () => ({
   useMindmapById: mockUseMindmapById,
   useMindmapList: () => ({ data: undefined }),
-  useUpdateMindmap: () => ({ mutate: mockMutate }),
+  useUpdateMindmap: () => ({ mutate: mockMutate, mutateAsync: mockMutate }),
   exportMindmap: vi.fn(),
   uploadMindmapImage: vi.fn(),
 }));

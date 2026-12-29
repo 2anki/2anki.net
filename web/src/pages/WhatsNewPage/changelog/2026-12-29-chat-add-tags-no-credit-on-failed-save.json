@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-add-tags-no-credit-on-failed-save",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Add tags in chat uses no AI credits when the cards no longer match the deck in the conversation"
+}

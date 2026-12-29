@@ -33,8 +33,8 @@ interface GiftTermsStatus {
 // offered a grant; one it already holds still shows as claimed credits.
 // nextUploadUsesCredits: the next upload can run on them now (no gift
 // conversion is running; the month's cards play no part). switchOnByDefault:
-// where the upload card's switch starts, from that and the account's own
-// recorded Claude choice.
+// where the upload card's switch starts for a file in the With Claude mode,
+// from that and the account's own recorded Claude choice.
 // hadGift (closed only): this account's own grant has ended. There is one
 // grant per account, so the page can say why no new one is coming.
 export type AiGiftStatus =

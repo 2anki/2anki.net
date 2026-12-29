@@ -48,7 +48,7 @@
     "returnedConvert": "Преобразовать"
   },
   "convert": {
-    "toggle": "Улучшить с Claude (тратит кредиты)",
+    "toggle": "Claude напишет карточки (тратит кредиты)",
     "convert": "Сделать колоду",
     "left_one": "Остался {{count}} кредит.",
     "left_few": "Осталось {{count}} кредита.",

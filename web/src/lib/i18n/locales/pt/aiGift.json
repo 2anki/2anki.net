@@ -38,7 +38,7 @@
     "returnedConvert": "Converter"
   },
   "convert": {
-    "toggle": "Melhorar com o Claude (usa créditos)",
+    "toggle": "O Claude escreve os cartões (usa créditos)",
     "convert": "Criar meu baralho",
     "left_one": "Resta {{count}} crédito.",
     "left_other": "Restam {{count}} créditos.",

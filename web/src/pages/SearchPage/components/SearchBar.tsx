@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import sharedStyles from '../../../styles/shared.module.css';
 import searchStyles from '../SearchPage.module.css';
+import { isImeComposing } from '../../../lib/keyboard/isImeComposing';
 
 interface SearchBarProps {
   value: string;
@@ -30,7 +31,7 @@ function SearchBar({
         aria-busy={inProgress}
         data-searching={inProgress ? 'true' : 'false'}
         onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !isImeComposing(e)) {
             onSearchClicked();
           }
         }}

@@ -498,7 +498,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
     expect(await screen.findByText('lecture.txt')).toBeInTheDocument();
     expect(
       await screen.findByRole('switch', {
-        name: 'Improve with Claude (uses credits)',
+        name: 'Claude writes the cards (uses credits)',
       })
     ).toBeChecked();
   });
@@ -644,7 +644,7 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(
       await screen.findByRole('switch', {
-        name: 'Improve with Claude (uses credits)',
+        name: 'Claude writes the cards (uses credits)',
       })
     ).toBeChecked();
     expect(
@@ -764,6 +764,123 @@ describe('the convert step for an account with gift credits', () => {
     expect(screen.getByText('export.zip')).toBeInTheDocument();
   });
 
+  it('says Claude writes the cards on the switch for a Notion zip chosen in As written mode', async () => {
+    renderCard(true);
+    await screen.findByRole('group');
+    expect(
+      screen.getByRole('button', { name: 'As written', pressed: true })
+    ).toBeInTheDocument();
+
+    act(() => {
+      hold?.([file('export.zip', 1_000)]);
+    });
+
+    expect(
+      await screen.findByRole('switch', {
+        name: 'Claude writes the cards (uses credits)',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it.each(['export.zip', 'lecture.pdf', 'slides.pptx'])(
+    'starts with the switch off for %s chosen in As written mode, and converts it as written',
+    async (name) => {
+      const chosen = file(name, 1_000);
+      renderCard(true);
+      await screen.findByRole('group');
+      act(() => {
+        hold?.([chosen]);
+      });
+
+      expect(await screen.findByRole('switch')).not.toBeChecked();
+      expect(eventsNamed('ai_toggle_shown')).toEqual([
+        ['ai_toggle_shown', expect.objectContaining({ on: false })],
+      ]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+      await waitFor(() =>
+        expect(readGiftHandoff(handedOff)).toEqual({
+          files: [chosen],
+          claude: false,
+          from: 'home',
+        })
+      );
+    }
+  );
+
+  it('starts with the switch on for a file dropped in the With Claude mode', async () => {
+    await dropInAiMode([file('lecture.pdf', 1_000)]);
+
+    expect(await screen.findByRole('switch')).toBeChecked();
+    expect(eventsNamed('ai_toggle_shown')).toEqual([
+      ['ai_toggle_shown', expect.objectContaining({ on: true })],
+    ]);
+  });
+
+  it('hands a file chosen in As written mode to Claude when the person turns the switch on', async () => {
+    const chosen = file('export.zip', 1_000);
+    renderCard(true);
+    await screen.findByRole('group');
+    act(() => {
+      hold?.([chosen]);
+    });
+    fireEvent.click(await screen.findByRole('switch'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    await waitFor(() =>
+      expect(readGiftHandoff(handedOff)).toEqual({
+        files: [chosen],
+        claude: true,
+        from: 'home',
+      })
+    );
+    expect(eventsNamed('ai_toggle_on')).toEqual([
+      ['ai_toggle_on', { surface: 'upload_card', changed: true }],
+    ]);
+  });
+
+  it('starts off for a file chosen As written even when Claude is on in Card options, and leaves that setting alone', async () => {
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    const chosen = file('lecture.pdf', 1_000);
+    renderCard(true);
+    await screen.findByRole('group');
+    act(() => {
+      hold?.([chosen]);
+    });
+
+    expect(await screen.findByRole('switch')).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    await waitFor(() =>
+      expect(readGiftHandoff(handedOff)).toEqual({
+        files: [chosen],
+        claude: false,
+        from: 'home',
+      })
+    );
+    expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
+      'true'
+    );
+  });
+
+  it('keeps the cost line under the switch while it is off, so the person sees what turning it on would spend', async () => {
+    renderCard(true);
+    await screen.findByRole('group');
+    act(() => {
+      hold?.([file('notes.txt', 60_000)]);
+    });
+
+    expect(await screen.findByRole('switch')).not.toBeChecked();
+    expect(
+      screen.getByText(
+        'About 15 credits, 100 left. Claude stops when your credits run out.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('says how many free credits are left under the card, with no deck count', async () => {
     renderCard(true);
 
@@ -845,13 +962,13 @@ describe('the convert step for an account with gift credits', () => {
       vi.useRealTimers();
     });
 
-    it('asks again when a file is chosen, and offers Claude once that conversion is done', async () => {
+    it('asks again when a file is chosen, and offers Claude with the switch off once that conversion is done', async () => {
       await renderInUse();
       vi.mocked(getAiGift).mockResolvedValue(DONE);
 
       expect(chooseThroughForm([file('second.txt')])).toBe(true);
 
-      expect(await screen.findByRole('switch')).toBeChecked();
+      expect(await screen.findByRole('switch')).not.toBeChecked();
       expect(screen.getByText('second.txt')).toBeInTheDocument();
       expect(readGiftHandoff(handedOff)).toBeNull();
     });
@@ -907,7 +1024,7 @@ describe('the convert step for an account with gift credits', () => {
 
       chooseThroughForm([file('second.txt')]);
 
-      expect(await screen.findByRole('switch')).toBeChecked();
+      expect(await screen.findByRole('switch')).not.toBeChecked();
     });
 
     it('uploads nothing at the monthly limit while that conversion still runs', async () => {
@@ -994,7 +1111,7 @@ describe('the convert step for an account with gift credits', () => {
 
       await act(async () => answers.forEach((answer) => answer(DONE)));
 
-      expect(await screen.findByRole('switch')).toBeChecked();
+      expect(await screen.findByRole('switch')).not.toBeChecked();
       expect(screen.getByText('third.txt')).toBeInTheDocument();
       expect(screen.queryByText('second.txt')).toBeNull();
       expect(readGiftHandoff(handedOff)).toBeNull();
@@ -1050,7 +1167,8 @@ describe('the convert step for an account with gift credits', () => {
       );
       void queryClient.invalidateQueries({ queryKey: ['aiGift'] });
       vi.mocked(getAiGift).mockResolvedValue(DONE);
-      chooseThroughForm([file('second.txt')]);
+      chooseAi();
+      dropOn(screen.getByTestId('ai-notes-dropzone'), [file('second.txt')]);
       expect(await screen.findByRole('switch')).toBeChecked();
 
       await act(async () => {
@@ -1265,6 +1383,23 @@ describe('the upload card in every language', () => {
       expect(document.body.textContent).not.toMatch(
         /card\.|convert\.|pill\.|\{\{/
       );
+    }
+  );
+
+  it.each([...SUPPORTED_LANGUAGES])(
+    'names the convert switch with the dropzone line that Claude writes the cards in %s',
+    async (language) => {
+      await i18n.changeLanguage(language);
+      vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_IN);
+      renderCard(true);
+      await screen.findByRole('group');
+      act(() => {
+        hold?.([file('export.zip', 1_000)]);
+      });
+
+      const switchName =
+        (await screen.findByRole('switch')).closest('label')?.textContent ?? '';
+      expect(switchName).toContain(i18n.t('aiGift:card.dropBody'));
     }
   );
 });

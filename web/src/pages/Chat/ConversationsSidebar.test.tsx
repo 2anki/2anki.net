@@ -115,4 +115,23 @@ describe('delete all chats', () => {
     fireEvent.click(screen.getByText('Cancel'));
     expect(props.onDeleteAll).not.toHaveBeenCalled();
   });
+
+  it('keeps the rename open on Enter that confirms an IME candidate', () => {
+    const props = renderSidebar();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Options for Photosynthesis' })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    const input = screen.getByRole('textbox', { name: 'Conversation title' });
+    fireEvent.change(input, { target: { value: 'こうごうせい' } });
+
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(props.onRename).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('textbox', { name: 'Conversation title' })
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(props.onRename).toHaveBeenCalledWith(1, 'こうごうせい');
+  });
 });

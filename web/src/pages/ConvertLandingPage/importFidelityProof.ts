@@ -49,3 +49,50 @@ export const plecoFidelityProof: WhatComesAcrossItem[] = [
     body: 'Pleco categories are not read as tags. Tag the cards in Anki after import.',
   },
 ];
+
+const clozeStaysClickable: WhatComesAcrossItem = {
+  title: 'Cloze deletions stay clickable',
+  body: '{{c1::...}} becomes a real Anki cloze card, not plain text.',
+};
+
+const correctNoteTypes: WhatComesAcrossItem = {
+  title: 'Correct note types',
+  body: 'Basic, Cloze, and front/back map to the right Anki note type so import is clean.',
+};
+
+const imagesRenderInCard: WhatComesAcrossItem = {
+  title: 'Images render in the card',
+  body: 'Embedded images come across and display on the front or back.',
+};
+
+const formattingNotSymbols: WhatComesAcrossItem = {
+  title: 'Formatting, not symbols',
+  body: 'Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters.',
+};
+
+export const notesAppFidelityProof: WhatComesAcrossItem[] = [
+  clozeStaysClickable,
+  imagesRenderInCard,
+  correctNoteTypes,
+  formattingNotSymbols,
+];
+
+export const onenoteFidelityProof: WhatComesAcrossItem[] = [
+  clozeStaysClickable,
+  imagesRenderInCard,
+  correctNoteTypes,
+  {
+    title: 'Word keeps the formatting',
+    body: 'From a Word export, bold, italic, and lists show as real formatting on the card. A PDF export comes across as plain text.',
+  },
+];
+
+export const markdownFidelityProof: WhatComesAcrossItem[] = [
+  clozeStaysClickable,
+  {
+    title: 'Images come across in a .zip',
+    body: "Upload the note and its images together in a .zip, and images written as ![](image.png) show on the card. Obsidian's ![[image]] embeds stay as text.",
+  },
+  correctNoteTypes,
+  formattingNotSymbols,
+];

@@ -96,6 +96,9 @@
     "position": "{{position}} de {{total}}",
     "leftOutNotice": "Esta tarjeta queda fuera de la descarga.",
     "editsNote": "Los cambios y las tarjetas que dejas fuera solo afectan a esta descarga. Una tarjeta que ya está en tu colección de Anki se queda ahí.",
+    "editsRefusedSaved_one": "Descargado, pero {{count}} de tus cambios no se pudo añadir al archivo. Tus cambios siguen aquí para revisarlos.",
+    "editsRefusedSaved_other": "Descargado, pero {{count}} de tus cambios no se pudieron añadir al archivo. Tus cambios siguen aquí para revisarlos.",
+    "editsRefusedNothingSaved": "No se descargó nada: ninguno de tus cambios se pudo añadir a este mazo. Tus cambios siguen aquí para revisarlos.",
     "noFrontText": "Sin texto en el anverso"
   },
   "share": {

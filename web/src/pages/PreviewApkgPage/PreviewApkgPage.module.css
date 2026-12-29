@@ -554,3 +554,7 @@
 .detail .editFieldGroup .iconButton {
   align-self: flex-start;
 }
+
+.refusedNotice {
+  composes: leftOutNotice;
+}
