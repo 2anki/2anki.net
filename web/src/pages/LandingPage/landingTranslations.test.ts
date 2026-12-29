@@ -198,4 +198,26 @@ describe('landing page translations', () => {
       .sort();
     expect(pagesWithUntranslatedSections).toEqual(PAGES_STILL_IN_ENGLISH);
   });
+
+  it('only lets the list of pages still in English shrink', () => {
+    expect(PAGES_STILL_IN_ENGLISH.length).toBeLessThanOrEqual(29);
+  });
+
+  it.each(NON_ENGLISH_LOCALES)(
+    'keeps the same placeholders as English on every landing page key in %s',
+    (locale) => {
+      const localized = flatten(landingIn(locale));
+      const placeholders = (text: string) =>
+        (text.match(/\{\{[^}]*\}\}/g) ?? []).sort();
+      const mismatched = [...english]
+        .filter(([key]) => key.startsWith('pages.') && localized.has(key))
+        .filter(
+          ([key, text]) =>
+            placeholders(localized.get(key) ?? '').join('|') !==
+            placeholders(text).join('|')
+        )
+        .map(([key]) => key);
+      expect(mismatched).toEqual([]);
+    }
+  );
 });

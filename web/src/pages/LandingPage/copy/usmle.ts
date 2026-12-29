@@ -53,7 +53,7 @@ const usmleCopy: LandingCopy = {
     },
     {
       q: 'Can it handle a full course of slides?',
-      a: "Yes. Upload one block at a time (one module, one week, one organ system) rather than an entire year's worth of slides in one file. Anki handles 500-card decks far better than 5,000-card ones, and smaller decks are easier to schedule and share.",
+      a: "Yes. Upload one block at a time (one module, one week, one organ system) rather than an entire year's worth of slides in one file. Anki handles 500-card decks far better than 5000-card ones, and smaller decks are easier to schedule and share.",
     },
     {
       q: 'How is this different from Quizlet?',

@@ -34,7 +34,7 @@ const mcatCopy: LandingCopy = {
     },
     {
       q: 'Should I convert all of content review at once?',
-      a: 'Upload one subject at a time (one biochem chapter, one orgo topic) rather than the whole MCAT in one file. Anki schedules 500-card decks far better than 5 000-card ones.',
+      a: 'Upload one subject at a time (one biochem chapter, one orgo topic) rather than the whole MCAT in one file. Anki schedules 500-card decks far better than 5000-card ones.',
     },
   ],
 };

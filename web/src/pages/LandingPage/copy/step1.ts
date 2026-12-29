@@ -35,7 +35,7 @@ const step1Copy: LandingCopy = {
     },
     {
       q: 'Should I convert a whole system at once?',
-      a: 'Upload one block at a time (one organ system, one Pathoma chapter) rather than all of Step 1 in one file. Anki schedules and shares 500-card decks far more smoothly than 5 000-card ones.',
+      a: 'Upload one block at a time (one organ system, one Pathoma chapter) rather than all of Step 1 in one file. Anki schedules and shares 500-card decks far more smoothly than 5000-card ones.',
     },
   ],
 };

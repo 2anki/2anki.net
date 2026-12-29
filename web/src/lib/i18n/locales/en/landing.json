@@ -298,7 +298,7 @@
         },
         "3": {
           "q": "What if my file has thousands of bullets?",
-          "a": "We'll convert all of them. Big files take longer, usually under a minute for 1 000 cards. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files."
+          "a": "We'll convert all of them. Big files take longer, usually under a minute for 1000 cards. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files."
         }
       },
       "relatedLinks": {
@@ -355,7 +355,7 @@
         },
         "3": {
           "q": "Should I convert all of content review at once?",
-          "a": "Upload one subject at a time (one biochem chapter, one orgo topic) rather than the whole MCAT in one file. Anki schedules 500-card decks far better than 5 000-card ones."
+          "a": "Upload one subject at a time (one biochem chapter, one orgo topic) rather than the whole MCAT in one file. Anki schedules 500-card decks far better than 5000-card ones."
         }
       },
       "relatedLinks": {
@@ -658,7 +658,7 @@
         },
         "3": {
           "q": "Should I convert a whole system at once?",
-          "a": "Upload one block at a time (one organ system, one Pathoma chapter) rather than all of Step 1 in one file. Anki schedules and shares 500-card decks far more smoothly than 5 000-card ones."
+          "a": "Upload one block at a time (one organ system, one Pathoma chapter) rather than all of Step 1 in one file. Anki schedules and shares 500-card decks far more smoothly than 5000-card ones."
         }
       },
       "relatedLinks": {
@@ -708,7 +708,7 @@
         },
         "2": {
           "q": "Can it handle a full course of slides?",
-          "a": "Yes. Upload one block at a time (one module, one week, one organ system) rather than an entire year's worth of slides in one file. Anki handles 500-card decks far better than 5,000-card ones, and smaller decks are easier to schedule and share."
+          "a": "Yes. Upload one block at a time (one module, one week, one organ system) rather than an entire year's worth of slides in one file. Anki handles 500-card decks far better than 5000-card ones, and smaller decks are easier to schedule and share."
         },
         "3": {
           "q": "How is this different from Quizlet?",
