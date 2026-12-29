@@ -795,6 +795,64 @@ describe('ChatPage — conversation selection', () => {
     expect(rowFor('Alpha').className).toMatch(/itemActive/);
   });
 
+  it('keeps the new chat the user sent in when a pending load lands', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    mockPost.mockReturnValueOnce(new Promise(() => {}));
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Beta' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Fresh question' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByText('Fresh question');
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.getByText('Fresh question')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+  });
+
+  it('stays on the open chat the user sent in while another loads', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    mockPost.mockReturnValueOnce(new Promise(() => {}));
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Beta follow-up' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByText('Beta follow-up');
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.getByText('Beta question')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(rowFor('Beta').className).toMatch(/itemActive/);
+  });
+
   it('keeps a pending load when a different conversation is deleted', async () => {
     const alpha = deferred<unknown>();
     mockConversations({ '/api/chat/conversations/1': () => alpha.promise });

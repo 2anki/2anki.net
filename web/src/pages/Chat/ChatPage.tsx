@@ -297,6 +297,7 @@ export default function ChatPage() {
           onConversationNotFound={() => {
             setActiveConversationId(null);
           }}
+          onMessageSent={cancelPendingSelection}
         />
       </div>
     </div>

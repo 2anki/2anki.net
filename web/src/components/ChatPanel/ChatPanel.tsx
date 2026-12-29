@@ -86,6 +86,7 @@ export interface ChatPanelProps {
   onConversationCreated?: (id: number, title: string) => void;
   onConversationNotFound?: () => void;
   onTemplateChange?: (slug: ChatCardTemplate) => void;
+  onMessageSent?: () => void;
 }
 
 const DRAFT_DEBOUNCE_MS = 500;
@@ -686,6 +687,7 @@ export default function ChatPanel({
   onConversationCreated,
   onConversationNotFound,
   onTemplateChange,
+  onMessageSent,
 }: ChatPanelProps) {
   const { t, i18n } = useTranslation('chat');
   const { data: userLocals, refetch: refetchUserLocals } = useUserLocals();
@@ -859,6 +861,7 @@ export default function ChatPanel({
 
   async function sendMessage(rawContent: string) {
     if (!rawContent.trim() && readyChips.length === 0) return;
+    onMessageSent?.();
     track('chat_message_sent', {
       is_new_conversation: activeConversationId == null,
     });
