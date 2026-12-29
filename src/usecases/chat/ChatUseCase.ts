@@ -601,6 +601,7 @@ export class ChatUseCase {
 
     return withAiBudget(user.owner, async () => {
       let existingConversationId: number | null = null;
+      let draftAtSubmit: string | null = null;
       if (input.conversationId != null) {
         const existing = await this.conversationsRepo.findForUser({
           userId: user.owner,
@@ -610,6 +611,7 @@ export class ChatUseCase {
           throw new ChatConversationNotFoundError();
         }
         existingConversationId = existing.id;
+        draftAtSubmit = existing.draft;
       }
 
       const attachmentBlocks = buildAttachmentBlocks(attachments);
@@ -659,6 +661,7 @@ export class ChatUseCase {
         historyMessages,
         userContent,
         onToken,
+        draftToClear: draftAtSubmit ?? content,
       });
 
       await this.persistTurnAttachments({
@@ -848,6 +851,7 @@ export class ChatUseCase {
         })),
         userContent,
         onToken,
+        draftToClear: null,
       });
     });
   }
@@ -862,9 +866,16 @@ export class ChatUseCase {
     }>;
     userContent: Anthropic.MessageParam['content'];
     onToken?: (text: string) => void;
+    draftToClear: string | null;
   }): Promise<SendMessageResult> {
-    const { user, conversationId, historyMessages, userContent, onToken } =
-      params;
+    const {
+      user,
+      conversationId,
+      historyMessages,
+      userContent,
+      onToken,
+      draftToClear,
+    } = params;
 
     const resolvedTemplate: ChatCardTemplate = isChatCardTemplate(
       params.templateSlug
@@ -931,7 +942,8 @@ export class ChatUseCase {
           await this.persistAssistantTurn(
             user.owner,
             conversationId,
-            clarification
+            clarification,
+            draftToClear
           );
           return { content: clarification, conversationId };
         }
@@ -944,7 +956,8 @@ export class ChatUseCase {
       await this.persistAssistantTurn(
         user.owner,
         conversationId,
-        persistedContent
+        persistedContent,
+        draftToClear
       );
       return {
         content: persistedContent,
@@ -956,7 +969,8 @@ export class ChatUseCase {
     await this.persistAssistantTurn(
       user.owner,
       conversationId,
-      assistantContent
+      assistantContent,
+      draftToClear
     );
 
     const userAskedCloze = /\bcloze\b/i.test(
@@ -988,7 +1002,8 @@ export class ChatUseCase {
   private async persistAssistantTurn(
     userId: number,
     conversationId: number,
-    content: string
+    content: string,
+    draftToClear: string | null
   ): Promise<void> {
     try {
       await this.messagesRepo.insert({
@@ -1004,10 +1019,12 @@ export class ChatUseCase {
       throw error;
     }
     await this.conversationsRepo.touch({ userId, conversationId });
-    await this.conversationsRepo.saveDraft({
-      userId,
-      conversationId,
-      content: null,
-    });
+    if (draftToClear != null) {
+      await this.conversationsRepo.clearDraftIfUnchanged({
+        userId,
+        conversationId,
+        expectedDraft: draftToClear,
+      });
+    }
   }
 }

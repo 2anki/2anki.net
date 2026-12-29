@@ -59,6 +59,11 @@ describe('saving the assistant reply when the database refuses it', () => {
       userId: OWNER,
       title: 'An invented chat',
     });
+    await conversations.saveDraft({
+      userId: OWNER,
+      conversationId,
+      content: 'An invented note',
+    });
   });
 
   afterEach(async () => {
@@ -92,13 +97,16 @@ describe('saving the assistant reply when the database refuses it', () => {
       Object.assign(new Error('fk'), { code: '23503' })
     );
     const touch = vi.spyOn(conversations, 'touch');
-    const saveDraft = vi.spyOn(conversations, 'saveDraft');
 
     await expect(sendNote()).rejects.toBeInstanceOf(
       ChatConversationNotFoundError
     );
     expect(touch).not.toHaveBeenCalled();
-    expect(saveDraft).not.toHaveBeenCalled();
+    const conversation = await conversations.findForUser({
+      userId: OWNER,
+      conversationId,
+    });
+    expect(conversation?.draft).toBe('An invented note');
   });
 
   it('rethrows any other database error unchanged', async () => {
