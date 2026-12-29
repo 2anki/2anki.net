@@ -70,7 +70,8 @@
   },
   "tags": {
     "success_one": "Tags adicionadas a {{count}} cartão",
-    "success_other": "Tags adicionadas a {{count}} cartões"
+    "success_other": "Tags adicionadas a {{count}} cartões",
+    "notInSavedChat": "Estes cartões não estão no chat salvo, então não dá para adicionar tags. Baixe o baralho agora ou abra este chat de novo pela sua lista de chats na página Chat para adicionar tags aos cartões salvos."
   },
   "cardPreview": {
     "correctAnswer": "Resposta correta",

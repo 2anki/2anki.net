@@ -70,7 +70,8 @@
   },
   "tags": {
     "success_one": "Tag aggiunti a {{count}} carta",
-    "success_other": "Tag aggiunti a {{count}} carte"
+    "success_other": "Tag aggiunti a {{count}} carte",
+    "notInSavedChat": "Queste carte non sono nella chat salvata, quindi non si possono aggiungere tag. Scarica il mazzo ora, oppure riapri questa chat dall'elenco delle chat nella pagina Chat per aggiungere i tag alle sue carte salvate."
   },
   "cardPreview": {
     "correctAnswer": "Risposta corretta",

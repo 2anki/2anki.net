@@ -31,6 +31,7 @@ export interface TagCardsInput {
 export interface TagCardsResult {
   tags: string[][];
   saved?: boolean;
+  reason?: 'no_matching_deck';
 }
 
 const TAG_PATTERN = /^[a-z0-9][a-z0-9-]{0,23}$/;
@@ -111,7 +112,14 @@ export class TagCardsUseCase {
       cards: input.cards,
     });
     if (reply == null) {
-      return { tags: input.cards.map(() => []), saved: false };
+      console.info('[chat-tag] no matching deck in the conversation', {
+        cardCount: input.cards.length,
+      });
+      return {
+        tags: input.cards.map(() => []),
+        saved: false,
+        reason: 'no_matching_deck',
+      };
     }
 
     const tags = await this.generateTags(input);

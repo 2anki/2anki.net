@@ -78,7 +78,8 @@
     "success_one": "Tagi dodane do {{count}} karty",
     "success_few": "Tagi dodane do {{count}} kart",
     "success_many": "Tagi dodane do {{count}} kart",
-    "success_other": "Tagi dodane do {{count}} karty"
+    "success_other": "Tagi dodane do {{count}} karty",
+    "notInSavedChat": "Tych kart nie ma w zapisanym czacie, więc nie można dodać tagów. Pobierz teraz talię albo otwórz ten czat ponownie z listy czatów na stronie Czat, aby dodać tagi do zapisanych kart."
   },
   "cardPreview": {
     "correctAnswer": "Poprawna odpowiedź",

@@ -1066,7 +1066,12 @@ export default function ChatPanel({
       const result = (await response.json()) as {
         tags: string[][];
         saved?: boolean;
+        reason?: string;
       };
+      if (result.saved === false && result.reason === 'no_matching_deck') {
+        setNetworkError(t('tags.notInSavedChat'));
+        return;
+      }
       if (!Array.isArray(result.tags) || result.saved === false) {
         setNetworkError(t('errors.addTags'));
         return;

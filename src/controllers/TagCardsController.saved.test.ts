@@ -94,7 +94,11 @@ describe('TagCardsController saved field', () => {
     await controller.tag(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ tags: [[]], saved: false });
+    expect(res.body).toEqual({
+      tags: [[]],
+      saved: false,
+      reason: 'no_matching_deck',
+    });
     expect(create).not.toHaveBeenCalled();
   });
 
