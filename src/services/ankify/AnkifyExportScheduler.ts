@@ -16,6 +16,9 @@ export interface ExportLock {
 }
 
 export const RUN_WINDOW_MS = 15 * 60_000;
+export const MAX_EXPORT_MS = 30 * 60_000;
+export const MAX_LOCK_WAIT_MS = 45 * 60_000;
+const MAX_SLOT_WAIT_MS = 23 * 60 * 60_000;
 
 const hasRun = (schedule: AnkifyExportSchedule, runAt: Date): boolean =>
   schedule.last_run_at != null && schedule.last_run_at >= runAt;
@@ -127,7 +130,8 @@ export class AnkifyExportScheduler {
     schedule: AnkifyExportSchedule,
     runAt: Date
   ): Promise<void> {
-    const giveUpAt = runAt.getTime() + RUN_WINDOW_MS;
+    const slotWaitEndsAt = runAt.getTime() + MAX_SLOT_WAIT_MS;
+    let lockWaitEndsAt: number | null = null;
     for (;;) {
       const run = await this.lock.runExclusivelyForId(
         ADVISORY_LOCK_NAMESPACES.ankifyReviewExport,
@@ -137,7 +141,12 @@ export class AnkifyExportScheduler {
       if (run.acquired) {
         return;
       }
-      if (this.now().getTime() >= giveUpAt) {
+      const now = this.now().getTime();
+      const giveUpAt =
+        run.reason === 'held'
+          ? (lockWaitEndsAt ??= now + MAX_LOCK_WAIT_MS)
+          : slotWaitEndsAt;
+      if (now >= giveUpAt) {
         console.warn(
           `[ankify-scheduler] schedule ${schedule.id} for owner ${schedule.owner} gave up waiting to export (${run.reason})`
         );
@@ -158,11 +167,24 @@ export class AnkifyExportScheduler {
       );
       return;
     }
-    await this.useCase.execute({
-      owner,
-      databaseId: schedule.database_id,
-      dateRangeDays: schedule.date_range_days ?? undefined,
-    });
+    await this.exportWithDeadline(schedule);
     await this.repo.markRun(schedule.id, runAt);
+  }
+
+  private async exportWithDeadline(
+    schedule: AnkifyExportSchedule
+  ): Promise<void> {
+    const deadline = new AbortController();
+    const timer = setTimeout(() => deadline.abort(), MAX_EXPORT_MS);
+    try {
+      await this.useCase.execute({
+        owner: schedule.owner,
+        databaseId: schedule.database_id,
+        dateRangeDays: schedule.date_range_days ?? undefined,
+        deadline: deadline.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }

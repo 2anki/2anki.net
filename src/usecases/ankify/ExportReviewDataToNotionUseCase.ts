@@ -48,6 +48,7 @@ export interface ExportReviewDataInput {
   databaseId: string;
   dateRangeDays?: number;
   ankiConnectHost?: string;
+  deadline?: AbortSignal;
 }
 
 export type ExportDayErrorCode = 'tracker_property_invalid' | 'day_failed';
@@ -90,7 +91,8 @@ export type NotionClientFactory = (token: string) => NotionExportClient;
 export type AnkiConnectFactoryForExport = (
   host: string,
   port: number,
-  apiKey: string | null
+  apiKey: string | null,
+  deadline?: AbortSignal
 ) => AnkiConnectClient;
 
 export class ExportReviewDataToNotionUseCase {
@@ -121,7 +123,8 @@ export class ExportReviewDataToNotionUseCase {
     const ac = this.ankiConnect(
       host,
       client.anki_port,
-      client.anki_connect_api_key
+      client.anki_connect_api_key,
+      input.deadline
     );
 
     const { filtered, minutesByDay } = await this.loadHistory(
@@ -139,7 +142,13 @@ export class ExportReviewDataToNotionUseCase {
       totalDays: filtered.length,
     };
 
-    for (const [date, reviewCount] of filtered) {
+    const days =
+      input.deadline == null
+        ? filtered
+        : [...filtered].sort(([a], [b]) => b.localeCompare(a));
+
+    for (const [date, reviewCount] of days) {
+      input.deadline?.throwIfAborted();
       await this.exportDay({
         notion,
         databaseId: input.databaseId,

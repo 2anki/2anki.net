@@ -5,6 +5,8 @@ import { ExportReviewDataToNotionUseCase } from '../../usecases/ankify/ExportRev
 import {
   AnkifyExportScheduler,
   ExportLock,
+  MAX_EXPORT_MS,
+  MAX_LOCK_WAIT_MS,
   RUN_WINDOW_MS,
 } from './AnkifyExportScheduler';
 
@@ -47,6 +49,7 @@ function setUp(
       store.row = { ...store.row!, last_run_at: runAt };
     },
   };
+  let held = false;
   const lock: ExportLock = {
     runExclusivelyForId: async <T>(
       _namespace: number,
@@ -54,18 +57,26 @@ function setUp(
       fn: () => Promise<T>
     ): Promise<ExclusiveRun<T>> => {
       const reason = refusals.shift();
-      return reason == null
-        ? { acquired: true, value: await fn() }
-        : { acquired: false, reason };
+      if (reason != null) {
+        return { acquired: false, reason };
+      }
+      held = true;
+      try {
+        return { acquired: true, value: await fn() };
+      } finally {
+        held = false;
+      }
     },
   };
-  const execute = vi.fn(async () => undefined);
+  const execute = vi.fn(
+    async (_input: { deadline?: AbortSignal }): Promise<void> => undefined
+  );
   const scheduler = new AnkifyExportScheduler(
     repo,
     { execute } as unknown as ExportReviewDataToNotionUseCase,
     lock
   );
-  return { store, repo, execute, scheduler };
+  return { store, repo, execute, scheduler, lockIsHeld: () => held };
 }
 
 describe('AnkifyExportScheduler', () => {
@@ -144,19 +155,59 @@ describe('AnkifyExportScheduler', () => {
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
-  it('stops waiting for the lock after the run window and exports the next day', async () => {
+  it('stops waiting for a lock that is never freed and exports the next day', async () => {
     vi.setSystemTime(after(-MINUTE_MS));
-    const refusals = Array<'held'>(1000).fill('held');
+    const refusals = Array<'held'>(2000).fill('held');
     const { scheduler, execute } = setUp(scheduleRow(), refusals);
 
     await scheduler.recoverAll();
-    await vi.advanceTimersByTimeAsync(RUN_WINDOW_MS + 2 * MINUTE_MS);
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_WAIT_MS + 2 * MINUTE_MS);
     refusals.length = 0;
     await vi.advanceTimersByTimeAsync(60 * MINUTE_MS);
     expect(execute).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(DAY_MS);
 
     expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('exports the day after other owners held every lock slot past the run window', async () => {
+    vi.setSystemTime(after(-MINUTE_MS));
+    const refusals = Array<'at_capacity'>(5000).fill('at_capacity');
+    const { scheduler, execute, store } = setUp(scheduleRow(), refusals);
+
+    await scheduler.recoverAll();
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_WAIT_MS + RUN_WINDOW_MS);
+    expect(execute).not.toHaveBeenCalled();
+    refusals.length = 0;
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(store.row?.last_run_at).toEqual(EXPORT_TIME);
+  });
+
+  it('tells a slow export to stop at the deadline and keeps the lock until it has', async () => {
+    vi.setSystemTime(after(-MINUTE_MS));
+    const { scheduler, execute, store, lockIsHeld } = setUp(scheduleRow());
+    let stopExport: (reason: Error) => void = () => undefined;
+    execute.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          stopExport = reject;
+        })
+    );
+
+    await scheduler.recoverAll();
+    await vi.advanceTimersByTimeAsync(MAX_EXPORT_MS);
+    const { deadline } = execute.mock.calls[0][0];
+    expect(deadline?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE_MS);
+    expect(deadline?.aborted).toBe(true);
+    expect(lockIsHeld()).toBe(true);
+    stopExport(new Error('stopped at the deadline'));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(lockIsHeld()).toBe(false);
+    expect(store.row?.last_run_at).toEqual(after(-DAY_MS));
   });
 
   it('exports nothing for a schedule deleted through the other process', async () => {
