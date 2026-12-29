@@ -183,7 +183,7 @@ export default function PreviewApkgPage({
     if (sideBySide && detailRef.current != null) {
       detailRef.current.scrollTop = 0;
     }
-  }, [selectedId, sideBySide]);
+  }, [selectedId, deckId, sideBySide]);
 
   const handleRestoreAll = useCallback(() => {
     setEditMap(new Map());

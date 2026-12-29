@@ -394,6 +394,60 @@ describe('PreviewApkgPage', () => {
         expect(panel).toHaveTextContent('28 of 30');
         expect(panel.scrollTop).toBe(0);
       });
+
+      it('opens the first card of a newly chosen deck at its top', async () => {
+        fetchMock.mockImplementation(async (url: string) => {
+          const otherDeck = url.includes('deck_id=3');
+          const body = url.includes('/meta')
+            ? {
+                totalCards: 35,
+                decks: [
+                  {
+                    id: 2,
+                    fullName: 'Pharmacology',
+                    path: ['Pharmacology'],
+                    cardCount: 30,
+                  },
+                  {
+                    id: 3,
+                    fullName: 'Anatomy',
+                    path: ['Anatomy'],
+                    cardCount: 5,
+                  },
+                ],
+              }
+            : {
+                cards: otherDeck
+                  ? Array.from({ length: 5 }, (_, i) => cardFor(i + 31))
+                  : Array.from({ length: 30 }, (_, i) => cardFor(i + 1)),
+                nextCursor: null,
+                total: otherDeck ? 5 : 30,
+              };
+          return new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        });
+        await panelAt(72);
+        const deckSelect = await screen.findByRole('combobox');
+        const findPanel = () =>
+          screen.findByRole('region', { name: 'Selected card' });
+        fireEvent.change(deckSelect, { target: { value: '3' } });
+        await waitFor(async () =>
+          expect(await findPanel()).toHaveTextContent('1 of 5')
+        );
+        fireEvent.change(deckSelect, { target: { value: '' } });
+        await waitFor(async () =>
+          expect(await findPanel()).toHaveTextContent('1 of 30')
+        );
+        const panel = await findPanel();
+        panel.scrollTop = 500;
+
+        fireEvent.change(deckSelect, { target: { value: '3' } });
+
+        await waitFor(() => expect(panel).toHaveTextContent('1 of 5'));
+        expect(panel.scrollTop).toBe(0);
+      });
     });
 
     describe('with the card stacked above the list', () => {

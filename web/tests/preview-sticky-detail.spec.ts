@@ -62,7 +62,6 @@ test.describe('deck preview at desktop width', () => {
     await page.goto('/preview/apkg/deck-key');
     const panel = page.getByRole('region', { name: 'Selected card' });
     await expect(panel).toBeVisible();
-    const topBefore = (await panel.boundingBox())?.y ?? 0;
 
     await page.mouse.wheel(0, 2500);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(
@@ -71,7 +70,7 @@ test.describe('deck preview at desktop width', () => {
 
     const topAfter = (await panel.boundingBox())?.y ?? -1;
     expect(topAfter).toBeGreaterThanOrEqual(0);
-    expect(topAfter).toBeLessThanOrEqual(Math.max(topBefore, 120));
+    expect(topAfter).toBeLessThanOrEqual(120);
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 
@@ -106,6 +105,9 @@ test.describe('deck preview on a phone', () => {
       page.getByRole('region', { name: 'Selected card' })
     ).toBeVisible();
     await page.mouse.wheel(0, 2500);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0);
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 });
