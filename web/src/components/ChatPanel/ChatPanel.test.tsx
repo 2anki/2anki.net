@@ -2251,6 +2251,7 @@ describe('ChatPanel — attachment type and count checks', () => {
     ['notes.zip', '', 'application/zip'],
     ['notes.zip', 'application/x-zip-compressed', 'application/zip'],
     ['notes.md', 'text/x-markdown', 'text/markdown'],
+    ['notes.pdf', 'application/pdf', 'application/pdf'],
   ])(
     'attaches %s with browser type "%s" and sends it as %s',
     async (name, browserType, expectedType) => {
