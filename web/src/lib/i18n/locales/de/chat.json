@@ -71,7 +71,7 @@
   "tags": {
     "success_one": "Tags zu {{count}} Karte hinzugefügt",
     "success_other": "Tags zu {{count}} Karten hinzugefügt",
-    "notInSavedChat": "Diese Karten sind nicht im gespeicherten Chat, deshalb können keine Tags hinzugefügt werden. Lade die Seite neu und füge dann Tags zu den Karten hinzu, die sie zeigt."
+    "notInSavedChat": "Diese Karten sind nicht im gespeicherten Chat, deshalb können keine Tags hinzugefügt werden. Lade den Stapel jetzt herunter oder lade die Seite neu, um die gespeicherten Karten zu taggen."
   },
   "cardPreview": {
     "correctAnswer": "Richtige Antwort",

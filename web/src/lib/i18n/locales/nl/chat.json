@@ -71,7 +71,7 @@
   "tags": {
     "success_one": "Tags toegevoegd aan {{count}} kaart",
     "success_other": "Tags toegevoegd aan {{count}} kaarten",
-    "notInSavedChat": "Deze kaarten staan niet in de opgeslagen chat, dus er kunnen geen tags worden toegevoegd. Laad de pagina opnieuw en voeg dan tags toe aan de kaarten die je ziet."
+    "notInSavedChat": "Deze kaarten staan niet in de opgeslagen chat, dus er kunnen geen tags worden toegevoegd. Download het deck nu, of laad de pagina opnieuw om de opgeslagen kaarten te taggen."
   },
   "cardPreview": {
     "correctAnswer": "Juiste antwoord",

@@ -571,7 +571,7 @@ describe('ChatPanel — add tags feedback', () => {
 
     expect(
       await screen.findByText(
-        "These cards aren't in the saved chat, so tags can't be added. Reload the page, then add tags to the cards it shows."
+        "These cards aren't in the saved chat, so tags can't be added. Download the deck now, or reload the page to tag the saved cards."
       )
     ).toBeInTheDocument();
     expect(

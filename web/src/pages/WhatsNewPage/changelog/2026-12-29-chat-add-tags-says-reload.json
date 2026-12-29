@@ -2,5 +2,5 @@
   "id": "2026-12-29-chat-add-tags-says-reload",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Add tags in chat tells you to reload the page when the cards are not in the saved chat, instead of asking you to try again"
+  "title": "Add tags in chat now says to download the deck or reload when the cards aren't saved, instead of asking you to try again"
 }
