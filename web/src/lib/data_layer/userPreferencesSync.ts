@@ -1,5 +1,6 @@
 import i18n, { LANGUAGE_STORAGE_KEY } from '../i18n';
 import { hasSessionHint } from '../sessionHint';
+import { UNAUTHORIZED } from '../backend/http';
 
 export const CARD_OPTION_KEYS = [
   'deckName',
@@ -87,36 +88,58 @@ function collectCardOptions(): Record<string, string> {
   return result;
 }
 
+function collectPreferencesBody(): Record<string, unknown> {
+  const cardOptions = collectCardOptions();
+  const theme = localStorage.getItem('2anki-theme');
+  const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  const body: Record<string, unknown> = {};
+  if (Object.keys(cardOptions).length > 0) {
+    body.cardOptions = cardOptions;
+  }
+  if (theme != null) {
+    body.theme = theme;
+  }
+  if (language != null) {
+    body.language = language;
+  }
+  return body;
+}
+
+function patchPreferences(body: Record<string, unknown>): Promise<Response> {
+  return fetch(PREFERENCES_URL, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 export function scheduleSync(): void {
   cancelPendingSync();
   debounceTimer = setTimeout(async () => {
     debounceTimer = null;
     if (!hasSessionHint()) return;
-    const cardOptions = collectCardOptions();
-    const theme = localStorage.getItem('2anki-theme');
-    const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    const body: Record<string, unknown> = {};
-    if (Object.keys(cardOptions).length > 0) {
-      body.cardOptions = cardOptions;
-    }
-    if (theme != null) {
-      body.theme = theme;
-    }
-    if (language != null) {
-      body.language = language;
-    }
+    const body = collectPreferencesBody();
     if (Object.keys(body).length === 0) return;
     try {
-      await fetch(PREFERENCES_URL, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
+      await patchPreferences(body);
     } catch {
       // silent — next save will retry
     }
   }, 500);
+}
+
+export async function syncPreferencesNow(): Promise<boolean> {
+  cancelPendingSync();
+  if (!hasSessionHint()) return true;
+  const body = collectPreferencesBody();
+  if (Object.keys(body).length === 0) return true;
+  try {
+    const response = await patchPreferences(body);
+    return response.ok || response.status === UNAUTHORIZED;
+  } catch {
+    return false;
+  }
 }
 
 export async function acknowledgeAnkiWeb(): Promise<void> {
