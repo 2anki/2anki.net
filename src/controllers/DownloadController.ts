@@ -2,10 +2,11 @@ import { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { randomUUID } from 'node:crypto';
-import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { once } from 'node:events';
-import StorageHandler from '../lib/storage/StorageHandler';
+import StorageHandler, {
+  type StoredObjectStream,
+} from '../lib/storage/StorageHandler';
 import DownloadService from '../services/DownloadService';
 import { canAccess } from '../lib/misc/canAccess';
 import { DownloadPage } from '../ui/pages/DownloadPage';
@@ -69,6 +70,26 @@ function resolveDownloadIdentity(
 
 const STALE_SPOOL_MS = 60 * 60 * 1000;
 
+const DOWNLOAD_IDLE_MS = 60_000;
+const DEADLINE_BASE_MS = 60_000;
+const SLOWEST_BYTES_PER_SECOND = 16 * 1024;
+
+export function storedDownloadDeadlineMs(bytes: number): number {
+  return DEADLINE_BASE_MS + (bytes * 1000) / SLOWEST_BYTES_PER_SECOND;
+}
+
+interface DownloadTimeouts {
+  idleMs?: number;
+  deadlineMs?: (bytes: number) => number;
+}
+
+class DownloadDeadlineError extends Error {
+  constructor() {
+    super('The download ran out of time.');
+    this.name = 'DownloadDeadlineError';
+  }
+}
+
 // A spool file outlives its download only when the process died mid-serve.
 // Pruning by age on the next download keeps the dir self-contained; a file
 // still being served survives its own unlink through the open descriptor.
@@ -111,10 +132,21 @@ function isRegularFile(filePath: string): boolean {
 }
 
 class DownloadController {
+  private readonly idleMs: number;
+
+  private readonly deadlineMs: (bytes: number) => number;
+
   constructor(
     private readonly service: DownloadService,
-    private readonly jobRepository?: JobRepository
-  ) {}
+    private readonly jobRepository?: JobRepository,
+    {
+      idleMs = DOWNLOAD_IDLE_MS,
+      deadlineMs = storedDownloadDeadlineMs,
+    }: DownloadTimeouts = {}
+  ) {
+    this.idleMs = idleMs;
+    this.deadlineMs = deadlineMs;
+  }
 
   async getFile(req: Request, res: Response, storage: StorageHandler) {
     const { key } = req.params;
@@ -131,7 +163,7 @@ class DownloadController {
         const filename = downloadFilename(key, dbName);
         res.setHeader('Content-Type', 'application/octet-stream');
         res.setHeader('Content-Disposition', buildContentDisposition(filename));
-        await this.serveStoredObject(stored.body, res, owner);
+        await this.serveStoredObject(stored, res, owner);
         return;
       }
       console.info('Download link expired', { owner });
@@ -195,7 +227,7 @@ class DownloadController {
       }
       res.setHeader('Content-Type', 'application/octet-stream');
       res.setHeader('Cache-Control', 'private, no-store');
-      await this.serveStoredObject(stored.body, res, null);
+      await this.serveStoredObject(stored, res, null);
     } catch (error) {
       if (this.service.isMissingDownloadError(error)) {
         return res.status(404).send();
@@ -223,19 +255,45 @@ class DownloadController {
   // earlier process left behind are pruned on the next download, so the spool
   // dir never relies on another sweeper; an unlinked file stays readable
   // through its open descriptor, so pruning cannot cut a slow download short.
+  // Each download still has a deadline, a minute plus the deck at 16 KiB/s
+  // (room for that 30 KB/s reader), and a minute's idle limit once sending,
+  // so a stalled client or storage read cannot hold the spool open forever.
   private async serveStoredObject(
-    body: Readable,
+    stored: StoredObjectStream,
     res: Response,
     owner: unknown
   ) {
+    const { body } = stored;
     const spoolDir = path.join(process.env.WORKSPACE_BASE!, SPOOL_DIR_NAME);
     const spoolPath = path.join(spoolDir, `${randomUUID()}.apkg`);
     const discardSpool = () =>
       fs.promises.rm(spoolPath, { force: true }).catch(() => undefined);
     let clientGone = false;
     let file: fs.ReadStream | undefined;
+    const startedAt = Date.now();
+    let deadline: NodeJS.Timeout | undefined;
+    const stopDeadline = () => clearTimeout(deadline);
+    const armDeadline = (bytes: number) => {
+      stopDeadline();
+      const remainingMs = startedAt + this.deadlineMs(bytes) - Date.now();
+      deadline = setTimeout(
+        () => {
+          console.warn('Download ran out of time', {
+            owner,
+            phase: file == null ? 'spooling' : 'sending',
+          });
+          if (file == null) {
+            body.destroy(new DownloadDeadlineError());
+          } else {
+            res.destroy();
+          }
+        },
+        Math.max(0, remainingMs)
+      );
+    };
     res.on('close', () => {
       clientGone = true;
+      stopDeadline();
       if (!body.destroyed) {
         body.destroy();
       }
@@ -244,7 +302,7 @@ class DownloadController {
       }
       void discardSpool();
     });
-    const spoolStartedAt = Date.now();
+    armDeadline(stored.contentLength ?? 0);
     try {
       await fs.promises.mkdir(spoolDir, { recursive: true });
       void pruneStaleSpoolFiles(spoolDir);
@@ -255,6 +313,7 @@ class DownloadController {
         console.info('Download abandoned while spooling', { owner });
         return;
       }
+      stopDeadline();
       console.error('Download spool failed', {
         owner,
         name: (error as { name?: string })?.name,
@@ -273,7 +332,7 @@ class DownloadController {
     console.info('Download spooled', {
       owner,
       bytes: size,
-      spoolMs: Date.now() - spoolStartedAt,
+      spoolMs: Date.now() - startedAt,
     });
     if (clientGone) {
       await discardSpool();
@@ -288,6 +347,11 @@ class DownloadController {
       await discardSpool();
       return;
     }
+    armDeadline(size);
+    res.setTimeout(this.idleMs, () => {
+      console.warn('Download stalled', { owner });
+      res.destroy();
+    });
     file.on('error', (error) => {
       console.error('Download spool read failed', {
         owner,
