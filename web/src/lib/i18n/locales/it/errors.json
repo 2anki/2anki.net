@@ -192,6 +192,18 @@
         "title": "Un’impostazione salvata in questo browser è troppo lunga per essere inviata con il tuo file.",
         "detail": "Apri le Impostazioni, scegli Ripristina i valori predefiniti e carica di nuovo."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "Non siamo riusciti a leggere questo PDF.",
+      "detail": "Potrebbe essere danneggiato, protetto da password o in una variante non supportata. Esporta di nuovo il PDF o dividilo in file più piccoli."
+    },
+    "docx_processing_failed": {
+      "title": "Non siamo riusciti a leggere questo .docx.",
+      "detail": "Potrebbe essere stato rinominato da un altro formato. Esportalo di nuovo da Word o Google Docs."
+    },
+    "notion_unavailable": {
+      "title": "Notion ha dei problemi in questo momento.",
+      "detail": "Riprova tra un minuto."
     }
   },
   "presenter": {

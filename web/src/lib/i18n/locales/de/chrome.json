@@ -9,7 +9,9 @@
     "openNavigation": "Navigation öffnen",
     "home": "2anki Startseite",
     "skipToContent": "Zum Inhalt springen",
-    "sidebarLabel": "Hauptnavigation"
+    "sidebarLabel": "Hauptnavigation",
+    "expand": "Ausklappen",
+    "collapse": "Einklappen"
   },
   "theme": {
     "appearance": "Darstellung",

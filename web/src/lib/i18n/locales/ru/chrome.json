@@ -9,7 +9,9 @@
     "openNavigation": "Открыть навигацию",
     "home": "Главная 2anki",
     "skipToContent": "Перейти к содержимому",
-    "sidebarLabel": "Основная навигация"
+    "sidebarLabel": "Основная навигация",
+    "expand": "Развернуть",
+    "collapse": "Свернуть"
   },
   "theme": {
     "appearance": "Оформление",

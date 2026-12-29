@@ -329,6 +329,16 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     detail:
       'Try splitting the file into smaller pieces, or remove very large embedded images.',
   },
+  pdf_processing_failed: {
+    title: "We couldn't read this PDF.",
+    detail:
+      'It may be damaged, password-protected or an unsupported variant. Export the PDF again or split it into smaller files.',
+  },
+  docx_processing_failed: {
+    title: "We couldn't read this .docx.",
+    detail:
+      'It may have been renamed from another format. Export it again from Word or Google Docs.',
+  },
   notion_rate_limit: {
     title: 'Notion is rate-limiting us right now.',
     detail: 'Wait a minute and convert again.',

@@ -30,6 +30,7 @@ import {
   prepareImageForVision,
   type PreparedImage,
 } from '../../lib/image/prepareImageForVision';
+import { ImageTooLargeToShrinkError } from '../../lib/image/ImageTooLargeToShrinkError';
 import { parseNeedsChoice, type PhotoNeedsChoice } from './photoChoice';
 import { PhotoChoiceView, type PhotoBuildRequest } from './PhotoChoiceView';
 
@@ -347,8 +348,8 @@ export function PhotoToFlashcardsPage() {
     } catch (decodeError) {
       return {
         error:
-          decodeError instanceof Error
-            ? decodeError.message
+          decodeError instanceof ImageTooLargeToShrinkError
+            ? t('photo.tooLarge')
             : t('photo.readError'),
       };
     }

@@ -9,7 +9,9 @@
     "openNavigation": "Navigatie openen",
     "home": "2anki home",
     "skipToContent": "Ga naar inhoud",
-    "sidebarLabel": "Hoofdnavigatie"
+    "sidebarLabel": "Hoofdnavigatie",
+    "expand": "Uitklappen",
+    "collapse": "Inklappen"
   },
   "theme": {
     "appearance": "Weergave",

@@ -9,7 +9,9 @@
     "openNavigation": "Otwórz nawigację",
     "home": "Strona główna 2anki",
     "skipToContent": "Przejdź do treści",
-    "sidebarLabel": "Nawigacja główna"
+    "sidebarLabel": "Nawigacja główna",
+    "expand": "Rozwiń",
+    "collapse": "Zwiń"
   },
   "theme": {
     "appearance": "Wygląd",

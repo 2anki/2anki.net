@@ -192,6 +192,18 @@
         "title": "A setting saved in this browser is too long to send with your upload.",
         "detail": "Open Settings, choose Reset to defaults, and upload again."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "We couldn't read this PDF.",
+      "detail": "It may be damaged, password-protected or an unsupported variant. Export the PDF again or split it into smaller files."
+    },
+    "docx_processing_failed": {
+      "title": "We couldn't read this .docx.",
+      "detail": "It may have been renamed from another format. Export it again from Word or Google Docs."
+    },
+    "notion_unavailable": {
+      "title": "Notion is having trouble right now.",
+      "detail": "Try again in a minute."
     }
   },
   "presenter": {

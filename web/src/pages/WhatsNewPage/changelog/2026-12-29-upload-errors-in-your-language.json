@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-upload-errors-in-your-language",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "When a PDF, .docx or photo can't be read, the message now shows in your language instead of English"
+}

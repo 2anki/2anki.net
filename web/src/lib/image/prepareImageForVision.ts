@@ -1,3 +1,5 @@
+import { ImageTooLargeToShrinkError } from './ImageTooLargeToShrinkError';
+
 // Anthropic's vision API caps each image at 5 MB (decoded) and downscales
 // anything larger than ~1568px on the long edge anyway. We re-encode every
 // upload to a JPEG that fits comfortably under both limits, which also gives
@@ -75,7 +77,5 @@ export async function prepareImageForVision(
     scale *= 0.75;
   }
 
-  throw new Error(
-    'Could not shrink this image enough. Try a smaller or lower-resolution photo.'
-  );
+  throw new ImageTooLargeToShrinkError();
 }
