@@ -65,6 +65,8 @@ vi.mock('@xyflow/react', () => ({
 
 const FREE_NODE_LIMIT = 50;
 const SAVE_DEBOUNCE_MS = 800;
+const SAVE_FAILED_NOTICE =
+  "Your latest changes aren't saved. Check your connection, then save again.";
 
 function mapWithNodes(nodeCount: number) {
   return {
@@ -134,6 +136,7 @@ function overLimitIs402WithoutCap(nodeCount: number): Response {
 
 let patchReply: PatchReply = overLimitIs402;
 let patchedNodeCounts: number[] = [];
+let patchedFirstLabels: string[] = [];
 let patchedTitles: string[] = [];
 let exportRequests = 0;
 
@@ -143,7 +146,7 @@ function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
   if (method === 'PATCH' && url === '/api/mindmaps/map-1') {
     const body = JSON.parse(String(init?.body)) as {
       title?: string;
-      data?: { nodes: unknown[] };
+      data?: { nodes: { label: string }[] };
     };
     if (body.data == null) {
       patchedTitles.push(String(body.title));
@@ -151,6 +154,7 @@ function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
     }
     const nodeCount = body.data.nodes.length;
     patchedNodeCounts.push(nodeCount);
+    patchedFirstLabels.push(body.data.nodes[0].label);
     return Promise.resolve(patchReply(nodeCount));
   }
   if (method === 'POST' && url === '/api/mindmaps/map-1/export') {
@@ -432,7 +436,7 @@ describe('MindmapEditor autosave over the node limit', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   }, 10000);
 
-  it('drops the limit notice when the save back under the limit fails with a 500', async () => {
+  it('swaps the limit notice for the save failure notice when the save back under the limit fails with a 500', async () => {
     patchReply = (nodeCount) =>
       nodeCount > access.maxNodesPerMap
         ? overLimitIs402(nodeCount)
@@ -448,7 +452,10 @@ describe('MindmapEditor autosave over the node limit', () => {
     await waitFor(() => expect(patchedNodeCounts).toEqual([51, 50]), {
       timeout: 3000,
     });
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(SAVE_FAILED_NOTICE)
+    );
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(canvas).toHaveTextContent('Beta blocker');
   });
 
@@ -481,6 +488,57 @@ describe('MindmapEditor autosave over the node limit', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     }
   );
+});
+
+describe('MindmapEditor autosave failure', () => {
+  beforeEach(() => {
+    access = accessFor(FREE_NODE_LIMIT, true);
+    storedMap = mapWithNodes(3);
+    limitsLoaded = true;
+    limitsFail = false;
+    patchedNodeCounts = [];
+    patchedFirstLabels = [];
+    patchedTitles = [];
+    vi.stubGlobal('fetch', vi.fn(fakeServer));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['a 500', () => jsonResponse(500, { message: 'Internal error' })],
+    ['a network failure', () => Promise.reject(new TypeError('offline'))],
+  ])(
+    'says the changes are not saved and keeps the edit after %s',
+    async (_label, failure) => {
+      patchReply = failure;
+      const canvas = await renderLoadedEditor();
+
+      renameFirstNode(canvas, 'Beta blocker');
+
+      const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+      expect(notice).toHaveTextContent(SAVE_FAILED_NOTICE);
+      expect(
+        within(notice).getByRole('button', { name: 'Save again' })
+      ).toBeEnabled();
+      expect(canvas).toHaveTextContent('Beta blocker');
+    }
+  );
+
+  it('saves the latest version and clears the notice on Save again', async () => {
+    patchReply = () => jsonResponse(500, { message: 'Internal error' });
+    const canvas = await renderLoadedEditor();
+    renameFirstNode(canvas, 'Beta blocker');
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+    renameFirstNode(canvas, 'Beta blocker 2');
+
+    patchReply = () => jsonResponse(200, storedMap);
+    fireEvent.click(within(notice).getByRole('button', { name: 'Save again' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(patchedFirstLabels).toEqual(['Beta blocker', 'Beta blocker 2']);
+  });
 });
 
 describe('MindmapEditor autosave over the link limit', () => {
