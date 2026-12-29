@@ -48,6 +48,7 @@ const errorForLog = (error: unknown): { name?: string; code?: unknown } => {
 export class AnkifyExportScheduler {
   private readonly timers = new Map<number, NodeJS.Timeout>();
   private readonly runs = new Map<number, OwnerRun>();
+  private readonly changeCounts = new Map<number, number>();
   private readonly stopping = new AbortController();
 
   constructor(
@@ -71,6 +72,7 @@ export class AnkifyExportScheduler {
 
   async configure(schedule: AnkifyExportSchedule): Promise<void> {
     if (schedule.enabled) {
+      this.countChange(schedule.owner);
       this.armSchedule(schedule, this.nextRunAt(schedule));
     } else {
       this.cancel(schedule.owner);
@@ -78,11 +80,20 @@ export class AnkifyExportScheduler {
   }
 
   cancel(owner: number): void {
+    this.countChange(owner);
     this.clearTimer(owner);
     const run = this.runs.get(owner);
     if (run != null) {
       run.pendingRunAt = null;
     }
+  }
+
+  private countChange(owner: number): void {
+    this.changeCounts.set(owner, this.changeCount(owner) + 1);
+  }
+
+  private changeCount(owner: number): number {
+    return this.changeCounts.get(owner) ?? 0;
   }
 
   private clearTimer(owner: number): void {
@@ -144,10 +155,11 @@ export class AnkifyExportScheduler {
     schedule: AnkifyExportSchedule,
     runAt: Date
   ): Promise<void> {
+    const changesAtStart = this.changeCount(schedule.owner);
     const current = this.runs.get(schedule.owner);
     if (current != null) {
       this.runAfterCurrent(current, schedule, runAt);
-      await this.rearm(schedule, runAt);
+      await this.rearm(schedule, runAt, changesAtStart);
       return;
     }
     const run: OwnerRun = {
@@ -159,7 +171,7 @@ export class AnkifyExportScheduler {
     run.ended = this.runUntilNonePending(schedule, run);
     await run.ended;
     this.runs.delete(schedule.owner);
-    await this.rearm(schedule, run.runAt);
+    await this.rearm(schedule, run.runAt, changesAtStart);
   }
 
   private runAfterCurrent(
@@ -203,9 +215,13 @@ export class AnkifyExportScheduler {
 
   private async rearm(
     schedule: AnkifyExportSchedule,
-    runAt: Date
+    runAt: Date,
+    changesAtStart: number
   ): Promise<void> {
-    if (this.stopping.signal.aborted) {
+    const isSuperseded = () =>
+      this.stopping.signal.aborted ||
+      this.changeCount(schedule.owner) !== changesAtStart;
+    if (isSuperseded()) {
       return;
     }
     const afterThisRun = new Date(
@@ -213,12 +229,18 @@ export class AnkifyExportScheduler {
     );
     try {
       const refreshed = await this.repo.findByOwner(schedule.owner);
+      if (isSuperseded()) {
+        return;
+      }
       if (refreshed?.enabled) {
         this.armSchedule(refreshed, this.nextRunAt(refreshed, afterThisRun));
       } else {
         this.cancel(schedule.owner);
       }
     } catch (error) {
+      if (isSuperseded()) {
+        return;
+      }
       console.error(
         `[ankify-scheduler] could not reload schedule ${schedule.id}; keeping its last known time`,
         error

@@ -241,21 +241,6 @@ export async function gracefulShutdown(
     }
   });
 
-  // An .apkg import into Notion runs in this process, outside the pool, so the
-  // pool drain never ends it, and its progress writes keep it newer than the
-  // next color's boot, so that color's sweep never fails it either.
-  phase = 'In-process jobs';
-  await timedPhase('In-process jobs', async () => {
-    try {
-      const failed = await failInProcessJobs(new JobRepository(database));
-      if (failed > 0) {
-        console.info(`[shutdown] Failed ${failed} in-process job(s)`);
-      }
-    } catch (err) {
-      console.error('Failing in-process jobs failed:', err);
-    }
-  });
-
   phase = 'Ankify export';
   let exportEnded = true;
   await timedPhase('Ankify export', async () => {
@@ -269,6 +254,21 @@ export async function gracefulShutdown(
       console.warn(
         `[shutdown] Ankify export still running after ${budgetMs}ms; no longer waiting for it`
       );
+    }
+  });
+
+  // An .apkg import into Notion runs in this process, outside the pool, so the
+  // pool drain never ends it, and its progress writes keep it newer than the
+  // next color's boot, so that color's sweep never fails it either.
+  phase = 'In-process jobs';
+  await timedPhase('In-process jobs', async () => {
+    try {
+      const failed = await failInProcessJobs(new JobRepository(database));
+      if (failed > 0) {
+        console.info(`[shutdown] Failed ${failed} in-process job(s)`);
+      }
+    } catch (err) {
+      console.error('Failing in-process jobs failed:', err);
     }
   });
 

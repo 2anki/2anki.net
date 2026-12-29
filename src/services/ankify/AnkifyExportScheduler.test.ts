@@ -398,6 +398,96 @@ describe('AnkifyExportScheduler', () => {
     expect(exportedTo()).toHaveLength(3);
   });
 
+  it('keeps the re-saved time when the running export ends before it and the schedule cannot be reloaded', async () => {
+    const { repo, store, save, finishExport, exportedTo } =
+      await setUpRunningExport();
+
+    await save({ database_id: 'new-database', time_of_day: '22:01' });
+    const failingReload = vi
+      .spyOn(repo, 'findByOwner')
+      .mockRejectedValue(new Error('connection reset'));
+    await finishExport();
+    failingReload.mockRestore();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(exportedTo()).toEqual(['tracker-database', 'new-database']);
+    expect(store.row?.last_run_at).toEqual(after(MINUTE_MS));
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(DAY_MS);
+    expect(exportedTo()).toHaveLength(3);
+  });
+
+  it('keeps the re-saved time when the running export ends after it is due but before its timer fires', async () => {
+    const { store, save, finishExport, exportedTo } =
+      await setUpRunningExport();
+
+    await vi.advanceTimersByTimeAsync(29_500);
+    await save({ database_id: 'new-database', time_of_day: '22:01' });
+    await vi.advanceTimersByTimeAsync(700);
+    expect(exportedTo()).toEqual(['tracker-database']);
+    await finishExport();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(exportedTo()).toEqual(['tracker-database', 'new-database']);
+    expect(store.row?.last_run_at).toEqual(after(MINUTE_MS));
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  const setUpSlowReload = async () => {
+    const context = await setUpRunningExport();
+    const rowBeforeReload = context.store.row;
+    let settleReload: (error?: Error) => void = () => undefined;
+    vi.spyOn(context.repo, 'findByOwner').mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          settleReload = (error) =>
+            error == null ? resolve(rowBeforeReload) : reject(error);
+        })
+    );
+    await context.finishExport();
+    return {
+      ...context,
+      settleReload: async (error?: Error) => {
+        settleReload(error);
+        await vi.advanceTimersByTimeAsync(0);
+      },
+    };
+  };
+
+  it.each([
+    ['returns the old schedule', undefined],
+    ['fails', new Error('connection reset')],
+  ])(
+    'keeps a time saved while the schedule is being reloaded when the reload %s',
+    async (_label, reloadError) => {
+      const { save, settleReload, exportedTo } = await setUpSlowReload();
+
+      await save({ database_id: 'new-database', time_of_day: '22:01' });
+      await settleReload(reloadError);
+      await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+      expect(exportedTo()).toEqual(['tracker-database', 'new-database']);
+      expect(vi.getTimerCount()).toBe(1);
+    }
+  );
+
+  it.each([
+    ['returns the old schedule', undefined],
+    ['fails', new Error('connection reset')],
+  ])(
+    'arms nothing for a schedule deleted while it is being reloaded when the reload %s',
+    async (_label, reloadError) => {
+      const { store, scheduler, settleReload } = await setUpSlowReload();
+
+      store.row = null;
+      scheduler.cancel(OWNER);
+      await settleReload(reloadError);
+
+      expect(scheduler.isArmed(OWNER)).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    }
+  );
+
   it('exports to the new database when the owner re-saves the schedule while a run waits and the other process records the old time', async () => {
     vi.setSystemTime(after(-MINUTE_MS));
     const refusals = Array<'held'>(2000).fill('held');
