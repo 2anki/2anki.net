@@ -871,6 +871,20 @@ describe.each(providers)(
 
       expect(done.headers.get('location')).toBe(RULES_PAGE);
     });
+
+    it('keeps the rules page type and its way back through the sign-in', async () => {
+      const rulesWithType = `${RULES_PAGE}?type=database&returnTo=%2Fnotion`;
+      const started = await startSignIn(
+        `?redirect=${encodeURIComponent(rulesWithType)}`
+      );
+
+      const done = await finish(
+        started.state,
+        joinCookies(started.stateCookie, started.returnCookie)
+      );
+
+      expect(done.headers.get('location')).toBe(rulesWithType);
+    });
   }
 );
 

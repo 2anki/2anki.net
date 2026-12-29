@@ -509,6 +509,13 @@ describe('getRedirect security tests', () => {
       [`/rules/${pageId}?returnTo=%2F`, `/rules/${pageId}`],
       [`/rules/${pageId}?next=https://evil.com`, `/rules/${pageId}`],
       [`/rules/${pageId}?type=evil`, `/rules/${pageId}`],
+      [`/rules/${pageId}?type=PAGE`, `/rules/${pageId}`],
+      [`/rules/${pageId}?type=evil&type=page`, `/rules/${pageId}`],
+      [`/rules/${pageId}?type=page&type=evil`, `/rules/${pageId}?type=page`],
+      [
+        `/rules/${pageId}?type=page%26returnTo%3D%2F%2Fevil.com`,
+        `/rules/${pageId}`,
+      ],
       [
         `/rules/${pageId}?type=page%0d%0aLocation:%20//evil.com`,
         `/rules/${pageId}`,
