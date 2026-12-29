@@ -1,5 +1,6 @@
 import i18n, { LANGUAGE_STORAGE_KEY } from '../i18n';
 import { hasSessionHint } from '../sessionHint';
+import { UNAUTHORIZED } from '../backend/http';
 
 export const CARD_OPTION_KEYS = [
   'deckName',
@@ -135,7 +136,7 @@ export async function syncPreferencesNow(): Promise<boolean> {
   if (Object.keys(body).length === 0) return true;
   try {
     const response = await patchPreferences(body);
-    return response.ok;
+    return response.ok || response.status === UNAUTHORIZED;
   } catch {
     return false;
   }

@@ -256,6 +256,14 @@ describe('userPreferencesSync — signed-in page (server session hint)', () => {
     await expect(syncPreferencesNow()).resolves.toBe(false);
   });
 
+  it('syncPreferencesNow treats an expired session as a save kept on this device', async () => {
+    localStorage.setItem('deckName', 'Pharmacology');
+    fetchSpy.mockResolvedValue(new Response('{}', { status: 401 }));
+
+    await expect(syncPreferencesNow()).resolves.toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('syncPreferencesNow reports an unreachable server', async () => {
     fetchSpy.mockRejectedValue(new TypeError('offline'));
 

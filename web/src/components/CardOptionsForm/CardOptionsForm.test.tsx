@@ -986,6 +986,32 @@ describe('CardOptionsForm save feedback for the account-default view', () => {
     expect(preferenceCalls()).toHaveLength(0);
   });
 
+  it('treats an expired session like a signed-out save and hands over to onSaved', async () => {
+    document.documentElement.dataset.auth = '1';
+    fetchSpy.mockResolvedValue(new Response('{}', { status: 401 }));
+    const onSaved = vi.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <CardOptionsForm pageId={null} onSaved={onSaved} setError={vi.fn()} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const saveButton = await makeDirty();
+
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(localStorage.getItem('deckName')).toBe('Pharmacology II');
+    expect(preferenceCalls()).toHaveLength(1);
+  });
+
   it('still hands over to onSaved, without the status, when a caller closes the form', async () => {
     document.documentElement.dataset.auth = '1';
     const onSaved = vi.fn();
