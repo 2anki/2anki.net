@@ -237,4 +237,15 @@ describe('MindmapEditor autosave failure on a phone', () => {
     ).toBeEnabled();
     expect(patchedNodeCounts).toEqual([3]);
   });
+
+  it('shows the save failure notice when the session has expired (401)', async () => {
+    patchReply = () => jsonResponse(401, { message: 'Unauthorized' });
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+    expect(notice).toHaveTextContent(SAVE_FAILED_NOTICE);
+    expect(patchedNodeCounts).toEqual([3]);
+  });
 });

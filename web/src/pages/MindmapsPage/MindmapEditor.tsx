@@ -372,6 +372,7 @@ export function MindmapEditor() {
   const [showExport, setShowExport] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const currentExportAttempt = useRef(0);
   const [toast, setToast] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
@@ -1097,6 +1098,8 @@ export function MindmapEditor() {
 
   async function handleExport(deckName: string, cardType: MindmapCardType) {
     if (id == null) return;
+    currentExportAttempt.current += 1;
+    const attempt = currentExportAttempt.current;
     setExporting(true);
     setExportError(null);
     try {
@@ -1126,6 +1129,7 @@ export function MindmapEditor() {
         );
       }
     } catch (error) {
+      if (attempt !== currentExportAttempt.current) return;
       setExportError(
         error instanceof MindmapExportRefusedError
           ? t('mindmaps.exportNodeUnreadable')
@@ -1515,6 +1519,7 @@ export function MindmapEditor() {
           clozeCardCount={clozeCardCount}
           onExport={handleExport}
           onClose={() => {
+            currentExportAttempt.current += 1;
             setShowExport(false);
             setExportError(null);
           }}

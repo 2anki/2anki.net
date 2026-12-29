@@ -54,8 +54,10 @@ export function MindmapList() {
     setCreateFailed(false);
     try {
       const created = await createMindmap.mutateAsync(t('mindmaps.untitled'));
-      track('mindmap_created');
-      navigate(`/mindmaps/${created.id}`);
+      if (created?.id != null) {
+        track('mindmap_created');
+        navigate(`/mindmaps/${created.id}`);
+      }
     } catch (error) {
       if (error instanceof MindmapMapLimitError) {
         setRefusedMapLimit(error.limit);

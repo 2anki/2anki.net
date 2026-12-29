@@ -17,6 +17,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
+import { track } from '../../lib/analytics/track';
 import { MindmapList } from './MindmapList';
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -77,6 +78,7 @@ async function clickNewMap() {
 describe('MindmapList when the server refuses a new map', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    vi.mocked(track).mockClear();
     createReplies = [];
     createCalls = 0;
     listCalls = 0;
@@ -128,6 +130,10 @@ describe('MindmapList when the server refuses a new map', () => {
   it.each([
     ['a server error', () => Promise.resolve(jsonResponse(500, {}))],
     ['a network failure', () => Promise.reject(new TypeError('offline'))],
+    [
+      'an expired session (401)',
+      () => Promise.resolve(jsonResponse(401, { message: 'Unauthorized' })),
+    ],
   ])(
     'says the map was not created and offers a retry after %s',
     async (_label, failure) => {
@@ -175,5 +181,21 @@ describe('MindmapList when the server refuses a new map', () => {
     );
     expect(createCalls).toBe(1);
     expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('neither records mindmap_created nor navigates when the create reply has no id', async () => {
+    createReplies = [() => Promise.resolve(jsonResponse(201, {}))];
+    render(createElement(MindmapList), { wrapper });
+
+    await clickNewMap();
+
+    await waitFor(() => expect(createCalls).toBe(1));
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('button', { name: 'New map' })[0]
+      ).toBeEnabled()
+    );
+    expect(track).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });
