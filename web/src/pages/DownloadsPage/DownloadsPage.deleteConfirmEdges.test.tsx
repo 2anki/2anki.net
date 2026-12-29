@@ -126,11 +126,13 @@ describe('My decks delete confirmation edge cases', () => {
     delete (globalThis as AnalyticsGlobals).gtag;
   });
 
-  it('hands a failed upload delete to the login redirect, as before', async () => {
-    const failure = new Error('synthetic failure');
-    backend.deleteUpload.mockRejectedValueOnce(failure);
-    await renderDownloads();
+  const statusError = (status: number) =>
+    Object.assign(new Error(`Failed to delete upload: ${status}`), {
+      status,
+      method: 'DELETE',
+    });
 
+  const confirmDeleteOfFirstDeck = async () => {
     await clickAndSettle(
       screen.getByRole('button', {
         name: 'Delete',
@@ -138,8 +140,52 @@ describe('My decks delete confirmation edge cases', () => {
       })
     );
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
+  };
 
-    expect(backend.deleteUpload).toHaveBeenCalledWith('first-deck.apkg');
+  it.each([
+    ['a server error', statusError(500)],
+    ['a network error', new TypeError('Failed to fetch')],
+  ])(
+    'keeps My decks open with an inline error after %s on an upload delete',
+    async (_label: string, failure: Error) => {
+      backend.deleteUpload.mockRejectedValueOnce(failure);
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+
+      expect(backend.deleteUpload).toHaveBeenCalledWith('first-deck.apkg');
+      expect(redirectOnError).not.toHaveBeenCalled();
+      expect(screen.getByRole('table')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't delete that deck. It's still here. Try again in a moment."
+      );
+      expect(
+        screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      ).toBeEnabled();
+    }
+  );
+
+  it('clears the inline error once a retried upload delete succeeds', async () => {
+    backend.deleteUpload.mockRejectedValueOnce(statusError(500));
+    await renderDownloads();
+
+    await confirmDeleteOfFirstDeck();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    await confirmDeleteOfFirstDeck();
+
+    expect(backend.deleteUpload).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('First synthetic deck')).not.toBeInTheDocument();
+  });
+
+  it('sends the user to log in when an upload delete answers 401', async () => {
+    const failure = statusError(401);
+    backend.deleteUpload.mockRejectedValueOnce(failure);
+    await renderDownloads();
+
+    await confirmDeleteOfFirstDeck();
+
     expect(redirectOnError).toHaveBeenCalledWith(failure);
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });

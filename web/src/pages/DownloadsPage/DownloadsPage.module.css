@@ -2,6 +2,10 @@
   margin-bottom: 2.5rem;
 }
 
+.deleteFailed {
+  margin-bottom: 1rem;
+}
+
 .card {
   background: var(--color-bg-primary);
   border-radius: var(--radius-lg);

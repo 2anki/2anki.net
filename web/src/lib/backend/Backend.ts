@@ -720,8 +720,16 @@ export class Backend {
    * @param key upload key to delete
    * @returns whether the deletion was successful or throws an error
    */
-  deleteUpload(key: string): Promise<Response | null> {
-    return del(`${this.baseURL}upload/mine/${key}`);
+  async deleteUpload(key: string): Promise<void> {
+    const response = await del(`${this.baseURL}upload/mine/${key}`);
+    if (response && !response.ok) {
+      const error = new Error(
+        `Failed to delete upload: ${response.status}`
+      ) as Error & { status?: number; method?: string };
+      error.status = response.status;
+      error.method = 'DELETE';
+      throw error;
+    }
   }
 
   async deleteJob(id: JobsId) {

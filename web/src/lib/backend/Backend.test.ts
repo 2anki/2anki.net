@@ -124,6 +124,35 @@ describe('Backend', () => {
     });
   });
 
+  describe('deleteUpload', () => {
+    it('resolves when the server deletes the upload', async () => {
+      vi.mocked(api.del).mockResolvedValue(createMockResponse(200, true));
+
+      await expect(backend.deleteUpload('deck.apkg')).resolves.toBeUndefined();
+      expect(api.del).toHaveBeenCalledWith('/api/upload/mine/deck.apkg');
+    });
+
+    it.each([[401], [404], [500]])(
+      'rejects with the status when the server answers %i',
+      async (status: number) => {
+        vi.mocked(api.del).mockResolvedValue(
+          createMockResponse(status, false, 'Failed')
+        );
+
+        await expect(backend.deleteUpload('deck.apkg')).rejects.toMatchObject({
+          status,
+          method: 'DELETE',
+        });
+      }
+    );
+
+    it('resolves when the request was redirected', async () => {
+      vi.mocked(api.del).mockResolvedValue(null);
+
+      await expect(backend.deleteUpload('deck.apkg')).resolves.toBeUndefined();
+    });
+  });
+
   describe('search', () => {
     beforeEach(() => {
       vi.mocked(api.get).mockResolvedValue(

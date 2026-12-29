@@ -632,6 +632,7 @@
     "title": "My decks",
     "subtitle": "Decks you've made, including ones still building. Download a finished deck and open the .apkg in Anki.",
     "emailVerified": "Email verified.",
+    "deleteFailed": "Couldn't delete that deck. It's still here. Try again in a moment.",
     "building": "Building your deck. You can leave this page, it will be in My decks when it is done.",
     "makeAnotherDeck": "Make another deck",
     "noMatch": "No decks match this filter.",

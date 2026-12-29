@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-delete-error-stays-on-my-decks",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "A deck that fails to delete stays on My decks with a message, instead of sending you to log in"
+}

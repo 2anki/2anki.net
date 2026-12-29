@@ -632,6 +632,7 @@
     "title": "I miei mazzi",
     "subtitle": "I tuoi mazzi, compresi quelli ancora in creazione. Scarica un mazzo pronto e apri il file .apkg in Anki.",
     "emailVerified": "Email verificata.",
+    "deleteFailed": "Impossibile eliminare il mazzo. È ancora qui. Riprova tra un momento.",
     "building": "Stiamo creando il tuo mazzo. Puoi lasciare questa pagina, comparirà in I miei mazzi quando sarà pronto.",
     "makeAnotherDeck": "Crea un altro mazzo",
     "noMatch": "Nessun mazzo corrisponde a questo filtro.",
