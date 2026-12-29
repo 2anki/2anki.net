@@ -1798,6 +1798,57 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
   });
 
+  it('puts the prompt back and drops the unsent bubble after an HTTP 402', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 402,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(messageInput().value).toBe('Explain osmosis');
+    });
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('puts the prompt back and drops the unsent bubble when a 200 response has no body', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: null,
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('leaves the composer empty after an SSE error from a 200 stream', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([{ event: 'error', data: { type: 'unknown_failure' } }])
+    );
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('');
+  });
+
   it('puts the prompt back after a network rejection', async () => {
     mockPost.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     renderChatPanel();
