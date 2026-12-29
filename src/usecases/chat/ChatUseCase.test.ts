@@ -1071,6 +1071,89 @@ describe('ChatUseCase', () => {
       expect(assistantTurns).toHaveLength(1);
     });
 
+    it('refuses to regenerate when several short text files together were cut for history', async () => {
+      const { anthropic, messagesRepo, conversationsRepo, useCase } =
+        buildUseCase('answer');
+
+      const first = await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+        attachments: ['one.md', 'two.md'].map((fileName) => ({
+          mimeType: MARKDOWN_MIME,
+          data: Buffer.from('B'.repeat(12_000), 'utf8'),
+          fileName,
+        })),
+      });
+      mirrorTurnsIntoConversation(messagesRepo, conversationsRepo);
+
+      await expect(
+        useCase.regenerate({
+          user: FREE_USER,
+          conversationId: first.conversationId,
+          templateSlug: 'cloze',
+        })
+      ).rejects.toMatchObject({
+        name: 'ChatAttachmentsNotReplayableError',
+        reason: 'text_too_long',
+      });
+      expect(anthropic.messages.stream).toHaveBeenCalledTimes(1);
+    });
+
+    it('regenerates a turn whose text is exactly at the history limit', async () => {
+      const probe = buildUseCase('answer');
+      const probeTurn = await probe.useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+        attachments: [
+          {
+            mimeType: MARKDOWN_MIME,
+            data: Buffer.from('C', 'utf8'),
+            fileName: 'edge.md',
+          },
+        ],
+      });
+      const probeText = (
+        await probe.messagesRepo.listForConversation({
+          userId: FREE_USER.owner,
+          conversationId: probeTurn.conversationId,
+        })
+      ).find((m) => m.role === 'user')?.attachmentText;
+      const wrapperLength = (probeText ?? '').length - 1;
+
+      const { anthropic, messagesRepo, conversationsRepo, useCase } =
+        buildUseCase('answer');
+      const first = await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+        attachments: [
+          {
+            mimeType: MARKDOWN_MIME,
+            data: Buffer.from('C'.repeat(20_000 - wrapperLength), 'utf8'),
+            fileName: 'edge.md',
+          },
+        ],
+      });
+      const stored = (
+        await messagesRepo.listForConversation({
+          userId: FREE_USER.owner,
+          conversationId: first.conversationId,
+        })
+      ).find((m) => m.role === 'user')?.attachmentText;
+      expect(stored?.length).toBe(20_000);
+      mirrorTurnsIntoConversation(messagesRepo, conversationsRepo);
+
+      await useCase.regenerate({
+        user: FREE_USER,
+        conversationId: first.conversationId,
+        templateSlug: 'cloze',
+      });
+
+      expect(anthropic.messages.stream).toHaveBeenCalledTimes(2);
+    });
+
     it('regenerates a turn whose short text file was kept whole', async () => {
       const { anthropic, messagesRepo, conversationsRepo, useCase } =
         buildUseCase('answer');

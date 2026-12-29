@@ -95,10 +95,10 @@ export default function ChatPage() {
 
   async function handleSelectConversation(id: number) {
     setSidebarOpen(false);
-    if (id === activeConversationId) return;
     const selection = ++selectionRef.current;
-    const isCurrentSelection = () => selection === selectionRef.current;
     setLoadError(null);
+    if (id === activeConversationId) return;
+    const isCurrentSelection = () => selection === selectionRef.current;
     try {
       const data = (await get(`/api/chat/conversations/${id}`, {
         redirect: false,

@@ -726,7 +726,30 @@ describe('ChatPage — conversation selection', () => {
     expect(rowFor('Alpha').className).toMatch(/itemActive/);
   });
 
-  it('keeps a renamed title after a follow-up reply', async () => {
+  it('stays on the open chat when it is clicked again while another loads', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(within(rowFor('Beta')).getByText('Beta'));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.getByText('Beta question')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(rowFor('Beta').className).toMatch(/itemActive/);
+  });
+
+  it('keeps the existing title after a follow-up reply', async () => {
     mockConversations({
       '/api/chat/conversations/1': () =>
         Promise.resolve(detail(1, 'Alpha', 'Alpha question')),

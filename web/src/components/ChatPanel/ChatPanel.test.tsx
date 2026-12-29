@@ -1733,7 +1733,7 @@ describe('ChatPanel — regenerate with attachments', () => {
     );
     expect(
       await screen.findByText(
-        "Regenerate can't reuse this text file: it is too long to keep in full. Re-attach the file and send a new message."
+        "Regenerate can't reuse the text from your attached files: it is too long to keep in full. Re-attach the files and send a new message."
       )
     ).toBeInTheDocument();
     expect(screen.getByText('Capital?')).toBeInTheDocument();
