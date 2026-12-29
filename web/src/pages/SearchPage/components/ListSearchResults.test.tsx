@@ -183,7 +183,7 @@ describe('ListSearchResults clears the free plan cue once the running deck is fi
     Reflect.deleteProperty(document, 'visibilityState');
   });
 
-  function renderList(freePlan: boolean) {
+  function renderList(freePlan: boolean | undefined) {
     return render(
       <MemoryRouter>
         <ListSearchResults
@@ -285,8 +285,11 @@ describe('ListSearchResults clears the free plan cue once the running deck is fi
     expect(mockGetJobs).not.toHaveBeenCalled();
   });
 
-  it('never asks for job status for a paying user', async () => {
-    renderList(false);
+  it.each([
+    ['a paying user', false],
+    ['a list that does not know the plan', undefined],
+  ])('never asks for job status for %s', async (_who, freePlan) => {
+    renderList(freePlan);
     await clickConvert(0);
 
     await advance(POLL_MS * 3);
