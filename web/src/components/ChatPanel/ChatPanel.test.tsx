@@ -1951,6 +1951,45 @@ describe('ChatPanel — regenerate with attachments', () => {
   });
 });
 
+describe('ChatPanel — regenerate after an unanswered message', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  it('keeps the earlier cards and asks to resend when regenerate refuses', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'error', data: { type: 'regenerate_unanswered_turn' } },
+      ])
+    );
+    renderChatPanel({
+      initialMessages: [
+        { role: 'user', content: 'Study France' },
+        {
+          role: 'assistant',
+          content: 'Reply',
+          cards: [{ front: 'Capital?', back: 'Paris' }],
+        },
+      ],
+      initialTemplateSlug: 'basic',
+      initialConversationId: 7,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Note type: Basic' }));
+    fireEvent.click(
+      screen.getByRole('option', { name: /Cloze/ }).querySelector('button')!
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Your last message has no reply yet, so the cards above can't be rebuilt. Send that message again first."
+        )
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText('Capital?')).toBeInTheDocument();
+  });
+});
+
 describe('ChatPanel — typed note type requests', () => {
   beforeEach(() => {
     mockPost.mockReset();

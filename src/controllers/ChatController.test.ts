@@ -4,6 +4,7 @@ import ChatController from './ChatController';
 import {
   ChatConversationNotFoundError,
   ChatAttachmentsNotReplayableError,
+  ChatRegenerateUnansweredTurnError,
   McqExtractionFailedError,
 } from '../usecases/chat/ChatUseCase';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
@@ -739,6 +740,23 @@ describe('ChatController.regenerateMessage — attachments not replayable', () =
     expect(events).toContainEqual({
       event: 'error',
       data: { type: 'attachments_not_replayable' },
+    });
+  });
+});
+
+describe('ChatController.regenerateMessage — unanswered latest turn', () => {
+  it('emits a regenerate_unanswered_turn SSE error when the use case refuses', async () => {
+    const { regenerate, controller, res } = buildMocks();
+    regenerate.mockRejectedValueOnce(new ChatRegenerateUnansweredTurnError());
+
+    await controller.regenerateMessage(
+      buildReqWithParams({}, { id: '7' }),
+      res
+    );
+
+    expect(writtenEvents(res)).toContainEqual({
+      event: 'error',
+      data: { type: 'regenerate_unanswered_turn' },
     });
   });
 });
