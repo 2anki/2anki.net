@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-attachment-emoji",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Chat attachment names keep emoji intact when shortened"
+}

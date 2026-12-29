@@ -1580,6 +1580,29 @@ describe('ChatPanel — file-only send', () => {
     fireEvent.change(input, { target: { files: [file] } });
   }
 
+  it.each([
+    ['notes😀.pdf', 'notes😀.pdf'],
+    [`${'x'.repeat(28)}.pdf`, `${'x'.repeat(28)}.pdf`],
+    [`${'x'.repeat(40)}.pdf`, `${'x'.repeat(25)}….pdf`],
+    [`${'x'.repeat(500)}.pdf`, `${'x'.repeat(25)}….pdf`],
+    [`${'x'.repeat(24)}😀${'z'.repeat(10)}.pdf`, `${'x'.repeat(24)}….pdf`],
+    [
+      `${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}😀….pdf`,
+    ],
+    [`${'x'.repeat(40)}`, `${'x'.repeat(31)}…`],
+    [`${'x'.repeat(30)}😀zzzz`, `${'x'.repeat(30)}…`],
+    [`${'x'.repeat(29)}😀zzzz`, `${'x'.repeat(29)}😀…`],
+  ])(
+    'renders the attached name %s at the truncation boundary',
+    async (name, expected) => {
+      renderChatPanel();
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(expected);
+    }
+  );
+
   it('sends a file with no text as the default instruction', async () => {
     mockPostMultipart.mockResolvedValueOnce(
       makeSseResponse([
