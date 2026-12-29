@@ -1096,20 +1096,16 @@
           "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Obrazy przechodzą w pliku .zip",
+          "body": "Prześlij notatkę razem z jej obrazami w pliku .zip, a obrazy zapisane jako ![](image.png) pojawią się na karcie. Osadzenia ![[image]] z Obsidiana zostają tekstem."
         },
         "2": {
-          "title": "Przekreślenie w Notion staje się tagiem",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
-        },
-        "3": {
           "title": "Właściwe typy notatek",
           "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
         },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        "3": {
+          "title": "Formatowanie, nie symbole",
+          "body": "Pogrubienie, kursywa i listy wyglądają na karcie jak prawdziwe formatowanie, a nie jak pozostawione znaki * lub -."
         }
       },
       "faqs": {
@@ -2366,16 +2362,12 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Przekreślenie w Notion staje się tagiem",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
-        },
-        "3": {
           "title": "Właściwe typy notatek",
           "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
         },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        "3": {
+          "title": "Formatowanie, nie symbole",
+          "body": "Pogrubienie, kursywa i listy wyglądają na karcie jak prawdziwe formatowanie, a nie jak pozostawione znaki * lub -."
         }
       },
       "faqs": {
@@ -2416,20 +2408,16 @@
           "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Obrazy przechodzą w pliku .zip",
+          "body": "Prześlij notatkę razem z jej obrazami w pliku .zip, a obrazy zapisane jako ![](image.png) pojawią się na karcie. Osadzenia ![[image]] z Obsidiana zostają tekstem."
         },
         "2": {
-          "title": "Przekreślenie w Notion staje się tagiem",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
-        },
-        "3": {
           "title": "Właściwe typy notatek",
           "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
         },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        "3": {
+          "title": "Formatowanie, nie symbole",
+          "body": "Pogrubienie, kursywa i listy wyglądają na karcie jak prawdziwe formatowanie, a nie jak pozostawione znaki * lub -."
         }
       },
       "faqs": {
@@ -2463,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "Z OneNote do Anki: zamień stronę notesu w fiszki",
-      "subhead": "Wyeksportuj stronę OneNote do PDF albo Worda, prześlij ją i pobierz talię .apkg. Nagłówki stają się przodem kart, a tekst tyłem.",
+      "subhead": "Wyeksportuj stronę OneNote do Worda albo PDF, prześlij ją i pobierz talię .apkg. W pisanych na klawiaturze notatkach każdy nagłówek staje się przodem karty, a tekst pod nim tyłem.",
       "whatComesAcross": {
         "0": {
           "title": "Luki cloze pozostają klikalne",
@@ -2474,16 +2462,12 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Przekreślenie w Notion staje się tagiem",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
-        },
-        "3": {
           "title": "Właściwe typy notatek",
           "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
         },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        "3": {
+          "title": "Formatowanie, nie symbole",
+          "body": "Pogrubienie, kursywa i listy wyglądają na karcie jak prawdziwe formatowanie, a nie jak pozostawione znaki * lub -."
         }
       },
       "faqs": {
@@ -2497,7 +2481,7 @@
         },
         "2": {
           "q": "Jak moje nagłówki z OneNote stają się kartami?",
-          "a": "Każdy nagłówek staje się przodem karty, a tekst pod nim tyłem. Strony uporządkowane nagłówkami i krótkimi sekcjami dają najbardziej przydatne talie; strony bez struktury dają konwerterowi mniej materiału."
+          "a": "W pisanych na klawiaturze notatkach każdy nagłówek staje się przodem karty, a tekst pod nim tyłem. W pliku PDF nagłówkiem jest krótka linia, po której następuje dłuższy tekst. Strony uporządkowane nagłówkami i krótkimi sekcjami dają najbardziej przydatne talie; strony bez struktury dają konwerterowi mniej materiału."
         },
         "3": {
           "q": "Czy moje odręczne notatki w OneNote zostaną przekonwertowane?",

@@ -2,6 +2,8 @@ import type { LandingCopy } from '../LandingPage/types';
 import { ankiFidelityProof } from '../LandingPage/copy/ankiFidelityProof';
 import {
   languageReactorFidelityProof,
+  markdownFidelityProof,
+  notesAppFidelityProof,
   plecoFidelityProof,
   spreadsheetFidelityProof,
 } from './importFidelityProof';
@@ -111,7 +113,7 @@ const markdownToAnki: LandingCopy = {
   h1: 'Markdown to Anki: convert .md files and Obsidian notes',
   subhead:
     'Drop a .md file and download a deck. Bullets, Q/A pairs, and code blocks all come across.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: markdownFidelityProof,
   faqs: [
     {
       q: 'How does it turn Markdown into cards?',
@@ -887,7 +889,7 @@ const obsidianToAnki: LandingCopy = {
   h1: 'Obsidian to Anki: turn your vault notes into flashcards',
   subhead:
     'Upload a Markdown note or a zipped vault folder and download a .apkg deck. No plugin, no code pasted into your notes.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: markdownFidelityProof,
   faqs: [
     {
       q: 'Can I convert Obsidian notes to Anki without a plugin?',
@@ -1190,11 +1192,11 @@ const onenoteToAnki: LandingCopy = {
   pathname: '/convert/onenote-to-anki',
   title: 'OneNote to Anki: notebook into cards | 2anki',
   description:
-    'Export a OneNote page to PDF or Word, upload it, and get an Anki deck. Headings become card fronts and the body becomes the back.',
+    'Export a OneNote page to Word or PDF, upload it, and get an Anki deck. In typed notes, headings become card fronts and the text under them the back.',
   h1: 'OneNote to Anki: turn a notebook page into flashcards',
   subhead:
-    'Export a OneNote page to PDF or Word, upload it, and download a .apkg deck. Headings become card fronts, the body the back.',
-  whatComesAcross: ankiFidelityProof,
+    'Export a OneNote page to Word or PDF, upload it, and download a .apkg deck. In typed notes, each heading becomes a card front and the text under it the back.',
+  whatComesAcross: notesAppFidelityProof,
   faqs: [
     {
       q: 'Can I export directly from OneNote to Anki?',
@@ -1206,7 +1208,7 @@ const onenoteToAnki: LandingCopy = {
     },
     {
       q: 'How do my OneNote headings become cards?',
-      a: "Each heading becomes the front of a card and the text beneath it becomes the back. Pages you've structured with headings and short sections convert into the most useful decks; unstructured pages give the converter less to work with.",
+      a: "In typed notes, each heading becomes the front of a card and the text beneath it becomes the back. In a PDF, a short line followed by longer text counts as a heading. Pages you've structured with headings and short sections convert into the most useful decks; unstructured pages give the converter less to work with.",
     },
     {
       q: 'Will my handwritten OneNote notes convert?',
@@ -1236,7 +1238,7 @@ const evernoteToAnki: LandingCopy = {
   h1: 'Evernote to Anki: turn exported notes into flashcards',
   subhead:
     'Export your Evernote notes to HTML, upload the file, and download a .apkg deck. Nested lists and headings with text under them become cards.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: notesAppFidelityProof,
   faqs: [
     {
       q: 'How do I export Evernote notes to Anki?',

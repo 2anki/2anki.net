@@ -1096,20 +1096,16 @@
           "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Bilder kommen per .zip mit",
+          "body": "Lade die Notiz und ihre Bilder zusammen als .zip hoch, dann erscheinen Bilder, die als ![](image.png) geschrieben sind, auf der Karte. Obsidian-Einbettungen wie ![[image]] bleiben Text."
         },
         "2": {
-          "title": "Durchgestrichenes in Notion wird zum Tag",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
-        },
-        "3": {
           "title": "Die richtigen Notiztypen",
           "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
         },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        "3": {
+          "title": "Formatierung statt Zeichen",
+          "body": "Fett, kursiv und Listen erscheinen als echte Formatierung auf der Karte, nicht als übrig gebliebene * oder - Zeichen."
         }
       },
       "faqs": {
@@ -2366,16 +2362,12 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Durchgestrichenes in Notion wird zum Tag",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
-        },
-        "3": {
           "title": "Die richtigen Notiztypen",
           "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
         },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        "3": {
+          "title": "Formatierung statt Zeichen",
+          "body": "Fett, kursiv und Listen erscheinen als echte Formatierung auf der Karte, nicht als übrig gebliebene * oder - Zeichen."
         }
       },
       "faqs": {
@@ -2416,20 +2408,16 @@
           "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Bilder kommen per .zip mit",
+          "body": "Lade die Notiz und ihre Bilder zusammen als .zip hoch, dann erscheinen Bilder, die als ![](image.png) geschrieben sind, auf der Karte. Obsidian-Einbettungen wie ![[image]] bleiben Text."
         },
         "2": {
-          "title": "Durchgestrichenes in Notion wird zum Tag",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
-        },
-        "3": {
           "title": "Die richtigen Notiztypen",
           "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
         },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        "3": {
+          "title": "Formatierung statt Zeichen",
+          "body": "Fett, kursiv und Listen erscheinen als echte Formatierung auf der Karte, nicht als übrig gebliebene * oder - Zeichen."
         }
       },
       "faqs": {
@@ -2463,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "OneNote zu Anki: mach aus einer Notizbuchseite Karteikarten",
-      "subhead": "Exportiere eine OneNote-Seite als PDF oder Word, lade sie hoch und lade einen .apkg-Stapel herunter. Überschriften werden zu Vorderseiten, der Text zur Rückseite.",
+      "subhead": "Exportiere eine OneNote-Seite als Word oder PDF, lade sie hoch und lade einen .apkg-Stapel herunter. In getippten Notizen wird jede Überschrift zur Vorderseite und der Text darunter zur Rückseite.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze-Lücken bleiben anklickbar",
@@ -2474,16 +2462,12 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Durchgestrichenes in Notion wird zum Tag",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
-        },
-        "3": {
           "title": "Die richtigen Notiztypen",
           "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
         },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        "3": {
+          "title": "Formatierung statt Zeichen",
+          "body": "Fett, kursiv und Listen erscheinen als echte Formatierung auf der Karte, nicht als übrig gebliebene * oder - Zeichen."
         }
       },
       "faqs": {
@@ -2497,7 +2481,7 @@
         },
         "2": {
           "q": "Wie werden meine OneNote-Überschriften zu Karten?",
-          "a": "Jede Überschrift wird zur Vorderseite einer Karte, und der Text darunter wird zur Rückseite. Seiten mit Überschriften und kurzen Abschnitten ergeben die nützlichsten Stapel; unstrukturierte Seiten geben dem Konverter weniger, womit er arbeiten kann."
+          "a": "In getippten Notizen wird jede Überschrift zur Vorderseite einer Karte, und der Text darunter wird zur Rückseite. In einer PDF zählt eine kurze Zeile, auf die längerer Text folgt, als Überschrift. Seiten mit Überschriften und kurzen Abschnitten ergeben die nützlichsten Stapel; unstrukturierte Seiten geben dem Konverter weniger, womit er arbeiten kann."
         },
         "3": {
           "q": "Werden meine handschriftlichen OneNote-Notizen umgewandelt?",

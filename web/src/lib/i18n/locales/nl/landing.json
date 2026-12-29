@@ -1096,20 +1096,16 @@
           "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Afbeeldingen komen mee in een .zip",
+          "body": "Upload de notitie en haar afbeeldingen samen in een .zip, dan verschijnen afbeeldingen die als ![](image.png) zijn geschreven op de kaart. Obsidian-embeds als ![[image]] blijven tekst."
         },
         "2": {
-          "title": "Doorgehaalde tekst in Notion wordt een tag",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
-        },
-        "3": {
           "title": "De juiste notitietypen",
           "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
         },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        "3": {
+          "title": "Opmaak, geen symbolen",
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
         }
       },
       "faqs": {
@@ -2366,16 +2362,12 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Doorgehaalde tekst in Notion wordt een tag",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
-        },
-        "3": {
           "title": "De juiste notitietypen",
           "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
         },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        "3": {
+          "title": "Opmaak, geen symbolen",
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
         }
       },
       "faqs": {
@@ -2416,20 +2408,16 @@
           "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Afbeeldingen komen mee in een .zip",
+          "body": "Upload de notitie en haar afbeeldingen samen in een .zip, dan verschijnen afbeeldingen die als ![](image.png) zijn geschreven op de kaart. Obsidian-embeds als ![[image]] blijven tekst."
         },
         "2": {
-          "title": "Doorgehaalde tekst in Notion wordt een tag",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
-        },
-        "3": {
           "title": "De juiste notitietypen",
           "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
         },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        "3": {
+          "title": "Opmaak, geen symbolen",
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
         }
       },
       "faqs": {
@@ -2463,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "OneNote naar Anki: maak flashcards van een notitieblokpagina",
-      "subhead": "Exporteer een OneNote-pagina naar PDF of Word, upload hem en download een .apkg-deck. Koppen worden de voorkant van kaarten, de tekst de achterkant.",
+      "subhead": "Exporteer een OneNote-pagina naar Word of PDF, upload hem en download een .apkg-deck. In getypte notities wordt elke kop een voorkant en de tekst eronder de achterkant.",
       "whatComesAcross": {
         "0": {
           "title": "Clozes blijven klikbaar",
@@ -2474,16 +2462,12 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Doorgehaalde tekst in Notion wordt een tag",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
-        },
-        "3": {
           "title": "De juiste notitietypen",
           "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
         },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        "3": {
+          "title": "Opmaak, geen symbolen",
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
         }
       },
       "faqs": {
@@ -2497,7 +2481,7 @@
         },
         "2": {
           "q": "Hoe worden mijn OneNote-koppen kaarten?",
-          "a": "Elke kop wordt de voorkant van een kaart en de tekst eronder wordt de achterkant. Pagina's met koppen en korte secties leveren de nuttigste decks op; pagina's zonder structuur geven de converter minder om mee te werken."
+          "a": "In getypte notities wordt elke kop de voorkant van een kaart en de tekst eronder de achterkant. In een PDF telt een korte regel gevolgd door langere tekst als kop. Pagina's met koppen en korte secties leveren de nuttigste decks op; pagina's zonder structuur geven de converter minder om mee te werken."
         },
         "3": {
           "q": "Worden mijn handgeschreven OneNote-notities geconverteerd?",

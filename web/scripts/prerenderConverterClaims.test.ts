@@ -118,4 +118,30 @@ describe('prerendered converter claims', () => {
     expect(html).toContain('Nested lists and headings with text under them');
     expect(html).not.toContain('an attachments folder');
   });
+
+  it.each(['markdown-to-anki', 'obsidian-to-anki'])(
+    'does not promise %s readers that $ characters disappear',
+    (slug) => {
+      const html = prerendered(slug);
+      expect(html).toContain('LaTeX is not converted');
+      expect(html).not.toContain('stray #, *, or $');
+    }
+  );
+
+  it.each([
+    'markdown-to-anki',
+    'obsidian-to-anki',
+    'evernote-to-anki',
+    'onenote-to-anki',
+  ])('does not promise %s readers Notion strikethrough tags', (slug) => {
+    const html = prerendered(slug);
+    expect(html).toContain('Formatting, not symbols');
+    expect(html).not.toContain('Notion strikethrough becomes tags');
+  });
+
+  it('limits the OneNote heading claim to typed notes', () => {
+    const html = prerendered('onenote-to-anki');
+    expect(html).toContain('In typed notes, each heading becomes a card front');
+    expect(html).not.toContain('Headings become card fronts, the body the back');
+  });
 });

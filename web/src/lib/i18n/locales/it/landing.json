@@ -1096,20 +1096,16 @@
           "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le immagini arrivano in un .zip",
+          "body": "Carica la nota e le sue immagini insieme in un .zip, e le immagini scritte come ![](image.png) compaiono sulla carta. Gli incorporamenti ![[image]] di Obsidian restano testo."
         },
         "2": {
-          "title": "Il barrato in Notion diventa un tag",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
-        },
-        "3": {
           "title": "I tipi di nota giusti",
           "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
         },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        "3": {
+          "title": "Formattazione, non simboli",
+          "body": "Grassetto, corsivo ed elenchi appaiono come vera formattazione sulla carta, non come caratteri * o - rimasti."
         }
       },
       "faqs": {
@@ -2366,16 +2362,12 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "Il barrato in Notion diventa un tag",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
-        },
-        "3": {
           "title": "I tipi di nota giusti",
           "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
         },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        "3": {
+          "title": "Formattazione, non simboli",
+          "body": "Grassetto, corsivo ed elenchi appaiono come vera formattazione sulla carta, non come caratteri * o - rimasti."
         }
       },
       "faqs": {
@@ -2416,20 +2408,16 @@
           "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le immagini arrivano in un .zip",
+          "body": "Carica la nota e le sue immagini insieme in un .zip, e le immagini scritte come ![](image.png) compaiono sulla carta. Gli incorporamenti ![[image]] di Obsidian restano testo."
         },
         "2": {
-          "title": "Il barrato in Notion diventa un tag",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
-        },
-        "3": {
           "title": "I tipi di nota giusti",
           "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
         },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        "3": {
+          "title": "Formattazione, non simboli",
+          "body": "Grassetto, corsivo ed elenchi appaiono come vera formattazione sulla carta, non come caratteri * o - rimasti."
         }
       },
       "faqs": {
@@ -2463,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "Da OneNote ad Anki: trasforma una pagina del blocco appunti in flashcard",
-      "subhead": "Esporta una pagina di OneNote in PDF o Word, caricala e scarica un mazzo .apkg. I titoli diventano il fronte delle carte, il testo il retro.",
+      "subhead": "Esporta una pagina di OneNote in Word o PDF, caricala e scarica un mazzo .apkg. Negli appunti digitati, ogni titolo diventa un fronte e il testo sotto il retro.",
       "whatComesAcross": {
         "0": {
           "title": "Le cloze restano cliccabili",
@@ -2474,16 +2462,12 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "Il barrato in Notion diventa un tag",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
-        },
-        "3": {
           "title": "I tipi di nota giusti",
           "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
         },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        "3": {
+          "title": "Formattazione, non simboli",
+          "body": "Grassetto, corsivo ed elenchi appaiono come vera formattazione sulla carta, non come caratteri * o - rimasti."
         }
       },
       "faqs": {
@@ -2497,7 +2481,7 @@
         },
         "2": {
           "q": "Come diventano carte i miei titoli di OneNote?",
-          "a": "Ogni titolo diventa il fronte di una carta e il testo sotto diventa il retro. Le pagine strutturate con titoli e sezioni brevi danno i mazzi più utili; le pagine senza struttura danno al convertitore meno su cui lavorare."
+          "a": "Negli appunti digitati, ogni titolo diventa il fronte di una carta e il testo sotto diventa il retro. In un PDF, una riga breve seguita da un testo più lungo conta come titolo. Le pagine strutturate con titoli e sezioni brevi danno i mazzi più utili; le pagine senza struttura danno al convertitore meno su cui lavorare."
         },
         "3": {
           "q": "Le mie note scritte a mano in OneNote vengono convertite?",

@@ -1096,20 +1096,16 @@
           "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les images passent dans un .zip",
+          "body": "Envoie la note et ses images ensemble dans un .zip, et les images écrites sous la forme ![](image.png) s'affichent sur la carte. Les intégrations ![[image]] d'Obsidian restent du texte."
         },
         "2": {
-          "title": "Le texte barré dans Notion devient un tag",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
-        },
-        "3": {
           "title": "Les bons types de note",
           "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
         },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        "3": {
+          "title": "De la mise en forme, pas des symboles",
+          "body": "Le gras, l'italique et les listes s'affichent avec une vraie mise en forme sur la carte, pas sous forme de caractères * ou - restants."
         }
       },
       "faqs": {
@@ -2366,16 +2362,12 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Le texte barré dans Notion devient un tag",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
-        },
-        "3": {
           "title": "Les bons types de note",
           "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
         },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        "3": {
+          "title": "De la mise en forme, pas des symboles",
+          "body": "Le gras, l'italique et les listes s'affichent avec une vraie mise en forme sur la carte, pas sous forme de caractères * ou - restants."
         }
       },
       "faqs": {
@@ -2416,20 +2408,16 @@
           "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les images passent dans un .zip",
+          "body": "Envoie la note et ses images ensemble dans un .zip, et les images écrites sous la forme ![](image.png) s'affichent sur la carte. Les intégrations ![[image]] d'Obsidian restent du texte."
         },
         "2": {
-          "title": "Le texte barré dans Notion devient un tag",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
-        },
-        "3": {
           "title": "Les bons types de note",
           "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
         },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        "3": {
+          "title": "De la mise en forme, pas des symboles",
+          "body": "Le gras, l'italique et les listes s'affichent avec une vraie mise en forme sur la carte, pas sous forme de caractères * ou - restants."
         }
       },
       "faqs": {
@@ -2463,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "OneNote vers Anki : transforme une page de bloc-notes en cartes",
-      "subhead": "Exporte une page OneNote en PDF ou Word, envoie-la et télécharge un paquet .apkg. Les titres deviennent le recto des cartes, le texte le verso.",
+      "subhead": "Exporte une page OneNote en Word ou PDF, envoie-la et télécharge un paquet .apkg. Dans les notes tapées, chaque titre devient un recto et le texte dessous le verso.",
       "whatComesAcross": {
         "0": {
           "title": "Les textes à trous restent cliquables",
@@ -2474,16 +2462,12 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Le texte barré dans Notion devient un tag",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
-        },
-        "3": {
           "title": "Les bons types de note",
           "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
         },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        "3": {
+          "title": "De la mise en forme, pas des symboles",
+          "body": "Le gras, l'italique et les listes s'affichent avec une vraie mise en forme sur la carte, pas sous forme de caractères * ou - restants."
         }
       },
       "faqs": {
@@ -2497,7 +2481,7 @@
         },
         "2": {
           "q": "Comment mes titres OneNote deviennent-ils des cartes ?",
-          "a": "Chaque titre devient le recto d'une carte et le texte dessous devient le verso. Les pages structurées avec des titres et des sections courtes donnent les paquets les plus utiles ; les pages sans structure donnent moins de matière au convertisseur."
+          "a": "Dans les notes tapées, chaque titre devient le recto d'une carte et le texte dessous devient le verso. Dans un PDF, une ligne courte suivie d'un texte plus long compte comme un titre. Les pages structurées avec des titres et des sections courtes donnent les paquets les plus utiles ; les pages sans structure donnent moins de matière au convertisseur."
         },
         "3": {
           "q": "Mes notes manuscrites OneNote sont-elles converties ?",

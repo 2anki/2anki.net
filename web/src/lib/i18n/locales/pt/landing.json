@@ -1096,20 +1096,16 @@
           "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "As imagens vêm em um .zip",
+          "body": "Envie a nota e as imagens dela juntas em um .zip, e as imagens escritas como ![](image.png) aparecem no cartão. Os embeds ![[image]] do Obsidian continuam como texto."
         },
         "2": {
-          "title": "O texto riscado no Notion vira tag",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
-        },
-        "3": {
           "title": "Os tipos de nota certos",
           "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
         },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        "3": {
+          "title": "Formatação, não símbolos",
+          "body": "Negrito, itálico e listas aparecem com formatação de verdade no cartão, não como caracteres * ou - soltos."
         }
       },
       "faqs": {
@@ -2366,16 +2362,12 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "O texto riscado no Notion vira tag",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
-        },
-        "3": {
           "title": "Os tipos de nota certos",
           "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
         },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        "3": {
+          "title": "Formatação, não símbolos",
+          "body": "Negrito, itálico e listas aparecem com formatação de verdade no cartão, não como caracteres * ou - soltos."
         }
       },
       "faqs": {
@@ -2416,20 +2408,16 @@
           "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "As imagens vêm em um .zip",
+          "body": "Envie a nota e as imagens dela juntas em um .zip, e as imagens escritas como ![](image.png) aparecem no cartão. Os embeds ![[image]] do Obsidian continuam como texto."
         },
         "2": {
-          "title": "O texto riscado no Notion vira tag",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
-        },
-        "3": {
           "title": "Os tipos de nota certos",
           "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
         },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        "3": {
+          "title": "Formatação, não símbolos",
+          "body": "Negrito, itálico e listas aparecem com formatação de verdade no cartão, não como caracteres * ou - soltos."
         }
       },
       "faqs": {
@@ -2463,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "Do OneNote para o Anki: transforme uma página do bloco de anotações em flashcards",
-      "subhead": "Exporte uma página do OneNote em PDF ou Word, envie e baixe um baralho .apkg. Os títulos viram a frente dos cartões, o texto vira o verso.",
+      "subhead": "Exporte uma página do OneNote em Word ou PDF, envie e baixe um baralho .apkg. Em notas digitadas, cada título vira a frente de um cartão e o texto embaixo dele vira o verso.",
       "whatComesAcross": {
         "0": {
           "title": "As omissões cloze continuam clicáveis",
@@ -2474,16 +2462,12 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "O texto riscado no Notion vira tag",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
-        },
-        "3": {
           "title": "Os tipos de nota certos",
           "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
         },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        "3": {
+          "title": "Formatação, não símbolos",
+          "body": "Negrito, itálico e listas aparecem com formatação de verdade no cartão, não como caracteres * ou - soltos."
         }
       },
       "faqs": {
@@ -2497,7 +2481,7 @@
         },
         "2": {
           "q": "Como meus títulos do OneNote viram cartões?",
-          "a": "Cada título vira a frente de um cartão e o texto embaixo dele vira o verso. Páginas organizadas com títulos e seções curtas geram os baralhos mais úteis; páginas sem estrutura dão ao conversor menos com o que trabalhar."
+          "a": "Em notas digitadas, cada título vira a frente de um cartão e o texto embaixo dele vira o verso. Em um PDF, uma linha curta seguida de um texto mais longo conta como título. Páginas organizadas com títulos e seções curtas geram os baralhos mais úteis; páginas sem estrutura dão ao conversor menos com o que trabalhar."
         },
         "3": {
           "q": "Minhas anotações à mão no OneNote são convertidas?",

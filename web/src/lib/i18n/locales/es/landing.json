@@ -1096,20 +1096,16 @@
           "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Las imágenes llegan en un .zip",
+          "body": "Sube la nota y sus imágenes juntas en un .zip, y las imágenes escritas como ![](image.png) se ven en la tarjeta. Las inserciones ![[image]] de Obsidian se quedan como texto."
         },
         "2": {
-          "title": "El tachado de Notion se convierte en etiquetas",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
-        },
-        "3": {
           "title": "Los tipos de nota correctos",
           "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
         },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
         }
       },
       "faqs": {
@@ -2366,16 +2362,12 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "El tachado de Notion se convierte en etiquetas",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
-        },
-        "3": {
           "title": "Los tipos de nota correctos",
           "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
         },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
         }
       },
       "faqs": {
@@ -2416,20 +2408,16 @@
           "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Las imágenes llegan en un .zip",
+          "body": "Sube la nota y sus imágenes juntas en un .zip, y las imágenes escritas como ![](image.png) se ven en la tarjeta. Las inserciones ![[image]] de Obsidian se quedan como texto."
         },
         "2": {
-          "title": "El tachado de Notion se convierte en etiquetas",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
-        },
-        "3": {
           "title": "Los tipos de nota correctos",
           "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
         },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
         }
       },
       "faqs": {
@@ -2463,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "OneNote a Anki: convierte una página del bloc de notas en tarjetas",
-      "subhead": "Exporta una página de OneNote a PDF o Word, súbela y descarga un mazo .apkg. Los títulos se convierten en anversos y el texto en el reverso.",
+      "subhead": "Exporta una página de OneNote a Word o PDF, súbela y descarga un mazo .apkg. En las notas escritas a teclado, cada título se convierte en un anverso y el texto debajo en el reverso.",
       "whatComesAcross": {
         "0": {
           "title": "Los huecos cloze siguen siendo clicables",
@@ -2474,16 +2462,12 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "El tachado de Notion se convierte en etiquetas",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
-        },
-        "3": {
           "title": "Los tipos de nota correctos",
           "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
         },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
         }
       },
       "faqs": {
@@ -2497,7 +2481,7 @@
         },
         "2": {
           "q": "¿Cómo se convierten mis títulos de OneNote en tarjetas?",
-          "a": "Cada título se convierte en el anverso de una tarjeta y el texto debajo en el reverso. Las páginas estructuradas con títulos y secciones cortas dan los mazos más útiles; las páginas sin estructura le dan al conversor menos con qué trabajar."
+          "a": "En las notas escritas a teclado, cada título se convierte en el anverso de una tarjeta y el texto debajo en el reverso. En un PDF, una línea corta seguida de un texto más largo cuenta como título. Las páginas estructuradas con títulos y secciones cortas dan los mazos más útiles; las páginas sin estructura le dan al conversor menos con qué trabajar."
         },
         "3": {
           "q": "¿Se convierten mis notas manuscritas de OneNote?",
