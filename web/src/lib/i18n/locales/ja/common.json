@@ -638,7 +638,8 @@
       "app": "アプリから",
       "dropbox": "Dropbox",
       "drive": "Drive",
-      "mcp": "Claudeで作成"
+      "mcp": "Claudeで作成",
+      "mindmap": "マインドマップ"
     },
     "badge": {
       "writtenWithClaude": "Claude で作成",

@@ -27,6 +27,7 @@ import { buildMindmapDeckInfo } from './buildMindmapDeckInfo';
 import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 import Note from '../../lib/parser/Note';
 import { escapeHtml } from '../../lib/notion-render/escape';
+import { MINDMAP_DECK_SOURCE } from '../../lib/upload/storedUploadSource';
 
 export class MindmapNotFoundError extends HttpCodedError {
   constructor() {
@@ -84,7 +85,8 @@ export class ExportMindmapUseCase {
         Number(userId),
         getDeckFilename(deckName),
         key,
-        BytesToMegaBytes(buffer.byteLength)
+        BytesToMegaBytes(buffer.byteLength),
+        MINDMAP_DECK_SOURCE
       );
     } catch {
       console.error('[mindmap] could not add the export to My decks');

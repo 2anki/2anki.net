@@ -4,7 +4,7 @@ import {
   storableAiFileFailures,
 } from '../lib/claude/aiFileFailureReasons';
 import Uploads from './public/Uploads';
-import { UploadSource } from '../lib/upload/validateUploadSource';
+import { StoredUploadSource } from '../lib/upload/storedUploadSource';
 
 const CONNECTOR_DECK_SOURCE = 'mcp';
 const LEGACY_CONNECTOR_DECK_SOURCE = 'app';
@@ -66,7 +66,7 @@ export interface IUploadRepository {
     filename: string,
     key: string,
     size_mb: number,
-    source?: UploadSource | null,
+    source?: StoredUploadSource | null,
     conversionMeta?: UploadConversionMeta
   ): Promise<Uploads[]>;
   getLastUploadForUser(userId: number): Promise<LastUpload | null>;
@@ -169,7 +169,7 @@ class UploadRepository implements IUploadRepository {
     filename: string,
     key: string,
     size_mb: number,
-    source: UploadSource | null = null,
+    source: StoredUploadSource | null = null,
     conversionMeta?: UploadConversionMeta
   ): Promise<Uploads[]> {
     return this.database(this.table).insert({

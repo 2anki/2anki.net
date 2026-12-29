@@ -638,7 +638,8 @@
       "app": "来自应用",
       "dropbox": "Dropbox",
       "drive": "Drive",
-      "mcp": "由 Claude 制作"
+      "mcp": "由 Claude 制作",
+      "mindmap": "思维导图"
     },
     "badge": {
       "writtenWithClaude": "由 Claude 编写",

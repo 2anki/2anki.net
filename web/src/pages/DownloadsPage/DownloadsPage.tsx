@@ -186,6 +186,8 @@ function getSourceLabel(source: DeckRow['source'], t: TFunction): string {
       return t('downloads.source.dropbox');
     case 'drive':
       return t('downloads.source.drive');
+    case 'mindmap':
+      return t('downloads.source.mindmap');
   }
 }
 

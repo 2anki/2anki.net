@@ -713,7 +713,8 @@
       "app": "Из приложения",
       "dropbox": "Dropbox",
       "drive": "Drive",
-      "mcp": "Создано с помощью Claude"
+      "mcp": "Создано с помощью Claude",
+      "mindmap": "Ментальная карта"
     },
     "badge": {
       "writtenWithClaude": "Написано с Claude",

@@ -4,12 +4,14 @@ import UserUpload, {
 } from '../../../lib/interfaces/UserUpload';
 import { DropboxUpload, GoogleDriveUpload } from '../../../lib/backend';
 
+type FileRowSource = 'upload' | 'app' | 'mcp' | 'mindmap';
+
 export type DeckRow =
   | { source: 'notion'; kind: 'job'; job: JobResponse; sortKey: Date }
   | { source: 'upload'; kind: 'job'; job: JobResponse; sortKey: Date }
   | { source: 'mcp'; kind: 'job'; job: JobResponse; sortKey: Date }
   | {
-      source: 'upload' | 'app' | 'mcp';
+      source: FileRowSource;
       kind: 'file';
       upload: UserUpload;
       droppedImageCount: number;
@@ -37,10 +39,9 @@ function jobSource(
   return 'upload';
 }
 
-function uploadSource(
-  source: string | null | undefined
-): 'upload' | 'app' | 'mcp' {
-  if (source === 'app' || source === 'mcp') return source;
+function uploadSource(source: string | null | undefined): FileRowSource {
+  if (source === 'app' || source === 'mcp' || source === 'mindmap')
+    return source;
   return 'upload';
 }
 

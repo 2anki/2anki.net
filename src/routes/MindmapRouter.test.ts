@@ -712,7 +712,8 @@ describe('MindmapRouter', () => {
             state.locals.owner,
             'Test deck.apkg',
             '42-saved-mindmap.apkg',
-            downloaded.byteLength / (1024 * 1024)
+            downloaded.byteLength / (1024 * 1024),
+            'mindmap'
           );
           expect(mockIncrementCardUsage).not.toHaveBeenCalled();
         }
@@ -730,7 +731,8 @@ describe('MindmapRouter', () => {
           42,
           'Cell-biology: ch 1.apkg',
           '42-saved-mindmap.apkg',
-          expect.any(Number)
+          expect.any(Number),
+          'mindmap'
         );
       });
 
