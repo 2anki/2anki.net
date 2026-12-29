@@ -133,7 +133,7 @@ function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
   }
   if (method === 'POST' && url === '/api/mindmaps/map-1/export') {
     requestLog.push('export');
-    return Promise.resolve(new Response(new Blob(['apkg']), { status: 200 }));
+    return Promise.resolve(new Response('apkg', { status: 200 }));
   }
   if (url === '/api/mindmaps/map-1') {
     if (staleMapReply != null) {
@@ -305,6 +305,7 @@ describe('MindmapEditor download right after an edit', () => {
   });
 
   it('waits for a save already in flight before it asks for the deck', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const heldSave = deferred<Response>();
     patchReply = () => heldSave.promise;
     const canvas = await renderLoadedEditor();
@@ -314,7 +315,7 @@ describe('MindmapEditor download right after an edit', () => {
       timeout: 3000,
     });
     confirmDownload();
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.advanceTimersByTimeAsync(50);
     expect(requestLog).toEqual(['save:Edited']);
 
     heldSave.resolve(jsonResponse(200, storedMap));
@@ -334,5 +335,36 @@ describe('MindmapEditor download right after an edit', () => {
       )
     ).toBeInTheDocument();
     expect(requestLog).toEqual(['save:Edited']);
+  });
+
+  it('retries the failed save on the next download and then downloads the deck', async () => {
+    let saveAttempts = 0;
+    patchReply = () => {
+      saveAttempts += 1;
+      return saveAttempts === 1
+        ? jsonResponse(500, { message: 'Internal error' })
+        : jsonResponse(200, storedMap);
+    };
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Edited');
+    confirmDownload();
+    await screen.findByText(
+      "Your latest changes aren't saved, so the deck wasn't downloaded. Try again in a moment."
+    );
+    const dialog = screen.getByRole('dialog');
+    const downloadButton = within(dialog).getByRole('button', {
+      name: 'Download deck',
+    });
+    await waitFor(() => expect(downloadButton).toBeEnabled());
+    fireEvent.click(downloadButton);
+
+    await waitFor(() => expect(requestLog).toContain('export'));
+    expect(requestLog).toEqual(['save:Edited', 'save:Edited', 'export']);
+    expect(
+      await screen.findByText(
+        'Deck downloaded. Open it in Anki to start studying.'
+      )
+    ).toBeInTheDocument();
   });
 });

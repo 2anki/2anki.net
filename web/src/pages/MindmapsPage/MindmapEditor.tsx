@@ -55,6 +55,8 @@ const FREE_NODE_LIMIT = 50;
 
 const KEYS_A_FOCUSED_CONTROL_OWNS = new Set(['Tab', 'Enter', 'Backspace']);
 
+type SaveOutcome = 'saved' | 'failed' | 'refused';
+
 function enforcedNodeLimitFor(
   access: MindmapAccessInfo | undefined
 ): number | null {
@@ -363,7 +365,12 @@ export function MindmapEditor() {
   const [showMobileHint, setShowMobileHint] = useState(true);
   const [savesBlockedByNodeLimit, setSavesBlockedByNodeLimit] = useState(false);
   const savesBlockedByNodeLimitRef = useRef(false);
-  const [savesRefusedForLinks, setSavesRefusedForLinks] = useState(false);
+  const [savesRefusedForLinks, setSavesRefusedForLinksState] = useState(false);
+  const savesRefusedForLinksRef = useRef(false);
+  const setSavesRefusedForLinks = useCallback((refused: boolean) => {
+    savesRefusedForLinksRef.current = refused;
+    setSavesRefusedForLinksState(refused);
+  }, []);
   const blockSavesByNodeLimit = useCallback((blocked: boolean) => {
     savesBlockedByNodeLimitRef.current = blocked;
     setSavesBlockedByNodeLimit(blocked);
@@ -421,7 +428,7 @@ export function MindmapEditor() {
     edges: Edge[];
     revision: number;
   } | null>(null);
-  const inFlightSave = useRef<Promise<void> | null>(null);
+  const inFlightSave = useRef<Promise<SaveOutcome> | null>(null);
 
   useEffect(() => {
     if (map == null) return;
@@ -500,7 +507,7 @@ export function MindmapEditor() {
   }, [map, setNodes, setEdges, rfInstance]);
 
   const saveGraph = useCallback(
-    async (ns: Node[], es: Edge[], revision: number) => {
+    async (ns: Node[], es: Edge[], revision: number): Promise<SaveOutcome> => {
       const data: MindmapData = {
         nodes: ns.map((n) => {
           const sizePinnedForEdit =
@@ -525,34 +532,49 @@ export function MindmapEditor() {
         enforcedNodeLimit != null &&
         data.nodes.length > enforcedNodeLimit
       ) {
-        return;
+        return 'refused';
       }
       try {
         await updateMindmap.mutateAsync({ data });
         savedRevision.current = Math.max(savedRevision.current, revision);
         blockSavesByNodeLimit(false);
         setSavesRefusedForLinks(false);
+        return 'saved';
       } catch (error) {
-        setSavesRefusedForLinks(error instanceof MindmapTooManyLinksError);
+        const refusedForLinks = error instanceof MindmapTooManyLinksError;
+        setSavesRefusedForLinks(refusedForLinks);
         const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
         if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
         blockSavesByNodeLimit(refusedByNodeLimit);
+        return refusedForLinks || refusedByNodeLimit ? 'refused' : 'failed';
       }
     },
-    [updateMindmap, enforcedNodeLimit, blockSavesByNodeLimit]
+    [
+      updateMindmap,
+      enforcedNodeLimit,
+      blockSavesByNodeLimit,
+      setSavesRefusedForLinks,
+    ]
   );
 
-  const savePendingNow = useCallback((): Promise<void> => {
+  const savePendingNow = useCallback((): Promise<SaveOutcome> => {
     if (saveTimer.current != null) clearTimeout(saveTimer.current);
     saveTimer.current = null;
     const next = pendingSave.current;
     pendingSave.current = null;
-    if (next == null) return inFlightSave.current ?? Promise.resolve();
-    const save = saveGraph(next.nodes, next.edges, next.revision);
+    if (next == null) {
+      return inFlightSave.current ?? Promise.resolve<SaveOutcome>('saved');
+    }
+    const save = saveGraph(next.nodes, next.edges, next.revision).then(
+      (outcome) => {
+        if (outcome === 'failed' && pendingSave.current == null) {
+          pendingSave.current = next;
+        }
+        if (inFlightSave.current === save) inFlightSave.current = null;
+        return outcome;
+      }
+    );
     inFlightSave.current = save;
-    save.finally(() => {
-      if (inFlightSave.current === save) inFlightSave.current = null;
-    });
     return save;
   }, [saveGraph]);
 
@@ -574,7 +596,8 @@ export function MindmapEditor() {
 
   const saveEverythingShown = useCallback(async (): Promise<boolean> => {
     while (pendingSave.current != null || inFlightSave.current != null) {
-      await savePendingNow();
+      const outcome = await savePendingNow();
+      if (outcome !== 'saved') break;
     }
     return savedRevision.current === localRevision.current;
   }, [savePendingNow]);
@@ -1113,7 +1136,10 @@ export function MindmapEditor() {
     if (id == null) return;
     setExporting(true);
     try {
-      if (!(await saveEverythingShown())) {
+      const everythingSaved = await saveEverythingShown();
+      const savingRefused =
+        savesBlockedByNodeLimitRef.current || savesRefusedForLinksRef.current;
+      if (!everythingSaved && !savingRefused) {
         showToast(t('mindmaps.exportUnsavedChanges'));
         return;
       }
