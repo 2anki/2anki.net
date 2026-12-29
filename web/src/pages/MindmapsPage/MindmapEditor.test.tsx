@@ -327,21 +327,31 @@ describe('MindmapEditor', () => {
       new Error('Export failed'),
       "Couldn't export this deck. Try again, or email support@2anki.net.",
     ],
-  ])('says why an export stopped for %s', async (_label, error, message) => {
-    mockExportMindmap.mockRejectedValueOnce(error);
-    setInnerWidth(375);
-    const { MindmapEditor } = await import('./MindmapEditor');
-    render(createElement(MindmapEditor), { wrapper });
-    const bar = await screen.findByTestId('editor-mobile-bar');
-    fireEvent.click(
-      within(bar).getByRole('button', { name: /download deck/i })
-    );
-    const dialog = await screen.findByRole('dialog');
+  ])(
+    'says why an export stopped for %s inside the open dialog',
+    async (_label, error, message) => {
+      mockExportMindmap.mockRejectedValueOnce(error);
+      setInnerWidth(375);
+      const { MindmapEditor } = await import('./MindmapEditor');
+      render(createElement(MindmapEditor), { wrapper });
+      const bar = await screen.findByTestId('editor-mobile-bar');
+      fireEvent.click(
+        within(bar).getByRole('button', { name: /download deck/i })
+      );
+      const dialog = await screen.findByRole('dialog');
 
-    fireEvent.click(within(dialog).getByRole('button', { name: /download/i }));
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: /download/i })
+      );
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
-  });
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        message
+      );
+      expect(
+        within(dialog).getByRole('button', { name: /download/i })
+      ).toBeEnabled();
+    }
+  );
 
   it.each([
     [true, 'Deck downloaded and saved to My decks.'],
