@@ -245,11 +245,11 @@ function ChipIcon({ mimeType }: Readonly<{ mimeType: string }>) {
 function truncateName(name: string, max: number): string {
   if (name.length <= max) return name;
   const ext = name.lastIndexOf('.');
-  if (ext > 0 && name.length - ext <= 6) {
-    const truncated = name.slice(0, max - 3 - (name.length - ext));
-    return `${truncated}…${name.slice(ext)}`;
-  }
-  return `${name.slice(0, max - 1)}…`;
+  const hasExtension = ext > 0 && name.length - ext <= 6;
+  const end = hasExtension ? max - 3 - (name.length - ext) : max - 1;
+  const safeEnd = (name.codePointAt(end - 1) ?? 0) > 0xffff ? end - 1 : end;
+  const truncated = name.slice(0, safeEnd);
+  return hasExtension ? `${truncated}…${name.slice(ext)}` : `${truncated}…`;
 }
 
 function UserMessage({
