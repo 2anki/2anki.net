@@ -9,7 +9,7 @@
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--color-text-primary);
-  text-align: left;
+  text-align: start;
   margin: 0 0 1.5rem;
 }
 

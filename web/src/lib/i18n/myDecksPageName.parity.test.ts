@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 // Copy that sends people to the saved-deck list must use the page's own name
 // (common:downloads.title, "My decks"), not the old "Downloads", in every
@@ -8,33 +10,7 @@ const modules = import.meta.glob('./locales/*/*.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
+const LANGS = SUPPORTED_LANGUAGES;
 
 const KEYS: [namespace: string, key: string, plural: boolean][] = [
   ['monthlyPartial', 'bodySaved', true],
@@ -74,7 +50,7 @@ function placeholders(text: string): string[] {
 
 const cases = LANGS.flatMap((lang) =>
   KEYS.flatMap(([namespace, key, plural]) =>
-    (plural ? PLURAL_FORMS[lang].map((form) => `${key}_${form}`) : [key]).map(
+    (plural ? pluralFormsFor(lang).map((form) => `${key}_${form}`) : [key]).map(
       (fullKey) => [lang, namespace, fullKey] as const
     )
   )
@@ -89,7 +65,7 @@ describe('copy that points to the My decks page', () => {
   it.each(cases)(
     '%s %s:%s keeps the English placeholders',
     (lang, namespace, key) => {
-      const englishKey = key.replace(/_(few|many)$/, '_other');
+      const englishKey = key.replace(/_(zero|two|few|many)$/, '_other');
       expect(placeholders(read(lang, namespace, key))).toEqual(
         placeholders(read('en', namespace, englishKey))
       );

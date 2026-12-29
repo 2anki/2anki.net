@@ -36,6 +36,7 @@ import { ACCEPTED_EXTENSIONS } from '../UploadPage/helpers/getAcceptedContentTyp
 import { ANONYMOUS_CARD_CAP, FREE_MONTHLY_CARDS } from '../LimitPage/LimitWall';
 import enHome from '../../lib/i18n/locales/en/homepage.json';
 import giftCardStyles from '../UploadPage/components/AiGiftUploadCard/AiGiftUploadCard.module.css';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 const { SIGNED_OUT_LOCALS } = vi.hoisted(() => ({
   SIGNED_OUT_LOCALS: {
@@ -1177,19 +1178,7 @@ describe('the home hero and the shared upload page', () => {
 });
 
 describe('the home page copy', () => {
-  const LOCALES = [
-    'en',
-    'de',
-    'es',
-    'fr',
-    'it',
-    'ja',
-    'nl',
-    'pl',
-    'pt',
-    'ru',
-    'zh',
-  ];
+  const LOCALES = SUPPORTED_LANGUAGES;
 
   function strings(value: unknown): string[] {
     if (typeof value === 'string') return [value];

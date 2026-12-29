@@ -1,36 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const homepage = import.meta.glob('./locales/*/homepage.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
+const LANGS = SUPPORTED_LANGUAGES;
 
 const NOTE_TYPES = [
   'label',
@@ -122,7 +98,7 @@ describe('home demo note type i18n key parity', () => {
   });
 
   it.each(LANGS)('%s defines the box count plural forms', (lang) => {
-    for (const suffix of PLURAL_FORMS[lang]) {
+    for (const suffix of pluralFormsFor(lang)) {
       expect(nonEmptyString(example(lang)[`boxCount_${suffix}`])).toContain(
         '{{count}}'
       );

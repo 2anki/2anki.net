@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
 import UploadForm from './UploadForm';
+import { SUPPORTED_LANGUAGES } from '../../../../lib/i18n/supportedLanguages';
 
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
@@ -349,19 +350,7 @@ describe('the inline layout of the idle drop zone', () => {
 });
 
 describe('the drop zone strings in every locale', () => {
-  const LOCALES = [
-    'en',
-    'de',
-    'es',
-    'fr',
-    'it',
-    'ja',
-    'nl',
-    'pl',
-    'pt',
-    'ru',
-    'zh',
-  ];
+  const LOCALES = SUPPORTED_LANGUAGES;
 
   function upload(locale: string) {
     const common = JSON.parse(

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 type Namespace = Record<string, unknown>;
 
@@ -7,19 +8,7 @@ const namespaces = import.meta.glob<Namespace>('./locales/*/*.json', {
   import: 'default',
 });
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LOCALES = SUPPORTED_LANGUAGES;
 
 const MAX_ONE_PATH = 'options.max-one-toggle-per-card.description';
 const TOGGLE_MODE_HINT_PATH = 'cardOptions.deck.toggleModeHint';

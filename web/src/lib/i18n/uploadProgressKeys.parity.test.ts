@@ -1,36 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const common = import.meta.glob('./locales/*/common.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
+const LANGS = SUPPORTED_LANGUAGES;
 
 const PLACEHOLDERS: Record<string, string[]> = {
   uploading: ['{{percent}}'],
@@ -67,7 +43,7 @@ describe('upload progress i18n key parity', () => {
     '%s defines the minutes-left plural forms with {{count}}',
     (lang) => {
       const keys = uploadForm(lang);
-      for (const suffix of PLURAL_FORMS[lang]) {
+      for (const suffix of pluralFormsFor(lang)) {
         expect(keys[`uploadMinutesLeft_${suffix}`]).toContain('{{count}}');
       }
     }

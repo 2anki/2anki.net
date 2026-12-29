@@ -332,7 +332,7 @@
   background: var(--color-bg-primary);
   color: var(--color-text-primary);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

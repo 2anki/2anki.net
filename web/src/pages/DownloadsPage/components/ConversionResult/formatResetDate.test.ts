@@ -25,6 +25,7 @@ describe('formatResetDate', () => {
     ['es', '1 de diciembre de 2026'],
     ['ja', '2026年12月1日'],
     ['zh', '2026年12月1日'],
+    ['ar', '1 ديسمبر 2026'],
   ])('writes the date for a %s reader as %s', (language, expected) => {
     expect(formatResetDate('2026-12-01T00:00:00.000Z', language)).toBe(
       expected

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hasDoc, loadDoc, resolveSlug } from './loader';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
+
+const LANGUAGES_WITHOUT_TRANSLATED_DOCS = NON_ENGLISH_LANGUAGES.filter(
+  (language) => language !== 'de'
+);
 
 describe('resolveSlug', () => {
   it('passes through unknown slugs unchanged', () => {
@@ -61,7 +66,7 @@ describe('loadDoc', () => {
     );
   });
 
-  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+  it.each(LANGUAGES_WITHOUT_TRANSLATED_DOCS)(
     'serves the English What is 2anki doc, with its app sentence, to %s readers',
     (language) => {
       const doc = loadDoc('start-here/what-is-2anki', language);

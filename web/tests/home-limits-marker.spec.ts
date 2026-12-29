@@ -1,4 +1,5 @@
 import { test, expect, type CDPSession, type Page } from '@playwright/test';
+import { SUPPORTED_LANGUAGES } from '../src/lib/i18n/supportedLanguages';
 
 type Box = { right: number; width: number; height: number };
 
@@ -92,19 +93,7 @@ async function strokes(page: Page, selector: string): Promise<string> {
     .evaluate((el) => getComputedStyle(el, '::after').backgroundSize);
 }
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const LOCALES = SUPPORTED_LANGUAGES;
 
 const THEMES = ['light', 'dark', 'gold', 'purple', 'hotpink'] as const;
 

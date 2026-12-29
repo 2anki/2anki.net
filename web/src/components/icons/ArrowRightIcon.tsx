@@ -16,6 +16,7 @@ export default function ArrowRightIcon({
       stroke="currentColor"
       width={width}
       height={height}
+      data-rtl-mirror=""
     >
       <path
         strokeLinecap="round"

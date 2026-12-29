@@ -8,6 +8,7 @@ import type { UploadErrorBody } from '../../../types/UploadErrorBody';
 import i18n from '../../../lib/i18n';
 import { SignOutFailedError } from '../../../lib/errors/SignOutFailedError';
 import { SignOutEverywhereFailedError } from '../../../lib/errors/SignOutEverywhereFailedError';
+import { NON_ENGLISH_LANGUAGES } from '../../../lib/i18n/supportedLanguages';
 
 describe('classifyError', () => {
   test('a failed sign-out says the user is still signed in', () => {
@@ -283,7 +284,7 @@ describe('classifyUploadError', () => {
     });
   });
 
-  test.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+  test.each(NON_ENGLISH_LANGUAGES)(
     'a Notion page that is too large keeps its %s subpages copy',
     async (language) => {
       await i18n.changeLanguage(language);

@@ -1,36 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const modules = import.meta.glob('./locales/*/errors.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
+const LANGS = SUPPORTED_LANGUAGES;
 
 const PLURAL_KEYS = ['usedTitle', 'overTitle'];
 const PLAIN_KEYS = ['usage', 'plan'];
@@ -54,7 +30,7 @@ function placeholders(text: string): string[] {
 
 const cases = LANGS.flatMap((lang) => [
   ...PLURAL_KEYS.flatMap((key) =>
-    PLURAL_FORMS[lang].map(
+    pluralFormsFor(lang).map(
       (form) =>
         [
           lang,

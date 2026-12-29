@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const LOCALES = SUPPORTED_LANGUAGES;
 
 const UNLIMITED_WORD =
   /unlimited|unbegrenzt|ilimitad|illimit|無制限|onbeperkt|nieograniczon|безлимит|sans limite/i;

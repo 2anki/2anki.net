@@ -1,36 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const modules = import.meta.glob('./locales/*/homepage.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
+const LANGS = SUPPORTED_LANGUAGES;
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 
@@ -90,7 +66,7 @@ describe('homepage namespace parity', () => {
     const local = strings(lang);
     expect(pluralBases(Object.keys(local))).toEqual(pluralKeys);
     for (const base of pluralKeys) {
-      for (const form of PLURAL_FORMS[lang]) {
+      for (const form of pluralFormsFor(lang)) {
         const value = local[`${base}_${form}`];
         expect(typeof value, `${lang} ${base}_${form}`).toBe('string');
         expect(value).toContain('{{count}}');

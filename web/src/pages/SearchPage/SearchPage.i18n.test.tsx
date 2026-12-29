@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../lib/i18n';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 import ConnectNotion from './components/ConnectNotion';
 import ListSearchResults from './components/ListSearchResults';
 
@@ -52,8 +53,11 @@ const searchLocales = import.meta.glob<{
 describe('the still-building row copy', () => {
   const english = searchLocales['../../lib/i18n/locales/en/search.json'].entry;
 
-  it('ships in all 11 locales', () => {
-    expect(Object.keys(searchLocales)).toHaveLength(11);
+  it('ships in every supported language', () => {
+    const shipped = Object.keys(searchLocales).map(
+      (path) => /\/locales\/([^/]+)\//.exec(path)?.[1]
+    );
+    expect(shipped.sort()).toEqual([...SUPPORTED_LANGUAGES].sort());
   });
 
   it.each(

@@ -20,7 +20,7 @@
 }
 
 .table th {
-  text-align: left;
+  text-align: start;
   padding: 12px 16px;
   font-weight: var(--font-medium);
   font-size: var(--text-xs);
@@ -234,7 +234,7 @@
   font-size: 0.75rem;
   color: var(--color-text-secondary);
   max-width: 14rem;
-  text-align: right;
+  text-align: end;
 }
 
 .iconButton {
@@ -317,7 +317,7 @@
 }
 
 .failedRow {
-  border-left: 2px solid var(--color-warning);
+  border-inline-start: 2px solid var(--color-warning);
 }
 
 .failurePanel {
@@ -331,7 +331,7 @@
 @media (max-width: 1023px) {
   .failurePanelContent {
     position: sticky;
-    left: 1rem;
+    inset-inline-start: 1rem;
     max-width: calc(100vw - 5rem);
   }
 }
@@ -345,7 +345,7 @@
 .emptyTogglePanel {
   padding: 0;
   background: var(--color-bg-secondary);
-  border-left: 2px solid var(--color-warning);
+  border-inline-start: 2px solid var(--color-warning);
 }
 
 /* Between the stacked phone layout and desktop the table can scroll sideways;
@@ -353,7 +353,7 @@
    instead of running off to the right. */
 .emptyToggleNotice {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   max-width: calc(100vw - 2rem);
   padding: 1rem 1.25rem;
   font-size: var(--text-sm);

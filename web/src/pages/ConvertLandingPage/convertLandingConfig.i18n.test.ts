@@ -2,20 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONVERT_LANDING_PAGES } from './convertLandingConfig';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const LOCALES = SUPPORTED_LANGUAGES;
 
 const ENGLISH_DEFAULT_CONVERT_SLUGS = new Set<string>([]);
 

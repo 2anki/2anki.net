@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 const accountx = import.meta.glob('./locales/*/accountx.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 
 function magicLink(lang: string): Record<string, unknown> {
   return accountx[`./locales/${lang}/accountx.json`].default

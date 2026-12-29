@@ -39,7 +39,7 @@
 .previewFrame {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 320px;
   height: 180px;
   border: 0;
@@ -70,7 +70,7 @@
   padding: 0;
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   max-width: 100%;
 }
@@ -136,7 +136,7 @@
 
 @media (max-width: 640px) {
   .secondaryActions {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 }
 
@@ -265,7 +265,7 @@
 .modalFrame {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 100%;
   height: 100%;
   border: 0;

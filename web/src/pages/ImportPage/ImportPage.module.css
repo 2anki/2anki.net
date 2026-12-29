@@ -100,7 +100,7 @@
   border-radius: var(--radius-sm);
   background: none;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   font-size: var(--text-sm);
   width: 100%;
   transition:

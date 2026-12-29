@@ -82,7 +82,7 @@
 }
 
 .wallHeader {
-  text-align: left;
+  text-align: start;
   margin: 0;
 }
 
@@ -202,7 +202,7 @@
 
 .sharedBenefit {
   position: relative;
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
@@ -210,7 +210,7 @@
 .sharedBenefit::before {
   content: '';
   position: absolute;
-  left: 0.125rem;
+  inset-inline-start: 0.125rem;
   top: 0.3em;
   width: 0.375rem;
   height: 0.7rem;
@@ -224,7 +224,7 @@
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
   font-variant-numeric: tabular-nums;
 }
 
@@ -304,7 +304,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-normal);
   color: var(--color-text-secondary);
-  margin-left: 0.25rem;
+  margin-inline-start: 0.25rem;
 }
 
 .planBenefits {
@@ -320,14 +320,14 @@
 .planBenefit {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
   position: relative;
 }
 
 .planBenefit::before {
   content: '';
   position: absolute;
-  left: 0.125rem;
+  inset-inline-start: 0.125rem;
   top: 0.3em;
   width: 0.375rem;
   height: 0.7rem;
@@ -351,7 +351,7 @@
   background: var(--color-warning-light);
   color: var(--color-text-primary);
   font-size: var(--text-sm);
-  text-align: left;
+  text-align: start;
 }
 
 .disposableEmailNotice a {
@@ -363,7 +363,7 @@
 .planNote {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  text-align: left;
+  text-align: start;
   margin: 0.75rem 0 0;
 }
 
@@ -467,5 +467,5 @@
   border-radius: var(--radius-md);
   padding: 0.75rem 1rem;
   margin: 0 0 1rem;
-  text-align: left;
+  text-align: start;
 }

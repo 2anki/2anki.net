@@ -162,7 +162,7 @@ export function ImageQueue({
             height={14}
             style={{
               verticalAlign: 'middle',
-              marginRight: '0.375rem',
+              marginInlineEnd: '0.375rem',
               opacity: 0.8,
             }}
           />

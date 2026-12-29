@@ -1,0 +1,40 @@
+{
+  "search": {
+    "trigger": "ابحث في الوثائق",
+    "dialogLabel": "البحث في الوثائق",
+    "close": "إغلاق البحث",
+    "placeholder": "ابحث في الوثائق",
+    "resultsLabel": "نتائج البحث",
+    "hint": "ابحث في {{total}} وثيقة",
+    "noMatch": "لا توجد وثائق تطابق <q></q>",
+    "checkSpelling": "تحقق من الإملاء، أو <browse>تصفح كل الوثائق</browse>."
+  },
+  "content": {
+    "notFoundTitle": "غير موجود",
+    "notFoundBody": "الصفحة التي تبحث عنها غير موجودة. <back>العودة إلى الوثائق</back>.",
+    "editOnGitHub": "عدّل هذه الصفحة على GitHub",
+    "pagerLabel": "التنقل بين الصفحات",
+    "previous": "السابق",
+    "next": "التالي"
+  },
+  "code": {
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copyAria": "انسخ الشيفرة إلى الحافظة"
+  },
+  "sidebar": {
+    "label": "الوثائق"
+  },
+  "home": {
+    "title": "وثائق 2anki",
+    "tagline": "أبسط طريقة لتحويل ما تدرسه إلى بطاقات Anki.",
+    "connectCta": "اربط Notion في 5 دقائق",
+    "uploadCta": "ارفع ملفًا",
+    "startHere": "ابدأ من هنا",
+    "popular": "الصفحات الشائعة",
+    "footer": "عالق؟ راسل <email>support@2anki.net</email> أو <issue>افتح مشكلة على GitHub</issue>."
+  },
+  "start": {
+    "imageOcclusion": "افتح أداة حجب أجزاء الصورة"
+  }
+}

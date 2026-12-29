@@ -6,7 +6,7 @@
   border-radius: var(--radius-lg);
   background: var(--color-danger-light);
   color: var(--color-text-primary);
-  text-align: left;
+  text-align: start;
 }
 
 .title {

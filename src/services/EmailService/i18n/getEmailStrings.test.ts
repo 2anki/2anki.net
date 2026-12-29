@@ -9,7 +9,7 @@ describe('getEmailStrings', () => {
     expect(strings.magicLinkLogin.cta).toBe('Sign in');
   });
 
-  it.each(['fr', 'zh'])(
+  it.each(['fr', 'zh', 'ar'])(
     'returns English copy for the %s language, which emails do not localize',
     (language) => {
       const strings = getEmailStrings(language);

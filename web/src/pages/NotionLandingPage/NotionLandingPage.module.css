@@ -17,8 +17,8 @@
   letter-spacing: var(--tracking-tight);
   line-height: 1.15;
   max-width: 20ch;
-  margin-left: auto;
-  margin-right: auto;
+  margin-inline-start: auto;
+  margin-inline-end: auto;
 }
 
 .heroSubhead {
@@ -27,8 +27,8 @@
   margin: 0 0 2rem;
   line-height: var(--leading-relaxed);
   max-width: 52ch;
-  margin-left: auto;
-  margin-right: auto;
+  margin-inline-start: auto;
+  margin-inline-end: auto;
 }
 
 .heroCta {

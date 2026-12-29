@@ -17,6 +17,7 @@ export default function ArrowLeftIcon({
       width={width}
       height={height}
       aria-hidden="true"
+      data-rtl-mirror=""
     >
       <path
         strokeLinecap="round"

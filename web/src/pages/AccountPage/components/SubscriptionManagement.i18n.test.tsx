@@ -7,20 +7,9 @@ import { join } from 'node:path';
 import i18n from '../../../lib/i18n';
 import { SubscriptionManagement } from './SubscriptionManagement';
 import type { StripeSubscriptionsState } from '../../../lib/hooks/useStripeSubscriptions';
+import { SUPPORTED_LANGUAGES } from '../../../lib/i18n/supportedLanguages';
 
-const LOCALES = [
-  'de',
-  'en',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LOCALES = SUPPORTED_LANGUAGES;
 const PAST_DUE_KEYS = [
   'pastDueTitle',
   'pastDueBody',

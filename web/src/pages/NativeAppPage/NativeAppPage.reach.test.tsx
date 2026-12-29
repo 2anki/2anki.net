@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import NativeAppPage from './NativeAppPage';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
@@ -60,7 +61,7 @@ describe('NativeAppPage reach', () => {
     );
   });
 
-  it.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+  it.each(NON_ENGLISH_LANGUAGES)(
     '%s translates the features heading',
     (lang) => {
       expect(featuresHeading(lang)).not.toBe(featuresHeading('en'));

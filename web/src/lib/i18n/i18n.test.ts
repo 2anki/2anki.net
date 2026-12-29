@@ -131,6 +131,26 @@ describe('i18n language detection', () => {
     expect(await detectLanguage()).toBe('zh');
   });
 
+  it('offers Arabic in the picker under its endonym', () => {
+    expect(SUPPORTED_LANGUAGES).toContain('ar');
+    expect(LANGUAGE_ENDONYMS.ar).toBe('العربية');
+  });
+
+  it.each(['ar', 'ar-EG', 'ar-SA', 'ar-MA', 'ar_AE'])(
+    'resolves a %s browser to Arabic',
+    async (browserLanguage) => {
+      localStorage.clear();
+      setNavigatorLanguage(browserLanguage);
+      expect(await detectLanguage()).toBe('ar');
+    }
+  );
+
+  it('keeps a stored English choice on an Arabic browser', async () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+    setNavigatorLanguage('ar-EG');
+    expect(await detectLanguage()).toBe('en');
+  });
+
   it('keeps resolving other browser languages as before', async () => {
     localStorage.clear();
     setNavigatorLanguages(['pt-BR', 'en-US']);

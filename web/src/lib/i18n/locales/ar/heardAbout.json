@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "أين سمعت عن 2anki",
+  "prompt": "أين سمعت عن 2anki؟",
+  "close": "إغلاق",
+  "sourceFriend": "صديق أو زميل دراسة",
+  "sourceTeacher": "معلم أو صفحة مقرر",
+  "sourceVideo": "YouTube أو TikTok",
+  "sourceSearch": "بحث",
+  "sourceAi": "مساعد ذكاء اصطناعي",
+  "sourceOther": "مكان آخر",
+  "detailLabel": "هل من إضافة؟ (اختياري)",
+  "detailPlaceholder": "مثلًا: أي قناة أو مقرر أو مساعد",
+  "send": "إرسال",
+  "saved": "حُفظت إجابتك.",
+  "error": "تعذّر حفظ ذلك.",
+  "tryAgain": "جرّب مرة أخرى"
+}

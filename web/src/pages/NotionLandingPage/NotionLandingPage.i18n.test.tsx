@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import i18n from '../../lib/i18n';
 import { NotionLandingPage } from './NotionLandingPage';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
@@ -62,21 +63,10 @@ describe('NotionLandingPage in German', () => {
   });
 });
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const LOCALES = SUPPORTED_LANGUAGES;
 
-const AUTOMATIC_SYNC = /automat|自動|автомат|sync|sincron|同期|синхрон/i;
+const AUTOMATIC_SYNC =
+  /automat|自動|автомат|sync|sincron|同期|синхрон|تلقائي|مزامن/i;
 
 function notionLandingMeta(locale: string): {
   metaTitle: string;

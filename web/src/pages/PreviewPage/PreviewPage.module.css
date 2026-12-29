@@ -35,7 +35,7 @@
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .pageLink {
@@ -68,7 +68,7 @@
 
 .intro {
   background: var(--color-bg-secondary);
-  border-left: 3px solid var(--color-primary);
+  border-inline-start: 3px solid var(--color-primary);
   border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   display: flex;
@@ -131,9 +131,9 @@
 }
 
 .preview :global(blockquote) {
-  border-left: 3px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-border);
   margin: 0;
-  padding-left: 1rem;
+  padding-inline-start: 1rem;
   color: var(--color-text-secondary);
 }
 
@@ -172,8 +172,8 @@
 
 .toggleChildren {
   margin-top: 0.5rem;
-  padding-left: 1rem;
-  border-left: 2px solid var(--color-border);
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--color-border);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -284,22 +284,22 @@
 }
 
 .blockRow {
-  padding-left: 11px;
+  padding-inline-start: 11px;
 }
 
 .blockCard {
-  border-left: 3px solid var(--color-primary);
-  padding-left: 8px;
+  border-inline-start: 3px solid var(--color-primary);
+  padding-inline-start: 8px;
 }
 
 .blockSkip {
-  border-left: 3px solid var(--color-border);
-  padding-left: 8px;
+  border-inline-start: 3px solid var(--color-border);
+  padding-inline-start: 8px;
 }
 
 .blockRecurse {
-  border-left: 3px dashed var(--color-text-secondary);
-  padding-left: 8px;
+  border-inline-start: 3px dashed var(--color-text-secondary);
+  padding-inline-start: 8px;
 }
 
 .subPageRow {

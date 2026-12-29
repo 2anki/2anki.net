@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--space-3);
   margin: 0 0 var(--space-8);
-  text-align: left;
+  text-align: start;
 }
 
 .title {
@@ -145,7 +145,7 @@
   align-items: center;
   gap: var(--space-1);
   min-height: 44px;
-  margin-left: auto;
+  margin-inline-start: auto;
   font-weight: var(--font-medium);
   color: var(--color-text-link);
   text-decoration: none;
@@ -296,7 +296,7 @@
 
   .cardOptionsLink {
     justify-content: space-between;
-    margin-left: 0;
+    margin-inline-start: 0;
     min-height: 52px;
     border-bottom: 1px solid var(--color-border);
   }

@@ -104,7 +104,7 @@
 
 .count {
   flex-shrink: 0;
-  text-align: right;
+  text-align: end;
 }
 
 .paper,
@@ -154,7 +154,7 @@
   position: absolute;
   top: var(--space-2);
   bottom: var(--space-2);
-  left: 0;
+  inset-inline-start: 0;
   width: 3px;
   border-radius: var(--radius-full);
   background: var(--color-primary);
@@ -172,7 +172,7 @@
   font-size: 1rem;
   font-weight: var(--font-medium);
   line-height: var(--leading-normal);
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 
@@ -196,7 +196,7 @@
 }
 
 .noteBody {
-  margin-left: var(--space-8);
+  margin-inline-start: var(--space-8);
   padding: 0 var(--space-4) var(--space-3) var(--space-1);
   font-size: var(--text-sm);
 }
@@ -507,7 +507,7 @@
 }
 
 .noteList li::before {
-  margin-right: var(--space-2);
+  margin-inline-end: var(--space-2);
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
   content: counter(item) '.';
@@ -561,7 +561,7 @@
   width: 100%;
   max-width: 32ch;
   font-size: var(--text-base);
-  text-align: left;
+  text-align: start;
 }
 
 .frontFigure {
@@ -599,7 +599,7 @@
 }
 
 .option svg {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .correct {
@@ -662,7 +662,7 @@
 .answerInPlace .question {
   max-width: 32ch;
   margin-inline: auto;
-  text-align: left;
+  text-align: start;
 }
 
 .answerInPlace .lines,
@@ -722,7 +722,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  padding-left: var(--space-1);
+  padding-inline-start: var(--space-1);
   border-style: dashed;
   border-color: var(--color-primary);
   background: var(--color-bg-primary);
@@ -858,7 +858,7 @@
   }
 
   .noteBody {
-    padding-right: var(--space-2);
+    padding-inline-end: var(--space-2);
   }
 
   .caption {

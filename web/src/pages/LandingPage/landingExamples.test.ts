@@ -3,20 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import type { LandingCopy } from './types';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const LOCALES = SUPPORTED_LANGUAGES;
 
 const EXAMPLE_FIELDS = ['back', 'deck', 'extra', 'front', 'noteType'];
 

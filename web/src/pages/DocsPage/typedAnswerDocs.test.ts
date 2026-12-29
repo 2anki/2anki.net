@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { loadDoc } from './loader';
 import { searchDocs } from './search';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
+
+const LANGUAGES_WITHOUT_TRANSLATED_DOCS = NON_ENGLISH_LANGUAGES.filter(
+  (language) => language !== 'de'
+);
 
 const ENGLISH = {
   'cards/card-types':
@@ -54,7 +59,7 @@ describe('the typed-answer docs every reader gets', () => {
     }
   );
 
-  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+  it.each(LANGUAGES_WITHOUT_TRANSLATED_DOCS)(
     'serves %s readers the corrected English pages',
     (language) => {
       for (const [slug, claim] of Object.entries(ENGLISH)) {

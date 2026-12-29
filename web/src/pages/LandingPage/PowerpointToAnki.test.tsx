@@ -16,6 +16,7 @@ import {
   DEFAULT_LANDING_STEPS,
 } from './landingDefaults';
 import powerpointCopy from './copy/powerpoint';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
@@ -81,18 +82,7 @@ describe('PowerpointToAnki', () => {
   });
 });
 
-const NON_ENGLISH_LOCALES = [
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const NON_ENGLISH_LOCALES = NON_ENGLISH_LANGUAGES;
 
 interface LandingSteps {
   title: string;

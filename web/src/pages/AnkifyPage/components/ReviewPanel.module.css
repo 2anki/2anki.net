@@ -4,7 +4,7 @@
   justify-content: center;
   width: 1rem;
   height: 1rem;
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
   padding: 0;
   border: none;
   background: none;
@@ -37,7 +37,7 @@
   display: inline-block;
   width: 1rem;
   height: 1rem;
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
   vertical-align: middle;
 }
 
@@ -96,7 +96,7 @@
 .progressFill {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   height: 2px;
   background: var(--color-primary);
   transition: width 120ms ease;
@@ -133,7 +133,7 @@
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
   margin: 0;
-  text-align: right;
+  text-align: end;
 }
 
 .cardArea {
@@ -243,7 +243,7 @@
 }
 
 .shortcutHint {
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);

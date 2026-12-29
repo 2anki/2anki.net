@@ -40,7 +40,7 @@ import styles from './ConversionResult.module.css';
 // The server stores these identifiers verbatim in job_reason_failure. Without a
 // code to key on, classifyUploadError falls through to its short-message branch
 // and renders the identifier itself as the whole explanation. The designer copy
-// for claude_parse_failed already ships in all 10 locales.
+// for claude_parse_failed already ships in every supported locale.
 const CLAUDE_REASON_CODES: Record<string, UploadErrorCode> = {
   claude_parse_failed: 'claude_parse_failed',
   claude_response_truncated: 'claude_parse_failed',

@@ -1,0 +1,13 @@
+{
+  "title": "أنشئ رزمتك الأولى",
+  "intro": "ابدأ من ملف لديك بالفعل أو من صفحة في Notion.",
+  "step1Title": "أضف ملاحظاتك",
+  "step1Body": "ارفع ملفًا (PDF أو Word أو Markdown أو CSV أو تصدير من Notion)، أو اختر صفحة من Notion.",
+  "step2Title": "نزّل الرزمة",
+  "step2Body": "عندما تجهز الرزمة، تحصل على ملف .apkg للتنزيل.",
+  "step3Title": "استورده في Anki",
+  "step3Body": "افتح ملف .apkg في Anki أو AnkiDroid لإضافة البطاقات إلى مجموعتك.",
+  "uploadFile": "ارفع ملفًا",
+  "pickNotionPage": "اختر صفحة Notion",
+  "exportHelp": "كيف تصدّر الصفحات من Notion"
+}

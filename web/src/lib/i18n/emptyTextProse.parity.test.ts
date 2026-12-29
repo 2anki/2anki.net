@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 const common = import.meta.glob('./locales/*/common.json', {
   eager: true,
 }) as Record<string, { default: { upload: { form: Record<string, string> } } }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 
 function emptyTextProse(lang: string): string {
   return common[`./locales/${lang}/common.json`].default.upload.form

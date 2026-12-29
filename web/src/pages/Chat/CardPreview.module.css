@@ -18,7 +18,7 @@
 .cardPreviewSave,
 .savedLine,
 .renameRow {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .cardPreviewCount {
@@ -124,10 +124,10 @@
   display: inline-block;
   width: 0.75em;
   height: 0.75em;
-  margin-left: 0.4em;
+  margin-inline-start: 0.4em;
   vertical-align: -0.1em;
   border: 2px solid currentColor;
-  border-right-color: transparent;
+  border-inline-end-color: transparent;
   border-radius: 50%;
   animation: cardPreviewSpin 0.6s linear infinite;
 }

@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SUPPORTED_LANGUAGES } from '../supportedLanguages';
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const LOCALES = SUPPORTED_LANGUAGES;
 
 const SEPARATED_NUMBER =
   /(?<!\d)(?<!\d[.,\u00a0\u202f\u2009 ])(\d{1,3}(?:[.,\u00a0\u202f\u2009 ]\d{3})+)(?![\d]|[.,]\d)/g;

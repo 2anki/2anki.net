@@ -80,7 +80,7 @@
 .collapseRail {
   position: fixed;
   top: 50%;
-  left: 232px;
+  inset-inline-start: 232px;
   transform: translateY(-50%);
   z-index: 45;
   display: inline-flex;
@@ -102,7 +102,7 @@
 }
 
 .collapseRailCollapsed {
-  left: 56px;
+  inset-inline-start: 56px;
 }
 
 .collapseRailLine {
@@ -199,7 +199,7 @@
   .sidebar {
     position: fixed;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 40;
     transform: translateX(-100%);
     transition: transform var(--transition-fast);
@@ -207,6 +207,14 @@
   }
 
   .sidebarOpen {
+    transform: translateX(0);
+  }
+
+  :global([dir='rtl']) .sidebar {
+    transform: translateX(100%);
+  }
+
+  :global([dir='rtl']) .sidebarOpen {
     transform: translateX(0);
   }
 }
@@ -329,7 +337,7 @@
   border: none;
   font-family: inherit;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .sidebarFolderChevron {
@@ -349,7 +357,7 @@
 }
 
 .sidebarFolderItems .sidebarRow {
-  padding-left: 44px;
+  padding-inline-start: 44px;
 }
 
 .sidebarMoreItems {
@@ -359,7 +367,7 @@
 }
 
 .sidebarMoreItems .sidebarRow {
-  padding-left: 60px;
+  padding-inline-start: 60px;
 }
 
 .sidebarRowCount {
@@ -413,7 +421,7 @@
 .sidebarRowLocked {
   background: none;
   border: none;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   width: 100%;
   color: var(--color-text-tertiary);
@@ -569,7 +577,7 @@
   position: absolute;
   inset: auto;
   top: calc(100% + 0.5rem);
-  right: 0;
+  inset-inline-end: 0;
   margin: 0;
   z-index: 50;
   width: 280px;
@@ -769,7 +777,7 @@
 
 .skipLink {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   z-index: 100;
   padding: 0.5rem 1rem;

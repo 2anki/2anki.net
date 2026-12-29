@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const modules = import.meta.glob('./locales/*/common.json', {
   eager: true,
@@ -8,33 +10,7 @@ const namespaces = import.meta.glob('./locales/*/{common,account}.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
+const LANGS = SUPPORTED_LANGUAGES;
 
 const DASH_OR_ELLIPSIS = /[‒-―…]|\.\.\.|\s-\s/;
 
@@ -103,7 +79,7 @@ function viewStrings(lang: string): Array<[string, string]> {
   const form = uploadForm(lang);
   const plain = PLAIN_KEYS.map((key): [string, unknown] => [key, form[key]]);
   const plural = PLURAL_KEYS.flatMap((key) =>
-    PLURAL_FORMS[lang].map((form_): [string, unknown] => [
+    pluralFormsFor(lang).map((form_): [string, unknown] => [
       `${key}_${form_}`,
       form[`${key}_${form_}`],
     ])
@@ -142,7 +118,7 @@ describe('upload converting, success and error copy', () => {
     const missing = [
       ...PLAIN_KEYS.filter((key) => typeof form[key] !== 'string'),
       ...PLURAL_KEYS.flatMap((key) =>
-        PLURAL_FORMS[lang]
+        pluralFormsFor(lang)
           .map((suffix) => `${key}_${suffix}`)
           .filter((key_) => typeof form[key_] !== 'string')
       ),
@@ -161,7 +137,7 @@ describe('upload converting, success and error copy', () => {
     '%s keeps {{count}} in every form of the deck-ready line',
     (lang) => {
       const form = uploadForm(lang);
-      for (const suffix of PLURAL_FORMS[lang]) {
+      for (const suffix of pluralFormsFor(lang)) {
         expect(form[`liveDeckReadyCount_${suffix}`]).toContain('{{count}}');
         expect(form[`fileCount_${suffix}`]).toContain('{{count}}');
       }

@@ -24,6 +24,7 @@ import powerpointCopy from './copy/powerpoint';
 import goodnotesCopy from './copy/goodnotes';
 import type { LandingCopy } from './types';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 function renderLandingPage(copy = usmleCopy) {
   const queryClient = new QueryClient({
@@ -187,7 +188,7 @@ function ankiToNotionIn(lang: string) {
   ];
 }
 
-describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+describe.each(NON_ENGLISH_LANGUAGES)(
   'deck-to-Notion landing page in %s',
   (lang) => {
     beforeEach(async () => {
@@ -255,7 +256,7 @@ function localePages(lang: string) {
   return pageSections[`../../lib/i18n/locales/${lang}/landing.json`].pages;
 }
 
-describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+describe.each(NON_ENGLISH_LANGUAGES)(
   'core converter landing pages in %s',
   (lang) => {
     beforeEach(async () => {

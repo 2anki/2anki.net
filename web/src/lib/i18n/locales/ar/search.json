@@ -1,0 +1,62 @@
+{
+  "page": {
+    "titleConnected": "Notion",
+    "titleGetStarted": "ابدأ",
+    "subtitleConnected": "ابحث عن صفحة وحوّلها إلى رزمة Anki.",
+    "subtitleDisconnected": "اربط مساحة عمل Notion أو ارفع ملفات لإنشاء رزم Anki.",
+    "switchWorkspace": "تبديل مساحة العمل"
+  },
+  "limit": {
+    "title": "استخدمت كل بطاقاتك البالغ عددها {{limit}} هذا الشهر",
+    "body": "{{used}} / {{limit}} بطاقة · تتجدد في {{resetsOn}}، حين تعود بطاقاتك المجانية",
+    "startingCheckout": "جارٍ بدء الدفع",
+    "getDayPass": "احصل على Day Pass · {{price}}",
+    "seePlans": "عرض الخطط"
+  },
+  "connect": {
+    "title": "اربط مساحة عمل Notion",
+    "body": "ابحث عن الصفحات وحوّلها مباشرة. نقرأ فقط الصفحات التي تشاركها مع 2anki.",
+    "connectButton": "اربط Notion",
+    "fallbackText": "أو ارفع ملفًا صدّرته من Notion.",
+    "uploadFile": "ارفع ملفًا"
+  },
+  "searchBar": {
+    "label": "ابحث في Notion",
+    "placeholder": "ابحث في Notion"
+  },
+  "results": {
+    "scopeWorkspace": "في «{{workSpace}}»",
+    "scopeGeneric": "في مساحة عمل Notion الخاصة بك",
+    "noMatch": "لا توجد صفحات تطابق «{{query}}» {{scope}}",
+    "noneFound": "لم يُعثر على صفحات {{scope}}",
+    "emptyBodyPrefix": "جرّب كلمة بحث أخرى، أو تأكد من مشاركة الصفحة مع تكامل 2anki. راجع ",
+    "sharingLink": "إعدادات المشاركة في Notion",
+    "emptyBodySuffix": "."
+  },
+  "entry": {
+    "remaking": "إعادة إنشاء رزمتك: ",
+    "added": "أُضيفت إلى رزمي: ",
+    "view": "عرض",
+    "paywallText": "الخطة المجانية: تحويل واحد في كل مرة.",
+    "upgrade": "رقِّ خطتك",
+    "paywallSuffix": " أو انتظر.",
+    "oneAtATimeCue": "الخطة المجانية: تحويل واحد في كل مرة. حوّل هذه الصفحة بعد أن تجهز رزمتك الحالية.",
+    "conflict": "هذه الصفحة قيد التحويل بالفعل.",
+    "error": "تعذّر إضافة هذه الصفحة إلى قائمة الانتظار. جرّب مرة أخرى.",
+    "inProgress": "قيد التنفيذ",
+    "stillBuilding": "ما زالت هذه الرزمة قيد الإنشاء.",
+    "checkAgain": "تحقق مرة أخرى",
+    "checking": "جارٍ التحقق من جاهزية رزمتك.",
+    "convertToAnki": "حوّل إلى Anki",
+    "convert": "حوّل",
+    "openInNotion": "افتح في Notion",
+    "preview": "معاينة",
+    "configureRules": "اضبط القواعد"
+  },
+  "flashcardType": {
+    "new": "جديد"
+  },
+  "icon": {
+    "alt": "أيقونة"
+  }
+}

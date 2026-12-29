@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEXT_COLOR_SWATCHES } from '../textColorSwatches';
 import { TEXT_ALIGN_OPTIONS } from '../textAlignOptions';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 type Labels = Record<string, string>;
 
@@ -22,19 +23,7 @@ const commonModules = import.meta.glob('./locales/*/common.json', {
   eager: true,
 }) as Record<string, { default: CommonStrings }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 const NON_ENGLISH = LANGS.filter((lang) => lang !== 'en');
 
 const TTS_LANGUAGE_KEYS = [

@@ -2,21 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import type { LandingCopy } from './types';
 import { pageKeyFromPathname } from './pageKeyFromPathname';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 type Tree = { [key: string]: string | Tree };
 
-const NON_ENGLISH_LOCALES = [
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const NON_ENGLISH_LOCALES = NON_ENGLISH_LANGUAGES;
 
 const SAME_IN_EVERY_LANGUAGE = new Set([
   'PowerPoint',

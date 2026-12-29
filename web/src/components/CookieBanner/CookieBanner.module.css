@@ -1,7 +1,7 @@
 .banner {
   position: fixed;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   z-index: 1000;
   display: flex;
@@ -33,7 +33,7 @@
 }
 
 .title {
-  margin-right: var(--space-1);
+  margin-inline-end: var(--space-1);
   font-weight: var(--font-semibold);
 }
 
