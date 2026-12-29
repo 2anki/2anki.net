@@ -179,6 +179,12 @@ export default function PreviewApkgPage({
     panel.focus({ preventScroll: true });
   }, []);
 
+  useEffect(() => {
+    if (sideBySide && detailRef.current != null) {
+      detailRef.current.scrollTop = 0;
+    }
+  }, [selectedId, sideBySide]);
+
   const handleRestoreAll = useCallback(() => {
     setEditMap(new Map());
   }, []);

@@ -384,6 +384,16 @@ describe('PreviewApkgPage', () => {
         expect(scrollIntoView).not.toHaveBeenCalled();
         expect(row).toHaveFocus();
       });
+
+      it('opens a newly picked card at its top', async () => {
+        const panel = await panelAt(72);
+        panel.scrollTop = 500;
+
+        fireEvent.click(screen.getByRole('button', { name: /Question 28/ }));
+
+        expect(panel).toHaveTextContent('28 of 30');
+        expect(panel.scrollTop).toBe(0);
+      });
     });
 
     describe('with the card stacked above the list', () => {
