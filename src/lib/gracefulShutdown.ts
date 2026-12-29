@@ -50,6 +50,11 @@ export const MAGIC_LINK_DRAIN_TIMEOUT_MS = 5_000;
 // at least the minimum, taken from the reserve under the hard exit.
 export const JOB_OUTCOME_DRAIN_TIMEOUT_MS = 5_000;
 export const JOB_OUTCOME_DRAIN_MIN_MS = 1_000;
+// The export was told to stop when shutdown began; a stalled Notion call can
+// still hold it. It also holds a database connection, and the pool close waits
+// for held connections, so after giving up on it the close is bounded as well.
+export const ANKIFY_EXPORT_DRAIN_TIMEOUT_MS = 5_000;
+export const DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS = 500;
 
 let shuttingDown = false;
 
@@ -101,6 +106,19 @@ export function describeDatabasePool(database: Knex): {
     pendingAcquires: pool.numPendingAcquires?.() ?? 0,
     pendingCreates: pool.numPendingCreates?.() ?? 0,
   };
+}
+
+async function endsWithin(
+  work: Promise<void>,
+  timeoutMs: number
+): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timedOut = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+  });
+  const ended = await Promise.race([work.then(() => true), timedOut]);
+  clearTimeout(timer);
+  return ended;
 }
 
 async function timedPhase(phase: DrainPhase, run: () => Promise<void>) {
@@ -239,12 +257,34 @@ export async function gracefulShutdown(
   });
 
   phase = 'Ankify export';
-  await timedPhase('Ankify export', () => ankifyExportStopped);
+  let exportEnded = true;
+  await timedPhase('Ankify export', async () => {
+    const untilDeadline = startedAt + HTTP_CLOSE_DEADLINE_MS - Date.now();
+    const budgetMs = Math.max(
+      0,
+      Math.min(ANKIFY_EXPORT_DRAIN_TIMEOUT_MS, untilDeadline)
+    );
+    exportEnded = await endsWithin(ankifyExportStopped, budgetMs);
+    if (!exportEnded) {
+      console.warn(
+        `[shutdown] Ankify export still running after ${budgetMs}ms; no longer waiting for it`
+      );
+    }
+  });
 
   phase = 'Database pool';
   await timedPhase('Database pool', async () => {
     try {
-      await database.destroy();
+      const closed = database.destroy();
+      if (exportEnded) {
+        await closed;
+      } else if (
+        !(await endsWithin(closed, DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS))
+      ) {
+        console.warn(
+          '[shutdown] Database pool still open; the stalled Ankify export holds a connection, which the exit closes'
+        );
+      }
     } catch (err) {
       console.error('Database pool teardown failed:', err);
     }

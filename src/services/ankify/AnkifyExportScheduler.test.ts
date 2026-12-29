@@ -9,6 +9,7 @@ import {
   AnkifyExportScheduler,
   ExportLock,
   MAX_EXPORT_MS,
+  MAX_LOCK_WAIT_MS,
   RUN_WINDOW_MS,
 } from './AnkifyExportScheduler';
 
@@ -82,6 +83,7 @@ function setUp(
   };
   const execute = vi.fn(
     async (_input: {
+      databaseId: string;
       deadline?: AbortSignal;
     }): Promise<ExportReviewDataResult> => COMPLETE_EXPORT
   );
@@ -343,6 +345,178 @@ describe('AnkifyExportScheduler', () => {
     expect(execute).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(DAY_MS);
     expect(execute).toHaveBeenCalledTimes(2);
+  });
+
+  const setUpRunningExport = async (
+    result: ExportReviewDataResult = COMPLETE_EXPORT
+  ) => {
+    vi.setSystemTime(after(-MINUTE_MS));
+    const context = setUp(scheduleRow());
+    let finishExport: () => void = () => undefined;
+    context.execute.mockImplementationOnce(
+      ({ deadline }) =>
+        new Promise((resolve, reject) => {
+          finishExport = () => resolve(result);
+          deadline?.addEventListener('abort', () => reject(deadline.reason));
+        })
+    );
+    const save = async (overrides: Partial<AnkifyExportSchedule>) => {
+      context.store.row = scheduleRow({
+        last_run_at: context.store.row?.last_run_at ?? null,
+        updated_at: new Date(),
+        ...overrides,
+      });
+      await context.scheduler.configure(context.store.row);
+    };
+    await context.scheduler.recoverAll();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS + 30_000);
+    return {
+      ...context,
+      save,
+      finishExport: async () => {
+        finishExport();
+        await vi.advanceTimersByTimeAsync(0);
+      },
+      exportedTo: () =>
+        context.execute.mock.calls.map(([{ databaseId }]) => databaseId),
+    };
+  };
+
+  it('exports to the new database when the owner re-saves the schedule while an export is running', async () => {
+    const { store, save, finishExport, exportedTo } =
+      await setUpRunningExport();
+
+    await save({ database_id: 'new-database', time_of_day: '22:01' });
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(exportedTo()).toEqual(['tracker-database']);
+    await finishExport();
+
+    expect(exportedTo()).toEqual(['tracker-database', 'new-database']);
+    expect(store.row?.last_run_at).toEqual(after(MINUTE_MS));
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(DAY_MS);
+    expect(exportedTo()).toHaveLength(3);
+  });
+
+  it('exports to the new database when the owner re-saves the schedule while a run waits and the other process records the old time', async () => {
+    vi.setSystemTime(after(-MINUTE_MS));
+    const refusals = Array<'held'>(2000).fill('held');
+    const { scheduler, execute, store } = setUp(scheduleRow(), refusals);
+
+    await scheduler.recoverAll();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS + 30_000);
+    store.row = scheduleRow({
+      database_id: 'new-database',
+      time_of_day: '22:01',
+    });
+    await scheduler.configure(store.row);
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    store.row = { ...store.row, last_run_at: EXPORT_TIME };
+    refusals.length = 0;
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute.mock.calls[0][0].databaseId).toBe('new-database');
+    expect(store.row?.last_run_at).toEqual(after(MINUTE_MS));
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('runs only the latest of several export times that came up during one export', async () => {
+    const { store, save, finishExport, exportedTo } =
+      await setUpRunningExport();
+
+    await save({ database_id: 'second-database', time_of_day: '22:01' });
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    await save({ database_id: 'third-database', time_of_day: '22:02' });
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    await finishExport();
+    await vi.advanceTimersByTimeAsync(60 * MINUTE_MS);
+
+    expect(exportedTo()).toEqual(['tracker-database', 'third-database']);
+    expect(store.row?.last_run_at).toEqual(after(2 * MINUTE_MS));
+  });
+
+  it('runs a re-saved time once, not in a loop, when every export is incomplete', async () => {
+    const incomplete: ExportReviewDataResult = {
+      ...COMPLETE_EXPORT,
+      errors: ['day_failed'],
+    };
+    const { execute, save, finishExport } =
+      await setUpRunningExport(incomplete);
+    execute.mockResolvedValue(incomplete);
+
+    await save({ time_of_day: '22:01' });
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    await finishExport();
+    await vi.advanceTimersByTimeAsync(60 * MINUTE_MS);
+
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('stops waiting for the lock 45 minutes after a re-saved export time', async () => {
+    vi.setSystemTime(after(-MINUTE_MS));
+    const { scheduler, store, lockAttempts } = setUp(
+      scheduleRow(),
+      Array<'held'>(2000).fill('held')
+    );
+
+    await scheduler.recoverAll();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS + 30_000);
+    store.row = scheduleRow({ time_of_day: '22:01' });
+    await scheduler.configure(store.row);
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_WAIT_MS + MINUTE_MS);
+    const attemptsBefore = lockAttempts();
+    await vi.advanceTimersByTimeAsync(60 * MINUTE_MS);
+
+    expect(lockAttempts()).toBe(attemptsBefore);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it.each([
+    [
+      'deleted',
+      async ({ scheduler, store }: ReturnType<typeof setUp>) => {
+        store.row = null;
+        scheduler.cancel(OWNER);
+      },
+    ],
+    [
+      'disabled',
+      async ({ scheduler }: ReturnType<typeof setUp>) =>
+        scheduler.configure(scheduleRow({ enabled: false })),
+    ],
+  ])(
+    'forgets the re-saved time when the schedule is %s, even if it is set up again before the export ends',
+    async (_label, remove) => {
+      const context = await setUpRunningExport();
+      const { execute, save, finishExport } = context;
+
+      await save({ time_of_day: '22:01' });
+      await vi.advanceTimersByTimeAsync(MINUTE_MS);
+      await remove(context);
+      await save({ time_of_day: '23:00' });
+      await finishExport();
+      await vi.advanceTimersByTimeAsync(30 * MINUTE_MS);
+      expect(execute).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(30 * MINUTE_MS);
+
+      expect(execute).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('forgets the re-saved time at shutdown', async () => {
+    const { scheduler, execute, save, lockAttempts } =
+      await setUpRunningExport();
+
+    await save({ time_of_day: '22:01' });
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    await scheduler.shutdown();
+    await vi.advanceTimersByTimeAsync(2 * DAY_MS);
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(lockAttempts()).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('never starts a run that was waiting for the lock at shutdown', async () => {

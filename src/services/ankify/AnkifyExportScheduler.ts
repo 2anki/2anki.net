@@ -22,6 +22,21 @@ export const RUN_WINDOW_MS = 15 * 60_000;
 export const MAX_EXPORT_MS = 30 * 60_000;
 export const MAX_LOCK_WAIT_MS = 45 * 60_000;
 
+interface OwnerRun {
+  runAt: Date;
+  pendingRunAt: Date | null;
+  ended: Promise<void>;
+}
+
+const takePendingRunAt = (run: OwnerRun): boolean => {
+  if (run.pendingRunAt == null) {
+    return false;
+  }
+  run.runAt = run.pendingRunAt;
+  run.pendingRunAt = null;
+  return true;
+};
+
 const hasRun = (schedule: AnkifyExportSchedule, runAt: Date): boolean =>
   schedule.last_run_at != null && schedule.last_run_at >= runAt;
 
@@ -32,7 +47,7 @@ const errorForLog = (error: unknown): { name?: string; code?: unknown } => {
 
 export class AnkifyExportScheduler {
   private readonly timers = new Map<number, NodeJS.Timeout>();
-  private readonly runs = new Map<number, Promise<void>>();
+  private readonly runs = new Map<number, OwnerRun>();
   private readonly stopping = new AbortController();
 
   constructor(
@@ -55,13 +70,22 @@ export class AnkifyExportScheduler {
   }
 
   async configure(schedule: AnkifyExportSchedule): Promise<void> {
-    this.cancel(schedule.owner);
     if (schedule.enabled) {
       this.armSchedule(schedule, this.nextRunAt(schedule));
+    } else {
+      this.cancel(schedule.owner);
     }
   }
 
   cancel(owner: number): void {
+    this.clearTimer(owner);
+    const run = this.runs.get(owner);
+    if (run != null) {
+      run.pendingRunAt = null;
+    }
+  }
+
+  private clearTimer(owner: number): void {
     const existing = this.timers.get(owner);
     if (existing != null) {
       clearTimeout(existing);
@@ -75,7 +99,7 @@ export class AnkifyExportScheduler {
       clearTimeout(timer);
     }
     this.timers.clear();
-    await Promise.all(this.runs.values());
+    await Promise.all([...this.runs.values()].map((run) => run.ended));
   }
 
   isArmed(owner: number): boolean {
@@ -104,7 +128,7 @@ export class AnkifyExportScheduler {
   }
 
   private armSchedule(schedule: AnkifyExportSchedule, runAt: Date): void {
-    this.cancel(schedule.owner);
+    this.clearTimer(schedule.owner);
     if (this.stopping.signal.aborted) {
       return;
     }
@@ -120,24 +144,54 @@ export class AnkifyExportScheduler {
     schedule: AnkifyExportSchedule,
     runAt: Date
   ): Promise<void> {
-    if (!this.runs.has(schedule.owner)) {
-      const run = this.runAndLogFailure(schedule, runAt);
-      this.runs.set(schedule.owner, run);
-      await run;
-      this.runs.delete(schedule.owner);
-    }
-    if (!this.stopping.signal.aborted) {
+    const current = this.runs.get(schedule.owner);
+    if (current != null) {
+      this.runAfterCurrent(current, schedule, runAt);
       await this.rearm(schedule, runAt);
+      return;
     }
+    const run: OwnerRun = {
+      runAt,
+      pendingRunAt: null,
+      ended: Promise.resolve(),
+    };
+    this.runs.set(schedule.owner, run);
+    run.ended = this.runUntilNonePending(schedule, run);
+    await run.ended;
+    this.runs.delete(schedule.owner);
+    await this.rearm(schedule, run.runAt);
+  }
+
+  private runAfterCurrent(
+    current: OwnerRun,
+    schedule: AnkifyExportSchedule,
+    runAt: Date
+  ): void {
+    if (runAt <= current.runAt) {
+      return;
+    }
+    current.pendingRunAt = runAt;
+    console.info(
+      `[ankify-scheduler] schedule ${schedule.id} for owner ${schedule.owner} came due during a run; exporting when that run ends`
+    );
+  }
+
+  private async runUntilNonePending(
+    schedule: AnkifyExportSchedule,
+    run: OwnerRun
+  ): Promise<void> {
+    do {
+      await this.runAndLogFailure(schedule, run);
+    } while (takePendingRunAt(run));
   }
 
   private async runAndLogFailure(
     schedule: AnkifyExportSchedule,
-    runAt: Date
+    run: OwnerRun
   ): Promise<void> {
     const label = `[ankify-scheduler] schedule ${schedule.id} for owner ${schedule.owner}`;
     try {
-      await this.runOnceAcrossProcesses(schedule, runAt);
+      await this.runOnceAcrossProcesses(schedule, run);
     } catch (error) {
       if (this.stopping.signal.aborted) {
         console.info(`${label} stopped for shutdown`, errorForLog(error));
@@ -151,6 +205,9 @@ export class AnkifyExportScheduler {
     schedule: AnkifyExportSchedule,
     runAt: Date
   ): Promise<void> {
+    if (this.stopping.signal.aborted) {
+      return;
+    }
     const afterThisRun = new Date(
       Math.max(this.now().getTime(), runAt.getTime())
     );
@@ -172,21 +229,21 @@ export class AnkifyExportScheduler {
 
   private async runOnceAcrossProcesses(
     schedule: AnkifyExportSchedule,
-    runAt: Date
+    run: OwnerRun
   ): Promise<void> {
-    const giveUpAt = this.now().getTime() + MAX_LOCK_WAIT_MS;
+    const giveUpAt = run.runAt.getTime() + MAX_LOCK_WAIT_MS;
     while (!this.stopping.signal.aborted) {
-      const run = await this.lock.runExclusivelyForId(
+      const attempt = await this.lock.runExclusivelyForId(
         ADVISORY_LOCK_NAMESPACES.ankifyReviewExport,
         schedule.owner,
-        () => this.exportUnlessDone(schedule.owner, runAt)
+        () => this.exportUnlessDone(schedule.owner, run)
       );
-      if (run.acquired) {
+      if (attempt.acquired) {
         return;
       }
       if (this.now().getTime() >= giveUpAt) {
         console.warn(
-          `[ankify-scheduler] schedule ${schedule.id} for owner ${schedule.owner} gave up waiting to export (${run.reason})`
+          `[ankify-scheduler] schedule ${schedule.id} for owner ${schedule.owner} gave up waiting to export (${attempt.reason})`
         );
         return;
       }
@@ -210,12 +267,13 @@ export class AnkifyExportScheduler {
     });
   }
 
-  private async exportUnlessDone(owner: number, runAt: Date): Promise<void> {
+  private async exportUnlessDone(owner: number, run: OwnerRun): Promise<void> {
+    takePendingRunAt(run);
     const schedule = await this.repo.findByOwner(owner);
     if (!schedule?.enabled || this.stopping.signal.aborted) {
       return;
     }
-    if (hasRun(schedule, runAt)) {
+    if (hasRun(schedule, run.runAt)) {
       console.info(
         `[ankify-scheduler] schedule ${schedule.id} for owner ${owner} was already exported for this run`
       );
@@ -229,7 +287,7 @@ export class AnkifyExportScheduler {
       );
       return;
     }
-    await this.repo.markRun(schedule.id, runAt);
+    await this.repo.markRun(schedule.id, run.runAt);
   }
 
   private async exportWithDeadline(

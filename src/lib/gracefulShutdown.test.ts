@@ -25,6 +25,8 @@ import {
   shutdownConversionPool,
 } from './conversionPool';
 import {
+  ANKIFY_EXPORT_DRAIN_TIMEOUT_MS,
+  DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS,
   describeActiveResources,
   describeDatabasePool,
   gracefulShutdown,
@@ -179,6 +181,33 @@ describe('gracefulShutdown', () => {
       'database destroyed',
     ]);
     expect(exitSpy).toHaveBeenCalledWith(0);
+  });
+
+  it('gives up on a stalled Ankify export at its budget and still exits 0 while the export holds its connection', async () => {
+    vi.useFakeTimers();
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    setAnkifyExportScheduler({
+      shutdown: () => new Promise(() => undefined),
+    } as unknown as AnkifyExportScheduler);
+    const { server } = fakeServer();
+    const destroy = vi.fn(() => new Promise<void>(() => undefined));
+    const { db } = fakeDatabase({ destroy });
+
+    void gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(ANKIFY_EXPORT_DRAIN_TIMEOUT_MS - 1);
+    expect(destroy).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(destroy).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS);
+
+    expect(exitSpy.mock.calls).toEqual([[0]]);
+    expect(warnSpy.mock.calls).toEqual([
+      [expect.stringContaining('Ankify export still running')],
+      [expect.stringContaining('Database pool still open')],
+    ]);
+    warnSpy.mockRestore();
   });
 
   it('stops waiting on a hung magic-link delivery at its budget and still exits 0', async () => {
