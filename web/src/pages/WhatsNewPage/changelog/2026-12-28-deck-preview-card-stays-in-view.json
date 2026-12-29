@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-deck-preview-card-stays-in-view",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Deck preview keeps the card you pick in view as you scroll a long card list"
+}

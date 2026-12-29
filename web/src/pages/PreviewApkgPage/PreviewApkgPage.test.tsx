@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { shouldRetryQuery } from '../../lib/shouldRetryQuery';
 import PreviewApkgPage from './PreviewApkgPage';
+import styles from './PreviewApkgPage.module.css';
 
 class NoopIntersectionObserver {
   observe() {}
@@ -18,13 +19,13 @@ class NoopIntersectionObserver {
   unobserve() {}
 }
 
-function renderPage(setError = vi.fn()) {
+function renderPage(setError = vi.fn(), key = 'deck.apkg') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: shouldRetryQuery, retryDelay: 0 } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/preview/apkg/deck.apkg']}>
+      <MemoryRouter initialEntries={[`/preview/apkg/${key}`]}>
         <Routes>
           <Route
             path="/preview/apkg/:key"
@@ -322,8 +323,25 @@ describe('PreviewApkgPage', () => {
       vi.restoreAllMocks();
     });
 
-    async function panelAt(top: number) {
-      renderPage();
+    function stubViewport({
+      wide,
+      reducedMotion = false,
+    }: {
+      wide: boolean;
+      reducedMotion?: boolean;
+    }) {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches:
+          (query === '(min-width: 940px)' && wide) ||
+          (query === '(prefers-reduced-motion: reduce)' && reducedMotion),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+    }
+
+    async function panelAt(top: number, key?: string) {
+      renderPage(vi.fn(), key);
       const panel = await screen.findByRole('region', {
         name: 'Selected card',
       });
@@ -333,24 +351,155 @@ describe('PreviewApkgPage', () => {
       return panel;
     }
 
-    it('brings the selected card into view and focus when the row is far down the list', async () => {
-      const panel = await panelAt(-2400);
+    describe('with the list and the card side by side', () => {
+      beforeEach(() => stubViewport({ wide: true }));
 
-      fireEvent.click(screen.getByRole('button', { name: /Question 28/ }));
+      it('keeps the selected card pinned in view beside the list', async () => {
+        const panel = await panelAt(0);
 
-      expect(panel).toHaveTextContent('28 of 30');
-      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
-      expect(panel).toHaveFocus();
+        expect(panel).toHaveClass(styles.detailSticky);
+      });
+
+      it('pins the card beside the list for a converted deck too', async () => {
+        const panel = await panelAt(0, 'converted-deck-key');
+
+        expect(panel).toHaveClass(styles.detailSticky);
+      });
+
+      it('shows the picked card without moving the page or the focus', async () => {
+        const panel = await panelAt(72);
+        const row = screen.getByRole('button', { name: /Question 28/ });
+        row.focus();
+
+        fireEvent.click(row);
+
+        expect(panel).toHaveTextContent('28 of 30');
+        await waitFor(() =>
+          expect(
+            within(panel)
+              .getByTitle(/Pharmacology/)
+              .getAttribute('srcdoc')
+          ).toContain('<div>Question 28</div>')
+        );
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        expect(row).toHaveFocus();
+      });
+
+      it('opens a newly picked card at its top', async () => {
+        const panel = await panelAt(72);
+        panel.scrollTop = 500;
+
+        fireEvent.click(screen.getByRole('button', { name: /Question 28/ }));
+
+        expect(panel).toHaveTextContent('28 of 30');
+        expect(panel.scrollTop).toBe(0);
+      });
+
+      it('opens the first card of a newly chosen deck at its top', async () => {
+        fetchMock.mockImplementation(async (url: string) => {
+          const otherDeck = url.includes('deck_id=3');
+          const body = url.includes('/meta')
+            ? {
+                totalCards: 35,
+                decks: [
+                  {
+                    id: 2,
+                    fullName: 'Pharmacology',
+                    path: ['Pharmacology'],
+                    cardCount: 30,
+                  },
+                  {
+                    id: 3,
+                    fullName: 'Anatomy',
+                    path: ['Anatomy'],
+                    cardCount: 5,
+                  },
+                ],
+              }
+            : {
+                cards: otherDeck
+                  ? Array.from({ length: 5 }, (_, i) => cardFor(i + 31))
+                  : Array.from({ length: 30 }, (_, i) => cardFor(i + 1)),
+                nextCursor: null,
+                total: otherDeck ? 5 : 30,
+              };
+          return new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        });
+        await panelAt(72);
+        const deckSelect = await screen.findByRole('combobox');
+        const findPanel = () =>
+          screen.findByRole('region', { name: 'Selected card' });
+        fireEvent.change(deckSelect, { target: { value: '3' } });
+        await waitFor(async () =>
+          expect(await findPanel()).toHaveTextContent('1 of 5')
+        );
+        fireEvent.change(deckSelect, { target: { value: '' } });
+        await waitFor(async () =>
+          expect(await findPanel()).toHaveTextContent('1 of 30')
+        );
+        const panel = await findPanel();
+        panel.scrollTop = 500;
+
+        fireEvent.change(deckSelect, { target: { value: '3' } });
+
+        await waitFor(() => expect(panel).toHaveTextContent('1 of 5'));
+        expect(panel.scrollTop).toBe(0);
+      });
     });
 
-    it('leaves the page where it is when the selected card is already in view', async () => {
-      const panel = await panelAt(120);
+    describe('with the card stacked above the list', () => {
+      beforeEach(() => stubViewport({ wide: false }));
 
-      fireEvent.click(screen.getByRole('button', { name: /Question 3\b/ }));
+      it('keeps the stacked layout', async () => {
+        const panel = await panelAt(0);
 
-      expect(panel).toHaveTextContent('3 of 30');
-      expect(scrollIntoView).not.toHaveBeenCalled();
-      expect(panel).not.toHaveFocus();
+        expect(panel).not.toHaveClass(styles.detailSticky);
+      });
+
+      it('scrolls the selected card into view and focus when the row is far down the list', async () => {
+        const panel = await panelAt(-2400);
+
+        fireEvent.click(screen.getByRole('button', { name: /Question 28/ }));
+
+        expect(panel).toHaveTextContent('28 of 30');
+        await waitFor(() =>
+          expect(
+            within(panel)
+              .getByTitle(/Pharmacology/)
+              .getAttribute('srcdoc')
+          ).toContain('<div>Question 28</div>')
+        );
+        expect(scrollIntoView).toHaveBeenCalledWith({
+          block: 'start',
+          behavior: 'smooth',
+        });
+        expect(panel).toHaveFocus();
+      });
+
+      it('jumps instead of animating when reduced motion is asked for', async () => {
+        stubViewport({ wide: false, reducedMotion: true });
+        await panelAt(-2400);
+
+        fireEvent.click(screen.getByRole('button', { name: /Question 28/ }));
+
+        expect(scrollIntoView).toHaveBeenCalledWith({
+          block: 'start',
+          behavior: 'auto',
+        });
+      });
+
+      it('leaves the page where it is when the selected card is already in view', async () => {
+        const panel = await panelAt(120);
+
+        fireEvent.click(screen.getByRole('button', { name: /Question 3\b/ }));
+
+        expect(panel).toHaveTextContent('3 of 30');
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        expect(panel).not.toHaveFocus();
+      });
     });
   });
 

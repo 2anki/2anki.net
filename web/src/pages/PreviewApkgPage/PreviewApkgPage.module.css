@@ -504,6 +504,27 @@
   color: var(--color-text-secondary);
 }
 
+@media (min-width: 940px) {
+  :global(div):has(> :global(main) .detailSticky) {
+    overflow-x: clip;
+  }
+
+  .workspace {
+    flex-wrap: nowrap;
+  }
+
+  .detailSticky {
+    position: sticky;
+    top: calc(3.5rem + var(--space-4));
+    max-height: calc(
+      100vh - 3.5rem - var(--space-8) - var(--cookie-banner-reserve, 0px)
+    );
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    overflow-y: auto;
+  }
+}
+
 @media (max-width: 939px) {
   .listColumn {
     max-width: none;

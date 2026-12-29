@@ -22,6 +22,10 @@ import {
 import { downloadEditedApkg } from './downloadEditedApkg';
 import { cardListText, sharedDeckName } from './deckSummary';
 import { isFinalRefusal } from '../../lib/shouldRetryQuery';
+import { matchesMediaQuery, useMediaQuery } from './useMediaQuery';
+
+const SIDE_BY_SIDE_QUERY = '(min-width: 940px)';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 function indent(depth: number): string {
   if (depth <= 0) return '';
@@ -103,6 +107,7 @@ export default function PreviewApkgPage({
   const [editMap, setEditMap] = useState<Map<number, CardEditState>>(new Map());
   const [downloading, setDownloading] = useState(false);
 
+  const sideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY);
   const meta = useApkgPreviewMeta(key);
   const stream = useApkgPreviewStream(key, deckId);
 
@@ -167,9 +172,18 @@ export default function PreviewApkgPage({
     if (panel == null) return;
     const { top } = panel.getBoundingClientRect();
     if (top >= 0 && top < globalThis.innerHeight) return;
-    panel.scrollIntoView({ block: 'start' });
+    panel.scrollIntoView({
+      block: 'start',
+      behavior: matchesMediaQuery(REDUCED_MOTION_QUERY) ? 'auto' : 'smooth',
+    });
     panel.focus({ preventScroll: true });
   }, []);
+
+  useEffect(() => {
+    if (sideBySide && detailRef.current != null) {
+      detailRef.current.scrollTop = 0;
+    }
+  }, [selectedId, deckId, sideBySide]);
 
   const handleRestoreAll = useCallback(() => {
     setEditMap(new Map());
@@ -365,7 +379,11 @@ export default function PreviewApkgPage({
           <section
             ref={detailRef}
             tabIndex={-1}
-            className={styles.detail}
+            className={
+              sideBySide
+                ? `${styles.detail} ${styles.detailSticky}`
+                : styles.detail
+            }
             aria-label={t('apkg.selectedCard')}
           >
             <div className={styles.detailBar}>
