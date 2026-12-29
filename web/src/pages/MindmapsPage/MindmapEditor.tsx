@@ -49,6 +49,7 @@ import {
   useMindmapList,
   useUpdateMindmap,
 } from './useMindmap';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 const FREE_NODE_LIMIT = 50;
 
@@ -1130,7 +1131,7 @@ export function MindmapEditor() {
         commitTitle(text);
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && !isImeComposing(e)) {
           e.preventDefault();
           e.currentTarget.blur();
         } else if (e.key === 'Escape') {

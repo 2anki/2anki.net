@@ -13,6 +13,7 @@ import { fetchMediaAsDataUrl, inlineApkgMedia } from './inlineMedia';
 import { useTheme } from '../../lib/hooks/useTheme';
 import { serializeJsonForScript } from '../../lib/html/serializeJsonForScript';
 import styles from './PreviewApkgPage.module.css';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 interface CardFrameProps {
   card: ApkgPreviewCard;
@@ -48,7 +49,7 @@ function FieldEditor({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !isImeComposing(e)) {
       e.preventDefault();
       commit();
     }
