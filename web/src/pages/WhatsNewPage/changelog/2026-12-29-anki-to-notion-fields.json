@@ -2,5 +2,5 @@
   "id": "2026-12-29-anki-to-notion-fields",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Anki to Notion keeps cloze Extra fields, short questions beside images and an accurate note count"
+  "title": "Anki to Notion keeps cloze Extra fields and short questions under images, and its progress never passes your note total"
 }
