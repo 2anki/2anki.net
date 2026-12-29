@@ -419,7 +419,7 @@ describe('emitLandingPages German hreflang twin', () => {
   it('prerenders the authored German title', () => {
     expect(readGerman()).toContain(`<title>${notionZuAnkiCopy.title}</title>`);
     expect(readGerman()).toContain(
-      '<title>Notion zu Anki — Karteikarten in Sekunden | 2anki</title>'
+      '<title>Notion zu Anki: Karteikarten in Sekunden | 2anki</title>'
     );
   });
 

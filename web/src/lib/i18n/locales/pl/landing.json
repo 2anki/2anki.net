@@ -239,6 +239,30 @@
     "goodnotes-to-anki": {
       "h1": "Zamień GoodNotes w fiszki Anki",
       "subhead": "Wyeksportuj notatnik jako PDF, upuść go tutaj i pobierz talię Anki.",
+      "faqs": {
+        "0": {
+          "q": "Jak wyeksportować z GoodNotes?",
+          "a": "Otwórz notatnik, stuknij ikonę udostępniania, wybierz Eksportuj, a potem PDF. Zapisz plik i upuść go na tej stronie. Czytamy PDF. Nie ma osobnego importu z GoodNotes."
+        },
+        "1": {
+          "q": "Czy odczyta moje pismo odręczne?",
+          "a": "Tylko jeśli PDF ma warstwę tekstową. Notatki pisane na klawiaturze zawsze ją mają. W przypadku pisma odręcznego włącz rozpoznawanie pisma w GoodNotes przed eksportem albo najpierw przepuść PDF przez narzędzie OCR. Bez warstwy tekstowej nie mamy czego czytać."
+        },
+        "2": {
+          "q": "Jak wybiera, co staje się kartą?",
+          "a": "2anki czyta tekst z wyeksportowanego PDF i tworzy z niego karty, które potem możesz edytować i porządkować w Anki."
+        },
+        "3": {
+          "q": "Czy mogę przekonwertować cały notatnik naraz?",
+          "a": "Tak, ale długie notatniki dają duże talie. Gdy możesz, eksportuj po jednej sekcji. Mniejsze talie łatwiej powtarzać, a Anki lepiej radzi sobie z talią 500 kart niż z talią 50 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień PDF na Anki",
+        "1": "Zamień slajdy PowerPoint na Anki",
+        "2": "Zamień notatki z Markdown i Obsidian na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "GoodNotes::Chemia organiczna",
         "noteType": "Basic",
@@ -1031,6 +1055,53 @@
     "convert-csv-to-anki": {
       "h1": "CSV do Anki: importuj arkusze jako talie fiszek",
       "subhead": "Upuść plik .csv i odbierz talię .apkg. Kolumna A staje się przodem, wszystko po A łączy się w tył. Działa też z eksportami Excel.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "W jakim formacie ma być plik CSV?",
+          "a": "Kolumna A to przód. Wszystko po kolumnie A trafia na tył, połączone spacjami. Najczystszy wynik daje plik z 2 kolumnami. Wiersz nagłówka jest wykrywany i pomijany automatycznie. Kodowanie UTF-8 najlepiej sprawdza się przy znakach diakrytycznych i tekście CJK."
+        },
+        "1": {
+          "q": "Czy mogę zaimportować plik Excel .xlsx bezpośrednio?",
+          "a": "Tak, prześlij plik .xlsx, a my go przekonwertujemy. Każdy widoczny arkusz skoroszytu trafia do tej samej talii, a ukryte arkusze są pomijane. Wiersz nagłówka, którego kolumny to rozpoznawane nazwy pól, na przykład „front” i „back” albo „question” i „answer”, jest wykrywany i pomijany."
+        },
+        "2": {
+          "q": "Jak nazwać talię?",
+          "a": "Nazwa talii pochodzi z nazwy pliku. Zmień nazwę pliku przed przesłaniem, a talia będzie się tak samo nazywać. Możesz też zmienić nazwę talii w Anki po imporcie."
+        },
+        "3": {
+          "q": "Skąd biorą się tagi?",
+          "a": "Wersja 1 nie dodaje tagów z kolumn CSV. Aby otagować karty, edytuj je w Anki po imporcie albo przepuść talię przez Notion, gdzie przekreślony tekst staje się tagiem na każdej karcie."
+        }
+      },
+      "relatedLinks": {
+        "0": "Wyeksportuj talię Anki do CSV",
+        "1": "Zamień plik HTML na Anki",
+        "2": "Przenieś fiszki Brainscape do Anki",
+        "3": "Przekonwertuj zestawy Quizlet do Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Chemia::Pierwiastki",
         "noteType": "Basic (and reversed card)",
@@ -1042,6 +1113,53 @@
     "convert-html-to-anki": {
       "h1": "HTML do Anki: zamień strony internetowe w talie fiszek",
       "subhead": "Upuść plik .html i pobierz talię .apkg. Nagłówki, punkty i tabele przechodzą razem.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Skąd wziąć plik HTML?",
+          "a": "Zapisz stronę internetową w przeglądarce (File → Save As → Webpage, Complete albo HTML Only) lub wyeksportuj notatki z aplikacji, która eksportuje do HTML. Upuść plik tutaj, a my go przekonwertujemy."
+        },
+        "1": {
+          "q": "Które elementy HTML stają się kartami?",
+          "a": "Nagłówki H1 i H2 nadają nazwy taliom i podtaliom. Elementy list i krótkie akapity stają się przodem kart; blok, który następuje zaraz po nich, staje się tyłem. Tabele są konwertowane wiersz po wierszu."
+        },
+        "2": {
+          "q": "Czy style inline i obrazy zostają?",
+          "a": "Obrazy osadzone na stronie są przenoszone. Większość stylów inline jest usuwana. Karty korzystają zamiast tego ze stylu własnego szablonu kart Anki."
+        },
+        "3": {
+          "q": "Czy mogę użyć eksportu HTML z Notion?",
+          "a": "Tak. Jeśli wyeksportujesz stronę Notion jako HTML (z aplikacji Notion na komputer), prześlij tutaj plik zip, a my przetworzymy cały eksport razem z obrazami."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień strony Notion na Anki",
+        "1": "Zamień notatki z Markdown i Obsidian na Anki",
+        "2": "Zamień PDF na Anki",
+        "3": "Zamień arkusz CSV lub Excel na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Biologia::Fotosynteza",
         "noteType": "Basic",
@@ -1052,11 +1170,78 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Talia Anki do CSV: wyeksportuj karty do arkusza",
-      "subhead": "Upuść plik .apkg i pobierz CSV. Przód, tył i tag każdej karty w jednym arkuszu, który możesz edytować."
+      "subhead": "Upuść plik .apkg i pobierz CSV. Przód, tył i tagi każdej karty w jednym arkuszu, który możesz edytować.",
+      "steps": {
+        "0": {
+          "title": "Wybierz swój plik .apkg",
+          "body": "Dowolny plik talii Anki, własny albo pobrany."
+        },
+        "1": {
+          "title": "2anki czyta każdą kartę",
+          "body": "Przody, tyły i tagi, razem ze znacznikami cloze."
+        },
+        "2": {
+          "title": "Otwórz plik CSV",
+          "body": "W Excelu, Google Sheets lub dowolnym arkuszu kalkulacyjnym."
+        }
+      },
+      "formats": {
+        "0": ".apkg na wejściu",
+        "1": "CSV na wyjściu"
+      },
+      "faqs": {
+        "0": {
+          "q": "Po co eksportować do CSV?",
+          "a": "Żeby edytować wiele kart naraz w arkuszu kalkulacyjnym, udostępnić zawartość talii komuś, kto nie korzysta z Anki, albo przenieść karty do innego narzędzia. CSV to zwykły tekst, więc otworzy go każdy arkusz kalkulacyjny."
+        },
+        "1": {
+          "q": "Jakie kolumny ma plik CSV?",
+          "a": "Co najmniej przód, tył i tagi. Karty cloze są eksportowane z pełnymi znacznikami cloze, więc możesz je później zaimportować ponownie."
+        },
+        "2": {
+          "q": "Czy mogę edytować CSV i zaimportować go z powrotem do Anki?",
+          "a": "Tak. Edytuj go w Excelu lub Google Sheets, zapisz jako CSV i zaimportuj przez wbudowaną w Anki funkcję File → Import. Przy imporcie dopasuj typ notatki i kolejność pól."
+        },
+        "3": {
+          "q": "Czy działa z udostępnionymi i pobranymi taliami?",
+          "a": "Działa każdy plik .apkg, niezależnie od tego, czy zrobiłeś go sam, pobrałeś z AnkiWeb, czy dostałeś od kogoś innego. Czytamy plik; nie łączymy się z AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień arkusz CSV lub Excel na Anki",
+        "1": "Przekonwertuj notatki Anki do Notion",
+        "2": "Zamień plik HTML na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      }
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabele Notion do Anki: jeden wiersz, jedna karta",
       "subhead": "Wklej stronę Notion z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem.",
+      "faqs": {
+        "0": {
+          "q": "Co, jeśli moja tabela ma więcej niż dwie kolumny?",
+          "a": "Kolumny od 3 wzwyż pojawiają się na tyle karty jako mała tabela pod główną odpowiedzią. Użyj ich na przykładowe zdania, mnemotechniki albo notatki."
+        },
+        "1": {
+          "q": "Czy wiersz nagłówka staje się kartą?",
+          "a": "Jeśli w Notion opcja wiersza nagłówka jest włączona dla tej tabeli, pomijamy go. W przeciwnym razie pierwszy wiersz staje się kartą tak jak pozostałe. Możesz ją usunąć w Anki."
+        },
+        "2": {
+          "q": "Czy mogę dalej używać też toggle?",
+          "a": "Tak. Tabele, toggle i nagłówki mogą dostarczać karty z tej samej strony. Na stronie Reguły włączysz lub wyłączysz każde z nich."
+        },
+        "3": {
+          "q": "Czy obrazy w komórkach są konwertowane?",
+          "a": "Jeszcze nie. Obsługa obrazów w komórkach jest w planach. Na razie komórki zawierające tylko obraz są puste; komórki z tekstem i obrazem zachowują tekst."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień strony Notion na Anki",
+        "1": "Zamień toggle Notion na Anki",
+        "2": "Zamień arkusz CSV lub Excel na Anki",
+        "3": "Zamień notatki z Markdown i Obsidian na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Geografia::Stolice Europy",
         "noteType": "Basic",
@@ -1235,6 +1420,53 @@
     "convert-lingvist-to-anki": {
       "h1": "Przenieś swoje fiszki Lingvist do Anki",
       "subhead": "Wyeksportuj słownictwo Lingvist jako CSV, upuść je tutaj i odbierz talię .apkg. Twoje słowa i tłumaczenia przechodzą jako podstawowe karty.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak wyeksportować dane z Lingvist?",
+          "a": "Lingvist pozwala pobrać dane konta. Wyszukaj \"data export\" w centrum pomocy Lingvist pod adresem help.lingvist.com, aby znaleźć aktualną ścieżkę. Pobrany plik zawiera CSV z twoim słownictwem, który możesz tu przesłać."
+        },
+        "1": {
+          "q": "Jakie kolumny eksportuje Lingvist?",
+          "a": "CSV zwykle ma słowo w języku docelowym w jednej kolumnie, a tłumaczenie w drugiej. Kolumna A staje się przodem karty, kolumna B tyłem."
+        },
+        "2": {
+          "q": "Czy moje postępy i statystyki zostaną przeniesione?",
+          "a": "Przenoszona jest treść kart: słowo i tłumaczenie. Dane o postępach z Lingvist zostają w Lingvist. Anki zaplanuje zaimportowane karty od zera według własnego algorytmu powtórek w odstępach."
+        },
+        "3": {
+          "q": "Czy mogę dalej używać Lingvist i Anki razem?",
+          "a": "Tak. Eksportuj ponownie w dowolnym momencie, aby dostać zaktualizowaną talię z najnowszym słownictwem. Zaimportuj ją ponownie do Anki, aby dodać nowe karty."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przenieś fiszki Pleco do Anki",
+        "1": "Przenieś zapisy z Language Reactor do Anki",
+        "2": "Przenieś fiszki Zorbi do Anki",
+        "3": "Zamień arkusz CSV lub Excel na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Lingvist::Francuski",
         "noteType": "Cloze",

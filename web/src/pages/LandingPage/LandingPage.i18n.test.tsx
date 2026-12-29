@@ -21,6 +21,7 @@ import nclexCopy from './copy/nclex';
 import japaneseCopy from './copy/japanese';
 import medicalLectureSlidesCopy from './copy/medical-lecture-slides';
 import powerpointCopy from './copy/powerpoint';
+import goodnotesCopy from './copy/goodnotes';
 import type { LandingCopy } from './types';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 
@@ -293,6 +294,11 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
       'notion-export-to-anki',
       'txt-to-anki',
       'pdf-to-anki',
+      'csv-to-anki',
+      'html-to-anki',
+      'apkg-to-csv',
+      'notion-tables-to-anki',
+      'lingvist-to-anki',
     ])('shows every section of convert/%s in the app language', (slug) => {
       const copy = convertCopy(slug);
       renderLandingPage(copy);
@@ -335,6 +341,7 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
       ['anki-for-japanese', japaneseCopy],
       ['anki-from-medical-lecture-slides', medicalLectureSlidesCopy],
       ['powerpoint-to-anki', powerpointCopy],
+      ['goodnotes-to-anki', goodnotesCopy],
     ])('shows every section of %s in the app language', (pageKey, copy) => {
       renderLandingPage(copy);
       const page = localePages(lang)[pageKey];

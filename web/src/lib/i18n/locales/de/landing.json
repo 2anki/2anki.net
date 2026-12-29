@@ -239,6 +239,30 @@
     "goodnotes-to-anki": {
       "h1": "Verwandle GoodNotes in Anki-Karteikarten",
       "subhead": "Exportiere dein Notizbuch als PDF, leg es hier ab und lade einen Anki-Stapel herunter.",
+      "faqs": {
+        "0": {
+          "q": "Wie exportiere ich aus GoodNotes?",
+          "a": "Öffne das Notizbuch, tippe auf das Teilen-Symbol, wähle Exportieren und dann PDF. Speichere die Datei und leg sie auf dieser Seite ab. Wir lesen das PDF. Einen eigenen GoodNotes-Import gibt es nicht."
+        },
+        "1": {
+          "q": "Liest es meine Handschrift?",
+          "a": "Nur wenn das PDF eine Textebene hat. Getippte Notizen haben immer eine. Schalte für Handschrift vor dem Export die Handschrifterkennung von GoodNotes ein oder lass das PDF zuerst durch ein OCR-Tool laufen. Ohne Textebene gibt es für uns nichts zu lesen."
+        },
+        "2": {
+          "q": "Wie entscheidet es, was zur Karte wird?",
+          "a": "2anki liest den Text in deinem exportierten PDF und baut daraus Karten, die du danach in Anki bearbeiten und neu ordnen kannst."
+        },
+        "3": {
+          "q": "Kann ich ein ganzes Notizbuch auf einmal umwandeln?",
+          "a": "Ja, aber lange Notizbücher ergeben große Stapel. Exportiere nach Möglichkeit einen Abschnitt nach dem anderen. Kleinere Stapel lassen sich leichter wiederholen, und Anki kommt mit einem Stapel von 500 Karten besser zurecht als mit einem von 50 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Ein PDF in Anki umwandeln",
+        "1": "PowerPoint-Folien in Anki umwandeln",
+        "2": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "GoodNotes::Organische Chemie",
         "noteType": "Basic",
@@ -1031,6 +1055,53 @@
     "convert-csv-to-anki": {
       "h1": "CSV zu Anki: Tabellen als Karteikartenstapel importieren",
       "subhead": "Leg eine .csv-Datei ab und erhalte einen .apkg-Stapel. Spalte A wird zur Vorderseite, alles nach A bildet die Rückseite. Funktioniert auch mit Excel-Exporten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Welches Format muss die CSV haben?",
+          "a": "Spalte A ist die Vorderseite. Alles nach Spalte A wird mit Leerzeichen verbunden und kommt auf die Rückseite. Am saubersten wird das Ergebnis mit einer Datei aus 2 Spalten. Eine Kopfzeile wird automatisch erkannt und übersprungen. Mit UTF-8-Kodierung klappen Akzente und CJK-Text am besten."
+        },
+        "1": {
+          "q": "Kann ich eine Excel-Datei (.xlsx) direkt importieren?",
+          "a": "Ja, lade die .xlsx-Datei hoch, und wir wandeln sie um. Jedes sichtbare Blatt der Arbeitsmappe landet im selben Stapel, ausgeblendete Blätter werden übersprungen. Eine Kopfzeile, deren Spalten bekannte Feldnamen sind, etwa Vorderseite und Rückseite oder Frage und Antwort, wird erkannt und übersprungen."
+        },
+        "2": {
+          "q": "Wie benenne ich den Stapel?",
+          "a": "Der Stapelname kommt aus dem Dateinamen. Benenne die Datei vor dem Hochladen um, dann passt der Stapel dazu. Du kannst den Stapel auch nach dem Import in Anki umbenennen."
+        },
+        "3": {
+          "q": "Woher kommen die Tags?",
+          "a": "Version 1 übernimmt keine Tags aus CSV-Spalten. Um Karten zu taggen, bearbeite sie nach dem Import in Anki, oder bring den Stapel über Notion herein, wo durchgestrichener Text zu einem Tag auf jeder Karte wird."
+        }
+      },
+      "relatedLinks": {
+        "0": "Einen Anki-Stapel als CSV exportieren",
+        "1": "Eine HTML-Datei in Anki umwandeln",
+        "2": "Brainscape-Karteikarten zu Anki übertragen",
+        "3": "Quizlet-Sets in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Chemie::Elemente",
         "noteType": "Basic (and reversed card)",
@@ -1042,6 +1113,53 @@
     "convert-html-to-anki": {
       "h1": "HTML zu Anki: aus Webseiten Karteikartenstapel machen",
       "subhead": "Leg eine .html-Datei ab und lade einen .apkg-Stapel herunter. Überschriften, Aufzählungen und Tabellen kommen alle mit.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Woher kommt das HTML?",
+          "a": "Speichere eine Webseite aus deinem Browser (File → Save As → Webpage, Complete oder HTML Only) oder exportiere Notizen aus einer App, die HTML exportiert. Leg die Datei hier ab, und wir wandeln sie um."
+        },
+        "1": {
+          "q": "Welche HTML-Elemente werden zu Karten?",
+          "a": "Überschriften H1 und H2 benennen Stapel und Unterstapel. Listeneinträge und kurze Absätze werden zu Vorderseiten; der direkt folgende Block wird zur Rückseite. Tabellen werden Zeile für Zeile umgewandelt."
+        },
+        "2": {
+          "q": "Bleiben Inline-Styles und Bilder erhalten?",
+          "a": "In die Seite eingebettete Bilder werden übernommen. Die meisten Inline-Styles werden entfernt. Die Karten nutzen stattdessen das Design von Ankis eigener Kartenvorlage."
+        },
+        "3": {
+          "q": "Kann ich einen HTML-Export aus Notion verwenden?",
+          "a": "Ja. Wenn du eine Notion-Seite als HTML exportierst (aus der Notion-Desktop-App), lade die ZIP-Datei hier hoch, und wir verarbeiten den ganzen Export samt Bildern."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Seiten in Anki umwandeln",
+        "1": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "2": "Ein PDF in Anki umwandeln",
+        "3": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Biologie::Fotosynthese",
         "noteType": "Basic",
@@ -1052,11 +1170,78 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Anki-Stapel zu CSV: Karten in eine Tabelle exportieren",
-      "subhead": "Leg eine .apkg-Datei ab und lade eine CSV herunter. Jede Kartenvorderseite, -rückseite und jedes Tag in einer Tabelle, die du bearbeiten kannst."
+      "subhead": "Leg eine .apkg-Datei ab und lade eine CSV herunter. Jede Kartenvorderseite, -rückseite und jedes Tag in einer Tabelle, die du bearbeiten kannst.",
+      "steps": {
+        "0": {
+          "title": "Wähle deine .apkg",
+          "body": "Jede Anki-Stapeldatei, ob selbst erstellt oder heruntergeladen."
+        },
+        "1": {
+          "title": "2anki liest jede Karte",
+          "body": "Vorderseiten, Rückseiten und Tags, samt Cloze-Markup."
+        },
+        "2": {
+          "title": "Öffne die CSV",
+          "body": "In Excel, Google Sheets oder einer anderen Tabellen-App."
+        }
+      },
+      "formats": {
+        "0": ".apkg rein",
+        "1": "CSV raus"
+      },
+      "faqs": {
+        "0": {
+          "q": "Wozu sollte ich nach CSV exportieren?",
+          "a": "Um viele Karten auf einmal in einer Tabelle zu bearbeiten, den Inhalt des Stapels mit jemandem zu teilen, der Anki nicht nutzt, oder Karten in ein anderes Tool zu übertragen. Die CSV ist reiner Text, daher öffnet sie jede Tabellen-App."
+        },
+        "1": {
+          "q": "Welche Spalten hat die CSV?",
+          "a": "Mindestens Vorderseite, Rückseite und Tags. Cloze-Karten werden mit vollständigem Cloze-Markup exportiert, damit du sie später wieder importieren kannst."
+        },
+        "2": {
+          "q": "Kann ich die CSV bearbeiten und wieder in Anki importieren?",
+          "a": "Ja. Bearbeite sie in Excel oder Google Sheets, speichere sie als CSV und importiere sie über Ankis eingebautes File → Import. Achte beim Import darauf, dass Notiztyp und Feldreihenfolge passen."
+        },
+        "3": {
+          "q": "Funktioniert es mit geteilten und heruntergeladenen Stapeln?",
+          "a": "Jede .apkg-Datei funktioniert, ob du sie selbst erstellt, von AnkiWeb heruntergeladen oder von jemand anderem bekommen hast. Wir lesen die Datei; eine Verbindung zu AnkiWeb gibt es nicht."
+        }
+      },
+      "relatedLinks": {
+        "0": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "1": "Anki-Notizen in Notion umwandeln",
+        "2": "Eine HTML-Datei in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      }
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-Tabellen zu Anki: eine Zeile, eine Karte",
       "subhead": "Füge eine Notion-Seite mit einer Tabelle ein. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite.",
+      "faqs": {
+        "0": {
+          "q": "Was, wenn meine Tabelle mehr als zwei Spalten hat?",
+          "a": "Ab Spalte 3 erscheint alles auf der Rückseite der Karte als kleine Tabelle unter der Hauptantwort. Nutze das für Beispielsätze, Eselsbrücken oder Notizen."
+        },
+        "1": {
+          "q": "Wird die Kopfzeile zu einer Karte?",
+          "a": "Wenn bei dieser Tabelle in Notion die Option für die Kopfzeile eingeschaltet ist, überspringen wir sie. Sonst wird die erste Zeile wie die übrigen zu einer Karte. Du kannst sie in Anki löschen."
+        },
+        "2": {
+          "q": "Kann ich weiterhin auch Toggles nutzen?",
+          "a": "Ja. Tabellen, Toggles und Überschriften können auf derselben Seite alle Karten liefern. Auf der Seite „Regeln“ schaltest du jede Quelle ein oder aus."
+        },
+        "3": {
+          "q": "Werden Bilder in Zellen umgewandelt?",
+          "a": "Noch nicht. Bilder in Zellen stehen auf der Roadmap. Bis dahin bleiben Zellen, die nur ein Bild enthalten, leer; Zellen mit Text und Bild behalten den Text."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Seiten in Anki umwandeln",
+        "1": "Notion-Toggles in Anki umwandeln",
+        "2": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "3": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Geografie::Hauptstädte Europas",
         "noteType": "Basic",
@@ -1235,6 +1420,53 @@
     "convert-lingvist-to-anki": {
       "h1": "Übertrage deine Lingvist-Karteikarten zu Anki",
       "subhead": "Exportiere deine Lingvist-Vokabeln als CSV, leg sie hier ab und erhalte einen .apkg-Stapel. Deine Wörter und Übersetzungen kommen als Basic-Karten mit.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie exportiere ich aus Lingvist?",
+          "a": "Lingvist bietet einen Download deiner Kontodaten an. Such im Hilfecenter von Lingvist unter help.lingvist.com nach „data export“, um den aktuellen Weg zu finden. Der Download enthält eine CSV mit deinem Wortschatz, die du hier hochladen kannst."
+        },
+        "1": {
+          "q": "Welche Spalten exportiert Lingvist?",
+          "a": "Die CSV hat meist das Zielwort in einer Spalte und die Übersetzung in einer anderen. Spalte A wird zur Vorderseite der Karte, Spalte B zur Rückseite."
+        },
+        "2": {
+          "q": "Werden mein Fortschritt und meine Statistiken übertragen?",
+          "a": "Übertragen wird der Inhalt der Karten: das Wort und die Übersetzung. Deine Fortschrittsdaten bleiben in Lingvist. Anki plant die importierten Karten von Grund auf neu, mit seinem eigenen Algorithmus für verteilte Wiederholung."
+        },
+        "3": {
+          "q": "Kann ich Lingvist und Anki weiter zusammen nutzen?",
+          "a": "Ja. Exportiere jederzeit erneut, um einen aktualisierten Stapel mit deinem neuesten Wortschatz zu bekommen. Importiere ihn erneut in Anki, um die neuen Karten hinzuzufügen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Pleco-Karteikarten zu Anki übertragen",
+        "1": "Language-Reactor-Speicherungen zu Anki übertragen",
+        "2": "Zorbi-Karteikarten zu Anki übertragen",
+        "3": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Lingvist::Französisch",
         "noteType": "Cloze",

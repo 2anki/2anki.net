@@ -239,6 +239,30 @@
     "goodnotes-to-anki": {
       "h1": "Transforme o GoodNotes em flashcards do Anki",
       "subhead": "Exporte seu caderno como PDF, solte aqui e baixe um baralho do Anki.",
+      "faqs": {
+        "0": {
+          "q": "Como exporto do GoodNotes?",
+          "a": "Abra o caderno, toque no ícone de compartilhar, escolha Exportar e selecione PDF. Salve o arquivo e solte-o nesta página. Nós lemos o PDF. Não existe uma importação separada do GoodNotes."
+        },
+        "1": {
+          "q": "Ele lê minha letra à mão?",
+          "a": "Só se o PDF tiver uma camada de texto. Notas digitadas sempre têm. Para letra à mão, ative o reconhecimento de escrita do GoodNotes antes de exportar, ou passe o PDF primeiro por uma ferramenta de OCR. Sem camada de texto, não há nada para lermos."
+        },
+        "2": {
+          "q": "Como ele escolhe o que vira cartão?",
+          "a": "O 2anki lê o texto do PDF exportado e cria cartões a partir dele, que você pode editar e reorganizar no Anki depois."
+        },
+        "3": {
+          "q": "Posso converter um caderno inteiro de uma vez?",
+          "a": "Sim, mas cadernos longos geram baralhos grandes. Quando puder, exporte uma seção por vez. Baralhos menores são mais fáceis de revisar, e o Anki lida melhor com um baralho de 500 cartões do que com um de 50 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta um PDF para o Anki",
+        "1": "Converta slides do PowerPoint para o Anki",
+        "2": "Converta anotações do Markdown e do Obsidian para o Anki",
+        "3": "Veja todos os conversores"
+      },
       "example": {
         "deck": "GoodNotes::Química orgânica",
         "noteType": "Basic",
@@ -1031,6 +1055,53 @@
     "convert-csv-to-anki": {
       "h1": "CSV para Anki: importe planilhas como baralhos de flashcards",
       "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, tudo depois de A se junta no verso. Funciona com exportações do Excel também.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "As tags são mantidas",
+          "body": "Texto tachado no Notion ou uma coluna de tags em um CSV é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Em que formato o CSV precisa estar?",
+          "a": "A coluna A é a frente. Tudo depois de A é juntado no verso com espaços. Use um arquivo de 2 colunas para o resultado mais limpo. Uma linha de cabeçalho é detectada e ignorada automaticamente. A codificação UTF-8 funciona melhor para caracteres acentuados e texto CJK."
+        },
+        "1": {
+          "q": "Posso importar um arquivo Excel .xlsx diretamente?",
+          "a": "Sim, envie o arquivo .xlsx e nós o convertemos. Cada planilha visível da pasta de trabalho vai para o mesmo baralho, e as abas ocultas são ignoradas. Uma linha de cabeçalho cujas colunas são nomes de campo reconhecidos, como frente e verso ou pergunta e resposta, é detectada e ignorada."
+        },
+        "2": {
+          "q": "Como dou nome ao baralho?",
+          "a": "O nome do baralho vem do nome do arquivo. Renomeie o arquivo antes de enviar e o baralho terá o mesmo nome. Você também pode renomear o baralho no Anki depois de importar."
+        },
+        "3": {
+          "q": "De onde vêm as tags?",
+          "a": "A versão 1 não adiciona tags a partir de colunas do CSV. Para marcar cartões com tags, edite-os no Anki depois de importar, ou passe o baralho pelo Notion, onde o texto riscado vira uma tag em cada cartão."
+        }
+      },
+      "relatedLinks": {
+        "0": "Exporte um baralho do Anki para CSV",
+        "1": "Converta um arquivo HTML para o Anki",
+        "2": "Migre flashcards do Brainscape para o Anki",
+        "3": "Converta conjuntos do Quizlet para o Anki",
+        "4": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Química::Elementos",
         "noteType": "Basic (and reversed card)",
@@ -1042,6 +1113,53 @@
     "convert-html-to-anki": {
       "h1": "HTML para Anki: transforme páginas web em baralhos de flashcards",
       "subhead": "Solte um arquivo .html e baixe um baralho .apkg. Títulos, marcadores e tabelas vêm todos junto.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "As tags são mantidas",
+          "body": "Texto tachado no Notion ou uma coluna de tags em um CSV é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "De onde vem o HTML?",
+          "a": "Salve uma página da web no navegador (File → Save As → Webpage, Complete ou HTML Only), ou exporte notas de um app que exporte HTML. Solte o arquivo aqui e nós o convertemos."
+        },
+        "1": {
+          "q": "Quais elementos HTML viram cartões?",
+          "a": "Os títulos H1 e H2 dão nome aos baralhos e sub-baralhos. Itens de lista e parágrafos curtos viram frentes de cartão; o bloco seguinte vira o verso. As tabelas são convertidas linha por linha."
+        },
+        "2": {
+          "q": "Os estilos inline e as imagens são mantidos?",
+          "a": "As imagens incorporadas à página são mantidas. A maioria dos estilos inline é removida. Os cartões usam, em vez disso, o estilo do próprio modelo de cartão do Anki."
+        },
+        "3": {
+          "q": "Posso usar uma exportação HTML do Notion?",
+          "a": "Sim. Se você exportar uma página do Notion como HTML (pelo app de desktop do Notion), envie o arquivo zip aqui e processamos a exportação completa, imagens incluídas."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta páginas do Notion para o Anki",
+        "1": "Converta anotações do Markdown e do Obsidian para o Anki",
+        "2": "Converta um PDF para o Anki",
+        "3": "Converta uma planilha CSV ou Excel para o Anki",
+        "4": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Biologia::Fotossíntese",
         "noteType": "Basic",
@@ -1052,11 +1170,78 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Baralho do Anki para CSV: exporte cartões para uma planilha",
-      "subhead": "Solte um arquivo .apkg e baixe um CSV. A frente, o verso e a tag de cada cartão em uma planilha que você pode editar."
+      "subhead": "Solte um arquivo .apkg e baixe um CSV. A frente, o verso e as tags de cada cartão em uma planilha que você pode editar.",
+      "steps": {
+        "0": {
+          "title": "Escolha seu .apkg",
+          "body": "Qualquer arquivo de baralho do Anki, seu ou baixado."
+        },
+        "1": {
+          "title": "O 2anki lê cada cartão",
+          "body": "Frentes, versos e tags, incluindo a marcação cloze."
+        },
+        "2": {
+          "title": "Abra o CSV",
+          "body": "No Excel, no Google Sheets ou em qualquer app de planilhas."
+        }
+      },
+      "formats": {
+        "0": ".apkg na entrada",
+        "1": "CSV na saída"
+      },
+      "faqs": {
+        "0": {
+          "q": "Por que eu exportaria para CSV?",
+          "a": "Para editar muitos cartões de uma vez numa planilha, compartilhar o conteúdo do baralho com alguém que não usa o Anki ou migrar cartões para outra ferramenta. O CSV é texto simples, então qualquer app de planilhas o abre."
+        },
+        "1": {
+          "q": "Quais colunas o CSV tem?",
+          "a": "No mínimo frente, verso e tags. Os cartões cloze são exportados com a marcação cloze completa, para que você possa reimportá-los depois."
+        },
+        "2": {
+          "q": "Posso editar o CSV e importá-lo de volta no Anki?",
+          "a": "Sim. Edite no Excel ou no Google Sheets, salve como CSV e importe com a opção nativa do Anki File → Import. Na importação, faça o tipo de nota e a ordem dos campos corresponderem."
+        },
+        "3": {
+          "q": "Funciona com baralhos compartilhados e baixados?",
+          "a": "Qualquer arquivo .apkg funciona, seja feito por você, baixado do AnkiWeb ou recebido de outra pessoa. Nós lemos o arquivo; não há conexão com o AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta uma planilha CSV ou Excel para o Anki",
+        "1": "Converta notas do Anki para o Notion",
+        "2": "Converta um arquivo HTML para o Anki",
+        "3": "Veja todos os conversores"
+      }
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabelas do Notion para Anki: uma linha, um cartão",
       "subhead": "Cole uma página do Notion com uma tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
+      "faqs": {
+        "0": {
+          "q": "E se a minha tabela tiver mais de duas colunas?",
+          "a": "Da coluna 3 em diante, o conteúdo aparece no verso do cartão como uma pequena tabela abaixo da resposta principal. Use para frases de exemplo, mnemônicos ou notas."
+        },
+        "1": {
+          "q": "A linha de cabeçalho vira um cartão?",
+          "a": "Se a opção de linha de cabeçalho do Notion estiver ativada nessa tabela, nós a ignoramos. Caso contrário, a primeira linha vira um cartão como as demais. Você pode apagá-lo no Anki."
+        },
+        "2": {
+          "q": "Posso continuar usando toggles também?",
+          "a": "Sim. Tabelas, toggles e títulos podem gerar cartões da mesma página. Na página Regras você ativa ou desativa cada um."
+        },
+        "3": {
+          "q": "As imagens dentro das células são convertidas?",
+          "a": "Ainda não. Imagens em células estão no roadmap. Por enquanto, células só com uma imagem aparecem vazias; células com texto e imagem mantêm o texto."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta páginas do Notion para o Anki",
+        "1": "Converta toggles do Notion para o Anki",
+        "2": "Converta uma planilha CSV ou Excel para o Anki",
+        "3": "Converta anotações do Markdown e do Obsidian para o Anki",
+        "4": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Geografia::Capitais europeias",
         "noteType": "Basic",
@@ -1235,6 +1420,53 @@
     "convert-lingvist-to-anki": {
       "h1": "Migre seus flashcards do Lingvist para o Anki",
       "subhead": "Exporte seu vocabulário do Lingvist como CSV, solte aqui e receba um baralho .apkg. Suas palavras e traduções vêm como cartões básicos.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "As tags são mantidas",
+          "body": "Texto tachado no Notion ou uma coluna de tags em um CSV é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Como exporto do Lingvist?",
+          "a": "O Lingvist oferece um download dos dados da conta. Procure \"data export\" na central de ajuda do Lingvist, em help.lingvist.com, para encontrar o caminho atual. O download inclui um CSV com o seu vocabulário que você pode enviar aqui."
+        },
+        "1": {
+          "q": "Quais colunas o Lingvist exporta?",
+          "a": "O CSV costuma ter a palavra estudada numa coluna e a tradução em outra. A coluna A vira a frente do cartão, e a coluna B, o verso."
+        },
+        "2": {
+          "q": "Meu progresso e minhas estatísticas são transferidos?",
+          "a": "O conteúdo dos cartões é transferido: a palavra e a tradução. Os dados de progresso do Lingvist ficam no Lingvist. O Anki vai agendar os cartões importados do zero com o próprio algoritmo de repetição espaçada."
+        },
+        "3": {
+          "q": "Posso continuar usando o Lingvist e o Anki juntos?",
+          "a": "Sim. Exporte de novo quando quiser para ter um baralho atualizado com o seu vocabulário mais recente. Reimporte no Anki para adicionar os cartões novos."
+        }
+      },
+      "relatedLinks": {
+        "0": "Migre seus flashcards do Pleco para o Anki",
+        "1": "Migre seus salvos do Language Reactor para o Anki",
+        "2": "Migre seus flashcards do Zorbi para o Anki",
+        "3": "Converta uma planilha CSV ou Excel para o Anki",
+        "4": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Lingvist::Francês",
         "noteType": "Cloze",
