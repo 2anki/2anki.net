@@ -122,6 +122,10 @@ class FallbackParser {
    * @returns deck title
    */
   getTitleMarkdown(markdown: string) {
+    return this.findTitleMarkdown(markdown) ?? 'Default';
+  }
+
+  private findTitleMarkdown(markdown: string): string | undefined {
     const headingRegex = /^(#{1,6})\s+(.*)$/gm;
     const matches = [...markdown.matchAll(headingRegex)];
     if (matches.length >= 2) {
@@ -129,7 +133,7 @@ class FallbackParser {
     } else if (matches.length > 0) {
       return matches[0][2];
     }
-    return 'Default';
+    return undefined;
   }
 
   mapCardsToNotes(cards: Flashcard[]): Note[] {
@@ -322,7 +326,7 @@ class FallbackParser {
   private parseTextFile(
     contents: string,
     fileName: string
-  ): { cards: Note[]; deckName: string } | null {
+  ): { cards: Note[]; deckName: string; guidDeckName?: string } | null {
     if (this.isSemicolonRowSeparated(contents)) {
       return {
         cards: this.parseSemicolonRows(contents),
@@ -339,9 +343,11 @@ class FallbackParser {
     if (items) {
       const plainTextParser = new PlainTextParser();
       const found = plainTextParser.parse(items.join('\n'));
+      const title = this.findTitleMarkdown(contents);
       return {
         cards: this.mapCardsToNotes(found),
-        deckName: this.getTitleMarkdown(contents),
+        deckName: title ?? fileName.replace(/\.[^/.]+$/, ''),
+        guidDeckName: title == null ? 'Default' : undefined,
       };
     }
     if (this.isCommaSeparated(contents)) {
@@ -410,7 +416,7 @@ class FallbackParser {
   private parsePlainTextFile(
     contents: string,
     fileName: string
-  ): { cards: Note[]; deckName: string } | null {
+  ): { cards: Note[]; deckName: string; guidDeckName?: string } | null {
     const result = this.parseTextFile(contents, fileName);
     if (hasCleanCards(result)) {
       return result;
@@ -480,8 +486,12 @@ class FallbackParser {
         continue;
       }
 
-      let result: { cards: Note[]; deckName: string; clean?: boolean } | null =
-        null;
+      let result: {
+        cards: Note[];
+        deckName: string;
+        guidDeckName?: string;
+        clean?: boolean;
+      } | null = null;
       let imagesDroppedByFlatten = 0;
 
       if (isHTMLFile(file.name)) {
@@ -512,17 +522,25 @@ class FallbackParser {
       // An explicit deck name wins over the filename, matching DeckParser and
       // making the `applied.deckName` the API reports back actually true.
       const deckName = this.resolveDeckName(settings, result.deckName);
-
-      decks.push(
-        new Deck(
-          deckName,
-          cards,
-          '',
-          buildDeckStyle(settings),
-          get16DigitRandomId(),
-          settings
-        )
+      const deck = new Deck(
+        deckName,
+        cards,
+        '',
+        buildDeckStyle(settings),
+        get16DigitRandomId(),
+        settings
       );
+      if (result.guidDeckName != null) {
+        const guidDeckName = this.resolveDeckName(
+          settings,
+          result.guidDeckName
+        );
+        if (guidDeckName !== deckName) {
+          deck.guidDeckName = guidDeckName;
+        }
+      }
+
+      decks.push(deck);
     }
     return decks;
   }

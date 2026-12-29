@@ -588,6 +588,66 @@ describe('FallbackParser deck naming', () => {
   });
 });
 
+describe('FallbackParser deck naming for bullet lines', () => {
+  const bullets =
+    '- Magma - molten rock below the surface\n- Lava - molten rock above the surface\n';
+
+  function deckFrom(
+    name: string,
+    contents: string,
+    settings: Record<string, string> = {}
+  ) {
+    const parser = new FallbackParser([
+      { name, contents: Buffer.from(contents) },
+    ]);
+    return parser.run(new CardOption(settings))[0];
+  }
+
+  it('names a .txt of bullet lines with no heading after the file', () => {
+    const deck = deckFrom('Volcano facts.txt', bullets);
+    expect(deck.name).toBe('Volcano facts');
+  });
+
+  it('keeps the card ids a headless bullet .txt had as Default', () => {
+    const deck = deckFrom('Volcano facts.txt', bullets);
+    expect(deck.guidDeckName).toBe('Default');
+  });
+
+  it('names a .md of bullet lines with no heading after the file', () => {
+    const deck = deckFrom('Volcano facts.md', bullets);
+    expect(deck.name).toBe('Volcano facts');
+    expect(deck.guidDeckName).toBe('Default');
+  });
+
+  it('keeps the heading name for a .txt of bullet lines under a heading', () => {
+    const deck = deckFrom('Volcano facts.txt', `# Rocks and lava\n${bullets}`);
+    expect(deck.name).toBe('Rocks and lava');
+    expect(deck.guidDeckName).toBeUndefined();
+  });
+
+  it('keeps a heading that reads Default', () => {
+    const deck = deckFrom('Volcano facts.txt', `# Default\n${bullets}`);
+    expect(deck.name).toBe('Default');
+    expect(deck.guidDeckName).toBeUndefined();
+  });
+
+  it('lets an explicit deck name win over the file name', () => {
+    const deck = deckFrom('Volcano facts.txt', bullets, {
+      deckName: 'Earth science',
+    });
+    expect(deck.name).toBe('Earth science');
+    expect(deck.guidDeckName).toBeUndefined();
+  });
+
+  it('strips leading numbering from the file name when that option is on', () => {
+    const deck = deckFrom('01. Volcano facts.txt', bullets, {
+      'remove-deck-name-numbering': 'true',
+    });
+    expect(deck.name).toBe('Volcano facts');
+    expect(deck.guidDeckName).toBe('Default');
+  });
+});
+
 describe('FallbackParser TSV uploads', () => {
   it('reads a tab-separated .tsv file as cards', () => {
     const tsv = 'front\tback\nHola\tHello\nAdiós\tGoodbye';

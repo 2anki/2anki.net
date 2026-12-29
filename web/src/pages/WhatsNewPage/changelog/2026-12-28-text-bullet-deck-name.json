@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-text-bullet-deck-name",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "Text and Markdown files of bullet lines with no heading name the deck after the file, not Default"
+}

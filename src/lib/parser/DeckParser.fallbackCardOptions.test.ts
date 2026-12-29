@@ -133,3 +133,69 @@ describe('DeckParser.tryExperimental card options', () => {
     expect(mirrored).toHaveLength(1);
   });
 });
+
+describe('DeckParser.tryExperimental deck name for bullet lines', () => {
+  const bullets =
+    '- Magma - molten rock below the surface\n- Lava - molten rock above the surface\n';
+
+  async function fallbackDeckName(
+    name: string,
+    contents: string,
+    settings: Record<string, string> = {}
+  ) {
+    const parser = new DeckParser({
+      name,
+      settings: new CardOption(settings),
+      files: [{ name, contents: Buffer.from(contents) }],
+      noLimits: true,
+      workspace: new Workspace(true, 'fs'),
+    });
+    const parsedCards = parser.totalCardCount();
+    await parser.tryExperimental();
+    return { parsedCards, deckName: parser.payload[0].name };
+  }
+
+  it.each<Record<string, string>>([{}, { cloze: 'false' }])(
+    'names a headless bullet .txt after the file (settings %o)',
+    async (settings) => {
+      await expect(
+        fallbackDeckName('Volcano facts.txt', bullets, settings)
+      ).resolves.toEqual({ parsedCards: 0, deckName: 'Volcano facts' });
+    }
+  );
+
+  it('keeps the heading name for a bullet .txt under a heading', async () => {
+    await expect(
+      fallbackDeckName('Volcano facts.txt', `# Rocks and lava\n${bullets}`)
+    ).resolves.toEqual({ parsedCards: 0, deckName: 'Rocks and lava' });
+  });
+
+  it('gives a signed-in upload the guids it had while it was named Default', async () => {
+    const signedInGuids = async (contents: string) => {
+      const parser = new DeckParser({
+        name: 'Volcano facts.txt',
+        settings: new CardOption({}),
+        files: [{ name: 'Volcano facts.txt', contents: Buffer.from(contents) }],
+        noLimits: true,
+        workspace: new Workspace(true, 'fs'),
+        uploadIdentity: { owner: 4242, ledger: {} },
+      });
+      await parser.tryExperimental();
+      return parser.payload.flatMap((deck) =>
+        deck.cards.map((card) => card.guid)
+      );
+    };
+
+    const headless = await signedInGuids(bullets);
+    expect(headless).toEqual([expect.any(String), expect.any(String)]);
+    expect(headless).toEqual(await signedInGuids(`# Default\n${bullets}`));
+  });
+
+  it('lets an explicit deck name win for a headless bullet .txt', async () => {
+    await expect(
+      fallbackDeckName('Volcano facts.txt', bullets, {
+        deckName: 'Earth science',
+      })
+    ).resolves.toEqual({ parsedCards: 0, deckName: 'Earth science' });
+  });
+});
