@@ -472,6 +472,15 @@ describe('getRedirect security tests', () => {
         `/rules/${pageId}?returnTo=/card-options`,
         `/rules/${pageId}?returnTo=%2Fcard-options`,
       ],
+      [
+        `/rules/${pageId}?type=database&returnTo=%2Fnotion`,
+        `/rules/${pageId}?type=database&returnTo=%2Fnotion`,
+      ],
+      [
+        `/rules/${pageId}?type=page&returnTo=%2Fsearch`,
+        `/rules/${pageId}?type=page&returnTo=%2Fsearch`,
+      ],
+      [`/rules/${pageId}?type=page`, `/rules/${pageId}?type=page`],
     ];
     kept.forEach(([input, expected]) => {
       it(`keeps ${input} as ${expected}`, () => {
@@ -499,6 +508,15 @@ describe('getRedirect security tests', () => {
       [`/rules/${pageId}?returnTo=%2Fa%2F..%2Fadmin`, `/rules/${pageId}`],
       [`/rules/${pageId}?returnTo=%2F`, `/rules/${pageId}`],
       [`/rules/${pageId}?next=https://evil.com`, `/rules/${pageId}`],
+      [`/rules/${pageId}?type=evil`, `/rules/${pageId}`],
+      [
+        `/rules/${pageId}?type=page%0d%0aLocation:%20//evil.com`,
+        `/rules/${pageId}`,
+      ],
+      [
+        `/rules/${pageId}?type=evil&returnTo=%2Fnotion`,
+        `/rules/${pageId}?returnTo=%2Fnotion`,
+      ],
       [`/rules/${pageId}#javascript:alert(1)`, `/rules/${pageId}`],
       [
         `/rules/${pageId}?returnTo=%2Ffavorites\r\nLocation: //evil.com`,

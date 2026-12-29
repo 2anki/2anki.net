@@ -125,6 +125,7 @@ const resolveLimitReturn = (candidate: string): string | null => {
 const RULES_PATH =
   /^\/rules\/([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?=$|[?#])/i;
 const RULES_RETURN_TO = /^(?:\/[A-Za-z0-9_-]+)+$/;
+const RULES_TYPES = new Set(['page', 'database']);
 
 const resolveRulesReturn = (candidate: string): string | null => {
   const pageId = RULES_PATH.exec(candidate)?.[1];
@@ -144,11 +145,17 @@ const resolveRulesReturn = (candidate: string): string | null => {
     return null;
   }
   const rulesPage = `/rules/${pageId}`;
-  const returnTo = parsed.searchParams.get('returnTo');
-  if (returnTo == null || !RULES_RETURN_TO.test(returnTo)) {
-    return rulesPage;
+  const kept = new URLSearchParams();
+  const type = parsed.searchParams.get('type');
+  if (type != null && RULES_TYPES.has(type)) {
+    kept.set('type', type);
   }
-  return `${rulesPage}?${new URLSearchParams({ returnTo }).toString()}`;
+  const returnTo = parsed.searchParams.get('returnTo');
+  if (returnTo != null && RULES_RETURN_TO.test(returnTo)) {
+    kept.set('returnTo', returnTo);
+  }
+  const query = kept.toString();
+  return query === '' ? rulesPage : `${rulesPage}?${query}`;
 };
 
 const resolveAllowedOrigin = (candidate: string): string | null => {
