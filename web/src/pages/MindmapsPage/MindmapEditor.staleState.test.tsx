@@ -330,11 +330,45 @@ describe('MindmapEditor download right after an edit', () => {
     confirmDownload();
 
     expect(
-      await screen.findByText(
-        "Your latest changes aren't saved, so the deck wasn't downloaded. Try again in a moment."
+      await within(screen.getByRole('dialog')).findByText(
+        "Your latest changes aren't saved, so the deck wasn't downloaded. Check your connection, then download again."
       )
     ).toBeInTheDocument();
     expect(requestLog).toEqual(['save:Edited']);
+  });
+
+  it('tells a signed-out user to sign in when a download waits on a save that gets a 401', async () => {
+    patchReply = () => jsonResponse(401, { message: 'Unauthorized' });
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Edited');
+    confirmDownload();
+
+    expect(
+      await within(screen.getByRole('dialog')).findByText(
+        "You're signed out, so your latest changes aren't saved and the deck wasn't downloaded. Sign in, then download again."
+      )
+    ).toBeInTheDocument();
+    expect(requestLog).toEqual(['save:Edited']);
+  });
+
+  it('shows no unsaved-changes error after the download dialog is closed while the save runs', async () => {
+    const heldSave = deferred<Response>();
+    patchReply = () => heldSave.promise;
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Edited');
+    confirmDownload();
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Cancel',
+      })
+    );
+    heldSave.resolve(jsonResponse(500, { message: 'Internal error' }));
+    await waitFor(() => expect(requestLog).toEqual(['save:Edited']));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.queryByText(/the deck wasn't downloaded/)).toBeNull();
   });
 
   it('does not resend an older failed save over a newer one that landed', async () => {
@@ -382,10 +416,10 @@ describe('MindmapEditor download right after an edit', () => {
 
     renameFirstNode(canvas, 'Edited');
     confirmDownload();
-    await screen.findByText(
-      "Your latest changes aren't saved, so the deck wasn't downloaded. Try again in a moment."
-    );
     const dialog = screen.getByRole('dialog');
+    await within(dialog).findByText(
+      "Your latest changes aren't saved, so the deck wasn't downloaded. Check your connection, then download again."
+    );
     const downloadButton = within(dialog).getByRole('button', {
       name: 'Download deck',
     });

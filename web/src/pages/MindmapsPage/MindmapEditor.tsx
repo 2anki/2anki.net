@@ -403,7 +403,12 @@ export function MindmapEditor() {
     setSavesRefusedForLinksState(refused);
   }, []);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [saveSignedOut, setSaveSignedOut] = useState(false);
+  const [saveSignedOut, setSaveSignedOutState] = useState(false);
+  const saveSignedOutRef = useRef(false);
+  const setSaveSignedOut = useCallback((signedOut: boolean) => {
+    saveSignedOutRef.current = signedOut;
+    setSaveSignedOutState(signedOut);
+  }, []);
   const blockSavesByNodeLimit = useCallback((blocked: boolean) => {
     savesBlockedByNodeLimitRef.current = blocked;
     setSavesBlockedByNodeLimit(blocked);
@@ -574,6 +579,7 @@ export function MindmapEditor() {
       enforcedNodeLimit,
       blockSavesByNodeLimit,
       setSavesRefusedForLinks,
+      setSaveSignedOut,
     ]
   );
 
@@ -1185,7 +1191,15 @@ export function MindmapEditor() {
       const savingRefused =
         savesBlockedByNodeLimitRef.current || savesRefusedForLinksRef.current;
       if (!everythingSaved && !savingRefused) {
-        showToast(t('mindmaps.exportUnsavedChanges'));
+        if (attempt === currentExportAttempt.current) {
+          setExportError(
+            t(
+              saveSignedOutRef.current
+                ? 'mindmaps.exportUnsavedSignedOut'
+                : 'mindmaps.exportUnsavedChanges'
+            )
+          );
+        }
         return;
       }
       const { blob, excludedNodeCount, savedToMyDecks } = await exportMindmap(

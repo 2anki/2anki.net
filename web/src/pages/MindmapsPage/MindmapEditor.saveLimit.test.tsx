@@ -227,8 +227,8 @@ function confirmDownload() {
   );
 }
 
-const UNSAVED_CHANGES_TOAST =
-  "Your latest changes aren't saved, so the deck wasn't downloaded. Try again in a moment.";
+const UNSAVED_CHANGES_ERROR =
+  "Your latest changes aren't saved, so the deck wasn't downloaded. Check your connection, then download again.";
 
 describe('MindmapEditor autosave over the node limit', () => {
   beforeEach(() => {
@@ -373,7 +373,7 @@ describe('MindmapEditor autosave over the node limit', () => {
 
     await waitFor(() => expect(exportRequests).toBe(1));
     expect(patchedNodeCounts).toEqual([51]);
-    expect(screen.queryByText(UNSAVED_CHANGES_TOAST)).toBeNull();
+    expect(screen.queryByText(UNSAVED_CHANGES_ERROR)).toBeNull();
   });
 
   it('keeps the unsaved edit in the editor after a 402', async () => {
@@ -618,7 +618,7 @@ describe('MindmapEditor autosave over the link limit', () => {
     confirmDownload();
 
     await waitFor(() => expect(exportRequests).toBe(1));
-    expect(screen.queryByText(UNSAVED_CHANGES_TOAST)).toBeNull();
+    expect(screen.queryByText(UNSAVED_CHANGES_ERROR)).toBeNull();
   });
 
   it('clears the link notice once a save goes through', async () => {
