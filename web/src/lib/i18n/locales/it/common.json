@@ -663,7 +663,8 @@
       "app": "Dall'app",
       "dropbox": "Dropbox",
       "drive": "Drive",
-      "mcp": "Creato con Claude"
+      "mcp": "Creato con Claude",
+      "mindmap": "Mappa mentale"
     },
     "badge": {
       "writtenWithClaude": "Scritto con Claude",

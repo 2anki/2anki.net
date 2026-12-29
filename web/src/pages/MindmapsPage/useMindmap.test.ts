@@ -115,6 +115,22 @@ describe('exportMindmap', () => {
     expect(result.excludedNodeCount).toBe(0);
   });
 
+  it('reports a deck the server saved to My decks', async () => {
+    stubFetch({ 'X-Saved-To-My-Decks': '1' });
+
+    const result = await exportMindmap('map-1', 'My deck', 'basic');
+
+    expect(result.savedToMyDecks).toBe(true);
+  });
+
+  it('reports no My decks entry when the server sends no saved header', async () => {
+    stubFetch({});
+
+    const result = await exportMindmap('map-1', 'My deck', 'basic');
+
+    expect(result.savedToMyDecks).toBe(false);
+  });
+
   it.each(['nested_too_deeply', 'too_large'])(
     'names the refusal when the server answers %s',
     async (code) => {

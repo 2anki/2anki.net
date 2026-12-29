@@ -64,16 +64,20 @@ function buildUseCase(data: MindmapData) {
     getFileContents: vi
       .fn()
       .mockResolvedValue({ Body: Buffer.from('png-bytes') }),
+    uniqify: vi.fn().mockReturnValue('2-saved.apkg'),
+    uploadFile: vi.fn().mockResolvedValue(undefined),
   };
+  const myDecks = { update: vi.fn().mockResolvedValue([]) };
   const useCase = new ExportMindmapUseCase(
     repo as unknown as MindmapRepositoryInterface,
-    storage as unknown as StorageHandler
+    storage as unknown as StorageHandler,
+    myDecks
   );
-  return { useCase, storage };
+  return { useCase, storage, myDecks };
 }
 
 function runExport(data: MindmapData, cardType: MindmapCardType) {
-  const { useCase, storage } = buildUseCase(data);
+  const { useCase, storage, myDecks } = buildUseCase(data);
   return useCase
     .execute({
       id: 'map-1' as MindmapsId,
@@ -81,8 +85,24 @@ function runExport(data: MindmapData, cardType: MindmapCardType) {
       cardType,
       isPaying: false,
     })
-    .then((result) => ({ result, storage }));
+    .then((result) => ({ result, storage, myDecks }));
 }
+
+describe('ExportMindmapUseCase saving to My decks', () => {
+  it.each<MindmapCardType>(['basic', 'cloze', 'markmap'])(
+    'marks the saved %s deck as made from a mind map',
+    async (cardType) => {
+      const { myDecks } = await runExport(mapWithIsolatedImageNode, cardType);
+      expect(myDecks.update).toHaveBeenCalledWith(
+        2,
+        'Anatomy.apkg',
+        '2-saved.apkg',
+        expect.any(Number),
+        'mindmap'
+      );
+    }
+  );
+});
 
 describe('ExportMindmapUseCase media bundling', () => {
   it('does not fetch or bundle an isolated node image on basic export', async () => {

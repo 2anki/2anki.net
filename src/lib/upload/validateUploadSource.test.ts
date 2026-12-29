@@ -12,6 +12,13 @@ describe('validateUploadSource', () => {
     expect(validateUploadSource('mobile')).toBeNull();
   });
 
+  it.each(['mindmap', 'mcp'])(
+    'refuses %s, a source only the server records',
+    (value) => {
+      expect(validateUploadSource(value)).toBeNull();
+    }
+  );
+
   it('returns null for an empty string', () => {
     expect(validateUploadSource('')).toBeNull();
   });

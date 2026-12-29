@@ -11,7 +11,7 @@ import { createMindmapStorageCleanup } from '../usecases/mindmaps/CleanUpMindmap
 import { ListMindmapsUseCase } from '../usecases/mindmaps/ListMindmapsUseCase';
 import { GetMindmapUseCase } from '../usecases/mindmaps/GetMindmapUseCase';
 import {
-  ExportMindmapUseCase,
+  createExportMindmapUseCase,
   MindmapNotFoundError,
 } from '../usecases/mindmaps/ExportMindmapUseCase';
 import { UploadMindmapImageUseCase } from '../usecases/mindmaps/UploadMindmapImageUseCase';
@@ -45,7 +45,7 @@ const MindmapRouter = () => {
     new DeleteMindmapUseCase(repo, createMindmapStorageCleanup(db, storage)),
     new ListMindmapsUseCase(repo),
     new GetMindmapUseCase(repo, storage),
-    new ExportMindmapUseCase(repo, storage),
+    createExportMindmapUseCase(db, repo, storage),
     new UploadMindmapImageUseCase(repo, storage),
     storage
   );

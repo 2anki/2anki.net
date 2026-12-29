@@ -343,6 +343,62 @@ describe('MindmapEditor', () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
 
+  it.each([
+    [true, 'Deck downloaded and saved to My decks.'],
+    [false, 'Deck downloaded. Open it in Anki to start studying.'],
+  ])(
+    'says where the deck went when My decks saved it: %s',
+    async (savedToMyDecks, message) => {
+      mockExportMindmap.mockResolvedValueOnce({
+        blob: new Blob(['deck']),
+        excludedNodeCount: 0,
+        savedToMyDecks,
+      });
+      URL.createObjectURL = vi.fn().mockReturnValue('blob:deck');
+      URL.revokeObjectURL = vi.fn();
+      setInnerWidth(375);
+      const { MindmapEditor } = await import('./MindmapEditor');
+      render(createElement(MindmapEditor), { wrapper });
+      const bar = await screen.findByTestId('editor-mobile-bar');
+      fireEvent.click(
+        within(bar).getByRole('button', { name: /download deck/i })
+      );
+      const dialog = await screen.findByRole('dialog');
+
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: /download/i })
+      );
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    }
+  );
+
+  it('names the left-out nodes even when My decks saved the deck', async () => {
+    mockExportMindmap.mockResolvedValueOnce({
+      blob: new Blob(['deck']),
+      excludedNodeCount: 2,
+      savedToMyDecks: true,
+    });
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:deck');
+    URL.revokeObjectURL = vi.fn();
+    setInnerWidth(375);
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    const bar = await screen.findByTestId('editor-mobile-bar');
+    fireEvent.click(
+      within(bar).getByRole('button', { name: /download deck/i })
+    );
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /download/i }));
+
+    expect(
+      await screen.findByText(
+        'Deck downloaded. 2 unconnected nodes were left out. Connect them or export the whole map.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('keeps the map title, canvas and export deck name out of session recordings', async () => {
     mockUseMindmapById.mockReturnValue({
       data: { ...baseMap, title: 'synthetic-map' },
