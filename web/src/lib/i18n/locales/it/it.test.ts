@@ -50,6 +50,10 @@ function placeholders(text: string): string[] {
 }
 
 const allowedIdentical = new Set<string>([
+  'tools:mindmaps.keyBackspace',
+  'tools:mindmaps.keyTab',
+  'tools:mindmaps.keyEscape',
+  'tools:mindmaps.keyCtrlCmd',
   'account:subscription.premium',
   'account:planDetails.free',
   'ankify:subscriptions.inAnki',

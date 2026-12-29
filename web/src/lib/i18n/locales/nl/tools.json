@@ -507,6 +507,12 @@
     "cancel": "Annuleren",
     "myDeck": "Mijn deck",
     "removeConnection": "Verbinding verwijderen",
+    "keyBackspace": "Backspace",
+    "keyEnter": "Enter",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Shift",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Node hier toevoegen"
   },
   "deckUpload": {

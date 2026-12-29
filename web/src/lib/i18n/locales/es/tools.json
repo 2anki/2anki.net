@@ -507,6 +507,12 @@
     "cancel": "Cancelar",
     "myDeck": "Mi mazo",
     "removeConnection": "Quitar conexión",
+    "keyBackspace": "Retroceso",
+    "keyEnter": "Intro",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Mayús",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Añadir nodo aquí"
   },
   "deckUpload": {

@@ -507,6 +507,12 @@
     "cancel": "Cancelar",
     "myDeck": "Meu baralho",
     "removeConnection": "Remover conexão",
+    "keyBackspace": "Backspace",
+    "keyEnter": "Enter",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Shift",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Adicionar nó aqui"
   },
   "deckUpload": {
