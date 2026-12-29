@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV a Anki: importa hojas de cálculo como mazos de tarjetas",
-      "subhead": "Suelta un archivo .csv y obtén un mazo .apkg. La columna A pasa al anverso, todo lo que va después de la A se une en el reverso. También funciona con exportaciones de Excel.",
+      "subhead": "Suelta un archivo .csv y obtén un mazo .apkg. La columna A pasa al anverso, la columna B al reverso y las demás columnas se omiten. También funciona con exportaciones de Excel.",
       "whatComesAcross": {
         "0": {
           "title": "Los huecos cloze siguen siendo clicables",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "¿Qué formato debe tener el CSV?",
-          "a": "La columna A es el anverso. Todo lo que va después de A se une en el reverso con espacios. Usa un archivo de 2 columnas para obtener el resultado más limpio. La fila de encabezado se detecta y se omite automáticamente. La codificación UTF-8 funciona mejor con caracteres acentuados y texto CJK."
+          "a": "La columna A es el anverso y la columna B, el reverso. Si las columnas se llaman anverso y reverso, o pregunta y respuesta, 2anki las asigna por nombre. Las demás columnas no pasan a la tarjeta. La fila de encabezado se detecta y se omite automáticamente. La codificación UTF-8 funciona mejor con caracteres acentuados y texto CJK."
         },
         "1": {
           "q": "¿Puedo importar directamente un archivo de Excel .xlsx?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "¿Qué se traspasa?",
-          "a": "Lo que haya en las columnas del CSV. Por defecto, Brainscape exporta el texto de la pregunta y la respuesta. Esos pasan a ser el anverso y el reverso de la tarjeta. Las columnas adicionales pasan a campos adicionales si tu CSV las tiene."
+          "a": "Lo que haya en las columnas del CSV. Por defecto, Brainscape exporta el texto de la pregunta y la respuesta. Esos pasan a ser el anverso y el reverso de la tarjeta. Las demás columnas no pasan a la tarjeta."
         },
         "3": {
           "q": "¿Se traspasan las imágenes?",

@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV do Anki: importuj arkusze jako talie fiszek",
-      "subhead": "Upuść plik .csv i odbierz talię .apkg. Kolumna A staje się przodem, wszystko po A łączy się w tył. Działa też z eksportami Excel.",
+      "subhead": "Upuść plik .csv i odbierz talię .apkg. Kolumna A staje się przodem, kolumna B tyłem, a pozostałe kolumny są pomijane. Działa też z eksportami Excel.",
       "whatComesAcross": {
         "0": {
           "title": "Luki cloze pozostają klikalne",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "W jakim formacie ma być plik CSV?",
-          "a": "Kolumna A to przód. Wszystko po kolumnie A trafia na tył, połączone spacjami. Najczystszy wynik daje plik z 2 kolumnami. Wiersz nagłówka jest wykrywany i pomijany automatycznie. Kodowanie UTF-8 najlepiej sprawdza się przy znakach diakrytycznych i tekście CJK."
+          "a": "Kolumna A to przód, a kolumna B to tył. Jeśli kolumny nazywają się front i back albo question i answer, 2anki dopasuje je po nazwie. Pozostałe kolumny nie trafiają na kartę. Wiersz nagłówka jest wykrywany i pomijany automatycznie. Kodowanie UTF-8 najlepiej sprawdza się przy znakach diakrytycznych i tekście CJK."
         },
         "1": {
           "q": "Czy mogę zaimportować plik Excel .xlsx bezpośrednio?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "Co zostaje przeniesione?",
-          "a": "Wszystko, co jest w kolumnach CSV. Brainscape domyślnie eksportuje tekst pytania i odpowiedzi. Stają się one przodem i tyłem karty. Dodatkowe kolumny trafiają do dodatkowych pól, jeśli twój CSV je ma."
+          "a": "Wszystko, co jest w kolumnach CSV. Brainscape domyślnie eksportuje tekst pytania i odpowiedzi. Stają się one przodem i tyłem karty. Pozostałe kolumny nie trafiają na kartę."
         },
         "3": {
           "q": "Czy obrazy są przenoszone?",

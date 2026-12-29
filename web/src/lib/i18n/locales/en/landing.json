@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV to Anki: import spreadsheets as flashcard decks",
-      "subhead": "Drop a .csv file and get a .apkg deck. Column A becomes the front, everything after A joins into the back. Works with Excel exports too.",
+      "subhead": "Drop a .csv file and get a .apkg deck. Column A becomes the front, column B the back, and other columns are left out. Works with Excel exports too.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze deletions stay clickable",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "What format does the CSV need to be in?",
-          "a": "Column A is the front. Everything after A is joined into the back with spaces. Use a 2-column file for the cleanest result. A header row is detected and skipped automatically. UTF-8 encoding works best for accented characters and CJK text."
+          "a": "Column A is the front and column B is the back. Name the columns front and back, or question and answer, and 2anki maps them by name instead. Other columns are left off the card. A header row is detected and skipped automatically. UTF-8 encoding works best for accented characters and CJK text."
         },
         "1": {
           "q": "Can I import an Excel .xlsx file directly?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "What gets carried across?",
-          "a": "Whatever sits in the CSV columns. Brainscape exports the question and answer text by default. Those become the card front and back. Extra columns map to extra fields if your CSV has them."
+          "a": "Whatever sits in the CSV columns. Brainscape exports the question and answer text by default. Those become the card front and back. Any other columns are left off the card."
         },
         "3": {
           "q": "Do images come across?",

@@ -707,7 +707,7 @@ const languageAppToAnki: AnswerConfig = {
   faqs: [
     {
       q: 'My app is not listed. Can I still move my cards?',
-      a: 'Probably. If the app exports a CSV or a tab-separated text file with your words and translations, upload it. 2anki reads it through the CSV path. Column A becomes the front, everything after A becomes the back.',
+      a: 'Probably. If the app exports a .csv or .tsv file with your words and translations, upload it. Column A becomes the front and column B the back, and other columns are left off the card.',
     },
     {
       q: 'Will my images and audio come across?',

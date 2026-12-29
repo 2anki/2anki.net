@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV para Anki: importe planilhas como baralhos de flashcards",
-      "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, tudo depois de A se junta no verso. Funciona com exportações do Excel também.",
+      "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, a coluna B vira o verso e as outras colunas ficam de fora. Funciona com exportações do Excel também.",
       "whatComesAcross": {
         "0": {
           "title": "As omissões cloze continuam clicáveis",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "Em que formato o CSV precisa estar?",
-          "a": "A coluna A é a frente. Tudo depois de A é juntado no verso com espaços. Use um arquivo de 2 colunas para o resultado mais limpo. Uma linha de cabeçalho é detectada e ignorada automaticamente. A codificação UTF-8 funciona melhor para caracteres acentuados e texto CJK."
+          "a": "A coluna A é a frente e a coluna B é o verso. Se as colunas se chamarem frente e verso, ou pergunta e resposta, o 2anki as associa pelo nome. As outras colunas ficam fora do cartão. Uma linha de cabeçalho é detectada e ignorada automaticamente. A codificação UTF-8 funciona melhor para caracteres acentuados e texto CJK."
         },
         "1": {
           "q": "Posso importar um arquivo Excel .xlsx diretamente?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "O que é transferido?",
-          "a": "O que estiver nas colunas do CSV. Por padrão, o Brainscape exporta o texto da pergunta e da resposta. Eles viram a frente e o verso do cartão. Colunas extras viram campos extras se o seu CSV tiver."
+          "a": "O que estiver nas colunas do CSV. Por padrão, o Brainscape exporta o texto da pergunta e da resposta. Eles viram a frente e o verso do cartão. As outras colunas ficam fora do cartão."
         },
         "3": {
           "q": "As imagens são transferidas?",

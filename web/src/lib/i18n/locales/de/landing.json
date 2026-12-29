@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV zu Anki: Tabellen als Karteikartenstapel importieren",
-      "subhead": "Leg eine .csv-Datei ab und erhalte einen .apkg-Stapel. Spalte A wird zur Vorderseite, alles nach A bildet die Rückseite. Funktioniert auch mit Excel-Exporten.",
+      "subhead": "Leg eine .csv-Datei ab und erhalte einen .apkg-Stapel. Spalte A wird zur Vorderseite, Spalte B zur Rückseite, weitere Spalten bleiben außen vor. Funktioniert auch mit Excel-Exporten.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze-Lücken bleiben anklickbar",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "Welches Format muss die CSV haben?",
-          "a": "Spalte A ist die Vorderseite. Alles nach Spalte A wird mit Leerzeichen verbunden und kommt auf die Rückseite. Am saubersten wird das Ergebnis mit einer Datei aus 2 Spalten. Eine Kopfzeile wird automatisch erkannt und übersprungen. Mit UTF-8-Kodierung klappen Akzente und CJK-Text am besten."
+          "a": "Spalte A ist die Vorderseite, Spalte B die Rückseite. Heißen die Spalten Vorderseite und Rückseite oder Frage und Antwort, ordnet 2anki sie stattdessen nach Namen zu. Weitere Spalten kommen nicht auf die Karte. Eine Kopfzeile wird automatisch erkannt und übersprungen. Mit UTF-8-Kodierung klappen Akzente und CJK-Text am besten."
         },
         "1": {
           "q": "Kann ich eine Excel-Datei (.xlsx) direkt importieren?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "Was wird übernommen?",
-          "a": "Alles, was in den CSV-Spalten steht. Brainscape exportiert standardmäßig den Text von Frage und Antwort. Daraus werden Vorder- und Rückseite der Karte. Zusätzliche Spalten werden zu zusätzlichen Feldern, wenn deine CSV welche hat."
+          "a": "Alles, was in den CSV-Spalten steht. Brainscape exportiert standardmäßig den Text von Frage und Antwort. Daraus werden Vorder- und Rückseite der Karte. Weitere Spalten kommen nicht auf die Karte."
         },
         "3": {
           "q": "Werden Bilder übernommen?",

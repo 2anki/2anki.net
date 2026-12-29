@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "Da CSV ad Anki: importa fogli di calcolo come mazzi di flashcard",
-      "subhead": "Trascina un file .csv e ottieni un mazzo .apkg. La colonna A diventa il fronte, tutto ciò che segue A confluisce nel retro. Funziona anche con gli export di Excel.",
+      "subhead": "Trascina un file .csv e ottieni un mazzo .apkg. La colonna A diventa il fronte, la colonna B il retro e le altre colonne vengono escluse. Funziona anche con gli export di Excel.",
       "whatComesAcross": {
         "0": {
           "title": "Le cloze restano cliccabili",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "In che formato deve essere il CSV?",
-          "a": "La colonna A è il fronte. Tutto ciò che viene dopo A viene unito sul retro, separato da spazi. Usa un file a 2 colonne per il risultato più pulito. La riga di intestazione viene rilevata e saltata automaticamente. La codifica UTF-8 funziona meglio con i caratteri accentati e il testo CJK."
+          "a": "La colonna A è il fronte e la colonna B è il retro. Se le colonne si chiamano front e back, oppure question e answer, 2anki le abbina per nome. Le altre colonne restano fuori dalla carta. La riga di intestazione viene rilevata e saltata automaticamente. La codifica UTF-8 funziona meglio con i caratteri accentati e il testo CJK."
         },
         "1": {
           "q": "Posso importare direttamente un file Excel .xlsx?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "Cosa viene trasferito?",
-          "a": "Tutto ciò che si trova nelle colonne del CSV. Di default Brainscape esporta il testo di domanda e risposta. Diventano il fronte e il retro della carta. Le colonne in più diventano campi in più, se il tuo CSV ne ha."
+          "a": "Tutto ciò che si trova nelle colonne del CSV. Di default Brainscape esporta il testo di domanda e risposta. Diventano il fronte e il retro della carta. Le altre colonne restano fuori dalla carta."
         },
         "3": {
           "q": "Le immagini vengono trasferite?",

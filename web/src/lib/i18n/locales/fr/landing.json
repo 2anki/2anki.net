@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV vers Anki : importe des tableurs comme paquets de cartes",
-      "subhead": "Dépose un fichier .csv et obtiens un paquet .apkg. La colonne A devient le recto, tout ce qui suit A est réuni dans le verso. Fonctionne aussi avec les exports Excel.",
+      "subhead": "Dépose un fichier .csv et obtiens un paquet .apkg. La colonne A devient le recto, la colonne B le verso, et les autres colonnes sont ignorées. Fonctionne aussi avec les exports Excel.",
       "whatComesAcross": {
         "0": {
           "title": "Les textes à trous restent cliquables",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "Quel format doit avoir le CSV ?",
-          "a": "La colonne A est le recto. Tout ce qui suit A est réuni au verso, séparé par des espaces. Un fichier à 2 colonnes donne le résultat le plus propre. Une ligne d'en-tête est détectée et ignorée automatiquement. L'encodage UTF-8 fonctionne le mieux pour les caractères accentués et le texte CJK."
+          "a": "La colonne A est le recto et la colonne B le verso. Si les colonnes s'appellent front et back, ou question et answer, 2anki les associe par leur nom. Les autres colonnes ne vont pas sur la carte. Une ligne d'en-tête est détectée et ignorée automatiquement. L'encodage UTF-8 fonctionne le mieux pour les caractères accentués et le texte CJK."
         },
         "1": {
           "q": "Puis-je importer directement un fichier Excel .xlsx ?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "Qu'est-ce qui est transféré ?",
-          "a": "Tout ce qui se trouve dans les colonnes du CSV. Par défaut, Brainscape exporte le texte de la question et de la réponse. Ils deviennent le recto et le verso de la carte. Les colonnes en plus deviennent des champs en plus si ton CSV en contient."
+          "a": "Tout ce qui se trouve dans les colonnes du CSV. Par défaut, Brainscape exporte le texte de la question et de la réponse. Ils deviennent le recto et le verso de la carte. Les autres colonnes ne vont pas sur la carte."
         },
         "3": {
           "q": "Les images sont-elles transférées ?",

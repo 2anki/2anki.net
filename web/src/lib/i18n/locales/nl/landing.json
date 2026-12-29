@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV naar Anki: importeer spreadsheets als flashcard-decks",
-      "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, alles na A komt samen in de achterkant. Werkt ook met Excel-exports.",
+      "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, kolom B de achterkant en andere kolommen vallen weg. Werkt ook met Excel-exports.",
       "whatComesAcross": {
         "0": {
           "title": "Clozes blijven klikbaar",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "In welk formaat moet de CSV staan?",
-          "a": "Kolom A is de voorkant. Alles na A wordt met spaties samengevoegd op de achterkant. Een bestand met 2 kolommen geeft het netste resultaat. Een kopregel wordt automatisch herkend en overgeslagen. UTF-8-codering werkt het best voor letters met accenten en CJK-tekst."
+          "a": "Kolom A is de voorkant en kolom B de achterkant. Heten de kolommen front en back, of question en answer, dan koppelt 2anki ze op naam. Andere kolommen komen niet op de kaart. Een kopregel wordt automatisch herkend en overgeslagen. UTF-8-codering werkt het best voor letters met accenten en CJK-tekst."
         },
         "1": {
           "q": "Kan ik een Excel-bestand (.xlsx) direct importeren?",
@@ -1442,7 +1442,7 @@
         },
         "2": {
           "q": "Wat komt er mee?",
-          "a": "Alles wat in de CSV-kolommen staat. Brainscape exporteert standaard de tekst van vraag en antwoord. Die worden de voor- en achterkant van de kaart. Extra kolommen worden extra velden als je CSV die heeft."
+          "a": "Alles wat in de CSV-kolommen staat. Brainscape exporteert standaard de tekst van vraag en antwoord. Die worden de voor- en achterkant van de kaart. Andere kolommen komen niet op de kaart."
         },
         "3": {
           "q": "Komen afbeeldingen mee?",
