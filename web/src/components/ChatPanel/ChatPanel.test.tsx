@@ -2379,12 +2379,12 @@ describe('ChatPanel — attachment type and count checks', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('asks to remove some files when several are picked with no room left', async () => {
+  it('asks to remove some files when several are dropped with no room left', async () => {
     renderChatPanel();
     pick(textFiles(5));
     await screen.findByRole('button', { name: 'Remove notes5.txt' });
 
-    pick(textFiles(2, 'extra'));
+    drop(textFiles(2, 'extra'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Can't attach 2 files. A message carries up to 5 files. Remove some files to make room."
