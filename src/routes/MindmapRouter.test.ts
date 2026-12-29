@@ -22,19 +22,11 @@ const mockDeleteObjects = vi.fn().mockResolvedValue(undefined);
 const mockStorageDelete = vi.fn().mockResolvedValue(true);
 const mockUniqify = vi.fn();
 const mockSaveUploadRow = vi.fn();
-const mockIncrementCardUsage = vi.fn();
 
 vi.mock('../data_layer/UploadRespository', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
     return { update: mockSaveUploadRow };
-  }),
-}));
-
-vi.mock('../data_layer/UsersRepository', () => ({
-  __esModule: true,
-  default: vi.fn().mockImplementation(function () {
-    return { incrementCardUsage: mockIncrementCardUsage };
   }),
 }));
 
@@ -687,7 +679,7 @@ describe('MindmapRouter', () => {
       }
 
       eachVisitor(SKIPS)(
-        'stores the downloaded deck under the owner and counts no cards for %s',
+        'stores the downloaded deck under the owner for %s',
         async (_name, state) => {
           mockAuthLocals = state.locals;
           mockGetUserActiveSubscriptions.mockResolvedValue(state.subscriptions);
@@ -715,7 +707,6 @@ describe('MindmapRouter', () => {
             downloaded.byteLength / (1024 * 1024),
             'mindmap'
           );
-          expect(mockIncrementCardUsage).not.toHaveBeenCalled();
         }
       );
 
