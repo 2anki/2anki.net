@@ -632,6 +632,7 @@
     "title": "Mis mazos",
     "subtitle": "Tus mazos, incluidos los que aún se están creando. Descarga un mazo terminado y abre el .apkg en Anki.",
     "emailVerified": "Correo verificado.",
+    "deleteFailed": "No se pudo eliminar el mazo. Sigue aquí. Vuelve a intentarlo en un momento.",
     "building": "Estamos creando tu mazo. Puedes salir de esta página, aparecerá en Mis mazos cuando termine.",
     "makeAnotherDeck": "Crear otro mazo",
     "noMatch": "Ningún mazo coincide con este filtro.",

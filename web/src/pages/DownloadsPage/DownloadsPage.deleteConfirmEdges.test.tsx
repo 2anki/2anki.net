@@ -33,9 +33,11 @@ vi.mock('../../lib/backend/get2ankiApi', () => ({
   get2ankiApi: () => backend,
 }));
 
+const plan = vi.hoisted(() => ({ patreon: false, subscriber: false }));
+
 vi.mock('../../lib/hooks/useUserLocals', () => ({
   useUserLocals: () => ({
-    data: { locals: { patreon: false, subscriber: false } },
+    data: { locals: { ...plan } },
   }),
 }));
 
@@ -121,16 +123,20 @@ describe('My decks delete confirmation edge cases', () => {
   });
 
   afterEach(() => {
+    plan.patreon = false;
+    plan.subscriber = false;
     vi.clearAllMocks();
     delete (globalThis as AnalyticsGlobals).hj;
     delete (globalThis as AnalyticsGlobals).gtag;
   });
 
-  it('hands a failed upload delete to the login redirect, as before', async () => {
-    const failure = new Error('synthetic failure');
-    backend.deleteUpload.mockRejectedValueOnce(failure);
-    await renderDownloads();
+  const statusError = (status: number) =>
+    Object.assign(new Error(`Failed to delete upload: ${status}`), {
+      status,
+      method: 'DELETE',
+    });
 
+  const confirmDeleteOfFirstDeck = async () => {
     await clickAndSettle(
       screen.getByRole('button', {
         name: 'Delete',
@@ -138,8 +144,78 @@ describe('My decks delete confirmation edge cases', () => {
       })
     );
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
+  };
 
-    expect(backend.deleteUpload).toHaveBeenCalledWith('first-deck.apkg');
+  it.each([
+    ['a server error', statusError(500)],
+    ['a network error', new TypeError('Failed to fetch')],
+  ])(
+    'keeps My decks open with an inline error after %s on an upload delete',
+    async (_label: string, failure: Error) => {
+      backend.deleteUpload.mockRejectedValueOnce(failure);
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+
+      expect(backend.deleteUpload).toHaveBeenCalledWith('first-deck.apkg');
+      expect(redirectOnError).not.toHaveBeenCalled();
+      expect(screen.getByRole('table')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't delete that deck. It's still here. Try again in a moment."
+      );
+      expect(
+        screen.getByRole('button', {
+          name: 'Delete',
+          description: 'First synthetic deck',
+        })
+      ).toBeEnabled();
+    }
+  );
+
+  it.each([
+    ['subscriber', { patreon: false, subscriber: true }],
+    ['lifetime', { patreon: true, subscriber: false }],
+  ])(
+    'keeps My decks open after a server error for a %s account',
+    async (
+      _name: string,
+      account: { patreon: boolean; subscriber: boolean }
+    ) => {
+      Object.assign(plan, account);
+      backend.deleteUpload.mockRejectedValueOnce(statusError(500));
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+
+      expect(redirectOnError).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't delete that deck. It's still here. Try again in a moment."
+      );
+      expect(screen.getByText('First synthetic deck')).toBeInTheDocument();
+    }
+  );
+
+  it('clears the inline error once a retried upload delete succeeds', async () => {
+    backend.deleteUpload.mockRejectedValueOnce(statusError(500));
+    await renderDownloads();
+
+    await confirmDeleteOfFirstDeck();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    await confirmDeleteOfFirstDeck();
+
+    expect(backend.deleteUpload).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('First synthetic deck')).not.toBeInTheDocument();
+  });
+
+  it('sends the user to log in when an upload delete answers 401', async () => {
+    const failure = statusError(401);
+    backend.deleteUpload.mockRejectedValueOnce(failure);
+    await renderDownloads();
+
+    await confirmDeleteOfFirstDeck();
+
     expect(redirectOnError).toHaveBeenCalledWith(failure);
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });

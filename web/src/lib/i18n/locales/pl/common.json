@@ -682,6 +682,7 @@
     "title": "Moje talie",
     "subtitle": "Twoje talie, także te, które wciąż się tworzą. Pobierz gotową talię i otwórz plik .apkg w Anki.",
     "emailVerified": "E-mail zweryfikowany.",
+    "deleteFailed": "Nie udało się usunąć talii. Nadal tu jest. Spróbuj ponownie za chwilę.",
     "building": "Tworzymy Twoją talię. Możesz opuścić tę stronę, po zakończeniu pojawi się w Moich taliach.",
     "makeAnotherDeck": "Utwórz kolejną talię",
     "noMatch": "Żadna talia nie pasuje do tego filtra.",

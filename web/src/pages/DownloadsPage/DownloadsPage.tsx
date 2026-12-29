@@ -400,8 +400,14 @@ function FilterChip({
 export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const { t } = useTranslation();
   const backend = get2ankiApi();
-  const { deleteUpload, loading, uploads, error, refreshUploads } =
-    useUploads(backend);
+  const {
+    deleteUpload,
+    loading,
+    uploads,
+    failedDeleteKey,
+    error,
+    refreshUploads,
+  } = useUploads(backend);
   const { jobs, deleteJob, restartJob, refreshJobs, lastFetchedAt, restartUi } =
     useJobs(backend, setError);
   const { uploads: dropboxUploads, deleteUpload: deleteDropboxUpload } =
@@ -633,6 +639,14 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
         <h1 className={sharedStyles.title}>{t('downloads.title')}</h1>
         <p className={sharedStyles.subtitle}>{t('downloads.subtitle')}</p>
       </div>
+      {failedDeleteKey != null && (
+        <div
+          className={`${sharedStyles.alertDanger} ${styles.deleteFailed}`}
+          role="alert"
+        >
+          {t('downloads.deleteFailed')}
+        </div>
+      )}
       {!loading && !hasActiveJobs && <AiGiftFeedback />}
 
       {loading ? (

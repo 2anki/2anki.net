@@ -632,6 +632,7 @@
     "title": "Mes paquets",
     "subtitle": "Tes paquets, y compris ceux encore en cours de création. Télécharge un paquet terminé et ouvre le .apkg dans Anki.",
     "emailVerified": "E-mail vérifié.",
+    "deleteFailed": "Impossible de supprimer ce paquet. Il est toujours là. Réessaie dans un instant.",
     "building": "Ton paquet est en cours de création. Tu peux quitter cette page, il apparaîtra dans Mes paquets une fois terminé.",
     "makeAnotherDeck": "Créer un autre paquet",
     "noMatch": "Aucun paquet ne correspond à ce filtre.",

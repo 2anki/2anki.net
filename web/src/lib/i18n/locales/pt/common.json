@@ -632,6 +632,7 @@
     "title": "Meus baralhos",
     "subtitle": "Seus baralhos, inclusive os que ainda estão sendo criados. Baixe um baralho pronto e abra o .apkg no Anki.",
     "emailVerified": "E-mail verificado.",
+    "deleteFailed": "Não foi possível excluir o baralho. Ele continua aqui. Tente de novo em instantes.",
     "building": "Estamos criando seu baralho. Você pode sair desta página, ele aparecerá em Meus baralhos quando terminar.",
     "makeAnotherDeck": "Criar outro baralho",
     "noMatch": "Nenhum baralho corresponde a este filtro.",
