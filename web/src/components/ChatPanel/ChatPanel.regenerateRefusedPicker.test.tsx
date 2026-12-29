@@ -106,9 +106,9 @@ describe('ChatPanel — note type picker after a refused regenerate', () => {
       "Your last message has no reply yet, so the cards above can't be rebuilt. Send that message again first."
     );
     expect(
-      screen.getAllByRole('button', { name: /^Note type: / }).map((b) =>
-        b.getAttribute('aria-label')
-      )
+      screen
+        .getAllByRole('button', { name: /^Note type: / })
+        .map((b) => b.getAttribute('aria-label'))
     ).toEqual(['Note type: Basic']);
     expect(mockPatch).toHaveBeenCalledWith(
       '/api/chat/conversations/7/template',
