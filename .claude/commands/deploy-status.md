@@ -47,4 +47,10 @@ Then report concisely:
 
 Normal-on-deploy noise — do NOT flag these as faults: the ~25s graceful-shutdown timeout log and `failed to kill - retrying in 100ms` → `process killed` on the old slot (blue-green hands off, the retiring process drains then exits `code [0] via signal [SIGINT]` — that exit-0 SIGINT is a clean handoff, not a crash), and the pm2 `This PM2 is not UP TO DATE / Upgrade to version X` banner (cosmetic self-nag). Many rapid flips in the log just mean several deploys landed in a row.
 
+Then run the **low-ratings read**: `scripts/prod-sql.sh scripts/low-ratings-read.sql` (from your machine; set the `24` in its interval to the window in hours). It lists `emoji_feedback` rows with a rating of 2 or lower: page, rating, time, whether a comment and a reply email exist, file format and outcome. Report it at the top of the verdict, above the other bullets, as **Low ratings**:
+
+- A positive reading is one or more rows. A row whose `wants_reply` is true needs a support reply drafted per `.claude/docs/support-email.md`.
+- A zero is not evidence of no low ratings. Account deletion purges `emoji_feedback` by owner and by email, so a rater who deleted their account leaves no row. Where `himalaya` is configured (`~/.config/himalaya/config.toml`), also run `himalaya envelope list` and look for "rating on 2anki" emails in the window, because every low rating emails support. Where it is not, report "0 rows, inbox not checked".
+- A refusal or an error from the read is "read failed", never "none". Results stay in the conversation, never in the repo, a PR or a memory file.
+
 Don't dump the full log. Surface specifics only when something is wrong.

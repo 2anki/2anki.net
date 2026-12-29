@@ -75,6 +75,9 @@ scripts are the current ones.
 3. The stall read, `scripts/stall-read.sh`, fed the same way with the same start as the
    error read, judged by the thresholds in `.claude/commands/deploy-status.md`.
 
+4. The low-ratings read, `scripts/prod-sql.sh scripts/low-ratings-read.sql` (see "Low ratings" below),
+   with the `24` in the file's interval set to the window in hours, rounded up.
+
 A read counts only when it prints its `== window:` header and exits 0 (both scripts exit
 non-zero on an empty window).
 Anything else is a failed read, never a clean one: run it once more, and if it fails again it is
@@ -83,6 +86,28 @@ have shown a non-zero, so say what you would have seen.
 
 If the live process is down or crashlooping, ping at once (step 5, with the push notification),
 then look for the cause. Do not restart it and do not revert outside `/ship`.
+
+### Low ratings
+
+`scripts/low-ratings-read.sql` lists `emoji_feedback` rows with a rating of 2 or lower in the window:
+page, rating, time, whether a comment exists, whether the rater left a reply email, and the file
+format and outcome. It never selects the comment or the email. Report these at the top of the run
+notes and the final output, above the error groups.
+
+- A positive reading is one or more rows, each with `wants_reply` true or false. The read counts
+  only when psql prints both result tables; a refusal or an error is a failed read (run it once
+  more, then a ping), never "no low ratings".
+- A row with `wants_reply` true needs a support reply drafted per `.claude/docs/support-email.md`
+  (the draft is a file in Downloads, never sent from this run) and goes to Alexander as a ping.
+- Zero rows is not proof of zero low ratings. Account deletion purges `emoji_feedback` by owner
+  and by email, so a rater who deleted their account before the read ran leaves no row. The
+  complete record is the support inbox: each low rating also emails support with the subject
+  "Your N/5 rating on 2anki". Where `himalaya` is configured (`~/.config/himalaya/config.toml`
+  exists), run `himalaya envelope list` and look for "rating on 2anki" subjects in the window; a
+  match with no matching row is a deleted account and still needs a reply. Where it is not
+  configured, say "inbox not checked" next to a zero.
+- Rating figures, comments, emails and ids stay in the run output and run notes, never in a PR,
+  an issue or a memory file.
 
 ## 2. Sort what you found
 
