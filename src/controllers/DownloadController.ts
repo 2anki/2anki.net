@@ -40,6 +40,9 @@ const WORKSPACE_ID_PATTERN =
 
 const SPOOL_DIR_NAME = 'download-spool';
 
+const STORAGE_BUSY_MESSAGE =
+  'Storage is busy right now. Try the download again in a moment.';
+
 function isValidWorkspaceId(id: string): boolean {
   return WORKSPACE_ID_PATTERN.test(id);
 }
@@ -178,11 +181,7 @@ class DownloadController {
           owner,
           name: (error as { name?: string })?.name,
         });
-        res
-          .status(503)
-          .send(
-            'Storage is busy right now. Try the download again in a moment.'
-          );
+        res.status(503).send(STORAGE_BUSY_MESSAGE);
         return;
       }
       console.error('Download failed', fsFailure(error));
@@ -233,11 +232,7 @@ class DownloadController {
         return res.status(404).send();
       }
       if (this.service.isTransientStorageError(error)) {
-        return res
-          .status(503)
-          .send(
-            'Storage is busy right now. Try the download again in a moment.'
-          );
+        return res.status(503).send(STORAGE_BUSY_MESSAGE);
       }
       console.error('Anonymous recovery download failed', {
         name: (error as { name?: string })?.name,
@@ -334,35 +329,42 @@ class DownloadController {
         owner,
         name: (error as { name?: string })?.name,
       });
-      res
-        .status(503)
-        .send('Storage is busy right now. Try the download again in a moment.');
+      res.status(503).send(STORAGE_BUSY_MESSAGE);
       return;
     }
-    if (clientGone) {
+    const stoppedBeforeSending = async (): Promise<boolean> => {
+      if (!released) {
+        return false;
+      }
       await discardSpool();
+      if (!clientGone && !res.headersSent) {
+        res.status(503).send(STORAGE_BUSY_MESSAGE);
+      }
+      return true;
+    };
+    if (await stoppedBeforeSending()) {
       return;
     }
 
-    const { size } = await fs.promises.stat(spoolPath);
+    const spooled = await fs.promises.stat(spoolPath).catch((error) => {
+      if (released) {
+        return null;
+      }
+      throw error;
+    });
+    if ((await stoppedBeforeSending()) || spooled == null) {
+      return;
+    }
+    const { size } = spooled;
     console.info('Download spooled', {
       owner,
       bytes: size,
       spoolMs: Date.now() - startedAt,
     });
-    if (clientGone) {
-      await discardSpool();
-      return;
-    }
     if (!res.headersSent) {
       res.setHeader('Content-Length', String(size));
     }
     file = fs.createReadStream(spoolPath);
-    if (clientGone) {
-      file.destroy();
-      await discardSpool();
-      return;
-    }
     armDeadline(size);
     idleArmed = true;
     res.setTimeout(this.idleMs, () => {
