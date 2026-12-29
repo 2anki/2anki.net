@@ -22,7 +22,7 @@ const notionZuAnkiCopy: LandingCopy = {
     },
     {
       title: 'Seite auswählen',
-      body: 'Füge den Link zu deiner Lernseite ein: Anatomie, Pharmakologie, Mikrobiologie, egal welches Fach.',
+      body: 'Such deine Lernseite in 2anki und wähle sie aus: Anatomie, Pharmakologie, Mikrobiologie, egal welches Fach.',
     },
     {
       title: 'In Anki öffnen',
@@ -63,19 +63,19 @@ const notionZuAnkiCopy: LandingCopy = {
   faqs: [
     {
       q: 'Funktioniert das mit Toggles und Callouts?',
-      a: 'Ja. Toggles werden zu Vorder- und Rückseite, Callouts kommen als eigener Block auf die Karte. Wenn ein Blocktyp nicht so übernommen wird, wie du es dir wünschst, schick uns die Seite an support@2anki.net und wir schauen es uns an.',
+      a: 'Ja. Toggles werden zu Vorder- und Rückseite, auch Toggles in einem Callout. Ein Callout in einem Toggle erscheint auf der Rückseite. Wenn ein Blocktyp nicht so übernommen wird, wie du es dir wünschst, schick uns die Seite an support@2anki.net und wir schauen es uns an.',
     },
     {
       q: 'Brauche ich einen Notion-Integrations-Token?',
-      a: 'Ja. Verbinde Notion einmalig auf der Upload-Seite. Wir nutzen den Token nur, um die von dir ausgewählten Seiten zu lesen, und du kannst ihn jederzeit in deinen Notion-Einstellungen widerrufen.',
+      a: 'Du musst keinen Token kopieren. Melde dich bei 2anki an, öffne den Notion-Bereich und klick auf „Mit Notion verbinden“. Du wählst, welche Seiten du mit 2anki teilst, wir lesen nur diese, und du kannst den Zugriff jederzeit in deinen Notion-Einstellungen widerrufen.',
     },
     {
       q: 'Was passiert mit Bildern und Formeln?',
-      a: 'Beides bleibt erhalten. Bilder werden in die Karte eingebettet, LaTeX-Formeln und Codeblöcke behalten ihre Formatierung. Was wir nicht abrufen können, ersetzen wir durch einen kurzen Hinweis, damit die Karte trotzdem funktioniert.',
+      a: 'Beides bleibt erhalten. Bilder werden in die Karte eingebettet, LaTeX-Formeln und Codeblöcke behalten ihre Formatierung. Wenn ein Bild nicht heruntergeladen werden kann, kommt die Karte trotzdem an, nur ohne das Bild, und die Download-Seite zeigt dir, wie viele fehlen.',
     },
     {
       q: 'Aktualisiert sich der Stapel, wenn ich die Notion-Seite später ändere?',
-      a: 'Eine einmalige Konvertierung ist eine Momentaufnahme. Füge den Link erneut ein, um einen frischen Stapel mit deinen Änderungen zu erzeugen.',
+      a: 'Eine einmalige Konvertierung ist eine Momentaufnahme. Wandle die Seite in 2anki noch einmal um, und du erhältst einen frischen Stapel mit deinen Änderungen.',
     },
     {
       q: 'Gibt es fertige Medizin-Decks zum Herunterladen?',

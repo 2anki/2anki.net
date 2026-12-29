@@ -338,38 +338,34 @@
           "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Afbeeldingen komen mee in een .zip",
+          "body": "Upload de notitie en haar afbeeldingen samen in een .zip, dan verschijnen afbeeldingen die als ![](image.png) zijn geschreven op de kaart. Obsidian-embeds als ![[image]] blijven tekst."
         },
         "2": {
-          "title": "Doorgehaalde tekst in Notion wordt een tag",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
-        },
-        "3": {
           "title": "De juiste notitietypen",
           "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
         },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        "3": {
+          "title": "Opmaak, geen symbolen",
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
         }
       },
       "faqs": {
         "0": {
           "q": "Hoe worden kaarten gemaakt van mijn Markdown?",
-          "a": "Elke bullet op het hoogste niveau wordt de voorkant van een kaart. Een geneste bullet eronder wordt het antwoord. De eerste kop geeft het deck zijn naam. Er staat een volledige handleiding in de documentatie."
+          "a": "Elk opsommingsteken op het hoogste niveau wordt de voorkant van een kaart, en alles wat eronder ingesprongen staat wordt het antwoord. De eerste regel van het bestand geeft het deck zijn naam, dus begin het bestand met een #-kop. Er staat een volledige handleiding in de documentatie."
         },
         "1": {
           "q": "Kan ik de kaarten als vraag-antwoordparen schrijven in plaats van als bullets?",
-          "a": "Ja. Schrijf ze als 'Q: vraag' met op de volgende regel 'A: antwoord' en we herkennen het patroon. Je kunt ze in hetzelfde bestand combineren met kaarten in bulletvorm."
+          "a": "Ja. Schrijf ze als 'Q: vraag' met op de volgende regel 'A: antwoord' en we herkennen het patroon. Gebruik één stijl per bestand: als een bestand opsommingskaarten heeft, worden de Q:- en A:-regels niet gelezen."
         },
         "2": {
           "q": "Werkt het met codeblokken en LaTeX?",
-          "a": "Codeblokken met drie backticks komen als platte tekst in de kaart: de inhoud blijft, de monospace-opmaak niet. LaTeX tussen $...$ en $$...$$ wordt weergegeven als MathJax aanstaat in Anki. Zet het aan in de instellingen van de kaartsjabloon."
+          "a": "Codeblokken met drie backticks komen als code op de kaart. LaTeX wordt niet geconverteerd, dus wiskunde geschreven als $...$ of $$...$$ verschijnt in Anki als platte tekst, niet als formule."
         },
         "3": {
           "q": "Wat als mijn bestand duizenden bullets heeft?",
-          "a": "We zetten ze allemaal om. Grote bestanden duren langer, meestal minder dan een minuut voor 1000 kaarten. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
+          "a": "Elk opsommingsteken op het hoogste niveau wordt een kaart. Het gratis abonnement bevat 100 kaarten per maand; met een abonnement vervalt die grens. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Notion naar Anki: pagina's, toggles en tabellen worden kaarten",
-      "subhead": "Verbind Notion en plak een paginalink, of upload een export. Toggles worden voor- en achterkantkaarten. Download een .apkg.",
+      "subhead": "Verbind Notion en kies een pagina, of upload een export. Toggles worden voor- en achterkantkaarten. Download een .apkg.",
       "whatComesAcross": {
         "0": {
           "title": "Clozes blijven klikbaar",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "Werkt dit met toggles en callouts?",
-          "a": "Ja. Toggles worden voor- en achterkantkaarten. Doorgehaalde tekst in de pagina wordt een tag op elke kaart in dat deck. Wordt een bloktype niet omgezet zoals je wilt, stuur de pagina dan naar support@2anki.net en we kijken ernaar."
+          "a": "Ja. Toggles worden voor- en achterkantkaarten, ook toggles in een callout. Een callout in een toggle verschijnt op de achterkant. Doorgehaalde tekst wordt een tag: haal een regel op de pagina zelf door om elke kaart te taggen, of binnen een toggle om alleen die kaart te taggen. Wordt een bloktype niet omgezet zoals je wilt, stuur de pagina dan naar support@2anki.net en we kijken ernaar."
         },
         "1": {
           "q": "Heb ik een Notion-integratietoken nodig?",
-          "a": "Ja. Verbind Notion één keer op de uploadpagina. We gebruiken het token alleen om de pagina's te lezen die je kiest, en je kunt het altijd intrekken in je Notion-instellingen."
+          "a": "Je hoeft geen token te kopiëren. Log in bij 2anki, open het Notion-gedeelte en klik op 'Verbind met Notion'. Jij kiest welke pagina's je met 2anki deelt, we lezen alleen die, en je kunt de toegang altijd intrekken in je Notion-instellingen."
         },
         "2": {
           "q": "Wat gebeurt er met afbeeldingen en codeblokken?",
-          "a": "Allebei komen mee. Afbeeldingen worden in de kaart ingesloten, codeblokken houden hun opmaak. Wat we niet kunnen ophalen, vervangen we door een korte notitie, zodat de kaart toch werkt."
+          "a": "Allebei komen ze mee. Afbeeldingen worden in de kaart ingesloten, codeblokken houden hun opmaak. Kan een afbeelding niet worden gedownload, dan komt de kaart toch door zonder die afbeelding, en de downloadpagina laat zien hoeveel er zijn weggelaten."
         },
         "3": {
           "q": "Synchroniseert het als ik de Notion-pagina later aanpas?",
-          "a": "Een eenmalige conversie is een momentopname. Plak de link opnieuw voor een vers deck met je wijzigingen."
+          "a": "Een eenmalige conversie is een momentopname. Converteer de pagina opnieuw in 2anki voor een vers deck met je wijzigingen."
         },
         "4": {
           "q": "Kan ik een Notion-export omzetten zonder te verbinden?",
@@ -1336,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Notion-toggles naar Anki: één toggle, één kaart",
-      "subhead": "Schrijf je notities in Notion als toggles. De kop wordt de voorkant, de verborgen inhoud de achterkant. Verbind, plak een link, krijg een .apkg.",
+      "subhead": "Schrijf je notities in Notion als toggles. De kop wordt de voorkant, de verborgen inhoud de achterkant. Verbind, kies een pagina, krijg een .apkg.",
       "steps": {
         "0": {
           "title": "Schrijf toggles in Notion",
           "body": "Elke toggle is een kaart: de kop is de vraag, de inhoud is het antwoord. Groepeer toggles in subpagina's om ze over subdecks te verdelen."
         },
         "1": {
-          "title": "Verbind en plak de link",
-          "body": "Verbind Notion één keer op de uploadpagina, plak de URL van de pagina en zet hem om."
+          "title": "Verbind en kies de pagina",
+          "body": "Verbind Notion één keer, zoek de pagina in 2anki en zet hem om."
         },
         "2": {
           "title": "Open het in Anki",
@@ -1352,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Link naar een Notion-pagina",
+        "0": "Notion-pagina",
         "1": "HTML-export van Notion"
       },
       "whatComesAcross": {

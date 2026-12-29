@@ -338,38 +338,34 @@
           "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "As imagens vêm em um .zip",
+          "body": "Envie a nota e as imagens dela juntas em um .zip, e as imagens escritas como ![](image.png) aparecem no cartão. Os embeds ![[image]] do Obsidian continuam como texto."
         },
         "2": {
-          "title": "O texto riscado no Notion vira tag",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
-        },
-        "3": {
           "title": "Os tipos de nota certos",
           "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
         },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        "3": {
+          "title": "Formatação, não símbolos",
+          "body": "Negrito, itálico e listas aparecem com formatação de verdade no cartão, não como caracteres * ou - soltos."
         }
       },
       "faqs": {
         "0": {
           "q": "Como os cartões são criados a partir do meu Markdown?",
-          "a": "Cada marcador de primeiro nível vira a frente de um cartão. Um marcador aninhado logo abaixo vira a resposta. O primeiro título dá nome ao baralho. Há um guia completo na documentação."
+          "a": "Cada marcador de primeiro nível vira a frente de um cartão, e tudo o que está recuado embaixo dele vira a resposta. A primeira linha do arquivo dá nome ao baralho, então comece o arquivo com um título #. Há um guia completo na documentação."
         },
         "1": {
           "q": "Posso escrever os cartões como pares de P/R em vez de marcadores?",
-          "a": "Sim. Escreva-os como 'Q: pergunta' seguido de 'A: resposta' na linha seguinte e detectamos o padrão. Dá para misturar com cartões em marcadores no mesmo arquivo."
+          "a": "Sim. Escreva-os como 'Q: pergunta' seguido de 'A: resposta' na linha seguinte e detectamos o padrão. Use um estilo por arquivo: quando um arquivo tem cartões com marcadores, as linhas Q: e A: dele não são lidas."
         },
         "2": {
           "q": "Ele lida com blocos de código e LaTeX?",
-          "a": "Blocos de código com três crases chegam como texto simples dentro do cartão: o conteúdo é mantido, o estilo monoespaçado não. O LaTeX dentro de $...$ e $$...$$ é renderizado se o MathJax estiver ativado no Anki. Ative-o nas configurações do modelo de cartão."
+          "a": "Blocos de código com três crases chegam como código dentro do cartão. LaTeX não é convertido, então a matemática escrita como $...$ ou $$...$$ aparece no Anki como texto simples, não como equação."
         },
         "3": {
           "q": "E se o meu arquivo tiver milhares de marcadores?",
-          "a": "Convertemos todos. Arquivos grandes demoram mais, geralmente menos de um minuto para 1000 cartões. O limite de envio gratuito é de 100 MB; acima disso, divida o arquivo ou envie um zip com arquivos menores."
+          "a": "Cada marcador de primeiro nível vira um cartão. O plano grátis inclui 100 cartões por mês; uma assinatura remove o limite. O limite de envio gratuito é de 100 MB; acima disso, divida o arquivo ou envie um zip com arquivos menores."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Notion para Anki: páginas, toggles e tabelas viram cartões",
-      "subhead": "Conecte o Notion e cole o link de uma página, ou envie uma exportação. Os toggles viram cartões de frente e verso. Baixe um .apkg.",
+      "subhead": "Conecte o Notion e escolha uma página, ou envie uma exportação. Os toggles viram cartões de frente e verso. Baixe um .apkg.",
       "whatComesAcross": {
         "0": {
           "title": "As omissões cloze continuam clicáveis",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "Funciona com toggles e callouts?",
-          "a": "Sim. Os toggles viram cartões de frente e verso. Texto tachado no corpo da página vira uma tag em cada cartão daquele baralho. Se algum tipo de bloco não for convertido do jeito que você queria, envie a página para support@2anki.net e nós damos uma olhada."
+          "a": "Sim. Os toggles viram cartões de frente e verso, inclusive toggles dentro de um callout. Um callout dentro de um toggle aparece no verso. Texto tachado vira uma tag: risque uma linha na própria página para marcar todos os cartões, ou dentro de um toggle para marcar só aquele cartão. Se algum tipo de bloco não for convertido do jeito que você queria, envie a página para support@2anki.net e nós damos uma olhada."
         },
         "1": {
           "q": "Preciso de um token de integração do Notion?",
-          "a": "Sim. Conecte o Notion uma vez na página de envio. Usamos o token só para ler as páginas que você escolhe, e você pode revogá-lo a qualquer momento nas configurações do Notion."
+          "a": "Não há token para copiar. Entre no 2anki, abra a seção do Notion e clique em \"Conectar ao Notion\". Você escolhe quais páginas compartilhar com o 2anki, só lemos essas, e você pode revogar o acesso a qualquer momento nas configurações do Notion."
         },
         "2": {
           "q": "O que acontece com imagens e blocos de código?",
-          "a": "Os dois são mantidos. As imagens ficam incorporadas no cartão e os blocos de código mantêm a formatação. O que não conseguimos baixar é substituído por uma nota curta, para que o cartão continue funcionando."
+          "a": "Os dois chegam. As imagens ficam incorporadas no cartão, os blocos de código mantêm a formatação. Se uma imagem não puder ser baixada, o cartão chega mesmo assim sem ela, e a página de downloads mostra quantas ficaram de fora."
         },
         "3": {
           "q": "Sincroniza quando eu editar a página do Notion depois?",
-          "a": "Uma conversão única é um retrato do momento. Cole o link de novo para criar um baralho novo com as suas edições."
+          "a": "Uma conversão única é um retrato do momento. Converta a página de novo no 2anki para receber um baralho novo com suas edições."
         },
         "4": {
           "q": "Posso converter uma exportação do Notion sem conectar?",
@@ -1336,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Toggles do Notion para Anki: um toggle, um cartão",
-      "subhead": "Escreva suas notas no Notion como toggles. O título vira a frente, o conteúdo oculto vira o verso. Conecte, cole um link, receba um .apkg.",
+      "subhead": "Escreva suas notas no Notion como toggles. O título vira a frente, o conteúdo oculto vira o verso. Conecte, escolha uma página, receba um .apkg.",
       "steps": {
         "0": {
           "title": "Escreva toggles no Notion",
           "body": "Cada toggle é um cartão: o título é a pergunta e o conteúdo dentro dele é a resposta. Agrupe toggles em subpáginas para dividi-los em subbaralhos."
         },
         "1": {
-          "title": "Conecte e cole o link",
-          "body": "Conecte o Notion uma vez na página de envio, cole a URL da página e converta."
+          "title": "Conecte e escolha a página",
+          "body": "Conecte o Notion uma vez, encontre a página no 2anki e converta."
         },
         "2": {
           "title": "Abra no Anki",
@@ -1352,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Link de página do Notion",
+        "0": "Página do Notion",
         "1": "Exportação HTML do Notion"
       },
       "whatComesAcross": {
