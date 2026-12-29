@@ -27,6 +27,8 @@ interface ConversionJobsState {
   outcomes: ReadonlyMap<string, ConversionOutcome>;
   cueRunning: boolean;
   checksStopped: boolean;
+  rechecking: ReadonlySet<string>;
+  recheckNow: boolean;
   round: number;
 }
 
@@ -35,6 +37,8 @@ const INITIAL_STATE: ConversionJobsState = {
   outcomes: new Map(),
   cueRunning: false,
   checksStopped: false,
+  rechecking: new Set(),
+  recheckNow: false,
   round: 0,
 };
 
@@ -78,7 +82,7 @@ function isWatching(state: ConversionJobsState): boolean {
 
 function stopChecking(state: ConversionJobsState): ConversionJobsState {
   if (state.checksStopped || !isWatching(state)) return state;
-  return { ...state, checksStopped: true };
+  return { ...state, checksStopped: true, rechecking: new Set() };
 }
 
 export default function useConversionJobs(freePlan: boolean) {
@@ -121,6 +125,7 @@ export default function useConversionJobs(freePlan: boolean) {
         });
     };
     stopTimer = pollWhileVisible(checkJobs, FAST_POLL_MS);
+    if (lastKnown.recheckNow) checkJobs();
     return () => {
       mounted = false;
       stopTimer();
@@ -133,11 +138,15 @@ export default function useConversionJobs(freePlan: boolean) {
       const outcomes = new Map(previous.outcomes);
       running.set(pageId, jobId);
       outcomes.delete(pageId);
+      const rechecking = new Set(previous.rechecking);
+      rechecking.delete(pageId);
       return {
         running,
         outcomes,
         cueRunning: previous.cueRunning || freePlan,
         checksStopped: false,
+        rechecking,
+        recheckNow: false,
         round: previous.round + 1,
       };
     });
@@ -146,6 +155,8 @@ export default function useConversionJobs(freePlan: boolean) {
     setState((previous) => ({
       ...previous,
       checksStopped: false,
+      rechecking: new Set(previous.running.keys()),
+      recheckNow: true,
       round: previous.round + 1,
     }));
 
@@ -154,6 +165,7 @@ export default function useConversionJobs(freePlan: boolean) {
       ...previous,
       cueRunning: true,
       checksStopped: false,
+      recheckNow: false,
       round: previous.round + 1,
     }));
 
@@ -162,6 +174,8 @@ export default function useConversionJobs(freePlan: boolean) {
     outcomeOf: (pageId: string) => state.outcomes.get(pageId),
     checksStoppedFor: (pageId: string) =>
       state.checksStopped && state.running.has(pageId),
+    recheckingFor: (pageId: string) =>
+      state.rechecking.has(pageId) && state.running.has(pageId),
     checkAgain,
     markQueued,
     markRefusedOneAtATime,

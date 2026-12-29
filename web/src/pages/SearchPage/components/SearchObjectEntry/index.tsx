@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useId, useState } from 'react';
+import { Dispatch, SetStateAction, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../../components/errors/helpers/getErrorMessage';
@@ -33,6 +33,7 @@ interface Props {
   conversionRunningElsewhere?: boolean;
   conversionOutcome?: ConversionOutcome;
   pollingStopped?: boolean;
+  rechecking?: boolean;
   onCheckAgain?: () => void;
   onConversionQueued?: (jobId: number | null) => void;
   onOneAtATimeRefused?: () => void;
@@ -87,6 +88,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
     conversionRunningElsewhere = false,
     conversionOutcome,
     pollingStopped = false,
+    rechecking = false,
     onCheckAgain,
     onConversionQueued,
     onOneAtATimeRefused,
@@ -95,6 +97,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const { t, i18n } = useTranslation('search');
   const navigate = useNavigate();
   const titleId = useId();
+  const statusRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const [status, setStatus] = useState<ConvertStatus>('idle');
   const [restarted, setRestarted] = useState(false);
@@ -179,6 +182,11 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const showsOneAtATimeCue =
     status === 'oneAtATime' || (isReady && conversionRunningElsewhere);
   const isRefusedOneAtATime = status === 'oneAtATime';
+  const isBuilding = isQueued && !pollingStopped;
+  const checkAgain = () => {
+    onCheckAgain?.();
+    statusRef.current?.focus();
+  };
   const oneAtATimeCue = (
     <span className={styles.oneAtATimeCue}>
       <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
@@ -195,9 +203,17 @@ function SearchObjectEntry(props: Readonly<Props>) {
         </span>
       </div>
       {showsOneAtATimeCue && !isRefusedOneAtATime && oneAtATimeCue}
-      <div role="status" className={styles.rowStatus}>
+      <div
+        role="status"
+        ref={statusRef}
+        tabIndex={-1}
+        className={styles.rowStatus}
+      >
         {isRefusedOneAtATime && oneAtATimeCue}
-        {isQueued && !pollingStopped && (
+        {isBuilding && rechecking && (
+          <span className={styles.convertStatus}>{t('entry.checking')}</span>
+        )}
+        {isBuilding && !rechecking && (
           <span className={styles.convertStatus}>
             {restarted ? t('entry.remaking') : t('entry.added')}
             <Link to="/downloads">{t('entry.view')}</Link>
@@ -211,7 +227,8 @@ function SearchObjectEntry(props: Readonly<Props>) {
             <button
               type="button"
               className={styles.inlineAction}
-              onClick={onCheckAgain}
+              onClick={checkAgain}
+              aria-describedby={titleId}
             >
               {t('entry.checkAgain')}
             </button>

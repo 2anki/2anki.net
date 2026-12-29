@@ -46,6 +46,7 @@
     "inProgress": "Em andamento",
     "stillBuilding": "Este baralho ainda está sendo criado.",
     "checkAgain": "Verificar de novo",
+    "checking": "Verificando…",
     "convertToAnki": "Converter para o Anki",
     "convert": "Converter",
     "openInNotion": "Abrir no Notion",

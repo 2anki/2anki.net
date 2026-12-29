@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { ReactElement } from 'react';
 
 import SearchObjectEntry from './index';
 
@@ -579,6 +580,53 @@ describe('SearchObjectEntry on a phone', () => {
   });
 });
 
+function remValueOf(css: string, className: string, property: string) {
+  const rule = new RegExp(
+    String.raw`(?:^|\n)\.${className}\s*\{([^}]*)\}`
+  ).exec(css);
+  const value =
+    rule == null
+      ? null
+      : new RegExp(String.raw`${property}:\s*([\d.]+)rem`).exec(rule[1]);
+  if (value == null) throw new Error(`no ${property} on .${className}`);
+  return Number(value[1]);
+}
+
+describe('SearchObjectEntry spacing outside the phone layout', () => {
+  const desktopCss = readFileSync(
+    join(__dirname, 'SearchObjectEntry.module.css'),
+    'utf8'
+  ).replace(/@media \(max-width: 600px\)\s*\{[\s\S]*?\}\s*\}/g, '');
+
+  it.each(['convertStatus', 'finishedStatus'])(
+    'keeps the row gap plus the %s margin at 1rem',
+    (status) => {
+      expect(
+        remValueOf(desktopCss, 'entry', 'gap') +
+          remValueOf(desktopCss, status, 'margin-right')
+      ).toBe(1);
+    }
+  );
+
+  it('paints the row background on hover or focus only where a pointer can hover', () => {
+    const css = readFileSync(
+      join(__dirname, 'SearchObjectEntry.module.css'),
+      'utf8'
+    );
+    const outsideHoverMedia = css.replace(
+      /@media \(hover: hover\)\s*\{[\s\S]*?\}\s*\}/g,
+      ''
+    );
+
+    expect(css).toMatch(
+      /@media \(hover: hover\)\s*\{\s*\.entry:hover,\s*\.entry:focus-within\s*\{[^}]*background:/
+    );
+    expect(outsideHoverMedia).not.toMatch(
+      /\.entry:(?:hover|focus-within)[^{]*\{[^}]*background:/
+    );
+  });
+});
+
 describe('SearchObjectEntry after the job status checks stopped', () => {
   const props = {
     isFavorite: false,
@@ -603,6 +651,7 @@ describe('SearchObjectEntry after the job status checks stopped', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
     await screen.findByText(/Added to My decks/);
+    rerenderEntry = rerender;
     rerender(
       <MemoryRouter initialEntries={['/notion']}>
         <SearchObjectEntry
@@ -610,6 +659,16 @@ describe('SearchObjectEntry after the job status checks stopped', () => {
           pollingStopped
           onCheckAgain={onCheckAgain}
         />
+      </MemoryRouter>
+    );
+  }
+
+  let rerenderEntry: (ui: ReactElement) => void = () => {};
+
+  function renderAgainChecking() {
+    rerenderEntry(
+      <MemoryRouter initialEntries={['/notion']}>
+        <SearchObjectEntry {...props} rechecking />
       </MemoryRouter>
     );
   }
@@ -632,6 +691,26 @@ describe('SearchObjectEntry after the job status checks stopped', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
 
     expect(onCheckAgain).toHaveBeenCalledOnce();
+  });
+
+  it('names the page in the check again button description', async () => {
+    await queuedThenStopped();
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Check again',
+        description: 'Organic Chemistry',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('says Checking instead of Added while the list checks again', async () => {
+    await queuedThenStopped();
+    renderAgainChecking();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Checking…');
+    expect(screen.queryByText(/Added to My decks/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Done/)).not.toBeInTheDocument();
   });
 
   it('keeps the still-building message visible below 600px', async () => {

@@ -46,6 +46,7 @@
     "inProgress": "En cours",
     "stillBuilding": "Ce paquet est encore en cours de création.",
     "checkAgain": "Vérifier à nouveau",
+    "checking": "Vérification…",
     "convertToAnki": "Convertir en Anki",
     "convert": "Convertir",
     "openInNotion": "Ouvrir dans Notion",

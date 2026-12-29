@@ -46,6 +46,7 @@
     "inProgress": "In corso",
     "stillBuilding": "Questo mazzo è ancora in preparazione.",
     "checkAgain": "Controlla di nuovo",
+    "checking": "Controllo in corso…",
     "convertToAnki": "Converti in Anki",
     "convert": "Converti",
     "openInNotion": "Apri in Notion",

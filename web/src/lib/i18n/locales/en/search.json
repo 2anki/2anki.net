@@ -46,6 +46,7 @@
     "inProgress": "In progress",
     "stillBuilding": "Still building this deck.",
     "checkAgain": "Check again",
+    "checking": "Checking…",
     "convertToAnki": "Convert to Anki",
     "convert": "Convert",
     "openInNotion": "Open in Notion",

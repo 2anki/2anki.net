@@ -43,6 +43,7 @@ export default function ListSearchResults(
     conversionRunning,
     outcomeOf,
     checksStoppedFor,
+    recheckingFor,
     checkAgain,
     markQueued,
     markRefusedOneAtATime,
@@ -102,6 +103,7 @@ export default function ListSearchResults(
           conversionRunningElsewhere={conversionRunning}
           conversionOutcome={outcomeOf(p.id)}
           pollingStopped={checksStoppedFor(p.id)}
+          rechecking={recheckingFor(p.id)}
           onCheckAgain={checkAgain}
           onConversionQueued={(jobId) => markQueued(p.id, jobId)}
           onOneAtATimeRefused={markRefusedOneAtATime}

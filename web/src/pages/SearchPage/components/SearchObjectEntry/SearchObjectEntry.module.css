@@ -11,10 +11,16 @@
     box-shadow var(--transition-fast);
 }
 
-.entry:hover,
 .entry:focus-within {
-  background: var(--color-bg-tertiary);
   box-shadow: inset 2px 0 0 var(--color-primary);
+}
+
+@media (hover: hover) {
+  .entry:hover,
+  .entry:focus-within {
+    background: var(--color-bg-tertiary);
+    box-shadow: inset 2px 0 0 var(--color-primary);
+  }
 }
 
 .objectMeta {
@@ -158,6 +164,10 @@
 
 .rowStatus:empty {
   position: absolute;
+}
+
+.rowStatus:focus {
+  outline: none;
 }
 
 .convertStatus {

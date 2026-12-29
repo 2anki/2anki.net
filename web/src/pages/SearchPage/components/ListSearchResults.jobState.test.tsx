@@ -245,6 +245,72 @@ describe('ListSearchResults moves the converted page to its finished state', () 
       expect(rowOf('Cell Biology')).toHaveTextContent('Still building');
     });
 
+    it('keeps keyboard focus in the row after Check again', async () => {
+      renderList(freePlan);
+      await convert('Cell Biology');
+      await advance(FAST_POLL_MS * FAST_CHECKS);
+      await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+      const checkAgainButton = within(rowOf('Cell Biology')).getByRole(
+        'button',
+        { name: 'Check again' }
+      );
+      checkAgainButton.focus();
+
+      fireEvent.click(checkAgainButton);
+      await advance(0);
+
+      expect(checkAgainButton).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(
+        rowOf('Cell Biology').querySelector('[role="status"]')
+      );
+    });
+
+    it('checks right away after Check again and says Checking while the deck builds', async () => {
+      renderList(freePlan);
+      await convert('Cell Biology');
+      await advance(FAST_POLL_MS * FAST_CHECKS);
+      await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+
+      fireEvent.click(
+        within(rowOf('Cell Biology')).getByRole('button', {
+          name: 'Check again',
+        })
+      );
+      await advance(0);
+
+      const row = rowOf('Cell Biology');
+      expect(mockGetJobs).toHaveBeenCalledTimes(MAX_CHECKS + 1);
+      expect(row.querySelector('[role="status"]')).toHaveTextContent(
+        'Checking…'
+      );
+      expect(row).not.toHaveTextContent('Added to My decks');
+      expect(row).not.toHaveTextContent('Done');
+      expect(convertButtonIn('Cell Biology')).toHaveTextContent('In progress');
+
+      await advance(FAST_POLL_MS);
+      expect(mockGetJobs).toHaveBeenCalledTimes(MAX_CHECKS + 2);
+      expect(row.querySelector('[role="status"]')).toHaveTextContent(
+        'Checking…'
+      );
+    });
+
+    it('keeps the status region and its text the same while the job keeps running', async () => {
+      renderList(freePlan);
+      await convert('Cell Biology');
+      const region = rowOf('Cell Biology').querySelector('[role="status"]');
+      const textBefore = region?.textContent;
+
+      for (let poll = 0; poll < 3; poll += 1) {
+        await advance(FAST_POLL_MS);
+        expect(rowOf('Cell Biology').querySelector('[role="status"]')).toBe(
+          region
+        );
+        expect(region?.textContent).toBe(textBefore);
+      }
+      expect(mockGetJobs).toHaveBeenCalledTimes(3);
+      expect(textBefore).toMatch(/Added to My decks/);
+    });
+
     it('marks only the page that was still converting as still building', async () => {
       mockConvert
         .mockResolvedValueOnce(acceptedAs(1))

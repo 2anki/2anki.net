@@ -59,7 +59,7 @@ describe('the still-building row copy', () => {
   it.each(
     Object.entries(searchLocales).filter(([path]) => !path.includes('/en/'))
   )('is translated in %s', (_path, locale) => {
-    for (const key of ['stillBuilding', 'checkAgain']) {
+    for (const key of ['stillBuilding', 'checkAgain', 'checking']) {
       expect(locale.entry[key]).toMatch(/\S/);
       expect(locale.entry[key]).not.toBe(english[key]);
     }
