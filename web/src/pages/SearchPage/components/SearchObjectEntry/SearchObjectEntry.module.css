@@ -165,6 +165,18 @@
   text-decoration: underline;
 }
 
+.finishedStatus {
+  margin-right: 0.5rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.finishedStatus a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
 .convertStatusWrap {
   white-space: normal;
   max-width: 20rem;

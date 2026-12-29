@@ -202,7 +202,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
           </span>
         )}
         {finishedStatusKey != null && (
-          <span className={styles.convertStatus}>
+          <span className={styles.finishedStatus}>
             {t(finishedStatusKey)} ·{' '}
             <Link to="/downloads">{t('entry.view')}</Link>
           </span>
