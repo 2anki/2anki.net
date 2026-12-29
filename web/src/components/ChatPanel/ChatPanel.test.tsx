@@ -1859,3 +1859,103 @@ describe('ChatPanel — typed note type requests', () => {
     );
   });
 });
+
+describe('ChatPanel — history sent with a message', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function typeAndSend(text: string) {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: text },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+  }
+
+  it('leaves the first prompt out of history on a new chat', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+      ])
+    );
+    renderChatPanel();
+
+    typeAndSend('Make a card for Rome');
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith(
+        '/api/chat/message',
+        expect.objectContaining({
+          content: 'Make a card for Rome',
+          history: [],
+        })
+      );
+    });
+  });
+
+  it('leaves the first prompt out of history when a file is attached', async () => {
+    mockPostMultipart.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+      ])
+    );
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: [new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })],
+      },
+    });
+    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+
+    typeAndSend('Make a card for Rome');
+
+    await waitFor(() => {
+      expect(mockPostMultipart).toHaveBeenCalled();
+    });
+    const formData = mockPostMultipart.mock.calls[0][1] as FormData;
+    expect(formData.get('content')).toBe('Make a card for Rome');
+    expect(JSON.parse(formData.get('history') as string)).toEqual([]);
+  });
+
+  it('sends earlier turns once when the same prompt is repeated', async () => {
+    mockPost
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          {
+            event: 'done',
+            data: { content: 'First reply', conversationId: 1 },
+          },
+        ])
+      )
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          {
+            event: 'done',
+            data: { content: 'Second reply', conversationId: 1 },
+          },
+        ])
+      );
+    renderChatPanel();
+
+    typeAndSend('Make a card for Rome');
+    await screen.findByText('First reply');
+    typeAndSend('Make a card for Rome');
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledTimes(2);
+    });
+    expect(mockPost.mock.calls[1][1]).toMatchObject({
+      content: 'Make a card for Rome',
+      conversationId: 1,
+      history: [
+        { role: 'user', content: 'Make a card for Rome' },
+        { role: 'assistant', content: 'First reply' },
+      ],
+    });
+  });
+});

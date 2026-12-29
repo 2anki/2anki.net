@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-first-message-once",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Chat reads the first message of a new conversation once, so a request for a set number of cards gets that number"
+}
