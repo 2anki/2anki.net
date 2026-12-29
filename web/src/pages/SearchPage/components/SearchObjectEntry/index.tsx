@@ -70,6 +70,15 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const location = useLocation();
   const [status, setStatus] = useState<ConvertStatus>('idle');
   const [restarted, setRestarted] = useState(false);
+  const [runningElsewhereSeen, setRunningElsewhereSeen] = useState(
+    conversionRunningElsewhere
+  );
+  if (runningElsewhereSeen !== conversionRunningElsewhere) {
+    setRunningElsewhereSeen(conversionRunningElsewhere);
+    if (!conversionRunningElsewhere && status === 'oneAtATime') {
+      setStatus('idle');
+    }
+  }
   const [monthlyLimit, setMonthlyLimit] = useState<MonthlyLimitRefusal | null>(
     null
   );
