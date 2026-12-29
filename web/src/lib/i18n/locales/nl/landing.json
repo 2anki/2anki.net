@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-tabellen naar Anki: één rij, één kaart",
-      "subhead": "Plak een Notion-pagina met een tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant.",
+      "subhead": "Verbind Notion en kies de pagina met je tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant.",
       "faqs": {
         "0": {
           "q": "Wat als mijn tabel meer dan twee kolommen heeft?",
@@ -1456,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "Moet ik Notion verbinden om een export om te zetten?",
-          "a": "Nee. De route via de export werkt zonder verbinding: je hebt het bestand al. Notion verbinden is alleen nodig om een link naar een actuele pagina te plakken, die dan opnieuw voor je wordt gelezen."
+          "a": "Nee. De route via de export werkt zonder verbinding: je hebt het bestand al. Met een Notion-verbinding sla je de export over: je zoekt de pagina in 2anki en zet hem direct vanuit je workspace om."
         },
         "1": {
           "q": "Hoe exporteer ik een Notion-pagina als HTML?",

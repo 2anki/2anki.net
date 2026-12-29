@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-Tabellen zu Anki: eine Zeile, eine Karte",
-      "subhead": "Füge eine Notion-Seite mit einer Tabelle ein. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite.",
+      "subhead": "Verbinde Notion und wähle die Seite mit deiner Tabelle. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite.",
       "faqs": {
         "0": {
           "q": "Was, wenn meine Tabelle mehr als zwei Spalten hat?",
@@ -1456,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "Muss ich Notion verbinden, um einen Export umzuwandeln?",
-          "a": "Nein. Der Weg über den Export funktioniert ohne Verbindung, du hast die Datei ja schon. Die Verbindung mit Notion brauchst du nur, um einen Link zu einer Live-Seite einzufügen, die dann für dich neu gelesen wird."
+          "a": "Nein. Der Weg über den Export funktioniert ohne Verbindung, du hast die Datei ja schon. Mit einer Notion-Verbindung sparst du dir den Export: Du suchst die Seite in 2anki und wandelst sie direkt aus deinem Workspace um."
         },
         "1": {
           "q": "Wie exportiere ich eine Notion-Seite als HTML?",

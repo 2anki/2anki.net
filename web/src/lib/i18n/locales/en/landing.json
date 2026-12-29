@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion tables to Anki: one row, one card",
-      "subhead": "Paste a Notion page with a table. Column 1 becomes the front, column 2 becomes the back.",
+      "subhead": "Connect Notion and pick the page with your table. Column 1 becomes the front, column 2 becomes the back.",
       "faqs": {
         "0": {
           "q": "What if my table has more than two columns?",
@@ -1456,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "Do I need to connect Notion to convert an export?",
-          "a": "No. The export path works without a connection: you already have the file. Connecting Notion is only for pasting a live page link, which re-reads the page for you."
+          "a": "No. The export path works without a connection: you already have the file. Connecting Notion lets you skip the export: find the page in 2anki and convert it from your workspace."
         },
         "1": {
           "q": "How do I export a Notion page as HTML?",

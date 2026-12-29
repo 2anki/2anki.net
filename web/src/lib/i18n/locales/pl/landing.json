@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabele Notion do Anki: jeden wiersz, jedna karta",
-      "subhead": "Wklej stronę Notion z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem.",
+      "subhead": "Połącz Notion i wybierz stronę z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem.",
       "faqs": {
         "0": {
           "q": "Co, jeśli moja tabela ma więcej niż dwie kolumny?",
@@ -1456,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "Czy muszę połączyć Notion, żeby przekonwertować eksport?",
-          "a": "Nie. Droga przez eksport działa bez połączenia: plik już masz. Połączenie z Notion jest potrzebne tylko do wklejenia linku do aktualnej strony, którą odczytujemy dla ciebie od nowa."
+          "a": "Nie. Droga przez eksport działa bez połączenia: plik już masz. Połączenie z Notion pozwala pominąć eksport: znajdujesz stronę w 2anki i konwertujesz ją prosto ze swojej przestrzeni roboczej."
         },
         "1": {
           "q": "Jak wyeksportować stronę Notion jako HTML?",

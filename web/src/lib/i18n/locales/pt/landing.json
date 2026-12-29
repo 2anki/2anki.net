@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabelas do Notion para Anki: uma linha, um cartão",
-      "subhead": "Cole uma página do Notion com uma tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
+      "subhead": "Conecte o Notion e escolha a página com a sua tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
       "faqs": {
         "0": {
           "q": "E se a minha tabela tiver mais de duas colunas?",
@@ -1456,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "Preciso conectar o Notion para converter uma exportação?",
-          "a": "Não. O caminho da exportação funciona sem conectar o Notion: você já tem o arquivo. Conectar o Notion só serve para colar o link de uma página atual, que é lida de novo para você."
+          "a": "Não. O caminho da exportação funciona sem conectar o Notion: você já tem o arquivo. Conectar o Notion dispensa a exportação: você encontra a página no 2anki e converte direto do seu workspace."
         },
         "1": {
           "q": "Como exporto uma página do Notion como HTML?",

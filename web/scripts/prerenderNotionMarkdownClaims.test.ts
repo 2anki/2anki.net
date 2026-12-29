@@ -47,10 +47,11 @@ const NOTION_LINK_PASTING = [
   'paste a link',
   'Re-paste the link',
   'paste the page URL',
-  'Paste a Notion page URL',
+  'Paste a Notion page',
   'Paste the same page URL',
   'paste a URL',
   'paste the same page URL',
+  'pasting a live page link',
 ];
 
 const UNFETCHED_NOTE = 'replaced with a short note';
@@ -142,6 +143,22 @@ describe('prerendered Markdown and Notion claims', () => {
     const html = landing('convert/notion-toggles-to-anki');
     expect(html).toContain('Connect and pick the page');
     expect(html).not.toContain('Notion page link');
+  });
+
+  it('has Notion users pick the table page on convert/notion-tables-to-anki', () => {
+    const html = landing('convert/notion-tables-to-anki');
+    expect(html).toContain('Connect Notion and pick the page with your table');
+    for (const claim of NOTION_LINK_PASTING) {
+      expect(html).not.toContain(claim);
+    }
+  });
+
+  it('says on convert/notion-export-to-anki that connecting skips the export', () => {
+    const html = landing('convert/notion-export-to-anki');
+    expect(html).toContain('find the page in 2anki');
+    for (const claim of NOTION_LINK_PASTING) {
+      expect(html).not.toContain(claim);
+    }
   });
 
   it('promises no link pasting in the Notion entry on convert', () => {
