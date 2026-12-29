@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "W jakim formacie ma być plik CSV?",
-          "a": "Kolumna A to przód, a kolumna B to tył. Jeśli kolumny nazywają się front i back albo question i answer, 2anki dopasuje je po nazwie. Pozostałe kolumny nie trafiają na kartę. Wiersz nagłówka jest wykrywany i pomijany automatycznie. Kodowanie UTF-8 najlepiej sprawdza się przy znakach diakrytycznych i tekście CJK."
+          "a": "Kolumna A to przód, a kolumna B to tył. Jeśli kolumny nazywają się front i back albo question i answer, 2anki dopasuje je po nazwie. Pozostałe kolumny nie trafiają na kartę. Wiersz nagłówka z tymi nazwami jest pomijany. Każdy inny pierwszy wiersz staje się kartą, którą możesz usunąć w Anki. Kodowanie UTF-8 najlepiej sprawdza się przy znakach diakrytycznych i tekście CJK."
         },
         "1": {
           "q": "Czy mogę zaimportować plik Excel .xlsx bezpośrednio?",

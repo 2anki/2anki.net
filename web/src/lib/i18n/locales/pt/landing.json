@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "Em que formato o CSV precisa estar?",
-          "a": "A coluna A é a frente e a coluna B é o verso. Se as colunas se chamarem frente e verso, ou pergunta e resposta, o 2anki as associa pelo nome. As outras colunas ficam fora do cartão. Uma linha de cabeçalho é detectada e ignorada automaticamente. A codificação UTF-8 funciona melhor para caracteres acentuados e texto CJK."
+          "a": "A coluna A é a frente e a coluna B é o verso. Se as colunas se chamarem frente e verso, ou pergunta e resposta, o 2anki as associa pelo nome. As outras colunas ficam fora do cartão. Uma linha de cabeçalho com esses nomes é ignorada. Qualquer outra primeira linha vira um cartão que você pode apagar no Anki. A codificação UTF-8 funciona melhor para caracteres acentuados e texto CJK."
         },
         "1": {
           "q": "Posso importar um arquivo Excel .xlsx diretamente?",

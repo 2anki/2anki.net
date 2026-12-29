@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "In che formato deve essere il CSV?",
-          "a": "La colonna A è il fronte e la colonna B è il retro. Se le colonne si chiamano front e back, oppure question e answer, 2anki le abbina per nome. Le altre colonne restano fuori dalla carta. La riga di intestazione viene rilevata e saltata automaticamente. La codifica UTF-8 funziona meglio con i caratteri accentati e il testo CJK."
+          "a": "La colonna A è il fronte e la colonna B è il retro. Se le colonne si chiamano front e back, oppure question e answer, 2anki le abbina per nome. Le altre colonne restano fuori dalla carta. Una riga di intestazione con questi nomi viene saltata. Qualsiasi altra prima riga diventa una carta che puoi eliminare in Anki. La codifica UTF-8 funziona meglio con i caratteri accentati e il testo CJK."
         },
         "1": {
           "q": "Posso importare direttamente un file Excel .xlsx?",

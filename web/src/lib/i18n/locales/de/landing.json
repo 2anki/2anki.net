@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "Welches Format muss die CSV haben?",
-          "a": "Spalte A ist die Vorderseite, Spalte B die Rückseite. Heißen die Spalten Vorderseite und Rückseite oder Frage und Antwort, ordnet 2anki sie stattdessen nach Namen zu. Weitere Spalten kommen nicht auf die Karte. Eine Kopfzeile wird automatisch erkannt und übersprungen. Mit UTF-8-Kodierung klappen Akzente und CJK-Text am besten."
+          "a": "Spalte A ist die Vorderseite, Spalte B die Rückseite. Heißen die Spalten Vorderseite und Rückseite oder Frage und Antwort, ordnet 2anki sie stattdessen nach Namen zu. Weitere Spalten kommen nicht auf die Karte. Eine Kopfzeile mit diesen Namen wird übersprungen. Jede andere erste Zeile wird zu einer Karte, die du in Anki löschen kannst. Mit UTF-8-Kodierung klappen Akzente und CJK-Text am besten."
         },
         "1": {
           "q": "Kann ich eine Excel-Datei (.xlsx) direkt importieren?",

@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "What format does the CSV need to be in?",
-          "a": "Column A is the front and column B is the back. Name the columns front and back, or question and answer, and 2anki maps them by name instead. Other columns are left off the card. A header row is detected and skipped automatically. UTF-8 encoding works best for accented characters and CJK text."
+          "a": "Column A is the front and column B is the back. Name the columns front and back, or question and answer, and 2anki maps them by name instead. Other columns are left off the card. A header row with those names is skipped. Any other first row becomes a card you can delete in Anki. UTF-8 encoding works best for accented characters and CJK text."
         },
         "1": {
           "q": "Can I import an Excel .xlsx file directly?",

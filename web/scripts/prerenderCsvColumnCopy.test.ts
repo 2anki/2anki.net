@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { emitLandingPages } from './prerenderLandingPages';
+import { emitAnswersPages, emitLandingPages } from './prerenderLandingPages';
 
 const SOURCE_INDEX = `<!DOCTYPE html>
 <html lang="en">
@@ -21,6 +21,10 @@ let buildDir: string;
 beforeEach(() => {
   buildDir = mkdtempSync(join(tmpdir(), '2anki-prerender-csv-'));
   writeFileSync(join(buildDir, 'index.html'), SOURCE_INDEX, 'utf8');
+});
+
+afterEach(() => {
+  rmSync(buildDir, { recursive: true, force: true });
 });
 
 function prerendered(slug: string): string {
@@ -44,5 +48,35 @@ describe('prerendered CSV column copy', () => {
     expect(prerendered('csv-to-anki')).toContain(
       'Column A becomes the front, column B the back, and other columns are left out.'
     );
+  });
+
+  it('says on convert/csv-to-anki that only a named header row is skipped', () => {
+    const html = prerendered('csv-to-anki');
+    expect(html).toContain('A header row with those names is skipped.');
+    expect(html).not.toContain(
+      'A header row is detected and skipped automatically.'
+    );
+  });
+
+  it('says on convert/google-sheets-to-anki that extra columns are left off the card', () => {
+    const html = prerendered('google-sheets-to-anki');
+    expect(html).toContain('Other columns are left off the card.');
+    expect(html).not.toContain('kept as notes');
+  });
+
+  it('says on convert/excel-to-anki that only a named header row is skipped', () => {
+    const html = prerendered('excel-to-anki');
+    expect(html).toContain('2anki skips that row and maps the columns by name');
+    expect(html).not.toContain('label the columns whatever you like');
+  });
+
+  it('says on answers/language-app-to-anki that extra columns are left off the card', () => {
+    emitAnswersPages(buildDir);
+    const html = readFileSync(
+      join(buildDir, 'answers', 'language-app-to-anki', 'index.html'),
+      'utf8'
+    );
+    expect(html).toContain('other columns are left off the card');
+    expect(html).not.toContain('everything after A');
   });
 });

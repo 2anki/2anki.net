@@ -149,7 +149,7 @@ const csvToAnki: LandingCopy = {
   faqs: [
     {
       q: 'What format does the CSV need to be in?',
-      a: 'Column A is the front and column B is the back. Name the columns front and back, or question and answer, and 2anki maps them by name instead. Other columns are left off the card. A header row is detected and skipped automatically. UTF-8 encoding works best for accented characters and CJK text.',
+      a: 'Column A is the front and column B is the back. Name the columns front and back, or question and answer, and 2anki maps them by name instead. Other columns are left off the card. A header row with those names is skipped. Any other first row becomes a card you can delete in Anki. UTF-8 encoding works best for accented characters and CJK text.',
     },
     {
       q: 'Can I import an Excel .xlsx file directly?',
@@ -800,7 +800,7 @@ const excelToAnki: LandingCopy = {
     },
     {
       q: 'Which column becomes the front of the card?',
-      a: "The first column is the front, the second column is the back. A header row is read as column names and isn't turned into a card, so you can label the columns whatever you like.",
+      a: 'The first column is the front, the second column is the back. Name the header cells front and back, or question and answer, and 2anki skips that row and maps the columns by name. Any other first row becomes a card you can delete in Anki.',
     },
     {
       q: 'Do images or cell formatting carry over from Excel?',

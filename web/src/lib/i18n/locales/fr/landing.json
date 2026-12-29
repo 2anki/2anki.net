@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "Quel format doit avoir le CSV ?",
-          "a": "La colonne A est le recto et la colonne B le verso. Si les colonnes s'appellent front et back, ou question et answer, 2anki les associe par leur nom. Les autres colonnes ne vont pas sur la carte. Une ligne d'en-tête est détectée et ignorée automatiquement. L'encodage UTF-8 fonctionne le mieux pour les caractères accentués et le texte CJK."
+          "a": "La colonne A est le recto et la colonne B le verso. Si les colonnes s'appellent front et back, ou question et answer, 2anki les associe par leur nom. Les autres colonnes ne vont pas sur la carte. Une ligne d'en-tête avec ces noms est ignorée. Toute autre première ligne devient une carte que tu peux supprimer dans Anki. L'encodage UTF-8 fonctionne le mieux pour les caractères accentués et le texte CJK."
         },
         "1": {
           "q": "Puis-je importer directement un fichier Excel .xlsx ?",

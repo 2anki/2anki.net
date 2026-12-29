@@ -28,6 +28,13 @@ describe('FallbackParser CSV columns past the front and back', () => {
     ).toEqual([['What is 2+2?', '4']]);
   });
 
+  it('turns a first row with unrecognised names into a card', () => {
+    expect(csvCards('words.csv', 'word,meaning\nDog,Hund')).toEqual([
+      ['word', 'meaning'],
+      ['Dog', 'Hund'],
+    ]);
+  });
+
   it('leaves columns after B off the card in a .tsv file', () => {
     expect(csvCards('words.tsv', 'Hund\tDog\tnoun\nKatze\tCat\tnoun')).toEqual([
       ['Hund', 'Dog'],

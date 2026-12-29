@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "In welk formaat moet de CSV staan?",
-          "a": "Kolom A is de voorkant en kolom B de achterkant. Heten de kolommen front en back, of question en answer, dan koppelt 2anki ze op naam. Andere kolommen komen niet op de kaart. Een kopregel wordt automatisch herkend en overgeslagen. UTF-8-codering werkt het best voor letters met accenten en CJK-tekst."
+          "a": "Kolom A is de voorkant en kolom B de achterkant. Heten de kolommen front en back, of question en answer, dan koppelt 2anki ze op naam. Andere kolommen komen niet op de kaart. Een kopregel met die namen wordt overgeslagen. Elke andere eerste regel wordt een kaart die je in Anki kunt verwijderen. UTF-8-codering werkt het best voor letters met accenten en CJK-tekst."
         },
         "1": {
           "q": "Kan ik een Excel-bestand (.xlsx) direct importeren?",

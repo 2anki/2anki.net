@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "¿Qué formato debe tener el CSV?",
-          "a": "La columna A es el anverso y la columna B, el reverso. Si las columnas se llaman anverso y reverso, o pregunta y respuesta, 2anki las asigna por nombre. Las demás columnas no pasan a la tarjeta. La fila de encabezado se detecta y se omite automáticamente. La codificación UTF-8 funciona mejor con caracteres acentuados y texto CJK."
+          "a": "La columna A es el anverso y la columna B, el reverso. Si las columnas se llaman anverso y reverso, o pregunta y respuesta, 2anki las asigna por nombre. Las demás columnas no pasan a la tarjeta. Una fila de encabezado con esos nombres se omite. Cualquier otra primera fila se convierte en una tarjeta que puedes borrar en Anki. La codificación UTF-8 funciona mejor con caracteres acentuados y texto CJK."
         },
         "1": {
           "q": "¿Puedo importar directamente un archivo de Excel .xlsx?",
