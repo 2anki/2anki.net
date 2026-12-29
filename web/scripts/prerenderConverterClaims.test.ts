@@ -49,6 +49,8 @@ describe('prerendered converter claims', () => {
     const html = prerendered('google-slides-to-anki');
     expect(html).toContain('Microsoft PowerPoint (.pptx)');
     expect(html).toContain('any speaker notes are the back');
+    expect(html).toContain('Download Google Slides as a .pptx');
+    expect(html).not.toContain('Export Google Slides to PDF');
     expect(html).not.toContain('the following slide is the back');
     expect(html).not.toContain('edit before download');
     expect(html).not.toContain('import it through AnkiWeb');

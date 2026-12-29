@@ -64,7 +64,7 @@ describe('landing page example cards', () => {
     expect(EN_EXAMPLES.has('convert-kindle-to-anki')).toBe(true);
   });
 
-  it('shows a Kindle highlight the way the Kindle import builds it', () => {
+  it('shows the Kindle example as a Basic card with the book and author', () => {
     expect(EN_EXAMPLES.get('convert-kindle-to-anki')).toEqual({
       deck: 'My Clippings::The Wealth of Nations',
       noteType: 'Basic',
