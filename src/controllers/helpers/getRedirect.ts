@@ -122,6 +122,42 @@ const resolveLimitReturn = (candidate: string): string | null => {
   return '/limit';
 };
 
+const RULES_PATH =
+  /^\/rules\/([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?=$|[?#])/i;
+const RULES_RETURN_TO = /^(?:\/[A-Za-z0-9_-]+)+$/;
+const RULES_TYPES = new Set(['page', 'database']);
+
+const resolveRulesReturn = (candidate: string): string | null => {
+  const pageId = RULES_PATH.exec(candidate)?.[1];
+  if (pageId == null) {
+    return null;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate, SAME_SITE_BASE);
+  } catch {
+    return null;
+  }
+  if (
+    parsed.origin !== SAME_SITE_BASE ||
+    parsed.pathname !== `/rules/${pageId}`
+  ) {
+    return null;
+  }
+  const rulesPage = `/rules/${pageId}`;
+  const kept = new URLSearchParams();
+  const type = parsed.searchParams.get('type');
+  if (type != null && RULES_TYPES.has(type)) {
+    kept.set('type', type);
+  }
+  const returnTo = parsed.searchParams.get('returnTo');
+  if (returnTo != null && RULES_RETURN_TO.test(returnTo)) {
+    kept.set('returnTo', returnTo);
+  }
+  const query = kept.toString();
+  return query === '' ? rulesPage : `${rulesPage}?${query}`;
+};
+
 const resolveAllowedOrigin = (candidate: string): string | null => {
   let parsed: URL;
   try {
@@ -164,6 +200,7 @@ export const resolveRedirect = (redirectParam: string): string | null =>
   asMcpAuthorizeReturn(redirectParam) ??
   resolvePricingReturn(redirectParam) ??
   resolveLimitReturn(redirectParam) ??
+  resolveRulesReturn(redirectParam) ??
   resolveInternalPath(redirectParam) ??
   resolveAllowedOrigin(redirectParam);
 

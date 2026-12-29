@@ -734,6 +734,7 @@ describe('a Notion sign-in returning through /api/notion/connect', () => {
 
 const LOGIN_RETURN = 'login_return';
 const MCP_RETURN_PATH = '/mcp/authorize?client_id=c1&state=s1';
+const RULES_PAGE = '/rules/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 const returnCookie = (path: string) =>
   `${LOGIN_RETURN}=${encodeURIComponent(path)}`;
 const mcpCookie = `mcp_login_return=${encodeURIComponent(MCP_RETURN_PATH)}`;
@@ -857,6 +858,33 @@ describe.each(providers)(
         '/pricing?ref=mcp&k=partial&a=b&r=1'
       );
     });
+
+    it('lands a sign-in started on a rules page back on that page', async () => {
+      const started = await startSignIn(
+        `?redirect=${encodeURIComponent(`${RULES_PAGE}?title=Biology`)}`
+      );
+
+      const done = await finish(
+        started.state,
+        joinCookies(started.stateCookie, started.returnCookie)
+      );
+
+      expect(done.headers.get('location')).toBe(RULES_PAGE);
+    });
+
+    it('keeps the rules page type and its way back through the sign-in', async () => {
+      const rulesWithType = `${RULES_PAGE}?type=database&returnTo=%2Fnotion`;
+      const started = await startSignIn(
+        `?redirect=${encodeURIComponent(rulesWithType)}`
+      );
+
+      const done = await finish(
+        started.state,
+        joinCookies(started.stateCookie, started.returnCookie)
+      );
+
+      expect(done.headers.get('location')).toBe(rulesWithType);
+    });
   }
 );
 
@@ -973,5 +1001,18 @@ describe('an Apple sign-in started with a return target', () => {
     );
 
     expect(done.headers.get('location')).toBe(MCP_RETURN_PATH);
+  });
+
+  it('lands a sign-in started on a rules page back on that page', async () => {
+    const started = await startSignIn(
+      `?redirect=${encodeURIComponent(RULES_PAGE)}`
+    );
+
+    const done = await finish(
+      started.state,
+      joinCookies(started.stateCookie, started.returnCookie)
+    );
+
+    expect(done.headers.get('location')).toBe(RULES_PAGE);
   });
 });

@@ -48,6 +48,10 @@ describe('asLoginReturn', () => {
     ['/limit?kind=card_count&next=//evil.com', '/limit?kind=card_count'],
     ['/print', '/print'],
     ['/photo-to-deck', '/photo-to-deck'],
+    [
+      '/rules/1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d?title=Biology',
+      '/rules/1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d',
+    ],
   ])('keeps %s as a same-origin path (%s)', (input, expected) => {
     expect(asLoginReturn(input)).toBe(expected);
   });
@@ -64,6 +68,8 @@ describe('asLoginReturn', () => {
     'https://notion.2anki.com',
     '/not-a-section',
     '/photo-to-deck-copy',
+    '/rules/page-123',
+    '//evil.com/rules/1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d',
     '//evil.com/limit',
     'https://evil.com/limit',
     '/limit?kind=anonymous&cards=240',

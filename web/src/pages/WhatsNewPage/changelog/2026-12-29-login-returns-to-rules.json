@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-login-returns-to-rules",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Signing in from a Notion page's conversion rules link takes you back to those rules"
+}

@@ -41,6 +41,11 @@ const REDIRECT_CASES: [string, string][] = [
   ['https://templates.2anki.net/', '/upload'],
   ['https://unknown.example', '/upload'],
   ['/downloads', '/downloads'],
+  [
+    '/rules/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d?returnTo=%2Ffavorites',
+    '/rules/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d?returnTo=%2Ffavorites',
+  ],
+  ['/rules/%2F%2Fevil.com', '/upload'],
 ];
 
 async function makeDatabase(): Promise<Knex> {
