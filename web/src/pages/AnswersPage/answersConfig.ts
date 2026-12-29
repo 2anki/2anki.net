@@ -758,15 +758,15 @@ const obsidianToAnki: AnswerConfig = {
     },
     {
       heading: 'How Markdown becomes cards',
-      body: 'Top-level bullets become card fronts; a nested bullet underneath becomes the answer. The first heading in the file names the deck, and lower headings name subdecks. Keep one idea per bullet and the note turns into a clean set of cards in one pass.',
+      body: 'Each top-level bullet becomes a card front, and everything indented under it becomes the answer. The first line of the note names the deck, so start the note with a # heading. A note becomes one deck: lower headings do not make subdecks. Keep one idea per bullet and the note turns into a clean set of cards in one pass.',
     },
     {
       heading: 'Write question-and-answer pairs directly',
-      body: 'If you prefer explicit cards, write a line starting with "Q:" for the question and the next line starting with "A:" for the answer. 2anki detects the pattern automatically. You can mix Q/A cards and bullet-style cards in the same file, so a mixed note still converts in one upload.',
+      body: 'If you prefer explicit cards, write a line starting with "Q:" for the question and the next line starting with "A:" for the answer. 2anki finds the pairs automatically. Use one style per note: when a note has bullet cards, its Q: and A: lines are not read.',
     },
     {
       heading: 'Obsidian-specific syntax and LaTeX',
-      body: 'Standard formatting converts cleanly: bullets, headings, bold, italic, and triple-backtick code blocks, with code blocks kept as text inside the card. Obsidian-specific syntax like block embeds and graph links is ignored rather than erroring, so it never breaks the conversion. LaTeX inside $...$ and $$...$$ renders if MathJax is enabled in your Anki card template.',
+      body: 'Standard formatting converts: bullets, headings, bold, italic, and triple-backtick code blocks, which come across as code inside the card. Links and embeds like [[note]] and ![[note]] come across as plain text, brackets included, and never break the conversion. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation.',
     },
     {
       heading: 'Convert your note',
@@ -780,15 +780,15 @@ const obsidianToAnki: AnswerConfig = {
     },
     {
       q: 'How does 2anki decide what becomes a card?',
-      a: 'Top-level bullets become fronts and nested bullets become backs. Alternatively, write "Q:" and "A:" lines for explicit cards. The first heading names the deck; lower headings name subdecks.',
+      a: 'Top-level bullets become fronts and everything indented under them becomes the back. Or write "Q:" and "A:" lines for explicit cards, one style per note. The first line of the note names the deck.',
     },
     {
       q: 'What happens to my [[wikilinks]] and block embeds?',
-      a: 'Obsidian-specific syntax like block embeds and graph links is ignored rather than converted. It does not break the upload. The text of the note converts normally around it.',
+      a: 'They come across as plain text, brackets included: [[wikilinks]] and ![[block embeds]] are not followed or turned into links. It does not break the upload, and the rest of the note converts normally around them.',
     },
     {
       q: 'Will my LaTeX math render?',
-      a: 'LaTeX inside $...$ and $$...$$ renders if MathJax is enabled in your Anki card template. Code blocks come across as text inside the card.',
+      a: 'No. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation. Code blocks come across as code inside the card.',
     },
   ],
   relatedLinks: [

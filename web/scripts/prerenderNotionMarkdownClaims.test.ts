@@ -86,7 +86,11 @@ describe('prerendered Markdown and Notion claims', () => {
     expect(html).not.toContain('stray #, *, or $');
   });
 
-  it.each(['notion-to-anki', 'convert/notion-toggles-to-anki'])(
+  it.each([
+    'notion-to-anki',
+    'convert/notion-to-anki',
+    'convert/notion-toggles-to-anki',
+  ])(
     'promises no link pasting on %s',
     (path) => {
       const html = landing(path);
@@ -143,6 +147,61 @@ describe('prerendered Markdown and Notion claims', () => {
     const html = readFileSync(join(buildDir, 'convert', 'index.html'), 'utf8');
     expect(html).toContain('Connect Notion once, pick a page');
     expect(html).not.toContain('paste a page link');
+  });
+
+  it('says on convert/notion-to-anki that a missing image is left out', () => {
+    const html = landing('convert/notion-to-anki');
+    expect(html).toContain('the card still comes through without it');
+    expect(html).not.toContain(UNFETCHED_NOTE);
+  });
+
+  it('scopes strikethrough tags and names the button on convert/notion-to-anki', () => {
+    const html = landing('convert/notion-to-anki');
+    expect(html).toContain('inside a toggle to tag just that card');
+    expect(html).toContain('Connect to Notion');
+    expect(html).not.toContain('go to the upload page');
+  });
+
+  it('names the deck after the first line on convert/markdown-to-anki', () => {
+    const html = landing('convert/markdown-to-anki');
+    expect(html).toContain('The first line of the file names the deck');
+    expect(html).not.toContain('The first heading names the deck');
+  });
+
+  it('says on convert/markdown-to-anki that one file uses one card style', () => {
+    const html = landing('convert/markdown-to-anki');
+    expect(html).toContain('Use one style per file');
+    expect(html).not.toContain('Mix Q/A and bullet-style cards');
+  });
+
+  it('says on convert/markdown-to-anki that LaTeX and embeds stay plain text', () => {
+    const html = landing('convert/markdown-to-anki');
+    expect(html).toContain('LaTeX is not converted');
+    expect(html).toContain('come across as plain text, brackets included');
+    expect(html).not.toContain('renders if MathJax is enabled');
+    expect(html).not.toContain('ignored rather than erroring');
+  });
+
+  it('names the deck after the first line on answers/obsidian-to-anki', () => {
+    const html = answer('obsidian-to-anki');
+    expect(html).toContain('The first line of the note names the deck');
+    expect(html).not.toContain('first heading');
+    expect(html).not.toContain('lower headings name subdecks');
+  });
+
+  it('says on answers/obsidian-to-anki that one note uses one card style', () => {
+    const html = answer('obsidian-to-anki');
+    expect(html).toContain('Use one style per note');
+    expect(html).not.toContain('You can mix Q/A cards and bullet-style cards');
+  });
+
+  it('says on answers/obsidian-to-anki that LaTeX and embeds stay plain text', () => {
+    const html = answer('obsidian-to-anki');
+    expect(html).toContain('LaTeX is not converted');
+    expect(html).toContain('come across as plain text, brackets included');
+    expect(html).toContain('come across as code inside the card');
+    expect(html).not.toContain('MathJax');
+    expect(html).not.toContain('is ignored rather than');
   });
 
   it('puts subdecks on subpages on answers/convert-notion-to-anki', () => {

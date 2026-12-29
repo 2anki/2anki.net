@@ -49,6 +49,20 @@ function texts(tree: Tree, path: string): string[] {
   );
 }
 
+const LINK_WORD: Record<string, string> = {
+  en: 'link',
+  de: 'link',
+  es: 'enlace',
+  fr: 'lien',
+  it: 'link',
+  ja: 'リンク',
+  nl: 'link',
+  pl: 'link',
+  pt: 'link',
+  ru: 'ссылк',
+  zh: '链接',
+};
+
 const landingIn = (locale: string) =>
   landingResources[`../../lib/i18n/locales/${locale}/landing.json`];
 
@@ -61,17 +75,25 @@ const connectButtonIn = (locale: string) =>
 describe.each(LOCALES)('Notion and Markdown landing claims in %s', (locale) => {
   const landing = landingIn(locale);
 
-  it('names the Connect to Notion button on notion-to-anki', () => {
-    expect(text(landing, 'pages.notion-to-anki.faqs.1.a')).toContain(
-      connectButtonIn(locale)
-    );
+  it.each([
+    'pages.notion-to-anki.faqs.1.a',
+    'pages.convert-notion-to-anki.faqs.0.a',
+  ])('names the Connect to Notion button in %s', (path) => {
+    expect(text(landing, path)).toContain(connectButtonIn(locale));
   });
 
   it.each([
     'pages.notion-to-anki.faqs.3.a',
     'pages.convert-notion-toggles-to-anki.steps.1.body',
+    'pages.convert-notion-to-anki.faqs.3.a',
   ])('sends Notion users back to 2anki, not to a link, in %s', (path) => {
     expect(text(landing, path)).toContain('2anki');
+  });
+
+  it('promises no page link on convert/notion-to-anki', () => {
+    const subhead = text(landing, 'pages.convert-notion-to-anki.subhead');
+    expect(subhead.toLowerCase()).not.toContain(LINK_WORD[locale]);
+    expect(subhead).toContain('.apkg');
   });
 
   it('tells Markdown users to start the file with a # heading', () => {
