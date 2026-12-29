@@ -859,7 +859,7 @@ export default function ChatPanel({
     setStreamingText('');
     setUserScrolledAway(false);
 
-    const history = nextMessages
+    const history = messages
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
 
