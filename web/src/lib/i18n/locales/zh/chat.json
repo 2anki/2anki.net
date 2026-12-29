@@ -30,7 +30,7 @@
     "writingCards": "正在编写你的卡片",
     "thinking": "思考中",
     "dropToAttach": "拖放以添加附件",
-    "dropHint": "请添加 PDF、图片、Word 文档、ZIP、Markdown 或文本文件。每条消息最多 5 个文件，每个最大 10 MB。",
+    "dropHint": "请添加 PDF、图片、Word 文档 (.docx)、ZIP、Markdown 或文本文件。每条消息最多 5 个文件，每个最大 10 MB。",
     "uploading": "正在上传",
     "uploadFailed": "上传失败",
     "retry": "重试",
@@ -49,10 +49,10 @@
     "studying": "你在学什么？"
   },
   "errors": {
-    "cantAttachOne": "无法添加 {{name}}。请添加 PDF、图片、Word 文档、ZIP、Markdown 或文本文件。",
-    "cantAttachMany": "无法添加 {{count}} 个文件。请添加 PDF、图片、Word 文档、ZIP、Markdown 或文本文件。",
+    "cantAttachOne": "无法添加 {{name}}。请添加 PDF、图片、Word 文档 (.docx)、ZIP、Markdown 或文本文件。",
+    "cantAttachMany": "无法添加 {{count}} 个文件。请添加 PDF、图片、Word 文档 (.docx)、ZIP、Markdown 或文本文件。",
     "tooManyFiles_other": "无法添加 {{count}} 个文件。每条消息最多 {{limit}} 个文件，还能再添加 {{room}} 个。",
-    "tooManyFilesFull_other": "无法添加 {{count}} 个文件。每条消息最多 {{limit}} 个文件。请先移除一个，再添加其他文件。",
+    "tooManyFilesFull_other": "无法添加 {{count}} 个文件。每条消息最多 {{limit}} 个文件。请先移除已添加的文件，腾出空间。",
     "oversize": "{{name}} 大小为 {{size}}。每个文件的上限是 10 MB。",
     "totalSize": "总共 {{size}}。一条消息的所有文件合计最大 25 MB。",
     "send": "无法发送此消息。请重试。",

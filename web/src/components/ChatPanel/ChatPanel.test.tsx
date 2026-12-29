@@ -623,7 +623,7 @@ describe('ChatPanel — error announcements', () => {
     fireEvent.change(input);
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Attach a PDF, image, Word document, ZIP, Markdown, or text file.'
+        'Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file.'
       );
     });
   });
@@ -2134,6 +2134,52 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     ).toBeInTheDocument();
     expect(messageInput().value).toBe('Cards please');
   });
+
+  it('ignores files dropped while a reply streams, so a failed send keeps at most 5', async () => {
+    let failSend: () => void = () => {};
+    mockPostMultipart.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        failSend = () =>
+          resolve({
+            ok: false,
+            status: 500,
+            json: () => Promise.resolve({}),
+          } as Response);
+      })
+    );
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    const sentFiles = Array.from(
+      { length: 3 },
+      (_, i) => new File(['notes'], `sent${i + 1}.txt`, { type: '' })
+    );
+    fireEvent.change(input, { target: { files: sentFiles } });
+    await screen.findByRole('button', { name: 'Remove sent3.txt' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
+
+    const droppedFiles = Array.from(
+      { length: 5 },
+      (_, i) => new File(['notes'], `dropped${i + 1}.txt`, { type: '' })
+    );
+    fireEvent.drop(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' }),
+      { dataTransfer: { files: droppedFiles } }
+    );
+    failSend();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3);
+    expect(
+      screen.queryByRole('button', { name: /^Remove dropped/ })
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('ChatPanel — a follow-up typed while a reply streams', () => {
@@ -2287,7 +2333,7 @@ describe('ChatPanel — attachment type and count checks', () => {
     renderChatPanel();
     pick([new File(['x'], 'clip.mp4', { type: 'video/mp4' })]);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Can't attach clip.mp4. Attach a PDF, image, Word document, ZIP, Markdown, or text file."
+      "Can't attach clip.mp4. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
     );
   });
 
@@ -2295,10 +2341,36 @@ describe('ChatPanel — attachment type and count checks', () => {
     renderChatPanel();
     pick([new File(['x'], 'README', { type: '' })]);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Can't attach README. Attach a PDF, image, Word document, ZIP, Markdown, or text file."
+      "Can't attach README. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
     );
     expect(
       screen.queryByRole('button', { name: 'Remove README' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('refuses a legacy .doc file and names .docx as the Word format', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'report.doc', { type: 'application/msword' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach report.doc. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove report.doc' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('asks to remove some files when several are picked with no room left', async () => {
+    renderChatPanel();
+    pick(textFiles(5));
+    await screen.findByRole('button', { name: 'Remove notes5.txt' });
+
+    pick(textFiles(2, 'extra'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 2 files. A message carries up to 5 files. Remove some files to make room."
+    );
+    expect(
+      screen.queryByRole('button', { name: /^Remove extra/ })
     ).not.toBeInTheDocument();
   });
 

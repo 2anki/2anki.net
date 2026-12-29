@@ -1258,12 +1258,13 @@ export default function ChatPanel({
     (e: React.DragEvent) => {
       e.preventDefault();
       setIsDragging(false);
+      if (isLoading) return;
       const files = Array.from(e.dataTransfer.files);
       if (files.length > 0) {
         void addFiles(files);
       }
     },
-    [chips] // eslint-disable-line react-hooks/exhaustive-deps
+    [chips, isLoading] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const isCardStreaming =
