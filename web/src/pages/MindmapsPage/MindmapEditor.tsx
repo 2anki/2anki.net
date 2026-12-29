@@ -470,17 +470,22 @@ export function MindmapEditor() {
       if (saveTimer.current != null) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
         const data: MindmapData = {
-          nodes: ns.map((n) => ({
-            id: n.id,
-            label: String(n.data.label ?? ''),
-            position: { x: n.position.x, y: n.position.y },
-            width: n.width,
-            height: n.height,
-            color: (n.data as { color?: string | null }).color ?? null,
-            image:
-              (n.data as { image?: MindmapData['nodes'][number]['image'] })
-                .image ?? undefined,
-          })),
+          nodes: ns.map((n) => {
+            const sizePinnedForEdit =
+              (n.data as { sizePinnedForEdit?: boolean }).sizePinnedForEdit ===
+              true;
+            return {
+              id: n.id,
+              label: String(n.data.label ?? ''),
+              position: { x: n.position.x, y: n.position.y },
+              width: sizePinnedForEdit ? undefined : n.width,
+              height: sizePinnedForEdit ? undefined : n.height,
+              color: (n.data as { color?: string | null }).color ?? null,
+              image:
+                (n.data as { image?: MindmapData['nodes'][number]['image'] })
+                  .image ?? undefined,
+            };
+          }),
           edges: es.map((e) => ({ source: e.source, target: e.target })),
         };
         if (

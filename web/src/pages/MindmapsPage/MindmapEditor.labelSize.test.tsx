@@ -50,6 +50,7 @@ vi.mock('@xyflow/react', () => ({
     onNodeClick,
     onNodeDoubleClick,
     onNodeContextMenu,
+    onNodeDragStop,
   }: {
     nodes: FlowNode[];
     nodeTypes: Record<string, ComponentType<Record<string, unknown>>>;
@@ -57,6 +58,7 @@ vi.mock('@xyflow/react', () => ({
     onNodeClick?: (event: MouseEvent, node: FlowNode) => void;
     onNodeDoubleClick?: (event: MouseEvent, node: FlowNode) => void;
     onNodeContextMenu?: (event: MouseEvent, node: FlowNode) => void;
+    onNodeDragStop?: () => void;
   }) =>
     createElement(
       'div',
@@ -74,6 +76,7 @@ vi.mock('@xyflow/react', () => ({
               onNodeDoubleClick?.(event, node),
             onContextMenu: (event: MouseEvent) =>
               onNodeContextMenu?.(event, node),
+            onDragEnd: () => onNodeDragStop?.(),
           },
           createElement(nodeTypes[node.type], {
             id: node.id,
@@ -277,6 +280,22 @@ describe('MindmapEditor label size', () => {
 
     expect(node).toHaveAttribute('data-width', 'auto');
     expect(node).toHaveAttribute('data-height', 'auto');
+  });
+
+  it('saves a node dragged during a rename without the size pinned for the edit', async () => {
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    const node = screen.getByTestId('node-n1');
+
+    fireEvent.click(within(node).getByRole('button', { name: 'Rename' }));
+    fireEvent.dragEnd(node);
+    fireEvent.keyDown(within(node).getByRole('textbox'), { key: 'Escape' });
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    const saved = lastSavedData().nodes.find((n) => n.id === 'n1');
+    expect(saved).toMatchObject({ width: undefined, height: undefined });
   });
 
   it('lets a node fit its label when the rename box loses focus', async () => {
