@@ -1,10 +1,12 @@
 ---
 description: Merge and deploy a finished PR unattended — review agent → gate → merge → watch deploy → verify prod
-argument-hint: <PR number or URL>
+argument-hint: <PR number or URL> [up to 3 more PR numbers for a batch]
 allowed-tools: Bash, Read, Grep, Glob, Agent, Monitor, ScheduleWakeup
 ---
 
 You are shipping PR `$ARGUMENTS`. This is the **only** path an agent uses to run `gh pr merge`. Never call it outside this flow, never try to bypass the hook (a `CLAUDE_SKIP_SAFETY=1` prefix is ignored by design), never weaken a hook to get through — if the gate blocks, the fix goes on the branch. Reference: `.claude/docs/autonomous-shipping.md`.
+
+`$ARGUMENTS` naming two to four PRs is a batch ship: read **Batch mode** at the end first. It runs steps 1 to 3 for each PR as written and changes only how the lock, the merges, the watch and a revert work. One PR follows the steps below unchanged.
 
 ## 1. Preflight
 
@@ -198,3 +200,44 @@ If the deploy run failed, `/api/version` does not report the merge SHA after the
 End with two lines: the PR URL, and the deploy verdict (`healthy <sha>` / `healthy <sha> (stall read failed)` / `no deploy` / `reverted → <revert PR URL>`). Add a third line, `kept: <branch or worktree path> (<reason>)`, only when step 7 left something in place, and a `stale lock: #<n>` line only when step 4 overwrote one.
 
 Trio calls stay in the PR body under `## Decisions`; Alexander overrides one by commenting on the merged PR or opening a follow-up. If the PR leaves a step only Alexander can do (a prod secret, a Stripe dashboard setting, confirming on a specific account), ask Alexander for it in the chat and file it as an issue in the private repo `Laer-Smart/follow-ups`, added to the Follow-ups project with Owner `Alexander` (`.claude/docs/follow-ups-project.md`); an unattended run also names it in the morning summary. Do not open a `Needs you` issue in the public repo. Do not create a daily `Shipped <date>` digest issue: those were dropped 2026-09-08 because they duplicated the merged-PR list and added an issue a day to close.
+
+## Batch mode (`/ship <n1> <n2> ...`)
+
+Up to four reviewed, green PRs merge under one deploy lock and share one production verdict. Alexander asked for it on 2026-12-29: a deploy run takes about two minutes, but the single-PR flow holds the lock from merge to verdict, so merges landed one every 12 to 37 minutes. Batching changes who holds the lock and when prod is judged, nothing else: every PR still passes its own steps 1 to 3, and `check-merge-status.py` gates each merge exactly as it gates a single one.
+
+**Who may join.** A PR joins only when all of these hold. Any other PR ships alone with steps 1 to 8, before or after the batch, never while the batch holds the lock.
+
+- Step 1's classifier found no hit, path or content. A rail PR keeps step 1b and the step 6b 15-minute watch. `.claude/` and `CLAUDE.md` are rail paths, so harness PRs always ship alone.
+- No dependency change: no `package.json`, `pnpm-lock.yaml` or `pnpm-workspace.yaml` path, and no Dependabot author.
+- No migration: no `migrations/` or `src/data_layer/public/` path (the classifier hits these too).
+- Not a new `feat:` surface (Surface lifecycle in `CLAUDE.md`: a new user-facing capability, usually with a new event in `src/types/AnalyticsEvents.ts`). When unsure, it ships alone.
+- Not a revert or a re-land (step 8).
+- No path is changed by two PRs in the batch: compare the step 1 `ship-paths-<n>.txt` files. Disjoint files are what make the later rebases conflict-free with an unchanged patch-id, so the ledger passes carry, and keep the batch revert a clean inverse.
+
+**Per PR, before the lock.** Run steps 1, 2 and 3 for each PR on its own; they may run side by side, since every scratchpad file carries the PR number. Each PR needs its own ledger lines, its own SHA-bound marker, a green rollup and, where condition 7 applies, its own `## Who else this reaches` section. A PR that is not ready (a block, a red check, a draft halt) is not waited for: the batch goes ahead without it and it ships alone later. Order the batch with the PRs whose CI runs longest first and docs-only PRs (CI finishes in seconds) last, because every PR after the first reruns CI.
+
+**The lock, once.** Take step 4's lock with the same read, in-flight check, `set -C` write and stale rule, naming the batch: `printf '%s\n' 'batch <n1>,<n2>,<n3> <UTC ISO time>'`. In step 4 point 2, a deploy run in flight whose `headSha` is a merge SHA of this batch is the batch's own and does not make it wait; any other run in flight does. When a PR drops out, rewrite the lock without it (the `printf` without `set -C`). Rewrite the time at every wait, as step 4 says, through the merges, the watch and step 8. Release it only at the batch's final verdict.
+
+**Merges, one after another.** For each PR in order:
+
+1. Every PR after the first: `main` moved with the previous merge, and branch protection has `strict: true`, so GitHub refuses a branch behind it. Run step 1's rebase and `--force-with-lease` push (same conditions), regenerate the three step 1 files and rerun the classifier (a hit now: the PR drops out). Post a new marker for the new head in the step 2 form, with the verdict "rebased onto <main SHA> after #<previous> landed in this batch; patch unchanged". The ledger backs it through the unchanged patch-id; a refusal means the patch changed, so the PR drops out and ships alone with a fresh review. Then step 3 on the new head.
+2. Read the deploy runs (step 5's `gh run list`). A run for an earlier batch merge SHA with conclusion `failure` stops the merges: the PRs not yet merged drop out, and the batch goes to the verdict below with what merged. `cancelled` on a pending run is not a failure: the `production` concurrency group keeps one run going and one pending, a newer pending run replaces the older one, and the newer run deploys both changes.
+3. `gh pr merge <n> --repo 2anki/server --squash`, alone in its Bash call, exactly as in step 4, then step 4's graphql read. `MERGED` → record `MERGE_SHA` for this PR. `OPEN` or `CLOSED` → the PR drops out, step 4's handling for that state applies to it on its own afterwards, and the batch keeps the lock for the rest.
+
+A PR that drops out is named in the Report with the reason and ships alone later with `/ship <n>`.
+
+**One watch, one verdict.** Once the last PR has merged or dropped out:
+
+- The final SHA is the newest batch merge SHA whose diff triggers a deploy (step 5's `*.md` rule). No batch merge deploys → `no deploy`: release the lock and run step 7 for each merged PR.
+- Watch the run whose `headSha` is the final SHA (step 5). Read the smoke lines (step 5's `grep`) in the log of every batch deploy run that ran, not only the final one.
+- Step 6: `/api/version` must report the final SHA. The first `/deploy-status` window starts at the `startedAt` of the earliest batch deploy run, so the verdict covers every change in the batch; expect one blue-green cutover per batch run that ran. The watching loop is step 6's.
+- "Deploy healthy" → release the lock and run step 7 for each merged PR. "Broken", or any step 8 condition → the batch revert.
+
+**Batch revert.** Step 8 with these changes; its lock rules hold (the lock still names the batch, and the revert's ship treats it as its own).
+
+1. One `revert/<slug>` branch off `main`. `git revert --no-commit` every batch merge SHA, newest first, in one command, then one commit from a file: subject `revert: batch #<n1> #<n2> #<n3> after a failed deploy` (72 characters at most), body naming the failed run and each PR URL. When nothing outside the batch landed after its first merge, `git diff <first MERGE_SHA>^ HEAD --stat` must print nothing: the tree is last-good again.
+2. A combined revert is the inverse of no single commit, so the ledger does not exempt it. Give it step 2's review with every scope the hook requires (engineering at least), and brief the reviewer to confirm the diff is the inverse of the batch merges and nothing else. Then push it, open it and ship it with the single-PR flow, as step 8 points 3 and 4 do; CI and the hooks gate it.
+3. Step 8 points 5 and 6: comment on the deploy-failure issue, and reopen every issue a batch PR closed.
+4. Once the revert's verdict is healthy, find the bad PR: re-land each batch PR as a new PR on its own branch off `main` (`git cherry-pick <its MERGE_SHA>`, the original body with its changelog and reach section), and ship each alone with the single-PR flow, one at a time, starting with those the broken evidence does not point at. A re-land gets the full step 2 review (step 8 says why). The re-land that breaks prod is reverted by step 8 as usual. Never batch a re-land.
+
+**Report.** One line per PR, `<PR URL> merged <sha>` or `<PR URL> dropped: <reason>`, then one line for the shared verdict: `batch: healthy <final sha>` / `batch: healthy <final sha> (stall read failed)` / `batch: no deploy` / `batch: reverted → <revert PR URL>`. The `kept:` and `stale lock:` lines are as in the single-PR Report.
