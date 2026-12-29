@@ -99,6 +99,27 @@ export class TagCardsUseCase {
       return { tags: [] };
     }
 
+    const { messagesRepo } = this;
+    const { userId, conversationId } = input;
+    if (messagesRepo == null || userId == null || conversationId == null) {
+      return { tags: await this.generateTags(input) };
+    }
+
+    const reply = await findTaggedReply(messagesRepo, {
+      userId,
+      conversationId,
+      cards: input.cards,
+    });
+    if (reply == null) {
+      return { tags: input.cards.map(() => []), saved: false };
+    }
+
+    const tags = await this.generateTags(input);
+    const saved = await writeTags(messagesRepo, { userId, reply, tags });
+    return { tags, saved };
+  }
+
+  private async generateTags(input: TagCardsInput): Promise<string[][]> {
     const userPayload = input.cards.map((c, i) => ({
       i,
       front: c.front,
@@ -139,52 +160,54 @@ export class TagCardsUseCase {
       .map((b) => b.text)
       .join('');
 
-    const tags = parseTagsResponse(text, input.cards.length);
-
-    if (
-      this.messagesRepo != null &&
-      input.userId != null &&
-      input.conversationId != null
-    ) {
-      const saved = await this.persistTags({
-        userId: input.userId,
-        conversationId: input.conversationId,
-        cards: input.cards,
-        tags,
-      });
-      return { tags, saved };
-    }
-
-    return { tags };
+    return parseTagsResponse(text, input.cards.length);
   }
+}
 
-  private async persistTags(input: {
+interface TaggedReply {
+  id: number;
+  content: string;
+  storedCards: ChatCard[];
+}
+
+async function findTaggedReply(
+  messagesRepo: IChatMessagesRepository,
+  input: {
     userId: number;
     conversationId: number;
     cards: { front: string; back: string }[];
-    tags: string[][];
-  }): Promise<boolean> {
-    if (this.messagesRepo == null) return false;
-    if (input.tags.every((list) => list.length === 0)) return false;
-    const replies = await this.messagesRepo.listAssistantInConversation({
-      userId: input.userId,
-      conversationId: input.conversationId,
-    });
-    for (const reply of replies) {
-      const storedCards = cardsMatching(reply.content, input.cards);
-      if (storedCards == null) continue;
-      const tagged = storedCards.map((card, i) => {
-        const generated = input.tags[i] ?? [];
-        return generated.length > 0 ? { ...card, tags: generated } : card;
-      });
-      return this.messagesRepo.updateContent({
-        userId: input.userId,
-        messageId: reply.id,
-        content: rewriteAssistantContentWithTaggedCards(reply.content, tagged),
-      });
-    }
-    return false;
   }
+): Promise<TaggedReply | null> {
+  const replies = await messagesRepo.listAssistantInConversation({
+    userId: input.userId,
+    conversationId: input.conversationId,
+  });
+  for (const reply of replies) {
+    const storedCards = cardsMatching(reply.content, input.cards);
+    if (storedCards != null) {
+      return { id: reply.id, content: reply.content, storedCards };
+    }
+  }
+  return null;
+}
+
+async function writeTags(
+  messagesRepo: IChatMessagesRepository,
+  input: { userId: number; reply: TaggedReply; tags: string[][] }
+): Promise<boolean> {
+  if (input.tags.every((list) => list.length === 0)) return false;
+  const tagged = input.reply.storedCards.map((card, i) => {
+    const generated = input.tags[i] ?? [];
+    return generated.length > 0 ? { ...card, tags: generated } : card;
+  });
+  return messagesRepo.updateContent({
+    userId: input.userId,
+    messageId: input.reply.id,
+    content: rewriteAssistantContentWithTaggedCards(
+      input.reply.content,
+      tagged
+    ),
+  });
 }
 
 function sameCards(
