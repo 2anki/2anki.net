@@ -192,7 +192,7 @@ class FallbackParser {
   }
 
   private isPlecoCategoryLine(line: string): boolean {
-    return line.trim().startsWith('//');
+    return /^\/\/[^\s/]/.test(line.trim());
   }
 
   private appendDefinitionLine(note: Note, line: string): void {

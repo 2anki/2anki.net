@@ -43,15 +43,30 @@ describe('what an import landing page promises', () => {
     ]);
   });
 
-  it('leaves Pleco category lines off every card', async () => {
+  it.each(['userdict.txt', 'userdict.md'])(
+    'leaves Pleco category lines off every card in %s',
+    async (name) => {
+      const cards = await fallbackCards(
+        name,
+        '谢谢\txièxie\tthank you\n//Food\n你好\tnǐhǎo\thello'
+      );
+
+      expect(cards.map((card) => [card.name, card.back])).toEqual([
+        ['谢谢', 'xièxie\tthank you'],
+        ['你好', 'nǐhǎo\thello'],
+      ]);
+    }
+  );
+
+  it('keeps a spaced // comment line on the back it continues', async () => {
     const cards = await fallbackCards(
-      'userdict.txt',
-      '谢谢\txièxie\tthank you\n//Food\n你好\tnǐhǎo\thello'
+      'code.txt',
+      "console.log\tprints to stdout\n// e.g. console.log('hi')\nconsole.error\tprints to stderr"
     );
 
     expect(cards.map((card) => [card.name, card.back])).toEqual([
-      ['谢谢', 'xièxie\tthank you'],
-      ['你好', 'nǐhǎo\thello'],
+      ['console.log', "prints to stdout\n// e.g. console.log('hi')"],
+      ['console.error', 'prints to stderr'],
     ]);
   });
 });
