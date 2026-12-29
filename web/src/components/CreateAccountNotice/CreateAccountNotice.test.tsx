@@ -44,7 +44,7 @@ describe('CreateAccountNotice', () => {
     ).toBeInTheDocument();
   });
 
-  it('tells a guest whose deck is kept that it moves to My decks if they sign up within a day', () => {
+  it('tells a guest whose deck is kept that it moves to My decks if they sign up before closing the browser', () => {
     render(
       <CreateAccountNotice deckName="Pharmacology Week 3" keptForAccount />,
       {
@@ -54,7 +54,7 @@ describe('CreateAccountNotice', () => {
 
     expect(
       screen.getByText(
-        'Sign up within a day to add your latest deck to My decks'
+        'Sign up before you close this browser to add your latest deck to My decks'
       )
     ).toBeInTheDocument();
     expect(

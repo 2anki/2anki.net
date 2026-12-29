@@ -277,6 +277,19 @@ describe('ClaimRecoveryDeckController, a deck a guest made without a pass', () =
     expect(saveRecoveredDeck).not.toHaveBeenCalled();
   });
 
+  it('answers no_recovery_deck and saves nothing for a claim with no anon_id cookie', async () => {
+    const objects = keptDeck();
+    const { controller, saveRecoveredDeck } = buildController(objects);
+    const cookieless = buildResponse(8);
+
+    await controller.claim(buildRequest(body, {}), cookieless.res);
+
+    expect(cookieless.status()).toBe(404);
+    expect(cookieless.json()).toEqual({ code: 'no_recovery_deck' });
+    expect(saveRecoveredDeck).not.toHaveBeenCalled();
+    expect(objects.size).toBe(1);
+  });
+
   it('saves the deck once when the same claim is replayed', async () => {
     const { controller, saveRecoveredDeck } = buildController(keptDeck());
 

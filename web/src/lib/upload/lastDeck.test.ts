@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  browserSessionForGuestRecord,
   createIndexedDbLastDeckStore,
   createMemoryLastDeckStore,
   forgetLastDeck,
@@ -67,6 +68,70 @@ function cookieJar(): Pick<Document, 'cookie'> {
     },
   };
 }
+
+describe('browserSessionForGuestRecord', () => {
+  function recordingDocument(): { written: string[] } & Pick<
+    Document,
+    'cookie'
+  > {
+    const jar = cookieJar();
+    const written: string[] = [];
+    return {
+      written,
+      get cookie() {
+        return jar.cookie;
+      },
+      set cookie(value: string) {
+        written.push(value);
+        jar.cookie = value;
+      },
+    };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('writes a session cookie that ends with the browser', () => {
+    const doc = recordingDocument();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('location', { protocol: 'http:' });
+
+    browserSessionForGuestRecord();
+
+    expect(doc.written).toHaveLength(1);
+    expect(doc.written[0]).toMatch(
+      /^2anki_deck_session=[0-9a-f-]{36}; Path=\/; SameSite=Lax/
+    );
+    expect(doc.written[0]).not.toMatch(/expires|max-age/i);
+    expect(doc.written[0]).not.toMatch(/Secure/);
+  });
+
+  it('marks the session cookie Secure over https', () => {
+    const doc = recordingDocument();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('location', { protocol: 'https:' });
+
+    browserSessionForGuestRecord();
+
+    expect(doc.written[0]).toMatch(/; Secure/);
+  });
+
+  it('reads the whole session value when it holds an equals sign', () => {
+    vi.stubGlobal('document', { cookie: '2anki_deck_session=abc=def' });
+
+    expect(browserSessionForGuestRecord()).toBe('abc=def');
+  });
+
+  it('keeps no session on a browser without crypto.randomUUID', () => {
+    const doc = recordingDocument();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('crypto', {});
+
+    expect(browserSessionForGuestRecord()).toBeNull();
+    expect(doc.written).toEqual([]);
+  });
+});
 
 describe('keepLastDeck', () => {
   beforeEach(() => {

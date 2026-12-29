@@ -2111,7 +2111,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       });
       expect(
         await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeInTheDocument();
       fireEvent.click(
@@ -2130,7 +2130,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -2212,7 +2212,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       });
       expect(
         await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeInTheDocument();
       fireEvent.click(
@@ -2238,7 +2238,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -6500,7 +6500,7 @@ describe('limit state', () => {
     });
   }
 
-  it('tells a signed-out pass holder the deck moves to My decks if they sign up within a day', async () => {
+  it('tells a signed-out pass holder the deck moves to My decks if they sign up before closing the browser', async () => {
     installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
     document.cookie = 'anon_id=anon-kept';
     try {
@@ -6508,7 +6508,7 @@ describe('limit state', () => {
 
       expect(
         await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeInTheDocument();
       expect(
@@ -6520,7 +6520,7 @@ describe('limit state', () => {
     }
   });
 
-  it('tells a signed-out guest without a pass the deck moves to My decks if they sign up within a day', async () => {
+  it('tells a signed-out guest without a pass the deck moves to My decks if they sign up before closing the browser', async () => {
     installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
     document.cookie = 'anon_id=anon-free-guest';
     setUserLocals(anonymousData);
@@ -6538,7 +6538,7 @@ describe('limit state', () => {
 
       expect(
         await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeInTheDocument();
       expect(
@@ -6591,7 +6591,7 @@ describe('limit state', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -6636,7 +6636,7 @@ describe('limit state', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -8677,7 +8677,7 @@ describe('UploadForm anonymous deck recovery', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -14261,7 +14261,7 @@ describe('UploadForm monthly-limit partial offer', () => {
       expect(screen.getByText('How was your experience?')).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeNull();
       expect(
@@ -15957,6 +15957,49 @@ describe('UploadForm last deck for a signed-out guest', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the deck of a no-pass upload made on a sample form, without offering it there', async () => {
+    showVisitor(signedOutVisitor);
+    stubRecovery(vi.fn());
+    const fetchMock = deckResponse();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} sample />
+    );
+    await uploadFile(container);
+
+    await waitFor(async () =>
+      expect(await getLastDeckStore().load()).toMatchObject({
+        recoveryToken: sentRecoveryToken(fetchMock),
+        deckName: 'Biology.apkg',
+      })
+    );
+    expect(
+      screen.queryByText(/can be downloaded again until/)
+    ).not.toBeInTheDocument();
+  });
+
+  it('delivers a guest deck on a browser without crypto.randomUUID', async () => {
+    showVisitor(signedOutVisitor);
+    stubRecovery(vi.fn());
+    closeAndReopenBrowser();
+    vi.stubGlobal('crypto', {
+      getRandomValues: globalThis.crypto.getRandomValues.bind(
+        globalThis.crypto
+      ),
+    });
+    vi.stubGlobal('fetch', deckResponse());
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    await uploadFile(container);
+
+    expect(
+      (await screen.findAllByText(/Your deck is ready/)).length
+    ).toBeGreaterThan(0);
+  });
+
   it('keeps the deck of a signed-out upload without a pass', async () => {
     showVisitor(signedOutVisitor);
     stubRecovery(vi.fn());
@@ -16071,15 +16114,15 @@ describe('UploadForm last deck for a signed-out guest', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('tells a signed-in visitor to upload again when their guest deck was no longer kept', async () => {
+  it('tells a signed-in visitor to upload again when their guest deck was no longer stored', async () => {
     showVisitor(signedInVisitor);
     stubRecovery(vi.fn());
 
     renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
     act(() => reportLastDeckGoneAtSignIn('Biology.apkg'));
 
-    expect(await screen.findByText(/was no longer kept/)).toHaveTextContent(
-      "Your last deck, Biology, was no longer kept, so it isn't in My decks. Upload the file again to add it."
+    expect(await screen.findByText(/was no longer stored/)).toHaveTextContent(
+      "Your last deck, Biology, was no longer stored, so it isn't in My decks. Upload the file again to add it."
     );
   });
 
@@ -16092,11 +16135,11 @@ describe('UploadForm last deck for a signed-out guest', () => {
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} />
     );
-    expect(await screen.findByText(/was no longer kept/)).toBeInTheDocument();
+    expect(await screen.findByText(/was no longer stored/)).toBeInTheDocument();
     await uploadFile(container);
 
     expect(lastDeckGoneAtSignIn()).toBeNull();
-    expect(screen.queryByText(/was no longer kept/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/was no longer stored/)).not.toBeInTheDocument();
   });
 
   it('shows no no-longer-kept line while signed out', async () => {
@@ -16109,7 +16152,7 @@ describe('UploadForm last deck for a signed-out guest', () => {
       await getLastDeckStore().load();
     });
 
-    expect(screen.queryByText(/was no longer kept/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/was no longer stored/)).not.toBeInTheDocument();
   });
 
   it('fetches the stored deck and starts the download', async () => {

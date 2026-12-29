@@ -140,7 +140,7 @@
     "bodyNoName": "Você criou este baralho como convidado, então não há uma cópia online para voltar depois. Com uma conta grátis, cada baralho que você converte é salvo em Meus baralhos. Baixe qualquer um deles de novo, de qualquer dispositivo.",
     "cta": "Salve seus baralhos, grátis",
     "ctaNotKept": "Criar uma conta gratuita",
-    "keptHeadline": "Cadastre-se em até um dia para adicionar seu baralho mais recente a Meus baralhos",
+    "keptHeadline": "Cadastre-se antes de fechar este navegador para adicionar seu baralho mais recente a Meus baralhos",
     "keptBody": "{{deckName}} fica guardado por um dia. Cadastre-se grátis ou entre antes de fechar este navegador e seu baralho mais recente vai para Meus baralhos. Todo baralho que você converter depois também fica salvo lá.",
     "keptBodyNoName": "Este baralho fica guardado por um dia. Cadastre-se grátis ou entre antes de fechar este navegador e seu baralho mais recente vai para Meus baralhos. Todo baralho que você converter depois também fica salvo lá."
   },

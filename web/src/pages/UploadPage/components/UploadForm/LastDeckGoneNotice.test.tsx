@@ -10,7 +10,7 @@ import {
 import { LastDeckGoneNotice } from './LastDeckGoneNotice';
 
 const GONE_LINE =
-  "Your last deck, Biology, was no longer kept, so it isn't in My decks. Upload the file again to add it.";
+  "Your last deck, Biology, was no longer stored, so it isn't in My decks. Upload the file again to add it.";
 
 describe('LastDeckGoneNotice', () => {
   afterEach(() => {

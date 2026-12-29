@@ -119,8 +119,12 @@ const BROWSER_SESSION_COOKIE = '2anki_deck_session';
 function readBrowserSession(): string | null {
   const cookies = globalThis.document?.cookie ?? '';
   for (const pair of cookies.split(';')) {
-    const [name, value] = pair.trim().split('=');
-    if (name === BROWSER_SESSION_COOKIE && value != null && value.length > 0) {
+    const trimmed = pair.trim();
+    const separator = trimmed.indexOf('=');
+    if (separator < 0) continue;
+    const name = trimmed.slice(0, separator);
+    const value = trimmed.slice(separator + 1);
+    if (name === BROWSER_SESSION_COOKIE && value.length > 0) {
       return value;
     }
   }
@@ -130,8 +134,10 @@ function readBrowserSession(): string | null {
 export function browserSessionForGuestRecord(): string | null {
   const existing = readBrowserSession();
   if (existing != null || globalThis.document == null) return existing;
+  const session = globalThis.crypto?.randomUUID?.();
+  if (session == null) return null;
   const secure = globalThis.location?.protocol === 'https:' ? '; Secure' : '';
-  globalThis.document.cookie = `${BROWSER_SESSION_COOKIE}=${crypto.randomUUID()}; Path=/; SameSite=Lax${secure}`;
+  globalThis.document.cookie = `${BROWSER_SESSION_COOKIE}=${session}; Path=/; SameSite=Lax${secure}`;
   return readBrowserSession();
 }
 
@@ -141,8 +147,10 @@ export function isThisBrowserSession(browserSession?: string): boolean {
 }
 
 // Every reader of the kept deck goes through here. A deck from an earlier
-// browser session belongs, on a shared computer, to someone else: it is
-// neither claimed nor named, and the record is dropped.
+// browser session is neither claimed nor named, and the record is dropped,
+// so the next person at a shared browser is not handed it by accident. This
+// is not access control: the server checks the browser (anon_id cookie and
+// recovery token), not the browser session.
 export async function loadLastDeckOfThisSession(): Promise<LastDeck | null> {
   const store = getLastDeckStore();
   const deck = await store.load();

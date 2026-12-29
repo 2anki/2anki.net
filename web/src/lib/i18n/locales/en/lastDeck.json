@@ -6,5 +6,5 @@
   "gone": "That deck is no longer stored. Upload the file again.",
   "failed": "The download didn't start. Check your connection and try again.",
   "unavailable": "Couldn't download the deck right now. Try again later.",
-  "goneAfterSignIn": "Your last deck, <name>{{name}}</name>, was no longer kept, so it isn't in My decks. Upload the file again to add it."
+  "goneAfterSignIn": "Your last deck, <name>{{name}}</name>, was no longer stored, so it isn't in My decks. Upload the file again to add it."
 }
