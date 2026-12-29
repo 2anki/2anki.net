@@ -841,6 +841,46 @@ describe('the convert step for an account with gift credits', () => {
     ]);
   });
 
+  it('starts off for a file chosen As written even when Claude is on in Card options, and leaves that setting alone', async () => {
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    const chosen = file('lecture.pdf', 1_000);
+    renderCard(true);
+    await screen.findByRole('group');
+    act(() => {
+      hold?.([chosen]);
+    });
+
+    expect(await screen.findByRole('switch')).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    await waitFor(() =>
+      expect(readGiftHandoff(handedOff)).toEqual({
+        files: [chosen],
+        claude: false,
+        from: 'home',
+      })
+    );
+    expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
+      'true'
+    );
+  });
+
+  it('keeps the cost line under the switch while it is off, so the person sees what turning it on would spend', async () => {
+    renderCard(true);
+    await screen.findByRole('group');
+    act(() => {
+      hold?.([file('notes.txt', 60_000)]);
+    });
+
+    expect(await screen.findByRole('switch')).not.toBeChecked();
+    expect(
+      screen.getByText(
+        'About 15 credits, 100 left. Claude stops when your credits run out.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('says how many free credits are left under the card, with no deck count', async () => {
     renderCard(true);
 
