@@ -41,7 +41,6 @@ const SAME_IN_LOCALE = new Map([
 ]);
 
 const PAGES_STILL_IN_ENGLISH = [
-  'ai-flashcard-generator',
   'anki-for-japanese',
   'anki-from-medical-lecture-slides',
   'convert-apkg-to-csv',
@@ -68,14 +67,9 @@ const PAGES_STILL_IN_ENGLISH = [
   'convert-word-to-anki',
   'convert-zorbi-to-anki',
   'goodnotes-to-anki',
-  'markdown-to-anki',
-  'mcat-anki',
   'nclex-anki',
   'nursing-flashcards',
   'powerpoint-to-anki',
-  'quizlet-to-anki',
-  'step1-anki',
-  'usmle-anki',
 ];
 
 const landingResources = import.meta.glob<Tree>(
@@ -182,6 +176,17 @@ describe('landing page translations', () => {
     'translates every landing page section it has in %s',
     (locale) => {
       expect(sectionsStillInEnglish(locale)).toEqual([]);
+    }
+  );
+
+  it.each(NON_ENGLISH_LOCALES)(
+    'has every landing page key English has in %s',
+    (locale) => {
+      const localized = flatten(landingIn(locale));
+      const missing = [...english.keys()].filter(
+        (key) => key.startsWith('pages.') && !localized.has(key)
+      );
+      expect(missing).toEqual([]);
     }
   );
 

@@ -32,7 +32,7 @@ const quizletCopy: LandingCopy = {
     },
     {
       q: 'Do my starred or learned cards come across?',
-      a: "The card content does. Quizlet's study state — starred, mastered, in-progress — isn't in the export, so it doesn't transfer. Anki will start each card fresh, which most learners prefer anyway.",
+      a: "The card content does. Quizlet's study state (starred, mastered, in progress) isn't in the export, so it doesn't transfer. Anki will start each card fresh, which most learners prefer anyway.",
     },
     {
       q: 'What about image-only cards?',
@@ -40,7 +40,7 @@ const quizletCopy: LandingCopy = {
     },
     {
       q: "Is this allowed under Quizlet's terms?",
-      a: "You're moving your own study material between apps you own accounts on. We don't scrape Quizlet — we only read the file you upload. If you don't have an export, we can't help.",
+      a: "You're moving your own study material between apps you own accounts on. We don't scrape Quizlet. We only read the file you upload. If you don't have an export, we can't help.",
     },
   ],
 };

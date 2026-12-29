@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from '../../lib/i18n';
 import LandingPage from './LandingPage';
 import pdfCopy from './copy/pdf';
-import markdownCopy from './copy/markdown';
+import nclexCopy from './copy/nclex';
 import pdfZuAnkiCopy from './copy/pdf-zu-anki';
 import ankiToNotionCopy from './copy/ankiToNotion';
 import type { LandingCopy } from './types';
@@ -49,11 +49,11 @@ describe('LandingPage block languages under a Japanese app', () => {
   });
 
   it('marks the English questions, related links and Anki notes as English', () => {
-    renderLanding(markdownCopy);
-    expect(langOf(screen.getByText(markdownCopy.faqs[0].q))).toBe('en');
-    const related = markdownCopy.relatedLinks?.[0];
+    renderLanding(nclexCopy);
+    expect(langOf(screen.getByText(nclexCopy.faqs[0].q))).toBe('en');
+    const related = nclexCopy.relatedLinks?.[0];
     expect(langOf(screen.getByText(related?.label ?? ''))).toBe('en');
-    const note = markdownCopy.whatComesAcross?.[0];
+    const note = nclexCopy.whatComesAcross?.[0];
     expect(langOf(screen.getByText(note?.title ?? ''))).toBe('en');
   });
 

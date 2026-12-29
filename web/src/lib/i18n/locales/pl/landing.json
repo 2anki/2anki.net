@@ -130,6 +130,30 @@
     "ai-flashcard-generator": {
       "h1": "Fiszki Anki pisane przez AI na podstawie Twoich notatek",
       "subhead": "Wrzuć PDF albo swoje notatki. W każdym płatnym planie, już od Day Pass, Claude czyta plik i pisze fiszki. Konta darmowe dostają talię zbudowaną na podstawie struktury pliku, do 100 fiszek miesięcznie.",
+      "faqs": {
+        "0": {
+          "q": "Co robi AI?",
+          "a": "Claude czyta tekst z przesłanego pliku i pisze na jego podstawie fiszki z pytaniem i odpowiedzią. Pracuje na Twoim pliku, a nie na nazwie tematu, więc fiszki pasują do tego, czego się uczysz. Włącz „Generuj fiszki za pomocą Claude AI” w opcjach przesyłania."
+        },
+        "1": {
+          "q": "Czy AI jest darmowe?",
+          "a": "Fiszki AI z plików PDF i notatek wymagają płatnego planu: Day Pass, Week lub Semester Pass albo subskrypcji Pro. Każdy plan zawiera kredyty AI. Darmowe konto może zamieniać zdjęcia notatek w fiszki dzięki funkcji Zdjęcie na talię, 5 zdjęć miesięcznie. Konwersja pliku bez AI jest darmowa do 100 fiszek miesięcznie."
+        },
+        "2": {
+          "q": "Czy zrobi talię na podstawie samego tematu?",
+          "a": "Nie. Daj mu swoje notatki, slajdy albo strony z podręcznika, a zamieni je w fiszki. Bez materiału nie ma z czym porównać fiszek, więc ich nie wymyśla."
+        },
+        "3": {
+          "q": "Czy mogę zamiast tego pisać fiszki na czacie?",
+          "a": "Tak. W każdym płatnym planie czat do nauki zamienia wklejony tekst w fiszki, które możesz dopracować przed pobraniem talii."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień zdjęcie notatek na karty",
+        "1": "Zamień PDF na Anki",
+        "2": "Zamień strony Notion na Anki",
+        "3": "Zobacz plany i kredyty AI"
+      },
       "example": {
         "deck": "Ekonomia::Notatki z wykładu",
         "noteType": "Basic",
@@ -236,7 +260,53 @@
     },
     "markdown-to-anki": {
       "h1": "Zamień notatki Markdown w karty Anki",
-      "subhead": "Upuść plik .md i pobierz talię — punkty i pary pytanie/odpowiedź przechodzą razem.",
+      "subhead": "Upuść plik .md i pobierz talię. Punkty i pary pytanie/odpowiedź przechodzą razem.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak powstają karty z mojego Markdown?",
+          "a": "Każdy punkt najwyższego poziomu staje się przodem karty. Zagnieżdżony punkt pod nim staje się odpowiedzią. Pierwszy nagłówek nadaje nazwę talii. Pełny przewodnik znajdziesz w dokumentacji."
+        },
+        "1": {
+          "q": "Czy mogę pisać karty jako pary pytanie/odpowiedź zamiast punktów?",
+          "a": "Tak. Napisz je jako 'Q: pytanie', a w następnej linii 'A: odpowiedź', a my rozpoznamy ten wzór. Możesz je mieszać z kartami w formie punktów w tym samym pliku."
+        },
+        "2": {
+          "q": "Czy obsługuje bloki kodu i LaTeX?",
+          "a": "Bloki kodu w potrójnych grawisach trafiają do karty jako zwykły tekst: treść zostaje, czcionka o stałej szerokości nie. LaTeX w $...$ i $$...$$ wyświetla się, jeśli masz włączony MathJax w Anki. Włączysz go w ustawieniach szablonu karty."
+        },
+        "3": {
+          "q": "Co, jeśli mój plik ma tysiące punktów?",
+          "a": "Przekonwertujemy wszystkie. Duże pliki trwają dłużej, zwykle poniżej minuty dla 1000 kart. Darmowy limit przesyłania to 100 MB; powyżej podziel plik albo prześlij zip z mniejszymi plikami."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień strony Notion na Anki",
+        "1": "Zamień plik HTML na Anki",
+        "2": "Zamień PDF na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Programowanie::Git",
         "noteType": "Basic",
@@ -247,7 +317,53 @@
     },
     "mcat-anki": {
       "h1": "Zamień powtórkę materiału do MCAT w karty Anki, które kontrolujesz",
-      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi — aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. Każda lista rozwijana z Notion staje się kartą, a w tekstowym PDF każdy nagłówek trafia na przód, a tekst pod nim na tył.",
+      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi: aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. Każda lista rozwijana z Notion staje się kartą, a w tekstowym PDF każdy nagłówek trafia na przód, a tekst pod nim na tył.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy mogę używać go obok Milesdown albo Jack Sparrow?",
+          "a": "Tak. 2anki tworzy osobną talię z Twojej powtórki materiału. Zaimportuj ją obok Milesdown, Jack Sparrow albo dowolnej gotowej talii do MCAT. Nic nie zostaje nadpisane, a tematy pominięte w tamtych taliach dostają własne karty."
+        },
+        "1": {
+          "q": "Czy wymyśla treści, czy czyta moje notatki?",
+          "a": "Czyta Twoje notatki. Konwersja przesłanego pliku jest deterministyczna: karty powstają z tekstu w Twoim pliku, a nie z nazwy tematu. Twoja tabela aminokwasów, mechanizm z chemii organicznej i lista terminów z psychologii stają się kartami zgodnymi z tym, czego naprawdę się uczysz."
+        },
+        "2": {
+          "q": "A co ze wzorami i diagramami?",
+          "a": "Diagramy osadzone w slajdach lub na stronie Notion trafiają do karty jako obrazy. Wzory wyświetlają się jako tekst lub obraz, w którym je zapisano, a każdą kartę można edytować w Anki po imporcie."
+        },
+        "3": {
+          "q": "Czy konwertować całą powtórkę materiału naraz?",
+          "a": "Przesyłaj jeden przedmiot naraz (jeden rozdział biochemii, jeden temat z chemii organicznej) zamiast całego MCAT w jednym pliku. Anki planuje talie po 500 kart dużo lepiej niż po 5000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień notatki z First Aid na karty do Step 1",
+        "1": "Twórz karty Anki do NCLEX z własnych notatek",
+        "2": "Zamień PDF na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "MCAT::Biochemia",
         "noteType": "Cloze",
@@ -448,6 +564,52 @@
     "quizlet-to-anki": {
       "h1": "Przenieś swój zestaw Quizlet do Anki",
       "subhead": "Wyeksportuj z Quizlet, upuść plik tutaj i pobierz talię Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak wyciągnąć zestaw z Quizlet?",
+          "a": "Sposób eksportu w Quizlet zmieniał się kilka razy. Wyszukaj „export your set” na help.quizlet.com, aby znaleźć aktualną ścieżkę. Gdy masz już tekst, zapisz go jako plik .txt i upuść tutaj."
+        },
+        "1": {
+          "q": "Czy karty oznaczone gwiazdką lub opanowane też przejdą?",
+          "a": "Treść kart tak. Stan nauki z Quizlet (gwiazdka, opanowane, w trakcie) nie trafia do eksportu, więc się nie przenosi. Anki zacznie każdą kartę od nowa, co większość uczących się i tak woli."
+        },
+        "2": {
+          "q": "A karty z samym obrazem?",
+          "a": "Karty z obrazami działają, jeśli eksport zawiera adresy URL obrazów. Eksport Quizlet w postaci zwykłego tekstu zawiera tylko tekst, więc obrazy są pomijane. Jeśli masz Quizlet Plus, bogatszy eksport je zachowuje."
+        },
+        "3": {
+          "q": "Czy regulamin Quizlet na to pozwala?",
+          "a": "Przenosisz własne materiały do nauki między aplikacjami, w których masz konta. Nie pobieramy danych z Quizlet automatycznie. Czytamy tylko plik, który przesyłasz. Bez eksportu nie możemy pomóc."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przenieś fiszki Brainscape do Anki",
+        "1": "Przenieś fiszki StudyStack do Anki",
+        "2": "Zamień arkusz CSV lub Excel na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Quizlet::Pojęcia z biologii",
         "noteType": "Basic (and reversed card)",
@@ -459,6 +621,53 @@
     "step1-anki": {
       "h1": "Zamień adnotacje z First Aid i notatki z wykładów w karty do Step 1, które kontrolujesz",
       "subhead": "Prześlij opisane strony First Aid, konspekty Pathoma lub pliki PDF z wykładów. 2anki tworzy każdą kartę z tekstu Twojego pliku, a w PDF ze slajdami tekstowymi tytuł slajdu trafia na przód, a punkty na tył.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy mogę dalej używać AnKing obok własnych kart?",
+          "a": "Tak. 2anki tworzy osobną talię z Twoich notatek: opisanego First Aid, podsumowania Pathoma, slajdów z wykładów. Zaimportuj ją obok AnKing, Zanki albo dowolnej gotowej talii do Step 1. Nic nie zostaje nadpisane, a luki, które oznaczasz, dostają własne karty."
+        },
+        "1": {
+          "q": "Czy wymyśla fakty, czy tylko czyta moje notatki?",
+          "a": "Czyta Twoje notatki. Konwersja przesłanego pliku jest deterministyczna: karty powstają z tekstu w Twoim pliku, a nie z nazwy tematu czy zgadywania modelu. Powtarzasz dokładnie to, co opisujesz w notatkach, więc powtórki w odstępach utrwalają prawdziwy materiał o wysokiej wartości, a nie wiarygodnie brzmiące wypełniacze."
+        },
+        "2": {
+          "q": "Czy mogę przesłać PDF z First Aid, Notion albo slajdy?",
+          "a": "Dowolny PDF z warstwą tekstową (mają ją eksporty slajdów i opisane pliki PDF z First Aid), eksport Notion, PowerPoint, Markdown albo CSV. Zeskanowane strony najpierw potrzebują OCR: Podgląd w macOS i Adobe Acrobat dodają warstwę tekstową."
+        },
+        "3": {
+          "q": "Czy konwertować cały układ naraz?",
+          "a": "Przesyłaj jeden blok naraz (jeden układ narządów, jeden rozdział Pathoma) zamiast całego Step 1 w jednym pliku. Anki planuje i udostępnia talie po 500 kart dużo sprawniej niż po 5000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Twórz talie Anki do USMLE z własnych notatek",
+        "1": "Zamień slajdy z wykładów medycznych na karty Anki",
+        "2": "Twórz karty Anki do NCLEX z własnych notatek",
+        "3": "Zamień PDF na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Step 1::Mikrobiologia",
         "noteType": "Basic",
@@ -470,6 +679,49 @@
     "usmle-anki": {
       "h1": "Talie do USMLE Step 1 i Step 2 z Twoich własnych notatek",
       "subhead": "Prześlij slajdy z wykładów, eksporty First Aid lub dowolny plik PDF. W PDF ze slajdami tekstowymi każdy slajd staje się kartą, z tytułem na przodzie i punktami na tyle.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagramy",
+          "body": "Diagramy osadzone w slajdach trafiają do karty jako obrazy, więc powtarzasz je w kontekście."
+        },
+        "1": {
+          "title": "Karty z zasłanianiem obrazu",
+          "body": "Zasłanianie obrazu to wbudowana funkcja Anki. Po imporcie użyj edytora zasłaniania obrazu w Anki, aby zasłonić podpisy bezpośrednio na diagramach."
+        },
+        "2": {
+          "title": "Tytuły slajdów",
+          "body": "W PDF ze slajdami tekstowymi każdy slajd staje się kartą, z tytułem na przodzie i punktami na tyle."
+        },
+        "3": {
+          "title": "Zagnieżdżone listy",
+          "body": "W PDF ze slajdami tekstowymi zagnieżdżone punkty zostają na tyle karty swojego slajdu, w oryginalnej kolejności, więc etapy patofizjologii i listy diagnostyki różnicowej czytają się jak jedna odpowiedź."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy zeskanowane pliki PDF działają?",
+          "a": "Tylko jeśli skan ma warstwę tekstową z OCR. Slajdy wyeksportowane z PowerPointa lub Keynote zawsze ją mają. Jeśli skanujesz papierowe notatki telefonem, najpierw przepuść je przez narzędzie OCR. Potrafią to zarówno Podgląd w macOS, jak i Adobe Acrobat."
+        },
+        "1": {
+          "q": "Czy tworzy karty z zasłanianiem obrazu?",
+          "a": "Zasłanianie obrazu to wbudowana funkcja edytora kart w Anki, a nie coś, co 2anki tworzy podczas konwersji. 2anki przenosi Twoje diagramy jako obrazy. Otwórz gotową talię w Anki, wybierz kartę z obrazem i dodaj maski narzędziem do zasłaniania obrazu w Anki."
+        },
+        "2": {
+          "q": "Czy poradzi sobie ze slajdami z całego kursu?",
+          "a": "Tak. Przesyłaj jeden blok naraz (jeden moduł, jeden tydzień, jeden układ narządów) zamiast slajdów z całego roku w jednym pliku. Anki radzi sobie dużo lepiej z taliami po 500 kart niż po 5000, a mniejsze talie łatwiej zaplanować i udostępnić."
+        },
+        "3": {
+          "q": "Czym to się różni od Quizlet?",
+          "a": "Anki używa algorytmu powtórek w odstępach, który planuje każdą kartę zależnie od tego, jak dobrze ją pamiętasz, więc ważne karty, z którymi masz problem, wracają szybciej. Quizlet pozwala ćwiczyć na fiszkach, ale nie planuje kart w ten sam sposób. Jeśli Twój kierunek lub grupa nauki korzysta z Anki, 2anki trzyma Twoje talie w tym samym ekosystemie."
+        }
+      },
+      "relatedLinks": {
+        "0": "Twórz fiszki z pielęgniarstwa ze slajdów z wykładów",
+        "1": "Zamień slajdy z wykładów medycznych na karty Anki",
+        "2": "Zamień notatki z First Aid na karty do Step 1",
+        "3": "Zamień PDF na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "USMLE::Step 2 CK::Kardiologia",
         "noteType": "Basic",

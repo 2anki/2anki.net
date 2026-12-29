@@ -130,6 +130,30 @@
     "ai-flashcard-generator": {
       "h1": "Flashcard Anki scritte dall'IA a partire dai tuoi appunti",
       "subhead": "Carica un PDF o i tuoi appunti. Con qualsiasi piano a pagamento, a partire da un Day Pass, Claude legge il file e scrive le carte. Gli account gratuiti ricevono un mazzo creato dalla struttura del file, fino a 100 carte al mese.",
+      "faqs": {
+        "0": {
+          "q": "Cosa fa l'IA?",
+          "a": "Claude legge il testo del file che carichi e ne ricava carte con domanda e risposta. Lavora sul tuo file, non sul nome di un argomento, quindi le carte corrispondono a ciò che hai studiato. Attiva «Genera flashcard con Claude AI» nelle opzioni di caricamento."
+        },
+        "1": {
+          "q": "L'IA è gratuita?",
+          "a": "Le carte con IA da PDF e appunti richiedono un piano a pagamento: un Day Pass, un Week o Semester Pass, o un abbonamento Pro. Ogni piano include crediti IA. Un account gratuito può trasformare le foto degli appunti in carte con Da foto a mazzo, 5 foto al mese. Convertire un file senza IA è gratis fino a 100 carte al mese."
+        },
+        "2": {
+          "q": "Può creare un mazzo partendo solo da un argomento?",
+          "a": "No. Dagli i tuoi appunti, le slide o le pagine del libro e li trasforma in carte. Senza materiale non c'è nulla con cui verificare le carte, quindi non le inventa."
+        },
+        "3": {
+          "q": "Posso invece scrivere le carte in una chat?",
+          "a": "Sì. Con qualsiasi piano a pagamento, la chat di studio trasforma il testo che incolli in carte che puoi rifinire prima di scaricare il mazzo."
+        }
+      },
+      "relatedLinks": {
+        "0": "Trasforma una foto dei tuoi appunti in carte",
+        "1": "Converti un PDF in Anki",
+        "2": "Converti pagine di Notion in Anki",
+        "3": "Vedi i piani e i crediti IA"
+      },
       "example": {
         "deck": "Economia::Appunti delle lezioni",
         "noteType": "Basic",
@@ -236,7 +260,53 @@
     },
     "markdown-to-anki": {
       "h1": "Trasforma gli appunti Markdown in carte Anki",
-      "subhead": "Trascina un file .md e scarica un mazzo — punti elenco e coppie D/R vengono mantenuti.",
+      "subhead": "Trascina un file .md e scarica un mazzo. Punti elenco e coppie D/R vengono mantenuti.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come vengono create le carte dal mio Markdown?",
+          "a": "Ogni punto elenco di primo livello diventa il fronte di una carta. Un punto annidato sotto diventa la risposta. Il primo titolo dà il nome al mazzo. Trovi una guida completa nella documentazione."
+        },
+        "1": {
+          "q": "Posso scrivere le carte come coppie D/R invece che come elenco puntato?",
+          "a": "Sì. Scrivile come 'Q: domanda' seguito da 'A: risposta' nella riga successiva e riconosceremo lo schema. Puoi mescolarle con carte a elenco puntato nello stesso file."
+        },
+        "2": {
+          "q": "Gestisce blocchi di codice e LaTeX?",
+          "a": "I blocchi di codice con tre backtick arrivano come testo semplice dentro la carta: il contenuto resta, lo stile a spaziatura fissa no. Il LaTeX tra $...$ e $$...$$ viene visualizzato se hai MathJax attivo in Anki. Attivalo nelle impostazioni del modello di carta."
+        },
+        "3": {
+          "q": "E se il mio file ha migliaia di punti elenco?",
+          "a": "Li convertiamo tutti. I file grandi richiedono più tempo, di solito meno di un minuto per 1.000 carte. Il limite di caricamento gratuito è 100 MB; oltre, dividi il file o carica uno zip con file più piccoli."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti pagine di Notion in Anki",
+        "1": "Converti un file HTML in Anki",
+        "2": "Converti un PDF in Anki",
+        "3": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Programmazione::Git",
         "noteType": "Basic",
@@ -247,7 +317,53 @@
     },
     "mcat-anki": {
       "h1": "Trasforma il tuo ripasso di contenuti MCAT in carte Anki che controlli tu",
-      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti di ripasso — amminoacidi, reazioni di chimica organica, termini di psicologia e sociologia. Ogni toggle di Notion diventa una carta e, in un PDF di testo, ogni titolo va sul fronte e il testo sottostante sul retro.",
+      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti di ripasso: amminoacidi, reazioni di chimica organica, termini di psicologia e sociologia. Ogni toggle di Notion diventa una carta e, in un PDF di testo, ogni titolo va sul fronte e il testo sottostante sul retro.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Posso usarlo insieme a Milesdown o Jack Sparrow?",
+          "a": "Sì. 2anki crea un mazzo separato dal tuo ripasso di contenuti. Importalo accanto a Milesdown, Jack Sparrow o qualsiasi mazzo MCAT già pronto. Non viene sovrascritto nulla, e gli argomenti che quei mazzi tralasciano hanno le loro carte."
+        },
+        "1": {
+          "q": "Inventa contenuti o legge i miei appunti?",
+          "a": "Legge i tuoi appunti. La conversione dei file caricati è deterministica: le carte nascono dal testo del tuo file, non dal nome di un argomento. La tua tabella degli amminoacidi, il tuo meccanismo di chimica organica, il tuo elenco di termini di psicologia diventano carte che corrispondono a ciò che hai studiato davvero."
+        },
+        "2": {
+          "q": "E le equazioni e i diagrammi?",
+          "a": "I diagrammi inseriti nelle slide o nella pagina Notion arrivano come immagini dentro la carta. Le equazioni appaiono come il testo o l'immagine in cui le hai scritte, e ogni carta resta modificabile in Anki dopo l'importazione."
+        },
+        "3": {
+          "q": "Conviene convertire tutto il ripasso di contenuti in una volta?",
+          "a": "Carica una materia alla volta (un capitolo di biochimica, un argomento di chimica organica) invece di tutto il MCAT in un solo file. Anki pianifica molto meglio mazzi da 500 carte che da 5.000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Trasforma i tuoi appunti di First Aid in carte per lo Step 1",
+        "1": "Crea carte Anki per il NCLEX dai tuoi appunti",
+        "2": "Converti un PDF in Anki",
+        "3": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "MCAT::Biochimica",
         "noteType": "Cloze",
@@ -448,6 +564,52 @@
     "quizlet-to-anki": {
       "h1": "Sposta il tuo set Quizlet su Anki",
       "subhead": "Esporta da Quizlet, trascina il file qui e scarica un mazzo Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come porto il mio set fuori da Quizlet?",
+          "a": "Il percorso di esportazione di Quizlet è cambiato più volte. Cerca «export your set» su help.quizlet.com per trovare quello attuale. Quando hai il testo, salvalo come file .txt e trascinalo qui."
+        },
+        "1": {
+          "q": "Le carte con la stella o già imparate passano?",
+          "a": "Il contenuto delle carte sì. Lo stato di studio di Quizlet (con stella, padroneggiate, in corso) non è nell'export, quindi non viene trasferito. Anki riparte da zero con ogni carta, cosa che la maggior parte di chi studia preferisce comunque."
+        },
+        "2": {
+          "q": "E le carte con solo un'immagine?",
+          "a": "Le carte con immagini funzionano se l'export include gli URL delle immagini. L'export in testo semplice di Quizlet contiene solo testo, quindi le immagini vengono saltate. Se hai Quizlet Plus, l'export più completo le mantiene."
+        },
+        "3": {
+          "q": "È consentito dai termini di Quizlet?",
+          "a": "Stai spostando il tuo materiale di studio tra app su cui hai un account. Non facciamo scraping di Quizlet. Leggiamo solo il file che carichi. Se non hai un export, non possiamo aiutarti."
+        }
+      },
+      "relatedLinks": {
+        "0": "Sposta le flashcard Brainscape su Anki",
+        "1": "Sposta le flashcard StudyStack su Anki",
+        "2": "Converti un foglio CSV o Excel in Anki",
+        "3": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Quizlet::Termini di biologia",
         "noteType": "Basic (and reversed card)",
@@ -459,6 +621,53 @@
     "step1-anki": {
       "h1": "Trasforma le tue annotazioni di First Aid e gli appunti delle lezioni in carte per lo Step 1 che controlli tu",
       "subhead": "Carica le tue pagine annotate di First Aid, gli schemi di Pathoma o i PDF delle lezioni. 2anki crea ogni carta dal testo del tuo file e, in un PDF di slide con testo, il titolo va sul fronte e i punti elenco sul retro.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Posso continuare a usare AnKing insieme alle mie carte?",
+          "a": "Sì. 2anki crea un mazzo separato dai tuoi appunti: il tuo First Aid annotato, il tuo riassunto di Pathoma, le tue slide delle lezioni. Importalo accanto ad AnKing, Zanki o qualsiasi mazzo già pronto per lo Step 1. Non viene sovrascritto nulla, e le lacune che hai segnato hanno le loro carte."
+        },
+        "1": {
+          "q": "Inventa fatti o legge solo i miei appunti?",
+          "a": "Legge i tuoi appunti. La conversione dei file caricati è deterministica: le carte nascono dal testo del tuo file, non dal nome di un argomento né dalle ipotesi di un modello. Quello che hai annotato è quello che ripassi, così la ripetizione spaziata rinforza il vero materiale ad alto rendimento invece di riempitivi plausibili."
+        },
+        "2": {
+          "q": "Posso caricare un PDF di First Aid, Notion o slide?",
+          "a": "Qualsiasi PDF con un livello di testo (le slide esportate e i PDF annotati di First Aid ce l'hanno), un export di Notion, PowerPoint, Markdown o CSV. Le pagine scansionate richiedono prima l'OCR: Anteprima su macOS e Adobe Acrobat aggiungono entrambi un livello di testo."
+        },
+        "3": {
+          "q": "Conviene convertire un intero apparato in una volta?",
+          "a": "Carica un blocco alla volta (un apparato, un capitolo di Pathoma) invece di tutto lo Step 1 in un solo file. Anki pianifica e condivide mazzi da 500 carte molto più agevolmente che da 5.000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Crea mazzi Anki per l'USMLE dai tuoi appunti",
+        "1": "Trasforma le slide delle lezioni di medicina in carte Anki",
+        "2": "Crea carte Anki per il NCLEX dai tuoi appunti",
+        "3": "Converti un PDF in Anki",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Step 1::Microbiologia",
         "noteType": "Basic",
@@ -470,6 +679,49 @@
     "usmle-anki": {
       "h1": "Mazzi USMLE Step 1 e Step 2 dai tuoi appunti",
       "subhead": "Carica slide di lezioni, export di First Aid o qualsiasi PDF. In un PDF di slide con testo, ogni slide diventa una carta, con il titolo sul fronte e i punti elenco sul retro.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagrammi",
+          "body": "I diagrammi inseriti nelle slide arrivano come immagini dentro la carta, così li ripassi nel loro contesto."
+        },
+        "1": {
+          "title": "Carte con occlusione immagini",
+          "body": "L'occlusione immagini è una funzione nativa di Anki. Dopo l'importazione, usa l'editor di occlusione immagini di Anki per coprire le etichette direttamente sui tuoi diagrammi."
+        },
+        "2": {
+          "title": "Titoli delle slide",
+          "body": "In un PDF di slide con testo, ogni slide diventa una carta, con il titolo sul fronte e i punti elenco sul retro."
+        },
+        "3": {
+          "title": "Elenchi annidati",
+          "body": "In un PDF di slide con testo, i punti elenco annidati restano sul retro della carta della loro slide, nell'ordine in cui li hai scritti, così i passaggi di fisiopatologia e gli elenchi di diagnosi differenziale si leggono come un'unica risposta."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "I PDF scansionati funzionano?",
+          "a": "Solo se la scansione ha un livello di testo creato con l'OCR. Le slide esportate da PowerPoint o Keynote lo hanno sempre. Se hai scansionato appunti cartacei con il telefono, passali prima in uno strumento OCR. Anteprima su macOS e Adobe Acrobat lo fanno entrambi."
+        },
+        "1": {
+          "q": "Può creare carte con occlusione immagini?",
+          "a": "L'occlusione immagini è una funzione nativa integrata nell'editor delle carte di Anki, non qualcosa che 2anki crea durante la conversione. 2anki porta i tuoi diagrammi come immagini. Apri il mazzo ottenuto in Anki, seleziona una carta con immagine e usa lo strumento di occlusione immagini di Anki per aggiungere le maschere."
+        },
+        "2": {
+          "q": "Riesce a gestire le slide di un intero corso?",
+          "a": "Sì. Carica un blocco alla volta (un modulo, una settimana, un apparato) invece delle slide di un anno intero in un solo file. Anki gestisce molto meglio mazzi da 500 carte che da 5.000, e i mazzi più piccoli sono più facili da pianificare e condividere."
+        },
+        "3": {
+          "q": "In cosa è diverso da Quizlet?",
+          "a": "Anki usa un algoritmo di ripetizione spaziata che pianifica ogni carta in base a quanto bene la ricordavi, così le carte ad alto rendimento su cui fatichi tornano prima. Quizlet offre esercizi con le flashcard ma non pianifica le carte allo stesso modo. Se il tuo corso o il tuo gruppo di studio usa Anki, 2anki tiene i tuoi mazzi nello stesso ecosistema."
+        }
+      },
+      "relatedLinks": {
+        "0": "Crea flashcard di infermieristica dalle slide delle lezioni",
+        "1": "Trasforma le slide delle lezioni di medicina in carte Anki",
+        "2": "Trasforma i tuoi appunti di First Aid in carte per lo Step 1",
+        "3": "Converti un PDF in Anki",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "USMLE::Step 2 CK::Cardiologia",
         "noteType": "Basic",
@@ -630,7 +882,7 @@
     },
     "convert-notion-export-to-anki": {
       "h1": "Export di Notion ad Anki: carica un .zip, ottieni un mazzo",
-      "subhead": "Hai già esportato la tua pagina di Notion? Trascina il file .zip o HTML e scarica un .apkg. Nessuna connessione, nessuna riformattazione.",
+      "subhead": "Hai già esportato la tua pagina di Notion? Trascina il file .zip o HTML e scarica un .apkg. Senza collegare Notion, senza riformattare.",
       "steps": {
         "0": {
           "title": "Esporta da Notion",
@@ -674,7 +926,7 @@
       "faqs": {
         "0": {
           "q": "Devo collegare Notion per convertire un export?",
-          "a": "No. La via dell'export funziona senza collegamento: il file ce l'hai già. Collegare Notion serve solo per incollare il link di una pagina dal vivo, che viene riletta per te."
+          "a": "No. La via dell'export funziona senza collegare Notion: il file ce l'hai già. Collegare Notion serve solo per incollare il link di una pagina dal vivo, che viene riletta per te."
         },
         "1": {
           "q": "Come esporto una pagina di Notion in HTML?",

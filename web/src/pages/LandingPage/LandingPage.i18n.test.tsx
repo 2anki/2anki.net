@@ -12,6 +12,11 @@ import nursingCopy from './copy/nursing';
 import ankiToNotionCopy from './copy/ankiToNotion';
 import notionCopy from './copy/notion';
 import pdfCopy from './copy/pdf';
+import aiFlashcardGeneratorCopy from './copy/ai-flashcard-generator';
+import step1Copy from './copy/step1';
+import mcatCopy from './copy/mcat';
+import quizletCopy from './copy/quizlet';
+import markdownCopy from './copy/markdown';
 import type { LandingCopy } from './types';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 
@@ -292,6 +297,37 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
           step.title,
           step.body,
         ]),
+        ...Object.values(page.whatComesAcross ?? {}).flatMap((item) => [
+          item.title,
+          item.body,
+        ]),
+        ...Object.values(page.faqs).flatMap((faq) => [faq.q, faq.a]),
+        ...Object.values(page.relatedLinks),
+      ];
+      for (const text of shown) {
+        for (const element of screen.getAllByText(text)) {
+          expect(langOf(element)).toBe(lang);
+        }
+      }
+      expect(
+        screen.getByRole('heading', { level: 1, name: page.h1 })
+      ).toBeInTheDocument();
+      expect(screen.queryByText(copy.faqs[0].q)).toBeNull();
+      expect(Object.keys(page.faqs)).toHaveLength(copy.faqs.length);
+    });
+
+    it.each<[string, LandingCopy]>([
+      ['ai-flashcard-generator', aiFlashcardGeneratorCopy],
+      ['usmle-anki', usmleCopy],
+      ['step1-anki', step1Copy],
+      ['mcat-anki', mcatCopy],
+      ['quizlet-to-anki', quizletCopy],
+      ['markdown-to-anki', markdownCopy],
+    ])('shows every section of %s in the app language', (pageKey, copy) => {
+      renderLandingPage(copy);
+      const page = localePages(lang)[pageKey];
+      const shown = [
+        page.subhead,
         ...Object.values(page.whatComesAcross ?? {}).flatMap((item) => [
           item.title,
           item.body,

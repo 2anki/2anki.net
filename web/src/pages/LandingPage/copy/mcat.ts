@@ -12,12 +12,12 @@ const mcatCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/mcat-anki',
-  title: 'MCAT Anki cards from your content review — 2anki',
+  title: 'MCAT Anki cards from your content review | 2anki',
   description:
     'Turn your content-review notes, amino acid sheets, and orgo reactions into clean MCAT Anki cards. Built from your own material. No invented facts. | 2anki',
   h1: 'Turn your MCAT content review into Anki cards you control',
   subhead:
-    'Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and in a text PDF each heading goes on the front with the text under it on the back.',
+    'Drop a PDF or Notion export of your content-review notes: amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and in a text PDF each heading goes on the front with the text under it on the back.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
@@ -26,7 +26,7 @@ const mcatCopy: LandingCopy = {
     },
     {
       q: 'Does it invent content or read my notes?',
-      a: 'It reads your notes. Upload conversion is deterministic — cards come from the text in your file, not from a topic name. Your amino acid table, your orgo mechanism, your psych term list become cards that match what you actually studied.',
+      a: 'It reads your notes. Upload conversion is deterministic: cards come from the text in your file, not from a topic name. Your amino acid table, your orgo mechanism, your psych term list become cards that match what you actually studied.',
     },
     {
       q: 'What about equations and diagrams?',
@@ -34,7 +34,7 @@ const mcatCopy: LandingCopy = {
     },
     {
       q: 'Should I convert all of content review at once?',
-      a: 'Upload one subject at a time — one biochem chapter, one orgo topic — rather than the whole MCAT in one file. Anki schedules 500-card decks far better than 5 000-card ones.',
+      a: 'Upload one subject at a time (one biochem chapter, one orgo topic) rather than the whole MCAT in one file. Anki schedules 500-card decks far better than 5 000-card ones.',
     },
   ],
 };

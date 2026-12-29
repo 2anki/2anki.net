@@ -130,6 +130,30 @@
     "ai-flashcard-generator": {
       "h1": "AI-flashcards voor Anki, geschreven uit je eigen aantekeningen",
       "subhead": "Upload een pdf of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand.",
+      "faqs": {
+        "0": {
+          "q": "Wat doet de AI?",
+          "a": "Claude leest de tekst in je upload en schrijft er vraag-en-antwoordkaarten van. Het werkt vanuit je bestand, niet vanuit een onderwerpnaam, dus de kaarten passen bij wat je hebt geleerd. Zet \"Flashcards genereren met Claude AI\" aan in de uploadopties."
+        },
+        "1": {
+          "q": "Is de AI gratis?",
+          "a": "AI-kaarten van PDF's en aantekeningen vragen een betaald plan: een Day Pass, een Week of Semester Pass, of een Pro-abonnement. Elk plan bevat AI-credits. Met een gratis account kun je met Foto naar deck foto's van aantekeningen omzetten in kaarten, 5 foto's per maand. Een bestand zonder AI omzetten is gratis tot 100 kaarten per maand."
+        },
+        "2": {
+          "q": "Kan het zelf een deck maken over een onderwerp?",
+          "a": "Nee. Geef het je aantekeningen, slides of pagina's uit je studieboek en het maakt er kaarten van. Zonder materiaal is er niets om de kaarten aan te toetsen, dus verzint het ze niet."
+        },
+        "3": {
+          "q": "Kan ik kaarten ook in een chat schrijven?",
+          "a": "Ja. Met elk betaald plan maakt de studiechat van tekst die je plakt kaarten die je kunt bijwerken voordat je het deck downloadt."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een foto van je aantekeningen omzetten in kaarten",
+        "1": "Een PDF omzetten naar Anki",
+        "2": "Notion-pagina's omzetten naar Anki",
+        "3": "Abonnementen en AI-credits bekijken"
+      },
       "example": {
         "deck": "Economie::Collegeaantekeningen",
         "noteType": "Basic",
@@ -236,7 +260,53 @@
     },
     "markdown-to-anki": {
       "h1": "Zet Markdown-notities om in Anki-kaarten",
-      "subhead": "Sleep een .md-bestand hierheen en download een deck — bullets en vraag-antwoordparen komen mee.",
+      "subhead": "Sleep een .md-bestand hierheen en download een deck. Bullets en vraag-antwoordparen komen mee.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe worden kaarten gemaakt van mijn Markdown?",
+          "a": "Elke bullet op het hoogste niveau wordt de voorkant van een kaart. Een geneste bullet eronder wordt het antwoord. De eerste kop geeft het deck zijn naam. Er staat een volledige handleiding in de documentatie."
+        },
+        "1": {
+          "q": "Kan ik de kaarten als vraag-antwoordparen schrijven in plaats van als bullets?",
+          "a": "Ja. Schrijf ze als 'Q: vraag' met op de volgende regel 'A: antwoord' en we herkennen het patroon. Je kunt ze in hetzelfde bestand combineren met kaarten in bulletvorm."
+        },
+        "2": {
+          "q": "Werkt het met codeblokken en LaTeX?",
+          "a": "Codeblokken met drie backticks komen als platte tekst in de kaart: de inhoud blijft, de monospace-opmaak niet. LaTeX tussen $...$ en $$...$$ wordt weergegeven als MathJax aanstaat in Anki. Zet het aan in de instellingen van de kaartsjabloon."
+        },
+        "3": {
+          "q": "Wat als mijn bestand duizenden bullets heeft?",
+          "a": "We zetten ze allemaal om. Grote bestanden duren langer, meestal minder dan een minuut voor 1.000 kaarten. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-pagina's omzetten naar Anki",
+        "1": "Een HTML-bestand omzetten naar Anki",
+        "2": "Een PDF omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Programmeren::Git",
         "noteType": "Basic",
@@ -247,7 +317,53 @@
     },
     "mcat-anki": {
       "h1": "Zet je MCAT-stof om in Anki-kaarten die je zelf beheert",
-      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen — aminozuren, orgo-reacties, psych- en soc-termen. Elke toggle in Notion wordt een kaart, en in een tekst-PDF komt elke kop op de voorkant en de tekst eronder op de achterkant.",
+      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen: aminozuren, orgo-reacties, psych- en soc-termen. Elke toggle in Notion wordt een kaart, en in een tekst-PDF komt elke kop op de voorkant en de tekst eronder op de achterkant.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kan ik het naast Milesdown of Jack Sparrow gebruiken?",
+          "a": "Ja. 2anki bouwt een apart deck van je eigen stofnotities. Importeer het naast Milesdown, Jack Sparrow of een ander kant-en-klaar MCAT-deck. Er wordt niets overschreven, en de onderwerpen die die decks missen krijgen hun eigen kaarten."
+        },
+        "1": {
+          "q": "Verzint het inhoud of leest het mijn aantekeningen?",
+          "a": "Het leest je aantekeningen. Het omzetten van een upload is deterministisch: de kaarten komen uit de tekst in je bestand, niet uit een onderwerpnaam. Je aminozurentabel, je orgo-mechanisme en je lijst met psych-termen worden kaarten die passen bij wat je echt hebt geleerd."
+        },
+        "2": {
+          "q": "Hoe zit het met formules en diagrammen?",
+          "a": "Diagrammen in je slides of Notion-pagina komen als afbeeldingen in de kaart terecht. Formules verschijnen als de tekst of afbeelding waarin je ze schreef, en elke kaart kun je na het importeren in Anki bewerken."
+        },
+        "3": {
+          "q": "Moet ik alle stof in één keer omzetten?",
+          "a": "Upload één vak tegelijk (één hoofdstuk biochemie, één orgo-onderwerp) in plaats van de hele MCAT in één bestand. Anki plant decks van 500 kaarten veel beter in dan decks van 5.000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Je First Aid-aantekeningen omzetten in Step 1-kaarten",
+        "1": "NCLEX-kaarten voor Anki maken van je aantekeningen",
+        "2": "Een PDF omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "MCAT::Biochemie",
         "noteType": "Cloze",
@@ -448,6 +564,52 @@
     "quizlet-to-anki": {
       "h1": "Verplaats je Quizlet-set naar Anki",
       "subhead": "Exporteer uit Quizlet, sleep het bestand hierheen en download een Anki-deck.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe haal ik mijn set uit Quizlet?",
+          "a": "De exportroute van Quizlet is een paar keer veranderd. Zoek op help.quizlet.com naar \"export your set\" om de huidige route te vinden. Heb je de tekst, sla hem dan op als .txt-bestand en sleep het hierheen."
+        },
+        "1": {
+          "q": "Komen mijn gemarkeerde of geleerde kaarten mee?",
+          "a": "De inhoud van de kaarten wel. De studiestatus in Quizlet (met ster, beheerst, bezig) staat niet in de export en gaat dus niet mee. Anki begint elke kaart opnieuw, wat de meeste studenten toch al liever hebben."
+        },
+        "2": {
+          "q": "En kaarten met alleen een afbeelding?",
+          "a": "Afbeeldingskaarten werken als de export afbeeldings-URL's bevat. De platte-tekstexport van Quizlet bevat alleen tekst, dus afbeeldingen worden overgeslagen. Heb je Quizlet Plus, dan houdt de uitgebreidere export ze."
+        },
+        "3": {
+          "q": "Mag dit volgens de voorwaarden van Quizlet?",
+          "a": "Je verplaatst je eigen studiemateriaal tussen apps waar je een account hebt. We scrapen Quizlet niet. We lezen alleen het bestand dat je uploadt. Heb je geen export, dan kunnen we je niet helpen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Brainscape-flashcards naar Anki verplaatsen",
+        "1": "StudyStack-flashcards naar Anki verplaatsen",
+        "2": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Quizlet::Biologiebegrippen",
         "noteType": "Basic (and reversed card)",
@@ -459,6 +621,53 @@
     "step1-anki": {
       "h1": "Zet je First Aid-aantekeningen en collegeaantekeningen om in Step 1-kaarten die je zelf beheert",
       "subhead": "Upload je geannoteerde First Aid-pagina's, Pathoma-schema's of college-PDF's. 2anki maakt elke kaart van de tekst in je bestand, en in een PDF met tekstslides komt de titel op de voorkant en de bullets op de achterkant.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kan ik AnKing blijven gebruiken naast mijn eigen kaarten?",
+          "a": "Ja. 2anki bouwt een apart deck van je eigen aantekeningen: je geannoteerde First Aid, je Pathoma-samenvatting, je collegeslides. Importeer het naast AnKing, Zanki of een ander kant-en-klaar Step 1-deck. Er wordt niets overschreven, en de gaten die je hebt gemarkeerd krijgen hun eigen kaarten."
+        },
+        "1": {
+          "q": "Verzint het feiten of leest het alleen mijn aantekeningen?",
+          "a": "Het leest je aantekeningen. Het omzetten van een upload is deterministisch: de kaarten komen uit de tekst in je bestand, niet uit een onderwerpnaam of de gok van een model. Wat je hebt geannoteerd, is wat je herhaalt, zodat spaced repetition de echte high-yield-stof inprent in plaats van geloofwaardige opvulling."
+        },
+        "2": {
+          "q": "Kan ik een First Aid-PDF, Notion of slides uploaden?",
+          "a": "Elke PDF met een tekstlaag (geëxporteerde slides en geannoteerde First Aid-PDF's hebben er een), een Notion-export, PowerPoint, Markdown of CSV. Gescande pagina's hebben eerst OCR nodig: Voorvertoning op macOS en Adobe Acrobat voegen allebei een tekstlaag toe."
+        },
+        "3": {
+          "q": "Moet ik een heel orgaanstelsel in één keer omzetten?",
+          "a": "Upload één blok tegelijk (één orgaanstelsel, één Pathoma-hoofdstuk) in plaats van heel Step 1 in één bestand. Anki plant en deelt decks van 500 kaarten veel soepeler dan decks van 5.000."
+        }
+      },
+      "relatedLinks": {
+        "0": "USMLE-decks voor Anki maken van je aantekeningen",
+        "1": "Dia's van medische colleges omzetten naar Anki-kaarten",
+        "2": "NCLEX-kaarten voor Anki maken van je aantekeningen",
+        "3": "Een PDF omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Step 1::Microbiologie",
         "noteType": "Basic",
@@ -470,6 +679,49 @@
     "usmle-anki": {
       "h1": "USMLE Step 1- en Step 2-decks van je eigen notities",
       "subhead": "Upload collegeslides, First Aid-exports of elke PDF. In een PDF met tekstslides wordt elke slide een kaart, met de titel op de voorkant en de bullets op de achterkant.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagrammen",
+          "body": "Diagrammen in je slides komen als afbeeldingen in de kaart terecht, zodat je ze in hun context herhaalt."
+        },
+        "1": {
+          "title": "Afbeeldingsocclusiekaarten",
+          "body": "Afbeeldingsocclusie is een ingebouwde functie van Anki. Gebruik na het importeren de afbeeldingsocclusie-editor van Anki om labels direct op je diagrammen af te dekken."
+        },
+        "2": {
+          "title": "Slidetitels",
+          "body": "In een PDF met tekstslides wordt elke slide een kaart, met de titel op de voorkant en de bullets op de achterkant."
+        },
+        "3": {
+          "title": "Geneste lijsten",
+          "body": "In een PDF met tekstslides blijven geneste bullets op de achterkant van de kaart van hun slide, in de volgorde waarin je ze schreef, zodat stappen in de pathofysiologie en lijsten met differentiaaldiagnoses als één antwoord lezen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Werken gescande PDF's?",
+          "a": "Alleen als de scan een tekstlaag van OCR heeft. Slides die je uit PowerPoint of Keynote exporteert, hebben altijd een tekstlaag. Heb je papieren aantekeningen met je telefoon gescand, haal ze dan eerst door een OCR-tool. Voorvertoning op macOS en Adobe Acrobat kunnen dat allebei."
+        },
+        "1": {
+          "q": "Kan het afbeeldingsocclusiekaarten maken?",
+          "a": "Afbeeldingsocclusie is een ingebouwde functie in de kaarteditor van Anki, niet iets wat 2anki tijdens het omzetten maakt. 2anki neemt je diagrammen mee als afbeeldingen. Open het deck in Anki, selecteer een kaart met een afbeelding en voeg de maskers toe met de afbeeldingsocclusie-tool van Anki."
+        },
+        "2": {
+          "q": "Kan het de slides van een hele cursus aan?",
+          "a": "Ja. Upload één blok tegelijk (één module, één week, één orgaanstelsel) in plaats van de slides van een heel jaar in één bestand. Anki gaat veel beter om met decks van 500 kaarten dan met decks van 5.000, en kleinere decks zijn makkelijker in te plannen en te delen."
+        },
+        "3": {
+          "q": "Wat is het verschil met Quizlet?",
+          "a": "Anki gebruikt een spaced-repetition-algoritme dat elke kaart inplant op basis van hoe goed je hem onthield, zodat high-yield-kaarten waar je moeite mee hebt eerder terugkomen. Quizlet biedt oefenen met flashcards, maar plant kaarten niet op dezelfde manier in. Gebruikt je opleiding of studiegroep Anki, dan houdt 2anki je decks in hetzelfde ecosysteem."
+        }
+      },
+      "relatedLinks": {
+        "0": "Verpleegkundeflashcards maken van collegeslides",
+        "1": "Dia's van medische colleges omzetten naar Anki-kaarten",
+        "2": "Je First Aid-aantekeningen omzetten in Step 1-kaarten",
+        "3": "Een PDF omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "USMLE::Step 2 CK::Cardiologie",
         "noteType": "Basic",
