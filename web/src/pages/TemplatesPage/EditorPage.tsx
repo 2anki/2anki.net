@@ -37,6 +37,7 @@ import {
   setPreviewValue as setPreviewValueOp,
 } from './lib/editFields';
 import { buildPreviewDocument } from './renderNoteTypePreview';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 type Pane = 'front' | 'back' | 'css';
 
@@ -256,6 +257,7 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
               onKeyDown={(event) => {
                 if (
                   event.key === 'Enter' &&
+                  !isImeComposing(event) &&
                   !busy &&
                   prompt.trim().length > 0
                 ) {
@@ -703,7 +705,11 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
                   disabled={chatBusy}
                   aria-label={t('templates.askClaude')}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
+                    if (
+                      event.key === 'Enter' &&
+                      !event.shiftKey &&
+                      !isImeComposing(event)
+                    ) {
                       event.preventDefault();
                       handleSendChat();
                     }

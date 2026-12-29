@@ -924,6 +924,46 @@ describe('ChatPanel', () => {
     expect(textarea.value).toBe('Draft message');
   });
 
+  it('Enter that confirms an IME candidate does not send the message', () => {
+    renderChatPanel();
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'にほんご' } });
+    const notPrevented = fireEvent.keyDown(textarea, {
+      key: 'Enter',
+      isComposing: true,
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('Enter with the IME process key code does not send the message', () => {
+    renderChatPanel();
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'にほんご' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 229 });
+
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('Shift+Enter does not send the message', () => {
+    renderChatPanel();
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'line one' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: true });
+
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   it('Enter still sends the message after Esc handler is added', async () => {
     mockPost.mockResolvedValueOnce(
       makeSseResponse([

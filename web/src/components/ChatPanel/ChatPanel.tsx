@@ -30,6 +30,7 @@ import ConsentModal from '../ConsentModal/ConsentModal';
 import { ALLOWED_ATTACHMENT_TYPES, ATTACHMENT_ACCEPT } from './attachmentTypes';
 import styles from './ChatPanel.module.css';
 import { TemplateSelector } from './TemplateSelector';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 export interface ChatCard {
   front: string;
@@ -459,7 +460,7 @@ function ComposerPill({
       e.currentTarget.blur();
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !isImeComposing(e)) {
       e.preventDefault();
       if (canSend) {
         onSubmit();
