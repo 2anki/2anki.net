@@ -1,8 +1,9 @@
-import { Dispatch, SetStateAction, useMemo, useState } from 'react';
+import { Dispatch, SetStateAction, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMessage';
 import NotionObject from '../../../lib/interfaces/NotionObject';
 import SearchObjectEntry from './SearchObjectEntry';
+import useFreePlanConversionRunning from '../helpers/useFreePlanConversionRunning';
 import styles from '../../../styles/shared.module.css';
 
 interface ListSearchResultsProps {
@@ -38,7 +39,8 @@ export default function ListSearchResults(
     workSpace,
     freePlan = false,
   } = props;
-  const [conversionRunning, setConversionRunning] = useState(false);
+  const { conversionRunning, markConversionRunning } =
+    useFreePlanConversionRunning(freePlan);
 
   const orderedResults = useMemo(() => {
     if (!searchQuery?.trim()) return results;
@@ -91,8 +93,8 @@ export default function ListSearchResults(
           icon={p.icon}
           url={p.url}
           id={p.id}
-          conversionRunningElsewhere={freePlan && conversionRunning}
-          onConversionRunning={() => setConversionRunning(true)}
+          conversionRunningElsewhere={conversionRunning}
+          onConversionRunning={markConversionRunning}
         />
       ))}
     </>
