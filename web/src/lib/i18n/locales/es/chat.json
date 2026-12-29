@@ -71,7 +71,7 @@
   "tags": {
     "success_one": "Etiquetas añadidas a {{count}} tarjeta",
     "success_other": "Etiquetas añadidas a {{count}} tarjetas",
-    "notInSavedChat": "Estas tarjetas no están en el chat guardado, así que no se pueden añadir etiquetas. Descarga el mazo ahora o recarga la página para etiquetar las tarjetas guardadas."
+    "notInSavedChat": "Estas tarjetas no están en el chat guardado, así que no se pueden añadir etiquetas. Descarga el mazo ahora o vuelve a abrir este chat desde tu lista de chats en la página de Chat para etiquetar sus tarjetas guardadas."
   },
   "cardPreview": {
     "correctAnswer": "Respuesta correcta",
