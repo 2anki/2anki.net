@@ -66,12 +66,14 @@
     "rebuild": "Non siamo riusciti a ricreare le tue carte. Riprova.",
     "regenerateAttachments": "La rigenerazione non può riutilizzare i file allegati: gli allegati vengono conservati per 90 giorni. Allega di nuovo il file e invia un nuovo messaggio.",
     "regenerateLongText": "La rigenerazione non può riutilizzare il testo dei file allegati: è troppo lungo per essere conservato per intero. Allega di nuovo i file e invia un nuovo messaggio.",
+    "regenerateUnanswered": "Il tuo ultimo messaggio non ha ancora una risposta, quindi le carte qui sopra non possono essere ricreate. Invia di nuovo quel messaggio prima.",
     "addTags": "Non siamo riusciti ad aggiungere i tag. Riprova.",
     "deckGenerate": "Non siamo riusciti a generare il mazzo. Riprova."
   },
   "tags": {
     "success_one": "Tag aggiunti a {{count}} carta",
-    "success_other": "Tag aggiunti a {{count}} carte"
+    "success_other": "Tag aggiunti a {{count}} carte",
+    "notInSavedChat": "Queste carte non sono nella chat salvata, quindi non si possono aggiungere tag. Scarica il mazzo ora, oppure riapri questa chat dall'elenco delle chat nella pagina Chat per aggiungere i tag alle sue carte salvate."
   },
   "cardPreview": {
     "correctAnswer": "Risposta corretta",

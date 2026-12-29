@@ -295,7 +295,7 @@ const notionTablesToAnki: LandingCopy = {
     'Convert a Notion table into Anki flashcards. Column 1 becomes the front, column 2 becomes the back. Download a .apkg deck.',
   h1: 'Notion tables to Anki: one row, one card',
   subhead:
-    'Paste a Notion page with a table. Column 1 becomes the front, column 2 becomes the back.',
+    'Drop your Notion export here, or connect Notion and pick the page with your table. Column 1 becomes the front, column 2 becomes the back.',
   faqs: [
     {
       q: 'What if my table has more than two columns?',
@@ -336,25 +336,25 @@ const notionTogglesToAnki: LandingCopy = {
   pathname: '/convert/notion-toggles-to-anki',
   title: 'Notion toggles to Anki: toggle lists into cards | 2anki',
   description:
-    'Turn Notion toggle lists into Anki flashcards. The toggle heading becomes the front, the content inside becomes the back. Paste a link, get a .apkg.',
+    'Turn Notion toggle lists into Anki flashcards. The toggle heading becomes the front, the content inside becomes the back. Pick a page, get a .apkg.',
   h1: 'Notion toggles to Anki: one toggle, one card',
   subhead:
-    'Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, paste a link, get a .apkg.',
+    'Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, pick a page, get a .apkg.',
   steps: [
     {
       title: 'Write toggles in Notion',
       body: 'Each toggle is a card: the heading is the question, the content inside is the answer. Group toggles under subpages to split them into subdecks.',
     },
     {
-      title: 'Connect and paste the link',
-      body: 'Connect Notion once on the upload page, paste the page URL, and convert.',
+      title: 'Connect and pick the page',
+      body: 'Connect Notion once, find the page in 2anki, and convert it.',
     },
     {
       title: 'Open it in Anki',
       body: 'Double-click the .apkg. Front and back cards, ready to review.',
     },
   ],
-  formats: ['Notion page link', 'Notion HTML export'],
+  formats: ['Notion page', 'Notion HTML export'],
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
@@ -420,7 +420,7 @@ const notionExportToAnki: LandingCopy = {
   faqs: [
     {
       q: 'Do I need to connect Notion to convert an export?',
-      a: 'No. The export path works without a connection: you already have the file. Connecting Notion is only for pasting a live page link, which re-reads the page for you.',
+      a: 'No. The export path works without a connection: you already have the file. Connecting Notion lets you skip the export: find the page in 2anki and convert it from your workspace.',
     },
     {
       q: 'How do I export a Notion page as HTML?',

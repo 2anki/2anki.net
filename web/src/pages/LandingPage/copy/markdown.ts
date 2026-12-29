@@ -1,5 +1,23 @@
-import type { LandingCopy } from '../types';
-import { ankiFidelityProof } from './ankiFidelityProof';
+import type { LandingCopy, WhatComesAcrossItem } from '../types';
+
+const markdownFidelityProof: WhatComesAcrossItem[] = [
+  {
+    title: 'Cloze deletions stay clickable',
+    body: '{{c1::...}} becomes a real Anki cloze card, not plain text.',
+  },
+  {
+    title: 'Images come across in a .zip',
+    body: "Upload the note and its images together in a .zip, and images written as ![](image.png) show on the card. Obsidian's ![[image]] embeds stay as text.",
+  },
+  {
+    title: 'Correct note types',
+    body: 'Basic, Cloze, and front/back map to the right Anki note type so import is clean.',
+  },
+  {
+    title: 'Formatting, not symbols',
+    body: 'Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters.',
+  },
+];
 
 const markdownCopy: LandingCopy = {
   relatedLinks: [
@@ -15,23 +33,23 @@ const markdownCopy: LandingCopy = {
   h1: 'Turn Markdown notes into Anki cards',
   subhead:
     'Drop a .md file and download a deck. Bullets and Q/A pairs come across.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: markdownFidelityProof,
   faqs: [
     {
       q: 'How are cards made from my Markdown?',
-      a: "Each top-level bullet becomes a card front. A nested bullet underneath becomes the answer. The first heading names the deck. There's a full guide in the docs.",
+      a: "Each top-level bullet becomes a card front, and everything indented under it becomes the answer. The first line of the file names the deck, so start the file with a # heading. There's a full guide in the docs.",
     },
     {
       q: 'Can I write the cards as Q/A pairs instead of bullets?',
-      a: "Yes. Write them as 'Q: question' followed by 'A: answer' on the next line and we'll detect the pattern. Mix and match with bullet-style cards in the same file.",
+      a: "Yes. Write them as 'Q: question' followed by 'A: answer' on the next line and we'll detect the pattern. Use one style per file: when a file has bullet cards, its Q: and A: lines are not read.",
     },
     {
       q: 'Does it handle code blocks and LaTeX?',
-      a: 'Triple-backtick code blocks come across as plain text inside the card: the content is preserved, the monospace styling is not. LaTeX inside $...$ and $$...$$ renders if you have MathJax enabled in Anki. Turn it on in card template settings.',
+      a: 'Triple-backtick code blocks come across as code inside the card. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation.',
     },
     {
       q: 'What if my file has thousands of bullets?',
-      a: "We'll convert all of them. Big files take longer, usually under a minute for 1000 cards. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files.",
+      a: 'Every top-level bullet becomes a card. The free plan includes 100 cards a month; a subscription removes the cap. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files.',
     },
   ],
 };

@@ -23,6 +23,19 @@ describe('ChatMessagesRepository generated SQL', () => {
     expect(bindings).toEqual([42, 9]);
   });
 
+  it('lists the assistant replies of one conversation, newest first', () => {
+    const { sql, bindings } = repository
+      .buildListAssistantInConversationQuery({ userId: 42, conversationId: 9 })
+      .toSQL();
+
+    expect(sql).toBe(
+      'select "id", "content" from "chat_messages" ' +
+        'where "user_id" = ? and "conversation_id" = ? and "role" = ? ' +
+        'order by "created_at" desc, "id" desc'
+    );
+    expect(bindings).toEqual([42, 9, 'assistant']);
+  });
+
   it('clears stored document text only inside the given window', () => {
     const from = new Date('2026-12-28T00:00:00Z');
     const before = new Date('2027-01-20T00:00:00Z');

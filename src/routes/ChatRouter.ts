@@ -347,6 +347,13 @@ const ChatRouter = () => {
    *                   items:
    *                     type: array
    *                     items: { type: string }
+   *                 saved:
+   *                   type: boolean
+   *                   description: Present when conversationId was sent; false when the tags could not be saved to the chat
+   *                 reason:
+   *                   type: string
+   *                   enum: [no_matching_deck]
+   *                   description: Present when saved is false because the cards are not in the saved chat
    *       400:
    *         description: Invalid input
    *       402:

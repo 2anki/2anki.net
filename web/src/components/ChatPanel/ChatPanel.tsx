@@ -67,6 +67,7 @@ interface ApiErrorPayload {
     | 'conversation_not_found'
     | 'consent_required'
     | 'attachments_not_replayable'
+    | 'regenerate_unanswered_turn'
     | 'attachment_unreadable'
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
@@ -1064,8 +1065,25 @@ export default function ChatPanel({
         setNetworkError(t('errors.addTags'));
         return;
       }
-      const result = (await response.json()) as { tags: string[][] };
-      if (!Array.isArray(result.tags)) {
+      const result = (await response.json()) as {
+        tags: string[][];
+        saved?: boolean;
+        reason?: string;
+      };
+      if (result.saved === false && result.reason === 'no_matching_deck') {
+        setNetworkError(t('tags.notInSavedChat'));
+        return;
+      }
+      if (!Array.isArray(result.tags) || result.saved === false) {
+        setNetworkError(t('errors.addTags'));
+        return;
+      }
+      const generatedTags = cardsToTag.map((_, j) => {
+        const tags = result.tags[j];
+        return Array.isArray(tags) && tags.length > 0 ? tags : null;
+      });
+      const taggedCount = generatedTags.filter((tags) => tags != null).length;
+      if (taggedCount === 0) {
         setNetworkError(t('errors.addTags'));
         return;
       }
@@ -1076,12 +1094,11 @@ export default function ChatPanel({
             ...m,
             cards: m.cards.map((c, j) => ({
               ...c,
-              tags: result.tags[j] ?? [],
+              tags: generatedTags[j] ?? c.tags,
             })),
           };
         })
       );
-      const taggedCount = cardsToTag.length;
       setSuccessMessage(t('tags.success', { count: taggedCount }));
       window.setTimeout(() => setSuccessMessage(null), TAG_SUCCESS_DISMISS_MS);
     } catch {
@@ -1229,6 +1246,10 @@ export default function ChatPanel({
               : 'errors.regenerateAttachments'
           )
         );
+        return;
+      }
+      if (err.type === 'regenerate_unanswered_turn') {
+        setNetworkError(t('errors.regenerateUnanswered'));
         return;
       }
       setNetworkError(t('errors.rebuild'));

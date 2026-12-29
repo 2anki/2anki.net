@@ -66,12 +66,14 @@
     "rebuild": "No se pudieron rehacer tus tarjetas. Inténtalo de nuevo.",
     "regenerateAttachments": "Al regenerar no se pueden reutilizar los archivos adjuntos: los adjuntos se conservan 90 días. Adjunta el archivo de nuevo y envía un mensaje nuevo.",
     "regenerateLongText": "Al regenerar no se puede reutilizar el texto de tus archivos adjuntos: es demasiado largo para conservarlo completo. Adjunta los archivos de nuevo y envía un mensaje nuevo.",
+    "regenerateUnanswered": "Tu último mensaje aún no tiene respuesta, así que las tarjetas de arriba no se pueden rehacer. Envía ese mensaje de nuevo primero.",
     "addTags": "No se pudieron añadir las etiquetas. Inténtalo de nuevo.",
     "deckGenerate": "No se pudo generar el mazo. Inténtalo de nuevo."
   },
   "tags": {
     "success_one": "Etiquetas añadidas a {{count}} tarjeta",
-    "success_other": "Etiquetas añadidas a {{count}} tarjetas"
+    "success_other": "Etiquetas añadidas a {{count}} tarjetas",
+    "notInSavedChat": "Estas tarjetas no están en el chat guardado, así que no se pueden añadir etiquetas. Descarga el mazo ahora o vuelve a abrir este chat desde tu lista de chats en la página de Chat para etiquetar sus tarjetas guardadas."
   },
   "cardPreview": {
     "correctAnswer": "Respuesta correcta",

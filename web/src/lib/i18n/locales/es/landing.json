@@ -24,7 +24,7 @@
     "notionGallery": "Aparecemos en la <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratis · hasta 1000 tarjetas por importación",
+    "freeQuota": "Gratis · hasta 1000 notas por importación",
     "orPrefix": "o ",
     "signUpFree": "regístrate gratis",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Empezar la importación gratis",
       "h1": "Importa mazos de Anki a Notion",
-      "subhead": "Sube un archivo .apkg. Consigue cada tarjeta como un toggle en una página de Notion que puedes estudiar, buscar y editar.",
+      "subhead": "Sube un archivo .apkg. Cada nota de Anki se convierte en un toggle en una página de Notion que puedes estudiar, buscar y editar.",
       "steps": {
         "0": {
           "title": "Sube tu .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Elige una página de Notion",
-          "body": "Conecta Notion y elige dónde quedan las tarjetas."
+          "body": "Conecta Notion y elige dónde quedan las notas."
         },
         "2": {
           "title": "Estudia en Notion",
-          "body": "Cada tarjeta se convierte en un toggle que puedes buscar y editar."
+          "body": "Cada nota se convierte en un toggle que puedes buscar y editar."
         }
       },
       "formats": {
@@ -188,7 +188,7 @@
       "whatComesAcross": {
         "0": {
           "title": "Anverso y reverso",
-          "body": "Cada tarjeta se convierte en un encabezado de toggle (anverso) con el reverso dentro."
+          "body": "Cada nota se convierte en un encabezado de toggle (anverso) con el reverso dentro. Las tarjetas directa e inversa de una misma nota comparten un toggle."
         },
         "1": {
           "title": "Imágenes",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Etiquetas",
-          "body": "Las etiquetas de la tarjeta aparecen en cursiva al final de cada toggle."
+          "body": "Las etiquetas de la nota aparecen en cursiva al final de cada toggle."
         },
         "4": {
           "title": "Submazos",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "¿Necesito un complemento para Notion o Anki?",
-          "a": "No. Subes tu archivo .apkg en 2anki.net y escribimos las tarjetas en la página de Notion que elijas. No hay nada que instalar en ningún lado."
+          "a": "No. Subes tu archivo .apkg en 2anki.net y escribimos las notas en la página de Notion que elijas. No hay nada que instalar en ningún lado."
         },
         "1": {
           "q": "¿Qué se importa?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "¿Es gratis?",
-          "a": "Sí. El plan gratis cubre hasta 1000 tarjetas por importación. Para mazos más grandes, pásate a Pro o divide tu mazo en Anki (File → Export → Selected Deck) y haz dos importaciones."
+          "a": "Sí. El plan gratis cubre hasta 1000 notas por importación. Para mazos más grandes, pásate a Pro o divide tu mazo en Anki (File → Export → Selected Deck) y haz dos importaciones."
         },
         "4": {
           "q": "¿Qué tamaño puede tener mi mazo?",
-          "a": "Gratis: 1000 tarjetas por importación. Pro: hasta 10 000 notas por importación. Por encima del límite, importamos las primeras notas e indicamos al inicio de la página de Notion cuántas quedaron fuera."
+          "a": "Gratis: 1000 notas por importación. Pro: hasta 10 000 notas por importación. Por encima del límite, importamos las primeras notas e indicamos al inicio de la página de Notion cuántas quedaron fuera."
         }
       },
       "relatedLinks": {
@@ -338,38 +338,34 @@
           "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Las imágenes llegan en un .zip",
+          "body": "Sube la nota y sus imágenes juntas en un .zip, y las imágenes escritas como ![](image.png) se ven en la tarjeta. Las inserciones ![[image]] de Obsidian se quedan como texto."
         },
         "2": {
-          "title": "El tachado de Notion se convierte en etiquetas",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
-        },
-        "3": {
           "title": "Los tipos de nota correctos",
           "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
         },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
         }
       },
       "faqs": {
         "0": {
           "q": "¿Cómo se crean las tarjetas a partir de mi Markdown?",
-          "a": "Cada viñeta de primer nivel se convierte en el anverso de una tarjeta. Una viñeta anidada debajo se convierte en la respuesta. El primer título da nombre al mazo. Hay una guía completa en la documentación."
+          "a": "Cada viñeta de primer nivel se convierte en el anverso de una tarjeta, y todo lo que está sangrado debajo se convierte en la respuesta. La primera línea del archivo da nombre al mazo, así que empieza el archivo con un título #. Hay una guía completa en la documentación."
         },
         "1": {
           "q": "¿Puedo escribir las tarjetas como pares P/R en vez de viñetas?",
-          "a": "Sí. Escríbelas como 'Q: pregunta' seguido de 'A: respuesta' en la línea siguiente y detectaremos el patrón. Puedes combinarlas con tarjetas de viñetas en el mismo archivo."
+          "a": "Sí. Escríbelas como 'Q: pregunta' seguido de 'A: respuesta' en la línea siguiente y detectaremos el patrón. Usa un estilo por archivo: cuando un archivo tiene tarjetas de viñetas, sus líneas Q: y A: no se leen."
         },
         "2": {
           "q": "¿Admite bloques de código y LaTeX?",
-          "a": "Los bloques de código con tres comillas invertidas aparecen como texto plano dentro de la tarjeta: el contenido se conserva, el estilo monoespaciado no. El LaTeX entre $...$ y $$...$$ se muestra si tienes MathJax activado en Anki. Actívalo en los ajustes de la plantilla de tarjeta."
+          "a": "Los bloques de código con triple acento grave llegan como código dentro de la tarjeta. LaTeX no se convierte, así que las fórmulas escritas como $...$ o $$...$$ se ven como texto plano en Anki, no como ecuaciones."
         },
         "3": {
           "q": "¿Y si mi archivo tiene miles de viñetas?",
-          "a": "Las convertimos todas. Los archivos grandes tardan más, normalmente menos de un minuto para 1000 tarjetas. El límite de subida gratuito es de 100 MB; si lo superas, divide el archivo o sube un zip con archivos más pequeños."
+          "a": "Cada viñeta de primer nivel se convierte en una tarjeta. El plan gratis incluye 100 tarjetas al mes; una suscripción quita el límite. El límite de subida gratuito es de 100 MB; si lo superas, divide el archivo o sube un zip con archivos más pequeños."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Notion a Anki: convierte páginas, toggles y tablas en tarjetas",
-      "subhead": "Conecta Notion y pega el enlace de una página, o sube una exportación. Los toggles se convierten en tarjetas de anverso y reverso. Descarga un .apkg.",
+      "subhead": "Conecta Notion y elige una página, o sube una exportación. Los toggles se convierten en tarjetas de anverso y reverso. Descarga un .apkg.",
       "whatComesAcross": {
         "0": {
           "title": "Los huecos cloze siguen siendo clicables",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "¿Funciona con toggles y callouts?",
-          "a": "Sí. Los toggles se convierten en tarjetas de anverso y reverso. El texto tachado en el cuerpo de la página se convierte en una etiqueta en cada tarjeta de ese mazo. Si un tipo de bloque no se convierte como te gustaría, envía la página a support@2anki.net y le echamos un vistazo."
+          "a": "Sí. Los toggles se convierten en tarjetas de anverso y reverso, también los toggles dentro de un callout. Un callout dentro de un toggle aparece en el reverso. El texto tachado se convierte en una etiqueta: tacha una línea en la propia página para etiquetar todas las tarjetas, o dentro de un toggle para etiquetar solo esa tarjeta. Si un tipo de bloque no se convierte como te gustaría, envía la página a support@2anki.net y le echamos un vistazo."
         },
         "1": {
           "q": "¿Necesito un token de integración de Notion?",
-          "a": "Sí. Conecta Notion una vez en la página de subida. Usamos el token solo para leer las páginas que eliges, y puedes revocarlo cuando quieras desde los ajustes de Notion."
+          "a": "No hay ningún token que copiar. Inicia sesión en 2anki, abre la sección de Notion y haz clic en «Conectar con Notion». Tú eliges qué páginas compartir con 2anki, solo leemos esas, y puedes revocar el acceso cuando quieras desde los ajustes de Notion."
         },
         "2": {
           "q": "¿Qué pasa con las imágenes y los bloques de código?",
-          "a": "Se conservan los dos. Las imágenes se incrustan en la tarjeta y los bloques de código mantienen su formato. Lo que no podemos descargar se sustituye por una nota breve para que la tarjeta siga funcionando."
+          "a": "Ambos se conservan. Las imágenes se incrustan en la tarjeta y los bloques de código mantienen su formato. Si una imagen no se puede descargar, la tarjeta llega igual sin ella, y la página de descargas te dice cuántas quedaron fuera."
         },
         "3": {
           "q": "¿Se sincroniza si edito la página de Notion más tarde?",
-          "a": "Una conversión única es una instantánea. Vuelve a pegar el enlace para crear un mazo nuevo con tus cambios."
+          "a": "Una conversión única es una instantánea. Convierte la página otra vez en 2anki para obtener un mazo nuevo con tus cambios."
         },
         "4": {
           "q": "¿Puedo convertir una exportación de Notion sin conectarme?",
@@ -1300,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tablas de Notion a Anki: una fila, una tarjeta",
-      "subhead": "Pega una página de Notion con una tabla. La columna 1 pasa al anverso, la columna 2 al reverso.",
+      "subhead": "Suelta aquí tu exportación de Notion o conecta Notion y elige la página con tu tabla. La columna 1 pasa al anverso, la columna 2 al reverso.",
       "faqs": {
         "0": {
           "q": "¿Y si mi tabla tiene más de dos columnas?",
@@ -1336,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Toggles de Notion a Anki: un toggle, una tarjeta",
-      "subhead": "Escribe tus notas en Notion como toggles. El título pasa al anverso, el contenido oculto al reverso. Conecta, pega un enlace y obtén un .apkg.",
+      "subhead": "Escribe tus notas en Notion como toggles. El título pasa al anverso, el contenido oculto al reverso. Conecta, elige una página y obtén un .apkg.",
       "steps": {
         "0": {
           "title": "Escribe toggles en Notion",
           "body": "Cada toggle es una tarjeta: el título es la pregunta y el contenido de dentro es la respuesta. Agrupa toggles en subpáginas para dividirlos en submazos."
         },
         "1": {
-          "title": "Conecta y pega el enlace",
-          "body": "Conecta Notion una vez en la página de subida, pega la URL de la página y convierte."
+          "title": "Conecta y elige la página",
+          "body": "Conecta Notion una vez, busca la página en 2anki y conviértela."
         },
         "2": {
           "title": "Ábrelo en Anki",
@@ -1352,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Enlace de página de Notion",
+        "0": "Página de Notion",
         "1": "Exportación HTML de Notion"
       },
       "whatComesAcross": {
@@ -1460,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "¿Tengo que conectar Notion para convertir una exportación?",
-          "a": "No. La exportación funciona sin conectar Notion: ya tienes el archivo. Solo hace falta conectar Notion para pegar el enlace de una página en vivo, que se vuelve a leer por ti."
+          "a": "No. La exportación funciona sin conectar Notion: ya tienes el archivo. Conectar Notion te ahorra la exportación: buscas la página en 2anki y la conviertes directamente desde tu espacio de trabajo."
         },
         "1": {
           "q": "¿Cómo exporto una página de Notion como HTML?",

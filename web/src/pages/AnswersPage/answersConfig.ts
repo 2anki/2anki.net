@@ -35,26 +35,26 @@ const convertNotionToAnki: AnswerConfig = {
   uploadPrompt: 'Have a Notion export? Drop the .zip here and get a deck now.',
   title: 'How to convert Notion to Anki flashcards | 2anki',
   description:
-    'Step-by-step guide to converting Notion pages into Anki flashcard decks. Connect Notion once, paste a page link, download a .apkg file.',
+    'Step-by-step guide to converting Notion pages into Anki flashcard decks. Connect Notion once, pick a page, download a .apkg file.',
   h1: 'How to convert Notion to Anki flashcards',
   intro:
     'Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap: you get a .apkg deck from any Notion page in under a minute.',
   sections: [
     {
       heading: 'Format your Notion page for cards',
-      body: 'Toggle blocks are the primary card source. The toggle heading becomes the front of the card; the content inside becomes the back. Nest one level of toggles inside another to create subdecks. Strikethrough text anywhere on the page becomes a tag applied to every card in that deck.',
+      body: 'Toggle blocks are the primary card source. The toggle heading becomes the front of the card; the content inside becomes the back. Put toggles on subpages to split them into subdecks. Strikethrough text becomes a tag: strike through a line on the page itself to tag every card, or inside a toggle to tag just that card.',
     },
     {
       heading: 'Connect Notion and convert',
-      body: 'Sign in to 2anki, go to the upload page, and click "Connect Notion". Authorise read access once. 2anki only reads pages you select. Paste a Notion page URL, click Convert, and download the .apkg file. Open it in Anki with a double-click.',
+      body: 'Sign in to 2anki, open the Notion section, and click "Connect to Notion". You choose which pages to share with 2anki, and it only reads those. Find the page in 2anki, convert it, and download the .apkg file. Open it in Anki with a double-click.',
     },
     {
       heading: 'What comes across',
-      body: 'Images embed directly in cards. Code blocks keep their formatting. Audio files attach to the card. Equations stored as images appear as images; equations stored as LaTeX text render if MathJax is enabled in your Anki card template. Anything that cannot be fetched is replaced with a short note so the card still works.',
+      body: "Images embed directly in cards. Code blocks keep their formatting. Audio files attach to the card. Notion equations come across as math that Anki shows as equations, with no setup. If an image can't be downloaded, the card still comes through without it, and the downloads page tells you how many were left out.",
     },
     {
       heading: 'Re-convert after editing',
-      body: 'Paste the same page URL again to get a fresh deck reflecting your edits.',
+      body: 'Convert the page again in 2anki to get a fresh deck reflecting your edits.',
     },
     {
       heading: 'Use a Notion export instead',
@@ -97,7 +97,7 @@ const notionToAnkiSync: AnswerConfig = {
     },
     {
       heading: 'Difference from one-off conversion',
-      body: 'One-off conversion: paste a URL, download a .apkg, import manually. Auto Sync: connect once, edits propagate automatically. Without Auto Sync, paste the same page URL again after you edit and import the fresh deck.',
+      body: 'One-off conversion: pick the page in 2anki, download a .apkg, import manually. Auto Sync: connect once, edits propagate automatically. Without Auto Sync, convert the page again in 2anki after you edit and import the fresh deck.',
     },
   ],
   relatedLinks: [
@@ -758,15 +758,15 @@ const obsidianToAnki: AnswerConfig = {
     },
     {
       heading: 'How Markdown becomes cards',
-      body: 'Top-level bullets become card fronts; a nested bullet underneath becomes the answer. The first heading in the file names the deck, and lower headings name subdecks. Keep one idea per bullet and the note turns into a clean set of cards in one pass.',
+      body: 'Each top-level bullet becomes a card front, and everything indented under it becomes the answer. The first line of the note names the deck, so start the note with a # heading. A note becomes one deck: lower headings do not make subdecks. Keep one idea per bullet and the note turns into a clean set of cards in one pass.',
     },
     {
       heading: 'Write question-and-answer pairs directly',
-      body: 'If you prefer explicit cards, write a line starting with "Q:" for the question and the next line starting with "A:" for the answer. 2anki detects the pattern automatically. You can mix Q/A cards and bullet-style cards in the same file, so a mixed note still converts in one upload.',
+      body: 'If you prefer explicit cards, write a line starting with "Q:" for the question and the next line starting with "A:" for the answer. 2anki finds the pairs automatically. Use one style per note: when a note has bullet cards, its Q: and A: lines are not read.',
     },
     {
       heading: 'Obsidian-specific syntax and LaTeX',
-      body: 'Standard formatting converts cleanly: bullets, headings, bold, italic, and triple-backtick code blocks, with code blocks kept as text inside the card. Obsidian-specific syntax like block embeds and graph links is ignored rather than erroring, so it never breaks the conversion. LaTeX inside $...$ and $$...$$ renders if MathJax is enabled in your Anki card template.',
+      body: 'Standard formatting converts: bullets, headings, bold, italic, and triple-backtick code blocks, which come across as code inside the card. Links and embeds like [[note]] and ![[note]] come across as plain text, brackets included, and never break the conversion. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation.',
     },
     {
       heading: 'Convert your note',
@@ -780,15 +780,15 @@ const obsidianToAnki: AnswerConfig = {
     },
     {
       q: 'How does 2anki decide what becomes a card?',
-      a: 'Top-level bullets become fronts and nested bullets become backs. Alternatively, write "Q:" and "A:" lines for explicit cards. The first heading names the deck; lower headings name subdecks.',
+      a: 'Top-level bullets become fronts and everything indented under them becomes the back. Or write "Q:" and "A:" lines for explicit cards, one style per note. The first line of the note names the deck. A Q: and A: note that opens with properties takes its deck name from the --- line, so remove the properties block first.',
     },
     {
       q: 'What happens to my [[wikilinks]] and block embeds?',
-      a: 'Obsidian-specific syntax like block embeds and graph links is ignored rather than converted. It does not break the upload. The text of the note converts normally around it.',
+      a: 'They come across as plain text, brackets included: [[wikilinks]] and ![[block embeds]] are not followed or turned into links. It does not break the upload, and the rest of the note converts normally around them.',
     },
     {
       q: 'Will my LaTeX math render?',
-      a: 'LaTeX inside $...$ and $$...$$ renders if MathJax is enabled in your Anki card template. Code blocks come across as text inside the card.',
+      a: 'No. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation. Code blocks come across as code inside the card.',
     },
   ],
   relatedLinks: [

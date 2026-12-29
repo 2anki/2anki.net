@@ -164,6 +164,7 @@ describe('MindmapEditor export retry against the export endpoint', () => {
     clickDownload(dialog);
 
     expect(within(dialog).queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(exportCalls).toBe(2));
     finishRetry(deckResponse());
     expect(
       await screen.findByText('Deck downloaded and saved to My decks.')

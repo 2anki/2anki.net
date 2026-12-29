@@ -72,6 +72,7 @@
     "rebuild": "Nie udało się przebudować Twoich kart. Spróbuj ponownie.",
     "regenerateAttachments": "Ponowne generowanie nie może użyć załączonych plików: załączniki są przechowywane przez 90 dni. Załącz plik ponownie i wyślij nową wiadomość.",
     "regenerateLongText": "Ponowne generowanie nie może użyć tekstu z załączonych plików: jest zbyt długi, by zachować go w całości. Załącz pliki ponownie i wyślij nową wiadomość.",
+    "regenerateUnanswered": "Twoja ostatnia wiadomość nie ma jeszcze odpowiedzi, więc nie można odtworzyć kart powyżej. Najpierw wyślij tę wiadomość ponownie.",
     "addTags": "Nie udało się dodać tagów. Spróbuj ponownie.",
     "deckGenerate": "Nie udało się wygenerować talii. Spróbuj ponownie."
   },
@@ -79,7 +80,8 @@
     "success_one": "Tagi dodane do {{count}} karty",
     "success_few": "Tagi dodane do {{count}} kart",
     "success_many": "Tagi dodane do {{count}} kart",
-    "success_other": "Tagi dodane do {{count}} karty"
+    "success_other": "Tagi dodane do {{count}} karty",
+    "notInSavedChat": "Tych kart nie ma w zapisanym czacie, więc nie można dodać tagów. Pobierz teraz talię albo otwórz ten czat ponownie z listy czatów na stronie Czat, aby dodać tagi do zapisanych kart."
   },
   "cardPreview": {
     "correctAnswer": "Poprawna odpowiedź",

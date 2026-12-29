@@ -66,12 +66,14 @@
     "rebuild": "Couldn't rebuild your cards. Try again.",
     "regenerateAttachments": "Regenerate can't reuse attached files: attachments are kept for 90 days. Re-attach the file and send a new message.",
     "regenerateLongText": "Regenerate can't reuse the text from your attached files: it is too long to keep in full. Re-attach the files and send a new message.",
+    "regenerateUnanswered": "Your last message has no reply yet, so the cards above can't be rebuilt. Send that message again first.",
     "addTags": "Couldn't add tags. Try again.",
     "deckGenerate": "Couldn't generate the deck. Try again."
   },
   "tags": {
     "success_one": "Tags added to {{count}} card",
-    "success_other": "Tags added to {{count}} cards"
+    "success_other": "Tags added to {{count}} cards",
+    "notInSavedChat": "These cards aren't in the saved chat, so tags can't be added. Download the deck now, or open this chat again from your chat list on the Chat page to tag its saved cards."
   },
   "cardPreview": {
     "correctAnswer": "Correct answer",

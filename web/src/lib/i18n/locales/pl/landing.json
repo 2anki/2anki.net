@@ -24,7 +24,7 @@
     "notionGallery": "Znajdziesz nas w <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Za darmo · do 1000 kart na import",
+    "freeQuota": "Za darmo · do 1000 notatek na import",
     "orPrefix": "albo ",
     "signUpFree": "zarejestruj się za darmo",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Zacznij darmowy import",
       "h1": "Zaimportuj talie Anki do Notion",
-      "subhead": "Prześlij plik .apkg. Odbierz każdą kartę jako listę rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować.",
+      "subhead": "Prześlij plik .apkg. Każda notatka Anki staje się listą rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować.",
       "steps": {
         "0": {
           "title": "Prześlij swój .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Wybierz stronę Notion",
-          "body": "Połącz Notion i wybierz, gdzie trafią karty."
+          "body": "Połącz Notion i wybierz, gdzie trafią notatki."
         },
         "2": {
           "title": "Ucz się w Notion",
-          "body": "Każda karta staje się listą rozwijaną, którą możesz przeszukiwać i edytować."
+          "body": "Każda notatka staje się listą rozwijaną, którą możesz przeszukiwać i edytować."
         }
       },
       "formats": {
@@ -187,8 +187,8 @@
       "whatComesAcrossHeading": "Co dostajesz w Notion",
       "whatComesAcross": {
         "0": {
-          "title": "Przód i tył kart",
-          "body": "Każda karta staje się rozwijanym nagłówkiem (przód), a tył jest w środku."
+          "title": "Przód i tył notatek",
+          "body": "Każda notatka staje się rozwijanym nagłówkiem (przód), a tył jest w środku. Karty w przód i w tył z tej samej notatki dzielą jedną listę rozwijaną."
         },
         "1": {
           "title": "Obrazy",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tagi",
-          "body": "Tagi karty pojawiają się kursywą na dole każdej listy rozwijanej."
+          "body": "Tagi notatki pojawiają się kursywą na dole każdej listy rozwijanej."
         },
         "4": {
           "title": "Podtalie",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Czy potrzebuję dodatku do Notion albo Anki?",
-          "a": "Nie. Przesyłasz plik .apkg na 2anki.net, a my zapisujemy karty na wybranej przez ciebie stronie Notion. Nic nie instalujesz po żadnej stronie."
+          "a": "Nie. Przesyłasz plik .apkg na 2anki.net, a my zapisujemy notatki na wybranej przez ciebie stronie Notion. Nic nie instalujesz po żadnej stronie."
         },
         "1": {
           "q": "Co zostaje zaimportowane?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Czy to za darmo?",
-          "a": "Tak. Plan darmowy obejmuje do 1000 kart na import. Przy większych taliach przejdź na Pro albo podziel talię w Anki (File → Export → Selected Deck) i zrób dwa importy."
+          "a": "Tak. Plan darmowy obejmuje do 1000 notatek na import. Przy większych taliach przejdź na Pro albo podziel talię w Anki (File → Export → Selected Deck) i zrób dwa importy."
         },
         "4": {
           "q": "Jak duża może być moja talia?",
-          "a": "Za darmo: 1000 kart na import. Pro: do 10 000 notatek na import. Powyżej limitu importujemy pierwsze notatki i piszemy na górze strony Notion, ile zostało pominiętych."
+          "a": "Za darmo: 1000 notatek na import. Pro: do 10 000 notatek na import. Powyżej limitu importujemy pierwsze notatki i piszemy na górze strony Notion, ile zostało pominiętych."
         }
       },
       "relatedLinks": {
@@ -338,38 +338,34 @@
           "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Obrazy przechodzą w pliku .zip",
+          "body": "Prześlij notatkę razem z jej obrazami w pliku .zip, a obrazy zapisane jako ![](image.png) pojawią się na karcie. Osadzenia ![[image]] z Obsidiana zostają tekstem."
         },
         "2": {
-          "title": "Przekreślenie w Notion staje się tagiem",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
-        },
-        "3": {
           "title": "Właściwe typy notatek",
           "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
         },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        "3": {
+          "title": "Formatowanie, nie symbole",
+          "body": "Pogrubienie, kursywa i listy wyglądają na karcie jak prawdziwe formatowanie, a nie jak pozostawione znaki * lub -."
         }
       },
       "faqs": {
         "0": {
           "q": "Jak powstają karty z mojego Markdown?",
-          "a": "Każdy punkt najwyższego poziomu staje się przodem karty. Zagnieżdżony punkt pod nim staje się odpowiedzią. Pierwszy nagłówek nadaje nazwę talii. Pełny przewodnik znajdziesz w dokumentacji."
+          "a": "Każdy punkt listy najwyższego poziomu staje się przodem karty, a wszystko, co jest pod nim wcięte, staje się odpowiedzią. Pierwsza linia pliku nadaje nazwę talii, więc zacznij plik od nagłówka #. Pełny przewodnik znajdziesz w dokumentacji."
         },
         "1": {
           "q": "Czy mogę pisać karty jako pary pytanie/odpowiedź zamiast punktów?",
-          "a": "Tak. Napisz je jako 'Q: pytanie', a w następnej linii 'A: odpowiedź', a my rozpoznamy ten wzór. Możesz je mieszać z kartami w formie punktów w tym samym pliku."
+          "a": "Tak. Napisz je jako 'Q: pytanie', a w następnej linii 'A: odpowiedź', a my rozpoznamy ten wzór. Używaj jednego stylu na plik: gdy plik ma karty z punktów listy, jego linie Q: i A: nie są czytane."
         },
         "2": {
           "q": "Czy obsługuje bloki kodu i LaTeX?",
-          "a": "Bloki kodu w potrójnych grawisach trafiają do karty jako zwykły tekst: treść zostaje, czcionka o stałej szerokości nie. LaTeX w $...$ i $$...$$ wyświetla się, jeśli masz włączony MathJax w Anki. Włączysz go w ustawieniach szablonu karty."
+          "a": "Bloki kodu w potrójnych backtickach trafiają na kartę jako kod. LaTeX nie jest konwertowany, więc matematyka zapisana jako $...$ lub $$...$$ wyświetla się w Anki jako zwykły tekst, a nie jako równanie."
         },
         "3": {
           "q": "Co, jeśli mój plik ma tysiące punktów?",
-          "a": "Przekonwertujemy wszystkie. Duże pliki trwają dłużej, zwykle poniżej minuty dla 1000 kart. Darmowy limit przesyłania to 100 MB; powyżej podziel plik albo prześlij zip z mniejszymi plikami."
+          "a": "Każdy punkt listy najwyższego poziomu staje się kartą. Darmowy plan obejmuje 100 kart miesięcznie; subskrypcja znosi limit. Darmowy limit przesyłania to 100 MB; powyżej podziel plik albo prześlij zip z mniejszymi plikami."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Notion do Anki: strony, toggle i tabele zmieniają się w karty",
-      "subhead": "Połącz Notion i wklej link do strony albo prześlij eksport. Toggle zmieniają się w karty z przodem i tyłem. Pobierz plik .apkg.",
+      "subhead": "Połącz Notion i wybierz stronę albo prześlij eksport. Toggle zmieniają się w karty z przodem i tyłem. Pobierz plik .apkg.",
       "whatComesAcross": {
         "0": {
           "title": "Luki cloze pozostają klikalne",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "Czy to działa z toggle i callout?",
-          "a": "Tak. Toggle zmieniają się w karty z przodem i tyłem. Przekreślony tekst w treści strony staje się tagiem na każdej karcie tej talii. Jeśli jakiś typ bloku nie jest przenoszony tak, jak chcesz, wyślij stronę na support@2anki.net, a my się temu przyjrzymy."
+          "a": "Tak. Toggle zmieniają się w karty z przodem i tyłem, także toggle wewnątrz callout. Callout wewnątrz toggle pojawia się na tyle karty. Przekreślony tekst staje się tagiem: przekreśl linię na samej stronie, żeby otagować każdą kartę, albo wewnątrz toggle, żeby otagować tylko tę kartę. Jeśli jakiś typ bloku nie jest przenoszony tak, jak chcesz, wyślij stronę na support@2anki.net, a my się temu przyjrzymy."
         },
         "1": {
           "q": "Czy potrzebuję tokenu integracji Notion?",
-          "a": "Tak. Połącz Notion raz na stronie przesyłania. Używamy tokenu tylko do odczytu stron, które wybierzesz, i w każdej chwili możesz go cofnąć w ustawieniach Notion."
+          "a": "Nie musisz kopiować żadnego tokenu. Zaloguj się do 2anki, otwórz sekcję Notion i kliknij „Połącz z Notion”. Sam wybierasz, które strony udostępnić 2anki, czytamy tylko je, a dostęp możesz w każdej chwili cofnąć w ustawieniach Notion."
         },
         "2": {
           "q": "Co dzieje się z obrazami i blokami kodu?",
-          "a": "Jedne i drugie zostają przeniesione. Obrazy są osadzane na karcie, a bloki kodu zachowują formatowanie. To, czego nie możemy pobrać, zastępujemy krótką notką, żeby karta nadal działała."
+          "a": "Tak, jedno i drugie. Obrazy są osadzane w karcie, bloki kodu zachowują formatowanie. Jeśli obrazu nie da się pobrać, karta i tak trafia do talii bez niego, a strona pobrań pokazuje, ile pominięto."
         },
         "3": {
           "q": "Czy zmiany zsynchronizują się, gdy później edytuję stronę Notion?",
-          "a": "Jednorazowa konwersja to migawka. Wklej link ponownie, aby utworzyć nową talię z twoimi zmianami."
+          "a": "Jednorazowa konwersja to migawka. Przekonwertuj stronę ponownie w 2anki, żeby dostać świeżą talię z twoimi zmianami."
         },
         "4": {
           "q": "Czy mogę przekonwertować eksport z Notion bez łączenia?",
@@ -1300,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabele Notion do Anki: jeden wiersz, jedna karta",
-      "subhead": "Wklej stronę Notion z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem.",
+      "subhead": "Upuść tutaj eksport z Notion albo połącz Notion i wybierz stronę z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem.",
       "faqs": {
         "0": {
           "q": "Co, jeśli moja tabela ma więcej niż dwie kolumny?",
@@ -1336,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Toggle Notion do Anki: jeden toggle, jedna karta",
-      "subhead": "Zapisuj notatki w Notion jako toggle. Nagłówek staje się przodem, ukryta treść tyłem. Połącz, wklej link, odbierz plik .apkg.",
+      "subhead": "Zapisuj notatki w Notion jako toggle. Nagłówek staje się przodem, ukryta treść tyłem. Połącz, wybierz stronę, odbierz plik .apkg.",
       "steps": {
         "0": {
           "title": "Pisz toggle w Notion",
           "body": "Każdy toggle to karta: nagłówek jest pytaniem, a zawartość w środku odpowiedzią. Pogrupuj toggle w podstronach, żeby podzielić je na podtalie."
         },
         "1": {
-          "title": "Połącz i wklej link",
-          "body": "Połącz Notion raz na stronie przesyłania, wklej adres URL strony i konwertuj."
+          "title": "Połącz i wybierz stronę",
+          "body": "Połącz Notion raz, znajdź stronę w 2anki i ją przekonwertuj."
         },
         "2": {
           "title": "Otwórz ją w Anki",
@@ -1352,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Link do strony Notion",
+        "0": "Strona Notion",
         "1": "Eksport HTML z Notion"
       },
       "whatComesAcross": {
@@ -1460,7 +1456,7 @@
       "faqs": {
         "0": {
           "q": "Czy muszę połączyć Notion, żeby przekonwertować eksport?",
-          "a": "Nie. Droga przez eksport działa bez połączenia: plik już masz. Połączenie z Notion jest potrzebne tylko do wklejenia linku do aktualnej strony, którą odczytujemy dla ciebie od nowa."
+          "a": "Nie. Droga przez eksport działa bez połączenia: plik już masz. Połączenie z Notion pozwala pominąć eksport: znajdujesz stronę w 2anki i konwertujesz ją prosto ze swojej przestrzeni roboczej."
         },
         "1": {
           "q": "Jak wyeksportować stronę Notion jako HTML?",
