@@ -299,3 +299,165 @@ describe('deploy-blue-green.sh live run when the new color is wrong', () => {
     expect(script).toContain('DEPLOY_PROC_DIR="${DEPLOY_PROC_DIR:-/proc}"');
   });
 });
+
+const BUSY = '{"uploadsInProgress":2}';
+const IDLE = '{"uploadsInProgress":0}';
+
+// A whole successful cutover with every outside command stubbed. Each stub
+// writes a line to one file, so the order of the steps can be read back. Upload
+// reads answer from uploadReads in turn and repeat the last one; 'down' is a
+// refused connection.
+function cutover(uploadReads: string[], env: Record<string, string> = {}) {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'blue-green-full-'));
+  const at = (...parts: string[]) => path.join(stateDir, ...parts);
+  const stub = (file: string, body: string) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+  };
+  const steps = at('steps');
+  const colorFile = at('deploy_color');
+  fs.writeFileSync(colorFile, 'blue');
+  fs.writeFileSync(at('reads'), uploadReads.join('\n') + '\n');
+  fs.mkdirSync(at('proc', '42'), { recursive: true });
+  fs.writeFileSync(
+    at('proc', '42', 'environ'),
+    'NODE_OPTIONS=--max-old-space-size=6144\0MALLOC_ARENA_MAX=2\0'
+  );
+  stub(
+    at('bin', 'pm2'),
+    `if [ "$1" = pid ]; then echo 42; exit; fi
+echo "pm2 $1 $2 color=$(cat "${colorFile}") sha=$(cat "${at('.deploy_last_good')}" 2>/dev/null)" >> "${steps}"
+if [ "$1" = save ]; then exit "\${PM2_SAVE_STATUS:-0}"; fi`
+  );
+  stub(at('bin', 'sudo'), 'if [ "$1" = tee ]; then cat > /dev/null; fi');
+  stub(at('bin', 'git'), 'echo deployed-sha');
+  stub(at('bin', 'sleep'), `echo "sleep $1" >> "${steps}"; /bin/sleep 0.1`);
+  stub(
+    at('bin', 'curl'),
+    `url="\${!#}"
+if [[ "$url" != *uploads-in-progress ]]; then echo '{"sha":"test-sha"}'; exit; fi
+echo "read $url" >> "${steps}"
+answer="$(head -n 1 "${at('reads')}")"
+if [ "$(wc -l < "${at('reads')}")" -gt 1 ]; then
+  tail -n +2 "${at('reads')}" > "${at('rest')}"; mv "${at('rest')}" "${at('reads')}"
+fi
+if [ "$answer" = down ]; then exit 7; fi
+echo "$answer"`
+  );
+  stub(at('server', 'node_modules', '.bin', 'tsx'), 'exit 0');
+  try {
+    const run = spawnSync('bash', [DEPLOY_SCRIPT], {
+      encoding: 'utf8',
+      env: {
+        PATH: `${at('bin')}:${process.env.PATH}`,
+        HOME: stateDir,
+        GIT_SHA: 'test-sha',
+        SERVER_DIR: at('server'),
+        DEPLOY_COLOR_FILE: colorFile,
+        DEPLOY_LOCK_FILE: at('deploy.lock'),
+        DEPLOY_PROC_DIR: at('proc'),
+        ...env,
+      },
+    });
+    const lines = fs.readFileSync(steps, 'utf8').trim().split('\n');
+    const stopAt = lines.findIndex((l) => l.startsWith('pm2 stop'));
+    return {
+      status: run.status,
+      log: run.stderr,
+      stop: lines[stopAt],
+      stepsBeforeFirstRead: lines.slice(
+        0,
+        lines.findIndex((l) => l.startsWith('read '))
+      ),
+      readsBeforeStop: lines
+        .slice(0, stopAt)
+        .filter((l) => l.startsWith('read ')),
+    };
+  } finally {
+    fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+}
+
+describe('deploy-blue-green.sh waiting for uploads on the old color', () => {
+  it('stops the old color only after two reads in a row without an upload', () => {
+    const result = cutover([BUSY, IDLE, BUSY, IDLE, IDLE]);
+
+    expect(result.status).toBe(0);
+    expect(result.readsBeforeStop).toEqual(
+      Array(5).fill(
+        'read http://127.0.0.1:3000/api/version/uploads-in-progress'
+      )
+    );
+    expect(result.stop).toContain('pm2 stop server-blue');
+  });
+
+  it('does not take one failed read for an idle color', () => {
+    const result = cutover([BUSY, 'down', BUSY, IDLE, IDLE]);
+
+    expect(result.status).toBe(0);
+    expect(result.readsBeforeStop).toHaveLength(5);
+  });
+
+  it.each([
+    ['is not running', 'down'],
+    ['answers with a page', '<html></html>'],
+    ['answers without a count', '{"message":"Not found"}'],
+  ])('retires an old color that %s as before', (_why, answer) => {
+    const result = cutover([answer]);
+
+    expect(result.status).toBe(0);
+    expect(result.readsBeforeStop).toHaveLength(2);
+    expect(result.stop).toContain('pm2 stop server-blue');
+  });
+
+  it('stops the old color with uploads still running once its time is up', () => {
+    const result = cutover([BUSY], { OLD_COLOR_RETIRE_BY_SECONDS: '2' });
+
+    expect(result.status).toBe(0);
+    expect(result.stop).toContain('pm2 stop server-blue');
+    expect(result.log).toContain('out of time for uploads on server-blue');
+  });
+
+  it('records the live color and sha before it retires the old one', () => {
+    const result = cutover([IDLE]);
+
+    expect(result.stop).toBe(
+      'pm2 stop server-blue color=green sha=deployed-sha'
+    );
+  });
+
+  it('saves the pm2 list with the new color before it waits for uploads', () => {
+    const result = cutover([IDLE]);
+
+    expect(result.stepsBeforeFirstRead).toContain(
+      'pm2 save  color=green sha=deployed-sha'
+    );
+  });
+
+  it('still retires the old color when that first save fails', () => {
+    const result = cutover([IDLE], { PM2_SAVE_STATUS: '1' });
+
+    expect(result.log).toContain('could not save the pm2 process list');
+    expect(result.stop).toContain('pm2 stop server-blue');
+  });
+
+  it('is given longer than the default ten minutes by the workflow', () => {
+    const workflow = fs.readFileSync(
+      path.join(REPO_ROOT, '.github/workflows/deploy.2anki.net.yml'),
+      'utf8'
+    );
+    const retireBySeconds = Number(
+      /OLD_COLOR_RETIRE_BY_SECONDS:-(\d+)/.exec(
+        fs.readFileSync(DEPLOY_SCRIPT, 'utf8')
+      )?.[1]
+    );
+    const timeoutMinutes = Number(
+      /^\s+command_timeout: (\d+)m$/m.exec(workflow)?.[1]
+    );
+
+    const buildSeconds = 5 * 60;
+    expect(timeoutMinutes * 60).toBeGreaterThan(
+      buildSeconds + retireBySeconds + 90
+    );
+  });
+});

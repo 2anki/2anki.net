@@ -14,8 +14,9 @@ import { drainJobOutcomes } from '../usecases/jobs/jobOutcomes';
 
 // pm2 sends SIGINT then escalates to SIGKILL after kill_timeout
 // (ecosystem.blue-green.config.js). Blue-green puts the new color live before
-// the old color drains, so a slow drain on the retiring process never delays a
-// user — the budget only needs to outlast the slowest legitimate conversion.
+// the old color drains, and the deploy script waits for the old color's uploads
+// before it sends the signal, so this budget is the backstop, not the time an
+// upload gets.
 export const PM2_KILL_TIMEOUT_MS = 90_000;
 // Reserve under PM2_KILL_TIMEOUT_MS so process.exit fires before pm2's SIGKILL.
 export const SHUTDOWN_TIMEOUT_MS = 85_000;

@@ -139,9 +139,12 @@ against the new color's own port, rewrites both Apache includes (HTTP
 and WebSocket) to the new port, `apachectl graceful` once, verifies
 `https://2anki.net/api/version` reports the new sha, waits
 `OLD_COLOR_DRAIN_SECONDS` (default 15) for Apache's pre-reload worker children to
-turn over, then drains and deletes the old color (SIGINT → the graceful-shutdown
-handler, bounded by `kill_timeout`), and writes the new color to
-`~/.deploy_color`.
+turn over, [waits for the old color's uploads](#waiting-for-uploads), then drains
+and deletes the old color (SIGINT → the graceful-shutdown handler, bounded by
+`kill_timeout`). The new color goes to `~/.deploy_color`, and its sha to
+`~/.deploy_last_good`, as soon as the public check passes, and `pm2 save` runs
+then too, before those waits. A run cut off during them leaves the right state
+for the next deploy and for a reboot.
 
 The drain wait closes the only zero-downtime gap in the cutover: `apachectl
 graceful` does not switch every Apache worker at once — pre-reload children keep
@@ -165,6 +168,29 @@ failed migration is reverted rather than re-landed, undo its schema change (run
 its `down`) and delete its `knex_migrations` row by hand before the next deploy.
 If the post-swap public check fails, it rewrites both includes back to the old
 color's port, reloads, and exits.
+
+## Waiting for uploads
+
+An upload converts inside its request and may take up to 14 minutes, but a
+stopping process gives its conversions about 83 seconds. A deploy used to stop
+the old color right after the Apache drain, so an upload that needed longer was
+cut off and answered 503.
+
+The script now reads `/api/version/uploads-in-progress` on the old color's own
+port every `UPLOAD_POLL_SECONDS` and stops the old color after two reads in a
+row without an upload. Only a direct loopback request gets an answer; anything
+that came through Apache gets a 404. A color that cannot answer counts as having
+no uploads. The new color serves everyone else during the wait.
+
+The wait ends `OLD_COLOR_RETIRE_BY_SECONDS` after the new color started, whatever
+is still running. Do not raise it on its own: the new color marks jobs orphaned
+before its boot as interrupted after ten minutes, and the old color must be gone
+by then (`scheduleInterruptedJobSweep.test.ts` holds the two together). Not
+covered: an upload that needs longer than that; a file still being sent, which is
+not counted until it starts converting; photo conversions and locked-PDF retries,
+which run in the main process and not in the counted pool; and Notion
+conversions, which the new color resumes. The workflow's `command_timeout` has to
+cover the build plus this wait.
 
 ## Smoke check
 
@@ -249,6 +275,8 @@ GIT_SHA=<sha> scripts/deploy-blue-green.sh
 | `ECOSYSTEM` | `$SERVER_DIR/ecosystem.blue-green.config.js` | pm2 app definitions |
 | `PUBLIC_HEALTH_URL` | `https://2anki.net/api/version` | post-swap verification URL |
 | `OLD_COLOR_DRAIN_SECONDS` | `15` | pause after the verified swap so Apache's pre-reload workers drain off the old color before it's killed |
+| `OLD_COLOR_RETIRE_BY_SECONDS` | `430` | seconds after the new color started when the old one is stopped even if uploads are still running |
+| `UPLOAD_POLL_SECONDS` | `5` | pause between two reads of the old color's running uploads |
 | `DEPLOY_LOCK_FILE` | `~/.2anki-deploy.lock` | flock target |
 | `DRY_RUN` | `0` | `1` prints actions instead of running them |
 

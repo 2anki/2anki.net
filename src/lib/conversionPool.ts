@@ -28,9 +28,10 @@ import type { ConversionWorkerRequest } from './conversionRequestTypes';
 export { resolveConversionWorkers } from './pythonWorkerBudget';
 export type { ConversionWorkerRequest } from './conversionRequestTypes';
 
-// Sits above the slowest legitimate conversion so a graceful shutdown lets a
-// large Notion deck finish instead of being force-killed at the blue-green swap;
-// gracefulShutdown adds a small reserve on top for the trailing DB teardown.
+// What a stopping process gives its running conversions. Uploads can run longer
+// (UPLOAD_RUN_LIMIT_MS), so a deploy waits for them before it stops the old
+// color (wait_for_uploads in scripts/deploy-blue-green.sh); gracefulShutdown
+// adds a small reserve on top for the trailing DB teardown.
 export const POOL_CLOSE_TIMEOUT_MS = 80_000;
 
 // Conversions run in a pool of forked child processes that exit when they

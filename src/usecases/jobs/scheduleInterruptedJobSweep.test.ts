@@ -221,6 +221,26 @@ describe('scheduleInterruptedJobSweep', () => {
     );
   });
 
+  it('outlasts an old color that waited for uploads until its retire-by time', () => {
+    const deployScript = fs.readFileSync(
+      path.join(REPO_ROOT, 'scripts/deploy-blue-green.sh'),
+      'utf8'
+    );
+    const secondsFrom = (pattern: RegExp) =>
+      Number(pattern.exec(deployScript)?.[1]);
+    const lastReadSeconds =
+      secondsFrom(/UPLOAD_POLL_SECONDS:-(\d+)/) +
+      secondsFrom(/uploads_in_progress\(\) \{\n\s+curl .*--max-time (\d+)/);
+    const oldColorLifetimeMs =
+      (secondsFrom(/OLD_COLOR_RETIRE_BY_SECONDS:-(\d+)/) + lastReadSeconds) *
+        1000 +
+      PM2_KILL_TIMEOUT_MS;
+
+    expect(INTERRUPTED_JOB_SWEEP_DELAY_MS).toBeGreaterThan(
+      oldColorLifetimeMs + 60_000
+    );
+  });
+
   it('server.ts schedules the sweep once, against a boot time taken before it listens, and sweeps nothing at boot', () => {
     const source = fs.readFileSync(
       path.join(REPO_ROOT, 'src/server.ts'),
