@@ -1586,10 +1586,7 @@ describe('ChatPanel — file-only send', () => {
     [`${'x'.repeat(40)}.pdf`, `${'x'.repeat(25)}….pdf`],
     [`${'x'.repeat(500)}.pdf`, `${'x'.repeat(25)}….pdf`],
     [`${'x'.repeat(24)}😀${'z'.repeat(10)}.pdf`, `${'x'.repeat(24)}….pdf`],
-    [
-      `${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`,
-      `${'x'.repeat(23)}😀….pdf`,
-    ],
+    [`${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`, `${'x'.repeat(23)}😀….pdf`],
     [`${'x'.repeat(40)}`, `${'x'.repeat(31)}…`],
     [`${'x'.repeat(30)}😀zzzz`, `${'x'.repeat(30)}…`],
     [`${'x'.repeat(29)}😀zzzz`, `${'x'.repeat(29)}😀…`],
