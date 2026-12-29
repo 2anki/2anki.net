@@ -714,6 +714,15 @@ describe('SearchObjectEntry after the job status checks stopped', () => {
     expect(screen.queryByText(/Done/)).not.toBeInTheDocument();
   });
 
+  it('lets the checking sentence wrap instead of cutting it off', async () => {
+    await queuedThenStopped();
+    renderAgainChecking();
+
+    expect(
+      screen.getByText('Checking if your deck is ready.').className
+    ).toMatch(/convertStatusWrap/);
+  });
+
   it('keeps the still-building message visible below 600px', async () => {
     await queuedThenStopped();
 

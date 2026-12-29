@@ -211,7 +211,11 @@ function SearchObjectEntry(props: Readonly<Props>) {
       <div role="status" className={styles.rowStatus}>
         {isRefusedOneAtATime && oneAtATimeCue}
         {isBuilding && rechecking && (
-          <span className={styles.convertStatus}>{t('entry.checking')}</span>
+          <span
+            className={`${styles.convertStatus} ${styles.convertStatusWrap}`}
+          >
+            {t('entry.checking')}
+          </span>
         )}
         {isBuilding && !rechecking && (
           <span className={styles.convertStatus}>
