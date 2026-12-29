@@ -9,12 +9,12 @@ const notionZuAnkiCopy: LandingCopy = {
     { hreflang: 'de', href: 'https://2anki.net/notion-zu-anki/' },
     { hreflang: 'x-default', href: 'https://2anki.net/notion-to-anki/' },
   ],
-  title: 'Notion zu Anki — Karteikarten in Sekunden | 2anki',
+  title: 'Notion zu Anki: Karteikarten in Sekunden | 2anki',
   description:
     'Verbinde Notion einmal und mach aus jeder Seite einen Anki-Stapel: Toggles werden zu Karten, Bilder und Formeln bleiben erhalten. Kostenlos, ohne Add-on.',
   h1: 'Notion zu Anki: deine Notizen werden zu Karteikarten fürs Studium',
   subhead:
-    'Verbinde Notion einmal, wähle eine Seite und lade einen fertigen Anki-Stapel herunter. Deine Toggles werden zu Vorder- und Rückseite — ohne Add-on, ohne Copy-and-paste.',
+    'Verbinde Notion einmal, wähle eine Seite und lade einen fertigen Anki-Stapel herunter. Deine Toggles werden zu Vorder- und Rückseite, ohne Add-on und ohne Copy-and-paste.',
   steps: [
     {
       title: 'Notion verbinden',
@@ -22,7 +22,7 @@ const notionZuAnkiCopy: LandingCopy = {
     },
     {
       title: 'Seite auswählen',
-      body: 'Füge den Link zu deiner Lernseite ein — Anatomie, Pharmakologie, Mikrobiologie, egal welches Fach.',
+      body: 'Füge den Link zu deiner Lernseite ein: Anatomie, Pharmakologie, Mikrobiologie, egal welches Fach.',
     },
     {
       title: 'In Anki öffnen',
@@ -49,7 +49,7 @@ const notionZuAnkiCopy: LandingCopy = {
     },
     {
       title: 'Formeln und Codeblöcke',
-      body: 'LaTeX-Formeln und Codeblöcke behalten ihre Formatierung — wichtig für Biochemie und Statistik.',
+      body: 'LaTeX-Formeln und Codeblöcke behalten ihre Formatierung. Das ist wichtig für Biochemie und Statistik.',
     },
     {
       title: 'Cloze bleibt anklickbar',
@@ -57,7 +57,7 @@ const notionZuAnkiCopy: LandingCopy = {
     },
     {
       title: 'Für Medizin, Pflege und Examen gebaut',
-      body: 'Ob Physikum, Hammerexamen oder Pflegeexamen — die stärksten Karten baust du aus deinem eigenen Material. Leg deine Anatomie-, Pharmakologie- und Mikrobiologie-Notizen in Notion an, strukturiere sie mit Toggles, und 2anki macht daraus einen lernbereiten Anki-Stapel. So paukst du genau das, was in deinen Vorlesungen und Skripten steht — statt einen fertigen Stapel von der Stange.',
+      body: 'Ob Physikum, Hammerexamen oder Pflegeexamen: Die stärksten Karten baust du aus deinem eigenen Material. Leg deine Anatomie-, Pharmakologie- und Mikrobiologie-Notizen in Notion an, strukturiere sie mit Toggles, und 2anki macht daraus einen lernbereiten Anki-Stapel. So paukst du genau das, was in deinen Vorlesungen und Skripten steht, statt einen fertigen Stapel von der Stange.',
     },
   ],
   faqs: [
@@ -67,7 +67,7 @@ const notionZuAnkiCopy: LandingCopy = {
     },
     {
       q: 'Brauche ich einen Notion-Integrations-Token?',
-      a: 'Ja — verbinde Notion einmalig auf der Upload-Seite. Wir nutzen den Token nur, um die von dir ausgewählten Seiten zu lesen, und du kannst ihn jederzeit in deinen Notion-Einstellungen widerrufen.',
+      a: 'Ja. Verbinde Notion einmalig auf der Upload-Seite. Wir nutzen den Token nur, um die von dir ausgewählten Seiten zu lesen, und du kannst ihn jederzeit in deinen Notion-Einstellungen widerrufen.',
     },
     {
       q: 'Was passiert mit Bildern und Formeln?',
@@ -79,7 +79,7 @@ const notionZuAnkiCopy: LandingCopy = {
     },
     {
       q: 'Gibt es fertige Medizin-Decks zum Herunterladen?',
-      a: 'Nein, und das ist Absicht. Am besten lernst du mit Karten aus deinem eigenen Material — deinen Vorlesungen, deinen Skripten, deiner Struktur. 2anki macht aus deinen Notion-Seiten Karten; einen fertigen Stapel von der Stange bekommst du hier bewusst nicht.',
+      a: 'Nein, und das ist Absicht. Am besten lernst du mit Karten aus deinem eigenen Material: deinen Vorlesungen, deinen Skripten, deiner Struktur. 2anki macht aus deinen Notion-Seiten Karten; einen fertigen Stapel von der Stange bekommst du hier bewusst nicht.',
     },
   ],
   relatedLinks: [

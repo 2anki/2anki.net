@@ -239,6 +239,30 @@
     "goodnotes-to-anki": {
       "h1": "Zet GoodNotes om in Anki-flashcards",
       "subhead": "Exporteer je notitieboek als PDF, sleep het hierheen en download een Anki-deck.",
+      "faqs": {
+        "0": {
+          "q": "Hoe exporteer ik vanuit GoodNotes?",
+          "a": "Open het notitieboek, tik op het deelicoon, kies Exporteer en kies PDF. Sla het bestand op en sleep het naar deze pagina. Wij lezen de PDF. Een aparte GoodNotes-import is er niet."
+        },
+        "1": {
+          "q": "Leest het mijn handschrift?",
+          "a": "Alleen als de PDF een tekstlaag heeft. Getypte notities hebben die altijd. Zet voor handschrift de handschriftherkenning van GoodNotes aan voordat je exporteert, of haal de PDF eerst door een OCR-tool. Zonder tekstlaag is er voor ons niets te lezen."
+        },
+        "2": {
+          "q": "Hoe bepaalt het wat een kaart wordt?",
+          "a": "2anki leest de tekst in je geëxporteerde PDF en maakt er kaarten van, die je daarna in Anki kunt bewerken en herschikken."
+        },
+        "3": {
+          "q": "Kan ik een heel notitieboek in één keer omzetten?",
+          "a": "Ja, maar lange notitieboeken leveren grote decks op. Exporteer waar je kunt één sectie tegelijk. Kleinere decks zijn makkelijker te herhalen, en Anki kan beter overweg met een deck van 500 kaarten dan met een van 50 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een PDF omzetten naar Anki",
+        "1": "PowerPoint-dia's omzetten naar Anki",
+        "2": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "GoodNotes::Organische chemie",
         "noteType": "Basic",
@@ -1031,6 +1055,53 @@
     "convert-csv-to-anki": {
       "h1": "CSV naar Anki: importeer spreadsheets als flashcard-decks",
       "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, alles na A komt samen in de achterkant. Werkt ook met Excel-exports.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "In welk formaat moet de CSV staan?",
+          "a": "Kolom A is de voorkant. Alles na A wordt met spaties samengevoegd op de achterkant. Een bestand met 2 kolommen geeft het netste resultaat. Een kopregel wordt automatisch herkend en overgeslagen. UTF-8-codering werkt het best voor letters met accenten en CJK-tekst."
+        },
+        "1": {
+          "q": "Kan ik een Excel-bestand (.xlsx) direct importeren?",
+          "a": "Ja, upload het .xlsx-bestand en wij zetten het om. Elk zichtbaar blad in de werkmap komt in hetzelfde deck, en verborgen tabbladen worden overgeslagen. Een kopregel waarvan de kolommen herkende veldnamen zijn, zoals voorkant en achterkant of vraag en antwoord, wordt herkend en overgeslagen."
+        },
+        "2": {
+          "q": "Hoe geef ik het deck een naam?",
+          "a": "De decknaam komt uit de bestandsnaam. Geef het bestand vóór het uploaden een andere naam, dan heeft het deck dezelfde naam. Je kunt het deck na het importeren ook in Anki hernoemen."
+        },
+        "3": {
+          "q": "Waar komen de tags vandaan?",
+          "a": "Versie 1 voegt geen tags toe uit CSV-kolommen. Wil je kaarten taggen, bewerk ze dan na het importeren in Anki, of haal het deck door Notion, waar doorgehaalde tekst een tag op elke kaart wordt."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een Anki-deck exporteren naar CSV",
+        "1": "Een HTML-bestand omzetten naar Anki",
+        "2": "Brainscape-flashcards naar Anki verplaatsen",
+        "3": "Quizlet-sets naar Anki omzetten",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Scheikunde::Elementen",
         "noteType": "Basic (and reversed card)",
@@ -1042,6 +1113,53 @@
     "convert-html-to-anki": {
       "h1": "HTML naar Anki: zet webpagina's om in flashcard-decks",
       "subhead": "Sleep een .html-bestand hierheen en download een .apkg-deck. Koppen, bullets en tabellen komen allemaal mee.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Waar komt de HTML vandaan?",
+          "a": "Sla een webpagina op vanuit je browser (File → Save As → Webpage, Complete of HTML Only), of exporteer notities uit een app die naar HTML exporteert. Sleep het bestand hierheen en wij zetten het om."
+        },
+        "1": {
+          "q": "Welke HTML-elementen worden kaarten?",
+          "a": "Koppen H1 en H2 geven decks en subdecks hun naam. Lijstitems en korte alinea's worden voorkanten; het blok direct erna wordt de achterkant. Tabellen worden rij voor rij omgezet."
+        },
+        "2": {
+          "q": "Blijven inline stijlen en afbeeldingen behouden?",
+          "a": "Afbeeldingen die in de pagina zijn ingesloten komen mee. De meeste inline stijlen worden verwijderd. De kaarten gebruiken in plaats daarvan de opmaak van Anki's eigen kaartsjabloon."
+        },
+        "3": {
+          "q": "Kan ik een HTML-export uit Notion gebruiken?",
+          "a": "Ja. Als je een Notion-pagina als HTML exporteert (vanuit de Notion-desktopapp), upload je het zipbestand hier en verwerken wij de volledige export, afbeeldingen inbegrepen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-pagina's omzetten naar Anki",
+        "1": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "2": "Een PDF omzetten naar Anki",
+        "3": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Biologie::Fotosynthese",
         "noteType": "Basic",
@@ -1052,11 +1170,78 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Anki-deck naar CSV: exporteer kaarten naar een spreadsheet",
-      "subhead": "Sleep een .apkg-bestand hierheen en download een CSV. Elke kaartvoorkant, achterkant en tag in één spreadsheet die je kunt bewerken."
+      "subhead": "Sleep een .apkg-bestand hierheen en download een CSV. Elke kaartvoorkant, achterkant en tag in één spreadsheet die je kunt bewerken.",
+      "steps": {
+        "0": {
+          "title": "Kies je .apkg",
+          "body": "Elk Anki-deckbestand, van jezelf of gedownload."
+        },
+        "1": {
+          "title": "2anki leest elke kaart",
+          "body": "Voorkanten, achterkanten en tags, inclusief cloze-opmaak."
+        },
+        "2": {
+          "title": "Open de CSV",
+          "body": "In Excel, Google Sheets of een andere spreadsheet-app."
+        }
+      },
+      "formats": {
+        "0": ".apkg erin",
+        "1": "CSV eruit"
+      },
+      "faqs": {
+        "0": {
+          "q": "Waarom zou ik naar CSV exporteren?",
+          "a": "Om veel kaarten tegelijk in een spreadsheet te bewerken, de inhoud van het deck te delen met iemand die Anki niet gebruikt, of kaarten naar een andere tool over te zetten. De CSV is platte tekst, dus elke spreadsheet-app opent hem."
+        },
+        "1": {
+          "q": "Welke kolommen heeft de CSV?",
+          "a": "Minstens voorkant, achterkant en tags. Clozekaarten worden geëxporteerd met de volledige cloze-opmaak, zodat je ze later opnieuw kunt importeren."
+        },
+        "2": {
+          "q": "Kan ik de CSV bewerken en weer in Anki importeren?",
+          "a": "Ja. Bewerk hem in Excel of Google Sheets, sla hem op als CSV en importeer hem met Anki's ingebouwde File → Import. Laat bij het importeren het notitietype en de veldvolgorde overeenkomen."
+        },
+        "3": {
+          "q": "Werkt het met gedeelde en gedownloade decks?",
+          "a": "Elk .apkg-bestand werkt, of je het nu zelf hebt gemaakt, van AnkiWeb hebt gedownload of van iemand anders hebt gekregen. Wij lezen het bestand; er is geen verbinding met AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "1": "Anki-notities naar Notion omzetten",
+        "2": "Een HTML-bestand omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      }
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-tabellen naar Anki: één rij, één kaart",
       "subhead": "Plak een Notion-pagina met een tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant.",
+      "faqs": {
+        "0": {
+          "q": "Wat als mijn tabel meer dan twee kolommen heeft?",
+          "a": "Vanaf kolom 3 verschijnt alles op de achterkant van de kaart als kleine tabel onder het hoofdantwoord. Gebruik dat voor voorbeeldzinnen, ezelsbruggetjes of notities."
+        },
+        "1": {
+          "q": "Wordt de kopregel een kaart?",
+          "a": "Als de kopregel-optie van Notion voor die tabel aan staat, slaan we die over. Anders wordt de eerste rij een kaart zoals de rest. Je kunt hem in Anki verwijderen."
+        },
+        "2": {
+          "q": "Kan ik ook toggles blijven gebruiken?",
+          "a": "Ja. Tabellen, toggles en koppen kunnen allemaal kaarten leveren vanaf dezelfde pagina. Op de pagina Regels zet je elk ervan aan of uit."
+        },
+        "3": {
+          "q": "Worden afbeeldingen in cellen omgezet?",
+          "a": "Nog niet. Afbeeldingen in cellen staan op de roadmap. Voorlopig blijven cellen met alleen een afbeelding leeg; cellen met tekst en een afbeelding houden de tekst."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-pagina's omzetten naar Anki",
+        "1": "Notion-toggles omzetten naar Anki",
+        "2": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "3": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Aardrijkskunde::Europese hoofdsteden",
         "noteType": "Basic",
@@ -1235,6 +1420,53 @@
     "convert-lingvist-to-anki": {
       "h1": "Verplaats je Lingvist-flashcards naar Anki",
       "subhead": "Exporteer je Lingvist-woordenschat als CSV, sleep het hierheen en krijg een .apkg-deck. Je woorden en vertalingen komen mee als Basic-kaarten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe exporteer ik vanuit Lingvist?",
+          "a": "Lingvist biedt een download van je accountgegevens. Zoek in het helpcentrum van Lingvist op help.lingvist.com naar \"data export\" om de huidige route te vinden. De download bevat een CSV met je woordenschat die je hier kunt uploaden."
+        },
+        "1": {
+          "q": "Welke kolommen exporteert Lingvist?",
+          "a": "De CSV heeft meestal het doelwoord in de ene kolom en de vertaling in een andere. Kolom A wordt de voorkant van de kaart, kolom B de achterkant."
+        },
+        "2": {
+          "q": "Gaan mijn voortgang en statistieken mee?",
+          "a": "De inhoud van de kaarten gaat mee: het woord en de vertaling. Voortgangsgegevens van Lingvist blijven in Lingvist. Anki plant de geïmporteerde kaarten opnieuw vanaf nul met zijn eigen algoritme voor gespreide herhaling."
+        },
+        "3": {
+          "q": "Kan ik Lingvist en Anki samen blijven gebruiken?",
+          "a": "Ja. Exporteer wanneer je wilt opnieuw voor een bijgewerkt deck met je nieuwste woordenschat. Importeer het opnieuw in Anki om de nieuwe kaarten toe te voegen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Pleco-flashcards naar Anki overzetten",
+        "1": "Opgeslagen items uit Language Reactor naar Anki overzetten",
+        "2": "Zorbi-flashcards naar Anki overzetten",
+        "3": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Lingvist::Frans",
         "noteType": "Cloze",

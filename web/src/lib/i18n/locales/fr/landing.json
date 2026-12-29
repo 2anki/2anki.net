@@ -239,6 +239,30 @@
     "goodnotes-to-anki": {
       "h1": "Transforme GoodNotes en cartes Anki",
       "subhead": "Exporte ton carnet en PDF, dépose-le ici, et télécharge un paquet Anki.",
+      "faqs": {
+        "0": {
+          "q": "Comment exporter depuis GoodNotes ?",
+          "a": "Ouvre le carnet, touche l'icône de partage, choisis Exporter, puis PDF. Enregistre le fichier et dépose-le sur cette page. Nous lisons le PDF. Il n'y a pas d'import GoodNotes à part."
+        },
+        "1": {
+          "q": "Est-ce que ça lit mon écriture manuscrite ?",
+          "a": "Seulement si le PDF a une couche de texte. Les notes tapées en ont toujours une. Pour l'écriture manuscrite, active la reconnaissance d'écriture de GoodNotes avant d'exporter, ou passe d'abord le PDF dans un outil d'OCR. Sans couche de texte, nous n'avons rien à lire."
+        },
+        "2": {
+          "q": "Comment choisit-il ce qui devient une carte ?",
+          "a": "2anki lit le texte de ton PDF exporté et en tire des cartes, que tu peux ensuite modifier et réorganiser dans Anki."
+        },
+        "3": {
+          "q": "Puis-je convertir tout un carnet d'un coup ?",
+          "a": "Oui, mais les longs carnets donnent de gros paquets. Exporte une section à la fois quand tu peux. Les petits paquets sont plus faciles à réviser, et Anki gère mieux un paquet de 500 cartes qu'un paquet de 50 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir un PDF en Anki",
+        "1": "Convertir des diapositives PowerPoint en Anki",
+        "2": "Convertir des notes Markdown et Obsidian en Anki",
+        "3": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "GoodNotes::Chimie organique",
         "noteType": "Basic",
@@ -1031,6 +1055,53 @@
     "convert-csv-to-anki": {
       "h1": "CSV vers Anki : importe des tableurs comme paquets de cartes",
       "subhead": "Dépose un fichier .csv et obtiens un paquet .apkg. La colonne A devient le recto, tout ce qui suit A est réuni dans le verso. Fonctionne aussi avec les exports Excel.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Quel format doit avoir le CSV ?",
+          "a": "La colonne A est le recto. Tout ce qui suit A est réuni au verso, séparé par des espaces. Un fichier à 2 colonnes donne le résultat le plus propre. Une ligne d'en-tête est détectée et ignorée automatiquement. L'encodage UTF-8 fonctionne le mieux pour les caractères accentués et le texte CJK."
+        },
+        "1": {
+          "q": "Puis-je importer directement un fichier Excel .xlsx ?",
+          "a": "Oui, envoie le fichier .xlsx et nous le convertissons. Chaque feuille visible du classeur va dans le même paquet, et les onglets masqués sont ignorés. Une ligne d'en-tête dont les colonnes portent des noms de champ reconnus, comme recto et verso ou question et réponse, est détectée et ignorée."
+        },
+        "2": {
+          "q": "Comment nommer le paquet ?",
+          "a": "Le nom du paquet vient du nom du fichier. Renomme le fichier avant l'envoi et le paquet portera le même nom. Tu peux aussi renommer le paquet dans Anki après l'import."
+        },
+        "3": {
+          "q": "D'où viennent les tags ?",
+          "a": "La version 1 n'ajoute pas de tags à partir des colonnes du CSV. Pour taguer des cartes, modifie-les dans Anki après l'import, ou fais passer le paquet par Notion, où le texte barré devient un tag sur chaque carte."
+        }
+      },
+      "relatedLinks": {
+        "0": "Exporter un paquet Anki en CSV",
+        "1": "Convertir un fichier HTML en Anki",
+        "2": "Transférer des cartes Brainscape vers Anki",
+        "3": "Convertir des ensembles Quizlet en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Chimie::Éléments",
         "noteType": "Basic (and reversed card)",
@@ -1042,6 +1113,53 @@
     "convert-html-to-anki": {
       "h1": "HTML vers Anki : transforme des pages web en paquets de cartes",
       "subhead": "Dépose un fichier .html et télécharge un paquet .apkg. Titres, puces et tableaux sont tous conservés.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "D'où vient le HTML ?",
+          "a": "Enregistre une page web depuis ton navigateur (File → Save As → Webpage, Complete ou HTML Only), ou exporte des notes depuis une app qui exporte en HTML. Dépose le fichier ici et nous le convertissons."
+        },
+        "1": {
+          "q": "Quels éléments HTML deviennent des cartes ?",
+          "a": "Les titres H1 et H2 nomment les paquets et sous-paquets. Les éléments de liste et les paragraphes courts deviennent des rectos ; le bloc qui suit devient le verso. Les tableaux sont convertis ligne par ligne."
+        },
+        "2": {
+          "q": "Les styles en ligne et les images sont-ils conservés ?",
+          "a": "Les images intégrées à la page sont conservées. La plupart des styles en ligne sont supprimés. Les cartes utilisent à la place le style du modèle de carte propre à Anki."
+        },
+        "3": {
+          "q": "Puis-je utiliser un export HTML de Notion ?",
+          "a": "Oui. Si tu exportes une page Notion en HTML (depuis l'app de bureau Notion), envoie le fichier zip ici et nous traitons l'export complet, images comprises."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des pages Notion en Anki",
+        "1": "Convertir des notes Markdown et Obsidian en Anki",
+        "2": "Convertir un PDF en Anki",
+        "3": "Convertir une feuille CSV ou Excel en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Biologie::Photosynthèse",
         "noteType": "Basic",
@@ -1052,11 +1170,78 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Paquet Anki vers CSV : exporte tes cartes vers un tableur",
-      "subhead": "Dépose un fichier .apkg et télécharge un CSV. Le recto, le verso et les étiquettes de chaque carte dans un tableur que tu peux modifier."
+      "subhead": "Dépose un fichier .apkg et télécharge un CSV. Le recto, le verso et les étiquettes de chaque carte dans un tableur que tu peux modifier.",
+      "steps": {
+        "0": {
+          "title": "Choisis ton .apkg",
+          "body": "N'importe quel fichier de paquet Anki, le tien ou un paquet téléchargé."
+        },
+        "1": {
+          "title": "2anki lit chaque carte",
+          "body": "Rectos, versos et tags, balisage cloze compris."
+        },
+        "2": {
+          "title": "Ouvre le CSV",
+          "body": "Dans Excel, Google Sheets ou n'importe quel tableur."
+        }
+      },
+      "formats": {
+        "0": ".apkg en entrée",
+        "1": "CSV en sortie"
+      },
+      "faqs": {
+        "0": {
+          "q": "Pourquoi exporter en CSV ?",
+          "a": "Pour modifier beaucoup de cartes à la fois dans un tableur, partager le contenu du paquet avec quelqu'un qui n'utilise pas Anki, ou migrer des cartes vers un autre outil. Le CSV est du texte brut, donc n'importe quel tableur l'ouvre."
+        },
+        "1": {
+          "q": "Quelles colonnes contient le CSV ?",
+          "a": "Au minimum recto, verso et tags. Les cartes cloze sont exportées avec leur balisage cloze complet, pour que tu puisses les réimporter plus tard."
+        },
+        "2": {
+          "q": "Puis-je modifier le CSV et le réimporter dans Anki ?",
+          "a": "Oui. Modifie-le dans Excel ou Google Sheets, enregistre-le en CSV et importe-le avec la commande intégrée d'Anki File → Import. À l'import, fais correspondre le type de note et l'ordre des champs."
+        },
+        "3": {
+          "q": "Est-ce que ça marche avec des paquets partagés et téléchargés ?",
+          "a": "Tout fichier .apkg fonctionne, que tu l'aies créé toi-même, téléchargé sur AnkiWeb ou reçu de quelqu'un d'autre. Nous lisons le fichier ; il n'y a aucune connexion à AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir une feuille CSV ou Excel en Anki",
+        "1": "Convertir des notes Anki en Notion",
+        "2": "Convertir un fichier HTML en Anki",
+        "3": "Voir tous les convertisseurs"
+      }
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tableaux Notion vers Anki : une ligne, une carte",
       "subhead": "Colle une page Notion avec un tableau. La colonne 1 devient le recto, la colonne 2 devient le verso.",
+      "faqs": {
+        "0": {
+          "q": "Et si mon tableau a plus de deux colonnes ?",
+          "a": "À partir de la colonne 3, le contenu apparaît au verso de la carte sous forme de petit tableau, sous la réponse principale. Sers-t'en pour des phrases d'exemple, des moyens mnémotechniques ou des notes."
+        },
+        "1": {
+          "q": "La ligne d'en-tête devient-elle une carte ?",
+          "a": "Si l'option « ligne d'en-tête » de Notion est activée pour ce tableau, nous l'ignorons. Sinon, la première ligne devient une carte comme les autres. Tu peux la supprimer dans Anki."
+        },
+        "2": {
+          "q": "Puis-je continuer à utiliser les toggles aussi ?",
+          "a": "Oui. Les tableaux, les toggles et les titres peuvent tous fournir des cartes depuis la même page. La page Règles te permet d'activer ou de désactiver chacun."
+        },
+        "3": {
+          "q": "Les images dans les cellules sont-elles converties ?",
+          "a": "Pas encore. Les images dans les cellules sont prévues sur la feuille de route. Pour l'instant, les cellules qui ne contiennent qu'une image s'affichent vides ; les cellules avec du texte et une image gardent le texte."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des pages Notion en Anki",
+        "1": "Convertir des toggles Notion en Anki",
+        "2": "Convertir une feuille CSV ou Excel en Anki",
+        "3": "Convertir des notes Markdown et Obsidian en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Géographie::Capitales européennes",
         "noteType": "Basic",
@@ -1235,6 +1420,53 @@
     "convert-lingvist-to-anki": {
       "h1": "Transfère tes cartes Lingvist vers Anki",
       "subhead": "Exporte ton vocabulaire Lingvist en CSV, dépose-le ici, et obtiens un paquet .apkg. Tes mots et traductions sont convertis en cartes basiques.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment exporter depuis Lingvist ?",
+          "a": "Lingvist propose un téléchargement des données du compte. Cherche « data export » dans le centre d'aide de Lingvist, sur help.lingvist.com, pour trouver le chemin actuel. Le téléchargement contient un CSV de ton vocabulaire que tu peux envoyer ici."
+        },
+        "1": {
+          "q": "Quelles colonnes Lingvist exporte-t-il ?",
+          "a": "Le CSV a en général le mot étudié dans une colonne et la traduction dans une autre. La colonne A devient le recto de la carte, la colonne B le verso."
+        },
+        "2": {
+          "q": "Ma progression et mes statistiques sont-elles transférées ?",
+          "a": "Le contenu des cartes est transféré : le mot et sa traduction. Les données de progression de Lingvist restent dans Lingvist. Anki planifiera les cartes importées de zéro avec son propre algorithme de répétition espacée."
+        },
+        "3": {
+          "q": "Puis-je continuer à utiliser Lingvist et Anki ensemble ?",
+          "a": "Oui. Exporte de nouveau quand tu veux pour obtenir un paquet à jour avec ton vocabulaire le plus récent. Réimporte-le dans Anki pour ajouter les nouvelles cartes."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transférer tes cartes Pleco vers Anki",
+        "1": "Transférer tes sauvegardes Language Reactor vers Anki",
+        "2": "Transférer tes cartes Zorbi vers Anki",
+        "3": "Convertir une feuille CSV ou Excel en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Lingvist::Espagnol",
         "noteType": "Cloze",

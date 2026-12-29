@@ -239,6 +239,30 @@
     "goodnotes-to-anki": {
       "h1": "Turn GoodNotes into Anki flashcards",
       "subhead": "Export your notebook as PDF, drop it here, and download an Anki deck.",
+      "faqs": {
+        "0": {
+          "q": "How do I export from GoodNotes?",
+          "a": "Open the notebook, tap the share icon, choose Export, and pick PDF. Save the file, then drop it on this page. We read the PDF. There is no separate GoodNotes import."
+        },
+        "1": {
+          "q": "Will it read my handwriting?",
+          "a": "Only if the PDF has a text layer. Typed notes always do. For handwriting, turn on GoodNotes handwriting recognition before you export, or run the PDF through an OCR tool first. Without a text layer there is nothing for us to read."
+        },
+        "2": {
+          "q": "How does it pick what becomes a card?",
+          "a": "2anki reads the text in your exported PDF and builds cards from it, which you can edit and reorganize in Anki afterward."
+        },
+        "3": {
+          "q": "Can I convert a whole notebook at once?",
+          "a": "Yes, but long notebooks make large decks. Export one section at a time when you can. Smaller decks are easier to review, and Anki handles a 500-card deck better than a 50 000-card one."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert a PDF to Anki",
+        "1": "Convert PowerPoint slides to Anki",
+        "2": "Convert Markdown and Obsidian notes to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "GoodNotes::Organic chemistry",
         "noteType": "Basic",
@@ -1031,6 +1055,53 @@
     "convert-csv-to-anki": {
       "h1": "CSV to Anki: import spreadsheets as flashcard decks",
       "subhead": "Drop a .csv file and get a .apkg deck. Column A becomes the front, everything after A joins into the back. Works with Excel exports too.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "What format does the CSV need to be in?",
+          "a": "Column A is the front. Everything after A is joined into the back with spaces. Use a 2-column file for the cleanest result. A header row is detected and skipped automatically. UTF-8 encoding works best for accented characters and CJK text."
+        },
+        "1": {
+          "q": "Can I import an Excel .xlsx file directly?",
+          "a": "Yes, upload the .xlsx file and we convert it. Every visible sheet in the workbook is converted into the same deck, and hidden tabs are skipped. A header row whose columns are recognized field names, like front and back or question and answer, is detected and skipped."
+        },
+        "2": {
+          "q": "How do I name the deck?",
+          "a": "The deck name comes from the filename. Rename the file before uploading and the deck will match. You can also rename the deck inside Anki after importing."
+        },
+        "3": {
+          "q": "Where do tags come from?",
+          "a": "v1 doesn't add tags from CSV columns. To tag cards, edit them in Anki after import, or paste the deck through Notion where strikethrough text becomes a tag on every card."
+        }
+      },
+      "relatedLinks": {
+        "0": "Export an Anki deck to CSV",
+        "1": "Convert an HTML file to Anki",
+        "2": "Move Brainscape flashcards to Anki",
+        "3": "Convert Quizlet sets to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Chemistry::Elements",
         "noteType": "Basic (and reversed card)",
@@ -1042,6 +1113,53 @@
     "convert-html-to-anki": {
       "h1": "HTML to Anki: turn web pages into flashcard decks",
       "subhead": "Drop an .html file and download a .apkg deck. Headings, bullets, and tables all come across.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Where does the HTML come from?",
+          "a": "Save a web page from your browser (File → Save As → Webpage, Complete or HTML Only), or export notes from an app that exports HTML. Drop the file here and we convert it."
+        },
+        "1": {
+          "q": "Which HTML elements become cards?",
+          "a": "H1 and H2 headings name decks and subdecks. List items and short paragraphs become card fronts; the next sibling block becomes the back. Tables are converted row by row."
+        },
+        "2": {
+          "q": "Do inline styles and images survive?",
+          "a": "Images embedded in the page come across. Most inline styles are stripped. The cards use Anki's own card template styling instead."
+        },
+        "3": {
+          "q": "Can I use a Notion HTML export?",
+          "a": "Yes. If you export a Notion page as HTML (from the Notion desktop app), upload the zip file here and we process the full export including images."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion pages to Anki",
+        "1": "Convert Markdown and Obsidian notes to Anki",
+        "2": "Convert a PDF to Anki",
+        "3": "Convert a CSV or Excel sheet to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Biology::Photosynthesis",
         "noteType": "Basic",
@@ -1052,11 +1170,78 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Anki deck to CSV: export cards to a spreadsheet",
-      "subhead": "Drop an .apkg file and download a CSV. Every card front, back, and tag in one spreadsheet you can edit."
+      "subhead": "Drop an .apkg file and download a CSV. Every card front, back, and tag in one spreadsheet you can edit.",
+      "steps": {
+        "0": {
+          "title": "Choose your .apkg",
+          "body": "Any Anki deck file, your own or one you downloaded."
+        },
+        "1": {
+          "title": "2anki reads every card",
+          "body": "Fronts, backs, and tags, including cloze markup."
+        },
+        "2": {
+          "title": "Open the CSV",
+          "body": "Excel, Google Sheets, or any spreadsheet app."
+        }
+      },
+      "formats": {
+        "0": ".apkg in",
+        "1": "CSV out"
+      },
+      "faqs": {
+        "0": {
+          "q": "Why would I export to CSV?",
+          "a": "To bulk-edit cards in a spreadsheet, share the deck content with someone who doesn't use Anki, or migrate cards to another tool. The CSV is plain text, so any spreadsheet app opens it."
+        },
+        "1": {
+          "q": "What columns does the CSV have?",
+          "a": "Front, Back, and Tags at minimum. Cloze deletion cards export with the full cloze markup intact so you can re-import them later."
+        },
+        "2": {
+          "q": "Can I edit the CSV and import it back into Anki?",
+          "a": "Yes. Edit in Excel or Google Sheets, save as CSV, and import using Anki's built-in File → Import. Match the note type and field order when importing."
+        },
+        "3": {
+          "q": "Does it work with shared and downloaded decks?",
+          "a": "Any .apkg file works, whether you made it yourself, downloaded it from AnkiWeb, or got it from someone else. We read the file; there is no connection to AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert a CSV or Excel sheet to Anki",
+        "1": "Convert Anki notes to Notion",
+        "2": "Convert an HTML file to Anki",
+        "3": "Browse every converter"
+      }
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion tables to Anki: one row, one card",
       "subhead": "Paste a Notion page with a table. Column 1 becomes the front, column 2 becomes the back.",
+      "faqs": {
+        "0": {
+          "q": "What if my table has more than two columns?",
+          "a": "Columns 3 and beyond show up on the back of the card as a small inline table, below the main answer. Use it for example sentences, mnemonics, or notes."
+        },
+        "1": {
+          "q": "Does the header row become a card?",
+          "a": "If Notion's \"header row\" toggle is on for that table, we skip it. Otherwise the first row becomes a card like the rest. You can delete it in Anki."
+        },
+        "2": {
+          "q": "Can I keep using toggles too?",
+          "a": "Yes. Tables, toggles, and headings can all source cards from the same page. The Rules page lets you turn each one on or off."
+        },
+        "3": {
+          "q": "Will images inside cells convert?",
+          "a": "Not yet. Image-in-cell support is on the roadmap. For now, cells with only an image render as empty; cells with text + image keep the text."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion pages to Anki",
+        "1": "Convert Notion toggles to Anki",
+        "2": "Convert a CSV or Excel sheet to Anki",
+        "3": "Convert Markdown and Obsidian notes to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Geography::European capitals",
         "noteType": "Basic",
@@ -1235,6 +1420,53 @@
     "convert-lingvist-to-anki": {
       "h1": "Move your Lingvist flashcards to Anki",
       "subhead": "Export your Lingvist vocabulary as a CSV, drop it here, and get a .apkg deck. Your words and translations come across as basic cards.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I export from Lingvist?",
+          "a": "Lingvist offers an account-data download. Search Lingvist's help center at help.lingvist.com for \"data export\" to find the current path. The download includes a CSV of your vocabulary that you can upload here."
+        },
+        "1": {
+          "q": "Which columns does Lingvist export?",
+          "a": "The CSV typically has the target word in one column and the translation in another. Column A becomes the card front, column B becomes the back."
+        },
+        "2": {
+          "q": "Will my progress and statistics transfer?",
+          "a": "Card content transfers: the word and translation. Lingvist progress data stays in Lingvist. Anki will schedule the imported cards from scratch using its own spaced repetition algorithm."
+        },
+        "3": {
+          "q": "Can I keep using Lingvist and Anki together?",
+          "a": "Yes. Export again any time to get an updated deck with your newest vocabulary. Re-import into Anki to add the new cards."
+        }
+      },
+      "relatedLinks": {
+        "0": "Move Pleco flashcards to Anki",
+        "1": "Move Language Reactor saves to Anki",
+        "2": "Move Zorbi flashcards to Anki",
+        "3": "Convert a CSV or Excel sheet to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Lingvist::French",
         "noteType": "Cloze",

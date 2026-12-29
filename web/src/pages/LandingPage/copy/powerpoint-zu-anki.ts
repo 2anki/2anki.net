@@ -8,16 +8,16 @@ const powerpointZuAnkiCopy: LandingCopy = {
     { hreflang: 'de', href: 'https://2anki.net/powerpoint-zu-anki/' },
     { hreflang: 'x-default', href: 'https://2anki.net/powerpoint-to-anki/' },
   ],
-  title: 'PowerPoint zu Anki — Vorlesungsfolien als Karteikarten | 2anki',
+  title: 'PowerPoint zu Anki: Vorlesungsfolien als Karteikarten | 2anki',
   description:
     'Lade eine .pptx hoch und 2anki macht aus dem Text deiner Folien einen Anki-Stapel. Funktioniert auch mit Google-Slides-Exporten.',
   h1: 'Aus PowerPoint-Folien Anki-Karteikarten machen',
   subhead:
-    'Lade eine .pptx hoch — deine Vorlesungsfolien — und 2anki liest den Text auf den Folien und baut einen Anki-Stapel, den du bearbeiten kannst.',
+    'Lade eine .pptx mit deinen Vorlesungsfolien hoch, und 2anki liest den Text auf den Folien und baut einen Anki-Stapel, den du bearbeiten kannst.',
   steps: [
     {
       title: 'Folien hochladen',
-      body: 'Zieh deine .pptx hierher — eine native PowerPoint-Datei oder ein Google-Slides-Export.',
+      body: 'Zieh deine .pptx hierher, ob eine native PowerPoint-Datei oder ein Google-Slides-Export.',
     },
     {
       title: '2anki liest deine Folien',
@@ -56,25 +56,25 @@ const powerpointZuAnkiCopy: LandingCopy = {
     },
     {
       title: 'Für Medizin, Pflege und Examen gebaut',
-      body: 'Ob Physikum, Hammerexamen oder Pflegeexamen — lade deine Vorlesungsfolien hoch und lerne aus dem Material deiner eigenen Dozenten statt aus einem Stapel von der Stange.',
+      body: 'Ob Physikum, Hammerexamen oder Pflegeexamen: Lade deine Vorlesungsfolien hoch und lerne aus dem Material deiner eigenen Dozenten statt aus einem Stapel von der Stange.',
     },
   ],
   faqs: [
     {
       q: 'Welcher Folieninhalt wird zur Karte?',
-      a: 'Der Text auf jeder Folie — Titel, Aufzählungen und Fließtext. 2anki liest ihn und baut Karten, die du danach in Anki bearbeiten und umsortieren kannst.',
+      a: 'Der Text auf jeder Folie: Titel, Aufzählungen und Fließtext. 2anki liest ihn und baut Karten, die du danach in Anki bearbeiten und umsortieren kannst.',
     },
     {
       q: 'Werden meine Referentennotizen übernommen?',
       a: '2anki liest den Text auf den Folien selbst, deshalb werden Notizen, die nur im Notizenbereich stehen, nicht erfasst. Schreib alles, was auf eine Karte soll, vor dem Hochladen direkt auf die Folie.',
     },
     {
-      q: 'Ich habe meine Folien in Google Slides erstellt — geht das?',
+      q: 'Funktioniert das mit Folien aus Google Slides?',
       a: 'Ja. Wähle in Google Slides Datei, dann Herunterladen, dann Microsoft PowerPoint (.pptx). Lade diese Datei hier hoch, und sie wird genauso konvertiert wie eine native PowerPoint-Datei.',
     },
     {
       q: 'Was passiert mit Folien, die nur aus einem Bild bestehen?',
-      a: 'Folien ohne Text — ein bildfüllendes Diagramm oder Foto — haben nichts, was wir lesen könnten, und erzeugen daher keine Karte. Füge dieser Folie einen Titel oder eine Zeile Text hinzu, wenn sie zur Karte werden soll. Wird etwas nicht so übernommen, wie du es dir wünschst, schick uns die Datei an support@2anki.net.',
+      a: 'Folien ohne Text, etwa ein bildfüllendes Diagramm oder Foto, haben nichts, was wir lesen könnten, und erzeugen daher keine Karte. Füge dieser Folie einen Titel oder eine Zeile Text hinzu, wenn sie zur Karte werden soll. Wird etwas nicht so übernommen, wie du es dir wünschst, schick uns die Datei an support@2anki.net.',
     },
   ],
   relatedLinks: [

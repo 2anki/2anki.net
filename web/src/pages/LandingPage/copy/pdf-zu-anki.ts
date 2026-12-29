@@ -8,12 +8,12 @@ const pdfZuAnkiCopy: LandingCopy = {
     { hreflang: 'de', href: 'https://2anki.net/pdf-zu-anki/' },
     { hreflang: 'x-default', href: 'https://2anki.net/pdf-to-anki/' },
   ],
-  title: 'PDF zu Anki — Karteikarten aus jedem PDF | 2anki',
+  title: 'PDF zu Anki: Karteikarten aus jedem PDF | 2anki',
   description:
     'Lade ein PDF hoch und mach daraus einen Anki-Stapel: eine Karte pro Überschrift, Bilder eingebettet, sauberer Import. Datei rein, .apkg raus.',
   h1: 'Aus einem PDF Anki-Karteikarten machen',
   subhead:
-    'Lade ein PDF hoch — Vorlesungsskript, Lehrbuchkapitel oder Zusammenfassung — und 2anki holt den Text heraus, aus dem du Karten baust.',
+    'Lade ein PDF hoch, ob Vorlesungsskript, Lehrbuchkapitel oder Zusammenfassung, und 2anki holt den Text heraus, aus dem du Karten baust.',
   steps: [
     {
       title: 'PDF hochladen',
@@ -56,13 +56,13 @@ const pdfZuAnkiCopy: LandingCopy = {
     },
     {
       title: 'Für Medizin, Pflege und Examen gebaut',
-      body: 'Ob Physikum, Hammerexamen oder Pflegeexamen — lade dein Vorlesungsskript oder ein Lehrbuchkapitel als PDF hoch und lerne aus deinem eigenen Material statt aus einem Stapel von der Stange.',
+      body: 'Ob Physikum, Hammerexamen oder Pflegeexamen: Lade dein Vorlesungsskript oder ein Lehrbuchkapitel als PDF hoch und lerne aus deinem eigenen Material statt aus einem Stapel von der Stange.',
     },
   ],
   faqs: [
     {
       q: 'Funktioniert das mit gescannten PDFs?',
-      a: 'Nur wenn der Scan eine Textebene hat (OCR). Die meisten aktuellen Lehrbücher und Folien-Exporte haben das. Ein Foto einer Seite ohne Textebene kann trotzdem zu Bildkarten werden: 2anki fragt, ob zwei Seiten eine Karte ergeben oder jede Seite eine eigene. Für Textkarten schick es vorher durch ein OCR-Tool — die macOS-Vorschau und Adobe Acrobat können das beide — und schalte dann in den Kartenoptionen „Text aus PDFs extrahieren“ ein.',
+      a: 'Nur wenn der Scan eine Textebene hat (OCR). Die meisten aktuellen Lehrbücher und Folien-Exporte haben das. Ein Foto einer Seite ohne Textebene kann trotzdem zu Bildkarten werden: 2anki fragt, ob zwei Seiten eine Karte ergeben oder jede Seite eine eigene. Für Textkarten schick es vorher durch ein OCR-Tool (die macOS-Vorschau und Adobe Acrobat können das beide) und schalte dann in den Kartenoptionen „Text aus PDFs extrahieren“ ein.',
     },
     {
       q: 'Wie entscheidet 2anki, was zur Karte wird?',
@@ -70,7 +70,7 @@ const pdfZuAnkiCopy: LandingCopy = {
     },
     {
       q: 'Kann ich ein ganzes Lehrbuch hochladen?',
-      a: 'Ja, aber große PDFs dauern länger und erzeugen riesige Stapel. Wir empfehlen, ein Kapitel nach dem anderen hochzuladen — leichter zu prüfen, leichter zu teilen, und Anki kommt mit einem Stapel aus ein paar Hundert Karten besser klar als mit einem aus Zehntausenden.',
+      a: 'Ja, aber große PDFs dauern länger und erzeugen riesige Stapel. Wir empfehlen, ein Kapitel nach dem anderen hochzuladen: leichter zu prüfen, leichter zu teilen, und Anki kommt mit einem Stapel aus ein paar Hundert Karten besser klar als mit einem aus Zehntausenden.',
     },
     {
       q: 'Was passiert mit Diagrammen und Formeln?',

@@ -239,6 +239,30 @@
     "goodnotes-to-anki": {
       "h1": "Convierte GoodNotes en tarjetas de Anki",
       "subhead": "Exporta tu cuaderno como PDF, suéltalo aquí y descarga un mazo de Anki.",
+      "faqs": {
+        "0": {
+          "q": "¿Cómo exporto desde GoodNotes?",
+          "a": "Abre el cuaderno, toca el icono de compartir, elige Exportar y selecciona PDF. Guarda el archivo y suéltalo en esta página. Leemos el PDF. No hay una importación aparte para GoodNotes."
+        },
+        "1": {
+          "q": "¿Lee mi letra a mano?",
+          "a": "Solo si el PDF tiene una capa de texto. Las notas escritas con teclado siempre la tienen. Para la letra a mano, activa el reconocimiento de escritura de GoodNotes antes de exportar, o pasa primero el PDF por una herramienta de OCR. Sin capa de texto no tenemos nada que leer."
+        },
+        "2": {
+          "q": "¿Cómo decide qué se convierte en tarjeta?",
+          "a": "2anki lee el texto de tu PDF exportado y crea tarjetas a partir de él, que luego puedes editar y reorganizar en Anki."
+        },
+        "3": {
+          "q": "¿Puedo convertir un cuaderno entero de una vez?",
+          "a": "Sí, pero los cuadernos largos generan mazos grandes. Cuando puedas, exporta una sección cada vez. Los mazos más pequeños son más fáciles de repasar, y Anki maneja mejor un mazo de 500 tarjetas que uno de 50 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte un PDF a Anki",
+        "1": "Convierte diapositivas de PowerPoint a Anki",
+        "2": "Convierte notas de Markdown y Obsidian a Anki",
+        "3": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "GoodNotes::Química orgánica",
         "noteType": "Basic",
@@ -1031,6 +1055,53 @@
     "convert-csv-to-anki": {
       "h1": "CSV a Anki: importa hojas de cálculo como mazos de tarjetas",
       "subhead": "Suelta un archivo .csv y obtén un mazo .apkg. La columna A pasa al anverso, todo lo que va después de la A se une en el reverso. También funciona con exportaciones de Excel.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Qué formato debe tener el CSV?",
+          "a": "La columna A es el anverso. Todo lo que va después de A se une en el reverso con espacios. Usa un archivo de 2 columnas para obtener el resultado más limpio. La fila de encabezado se detecta y se omite automáticamente. La codificación UTF-8 funciona mejor con caracteres acentuados y texto CJK."
+        },
+        "1": {
+          "q": "¿Puedo importar directamente un archivo de Excel .xlsx?",
+          "a": "Sí, sube el archivo .xlsx y lo convertimos. Cada hoja visible del libro se convierte en el mismo mazo, y las pestañas ocultas se omiten. Una fila de encabezado cuyas columnas son nombres de campo reconocidos, como anverso y reverso o pregunta y respuesta, se detecta y se omite."
+        },
+        "2": {
+          "q": "¿Cómo le pongo nombre al mazo?",
+          "a": "El nombre del mazo sale del nombre del archivo. Cambia el nombre del archivo antes de subirlo y el mazo coincidirá. También puedes cambiar el nombre del mazo en Anki después de importarlo."
+        },
+        "3": {
+          "q": "¿De dónde salen las etiquetas?",
+          "a": "La versión 1 no añade etiquetas desde columnas del CSV. Para etiquetar tarjetas, edítalas en Anki después de importarlas, o pasa el mazo por Notion, donde el texto tachado se convierte en una etiqueta en cada tarjeta."
+        }
+      },
+      "relatedLinks": {
+        "0": "Exporta un mazo de Anki a CSV",
+        "1": "Convierte un archivo HTML a Anki",
+        "2": "Lleva tus tarjetas de Brainscape a Anki",
+        "3": "Convierte conjuntos de Quizlet a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Química::Elementos",
         "noteType": "Basic (and reversed card)",
@@ -1042,6 +1113,53 @@
     "convert-html-to-anki": {
       "h1": "HTML a Anki: convierte páginas web en mazos de tarjetas",
       "subhead": "Suelta un archivo .html y descarga un mazo .apkg. Los títulos, las viñetas y las tablas se conservan.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿De dónde sale el HTML?",
+          "a": "Guarda una página web desde tu navegador (File → Save As → Webpage, Complete o HTML Only), o exporta notas desde una app que exporte HTML. Suelta el archivo aquí y lo convertimos."
+        },
+        "1": {
+          "q": "¿Qué elementos HTML se convierten en tarjetas?",
+          "a": "Los encabezados H1 y H2 dan nombre a los mazos y submazos. Los elementos de lista y los párrafos cortos se convierten en anversos; el bloque siguiente se convierte en el reverso. Las tablas se convierten fila por fila."
+        },
+        "2": {
+          "q": "¿Se conservan los estilos en línea y las imágenes?",
+          "a": "Las imágenes incrustadas en la página se conservan. La mayoría de los estilos en línea se eliminan. En su lugar, las tarjetas usan el estilo de la plantilla de tarjeta propia de Anki."
+        },
+        "3": {
+          "q": "¿Puedo usar una exportación HTML de Notion?",
+          "a": "Sí. Si exportas una página de Notion como HTML (desde la app de escritorio de Notion), sube aquí el archivo zip y procesamos la exportación completa, imágenes incluidas."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte páginas de Notion a Anki",
+        "1": "Convierte notas de Markdown y Obsidian a Anki",
+        "2": "Convierte un PDF a Anki",
+        "3": "Convierte una hoja CSV o de Excel a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Biología::Fotosíntesis",
         "noteType": "Basic",
@@ -1052,11 +1170,78 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Mazo de Anki a CSV: exporta tus tarjetas a una hoja de cálculo",
-      "subhead": "Suelta un archivo .apkg y descarga un CSV. El anverso, el reverso y las etiquetas de cada tarjeta en una hoja de cálculo que puedes editar."
+      "subhead": "Suelta un archivo .apkg y descarga un CSV. El anverso, el reverso y las etiquetas de cada tarjeta en una hoja de cálculo que puedes editar.",
+      "steps": {
+        "0": {
+          "title": "Elige tu .apkg",
+          "body": "Cualquier archivo de mazo de Anki, tuyo o descargado."
+        },
+        "1": {
+          "title": "2anki lee cada tarjeta",
+          "body": "Anversos, reversos y etiquetas, incluido el marcado cloze."
+        },
+        "2": {
+          "title": "Abre el CSV",
+          "body": "En Excel, Google Sheets o cualquier app de hojas de cálculo."
+        }
+      },
+      "formats": {
+        "0": ".apkg de entrada",
+        "1": "CSV de salida"
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Para qué exportaría a CSV?",
+          "a": "Para editar muchas tarjetas a la vez en una hoja de cálculo, compartir el contenido del mazo con alguien que no usa Anki o migrar las tarjetas a otra herramienta. El CSV es texto plano, así que cualquier app de hojas de cálculo lo abre."
+        },
+        "1": {
+          "q": "¿Qué columnas tiene el CSV?",
+          "a": "Como mínimo, anverso, reverso y etiquetas. Las tarjetas cloze se exportan con el marcado cloze completo, para que puedas volver a importarlas más adelante."
+        },
+        "2": {
+          "q": "¿Puedo editar el CSV e importarlo de nuevo en Anki?",
+          "a": "Sí. Edítalo en Excel o Google Sheets, guárdalo como CSV e impórtalo con la opción integrada de Anki File → Import. Al importar, haz coincidir el tipo de nota y el orden de los campos."
+        },
+        "3": {
+          "q": "¿Funciona con mazos compartidos y descargados?",
+          "a": "Funciona cualquier archivo .apkg, tanto si lo hiciste tú como si lo descargaste de AnkiWeb o te lo pasó otra persona. Leemos el archivo; no hay conexión con AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte una hoja CSV o de Excel a Anki",
+        "1": "Convierte notas de Anki a Notion",
+        "2": "Convierte un archivo HTML a Anki",
+        "3": "Ver todos los convertidores"
+      }
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tablas de Notion a Anki: una fila, una tarjeta",
       "subhead": "Pega una página de Notion con una tabla. La columna 1 pasa al anverso, la columna 2 al reverso.",
+      "faqs": {
+        "0": {
+          "q": "¿Y si mi tabla tiene más de dos columnas?",
+          "a": "A partir de la columna 3, el contenido aparece en el reverso de la tarjeta como una pequeña tabla debajo de la respuesta principal. Úsala para frases de ejemplo, mnemotecnias o notas."
+        },
+        "1": {
+          "q": "¿La fila de encabezado se convierte en tarjeta?",
+          "a": "Si la opción de fila de encabezado de Notion está activada en esa tabla, la omitimos. Si no, la primera fila se convierte en una tarjeta como las demás. Puedes borrarla en Anki."
+        },
+        "2": {
+          "q": "¿Puedo seguir usando toggles también?",
+          "a": "Sí. Las tablas, los toggles y los encabezados pueden generar tarjetas desde la misma página. En la página Reglas puedes activar o desactivar cada uno."
+        },
+        "3": {
+          "q": "¿Se convierten las imágenes dentro de las celdas?",
+          "a": "Todavía no. Las imágenes en celdas están en la hoja de ruta. Por ahora, las celdas que solo tienen una imagen aparecen vacías; las celdas con texto e imagen conservan el texto."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte páginas de Notion a Anki",
+        "1": "Convierte toggles de Notion a Anki",
+        "2": "Convierte una hoja CSV o de Excel a Anki",
+        "3": "Convierte notas de Markdown y Obsidian a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Geografía::Capitales europeas",
         "noteType": "Basic",
@@ -1235,6 +1420,53 @@
     "convert-lingvist-to-anki": {
       "h1": "Lleva tus tarjetas de Lingvist a Anki",
       "subhead": "Exporta tu vocabulario de Lingvist como CSV, suéltalo aquí y obtén un mazo .apkg. Tus palabras y traducciones se conservan como tarjetas básicas.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo exporto desde Lingvist?",
+          "a": "Lingvist ofrece una descarga de los datos de tu cuenta. Busca \"data export\" en el centro de ayuda de Lingvist, en help.lingvist.com, para encontrar la ruta actual. La descarga incluye un CSV con tu vocabulario que puedes subir aquí."
+        },
+        "1": {
+          "q": "¿Qué columnas exporta Lingvist?",
+          "a": "El CSV suele tener la palabra que estudias en una columna y la traducción en otra. La columna A pasa a ser el anverso de la tarjeta y la columna B, el reverso."
+        },
+        "2": {
+          "q": "¿Se transfieren mi progreso y mis estadísticas?",
+          "a": "Se transfiere el contenido de las tarjetas: la palabra y la traducción. Los datos de progreso de Lingvist se quedan en Lingvist. Anki programará las tarjetas importadas desde cero con su propio algoritmo de repetición espaciada."
+        },
+        "3": {
+          "q": "¿Puedo seguir usando Lingvist y Anki a la vez?",
+          "a": "Sí. Exporta de nuevo cuando quieras para obtener un mazo actualizado con tu vocabulario más reciente. Vuelve a importarlo en Anki para añadir las tarjetas nuevas."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lleva tus tarjetas de Pleco a Anki",
+        "1": "Lleva tus guardados de Language Reactor a Anki",
+        "2": "Lleva tus tarjetas de Zorbi a Anki",
+        "3": "Convierte una hoja CSV o de Excel a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Lingvist::Francés",
         "noteType": "Cloze",
