@@ -91,6 +91,33 @@ const CardListRow = memo(function CardListRow({
   );
 });
 
+function BackToDownloadsLink() {
+  const { t } = useTranslation('previews');
+  return (
+    <Link to="/downloads" className={styles.backLink}>
+      <ArrowLeftIcon width={14} height={14} />
+      {t('apkg.backToDownloads')}
+    </Link>
+  );
+}
+
+interface DeckCountProps {
+  isLoading: boolean;
+  totalCards: number | undefined;
+}
+
+function DeckCount({ isLoading, totalCards }: Readonly<DeckCountProps>) {
+  const { t } = useTranslation('previews');
+  if (isLoading) return <span>{t('apkg.loadingDeck')}</span>;
+  if (totalCards == null) return null;
+  return (
+    <span>
+      <span className={styles.countValue}>{totalCards}</span>{' '}
+      {t('apkg.cardsWord', { count: totalCards })}
+    </span>
+  );
+}
+
 interface PreviewApkgPageProps {
   setError: ErrorHandlerType;
 }
@@ -212,11 +239,7 @@ export default function PreviewApkgPage({
   if (fatal) {
     return (
       <div className={styles.page}>
-        <Link to="/downloads" className={styles.backLink}>
-          <ArrowLeftIcon width={14} height={14} />
-          <ArrowLeftIcon width={14} height={14} />
-          {t('apkg.backToDownloads')}
-        </Link>
+        <BackToDownloadsLink />
         <h1 className={styles.title}>{t('apkg.previewTitle')}</h1>
         <ErrorPresenter
           error={stream.error}
@@ -252,11 +275,24 @@ export default function PreviewApkgPage({
     if (card != null) setSelectedId(card.id);
   };
 
+  const atLoadedEnd = selectedIndex >= cards.length - 1;
+
+  const stepNext = async () => {
+    if (!atLoadedEnd) {
+      selectAt(selectedIndex + 1);
+      return;
+    }
+    const steppedFrom = selectedId;
+    const nextIndex = selectedIndex + 1;
+    const result = await stream.fetchNextPage({ cancelRefetch: false });
+    const next = result.data?.pages.flatMap((page) => page.cards)[nextIndex];
+    if (next == null) return;
+    setSelectedId((current) => (current === steppedFrom ? next.id : current));
+  };
+
   return (
     <div className={styles.page}>
-      <Link to="/downloads" className={styles.backLink}>
-        {t('apkg.backToDownloads')}
-      </Link>
+      <BackToDownloadsLink />
 
       <header className={styles.header}>
         <div className={styles.headerText}>
@@ -264,14 +300,10 @@ export default function PreviewApkgPage({
             {heading}
           </h1>
           <p className={styles.counts}>
-            {totalAll === 0 ? (
-              <span>{t('apkg.loadingDeck')}</span>
-            ) : (
-              <span>
-                <span className={styles.countValue}>{totalAll}</span>{' '}
-                {t('apkg.cardsWord', { count: totalAll })}
-              </span>
-            )}
+            <DeckCount
+              isLoading={meta.isLoading}
+              totalCards={meta.data?.totalCards}
+            />
             {decks.length > 1 && (
               <span>{t('apkg.decksCount', { count: decks.length })}</span>
             )}
@@ -420,8 +452,8 @@ export default function PreviewApkgPage({
                   type="button"
                   className={styles.stepButton}
                   aria-label={t('apkg.nextCard')}
-                  disabled={selectedIndex >= cards.length - 1}
-                  onClick={() => selectAt(selectedIndex + 1)}
+                  disabled={atLoadedEnd && !stream.hasNextPage}
+                  onClick={stepNext}
                 >
                   <svg
                     aria-hidden="true"
