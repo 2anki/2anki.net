@@ -52,8 +52,8 @@ const searchLocales = import.meta.glob<{
 describe('the still-building row copy', () => {
   const english = searchLocales['../../lib/i18n/locales/en/search.json'].entry;
 
-  it('ships in all 10 locales', () => {
-    expect(Object.keys(searchLocales)).toHaveLength(10);
+  it('ships in all 11 locales', () => {
+    expect(Object.keys(searchLocales)).toHaveLength(11);
   });
 
   it.each(
