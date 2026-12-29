@@ -46,6 +46,10 @@
       "title": "We konden dit niet uit Notion laden.",
       "detail": "Probeer het over een minuut opnieuw. Als het probleem blijft, controleer dan of de pagina in Notion gedeeld is met de 2anki-integratie, of mail support@2anki.net."
     },
+    "notionConnectionLookupFailed": {
+      "title": "We konden je Notion-verbinding niet controleren.",
+      "detail": "Probeer het over een minuut opnieuw. Als het probleem blijft, mail support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Je hebt je maandlimiet bereikt.",
       "detail": "Upgrade je abonnement om deze maand meer decks om te zetten.",

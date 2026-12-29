@@ -96,6 +96,9 @@
     "position": "{{position}} di {{total}}",
     "leftOutNotice": "Questa scheda è esclusa dal download.",
     "editsNote": "Le modifiche e le schede escluse valgono solo per questo download. Una scheda già presente nella tua collezione Anki resta lì.",
+    "editsRefusedSaved_one": "Scaricato, ma {{count}} delle tue modifiche non è stata aggiunta al file. Le tue modifiche sono ancora qui da controllare.",
+    "editsRefusedSaved_other": "Scaricato, ma {{count}} delle tue modifiche non sono state aggiunte al file. Le tue modifiche sono ancora qui da controllare.",
+    "editsRefusedNothingSaved": "Niente scaricato: nessuna delle tue modifiche è stata aggiunta a questo mazzo. Le tue modifiche sono ancora qui da controllare.",
     "noFrontText": "Nessun testo sul fronte"
   },
   "share": {

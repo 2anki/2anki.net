@@ -46,6 +46,10 @@
       "title": "我们无法从 Notion 加载此内容。",
       "detail": "请一分钟后再试。如果问题持续出现，请确认该页面已在 Notion 中与 2anki 集成共享，或发邮件到 support@2anki.net。"
     },
+    "notionConnectionLookupFailed": {
+      "title": "我们无法检查你的 Notion 连接。",
+      "detail": "请一分钟后再试。如果问题持续出现，请发邮件到 support@2anki.net。"
+    },
     "monthlyLimit": {
       "title": "你已达到每月额度。",
       "detail": "升级方案，本月即可转换更多牌组。",

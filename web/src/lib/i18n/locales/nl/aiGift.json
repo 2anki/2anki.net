@@ -24,10 +24,10 @@
     "modeLabel": "Zo maak je je deck",
     "modeAsWritten": "Zoals geschreven",
     "modeClaude": "Met Claude",
-    "dropTitle": "Sleep een pdf, foto of notities hierheen",
+    "dropTitle": "Sleep een PDF, foto of notities hierheen",
     "dropBody": "Claude schrijft de kaarten",
     "chooseFile": "Bestand kiezen",
-    "rejected": "Claude-kaarten lezen pdf’s, foto’s, notities en Notion-zipbestanden. Probeer er een van.",
+    "rejected": "Claude-kaarten lezen PDF’s, foto’s, notities en Notion-zipbestanden. Probeer er een van.",
     "removeFile": "Verwijderen",
     "signupLead": "Feestdagenactie: maak een gratis account en Claude maakt dit deck. Eén cadeau per account. Je bestand blijft hier.",
     "notKept": "Deze browser kan je bestand niet bewaren terwijl je je aanmeldt. Maak je account en sleep het bestand daarna opnieuw hierheen.",
@@ -38,7 +38,7 @@
     "returnedConvert": "Omzetten"
   },
   "convert": {
-    "toggle": "Verbeteren met Claude (kost credits)",
+    "toggle": "Claude schrijft de kaarten (kost credits)",
     "convert": "Maak mijn deck",
     "left_one": "Nog {{count}} credit.",
     "left_other": "Nog {{count}} credits.",

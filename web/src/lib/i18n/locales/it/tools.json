@@ -410,6 +410,7 @@
     "noMapsYet": "Ancora nessuna mappa mentale.",
     "untitled": "Senza titolo",
     "deleteAria": "Elimina mappa",
+    "deleteFailed": "Impossibile eliminare la mappa. È ancora qui. Riprova tra un momento.",
     "limitHeading_one": "Hai raggiunto il tuo limite di {{count}} mappa mentale",
     "limitHeading_other": "Hai raggiunto il tuo limite di {{count}} mappe mentali",
     "limitSubheading_one": "Il tuo piano include {{count}} mappa mentale alla volta. Elimina una mappa per fare spazio.",
@@ -507,6 +508,12 @@
     "cancel": "Annulla",
     "myDeck": "Il mio mazzo",
     "removeConnection": "Rimuovi il collegamento",
+    "keyBackspace": "Backspace",
+    "keyEnter": "Invio",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Maiusc",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Aggiungi un nodo qui"
   },
   "deckUpload": {

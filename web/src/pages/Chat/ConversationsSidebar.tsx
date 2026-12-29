@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { useDialog } from '../../lib/hooks/useDialog';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './ConversationsSidebar.module.css';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 export interface ConversationSummary {
   id: number;
@@ -201,7 +202,7 @@ export default function ConversationsSidebar({
                       onChange={(e) => setRenameDraft(e.target.value)}
                       onBlur={() => commitRename(c.id)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
+                        if (e.key === 'Enter' && !isImeComposing(e)) {
                           e.preventDefault();
                           commitRename(c.id);
                         } else if (e.key === 'Escape') {

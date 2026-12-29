@@ -49,8 +49,11 @@ import {
   useMindmapList,
   useUpdateMindmap,
 } from './useMindmap';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 const FREE_NODE_LIMIT = 50;
+
+const KEYS_A_FOCUSED_CONTROL_OWNS = new Set(['Tab', 'Enter', 'Backspace']);
 
 function enforcedNodeLimitFor(
   access: MindmapAccessInfo | undefined
@@ -92,8 +95,11 @@ function buildShortcutGroups(t: TFunction<'tools'>): {
     {
       label: t('mindmaps.shortcutCreate'),
       items: [
-        { keys: ['Tab'], action: t('mindmaps.actionAddChild') },
-        { keys: ['Enter'], action: t('mindmaps.actionAddSibling') },
+        { keys: [t('mindmaps.keyTab')], action: t('mindmaps.actionAddChild') },
+        {
+          keys: [t('mindmaps.keyEnter')],
+          action: t('mindmaps.actionAddSibling'),
+        },
         {
           keys: [t('mindmaps.gestureDoubleClickCanvas')],
           action: t('mindmaps.actionAddNode'),
@@ -119,21 +125,39 @@ function buildShortcutGroups(t: TFunction<'tools'>): {
           keys: ['F2', t('mindmaps.gestureDoubleClick')],
           action: t('mindmaps.actionRenameNode'),
         },
-        { keys: ['Enter'], action: t('mindmaps.actionSaveNode') },
-        { keys: ['Shift+Enter'], action: t('mindmaps.actionNewLine') },
-        { keys: ['Backspace'], action: t('mindmaps.actionDelete') },
+        {
+          keys: [t('mindmaps.keyEnter')],
+          action: t('mindmaps.actionSaveNode'),
+        },
+        {
+          keys: [`${t('mindmaps.keyShift')}+${t('mindmaps.keyEnter')}`],
+          action: t('mindmaps.actionNewLine'),
+        },
+        {
+          keys: [t('mindmaps.keyBackspace')],
+          action: t('mindmaps.actionDelete'),
+        },
         {
           keys: [t('mindmaps.gestureDoubleClickBorder')],
           action: t('mindmaps.actionAutoSize'),
         },
-        { keys: ['Ctrl/Cmd+L'], action: t('mindmaps.actionTidyLayout') },
+        {
+          keys: [`${t('mindmaps.keyCtrlCmd')}+L`],
+          action: t('mindmaps.actionTidyLayout'),
+        },
       ],
     },
     {
       label: t('mindmaps.shortcutSelect'),
       items: [
-        { keys: ['Ctrl/Cmd+A'], action: t('mindmaps.actionSelectAll') },
-        { keys: ['Esc'], action: t('mindmaps.actionClearSelection') },
+        {
+          keys: [`${t('mindmaps.keyCtrlCmd')}+A`],
+          action: t('mindmaps.actionSelectAll'),
+        },
+        {
+          keys: [t('mindmaps.keyEscape')],
+          action: t('mindmaps.actionClearSelection'),
+        },
         {
           keys: [t('mindmaps.gestureRightClick')],
           action: t('mindmaps.actionContextMenu'),
@@ -968,8 +992,29 @@ export function MindmapEditor() {
       );
     }
 
+    function isInteractiveControl(target: EventTarget | null): boolean {
+      return (
+        target instanceof HTMLElement &&
+        target.closest(
+          'button, a[href], summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="option"]'
+        ) != null
+      );
+    }
+
+    function isKeyOwnedByFocusedControl(e: KeyboardEvent): boolean {
+      return (
+        KEYS_A_FOCUSED_CONTROL_OWNS.has(e.key) && isInteractiveControl(e.target)
+      );
+    }
+
     function handleKeyDown(e: KeyboardEvent) {
-      if (isEditableTarget(e.target) || isInsideDialog(e.target)) return;
+      if (
+        isEditableTarget(e.target) ||
+        isInsideDialog(e.target) ||
+        isKeyOwnedByFocusedControl(e)
+      ) {
+        return;
+      }
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
         e.preventDefault();
@@ -1086,7 +1131,7 @@ export function MindmapEditor() {
         commitTitle(text);
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && !isImeComposing(e)) {
           e.preventDefault();
           e.currentTarget.blur();
         } else if (e.key === 'Escape') {
@@ -1454,7 +1499,7 @@ export function MindmapEditor() {
           {contextMenu.edgeId != null && (
             <ContextMenuItem
               label={t('mindmaps.removeConnection')}
-              shortcut="Backspace"
+              shortcut={t('mindmaps.keyBackspace')}
               onSelect={() => {
                 if (contextMenu.edgeId != null) {
                   deleteEdge(contextMenu.edgeId);
@@ -1551,12 +1596,12 @@ function NodeContextMenu({
     <>
       <ContextMenuItem
         label={t('mindmaps.actionAddChild')}
-        shortcut="Tab"
+        shortcut={t('mindmaps.keyTab')}
         onSelect={() => onAddChild(nodeId)}
       />
       <ContextMenuItem
         label={t('mindmaps.actionAddSibling')}
-        shortcut="Enter"
+        shortcut={t('mindmaps.keyEnter')}
         onSelect={() => onAddSibling(nodeId)}
       />
       <ContextMenuItem
@@ -1566,7 +1611,7 @@ function NodeContextMenu({
       />
       <ContextMenuItem
         label={t('mindmaps.delete')}
-        shortcut="Backspace"
+        shortcut={t('mindmaps.keyBackspace')}
         onSelect={() => onDelete(nodeId)}
       />
     </>

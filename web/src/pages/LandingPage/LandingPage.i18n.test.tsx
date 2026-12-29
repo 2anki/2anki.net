@@ -305,6 +305,17 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
       'pleco-to-anki',
       'language-reactor-to-anki',
       'epub-to-anki',
+      'kindle-to-anki',
+      'excel-to-anki',
+      'word-to-anki',
+      'google-slides-to-anki',
+      'google-sheets-to-anki',
+      'google-docs-to-anki',
+      'evernote-to-anki',
+      'markdown-to-anki',
+      'notion-to-anki',
+      'obsidian-to-anki',
+      'onenote-to-anki',
     ])('shows every section of convert/%s in the app language', (slug) => {
       const copy = convertCopy(slug);
       renderLandingPage(copy);

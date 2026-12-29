@@ -410,6 +410,7 @@
     "noMapsYet": "Aucune carte mentale pour l'instant.",
     "untitled": "Sans titre",
     "deleteAria": "Supprimer la carte mentale",
+    "deleteFailed": "Impossible de supprimer cette carte. Elle est toujours là. Réessaie dans un instant.",
     "limitHeading_one": "Tu as atteint ta limite de {{count}} carte mentale",
     "limitHeading_other": "Tu as atteint ta limite de {{count}} cartes mentales",
     "limitSubheading_one": "Ton offre inclut {{count}} carte mentale à la fois. Supprime-en une pour faire de la place.",
@@ -507,6 +508,12 @@
     "cancel": "Annuler",
     "myDeck": "Mon paquet",
     "removeConnection": "Retirer la connexion",
+    "keyBackspace": "Retour arrière",
+    "keyEnter": "Entrée",
+    "keyTab": "Tab",
+    "keyEscape": "Échap",
+    "keyShift": "Maj",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Ajouter un nœud ici"
   },
   "deckUpload": {

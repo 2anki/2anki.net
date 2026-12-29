@@ -30,6 +30,7 @@ import ConsentModal from '../ConsentModal/ConsentModal';
 import { ALLOWED_ATTACHMENT_TYPES, ATTACHMENT_ACCEPT } from './attachmentTypes';
 import styles from './ChatPanel.module.css';
 import { TemplateSelector } from './TemplateSelector';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 export interface ChatCard {
   front: string;
@@ -243,13 +244,31 @@ function ChipIcon({ mimeType }: Readonly<{ mimeType: string }>) {
   );
 }
 
+function splitIntoWholeUnits(text: string): string[] {
+  if (typeof Intl.Segmenter === 'function') {
+    const segmenter = new Intl.Segmenter(undefined, {
+      granularity: 'grapheme',
+    });
+    return Array.from(segmenter.segment(text), ({ segment }) => segment);
+  }
+  return Array.from(text);
+}
+
+function sliceWholeGraphemes(text: string, maxLength: number): string {
+  let kept = '';
+  for (const unit of splitIntoWholeUnits(text)) {
+    if (kept.length + unit.length > maxLength) break;
+    kept += unit;
+  }
+  return kept;
+}
+
 function truncateName(name: string, max: number): string {
   if (name.length <= max) return name;
   const ext = name.lastIndexOf('.');
   const hasExtension = ext > 0 && name.length - ext <= 6;
   const end = hasExtension ? max - 3 - (name.length - ext) : max - 1;
-  const safeEnd = (name.codePointAt(end - 1) ?? 0) > 0xffff ? end - 1 : end;
-  const truncated = name.slice(0, safeEnd);
+  const truncated = sliceWholeGraphemes(name, end);
   return hasExtension ? `${truncated}…${name.slice(ext)}` : `${truncated}…`;
 }
 
@@ -442,7 +461,7 @@ function ComposerPill({
       e.currentTarget.blur();
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !isImeComposing(e)) {
       e.preventDefault();
       if (canSend) {
         onSubmit();
@@ -842,9 +861,18 @@ export default function ChatPanel({
     setStreamingText('');
     setUserScrolledAway(false);
 
-    const history = nextMessages
+    const history = messages
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
+    const sentChips = readyChips;
+
+    function restoreUnsentSubmission() {
+      setMessages((prev) => prev.filter((m) => m !== userMessage));
+      setInputValue((current) =>
+        current.trim().length > 0 ? current : rawContent
+      );
+      setChips((current) => [...sentChips, ...current]);
+    }
 
     function requestMessage(
       historyPayload: { role: string; content: string }[]
@@ -874,12 +902,14 @@ export default function ChatPanel({
     try {
       response = await requestMessage(history);
     } catch {
+      restoreUnsentSubmission();
       setNetworkError(t('errors.send'));
       setIsLoading(false);
       return;
     }
 
     if (response.status === 402) {
+      restoreUnsentSubmission();
       refetchUserLocals();
       setIsLoading(false);
       return;
@@ -889,12 +919,14 @@ export default function ChatPanel({
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
       };
+      restoreUnsentSubmission();
       setNetworkError(data.error ?? t('errors.send'));
       setIsLoading(false);
       return;
     }
 
     if (response.body == null) {
+      restoreUnsentSubmission();
       setNetworkError(t('errors.send'));
       setIsLoading(false);
       return;
@@ -917,7 +949,6 @@ export default function ChatPanel({
       setMessages((prev) => [...prev, assistantMessage]);
       setStreamingText('');
       setActiveConversationId(result.conversationId);
-      lastSavedDraftRef.current = '';
       const provisionalTitle =
         content.length > 60 ? `${content.slice(0, 60).trimEnd()}…` : content;
       setConversationTitle((prev) =>

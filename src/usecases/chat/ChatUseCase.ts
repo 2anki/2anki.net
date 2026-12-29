@@ -608,6 +608,7 @@ export class ChatUseCase {
 
     return withAiBudget(user.owner, async () => {
       let existingConversationId: number | null = null;
+      let draftAtSubmit: string | null = null;
       if (input.conversationId != null) {
         const existing = await this.conversationsRepo.findForUser({
           userId: user.owner,
@@ -617,6 +618,7 @@ export class ChatUseCase {
           throw new ChatConversationNotFoundError();
         }
         existingConversationId = existing.id;
+        draftAtSubmit = existing.draft;
       }
 
       const attachmentBlocks = buildAttachmentBlocks(attachments);
@@ -666,6 +668,7 @@ export class ChatUseCase {
         historyMessages,
         userContent,
         onToken,
+        draftToClear: draftAtSubmit ?? content,
       });
 
       await this.persistTurnAttachments({
@@ -855,6 +858,7 @@ export class ChatUseCase {
         })),
         userContent,
         onToken,
+        draftToClear: null,
       });
     });
   }
@@ -870,14 +874,22 @@ export class ChatUseCase {
     }>;
     userContent: Anthropic.MessageParam['content'];
     onToken?: (text: string) => void;
+    draftToClear: string | null;
   }): Promise<SendMessageResult> {
-    const { user, conversationId, historyMessages, userContent, onToken } =
-      params;
+    const {
+      user,
+      conversationId,
+      historyMessages,
+      userContent,
+      onToken,
+      draftToClear,
+    } = params;
     const persistAssistantTurn = (content: string) =>
       this.persistAssistantTurn(
         user.owner,
         conversationId,
         content,
+        draftToClear,
         params.replacesMessageId
       );
 
@@ -992,6 +1004,7 @@ export class ChatUseCase {
     userId: number,
     conversationId: number,
     content: string,
+    draftToClear: string | null,
     replacesMessageId: number | undefined
   ): Promise<void> {
     try {
@@ -1014,10 +1027,12 @@ export class ChatUseCase {
       });
     }
     await this.conversationsRepo.touch({ userId, conversationId });
-    await this.conversationsRepo.saveDraft({
-      userId,
-      conversationId,
-      content: null,
-    });
+    if (draftToClear != null) {
+      await this.conversationsRepo.clearDraftIfUnchanged({
+        userId,
+        conversationId,
+        expectedDraft: draftToClear,
+      });
+    }
   }
 }

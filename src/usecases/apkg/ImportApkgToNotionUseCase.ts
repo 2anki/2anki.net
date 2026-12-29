@@ -8,6 +8,7 @@ import {
 import ApkgToNotionBlocksService, {
   DeckPage,
   buildTruncationNoticeBlocks,
+  withLeadingBlocks,
 } from '../../services/ApkgToNotionBlocksService';
 import { APKG_IMPORT_NOTE_CAP_PAID } from '../../lib/apkg/importLimits';
 import NotionAPIWrapper from '../../services/NotionService/NotionAPIWrapper';
@@ -201,8 +202,9 @@ export default class ImportApkgToNotionUseCase {
       }
 
       if (result.truncated && result.deckPages.length > 0) {
-        result.deckPages[0].children.unshift(
-          ...buildTruncationNoticeBlocks({
+        result.deckPages[0] = withLeadingBlocks(
+          result.deckPages[0],
+          buildTruncationNoticeBlocks({
             importedNotes: result.importedNotes,
             totalNotes: result.totalNotes,
             isPaying: options.isPaying ?? false,
@@ -349,7 +351,9 @@ export default class ImportApkgToNotionUseCase {
     for (let i = 0; i < blocks.length; i += BATCH_SIZE) {
       const batch = blocks.slice(i, i + BATCH_SIZE);
       await notionApi.appendBlocks(page.id, batch);
-      currentImported += batch.length;
+      currentImported += deckPage.notesFinishedByBlock
+        .slice(i, i + BATCH_SIZE)
+        .reduce((sum, finished) => sum + finished, 0);
 
       await this.jobRepository.updateJobStatus(
         jobId,

@@ -86,6 +86,8 @@
     "position": "第 {{position}} 张，共 {{total}} 张",
     "leftOutNotice": "这张卡片不会包含在下载中。",
     "editsNote": "编辑和排除的卡片只影响本次下载。已在你的 Anki 收藏中的卡片会保留。",
+    "editsRefusedSaved_other": "已下载，但有 {{count}} 处更改无法写入文件。你的编辑仍保留在这里，可以检查。",
+    "editsRefusedNothingSaved": "未下载：你的更改都无法写入这个卡组。你的编辑仍保留在这里，可以检查。",
     "noFrontText": "正面没有文字"
   },
   "share": {

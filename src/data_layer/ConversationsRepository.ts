@@ -57,6 +57,11 @@ export interface IConversationsRepository {
     conversationId: number;
     content: string | null;
   }): Promise<boolean>;
+  clearDraftIfUnchanged(input: {
+    userId: number;
+    conversationId: number;
+    expectedDraft: string;
+  }): Promise<void>;
   saveTemplate(input: {
     userId: number;
     conversationId: number;
@@ -204,6 +209,21 @@ export class ConversationsRepository implements IConversationsRepository {
       .whereNull('deleted_at')
       .update({ draft_content: input.content });
     return updated > 0;
+  }
+
+  async clearDraftIfUnchanged(input: {
+    userId: number;
+    conversationId: number;
+    expectedDraft: string;
+  }): Promise<void> {
+    await this.database(this.table)
+      .where({
+        id: input.conversationId,
+        user_id: input.userId,
+        draft_content: input.expectedDraft,
+      })
+      .whereNull('deleted_at')
+      .update({ draft_content: null });
   }
 }
 
@@ -365,6 +385,21 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     if (conv == null) return false;
     conv.draft_content = input.content;
     return true;
+  }
+
+  async clearDraftIfUnchanged(input: {
+    userId: number;
+    conversationId: number;
+    expectedDraft: string;
+  }): Promise<void> {
+    const conv = this.rows.find(
+      (r) =>
+        r.id === input.conversationId &&
+        r.user_id === input.userId &&
+        r.deleted_at == null &&
+        r.draft_content === input.expectedDraft
+    );
+    if (conv != null) conv.draft_content = null;
   }
 
   async saveTemplate(input: {

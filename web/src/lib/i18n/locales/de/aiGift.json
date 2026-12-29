@@ -38,7 +38,7 @@
     "returnedConvert": "Umwandeln"
   },
   "convert": {
-    "toggle": "Mit Claude verbessern (verbraucht Credits)",
+    "toggle": "Claude schreibt die Karten (verbraucht Credits)",
     "convert": "Deck erstellen",
     "left_one": "Noch {{count}} Credit.",
     "left_other": "Noch {{count}} Credits.",

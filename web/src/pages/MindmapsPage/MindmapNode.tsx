@@ -12,6 +12,7 @@ import ArrowUpTrayIcon from '../../components/icons/ArrowUpTrayIcon';
 import PencilIcon from '../../components/icons/PencilIcon';
 import SwatchIcon from '../../components/icons/SwatchIcon';
 import TrashIcon from '../../components/icons/TrashIcon';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 export interface MindmapImageMeta {
   url: string | null;
@@ -105,7 +106,7 @@ export function MindmapNode({ data, selected }: NodeProps) {
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     e.stopPropagation();
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+    if (e.key === 'Enter' && !e.shiftKey && !isImeComposing(e)) {
       e.preventDefault();
       const trimmed = inputRef.current?.value.trim() ?? '';
       nodeData.onCommit?.(trimmed.length > 0 ? trimmed : nodeData.label);

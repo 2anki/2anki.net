@@ -188,6 +188,24 @@ describe('claudeCardsByDefault for an account the free AI gift pays for', () => 
     ).toBe(false);
   });
 
+  it.each(['lecture.pdf', 'slides.pptx'])(
+    'keeps AI off for a %s the upload card sends with its switch off',
+    async (name) => {
+      const sentFromCardSwitchOff = {
+        'claude-ai-flashcards': 'false',
+        'ai-gift-switch': 'true',
+        [AI_CHOICE_AT_KEY]: '1762300000',
+      };
+
+      expect(
+        await claudeCardsByDefault(
+          giftPdf({ fileNames: [name], options: sentFromCardSwitchOff }),
+          NO_HISTORY
+        )
+      ).toBe(false);
+    }
+  );
+
   it('leaves an upload the account already turned AI on for alone', async () => {
     expect(
       await claudeCardsByDefault(

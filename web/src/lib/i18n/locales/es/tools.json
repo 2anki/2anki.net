@@ -410,6 +410,7 @@
     "noMapsYet": "Aún no hay mapas mentales.",
     "untitled": "Sin título",
     "deleteAria": "Eliminar mapa",
+    "deleteFailed": "No se pudo eliminar ese mapa. Sigue aquí. Inténtalo de nuevo en un momento.",
     "limitHeading_one": "Has alcanzado tu límite de {{count}} mapa mental",
     "limitHeading_other": "Has alcanzado tu límite de {{count}} mapas mentales",
     "limitSubheading_one": "Tu plan incluye {{count}} mapa mental a la vez. Elimina uno para hacer sitio.",
@@ -507,6 +508,12 @@
     "cancel": "Cancelar",
     "myDeck": "Mi mazo",
     "removeConnection": "Quitar conexión",
+    "keyBackspace": "Retroceso",
+    "keyEnter": "Intro",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Mayús",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Añadir nodo aquí"
   },
   "deckUpload": {

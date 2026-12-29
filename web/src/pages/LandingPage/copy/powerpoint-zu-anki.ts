@@ -51,8 +51,8 @@ const powerpointZuAnkiCopy: LandingCopy = {
       body: 'Basic und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist.',
     },
     {
-      title: 'Kein Ballast in den Karten',
-      body: 'Keine leeren Rückseiten und keine übrig gebliebenen Sonderzeichen aus deinen Folien.',
+      title: 'Referentennotizen kommen mit',
+      body: 'Was im Notizenbereich einer Folie steht, landet auf der Rückseite ihrer Karte.',
     },
     {
       title: 'Für Medizin, Pflege und Examen gebaut',
@@ -62,11 +62,11 @@ const powerpointZuAnkiCopy: LandingCopy = {
   faqs: [
     {
       q: 'Welcher Folieninhalt wird zur Karte?',
-      a: 'Der Text auf jeder Folie: Titel, Aufzählungen und Fließtext. 2anki liest ihn und baut Karten, die du danach in Anki bearbeiten und umsortieren kannst.',
+      a: 'Jede Folie wird zu einer Karte. Der Folientitel steht auf der Vorderseite, die Aufzählungen, ein Bild der Folie und deine Referentennotizen auf der Rückseite. Eine Folie ohne Titel nimmt ihre erste Textzeile als Vorderseite. Hat keine Folie im Deck Text, werden die Folien stattdessen paarweise kombiniert: eine Folie auf der Vorderseite, die nächste auf der Rückseite.',
     },
     {
       q: 'Werden meine Referentennotizen übernommen?',
-      a: '2anki liest den Text auf den Folien selbst, deshalb werden Notizen, die nur im Notizenbereich stehen, nicht erfasst. Schreib alles, was auf eine Karte soll, vor dem Hochladen direkt auf die Folie.',
+      a: 'Ja. Deine Referentennotizen landen auf der Rückseite der Folienkarte, unter den Aufzählungen und dem Bild der Folie. Du musst sie vorher nicht auf die Folie kopieren.',
     },
     {
       q: 'Funktioniert das mit Folien aus Google Slides?',
@@ -74,7 +74,7 @@ const powerpointZuAnkiCopy: LandingCopy = {
     },
     {
       q: 'Was passiert mit Folien, die nur aus einem Bild bestehen?',
-      a: 'Folien ohne Text, etwa ein bildfüllendes Diagramm oder Foto, haben nichts, was wir lesen könnten, und erzeugen daher keine Karte. Füge dieser Folie einen Titel oder eine Zeile Text hinzu, wenn sie zur Karte werden soll. Wird etwas nicht so übernommen, wie du es dir wünschst, schick uns die Datei an support@2anki.net.',
+      a: 'Hat das Deck auf anderen Folien Text, wird eine Folie, die nur aus einem Bild besteht, trotzdem zu einer eigenen Karte mit diesem Bild auf der Vorderseite. Füge ihr Referentennotizen hinzu, wenn auf der Rückseite eine Antwort stehen soll. Besteht jede Folie nur aus Bildern, werden die Folien paarweise kombiniert: eine auf der Vorderseite, die nächste auf der Rückseite. Wird etwas nicht so übernommen, wie du es dir wünschst, schick uns die Datei an support@2anki.net.',
     },
   ],
   relatedLinks: [

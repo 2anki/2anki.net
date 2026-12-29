@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { shouldRetryQuery } from '../../lib/shouldRetryQuery';
 import PreviewApkgPage from './PreviewApkgPage';
+import { forgetEditDrafts } from './editDrafts';
 import styles from './PreviewApkgPage.module.css';
 
 class NoopIntersectionObserver {
@@ -42,6 +43,8 @@ function callsTo(fetchMock: ReturnType<typeof vi.fn>, route: string): number {
   return fetchMock.mock.calls.filter(([url]) => String(url).includes(route))
     .length;
 }
+
+afterEach(forgetEditDrafts);
 
 describe('PreviewApkgPage', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -570,6 +573,132 @@ describe('PreviewApkgPage', () => {
       await screen.findByRole('button', { name: 'Try again' })
     ).toBeInTheDocument();
     expect(callsTo(fetchMock, '/cards')).toBe(4);
+  });
+
+  describe('stepping past the loaded cards and the header states', () => {
+    const cardFor = (id: number) => ({
+      id,
+      ord: 0,
+      templateName: 'Card 1',
+      deckName: 'Pharmacology',
+      deckPath: ['Pharmacology'],
+      noteTypeName: 'Basic',
+      css: '',
+      front: '<div>Question ' + id + '</div>',
+      back: '<div>Question ' + id + '</div><hr>answer',
+      editable: {
+        front: { fieldIndex: 0, fieldName: 'Front', value: 'Question ' + id },
+        back: { fieldIndex: 1, fieldName: 'Back', value: 'answer' },
+      },
+    });
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    const meta = (totalCards: number) => ({
+      totalCards,
+      decks: [
+        {
+          id: 2,
+          fullName: 'Pharmacology',
+          path: ['Pharmacology'],
+          cardCount: totalCards,
+        },
+      ],
+    });
+    const selected = () =>
+      screen.getByRole('region', { name: 'Selected card' });
+
+    it('fetches the next batch when Next reaches the last loaded card', async () => {
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url.includes('/meta')) return json(meta(3));
+        if (url.includes('cursor=2')) {
+          return json({ cards: [cardFor(3)], nextCursor: null, total: 3 });
+        }
+        return json({
+          cards: [cardFor(1), cardFor(2)],
+          nextCursor: 2,
+          total: 3,
+        });
+      });
+      renderPage();
+
+      await waitFor(() => expect(selected()).toHaveTextContent('1 of 3'));
+      const next = () => screen.getByRole('button', { name: 'Next card' });
+      fireEvent.click(next());
+      expect(selected()).toHaveTextContent('2 of 3');
+      expect(next()).toBeEnabled();
+
+      fireEvent.click(next());
+      fireEvent.click(next());
+      await waitFor(() => expect(selected()).toHaveTextContent('3 of 3'));
+      expect(
+        screen.getByRole('button', { name: /Question 3/ })
+      ).toHaveAttribute('aria-current', 'true');
+      expect(callsTo(fetchMock, '/cards')).toBe(2);
+      expect(next()).toBeDisabled();
+    });
+
+    it('shows a finished empty deck as empty, not as loading', async () => {
+      fetchMock.mockImplementation(async (url: string) =>
+        url.includes('/meta')
+          ? json({ totalCards: 0, decks: [] })
+          : json({ cards: [], nextCursor: null, total: 0 })
+      );
+      renderPage();
+
+      expect(await screen.findByText('Empty deck')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByText('Loading your deck')).not.toBeInTheDocument()
+      );
+      expect(screen.getByText('0', { selector: 'span' })).toBeInTheDocument();
+    });
+
+    it('says the deck is loading while its card count is on the way', async () => {
+      fetchMock.mockImplementation((url: string) =>
+        url.includes('/meta')
+          ? new Promise<Response>(() => {})
+          : Promise.resolve(
+              json({ cards: [cardFor(1)], nextCursor: null, total: 1 })
+            )
+      );
+      renderPage();
+
+      await waitFor(() => expect(selected()).toHaveTextContent('1 of 1'));
+      expect(screen.getByText('Loading your deck')).toBeInTheDocument();
+      expect(screen.queryByText('Empty deck')).not.toBeInTheDocument();
+    });
+
+    it('draws one arrow on the back link when the deck fails to load', async () => {
+      fetchMock.mockImplementation(
+        async () =>
+          new Response(JSON.stringify({ message: 'too large' }), {
+            status: 413,
+            headers: { 'Content-Type': 'application/json' },
+          })
+      );
+      renderPage();
+
+      const back = await screen.findByRole('link', {
+        name: 'Back to My decks',
+      });
+      await screen.findByText('This deck is too large to preview.');
+      expect(back.querySelectorAll('svg')).toHaveLength(1);
+    });
+
+    it('draws the same single arrow on the back link of a loaded deck', async () => {
+      fetchMock.mockImplementation(async (url: string) =>
+        url.includes('/meta')
+          ? json(meta(1))
+          : json({ cards: [cardFor(1)], nextCursor: null, total: 1 })
+      );
+      renderPage();
+
+      await waitFor(() => expect(selected()).toHaveTextContent('1 of 1'));
+      const back = screen.getByRole('link', { name: 'Back to My decks' });
+      expect(back.querySelectorAll('svg')).toHaveLength(1);
+    });
   });
 });
 

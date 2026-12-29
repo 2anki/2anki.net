@@ -81,7 +81,7 @@ describe('toNotionUploadError', () => {
       body: {
         code: 'notion_rate_limit',
         message:
-          'Notion is rate-limiting us right now. Wait a minute and convert again.',
+          'Notion is rate-limiting us right now. Wait a minute and try again.',
       },
     });
   });

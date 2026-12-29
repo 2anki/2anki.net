@@ -144,6 +144,19 @@ const NOTION_REQUEST_FAILED = (): FriendlyError => ({
   ),
 });
 
+const NOTION_CONNECTION_LOOKUP_URL = '/api/notion/get-notion-link';
+
+const NOTION_CONNECTION_LOOKUP_FAILED = (): FriendlyError => ({
+  title: tr(
+    'messages.notionConnectionLookupFailed.title',
+    "We couldn't check your Notion connection."
+  ),
+  detail: tr(
+    'messages.notionConnectionLookupFailed.detail',
+    'Try again in a minute. If it keeps happening, email support@2anki.net.'
+  ),
+});
+
 export function classifyError(error: unknown): FriendlyError {
   if (isNotionUnauthorized(error)) return NOTION_UNAUTHORIZED();
   if (error instanceof SignOutFailedError) return SIGN_OUT_FAILED();
@@ -153,7 +166,11 @@ export function classifyError(error: unknown): FriendlyError {
   const notionCopy = notionCodeCopy(error);
   if (notionCopy) return notionCopy;
   const { status, url } = httpMeta(error);
-  if (isFailedNotionRequest(status, url)) return NOTION_REQUEST_FAILED();
+  if (isFailedNotionRequest(status, url)) {
+    return url === NOTION_CONNECTION_LOOKUP_URL
+      ? NOTION_CONNECTION_LOOKUP_FAILED()
+      : NOTION_REQUEST_FAILED();
+  }
 
   const raw = toText(error);
 
