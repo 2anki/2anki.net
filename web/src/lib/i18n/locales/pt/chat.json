@@ -61,6 +61,7 @@
     "attachmentNestedTooDeeply": "Um arquivo anexado é grande demais ou tem blocos demais aninhados uns dentro dos outros e não pôde ser lido. Anexe uma versão menor ou mais simples, ou cole o texto no chat.",
     "rebuild": "Não foi possível refazer seus cartões. Tente de novo.",
     "regenerateAttachments": "A regeneração não pode reutilizar arquivos anexados: os anexos são mantidos por 90 dias. Anexe o arquivo novamente e envie uma nova mensagem.",
+    "regenerateUnanswered": "Sua última mensagem ainda não tem resposta, então os cartões acima não podem ser refeitos. Envie essa mensagem de novo primeiro.",
     "addTags": "Não foi possível adicionar as tags. Tente de novo.",
     "deckGenerate": "Não foi possível gerar o baralho. Tente de novo."
   },

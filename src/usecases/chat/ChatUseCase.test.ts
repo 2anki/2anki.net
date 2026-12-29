@@ -5,6 +5,7 @@ import {
   ChatConversationNotFoundError,
   ChatAttachmentsNotReplayableError,
   McqExtractionFailedError,
+  ChatRegenerateUnansweredTurnError,
   extractCards,
   rewriteAssistantContentWithTaggedCards,
 } from './ChatUseCase';
@@ -1646,6 +1647,135 @@ describe('ChatUseCase', () => {
         .filter((r) => r.role === 'assistant')
         .map((r) => r.content);
       expect(assistantContents).toEqual(['new assistant reply']);
+    });
+
+    function savedTranscript(
+      messagesRepo: InMemoryChatMessagesRepository,
+      conversationId: number
+    ) {
+      return messagesRepo
+        .getAll()
+        .filter((r) => r.conversation_id === conversationId)
+        .map((r) => ({ role: r.role, content: r.content }));
+    }
+
+    const ORIGINAL_TRANSCRIPT = [
+      { role: 'user', content: 'first prompt' },
+      { role: 'assistant', content: 'old assistant reply' },
+    ];
+
+    it('keeps the previous reply when the replacement stream fails', async () => {
+      const { messagesRepo, conversationsRepo, anthropic, useCase } =
+        buildUseCase('unused');
+      anthropic.messages.stream.mockReturnValue({
+        on: vi.fn().mockReturnThis(),
+        finalMessage: vi.fn().mockRejectedValue(new Error('stream dropped')),
+      });
+      const conversationId = await seedConversation(
+        messagesRepo,
+        conversationsRepo,
+        PATREON_USER.owner
+      );
+
+      await expect(
+        useCase.regenerate({
+          user: PATREON_USER,
+          conversationId,
+          templateSlug: 'cloze',
+        })
+      ).rejects.toThrow('stream dropped');
+
+      expect(savedTranscript(messagesRepo, conversationId)).toEqual(
+        ORIGINAL_TRANSCRIPT
+      );
+    });
+
+    it('keeps the previous reply when the MCQ replacement is invalid', async () => {
+      const { messagesRepo, conversationsRepo, useCase } =
+        buildUseCaseWithBlocks([{ type: 'text', text: 'no tool call' }]);
+      const conversationId = await seedConversation(
+        messagesRepo,
+        conversationsRepo,
+        PATREON_USER.owner
+      );
+
+      await expect(
+        useCase.regenerate({
+          user: PATREON_USER,
+          conversationId,
+          templateSlug: 'mcq',
+        })
+      ).rejects.toBeInstanceOf(McqExtractionFailedError);
+
+      expect(savedTranscript(messagesRepo, conversationId)).toEqual(
+        ORIGINAL_TRANSCRIPT
+      );
+    });
+
+    it('keeps the previous reply when saving the replacement fails', async () => {
+      const { messagesRepo, conversationsRepo, useCase } = buildUseCase(
+        'new assistant reply'
+      );
+      const conversationId = await seedConversation(
+        messagesRepo,
+        conversationsRepo,
+        PATREON_USER.owner
+      );
+      const insert = messagesRepo.insert.bind(messagesRepo);
+      vi.spyOn(messagesRepo, 'insert').mockImplementation(async (row) => {
+        if (row.role === 'assistant') throw new Error('write failed');
+        return insert(row);
+      });
+
+      await expect(
+        useCase.regenerate({
+          user: PATREON_USER,
+          conversationId,
+          templateSlug: 'cloze',
+        })
+      ).rejects.toThrow('write failed');
+
+      expect(savedTranscript(messagesRepo, conversationId)).toEqual(
+        ORIGINAL_TRANSCRIPT
+      );
+    });
+
+    it('refuses to replace an earlier deck when the latest message has no reply', async () => {
+      const { messagesRepo, conversationsRepo, anthropic, useCase } =
+        buildUseCase('new assistant reply');
+      const conversationId = await seedConversation(
+        messagesRepo,
+        conversationsRepo,
+        PATREON_USER.owner
+      );
+      const followUp = {
+        role: 'user' as const,
+        content: 'unanswered follow-up',
+      };
+      await messagesRepo.insert({
+        userId: PATREON_USER.owner,
+        conversationId,
+        ...followUp,
+      });
+      conversationsRepo.recordMessage({
+        userId: PATREON_USER.owner,
+        conversationId,
+        ...followUp,
+      });
+
+      await expect(
+        useCase.regenerate({
+          user: PATREON_USER,
+          conversationId,
+          templateSlug: 'cloze',
+        })
+      ).rejects.toBeInstanceOf(ChatRegenerateUnansweredTurnError);
+
+      expect(anthropic.messages.stream).not.toHaveBeenCalled();
+      expect(savedTranscript(messagesRepo, conversationId)).toEqual([
+        ...ORIGINAL_TRANSCRIPT,
+        followUp,
+      ]);
     });
 
     it('leaves the prior user message untouched', async () => {

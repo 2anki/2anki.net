@@ -62,6 +62,7 @@ interface ApiErrorPayload {
     | 'conversation_not_found'
     | 'consent_required'
     | 'attachments_not_replayable'
+    | 'regenerate_unanswered_turn'
     | 'attachment_unreadable'
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
@@ -1178,6 +1179,10 @@ export default function ChatPanel({
       }
       if (err.type === 'attachments_not_replayable') {
         setNetworkError(t('errors.regenerateAttachments'));
+        return;
+      }
+      if (err.type === 'regenerate_unanswered_turn') {
+        setNetworkError(t('errors.regenerateUnanswered'));
         return;
       }
       setNetworkError(t('errors.rebuild'));

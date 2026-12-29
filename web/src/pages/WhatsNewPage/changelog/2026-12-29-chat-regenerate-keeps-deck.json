@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-regenerate-keeps-deck",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Chat keeps your earlier cards when switching the note type fails or your last message has no reply"
+}

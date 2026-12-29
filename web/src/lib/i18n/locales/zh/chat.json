@@ -60,6 +60,7 @@
     "attachmentNestedTooDeeply": "附带的文件过大，或内部嵌套的块过多，无法读取。请附加更小或更简单的版本，或将文本粘贴到聊天中。",
     "rebuild": "无法重新生成你的卡片。请重试。",
     "regenerateAttachments": "重新生成无法复用已附加的文件：附件只保留 90 天。请重新附加文件并发送新消息。",
+    "regenerateUnanswered": "你的最后一条消息还没有回复，所以无法重建上面的卡片。请先重新发送那条消息。",
     "addTags": "无法添加标签。请重试。",
     "deckGenerate": "无法生成牌组。请重试。"
   },
