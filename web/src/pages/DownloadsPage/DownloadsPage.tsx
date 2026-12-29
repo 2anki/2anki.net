@@ -417,10 +417,20 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   } = useUploads(backend);
   const { jobs, deleteJob, restartJob, refreshJobs, lastFetchedAt, restartUi } =
     useJobs(backend, setError);
-  const { uploads: dropboxUploads, deleteUpload: deleteDropboxUpload } =
-    useDropboxUploads(backend);
-  const { uploads: googleDriveUploads, deleteUpload: deleteGoogleDriveUpload } =
-    useGoogleDriveUploads(backend);
+  const {
+    uploads: dropboxUploads,
+    deleteUpload: deleteDropboxUpload,
+    failedDeleteId: failedDropboxDeleteId,
+  } = useDropboxUploads(backend);
+  const {
+    uploads: googleDriveUploads,
+    deleteUpload: deleteGoogleDriveUpload,
+    failedDeleteId: failedGoogleDriveDeleteId,
+  } = useGoogleDriveUploads(backend);
+  const hasFailedDelete =
+    failedDeleteKey != null ||
+    failedDropboxDeleteId != null ||
+    failedGoogleDriveDeleteId != null;
   const activeShares = useActiveShares();
   const sharedKeySet = new Set(activeShares.map((s) => s.upload_key));
 
@@ -649,7 +659,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
         <h1 className={sharedStyles.title}>{t('downloads.title')}</h1>
         <p className={sharedStyles.subtitle}>{t('downloads.subtitle')}</p>
       </div>
-      {failedDeleteKey != null && (
+      {hasFailedDelete && (
         <div
           className={`${sharedStyles.alertDanger} ${styles.deleteFailed}`}
           role="alert"
