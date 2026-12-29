@@ -257,4 +257,21 @@ describe('MindmapEditor autosave failure on a phone', () => {
     ).toBeEnabled();
     expect(patchedNodeCounts).toEqual([3]);
   });
+
+  it('clears the signed-out notice when Save again succeeds after signing in', async () => {
+    const replies = [
+      jsonResponse(401, { message: 'Unauthorized' }),
+      jsonResponse(200, storedMap),
+    ];
+    patchReply = () => replies.shift() ?? jsonResponse(200, storedMap);
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Beta blocker');
+
+    const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
+    fireEvent.click(within(notice).getByRole('button', { name: 'Save again' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(patchedNodeCounts).toEqual([3, 3]);
+  });
 });
