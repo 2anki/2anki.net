@@ -2,14 +2,13 @@ import { useState, useEffect } from 'react';
 
 import { redirectOnError } from '../../../components/shared/redirectOnError';
 import Backend, { GoogleDriveUpload } from '../../../lib/backend';
-import { attemptDelete } from './attemptDelete';
+import { attemptDelete, DeleteResult } from './attemptDelete';
 
 interface UseGoogleDriveUploads {
   uploads: GoogleDriveUpload[];
   loading: boolean;
   error: boolean;
-  failedDeleteId: string | null;
-  deleteUpload: (id: string) => Promise<void>;
+  deleteUpload: (id: string) => Promise<DeleteResult>;
   loadMore: () => Promise<void>;
   hasMore: boolean;
 }
@@ -26,7 +25,6 @@ export default function useGoogleDriveUploads(
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [failedDeleteId, setFailedDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     backend
@@ -39,10 +37,9 @@ export default function useGoogleDriveUploads(
       .finally(() => setLoading(false));
   }, [backend]);
 
-  const deleteUpload = async (id: string) => {
-    if (isDeleting) return;
+  const deleteUpload = async (id: string): Promise<DeleteResult> => {
+    if (isDeleting) return 'skipped';
     setIsDeleting(true);
-    setFailedDeleteId(null);
     const outcome = await attemptDelete(() =>
       backend.deleteGoogleDriveUpload(id)
     );
@@ -50,10 +47,9 @@ export default function useGoogleDriveUploads(
       setUploads((prev) => prev.filter((u) => u.id !== id));
     } else if (outcome.kind === 'signedOut') {
       redirectOnError(outcome.error);
-    } else {
-      setFailedDeleteId(id);
     }
     setIsDeleting(false);
+    return outcome.kind;
   };
 
   const loadMore = async () => {
@@ -72,7 +68,6 @@ export default function useGoogleDriveUploads(
     uploads,
     loading,
     error,
-    failedDeleteId,
     deleteUpload,
     loadMore,
     hasMore,

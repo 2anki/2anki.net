@@ -15,6 +15,7 @@ import useUploads from './hooks/useUploads';
 import useJobs from './hooks/useJobs';
 import useDropboxUploads from './hooks/useDropboxUploads';
 import useGoogleDriveUploads from './hooks/useGoogleDriveUploads';
+import type { DeleteResult } from './hooks/attemptDelete';
 import { SkeletonList } from '../../components/Skeleton/Skeleton';
 import { EmptyDownloadsSection } from './components/EmptyDownloadsSection';
 import { FirstDeckGuide } from './components/FirstDeckGuide';
@@ -412,30 +413,33 @@ function FilterChip({
 export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const { t } = useTranslation();
   const backend = get2ankiApi();
-  const {
-    deleteUpload,
-    loading,
-    uploads,
-    failedDeleteKey,
-    error,
-    refreshUploads,
-  } = useUploads(backend);
+  const { deleteUpload, loading, uploads, error, refreshUploads } =
+    useUploads(backend);
   const { jobs, deleteJob, restartJob, refreshJobs, lastFetchedAt, restartUi } =
     useJobs(backend, setError);
-  const {
-    uploads: dropboxUploads,
-    deleteUpload: deleteDropboxUpload,
-    failedDeleteId: failedDropboxDeleteId,
-  } = useDropboxUploads(backend);
-  const {
-    uploads: googleDriveUploads,
-    deleteUpload: deleteGoogleDriveUpload,
-    failedDeleteId: failedGoogleDriveDeleteId,
-  } = useGoogleDriveUploads(backend);
-  const hasFailedDelete =
-    failedDeleteKey != null ||
-    failedDropboxDeleteId != null ||
-    failedGoogleDriveDeleteId != null;
+  const { uploads: dropboxUploads, deleteUpload: deleteDropboxUpload } =
+    useDropboxUploads(backend);
+  const { uploads: googleDriveUploads, deleteUpload: deleteGoogleDriveUpload } =
+    useGoogleDriveUploads(backend);
+  const [failedDeletesSinceLastSuccess, setFailedDeletesSinceLastSuccess] =
+    useState(0);
+  const hasFailedDelete = failedDeletesSinceLastSuccess > 0;
+  const deleteFailedAlertRef = useRef<HTMLDivElement>(null);
+  const recordDeleteResult = (result: DeleteResult) => {
+    if (result === 'deleted') {
+      setFailedDeletesSinceLastSuccess(0);
+    } else if (result === 'failed') {
+      setFailedDeletesSinceLastSuccess((count) => count + 1);
+    }
+  };
+
+  useEffect(() => {
+    if (failedDeletesSinceLastSuccess === 0) return;
+    deleteFailedAlertRef.current?.scrollIntoView?.({
+      behavior: 'smooth',
+      block: 'nearest',
+    });
+  }, [failedDeletesSinceLastSuccess]);
   const activeShares = useActiveShares();
   const sharedKeySet = new Set(activeShares.map((s) => s.upload_key));
 
@@ -612,13 +616,23 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
     if (job != null && isGeneratingStatus(job.status)) {
       track('cancel_during_generating');
     }
-    await deleteJob(id);
+    if (await deleteJob(id)) {
+      setFailedDeletesSinceLastSuccess(0);
+    }
     await refreshUploads();
   };
 
   const handleDeleteUpload = async (key: string) => {
-    await deleteUpload(key);
+    recordDeleteResult(await deleteUpload(key));
     await refreshJobs();
+  };
+
+  const handleDeleteDropboxUpload = async (id: number) => {
+    recordDeleteResult(await deleteDropboxUpload(id));
+  };
+
+  const handleDeleteGoogleDriveUpload = async (id: string) => {
+    recordDeleteResult(await deleteGoogleDriveUpload(id));
   };
 
   const allRows = useMemo(
@@ -666,6 +680,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
       </div>
       {hasFailedDelete && (
         <div
+          ref={deleteFailedAlertRef}
           className={`${sharedStyles.alertDanger} ${styles.deleteFailed}`}
           role="alert"
         >
@@ -1419,7 +1434,9 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                     <button
                                       type="button"
                                       className={`${styles.iconButton} ${styles.iconButtonDanger}`}
-                                      onClick={() => deleteDropboxUpload(d.id)}
+                                      onClick={() =>
+                                        handleDeleteDropboxUpload(d.id)
+                                      }
                                       aria-label={t('downloads.actions.remove')}
                                       aria-describedby={rowNameId(
                                         'dropbox',
@@ -1470,7 +1487,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       type="button"
                                       className={`${styles.iconButton} ${styles.iconButtonDanger}`}
                                       onClick={() =>
-                                        deleteGoogleDriveUpload(g.id)
+                                        handleDeleteGoogleDriveUpload(g.id)
                                       }
                                       aria-label={t('downloads.actions.remove')}
                                       aria-describedby={rowNameId(

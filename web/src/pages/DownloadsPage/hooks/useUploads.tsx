@@ -3,14 +3,13 @@ import { useState, useEffect } from 'react';
 import Backend from '../../../lib/backend';
 import UserUpload from '../../../lib/interfaces/UserUpload';
 import { keepIfUnchanged, pollWhileVisible } from '../../../lib/polling';
-import { attemptDelete } from './attemptDelete';
+import { attemptDelete, DeleteResult } from './attemptDelete';
 
 interface UseUploads {
   error: unknown;
   loading: boolean;
   uploads: UserUpload[] | undefined;
-  failedDeleteKey: string | null;
-  deleteUpload: (key: string) => Promise<void>;
+  deleteUpload: (key: string) => Promise<DeleteResult>;
   refreshUploads: () => Promise<void>;
 }
 
@@ -19,7 +18,6 @@ export default function useUploads(backend: Backend): UseUploads {
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [failedDeleteKey, setFailedDeleteKey] = useState<string | null>(null);
 
   const fetchUploads = async () => {
     try {
@@ -36,22 +34,20 @@ export default function useUploads(backend: Backend): UseUploads {
       setUploads(data);
     }
   };
-  const deleteUpload = async (key: string) => {
+  const deleteUpload = async (key: string): Promise<DeleteResult> => {
     if (isDeleting) {
-      return;
+      return 'skipped';
     }
 
     setIsDeleting(true);
-    setFailedDeleteKey(null);
     const outcome = await attemptDelete(() => backend.deleteUpload(key));
     if (outcome.kind === 'deleted') {
       setUploads(uploads?.filter((u) => u.key !== key));
     } else if (outcome.kind === 'signedOut') {
       setError(outcome.error);
-    } else {
-      setFailedDeleteKey(key);
     }
     setIsDeleting(false);
+    return outcome.kind;
   };
 
   useEffect(() => {
@@ -74,7 +70,6 @@ export default function useUploads(backend: Backend): UseUploads {
     deleteUpload,
     loading,
     uploads,
-    failedDeleteKey,
     error,
     refreshUploads,
   };
