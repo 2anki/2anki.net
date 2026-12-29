@@ -56,9 +56,12 @@ interface Props {
   frame?: 'card' | 'host';
 }
 
+// claudeFirst: the file came in through the With Claude mode, so the switch
+// may start on. A file chosen in the As written mode starts with it off.
 interface Held {
   files: File[];
   kept: boolean | null;
+  claudeFirst: boolean;
 }
 
 // The offer shows only where the server says so: to a signed-out visitor
@@ -151,10 +154,10 @@ export function AiGiftUploadCard({
   };
 
   const keepForSignup = (files: File[]) => {
-    setHeld({ files, kept: null });
+    setHeld({ files, kept: null, claudeFirst: true });
     void heldFiles.save(files).then((kept) => {
       setHeld((current) =>
-        current?.files === files ? { files, kept } : current
+        current?.files === files ? { ...current, kept } : current
       );
     });
   };
@@ -172,7 +175,7 @@ export function AiGiftUploadCard({
     setChecking(files);
   };
 
-  const askAgain = async (files: File[]) => {
+  const askAgain = async (files: File[], claudeFirst: boolean) => {
     setHeld(null);
     check(files);
     const fresh = await readAiGiftNow();
@@ -181,7 +184,7 @@ export function AiGiftUploadCard({
     if (checkingRef.current !== files) return;
     check(null);
     if (giftOfferOf(fresh)?.usableNow === true) {
-      setHeld({ files, kept: true });
+      setHeld({ files, kept: true, claudeFirst });
     } else {
       convertAsUsual(files);
     }
@@ -205,9 +208,9 @@ export function AiGiftUploadCard({
     if (!signedIn) {
       keepForSignup(files);
     } else if (usable && readByClaudeCards(files)) {
-      setHeld({ files, kept: true });
+      setHeld({ files, kept: true, claudeFirst: mode === 'ai' });
     } else if (inUse && readByClaudeCards(files)) {
-      void askAgain(files);
+      void askAgain(files, mode === 'ai');
     } else {
       convertAsUsual(files);
     }
@@ -241,7 +244,7 @@ export function AiGiftUploadCard({
       if (!live || files == null) return;
       if (usable && readByClaudeCards(files)) {
         setMode('ai');
-        setHeld({ files, kept: true });
+        setHeld({ files, kept: true, claudeFirst: true });
       } else {
         setReturned(files);
       }
@@ -329,7 +332,7 @@ export function AiGiftUploadCard({
           <GiftConvertStep
             files={held.files}
             creditsLeft={offer.credits}
-            switchOnByDefault={offer.switchOnByDefault}
+            switchOnByDefault={offer.switchOnByDefault && held.claudeFirst}
             onConvert={convert}
             onRemove={() => setHeld(null)}
           />

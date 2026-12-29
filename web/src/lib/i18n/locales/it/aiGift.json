@@ -38,7 +38,7 @@
     "returnedConvert": "Converti"
   },
   "convert": {
-    "toggle": "Migliora con Claude (usa crediti)",
+    "toggle": "Claude scrive le carte (usa crediti)",
     "convert": "Crea il mio mazzo",
     "left_one": "Ti resta {{count}} credito.",
     "left_other": "Ti restano {{count}} crediti.",
