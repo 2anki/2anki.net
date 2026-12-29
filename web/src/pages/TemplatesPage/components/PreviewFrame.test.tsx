@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   PREVIEW_MESSAGE_TYPE,
+  PREVIEW_READY_TYPE,
   PREVIEW_SHELL,
   PreviewFrame,
 } from './PreviewFrame';
@@ -13,8 +14,15 @@ const frameWithSpy = () => {
   const frame = screen.getByTitle('Preview') as HTMLIFrameElement;
   const target = frame.contentWindow;
   if (target == null) throw new Error('frame has no window');
-  return { frame, postMessage: vi.spyOn(target, 'postMessage') };
+  return { frame, target, postMessage: vi.spyOn(target, 'postMessage') };
 };
+
+const announce = (source: Window, data: unknown) => {
+  window.dispatchEvent(new MessageEvent('message', { data, source }));
+};
+
+const announceReady = (source: Window) =>
+  announce(source, { type: PREVIEW_READY_TYPE });
 
 describe('PreviewFrame', () => {
   it('loads the static shell, so the document is in no attribute', () => {
@@ -32,25 +40,53 @@ describe('PreviewFrame', () => {
     ).toEqual([]);
   });
 
-  it('posts the document into the frame once, on its first load', () => {
+  it('posts the document into the frame once, after the frame says ready', () => {
     render(
       <PreviewFrame previewDocument={DOCUMENT} title="Preview" className="f" />
     );
-    const { frame, postMessage } = frameWithSpy();
+    const { target, postMessage } = frameWithSpy();
 
-    fireEvent.load(frame);
-    fireEvent.load(frame);
+    announceReady(target);
+    announceReady(target);
 
     expect(postMessage.mock.calls).toEqual([
       [{ type: PREVIEW_MESSAGE_TYPE, html: DOCUMENT }, '*'],
     ]);
   });
 
+  it('does not post on load alone, so an early about:blank load loses nothing', () => {
+    render(
+      <PreviewFrame previewDocument={DOCUMENT} title="Preview" className="f" />
+    );
+    const { frame, target, postMessage } = frameWithSpy();
+
+    fireEvent.load(frame);
+    expect(postMessage).not.toHaveBeenCalled();
+
+    announceReady(target);
+    expect(postMessage.mock.calls).toEqual([
+      [{ type: PREVIEW_MESSAGE_TYPE, html: DOCUMENT }, '*'],
+    ]);
+  });
+
+  it('ignores a ready message from another window or of another type', () => {
+    render(
+      <PreviewFrame previewDocument={DOCUMENT} title="Preview" className="f" />
+    );
+    const { target, postMessage } = frameWithSpy();
+
+    announceReady(window);
+    announce(target, { type: PREVIEW_MESSAGE_TYPE });
+    announce(target, null);
+
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
   it('posts the new document into a fresh frame when it changes', () => {
     const { rerender } = render(
       <PreviewFrame previewDocument={DOCUMENT} title="Preview" className="f" />
     );
-    fireEvent.load(screen.getByTitle('Preview'));
+    announceReady(frameWithSpy().target);
 
     rerender(
       <PreviewFrame
@@ -59,11 +95,26 @@ describe('PreviewFrame', () => {
         className="f"
       />
     );
-    const { frame, postMessage } = frameWithSpy();
-    fireEvent.load(frame);
+    const { target, postMessage } = frameWithSpy();
+    announceReady(target);
 
     expect(postMessage.mock.calls).toEqual([
       [{ type: PREVIEW_MESSAGE_TYPE, html: '<p>Qzx second card</p>' }, '*'],
     ]);
+  });
+
+  it('stops listening once unmounted', () => {
+    const removeListener = vi.spyOn(window, 'removeEventListener');
+    const { unmount } = render(
+      <PreviewFrame previewDocument={DOCUMENT} title="Preview" className="f" />
+    );
+
+    unmount();
+
+    expect(removeListener).toHaveBeenCalledWith(
+      'message',
+      expect.any(Function)
+    );
+    removeListener.mockRestore();
   });
 });

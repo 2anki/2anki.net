@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TemplatesPage from './TemplatesPage';
+import { PREVIEW_READY_TYPE } from './components/PreviewFrame';
 import i18n from '../../lib/i18n';
 import * as templatesApi from '../../lib/backend/templates';
 import { NoteTypeStarter } from '../../lib/backend/templates';
@@ -230,7 +231,7 @@ describe('TemplatesPage', () => {
     expect(screen.getByText('Back')).toBeInTheDocument();
   });
 
-  it('hands the field content to the modal preview frames once they load', async () => {
+  it('hands the field content to the modal preview frames once they say ready', async () => {
     getDefaults.mockResolvedValue([sampleStarter]);
     renderPage();
 
@@ -243,7 +244,12 @@ describe('TemplatesPage', () => {
       const target = frame.contentWindow;
       if (target == null) throw new Error('frame has no window');
       const postMessage = vi.spyOn(target, 'postMessage');
-      fireEvent.load(frame);
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PREVIEW_READY_TYPE },
+          source: target,
+        })
+      );
       return postMessage.mock.calls.at(-1)?.[0];
     };
     expect(delivered('Front')).toEqual(

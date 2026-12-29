@@ -5,6 +5,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 
 import TemplatesPage from './TemplatesPage';
+import { PREVIEW_READY_TYPE } from './components/PreviewFrame';
 
 const TEMPLATE_NAME = 'Qzx synthetic note type';
 const USER_TEXT = 'Qzx synthetic';
@@ -67,7 +68,12 @@ const deliveredDocument = (frame: HTMLIFrameElement) => {
   const target = frame.contentWindow;
   if (target == null) throw new Error('frame has no window');
   const postMessage = vi.spyOn(target, 'postMessage');
-  fireEvent.load(frame);
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      data: { type: PREVIEW_READY_TYPE },
+      source: target,
+    })
+  );
   const [message, origin] = postMessage.mock.calls.at(-1) ?? [];
   return { message, origin };
 };
@@ -160,7 +166,7 @@ describe('TemplatesPage keeps saved note type names out of Hotjar recordings', (
     ).not.toBeNull();
   });
 
-  it('hands the preview document to the row and dialog frames once they load', async () => {
+  it('hands the preview document to the row and dialog frames once they say ready', async () => {
     renderPage();
     const name = await screen.findByRole('button', { name: TEMPLATE_NAME });
     const rowFrame = name.closest('li')?.querySelector('iframe');
