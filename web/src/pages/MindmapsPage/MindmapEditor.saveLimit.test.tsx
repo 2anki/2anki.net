@@ -532,6 +532,7 @@ describe('MindmapEditor autosave failure', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -568,6 +569,39 @@ describe('MindmapEditor autosave failure', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(patchedFirstLabels).toEqual(['Beta blocker', 'Beta blocker 2']);
   });
+
+  it.each([500, 401])(
+    'keeps an unsaved label on screen when the map is fetched again after a %i save',
+    async (status) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      patchReply = () => jsonResponse(status, { message: 'Save failed' });
+      const mapFetchCount = () =>
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(
+            ([url, init]) =>
+              String(url) === '/api/mindmaps/map-1' &&
+              (init?.method ?? 'GET') === 'GET'
+          ).length;
+      const canvas = await renderLoadedEditor();
+      renameFirstNode(canvas, 'Beta blocker');
+      await waitFor(() => expect(patchedFirstLabels).toEqual(['Beta blocker']));
+      const fetchesBeforeRename = mapFetchCount();
+
+      const title = screen.getAllByTitle('Click to rename')[0];
+      storedMap = { ...storedMap, title: 'Cardiology' };
+      title.innerText = 'Cardiology';
+      fireEvent.blur(title);
+
+      await waitFor(() => expect(patchedTitles).toEqual(['Cardiology']));
+      await waitFor(() =>
+        expect(mapFetchCount()).toBeGreaterThan(fetchesBeforeRename)
+      );
+      await waitPastTheSaveDebounce();
+
+      expect(canvas).toHaveTextContent('Beta blocker');
+    }
+  );
 });
 
 describe('MindmapEditor autosave over the link limit', () => {
