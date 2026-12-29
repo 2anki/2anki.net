@@ -685,11 +685,11 @@ const languageAppToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'The pattern behind every language app',
-      body: 'Almost every language app can export your saved words as a file, usually a CSV, a tab-separated text file, or a zip. 2anki reads that file and builds a deck: the target word on the front, the translation and any context on the back. You do not retype anything. Export from your app, drag the file onto 2anki.net, click Convert, and open the .apkg in Anki.',
+      body: 'Almost every language app can export your saved words as a file, usually a CSV, a tab-separated text file, or a zip. 2anki reads that file and builds a deck: the first column on the front, the second column on the back. You do not retype anything. Export from your app, drag the file onto 2anki.net, click Convert, and open the .apkg in Anki.',
     },
     {
-      heading: 'Language Reactor: phrases with images and audio',
-      body: 'Language Reactor captures phrases from video with a screenshot and the sentence audio. Export the ZIP from the extension and upload it. The phrases become cards with the image and audio embedded, so each card keeps its screenshot and plays the original line. See the Language Reactor converter for the full export steps and a note on mobile thumbnails.',
+      heading: 'Language Reactor: saved phrases as text cards',
+      body: 'Language Reactor captures phrases from video with a screenshot and the sentence audio. Export the ZIP from the extension and upload it. 2anki reads the CSV inside: column A becomes the front and column B the back. The screenshots and audio files are not added to the deck, so add audio in Anki if you want it. See the Language Reactor converter for the full export steps.',
     },
     {
       heading: 'Pleco: Chinese vocabulary',
@@ -701,7 +701,7 @@ const languageAppToAnki: AnswerConfig = {
     },
     {
       heading: 'What transfers and what stays behind',
-      body: 'Card content transfers: the words, translations, and context. Review history, streaks, and scheduling stay in the original app, because each app uses its own algorithm; Anki reschedules the imported cards from scratch with spaced repetition. The free plan converts 100 cards a month, enough to move one course of vocabulary; Pro removes the cap for a full library.',
+      body: 'Card content transfers: the words and translations. Review history, streaks, and scheduling stay in the original app, because each app uses its own algorithm; Anki reschedules the imported cards from scratch with spaced repetition. The free plan converts 100 cards a month, enough to move one course of vocabulary; Pro removes the cap for a full library.',
     },
   ],
   faqs: [
@@ -711,7 +711,7 @@ const languageAppToAnki: AnswerConfig = {
     },
     {
       q: 'Will my images and audio come across?',
-      a: 'It depends on the export. Language Reactor bundles images and audio in its zip, so those come across embedded. Most CSV exports (Lingvist, Pleco text export, and similar) are text-only: the word and translation transfer, media stays in the app.',
+      a: 'No. 2anki reads the text of the export. Language Reactor puts images and audio in its zip, but those files are not added to the deck. Most CSV exports (Lingvist, Pleco text export, and similar) are text-only anyway: the word and translation transfer, media stays in the app.',
     },
     {
       q: 'Will my streak and review history transfer?',

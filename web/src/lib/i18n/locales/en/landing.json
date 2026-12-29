@@ -342,7 +342,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Drop a .csv file and get a .apkg deck. Column A becomes the front, column B the back, and other columns are left out. Works with Excel exports too.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Export your Brainscape deck as CSV, drop it here, get a .apkg deck that opens clean in Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Export your Lingvist vocabulary as a CSV, drop it here, and get a .apkg deck. Your words and translations come across as basic cards.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Export your StudyStack as a CSV, drop it here, and get a .apkg deck. Terms and definitions become basic cards ready to review in Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Export your Pleco userdict as a .txt file, drop it here, and get a .apkg deck. Hanzi, pinyin, and definitions come across as basic cards.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One line, one card",
+          "body": "The first column becomes the front. The other columns go on the back."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Text only",
+          "body": "Cards hold the text of the export. Add audio or images in Anki after import."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
-        },
-        "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "Pleco categories are not read as tags. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Export your Zorbi deck as a CSV, drop it here, and get a .apkg deck. Questions and answers become basic Anki cards.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "Do cloze deletions transfer?",
-          "a": "If your Zorbi cards use cloze-style blanks and the export includes the full text with markup, those cards will convert as cloze notes in Anki. Plain Q/A cards convert as basic notes."
+          "a": "Not as cloze cards. 2anki reads the CSV as basic front and back cards, so {{c1::...}} markup shows as plain text. Switch those notes to the Cloze note type in Anki after import."
         },
         "2": {
           "q": "Will my review history carry over?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Move your Language Reactor saves to Anki",
-      "subhead": "Drop the export zip from Language Reactor. Your saved phrases, images, and audio come across as a clean .apkg you can study on any device.",
+      "subhead": "Drop the export zip from Language Reactor. Each saved phrase becomes a text card in a clean .apkg you can study on any device.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Images and audio stay out",
+          "body": "The image and audio files in the ZIP are not added to the deck. Cards hold text only."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Open the Language Reactor extension, go to your saved phrases, and use the Export option to download a ZIP. The ZIP contains a CSV of your phrases together with the images and audio captured from the source video and subtitles."
         },
         "1": {
-          "q": "What's in the export?",
-          "a": "Your saved phrases become cards, with the phrase on the front and the translation and context on the back. Images and audio captured from the source video come across embedded so each card keeps its sentence audio and screenshot."
+          "q": "What ends up on the cards?",
+          "a": "Each row of the CSV in the ZIP becomes one card. Column A is the front and column B the back. Other columns, such as a context sentence, are left off the card."
         },
         "2": {
-          "q": "Why do the thumbnails look blank in Anki on my phone?",
-          "a": "Language Reactor stores card thumbnails using CSS background-image URLs. Anki desktop renders these; Anki mobile on iOS and Android does not. The phrase, translation, and audio still work. Only the thumbnail image is missing on mobile. Workaround: study these cards on desktop, or wait for the automatic rewrite that turns background-image into a regular img tag (planned)."
+          "q": "Do the images and audio come across?",
+          "a": "No. 2anki reads the CSV in the ZIP and leaves the image and audio files out, so the cards hold text only. Add audio or images in Anki after import if you want them."
         },
         "3": {
-          "q": "Does the sentence audio stay paired with the right card?",
-          "a": "Yes. Each audio clip is named in the export so it stays attached to the phrase it came from. After import, tapping the play button on a card plays the original line from the source video."
+          "q": "Can I keep the context sentence?",
+          "a": "Yes. Open the CSV, put the context in column B next to the translation, and upload the CSV. Everything in column B lands on the back of the card."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {

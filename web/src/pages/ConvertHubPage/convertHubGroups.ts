@@ -215,7 +215,7 @@ const LANGUAGE_TOOLS: RawEntry[] = [
     slug: 'language-reactor-to-anki',
     anchor: 'Move Language Reactor saves to Anki',
     blurb:
-      'Drop the Language Reactor export zip. Phrases, images, and audio come across.',
+      'Drop the Language Reactor export zip. Each saved phrase becomes a text card.',
   },
 ];
 

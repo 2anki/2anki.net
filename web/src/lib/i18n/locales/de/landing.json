@@ -342,7 +342,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Leg eine .csv-Datei ab und erhalte einen .apkg-Stapel. Spalte A wird zur Vorderseite, Spalte B zur Rückseite, weitere Spalten bleiben außen vor. Funktioniert auch mit Excel-Exporten.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze-Lücken bleiben anklickbar",
-          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+          "title": "Eine Zeile, eine Karte",
+          "body": "Spalte A wird zur Vorderseite, Spalte B zur Rückseite. Weitere Spalten kommen nicht auf die Karte."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Kopfzeilen werden übersprungen",
+          "body": "Eine erste Zeile, die ihre Spalten front und back oder question und answer nennt, wird keine Karte."
         },
         "2": {
-          "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+          "title": "Zelltext, keine Medien",
+          "body": "Karten enthalten den Text jeder Zelle. Bilder oder Audio fügst du nach dem Import in Anki hinzu."
         },
         "3": {
-          "title": "Die richtigen Notiztypen",
-          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
-        },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+          "title": "Tags in Anki hinzufügen",
+          "body": "Eine Tag-Spalte in der Datei wird nicht gelesen. Tagge die Karten nach dem Import in Anki."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Exportiere deinen Brainscape-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel, der sauber in Anki öffnet.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze-Lücken bleiben anklickbar",
-          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+          "title": "Eine Zeile, eine Karte",
+          "body": "Spalte A wird zur Vorderseite, Spalte B zur Rückseite. Weitere Spalten kommen nicht auf die Karte."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Kopfzeilen werden übersprungen",
+          "body": "Eine erste Zeile, die ihre Spalten front und back oder question und answer nennt, wird keine Karte."
         },
         "2": {
-          "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+          "title": "Zelltext, keine Medien",
+          "body": "Karten enthalten den Text jeder Zelle. Bilder oder Audio fügst du nach dem Import in Anki hinzu."
         },
         "3": {
-          "title": "Die richtigen Notiztypen",
-          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
-        },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+          "title": "Tags in Anki hinzufügen",
+          "body": "Eine Tag-Spalte in der Datei wird nicht gelesen. Tagge die Karten nach dem Import in Anki."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Exportiere deine Lingvist-Vokabeln als CSV, leg sie hier ab und erhalte einen .apkg-Stapel. Deine Wörter und Übersetzungen kommen als Basic-Karten mit.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze-Lücken bleiben anklickbar",
-          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+          "title": "Eine Zeile, eine Karte",
+          "body": "Spalte A wird zur Vorderseite, Spalte B zur Rückseite. Weitere Spalten kommen nicht auf die Karte."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Kopfzeilen werden übersprungen",
+          "body": "Eine erste Zeile, die ihre Spalten front und back oder question und answer nennt, wird keine Karte."
         },
         "2": {
-          "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+          "title": "Zelltext, keine Medien",
+          "body": "Karten enthalten den Text jeder Zelle. Bilder oder Audio fügst du nach dem Import in Anki hinzu."
         },
         "3": {
-          "title": "Die richtigen Notiztypen",
-          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
-        },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+          "title": "Tags in Anki hinzufügen",
+          "body": "Eine Tag-Spalte in der Datei wird nicht gelesen. Tagge die Karten nach dem Import in Anki."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Exportiere deinen StudyStack als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Begriffe und Definitionen werden zu Basic-Karten, bereit zum Wiederholen in Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze-Lücken bleiben anklickbar",
-          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+          "title": "Eine Zeile, eine Karte",
+          "body": "Spalte A wird zur Vorderseite, Spalte B zur Rückseite. Weitere Spalten kommen nicht auf die Karte."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Kopfzeilen werden übersprungen",
+          "body": "Eine erste Zeile, die ihre Spalten front und back oder question und answer nennt, wird keine Karte."
         },
         "2": {
-          "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+          "title": "Zelltext, keine Medien",
+          "body": "Karten enthalten den Text jeder Zelle. Bilder oder Audio fügst du nach dem Import in Anki hinzu."
         },
         "3": {
-          "title": "Die richtigen Notiztypen",
-          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
-        },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+          "title": "Tags in Anki hinzufügen",
+          "body": "Eine Tag-Spalte in der Datei wird nicht gelesen. Tagge die Karten nach dem Import in Anki."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Exportiere dein Pleco-userdict als .txt-Datei, leg sie hier ab und erhalte einen .apkg-Stapel. Hanzi, Pinyin und Definitionen kommen als Basic-Karten mit.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze-Lücken bleiben anklickbar",
-          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+          "title": "Eine Zeile, eine Karte",
+          "body": "Die erste Spalte wird zur Vorderseite. Die anderen Spalten kommen auf die Rückseite."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Nur Text",
+          "body": "Die Karten enthalten den Text des Exports. Audio oder Bilder fügst du nach dem Import in Anki hinzu."
         },
         "2": {
-          "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
-        },
-        "3": {
-          "title": "Die richtigen Notiztypen",
-          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
-        },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+          "title": "Tags in Anki hinzufügen",
+          "body": "Pleco-Kategorien werden nicht als Tags gelesen. Tagge die Karten nach dem Import in Anki."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Exportiere deinen Zorbi-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Fragen und Antworten werden zu Basic-Anki-Karten.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze-Lücken bleiben anklickbar",
-          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+          "title": "Eine Zeile, eine Karte",
+          "body": "Spalte A wird zur Vorderseite, Spalte B zur Rückseite. Weitere Spalten kommen nicht auf die Karte."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Kopfzeilen werden übersprungen",
+          "body": "Eine erste Zeile, die ihre Spalten front und back oder question und answer nennt, wird keine Karte."
         },
         "2": {
-          "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+          "title": "Zelltext, keine Medien",
+          "body": "Karten enthalten den Text jeder Zelle. Bilder oder Audio fügst du nach dem Import in Anki hinzu."
         },
         "3": {
-          "title": "Die richtigen Notiztypen",
-          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
-        },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+          "title": "Tags in Anki hinzufügen",
+          "body": "Eine Tag-Spalte in der Datei wird nicht gelesen. Tagge die Karten nach dem Import in Anki."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "Werden Lückentexte übertragen?",
-          "a": "Wenn deine Zorbi-Karten Lücken im Cloze-Stil nutzen und der Export den vollständigen Text mit Markup enthält, werden diese Karten in Anki zu Cloze-Notizen. Einfache Frage-Antwort-Karten werden zu Basic-Notizen."
+          "a": "Nicht als Cloze-Karten. 2anki liest die CSV als einfache Karten mit Vorder- und Rückseite, deshalb erscheint {{c1::...}}-Markup als normaler Text. Stell diese Notizen nach dem Import in Anki auf den Notiztyp Cloze um."
         },
         "2": {
           "q": "Wird mein Wiederholungsverlauf übernommen?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Übertrage deine Language-Reactor-Speicherungen zu Anki",
-      "subhead": "Leg die Export-ZIP von Language Reactor ab. Deine gespeicherten Sätze, Bilder und Audios kommen als sauberer .apkg-Stapel mit, den du auf jedem Gerät lernen kannst.",
+      "subhead": "Leg die Export-ZIP von Language Reactor ab. Jeder gespeicherte Satz wird zu einer Textkarte in einem sauberen .apkg-Stapel, den du auf jedem Gerät lernen kannst.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze-Lücken bleiben anklickbar",
-          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+          "title": "Eine Zeile, eine Karte",
+          "body": "Spalte A wird zur Vorderseite, Spalte B zur Rückseite. Weitere Spalten kommen nicht auf die Karte."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Kopfzeilen werden übersprungen",
+          "body": "Eine erste Zeile, die ihre Spalten front und back oder question und answer nennt, wird keine Karte."
         },
         "2": {
-          "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+          "title": "Bilder und Audio bleiben draußen",
+          "body": "Die Bild- und Audiodateien in der ZIP kommen nicht in den Stapel. Die Karten enthalten nur Text."
         },
         "3": {
-          "title": "Die richtigen Notiztypen",
-          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
-        },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+          "title": "Tags in Anki hinzufügen",
+          "body": "Eine Tag-Spalte in der Datei wird nicht gelesen. Tagge die Karten nach dem Import in Anki."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Öffne die Language-Reactor-Erweiterung, geh zu deinen gespeicherten Phrasen und lade über die Export-Option ein ZIP herunter. Das ZIP enthält eine CSV deiner Phrasen sowie die Bilder und das Audio aus dem Quellvideo und den Untertiteln."
         },
         "1": {
-          "q": "Was steckt im Export?",
-          "a": "Deine gespeicherten Phrasen werden zu Karten, mit der Phrase auf der Vorderseite und Übersetzung und Kontext auf der Rückseite. Bilder und Audio aus dem Quellvideo kommen eingebettet mit, sodass jede Karte ihr Satz-Audio und ihren Screenshot behält."
+          "q": "Was landet auf den Karten?",
+          "a": "Jede Zeile der CSV in der ZIP wird zu einer Karte. Spalte A ist die Vorderseite, Spalte B die Rückseite. Weitere Spalten, etwa ein Kontextsatz, kommen nicht auf die Karte."
         },
         "2": {
-          "q": "Warum sehen die Vorschaubilder in Anki auf meinem Handy leer aus?",
-          "a": "Language Reactor speichert Vorschaubilder als CSS-URLs in background-image. Anki am Desktop zeigt sie an; Anki mobil auf iOS und Android nicht. Phrase, Übersetzung und Audio funktionieren weiterhin. Nur das Vorschaubild fehlt auf dem Handy. Abhilfe: Lerne diese Karten am Desktop oder warte auf die automatische Umwandlung, die background-image in ein normales img-Tag umschreibt (geplant)."
+          "q": "Kommen die Bilder und das Audio mit?",
+          "a": "Nein. 2anki liest die CSV in der ZIP und lässt die Bild- und Audiodateien weg, die Karten enthalten also nur Text. Füg Audio oder Bilder nach dem Import in Anki hinzu, wenn du sie haben willst."
         },
         "3": {
-          "q": "Bleibt das Satz-Audio bei der richtigen Karte?",
-          "a": "Ja. Jeder Audioclip ist im Export benannt, sodass er an der Phrase hängen bleibt, aus der er stammt. Nach dem Import spielt ein Tipp auf die Wiedergabetaste einer Karte die Originalzeile aus dem Quellvideo ab."
+          "q": "Kann ich den Kontextsatz behalten?",
+          "a": "Ja. Öffne die CSV, schreib den Kontext in Spalte B neben die Übersetzung und lade die CSV hoch. Alles in Spalte B landet auf der Rückseite der Karte."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
         },
         "2": {
-          "title": "Tags werden übernommen",
+          "title": "Durchgestrichenes in Notion wird zum Tag",
           "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {

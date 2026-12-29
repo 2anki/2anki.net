@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-import-pages-say-what-comes-across",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "The CSV, spreadsheet, Pleco and Language Reactor pages now say what really lands on your cards: text from the first two columns, no images or audio, and tags you add in Anki"
+}

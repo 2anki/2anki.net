@@ -342,7 +342,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Suelta un archivo .csv y obtén un mazo .apkg. La columna A pasa al anverso, la columna B al reverso y las demás columnas se omiten. También funciona con exportaciones de Excel.",
       "whatComesAcross": {
         "0": {
-          "title": "Los huecos cloze siguen siendo clicables",
-          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+          "title": "Texto de las celdas, sin multimedia",
+          "body": "Las tarjetas llevan el texto de cada celda. Añade imágenes o audio en Anki después de importar."
         },
         "3": {
-          "title": "Los tipos de nota correctos",
-          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
-        },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Exporta tu mazo de Brainscape como CSV, suéltalo aquí y obtén un mazo .apkg que se abre limpio en Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Los huecos cloze siguen siendo clicables",
-          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+          "title": "Texto de las celdas, sin multimedia",
+          "body": "Las tarjetas llevan el texto de cada celda. Añade imágenes o audio en Anki después de importar."
         },
         "3": {
-          "title": "Los tipos de nota correctos",
-          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
-        },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Exporta tu vocabulario de Lingvist como CSV, suéltalo aquí y obtén un mazo .apkg. Tus palabras y traducciones se conservan como tarjetas básicas.",
       "whatComesAcross": {
         "0": {
-          "title": "Los huecos cloze siguen siendo clicables",
-          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+          "title": "Texto de las celdas, sin multimedia",
+          "body": "Las tarjetas llevan el texto de cada celda. Añade imágenes o audio en Anki después de importar."
         },
         "3": {
-          "title": "Los tipos de nota correctos",
-          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
-        },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Exporta tu StudyStack como CSV, suéltalo aquí y obtén un mazo .apkg. Los términos y las definiciones se convierten en tarjetas básicas listas para repasar en Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Los huecos cloze siguen siendo clicables",
-          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+          "title": "Texto de las celdas, sin multimedia",
+          "body": "Las tarjetas llevan el texto de cada celda. Añade imágenes o audio en Anki después de importar."
         },
         "3": {
-          "title": "Los tipos de nota correctos",
-          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
-        },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Exporta tu userdict de Pleco como archivo .txt, suéltalo aquí y obtén un mazo .apkg. Los hanzi, el pinyin y las definiciones se conservan como tarjetas básicas.",
       "whatComesAcross": {
         "0": {
-          "title": "Los huecos cloze siguen siendo clicables",
-          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+          "title": "Una línea, una tarjeta",
+          "body": "La primera columna pasa a ser el anverso. Las demás columnas van al reverso."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Solo texto",
+          "body": "Las tarjetas llevan el texto de la exportación. Añade audio o imágenes en Anki después de importar."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
-        },
-        "3": {
-          "title": "Los tipos de nota correctos",
-          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
-        },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+          "title": "Añade etiquetas en Anki",
+          "body": "Las categorías de Pleco no se leen como etiquetas. Etiqueta las tarjetas en Anki después de importar."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Exporta tu mazo de Zorbi como CSV, suéltalo aquí y obtén un mazo .apkg. Las preguntas y respuestas se convierten en tarjetas básicas de Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Los huecos cloze siguen siendo clicables",
-          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+          "title": "Texto de las celdas, sin multimedia",
+          "body": "Las tarjetas llevan el texto de cada celda. Añade imágenes o audio en Anki después de importar."
         },
         "3": {
-          "title": "Los tipos de nota correctos",
-          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
-        },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "¿Se traspasan los huecos (cloze)?",
-          "a": "Si tus tarjetas de Zorbi usan huecos de tipo cloze y la exportación incluye el texto completo con su marcado, esas tarjetas se convierten en notas cloze en Anki. Las tarjetas simples de pregunta y respuesta se convierten en notas básicas."
+          "a": "No como tarjetas cloze. 2anki lee el CSV como tarjetas básicas de anverso y reverso, así que el marcado {{c1::...}} aparece como texto normal. Cambia esas notas al tipo de nota Cloze en Anki después de importar."
         },
         "2": {
           "q": "¿Se conserva mi historial de repaso?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Lleva tus guardados de Language Reactor a Anki",
-      "subhead": "Suelta el zip de exportación de Language Reactor. Tus frases guardadas, imágenes y audio se conservan como un .apkg limpio que puedes estudiar en cualquier dispositivo.",
+      "subhead": "Suelta el zip de exportación de Language Reactor. Cada frase guardada se convierte en una tarjeta de texto en un .apkg limpio que puedes estudiar en cualquier dispositivo.",
       "whatComesAcross": {
         "0": {
-          "title": "Los huecos cloze siguen siendo clicables",
-          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
         },
         "1": {
-          "title": "Las imágenes se muestran en la tarjeta",
-          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+          "title": "Las imágenes y el audio se quedan fuera",
+          "body": "Los archivos de imagen y audio del ZIP no se añaden al mazo. Las tarjetas llevan solo texto."
         },
         "3": {
-          "title": "Los tipos de nota correctos",
-          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
-        },
-        "4": {
-          "title": "Nada de basura en tus tarjetas",
-          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Abre la extensión de Language Reactor, ve a tus frases guardadas y usa la opción Export para descargar un ZIP. El ZIP contiene un CSV con tus frases junto con las imágenes y el audio tomados del vídeo original y los subtítulos."
         },
         "1": {
-          "q": "¿Qué hay en la exportación?",
-          "a": "Tus frases guardadas se convierten en tarjetas, con la frase en el anverso y la traducción y el contexto en el reverso. Las imágenes y el audio del vídeo original llegan incrustados, así que cada tarjeta conserva el audio de su frase y su captura."
+          "q": "¿Qué acaba en las tarjetas?",
+          "a": "Cada fila del CSV del ZIP se convierte en una tarjeta. La columna A es el anverso y la columna B, el reverso. Las demás columnas, como una frase de contexto, no pasan a la tarjeta."
         },
         "2": {
-          "q": "¿Por qué las miniaturas se ven en blanco en Anki en mi móvil?",
-          "a": "Language Reactor guarda las miniaturas de las tarjetas como URLs de background-image en CSS. Anki de escritorio las muestra; Anki móvil en iOS y Android no. La frase, la traducción y el audio siguen funcionando. Solo falta la miniatura en el móvil. Solución: estudia estas tarjetas en el escritorio, o espera a la conversión automática que cambia background-image por una etiqueta img normal (prevista)."
+          "q": "¿Se conservan las imágenes y el audio?",
+          "a": "No. 2anki lee el CSV del ZIP y deja fuera los archivos de imagen y audio, así que las tarjetas llevan solo texto. Añade audio o imágenes en Anki después de importar si los quieres."
         },
         "3": {
-          "q": "¿El audio de la frase se queda con la tarjeta correcta?",
-          "a": "Sí. Cada clip de audio lleva un nombre en la exportación, así que sigue unido a la frase de la que salió. Después de importar, al tocar el botón de reproducción de una tarjeta se oye la línea original del vídeo."
+          "q": "¿Puedo conservar la frase de contexto?",
+          "a": "Sí. Abre el CSV, pon el contexto en la columna B junto a la traducción y sube el CSV. Todo lo que está en la columna B va al reverso de la tarjeta."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
         },
         "2": {
-          "title": "Las etiquetas se conservan",
+          "title": "El tachado de Notion se convierte en etiquetas",
           "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {

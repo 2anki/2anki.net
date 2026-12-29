@@ -342,7 +342,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Dépose un fichier .csv et obtiens un paquet .apkg. La colonne A devient le recto, la colonne B le verso, et les autres colonnes sont ignorées. Fonctionne aussi avec les exports Excel.",
       "whatComesAcross": {
         "0": {
-          "title": "Les textes à trous restent cliquables",
-          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+          "title": "Une ligne, une carte",
+          "body": "La colonne A devient le recto et la colonne B le verso. Les autres colonnes ne vont pas sur la carte."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les lignes d'en-tête sont ignorées",
+          "body": "Une première ligne qui nomme ses colonnes front et back, ou question et answer, ne devient pas une carte."
         },
         "2": {
-          "title": "Les tags sont conservés",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+          "title": "Le texte des cellules, sans médias",
+          "body": "Les cartes contiennent le texte de chaque cellule. Ajoute des images ou de l'audio dans Anki après l'import."
         },
         "3": {
-          "title": "Les bons types de note",
-          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
-        },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+          "title": "Ajoute les tags dans Anki",
+          "body": "Une colonne de tags dans le fichier n'est pas lue. Tague les cartes dans Anki après l'import."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Exporte ton paquet Brainscape en CSV, dépose-le ici, obtiens un paquet .apkg qui s'ouvre proprement dans Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Les textes à trous restent cliquables",
-          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+          "title": "Une ligne, une carte",
+          "body": "La colonne A devient le recto et la colonne B le verso. Les autres colonnes ne vont pas sur la carte."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les lignes d'en-tête sont ignorées",
+          "body": "Une première ligne qui nomme ses colonnes front et back, ou question et answer, ne devient pas une carte."
         },
         "2": {
-          "title": "Les tags sont conservés",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+          "title": "Le texte des cellules, sans médias",
+          "body": "Les cartes contiennent le texte de chaque cellule. Ajoute des images ou de l'audio dans Anki après l'import."
         },
         "3": {
-          "title": "Les bons types de note",
-          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
-        },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+          "title": "Ajoute les tags dans Anki",
+          "body": "Une colonne de tags dans le fichier n'est pas lue. Tague les cartes dans Anki après l'import."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Exporte ton vocabulaire Lingvist en CSV, dépose-le ici, et obtiens un paquet .apkg. Tes mots et traductions sont convertis en cartes basiques.",
       "whatComesAcross": {
         "0": {
-          "title": "Les textes à trous restent cliquables",
-          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+          "title": "Une ligne, une carte",
+          "body": "La colonne A devient le recto et la colonne B le verso. Les autres colonnes ne vont pas sur la carte."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les lignes d'en-tête sont ignorées",
+          "body": "Une première ligne qui nomme ses colonnes front et back, ou question et answer, ne devient pas une carte."
         },
         "2": {
-          "title": "Les tags sont conservés",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+          "title": "Le texte des cellules, sans médias",
+          "body": "Les cartes contiennent le texte de chaque cellule. Ajoute des images ou de l'audio dans Anki après l'import."
         },
         "3": {
-          "title": "Les bons types de note",
-          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
-        },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+          "title": "Ajoute les tags dans Anki",
+          "body": "Une colonne de tags dans le fichier n'est pas lue. Tague les cartes dans Anki après l'import."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Exporte ton StudyStack en CSV, dépose-le ici, et obtiens un paquet .apkg. Termes et définitions deviennent des cartes basiques prêtes à réviser dans Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Les textes à trous restent cliquables",
-          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+          "title": "Une ligne, une carte",
+          "body": "La colonne A devient le recto et la colonne B le verso. Les autres colonnes ne vont pas sur la carte."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les lignes d'en-tête sont ignorées",
+          "body": "Une première ligne qui nomme ses colonnes front et back, ou question et answer, ne devient pas une carte."
         },
         "2": {
-          "title": "Les tags sont conservés",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+          "title": "Le texte des cellules, sans médias",
+          "body": "Les cartes contiennent le texte de chaque cellule. Ajoute des images ou de l'audio dans Anki après l'import."
         },
         "3": {
-          "title": "Les bons types de note",
-          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
-        },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+          "title": "Ajoute les tags dans Anki",
+          "body": "Une colonne de tags dans le fichier n'est pas lue. Tague les cartes dans Anki après l'import."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Exporte ton userdict Pleco en fichier .txt, dépose-le ici, et obtiens un paquet .apkg. Hanzi, pinyin et définitions sont convertis en cartes basiques.",
       "whatComesAcross": {
         "0": {
-          "title": "Les textes à trous restent cliquables",
-          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+          "title": "Une ligne, une carte",
+          "body": "La première colonne devient le recto. Les autres colonnes vont au verso."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Texte seulement",
+          "body": "Les cartes contiennent le texte de l'export. Ajoute de l'audio ou des images dans Anki après l'import."
         },
         "2": {
-          "title": "Les tags sont conservés",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
-        },
-        "3": {
-          "title": "Les bons types de note",
-          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
-        },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+          "title": "Ajoute les tags dans Anki",
+          "body": "Les catégories Pleco ne sont pas lues comme tags. Tague les cartes dans Anki après l'import."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Exporte ton paquet Zorbi en CSV, dépose-le ici, et obtiens un paquet .apkg. Questions et réponses deviennent des cartes Anki basiques.",
       "whatComesAcross": {
         "0": {
-          "title": "Les textes à trous restent cliquables",
-          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+          "title": "Une ligne, une carte",
+          "body": "La colonne A devient le recto et la colonne B le verso. Les autres colonnes ne vont pas sur la carte."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les lignes d'en-tête sont ignorées",
+          "body": "Une première ligne qui nomme ses colonnes front et back, ou question et answer, ne devient pas une carte."
         },
         "2": {
-          "title": "Les tags sont conservés",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+          "title": "Le texte des cellules, sans médias",
+          "body": "Les cartes contiennent le texte de chaque cellule. Ajoute des images ou de l'audio dans Anki après l'import."
         },
         "3": {
-          "title": "Les bons types de note",
-          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
-        },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+          "title": "Ajoute les tags dans Anki",
+          "body": "Une colonne de tags dans le fichier n'est pas lue. Tague les cartes dans Anki après l'import."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "Les textes à trous sont-ils transférés ?",
-          "a": "Si tes cartes Zorbi utilisent des trous de type cloze et que l'export contient le texte complet avec son balisage, ces cartes deviennent des notes cloze dans Anki. Les cartes question-réponse simples deviennent des notes basiques."
+          "a": "Pas en cartes cloze. 2anki lit le CSV comme des cartes basiques recto verso, donc le balisage {{c1::...}} s'affiche en texte brut. Passe ces notes au type de note Cloze dans Anki après l'import."
         },
         "2": {
           "q": "Mon historique de révision est-il conservé ?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Transfère tes sauvegardes Language Reactor vers Anki",
-      "subhead": "Dépose le zip d'export de Language Reactor. Tes phrases enregistrées, images et audio sont convertis en un .apkg propre que tu peux étudier sur n'importe quel appareil.",
+      "subhead": "Dépose le zip d'export de Language Reactor. Chaque phrase enregistrée devient une carte texte dans un .apkg propre que tu peux étudier sur n'importe quel appareil.",
       "whatComesAcross": {
         "0": {
-          "title": "Les textes à trous restent cliquables",
-          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+          "title": "Une ligne, une carte",
+          "body": "La colonne A devient le recto et la colonne B le verso. Les autres colonnes ne vont pas sur la carte."
         },
         "1": {
-          "title": "Les images s'affichent dans la carte",
-          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+          "title": "Les lignes d'en-tête sont ignorées",
+          "body": "Une première ligne qui nomme ses colonnes front et back, ou question et answer, ne devient pas une carte."
         },
         "2": {
-          "title": "Les tags sont conservés",
-          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+          "title": "Les images et l'audio restent dehors",
+          "body": "Les fichiers image et audio du ZIP ne sont pas ajoutés au paquet. Les cartes ne contiennent que du texte."
         },
         "3": {
-          "title": "Les bons types de note",
-          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
-        },
-        "4": {
-          "title": "Rien de parasite dans tes cartes",
-          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+          "title": "Ajoute les tags dans Anki",
+          "body": "Une colonne de tags dans le fichier n'est pas lue. Tague les cartes dans Anki après l'import."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Ouvre l'extension Language Reactor, va dans tes phrases enregistrées et utilise l'option Export pour télécharger un ZIP. Le ZIP contient un CSV de tes phrases ainsi que les images et l'audio capturés dans la vidéo source et les sous-titres."
         },
         "1": {
-          "q": "Que contient l'export ?",
-          "a": "Tes phrases enregistrées deviennent des cartes, avec la phrase au recto et la traduction et le contexte au verso. Les images et l'audio capturés dans la vidéo source sont intégrés, donc chaque carte garde l'audio de sa phrase et sa capture d'écran."
+          "q": "Qu'est-ce qui finit sur les cartes ?",
+          "a": "Chaque ligne du CSV dans le ZIP devient une carte. La colonne A est le recto et la colonne B le verso. Les autres colonnes, comme une phrase de contexte, ne vont pas sur la carte."
         },
         "2": {
-          "q": "Pourquoi les miniatures sont-elles vides dans Anki sur mon téléphone ?",
-          "a": "Language Reactor stocke les miniatures des cartes sous forme d'URL CSS dans background-image. Anki sur ordinateur les affiche ; Anki mobile sur iOS et Android, non. La phrase, la traduction et l'audio fonctionnent toujours. Seule la miniature manque sur mobile. Solution : révise ces cartes sur ordinateur, ou attends la réécriture automatique qui transforme background-image en balise img normale (prévue)."
+          "q": "Les images et l'audio sont-ils conservés ?",
+          "a": "Non. 2anki lit le CSV du ZIP et laisse de côté les fichiers image et audio, donc les cartes ne contiennent que du texte. Ajoute de l'audio ou des images dans Anki après l'import si tu en veux."
         },
         "3": {
-          "q": "L'audio de la phrase reste-t-il lié à la bonne carte ?",
-          "a": "Oui. Chaque extrait audio porte un nom dans l'export, il reste donc attaché à la phrase d'où il vient. Après l'import, appuyer sur le bouton de lecture d'une carte joue la réplique d'origine de la vidéo source."
+          "q": "Je peux garder la phrase de contexte ?",
+          "a": "Oui. Ouvre le CSV, mets le contexte dans la colonne B à côté de la traduction, puis importe le CSV. Tout ce qui est dans la colonne B arrive au verso de la carte."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
         },
         "2": {
-          "title": "Les tags sont conservés",
+          "title": "Le texte barré dans Notion devient un tag",
           "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
