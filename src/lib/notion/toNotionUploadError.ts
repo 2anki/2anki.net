@@ -37,7 +37,7 @@ const NOTION_UPLOAD_ERRORS: Partial<Record<APIErrorCode, NotionUploadError>> = {
     body: {
       code: 'notion_rate_limit',
       message:
-        'Notion is rate-limiting us right now. Wait a minute and convert again.',
+        'Notion is rate-limiting us right now. Wait a minute and try again.',
     },
   },
 };

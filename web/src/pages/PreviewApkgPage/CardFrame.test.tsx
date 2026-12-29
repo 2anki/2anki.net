@@ -613,6 +613,39 @@ describe('CardFrame edit controls', () => {
     expect(onEdit).toHaveBeenCalledWith(42, { fields: { 1: 'new back' } });
   });
 
+  it('Enter that confirms an IME candidate keeps the editor open', () => {
+    const onEdit = vi.fn();
+    render(
+      <CardFrame card={editableCard()} onEdit={onEdit} isEditable={true} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /edit back/i }));
+    const textarea = screen.getByRole('textbox', { name: 'Back' });
+    fireEvent.change(textarea, { target: { value: 'にほんご' } });
+    const notPrevented = fireEvent.keyDown(textarea, {
+      key: 'Enter',
+      isComposing: true,
+    });
+    expect(notPrevented).toBe(true);
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Back' })).toBeInTheDocument();
+
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(onEdit).toHaveBeenCalledWith(42, { fields: { 1: 'にほんご' } });
+  });
+
+  it('Shift+Enter keeps the editor open', () => {
+    const onEdit = vi.fn();
+    render(
+      <CardFrame card={editableCard()} onEdit={onEdit} isEditable={true} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /edit back/i }));
+    const textarea = screen.getByRole('textbox', { name: 'Back' });
+    fireEvent.change(textarea, { target: { value: 'new back' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: true });
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Back' })).toBeInTheDocument();
+  });
+
   it('drops the field edit when the draft goes back to the stored value', () => {
     const onEdit = vi.fn();
     render(

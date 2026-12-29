@@ -46,6 +46,10 @@
       "title": "Nie udało się wczytać tego z Notion.",
       "detail": "Spróbuj ponownie za minutę. Jeśli problem się powtarza, sprawdź, czy strona jest udostępniona integracji 2anki w Notion, albo napisz na support@2anki.net."
     },
+    "notionConnectionLookupFailed": {
+      "title": "Nie udało się sprawdzić połączenia z Notion.",
+      "detail": "Spróbuj ponownie za minutę. Jeśli problem się powtarza, napisz na support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Osiągnąłeś miesięczny limit.",
       "detail": "Ulepsz plan, aby konwertować więcej talii w tym miesiącu.",

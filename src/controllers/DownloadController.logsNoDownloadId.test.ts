@@ -81,6 +81,7 @@ function bufferingResponse(): Response {
     locals: { owner: 'test-owner' },
     headersSent: false,
     setHeader: vi.fn(),
+    setTimeout: vi.fn(),
     status: vi.fn().mockReturnThis(),
     send: vi.fn(),
     json: vi.fn().mockReturnThis(),

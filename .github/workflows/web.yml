@@ -2,12 +2,20 @@ name: Web
 
 on:
   push:
+    # Queue groups run once, through merge_group. Pushes to the queue's
+    # gh-readonly-queue/* branches would start the same jobs a second time.
+    branches-ignore:
+      - 'gh-readonly-queue/**'
+    tags:
+      - '**'
+  merge_group:
+    types: [checks_requested]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

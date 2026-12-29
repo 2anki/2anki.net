@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { track } from '../../../../lib/analytics/track';
+import { isImeComposing } from '../../../../lib/keyboard/isImeComposing';
 import type {
   WordLayoutPick,
   WordLayoutPrompt,
@@ -170,7 +171,7 @@ export default function WordLayoutPicker({
     if (!(target instanceof HTMLInputElement)) return;
     if (target.type !== 'radio' && target.type !== 'checkbox') return;
     event.preventDefault();
-    if (event.repeat || event.nativeEvent.isComposing) return;
+    if (event.repeat || isImeComposing(event)) return;
     if (target.type !== 'radio') return;
     if (target.value === 'claude' || chosen === 'claude') return;
     if (target.value !== chosen) return;

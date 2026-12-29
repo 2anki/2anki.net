@@ -50,6 +50,10 @@ function placeholders(text: string): string[] {
 }
 
 const allowedIdentical = new Set<string>([
+  'tools:mindmaps.keyBackspace',
+  'tools:mindmaps.keyTab',
+  'tools:mindmaps.keyEscape',
+  'tools:mindmaps.keyCtrlCmd',
   'account:subscription.premium',
   'account:planDetails.free',
   'ankify:subscriptions.inAnki',
@@ -111,6 +115,7 @@ const allowedIdentical = new Set<string>([
   'landing:pages.convert-pleco-to-anki.example.deck',
   'landing:pages.convert-pleco-to-anki.example.front',
   'landing:pages.convert-language-reactor-to-anki.example.front',
+  'landing:pages.convert-kindle-to-anki.example.extra',
   'landing:pages.convert-notion-export-to-anki.formats.1',
   'landing:pages.convert-photo-to-anki.formats.0',
   'landing:pages.convert-photo-to-anki.formats.1',

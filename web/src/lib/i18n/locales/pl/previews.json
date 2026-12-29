@@ -116,6 +116,11 @@
     "position": "{{position}} z {{total}}",
     "leftOutNotice": "Ta karta jest pominięta w pobieranym pliku.",
     "editsNote": "Zmiany i pominięte karty dotyczą tylko tego pobrania. Karta, która już jest w twojej kolekcji Anki, zostaje tam.",
+    "editsRefusedSaved_one": "Pobrano, ale {{count}} zmiany nie udało się dodać do pliku. Twoje zmiany są tu nadal do sprawdzenia.",
+    "editsRefusedSaved_few": "Pobrano, ale {{count}} zmian nie udało się dodać do pliku. Twoje zmiany są tu nadal do sprawdzenia.",
+    "editsRefusedSaved_many": "Pobrano, ale {{count}} zmian nie udało się dodać do pliku. Twoje zmiany są tu nadal do sprawdzenia.",
+    "editsRefusedSaved_other": "Pobrano, ale {{count}} zmiany nie udało się dodać do pliku. Twoje zmiany są tu nadal do sprawdzenia.",
+    "editsRefusedNothingSaved": "Nic nie pobrano: żadnej z twoich zmian nie udało się dodać do tej talii. Twoje zmiany są tu nadal do sprawdzenia.",
     "noFrontText": "Brak tekstu na przodzie"
   },
   "share": {

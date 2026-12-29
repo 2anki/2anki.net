@@ -17,16 +17,7 @@ const LOCALES = [
   'zh',
 ] as const;
 
-const ENGLISH_DEFAULT_CONVERT_SLUGS = new Set<string>([
-  'excel-to-anki',
-  'word-to-anki',
-  'obsidian-to-anki',
-  'google-slides-to-anki',
-  'google-sheets-to-anki',
-  'onenote-to-anki',
-  'evernote-to-anki',
-  'google-docs-to-anki',
-]);
+const ENGLISH_DEFAULT_CONVERT_SLUGS = new Set<string>([]);
 
 interface PageEntry {
   h1?: string;

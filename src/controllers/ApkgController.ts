@@ -608,6 +608,15 @@ class ApkgController {
         'Content-Disposition',
         buildContentDisposition(result.filename)
       );
+      res.setHeader('X-Edits-Refused', String(result.editsRefused));
+      res.setHeader(
+        'X-Edits-Applied',
+        String(result.notesUpdated + result.cardsDeleted)
+      );
+      res.setHeader(
+        'Access-Control-Expose-Headers',
+        'Content-Disposition, X-Edits-Refused, X-Edits-Applied'
+      );
       res.send(result.buffer);
     } catch (error) {
       if (error instanceof WaitAbandonedError) return;

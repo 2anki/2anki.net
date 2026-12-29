@@ -48,31 +48,9 @@
   min-width: 0;
 }
 
-.deleteBtn {
-  background: transparent;
-  border: none;
-  padding: 0.375rem;
-  margin-right: 0.625rem;
-  cursor: pointer;
-  color: var(--color-text-secondary);
+.deleteSlot {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
+  margin-right: 0.625rem;
   flex-shrink: 0;
-  transition:
-    color var(--transition-fast),
-    background var(--transition-fast);
-  font-size: var(--text-sm);
-}
-
-.deleteBtn:hover,
-.deleteBtn:focus-visible {
-  color: var(--color-danger);
-  background: var(--color-danger-light);
-}
-
-.deleteBtn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }

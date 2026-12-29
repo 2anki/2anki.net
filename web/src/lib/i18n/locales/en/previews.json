@@ -96,6 +96,9 @@
     "position": "{{position}} of {{total}}",
     "leftOutNotice": "This card is left out of the download.",
     "editsNote": "Edits and left-out cards change this download only. A card already in your Anki collection stays there.",
+    "editsRefusedSaved_one": "Downloaded, but {{count}} of your changes could not be added to the file. Your edits are still here to check.",
+    "editsRefusedSaved_other": "Downloaded, but {{count}} of your changes could not be added to the file. Your edits are still here to check.",
+    "editsRefusedNothingSaved": "Nothing downloaded: none of your changes could be added to this deck. Your edits are still here to check.",
     "noFrontText": "No text on the front"
   },
   "share": {

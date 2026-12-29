@@ -30,7 +30,7 @@
     "writingCards": "Sto scrivendo le tue carte",
     "thinking": "Sto pensando",
     "dropToAttach": "Trascina per allegare",
-    "dropHint": "PDF o immagine, fino a 10 MB ciascuno",
+    "dropHint": "Allega un PDF, un'immagine, un documento Word (.docx), uno ZIP o un file Markdown o di testo. Un messaggio può contenere fino a 5 file da 10 MB ciascuno.",
     "uploading": "Caricamento",
     "uploadFailed": "Caricamento non riuscito",
     "retry": "Riprova",
@@ -50,8 +50,12 @@
     "studying": "Cosa stai studiando?"
   },
   "errors": {
-    "cantAttachOne": "Non è possibile allegare {{name}}. Qui funzionano solo file PDF e immagini.",
-    "cantAttachMany": "Non è possibile allegare {{count}} file. Qui funzionano solo file PDF e immagini.",
+    "cantAttachOne": "Non è possibile allegare {{name}}. Allega un PDF, un'immagine, un documento Word (.docx), uno ZIP o un file Markdown o di testo.",
+    "cantAttachMany": "Non è possibile allegare {{count}} file. Allega un PDF, un'immagine, un documento Word (.docx), uno ZIP o un file Markdown o di testo.",
+    "tooManyFiles_one": "Non è possibile allegare {{count}} file. Un messaggio può contenere fino a {{limit}} file e c'è spazio per altri {{room}}.",
+    "tooManyFiles_other": "Non è possibile allegare {{count}} file. Un messaggio può contenere fino a {{limit}} file e c'è spazio per altri {{room}}.",
+    "tooManyFilesFull_one": "Non è possibile allegare {{count}} file. Un messaggio può contenere fino a {{limit}} file. Rimuovine uno per allegarne un altro.",
+    "tooManyFilesFull_other": "Non è possibile allegare {{count}} file. Un messaggio può contenere fino a {{limit}} file. Rimuovi alcuni file per fare spazio.",
     "oversize": "{{name}} è di {{size}}. Il limite per file è 10 MB.",
     "totalSize": "In totale sono {{size}}. Un messaggio può contenere fino a 25 MB tra tutti i file.",
     "send": "Non siamo riusciti a inviare questo messaggio. Riprova.",

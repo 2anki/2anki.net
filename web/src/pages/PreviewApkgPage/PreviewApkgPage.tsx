@@ -19,7 +19,11 @@ import {
   toEditPayloads,
   withEditMapEntry,
 } from './cardEditTypes';
-import { downloadEditedApkg } from './downloadEditedApkg';
+import {
+  downloadEditedApkg,
+  EditedDownloadOutcome,
+} from './downloadEditedApkg';
+import { keepEditDraft, savedEditDraft } from './editDrafts';
 import { cardListText, sharedDeckName } from './deckSummary';
 import { isFinalRefusal } from '../../lib/shouldRetryQuery';
 import { matchesMediaQuery, useMediaQuery } from './useMediaQuery';
@@ -91,6 +95,33 @@ const CardListRow = memo(function CardListRow({
   );
 });
 
+function BackToDownloadsLink() {
+  const { t } = useTranslation('previews');
+  return (
+    <Link to="/downloads" className={styles.backLink}>
+      <ArrowLeftIcon width={14} height={14} />
+      {t('apkg.backToDownloads')}
+    </Link>
+  );
+}
+
+interface DeckCountProps {
+  isLoading: boolean;
+  totalCards: number | undefined;
+}
+
+function DeckCount({ isLoading, totalCards }: Readonly<DeckCountProps>) {
+  const { t } = useTranslation('previews');
+  if (isLoading) return <span>{t('apkg.loadingDeck')}</span>;
+  if (totalCards == null) return null;
+  return (
+    <span>
+      <span className={styles.countValue}>{totalCards}</span>{' '}
+      {t('apkg.cardsWord', { count: totalCards })}
+    </span>
+  );
+}
+
 interface PreviewApkgPageProps {
   setError: ErrorHandlerType;
 }
@@ -104,8 +135,17 @@ export default function PreviewApkgPage({
   const detailRef = useRef<HTMLElement>(null);
   const [deckId, setDeckId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [editMap, setEditMap] = useState<Map<number, CardEditState>>(new Map());
+  const [editMap, setEditMap] = useState<Map<number, CardEditState>>(() =>
+    savedEditDraft(key)
+  );
+  const [editsKey, setEditsKey] = useState(key);
+  if (editsKey !== key) {
+    setEditsKey(key);
+    setEditMap(savedEditDraft(key));
+  }
   const [downloading, setDownloading] = useState(false);
+  const [refusedDownload, setRefusedDownload] =
+    useState<EditedDownloadOutcome | null>(null);
 
   const sideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY);
   const meta = useApkgPreviewMeta(key);
@@ -152,6 +192,10 @@ export default function PreviewApkgPage({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [editMap]);
 
+  useEffect(() => {
+    if (editsKey === key) keepEditDraft(key, editMap);
+  }, [key, editsKey, editMap]);
+
   const cards = useMemo(
     () => stream.data?.pages.flatMap((page) => page.cards) ?? [],
     [stream.data]
@@ -187,13 +231,16 @@ export default function PreviewApkgPage({
 
   const handleRestoreAll = useCallback(() => {
     setEditMap(new Map());
+    setRefusedDownload(null);
   }, []);
 
   async function handleDownload() {
     if (!key) return;
     setDownloading(true);
+    setRefusedDownload(null);
     try {
-      await downloadEditedApkg(key, toEditPayloads(editMap));
+      const outcome = await downloadEditedApkg(key, toEditPayloads(editMap));
+      if (outcome.refused > 0) setRefusedDownload(outcome);
     } catch (err) {
       setError(err as Error);
     } finally {
@@ -212,11 +259,7 @@ export default function PreviewApkgPage({
   if (fatal) {
     return (
       <div className={styles.page}>
-        <Link to="/downloads" className={styles.backLink}>
-          <ArrowLeftIcon width={14} height={14} />
-          <ArrowLeftIcon width={14} height={14} />
-          {t('apkg.backToDownloads')}
-        </Link>
+        <BackToDownloadsLink />
         <h1 className={styles.title}>{t('apkg.previewTitle')}</h1>
         <ErrorPresenter
           error={stream.error}
@@ -252,11 +295,24 @@ export default function PreviewApkgPage({
     if (card != null) setSelectedId(card.id);
   };
 
+  const atLoadedEnd = selectedIndex >= cards.length - 1;
+
+  const stepNext = async () => {
+    if (!atLoadedEnd) {
+      selectAt(selectedIndex + 1);
+      return;
+    }
+    const steppedFrom = selectedId;
+    const nextIndex = selectedIndex + 1;
+    const result = await stream.fetchNextPage({ cancelRefetch: false });
+    const next = result.data?.pages.flatMap((page) => page.cards)[nextIndex];
+    if (next == null) return;
+    setSelectedId((current) => (current === steppedFrom ? next.id : current));
+  };
+
   return (
     <div className={styles.page}>
-      <Link to="/downloads" className={styles.backLink}>
-        {t('apkg.backToDownloads')}
-      </Link>
+      <BackToDownloadsLink />
 
       <header className={styles.header}>
         <div className={styles.headerText}>
@@ -264,14 +320,10 @@ export default function PreviewApkgPage({
             {heading}
           </h1>
           <p className={styles.counts}>
-            {totalAll === 0 ? (
-              <span>{t('apkg.loadingDeck')}</span>
-            ) : (
-              <span>
-                <span className={styles.countValue}>{totalAll}</span>{' '}
-                {t('apkg.cardsWord', { count: totalAll })}
-              </span>
-            )}
+            <DeckCount
+              isLoading={meta.isLoading}
+              totalCards={meta.data?.totalCards}
+            />
             {decks.length > 1 && (
               <span>{t('apkg.decksCount', { count: decks.length })}</span>
             )}
@@ -308,6 +360,14 @@ export default function PreviewApkgPage({
           )}
         </div>
       </header>
+
+      {refusedDownload != null && (
+        <p className={styles.refusedNotice} role="alert">
+          {refusedDownload.saved
+            ? t('apkg.editsRefusedSaved', { count: refusedDownload.refused })
+            : t('apkg.editsRefusedNothingSaved')}
+        </p>
+      )}
 
       <div className={styles.workspace}>
         <div className={styles.listColumn}>
@@ -420,8 +480,8 @@ export default function PreviewApkgPage({
                   type="button"
                   className={styles.stepButton}
                   aria-label={t('apkg.nextCard')}
-                  disabled={selectedIndex >= cards.length - 1}
-                  onClick={() => selectAt(selectedIndex + 1)}
+                  disabled={atLoadedEnd && !stream.hasNextPage}
+                  onClick={stepNext}
                 >
                   <svg
                     aria-hidden="true"

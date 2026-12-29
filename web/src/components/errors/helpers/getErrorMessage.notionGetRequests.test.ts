@@ -58,15 +58,25 @@ describe('classifyError for other Notion GET requests', () => {
     }
   );
 
-  it.each(REQUESTS)(
-    'shows the request-failed copy, not the server text, when %s fails with a 500',
-    async (_request, request) => {
+  it.each([
+    [
+      'the page preview',
+      () => getPreviewBatch('x'),
+      enErrors.messages.notionRequestFailed,
+    ],
+    [
+      'the Notion connection lookup',
+      () => new Backend().getNotionConnectionInfo(),
+      enErrors.messages.notionConnectionLookupFailed,
+    ],
+  ])(
+    'shows its own copy, not the server text, when %s fails with a 500',
+    async (_request, request, copy) => {
       stubFetch(500, SERVER_ERROR);
 
       const shown = classifyError(await failureOf(request));
 
-      expect(shown.title).toBe(enErrors.messages.notionRequestFailed.title);
-      expect(shown.detail).toBe(enErrors.messages.notionRequestFailed.detail);
+      expect(shown).toEqual({ title: copy.title, detail: copy.detail });
       expect(JSON.stringify(shown)).not.toContain('/api/');
     }
   );
