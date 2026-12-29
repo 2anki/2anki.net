@@ -2383,6 +2383,7 @@ describe('ChatPanel — attachment type and count checks', () => {
     renderChatPanel();
     pick(textFiles(5));
     await screen.findByRole('button', { name: 'Remove notes5.txt' });
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeDisabled();
 
     drop(textFiles(2, 'extra'));
 
