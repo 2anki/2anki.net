@@ -202,6 +202,13 @@ export type DeleteAccountProof = { password: string } | { code: string };
 
 export type DeleteAccountProofMethod = 'password' | 'email_code';
 
+async function readSearchBody(response: Response) {
+  if (response.ok) {
+    return response.json();
+  }
+  return response.json().catch(() => ({}));
+}
+
 function deleteFailed(
   what: string,
   status: number
@@ -377,10 +384,12 @@ export class Backend {
 
   async searchTopLevelPages(query: string): Promise<NotionObject[]> {
     const favorites = await this.getFavorites();
-    const response = await post(`${this.baseURL}notion/top-level-pages`, {
-      query,
-    });
-    const data = await response.json();
+    const url = `${this.baseURL}notion/top-level-pages`;
+    const response = await post(url, { query });
+    const data = await readSearchBody(response);
+    if (!response.ok) {
+      throw this.searchFailure(response.status, data, url);
+    }
     if ('message' in data) {
       if (
         data.code === 'notion_unauthorized' ||
@@ -419,7 +428,8 @@ export class Backend {
   // expected-client-fault filter and lands in /ops/errors as a crash.
   private searchFailure(
     status: number,
-    data: { message?: unknown; code?: unknown }
+    data: { message?: unknown; code?: unknown },
+    url: string
   ): Error {
     const message =
       typeof data.message === 'string'
@@ -440,9 +450,13 @@ export class Backend {
     const error = new Error(message) as Error & {
       status?: number;
       method?: string;
+      url?: string;
+      code?: string;
     };
     error.status = status;
     error.method = 'POST';
+    error.url = url;
+    if (typeof data.code === 'string') error.code = data.code;
     return error;
   }
 
@@ -474,10 +488,11 @@ export class Backend {
         }
       }
     } else {
-      const response = await post(`${this.baseURL}notion/pages`, { query });
-      data = await response.json();
+      const url = `${this.baseURL}notion/pages`;
+      const response = await post(url, { query });
+      data = await readSearchBody(response);
       if (!response.ok) {
-        throw this.searchFailure(response.status, data);
+        throw this.searchFailure(response.status, data, url);
       }
     }
 

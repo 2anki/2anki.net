@@ -42,6 +42,10 @@
       "detail": "Puede que se haya eliminado o que ya no esté compartida con 2anki. Compártela de nuevo en Notion o elige otra página.",
       "action": "Elegir una página"
     },
+    "notionRequestFailed": {
+      "title": "No pudimos cargar esto desde Notion.",
+      "detail": "Vuelve a intentarlo en un minuto. Si el problema persiste, comprueba que la página esté compartida con la integración de 2anki en Notion o escribe a support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Has alcanzado tu límite mensual.",
       "detail": "Mejora tu plan para convertir más mazos este mes.",
@@ -122,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion nos está limitando las solicitudes ahora mismo.",
-      "detail": "Espera un minuto y convierte de nuevo."
+      "detail": "Espera un minuto y vuelve a intentarlo."
     },
     "notion_object_not_found": {
       "title": "No pudimos abrir esa página de Notion.",

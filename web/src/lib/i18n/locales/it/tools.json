@@ -100,7 +100,7 @@
     "overLimit": "La foto supera il limite di 10 MB. Prova un'immagine più piccola.",
     "handoffSkipped": "Abbiamo caricato {{loaded}} foto del tuo caricamento. Non caricate: {{skipped}}. Aggiungile quando hai finito queste schede.",
     "badFormat": "Usa un formato foto come JPEG, PNG, WebP, GIF o HEIC.",
-    "readError": "Non è stato possibile leggere l'immagine",
+    "readError": "Non è stato possibile leggere l'immagine. Prova una foto più nitida o più piccola.",
     "notAvailable": "Da foto a mazzo non è ancora disponibile.",
     "signIn": "Accedi per usare Da foto a mazzo.",
     "tooLarge": "La foto è troppo grande. Prova un'immagine più piccola o a risoluzione più bassa.",

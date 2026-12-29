@@ -141,7 +141,8 @@ async function throwForErrorResponse(
     `HTTP error! GET ${pathOf(url)} status: ${response.status}, message: ${errorData.message}`,
     'GET',
     url,
-    response.status
+    response.status,
+    typeof errorData.code === 'string' ? errorData.code : undefined
   );
 }
 
@@ -158,16 +159,19 @@ function taggedHttpError(
   message: string,
   method: string,
   url: string,
-  status: number
+  status: number,
+  code?: string
 ): Error {
   const err = new Error(message) as Error & {
     url?: string;
     method?: string;
     status?: number;
+    code?: string;
   };
   err.url = pathOf(url);
   err.method = method;
   err.status = status;
+  if (code !== undefined) err.code = code;
   return err;
 }
 

@@ -42,6 +42,10 @@
       "detail": "Elle a peut-être été supprimée, ou elle n'est plus partagée avec 2anki. Partage-la à nouveau dans Notion, ou choisis une autre page.",
       "action": "Choisir une page"
     },
+    "notionRequestFailed": {
+      "title": "Impossible de charger ceci depuis Notion.",
+      "detail": "Réessaie dans une minute. Si le problème persiste, vérifie que la page est partagée avec l'intégration 2anki dans Notion, ou écris à support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Tu as atteint ta limite mensuelle.",
       "detail": "Passe à une offre supérieure pour convertir plus de paquets ce mois-ci.",
@@ -122,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion nous limite en débit pour le moment.",
-      "detail": "Attends une minute et convertis à nouveau."
+      "detail": "Attends une minute et réessaie."
     },
     "notion_object_not_found": {
       "title": "Nous n'avons pas pu ouvrir cette page Notion.",

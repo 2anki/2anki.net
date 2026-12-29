@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-notion-errors-in-your-language",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "When Notion is down or slow, search and database previews tell you so in your language instead of English"
+}

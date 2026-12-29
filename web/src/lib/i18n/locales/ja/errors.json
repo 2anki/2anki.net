@@ -42,6 +42,10 @@
       "detail": "削除されたか、2anki と共有されていない可能性があります。Notion で再度共有するか、別のページを選んでください。",
       "action": "ページを選ぶ"
     },
+    "notionRequestFailed": {
+      "title": "Notion から読み込めませんでした。",
+      "detail": "1 分ほどしてから、もう一度お試しください。問題が続く場合は、Notion でページが 2anki 連携と共有されているか確認するか、support@2anki.net までご連絡ください。"
+    },
     "monthlyLimit": {
       "title": "今月の上限に達しました。",
       "detail": "今月さらにデッキを変換するには、プランをアップグレードしてください。",
@@ -119,7 +123,7 @@
     },
     "notion_rate_limit": {
       "title": "現在 Notion からレート制限を受けています。",
-      "detail": "1 分ほど待ってから、もう一度変換してください。"
+      "detail": "1 分ほど待ってから、もう一度お試しください。"
     },
     "notion_object_not_found": {
       "title": "その Notion ページを開けませんでした。",
@@ -170,7 +174,7 @@
     },
     "not_a_powerpoint": {
       "title": "このファイルは PowerPoint のプレゼンテーションではありません。",
-      "detail": "PowerPoint、Keynote、または Google Slides から .pptx として書き出し、もう一度アップロードしてください。"
+      "detail": "PowerPoint、Keynote、または Google Slides から .pptx としてエクスポートし、もう一度アップロードしてください。"
     },
     "no_cards_generated": {
       "title": "写真は読み取れましたが、カードにできる内容が見つかりませんでした。",

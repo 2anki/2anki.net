@@ -100,7 +100,7 @@
     "overLimit": "Photo is over the 10 MB limit. Try a smaller image.",
     "handoffSkipped": "Loaded {{loaded}} photos from your upload. Not loaded: {{skipped}}. Add them once these cards are made.",
     "badFormat": "Use a photo format like JPEG, PNG, WebP, GIF, or HEIC.",
-    "readError": "Could not read the image",
+    "readError": "Couldn't read this image. Try a clearer or smaller photo.",
     "notAvailable": "Photo to deck isn't available yet.",
     "signIn": "Sign in to use photo to deck.",
     "tooLarge": "Photo is too large. Try a smaller or lower-resolution image.",

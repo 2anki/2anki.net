@@ -42,6 +42,10 @@
       "detail": "Mogła zostać usunięta albo nie jest już udostępniona 2anki. Udostępnij ją ponownie w Notion albo wybierz inną stronę.",
       "action": "Wybierz stronę"
     },
+    "notionRequestFailed": {
+      "title": "Nie udało się wczytać tego z Notion.",
+      "detail": "Spróbuj ponownie za minutę. Jeśli problem się powtarza, sprawdź, czy strona jest udostępniona integracji 2anki w Notion, albo napisz na support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Osiągnąłeś miesięczny limit.",
       "detail": "Ulepsz plan, aby konwertować więcej talii w tym miesiącu.",
@@ -128,7 +132,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion teraz nas ogranicza.",
-      "detail": "Odczekaj minutę i przekonwertuj ponownie."
+      "detail": "Odczekaj minutę i spróbuj ponownie."
     },
     "notion_object_not_found": {
       "title": "Nie udało się otworzyć tej strony Notion.",

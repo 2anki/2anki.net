@@ -4,6 +4,7 @@ import type { UploadErrorBody } from '../../../types/UploadErrorBody';
 import { formatAcceptedFormats } from '../../../pages/UploadPage/helpers/getAcceptedContentTypes';
 import { SignOutFailedError } from '../../../lib/errors/SignOutFailedError';
 import { SignOutEverywhereFailedError } from '../../../lib/errors/SignOutEverywhereFailedError';
+import { ownValue } from '../../../lib/misc/ownValue';
 
 export type ErrorHandlerType = (error: unknown) => void;
 
@@ -103,11 +104,56 @@ const SIGN_OUT_EVERYWHERE_FAILED = (): FriendlyError => ({
   ),
 });
 
+const NOTION_CODES_WITH_CLIENT_COPY = new Set<string>([
+  'notion_unavailable',
+  'notion_rate_limit',
+  'notion_object_not_found',
+]);
+
+function notionCodeCopy(error: unknown): FriendlyError | undefined {
+  if (error == null || typeof error !== 'object' || !('code' in error)) {
+    return undefined;
+  }
+  const { code } = error as { code: unknown };
+  if (typeof code !== 'string' || !NOTION_CODES_WITH_CLIENT_COPY.has(code)) {
+    return undefined;
+  }
+  const uploadCode = code as UploadErrorBody['code'];
+  const defaults = uploadCodeDefaults(uploadCode);
+  return defaults && localizeUploadCode(uploadCode, defaults);
+}
+
+function isFailedNotionRequest(status?: number, url?: string): boolean {
+  return (
+    status != null &&
+    status >= 400 &&
+    status !== 401 &&
+    status !== 404 &&
+    url?.startsWith('/api/notion/') === true
+  );
+}
+
+const NOTION_REQUEST_FAILED = (): FriendlyError => ({
+  title: tr(
+    'messages.notionRequestFailed.title',
+    "We couldn't load this from Notion."
+  ),
+  detail: tr(
+    'messages.notionRequestFailed.detail',
+    'Try again in a minute. If it keeps happening, check that the page is shared with the 2anki integration in Notion, or email support@2anki.net.'
+  ),
+});
+
 export function classifyError(error: unknown): FriendlyError {
   if (isNotionUnauthorized(error)) return NOTION_UNAUTHORIZED();
   if (error instanceof SignOutFailedError) return SIGN_OUT_FAILED();
   if (error instanceof SignOutEverywhereFailedError)
     return SIGN_OUT_EVERYWHERE_FAILED();
+
+  const notionCopy = notionCodeCopy(error);
+  if (notionCopy) return notionCopy;
+  const { status, url } = httpMeta(error);
+  if (isFailedNotionRequest(status, url)) return NOTION_REQUEST_FAILED();
 
   const raw = toText(error);
 
@@ -173,8 +219,6 @@ export function classifyError(error: unknown): FriendlyError {
       },
     };
   }
-
-  const { status, url } = httpMeta(error);
 
   if (
     (status === 404 || lower.includes('404')) &&
@@ -341,7 +385,7 @@ const UPLOAD_CODE_DEFAULTS: Partial<
   },
   notion_rate_limit: {
     title: 'Notion is rate-limiting us right now.',
-    detail: 'Wait a minute and convert again.',
+    detail: 'Wait a minute and try again.',
   },
   notion_unavailable: {
     title: 'Notion is having trouble right now.',
@@ -403,6 +447,12 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     detail: 'Try a photo with more to study.',
   },
 };
+
+function uploadCodeDefaults(
+  code: UploadErrorBody['code']
+): FriendlyError | undefined {
+  return ownValue<FriendlyError | undefined>(UPLOAD_CODE_DEFAULTS, code);
+}
 
 function localizeUploadCode(
   code: UploadErrorBody['code'],
@@ -468,7 +518,7 @@ export function classifyUploadError(body: UploadErrorBody): FriendlyError {
   if (body.code === 'setting_too_long') {
     return classifySettingTooLong(body.setting);
   }
-  const defaults = UPLOAD_CODE_DEFAULTS[body.code];
+  const defaults = uploadCodeDefaults(body.code);
   if (defaults) return localizeUploadCode(body.code, defaults);
   const stripped = stripHtmlTags(body.message);
   if (stripped.length > 0 && stripped.length < 280) {

@@ -233,7 +233,11 @@ describe('PhotoToFlashcardsPage', () => {
     fireEvent.click(screen.getByText('Get cards'));
 
     await waitFor(() => {
-      expect(screen.getByText('Could not read the image')).toBeTruthy();
+      expect(
+        screen.getByText(
+          "Couldn't read this image. Try a clearer or smaller photo."
+        )
+      ).toBeInTheDocument();
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });

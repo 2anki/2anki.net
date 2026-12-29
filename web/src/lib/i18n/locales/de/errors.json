@@ -42,6 +42,10 @@
       "detail": "Sie wurde vielleicht gelöscht oder ist nicht mehr mit 2anki geteilt. Teile sie erneut in Notion oder wähle eine andere Seite.",
       "action": "Seite auswählen"
     },
+    "notionRequestFailed": {
+      "title": "Wir konnten das nicht aus Notion laden.",
+      "detail": "Versuch es in einer Minute erneut. Wenn das Problem bestehen bleibt, prüfe, ob die Seite in Notion mit der 2anki-Integration geteilt ist, oder schreib an support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Du hast dein monatliches Limit erreicht.",
       "detail": "Führe ein Upgrade durch, um diesen Monat mehr Stapel zu konvertieren.",
@@ -122,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion drosselt uns gerade.",
-      "detail": "Warte eine Minute und konvertiere erneut."
+      "detail": "Warte eine Minute und versuch es erneut."
     },
     "notion_object_not_found": {
       "title": "Wir konnten diese Notion-Seite nicht öffnen.",

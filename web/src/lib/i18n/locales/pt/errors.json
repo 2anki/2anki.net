@@ -42,6 +42,10 @@
       "detail": "Ela pode ter sido excluída, ou não está mais compartilhada com o 2anki. Compartilhe de novo no Notion, ou escolha outra página.",
       "action": "Escolher uma página"
     },
+    "notionRequestFailed": {
+      "title": "Não conseguimos carregar isso do Notion.",
+      "detail": "Tente de novo em um minuto. Se o problema continuar, confira se a página está compartilhada com a integração do 2anki no Notion ou envie um e-mail para support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Você atingiu seu limite mensal.",
       "detail": "Faça upgrade do seu plano para converter mais baralhos neste mês.",
@@ -122,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "O Notion está limitando nossa taxa de requisições agora.",
-      "detail": "Espere um minuto e converta de novo."
+      "detail": "Espere um minuto e tente de novo."
     },
     "notion_object_not_found": {
       "title": "Não conseguimos abrir essa página do Notion.",
