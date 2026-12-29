@@ -47,7 +47,7 @@
       "detail": "Probeer het over een minuut opnieuw. Als het probleem blijft, controleer dan of de pagina in Notion gedeeld is met de 2anki-integratie, of mail support@2anki.net."
     },
     "notionConnectionLookupFailed": {
-      "title": "We konden je Notion-koppeling niet controleren.",
+      "title": "We konden je Notion-verbinding niet controleren.",
       "detail": "Probeer het over een minuut opnieuw. Als het probleem blijft, mail support@2anki.net."
     },
     "monthlyLimit": {

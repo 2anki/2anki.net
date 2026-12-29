@@ -71,7 +71,7 @@ describe('Notion outage and error screens in Russian', () => {
       stubNotionFailure(429, {
         code: 'notion_rate_limit',
         message:
-          'Notion is rate-limiting us right now. Wait a minute and convert again.',
+          'Notion is rate-limiting us right now. Wait a minute and try again.',
       });
 
       expect(await failureOf(call)).toEqual({
