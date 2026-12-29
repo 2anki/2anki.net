@@ -38,7 +38,7 @@
     "returnedConvert": "Convertir"
   },
   "convert": {
-    "toggle": "Améliorer avec Claude (utilise des crédits)",
+    "toggle": "Claude écrit les cartes (utilise des crédits)",
     "convert": "Créer mon paquet",
     "left_one": "Il te reste {{count}} crédit.",
     "left_other": "Il te reste {{count}} crédits.",

@@ -48,7 +48,7 @@
     "returnedConvert": "Konwertuj"
   },
   "convert": {
-    "toggle": "Ulepsz z Claude (zużywa kredyty)",
+    "toggle": "Claude napisze fiszki (zużywa kredyty)",
     "convert": "Zrób moją talię",
     "left_one": "Został {{count}} kredyt.",
     "left_few": "Zostały {{count}} kredyty.",

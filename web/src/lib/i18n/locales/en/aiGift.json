@@ -38,7 +38,7 @@
     "returnedConvert": "Convert"
   },
   "convert": {
-    "toggle": "Improve with Claude (uses credits)",
+    "toggle": "Claude writes the cards (uses credits)",
     "convert": "Make my deck",
     "left_one": "{{count}} credit left.",
     "left_other": "{{count}} credits left.",

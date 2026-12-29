@@ -498,7 +498,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
     expect(await screen.findByText('lecture.txt')).toBeInTheDocument();
     expect(
       await screen.findByRole('switch', {
-        name: 'Improve with Claude (uses credits)',
+        name: 'Claude writes the cards (uses credits)',
       })
     ).toBeChecked();
   });
@@ -644,7 +644,7 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(
       await screen.findByRole('switch', {
-        name: 'Improve with Claude (uses credits)',
+        name: 'Claude writes the cards (uses credits)',
       })
     ).toBeChecked();
     expect(
@@ -762,6 +762,24 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(taken).toBe(true);
     expect(screen.getByText('export.zip')).toBeInTheDocument();
+  });
+
+  it('says Claude writes the cards on the switch for a Notion zip chosen in As written mode', async () => {
+    renderCard(true);
+    await screen.findByRole('group');
+    expect(
+      screen.getByRole('button', { name: 'As written', pressed: true })
+    ).toBeInTheDocument();
+
+    act(() => {
+      hold?.([file('export.zip', 1_000)]);
+    });
+
+    expect(
+      await screen.findByRole('switch', {
+        name: 'Claude writes the cards (uses credits)',
+      })
+    ).toBeInTheDocument();
   });
 
   it('says how many free credits are left under the card, with no deck count', async () => {
@@ -1265,6 +1283,23 @@ describe('the upload card in every language', () => {
       expect(document.body.textContent).not.toMatch(
         /card\.|convert\.|pill\.|\{\{/
       );
+    }
+  );
+
+  it.each([...SUPPORTED_LANGUAGES])(
+    'names the convert switch with the dropzone line that Claude writes the cards in %s',
+    async (language) => {
+      await i18n.changeLanguage(language);
+      vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_IN);
+      renderCard(true);
+      await screen.findByRole('group');
+      act(() => {
+        hold?.([file('export.zip', 1_000)]);
+      });
+
+      const switchName =
+        (await screen.findByRole('switch')).closest('label')?.textContent ?? '';
+      expect(switchName).toContain(i18n.t('aiGift:card.dropBody'));
     }
   );
 });
