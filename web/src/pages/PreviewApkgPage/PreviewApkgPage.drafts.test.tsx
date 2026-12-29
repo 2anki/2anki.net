@@ -16,6 +16,7 @@ import {
 } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PreviewApkgPage from './PreviewApkgPage';
+import { forgetEditDrafts } from './editDrafts';
 
 class NoopIntersectionObserver {
   observe() {}
@@ -133,6 +134,7 @@ describe('PreviewApkgPage edits across navigation and refusals', () => {
   });
 
   afterEach(() => {
+    forgetEditDrafts();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -167,6 +169,14 @@ describe('PreviewApkgPage edits across navigation and refusals', () => {
     expect(
       await screen.findByRole('button', { name: /Propranolol/ })
     ).toHaveTextContent(/left out/i);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Download deck (1 card)' })
+    );
+    await waitFor(() =>
+      expect(downloadEditedBody(fetchMock)).toEqual({
+        edits: [{ cardId: 11, deleted: true }],
+      })
+    );
   }, 15_000);
 
   it('reopens a preview left without edits clean', async () => {
