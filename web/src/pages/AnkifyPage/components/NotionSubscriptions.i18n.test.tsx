@@ -76,4 +76,11 @@ describe('NotionSubscriptions in German', () => {
       screen.getByRole('tab', { name: 'Seiten finden' })
     ).toBeInTheDocument();
   });
+
+  it('shows the last sync time in German', async () => {
+    renderSubs();
+    await waitFor(() =>
+      expect(screen.getByText(/vor weniger als 1 Minute/)).toBeInTheDocument()
+    );
+  });
 });

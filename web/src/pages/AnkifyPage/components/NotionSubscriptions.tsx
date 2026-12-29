@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { formatDistanceToNow } from 'date-fns';
+import { getDistance } from '../../../lib/getDistance';
 
 import sharedStyles from '../../../styles/shared.module.css';
 import styles from '../AnkifyPage.module.css';
@@ -45,7 +45,7 @@ const formatRelativeTime = (iso: string | null | undefined): string | null => {
   if (iso == null || iso.length === 0) return null;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return null;
-  return formatDistanceToNow(parsed, { addSuffix: true });
+  return getDistance(parsed);
 };
 
 type Schedule = Awaited<ReturnType<Backend['getAnkifyExportSchedule']>>;
