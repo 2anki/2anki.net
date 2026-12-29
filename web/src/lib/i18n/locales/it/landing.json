@@ -549,8 +549,77 @@
       }
     },
     "convert-notion-toggles-to-anki": {
-      "h1": "Toggle di Notion ad Anki — un toggle, una carta",
+      "h1": "Toggle di Notion ad Anki: un toggle, una carta",
       "subhead": "Scrivi i tuoi appunti in Notion come toggle. Il titolo diventa il fronte, il contenuto nascosto il retro. Collega, incolla un link, ottieni un .apkg.",
+      "steps": {
+        "0": {
+          "title": "Scrivi dei toggle in Notion",
+          "body": "Ogni toggle è una carta: il titolo è la domanda, il contenuto all'interno è la risposta. Raggruppa i toggle in sottopagine per dividerli in sottomazzi."
+        },
+        "1": {
+          "title": "Collega e incolla il link",
+          "body": "Collega Notion una volta nella pagina di caricamento, incolla l'URL della pagina e converti."
+        },
+        "2": {
+          "title": "Aprilo in Anki",
+          "body": "Fai doppio clic sul file .apkg. Carte fronte-retro, pronte per il ripasso."
+        }
+      },
+      "formats": {
+        "0": "Link a una pagina di Notion",
+        "1": "Export HTML di Notion"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come diventa una carta un toggle?",
+          "a": "Il titolo del toggle è il fronte della carta e tutto ciò che sta dentro il toggle è il retro. Un toggle crea una carta."
+        },
+        "1": {
+          "q": "I toggle annidati possono diventare sottomazzi?",
+          "a": "No. Un toggle dentro un altro confluisce nella risposta della carta superiore. Per dividere le carte in sottomazzi, mettile in sottopagine separate, che diventano sottomazzi."
+        },
+        "2": {
+          "q": "I titoli a scomparsa (H1, H2, H3) funzionano allo stesso modo?",
+          "a": "Un titolo a scomparsa con un contenuto proprio crea una carta, con il titolo sul fronte. Un titolo a scomparsa che contiene altri toggle crea invece una carta per ogni toggle interno, anziché una sola carta grande."
+        },
+        "3": {
+          "q": "Come creo una carta cloze da un toggle?",
+          "a": "Metti la risposta come codice inline nel titolo del toggle, oppure scrivi lì {{c1::...}}, e ottieni una vera carta cloze di Anki. Leggere un cloze dal contenuto del toggle è un'opzione separata, disattivata per impostazione predefinita."
+        },
+        "4": {
+          "q": "Devo per forza usare i toggle?",
+          "a": "No. Anche tabelle e titoli possono generare carte dalla stessa pagina. Attiva o disattiva ciascuno dalla pagina Regole."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti pagine di Notion in Anki",
+        "1": "Converti tabelle di Notion in Anki",
+        "2": "Converti un export di Notion in Anki",
+        "3": "Quali blocchi di Notion vengono convertiti",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Chimica::Acidi e basi",
         "noteType": "Basic",
@@ -560,8 +629,73 @@
       }
     },
     "convert-notion-export-to-anki": {
-      "h1": "Export di Notion ad Anki — carica un .zip, ottieni un mazzo",
+      "h1": "Export di Notion ad Anki: carica un .zip, ottieni un mazzo",
       "subhead": "Hai già esportato la tua pagina di Notion? Trascina il file .zip o HTML e scarica un .apkg. Nessuna connessione, nessuna riformattazione.",
+      "steps": {
+        "0": {
+          "title": "Esporta da Notion",
+          "body": "Apri il menu …, scegli Esporta e seleziona HTML con le sottopagine. Notion ti dà un file .zip."
+        },
+        "1": {
+          "title": "Carica il .zip",
+          "body": "Trascinalo nella pagina di caricamento. Le immagini e le sottopagine dell'export vengono incluse."
+        },
+        "2": {
+          "title": "Aprilo in Anki",
+          "body": "Fai doppio clic sul file .apkg. Le tue carte sono pronte per lo studio."
+        }
+      },
+      "formats": {
+        "0": ".zip (export HTML)",
+        "1": "HTML"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Devo collegare Notion per convertire un export?",
+          "a": "No. La via dell'export funziona senza collegamento: il file ce l'hai già. Collegare Notion serve solo per incollare il link di una pagina dal vivo, che viene riletta per te."
+        },
+        "1": {
+          "q": "Come esporto una pagina di Notion in HTML?",
+          "a": "Apri la pagina, fai clic sul menu … in alto a destra, scegli Esporta, imposta il formato su HTML e includi le sottopagine. Notion crea un file .zip che carichi qui."
+        },
+        "2": {
+          "q": "Le immagini e le sottopagine restano nell'export?",
+          "a": "Sì. Un export HTML include le immagini e ogni sottopagina inclusa, quindi il mazzo le conserva. Ogni sottopagina diventa un sottomazzo a sé."
+        },
+        "3": {
+          "q": "Posso caricare invece un export in Markdown o CSV?",
+          "a": "Puoi, ma l'HTML è il più fedele. Funziona anche il Markdown, perché gli elenchi puntati annidati diventano fronte e retro, ma parte della formattazione di Notion si perde, e un export CSV lascia fuori le immagini incorporate. Usa i convertitori Markdown o CSV se hai solo quello."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti pagine di Notion in Anki",
+        "1": "Converti i toggle di Notion in Anki",
+        "2": "Converti un file HTML in Anki",
+        "3": "Mantieni i mazzi sincronizzati con Notion",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Fisica::Meccanica::Leggi di Newton",
         "noteType": "Basic",
@@ -656,6 +790,214 @@
         "front": "Smith indica la [...] del lavoro come la causa del maggior progresso della sua forza produttiva.",
         "back": "divisione",
         "extra": "Libro I, capitolo 1."
+      }
+    },
+    "convert-photo-to-anki": {
+      "h1": "Da foto ad Anki: trasforma un'immagine dei tuoi appunti in flashcard",
+      "subhead": "Carica una foto dei tuoi appunti o di una pagina del libro. L'IA legge l'immagine e prepara carte domanda-risposta che controlli prima di scaricarle.",
+      "steps": {
+        "0": {
+          "title": "Scegli una foto o uno screenshot",
+          "body": "Una pagina per immagine, piatta e con luce uniforme. JPEG, PNG, WebP, GIF o HEIC, fino a 10 MB."
+        },
+        "1": {
+          "title": "L'IA prepara le carte",
+          "body": "Da foto a mazzo legge l'immagine e scrive carte domanda-risposta. Controlli ognuna prima di scaricarla."
+        },
+        "2": {
+          "title": "Aprilo in Anki",
+          "body": "Fai doppio clic sul file .apkg. Le tue carte sono pronte da studiare."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Riesce a leggere la mia scrittura a mano?",
+          "a": "Una scrittura leggibile viene letta bene. Più la scrittura è chiara e la luce è buona, meno correzioni fai al momento del controllo. Ogni carta viene mostrata prima del download, così noti qualsiasi parola letta male prima che finisca nel tuo mazzo."
+        },
+        "1": {
+          "q": "Quali formati di foto posso caricare?",
+          "a": "JPEG, PNG, WebP, GIF e HEIC/HEIF (il formato predefinito delle foto di un iPhone), fino a 10 MB per foto. Puoi scattare la foto con la fotocamera o sceglierne una dalla tua libreria."
+        },
+        "2": {
+          "q": "Posso controllare le carte prima che finiscano in Anki?",
+          "a": "Sì. L'IA legge la foto e prepara le carte, poi ti mostra ogni carta da controllare. Correggi una parola letta male, togli una carta che non vuoi e tieni il resto prima di scaricare il file APKG."
+        },
+        "3": {
+          "q": "Quante foto posso trasformare in carte?",
+          "a": "Aggiungi più foto insieme: una per pagina, o qualche pagina sullo stesso argomento in una volta sola. Il piano gratuito include 5 foto al mese. I piani a pagamento includono una quota mensile di crediti IA per le foto."
+        },
+        "4": {
+          "q": "Ho gli appunti in PDF, non in foto. E allora?",
+          "a": "Usa invece Da PDF ad Anki. Legge un intero capitolo con un solo caricamento, che è più veloce che fotografare ogni pagina. Da foto ad Anki è pensato per le immagini: appunti scritti a mano, una singola pagina del libro o una slide di lezione che hai fotografato."
+        }
+      },
+      "relatedLinks": {
+        "0": "Appunti scritti a mano in Anki: una guida",
+        "1": "Occlusione immagini in Anki: una guida",
+        "2": "Converti un PDF in Anki",
+        "3": "Generatore di flashcard con IA"
+      }
+    },
+    "convert-screenshot-to-anki": {
+      "h1": "Da screenshot ad Anki: trasforma una slide catturata in flashcard",
+      "subhead": "Carica uno screenshot di una slide, un grafico o una pagina. L'IA legge l'immagine e scrive una domanda e una risposta che puoi modificare.",
+      "steps": {
+        "0": {
+          "title": "Scegli una foto o uno screenshot",
+          "body": "Una pagina per immagine, piatta e con luce uniforme. JPEG, PNG, WebP, GIF o HEIC, fino a 10 MB."
+        },
+        "1": {
+          "title": "L'IA prepara le carte",
+          "body": "Da foto a mazzo legge l'immagine e scrive carte domanda-risposta. Controlli ognuna prima di scaricarla."
+        },
+        "2": {
+          "title": "Aprilo in Anki",
+          "body": "Fai doppio clic sul file .apkg. Le tue carte sono pronte da studiare."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Screenshot o foto: quale pagina mi serve?",
+          "a": "Uno screenshot è una cattura digitale: una slide, una pagina web, un PDF sul tuo schermo. Una foto si scatta con la fotocamera: una pagina del libro, una lavagna, appunti scritti a mano. Funzionano entrambi qui; il percorso con la fotocamera si trova nella pagina Da foto ad Anki."
+        },
+        "1": {
+          "q": "Devo ribattere qualcosa?",
+          "a": "No. L'IA legge il testo nell'immagine e scrive la carta. Modifichi solo quello che vuoi cambiare."
+        },
+        "2": {
+          "q": "Posso nascondere parte di un diagramma invece di una semplice domanda e risposta?",
+          "a": "Per i diagrammi con etichette in cui vuoi coprire una zona alla volta, usa l'occlusione immagini in Anki."
+        },
+        "3": {
+          "q": "E se la carta viene sbagliata?",
+          "a": "Modificala prima di scaricarla. La domanda e la risposta sono campi di testo, quindi riscrivile, e ricarica un ritaglio più pulito se l'IA ha letto male l'immagine."
+        },
+        "4": {
+          "q": "È gratis?",
+          "a": "Con il piano gratuito puoi convertire fino al limite mensile di carte. Un abbonamento copre un uso più intenso e caricamenti più grandi."
+        }
+      },
+      "relatedLinks": {
+        "0": "Trasforma una foto dei tuoi appunti in carte Anki",
+        "1": "Occlusione immagini in Anki: una guida",
+        "2": "Generatore di flashcard con IA",
+        "3": "Converti un PDF in Anki"
+      }
+    },
+    "convert-txt-to-anki": {
+      "h1": "Da file di testo ad Anki: trasforma un semplice elenco .txt in flashcard",
+      "subhead": "Carica un semplice file .txt o .md e scarica un mazzo .apkg. Le righe con termine e definizione diventano carte che puoi modificare in Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come devo formattare ogni riga del file .txt?",
+          "a": "Metti il termine e il suo significato su una riga, separati da ' - ' o ' = ' (con uno spazio da ogni lato) oppure da un Tab. Per esempio: 'Mitocondri - la centrale energetica della cellula'. Ogni riga diventa una carta."
+        },
+        "1": {
+          "q": "Posso scrivere invece domande e risposte?",
+          "a": "Sì. Inizia la domanda con 'Q:' e metti la risposta nella riga successiva, iniziando con 'A:'. Una domanda e una risposta creano una carta. Se oggi il tuo file si converte già, continuerà a convertirsi allo stesso modo. Altrimenti, il testo fuori da una domanda e dalla sua risposta viene escluso, e una domanda che 2anki non riesce a leggere con certezza viene saltata invece che indovinata."
+        },
+        "2": {
+          "q": "I semplici paragrafi degli appunti diventano carte?",
+          "a": "No. Una riga ha bisogno di un separatore (' - ', ' = ' o un Tab), oppure di una coppia Q: e A:, per dividersi in fronte e retro. Una riga di testo senza separatore viene saltata invece di diventare una carta vuota. Se hai appunti discorsivi, aggiungi il separatore o usa una struttura a elenco puntato."
+        },
+        "3": {
+          "q": "Posso creare carte cloze da un file di testo?",
+          "a": "Sì. Racchiudi una parola tra backtick, come `fotosintesi`, oppure lascia uno spazio vuoto come ___, e quella riga diventa una carta cloze invece di una carta fronte-retro."
+        },
+        "4": {
+          "q": "Da dove prende il nome il mazzo?",
+          "a": "Dal nome del file. 'Verbi spagnoli.txt' diventa un mazzo chiamato Verbi spagnoli. Se il file inizia con un titolo Markdown, viene usato quel titolo."
+        },
+        "5": {
+          "q": "Un .md è diverso da un .txt?",
+          "a": "Un po'. Un .txt viene letto riga per riga, nelle forme descritte sopra. Un .md viene letto prima come Markdown, quindi anche i suoi elenchi puntati annidati e i suoi titoli con testo sotto possono diventare carte."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti appunti Markdown e Obsidian in Anki",
+        "1": "Converti un foglio CSV o Excel in Anki",
+        "2": "Appunti di lezione in Anki: una guida",
+        "3": "Vedi tutti i convertitori"
       }
     }
   }

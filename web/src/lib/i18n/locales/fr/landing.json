@@ -549,8 +549,77 @@
       }
     },
     "convert-notion-toggles-to-anki": {
-      "h1": "Toggles Notion vers Anki — un toggle, une carte",
+      "h1": "Toggles Notion vers Anki : un toggle, une carte",
       "subhead": "Écris tes notes dans Notion sous forme de toggles. Le titre devient le recto, le contenu masqué le verso. Connecte, colle un lien, obtiens un .apkg.",
+      "steps": {
+        "0": {
+          "title": "Écris des toggles dans Notion",
+          "body": "Chaque toggle est une carte : le titre est la question, le contenu à l'intérieur est la réponse. Regroupe des toggles dans des sous-pages pour les répartir en sous-paquets."
+        },
+        "1": {
+          "title": "Connecte et colle le lien",
+          "body": "Connecte Notion une fois sur la page de téléversement, colle l'URL de la page et lance la conversion."
+        },
+        "2": {
+          "title": "Ouvre-le dans Anki",
+          "body": "Double-clique sur le .apkg. Des cartes recto-verso, prêtes à réviser."
+        }
+      },
+      "formats": {
+        "0": "Lien de page Notion",
+        "1": "Export HTML de Notion"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment un toggle devient-il une carte ?",
+          "a": "Le titre du toggle est le recto de la carte et tout ce qui est dans le toggle en est le verso. Un toggle donne une carte."
+        },
+        "1": {
+          "q": "Les toggles imbriqués peuvent-ils devenir des sous-paquets ?",
+          "a": "Non. Un toggle placé dans un autre est intégré à la réponse de la carte parente. Pour répartir des cartes en sous-paquets, mets-les sur des sous-pages séparées, qui, elles, deviennent des sous-paquets."
+        },
+        "2": {
+          "q": "Les titres repliables (H1, H2, H3) fonctionnent-ils de la même façon ?",
+          "a": "Un titre repliable avec son propre contenu donne une carte, avec le titre au recto. Un titre repliable qui contient d'autres toggles donne une carte par toggle intérieur au lieu d'une seule grande carte."
+        },
+        "3": {
+          "q": "Comment faire une carte à trous à partir d'un toggle ?",
+          "a": "Mets la réponse en code en ligne dans le titre du toggle, ou écris {{c1::...}} à cet endroit, et tu obtiens une vraie carte à trous Anki. Lire un texte à trous dans le contenu du toggle est une option à part, désactivée par défaut."
+        },
+        "4": {
+          "q": "Est-ce que je dois utiliser des toggles ?",
+          "a": "Non. Les tableaux et les titres peuvent aussi fournir des cartes depuis la même page. Active ou désactive chacun depuis la page Règles."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des pages Notion en Anki",
+        "1": "Convertir des tableaux Notion en Anki",
+        "2": "Convertir un export Notion en Anki",
+        "3": "Quels blocs Notion sont convertis",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Chimie::Acides et bases",
         "noteType": "Basic",
@@ -560,8 +629,73 @@
       }
     },
     "convert-notion-export-to-anki": {
-      "h1": "Export Notion vers Anki — téléverse un .zip, obtiens un paquet",
+      "h1": "Export Notion vers Anki : téléverse un .zip, obtiens un paquet",
       "subhead": "Déjà exporté ta page Notion ? Dépose le fichier .zip ou HTML et télécharge un .apkg. Sans connexion, sans reformatage.",
+      "steps": {
+        "0": {
+          "title": "Exporte depuis Notion",
+          "body": "Ouvre le menu …, choisis Exporter, puis HTML avec les sous-pages. Notion te donne un .zip."
+        },
+        "1": {
+          "title": "Téléverse le .zip",
+          "body": "Dépose-le sur la page de téléversement. Les images et les sous-pages de l'export suivent."
+        },
+        "2": {
+          "title": "Ouvre-le dans Anki",
+          "body": "Double-clique sur le .apkg. Tes cartes sont prêtes à être étudiées."
+        }
+      },
+      "formats": {
+        "0": ".zip (export HTML)",
+        "1": "HTML"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Dois-je connecter Notion pour convertir un export ?",
+          "a": "Non. Le parcours par export fonctionne sans connecter Notion : tu as déjà le fichier. Connecter Notion ne sert qu'à coller le lien d'une page en direct, qui est relue pour toi."
+        },
+        "1": {
+          "q": "Comment exporter une page Notion en HTML ?",
+          "a": "Ouvre la page, clique sur le menu … en haut à droite, choisis Exporter, règle le format sur HTML et inclus les sous-pages. Notion crée un .zip que tu téléverses ici."
+        },
+        "2": {
+          "q": "Les images et les sous-pages sont-elles conservées dans l'export ?",
+          "a": "Oui. Un export HTML regroupe les images et chaque sous-page incluse, donc le paquet les garde. Chaque sous-page devient son propre sous-paquet."
+        },
+        "3": {
+          "q": "Puis-je téléverser un export Markdown ou CSV à la place ?",
+          "a": "Oui, mais HTML est le plus fidèle. Markdown fonctionne aussi, puisque les puces imbriquées deviennent recto et verso, mais une partie de la mise en forme de Notion se perd, et un export CSV laisse tomber les images intégrées. Utilise les convertisseurs Markdown ou CSV si c'est tout ce que tu as."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des pages Notion en Anki",
+        "1": "Convertir des toggles Notion en Anki",
+        "2": "Convertir un fichier HTML en Anki",
+        "3": "Garder ses paquets synchronisés avec Notion",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Physique::Mécanique::Lois de Newton",
         "noteType": "Basic",
@@ -656,6 +790,214 @@
         "front": "Smith voit dans la [...] du travail la cause du plus grand progrès de sa puissance productive.",
         "back": "division",
         "extra": "Livre I, chapitre 1."
+      }
+    },
+    "convert-photo-to-anki": {
+      "h1": "Photo vers Anki : transforme une image de tes notes en cartes",
+      "subhead": "Téléverse une photo de tes notes ou d'une page de manuel. L'IA lit l'image et rédige des cartes question-réponse que tu relis avant le téléchargement.",
+      "steps": {
+        "0": {
+          "title": "Choisis une photo ou une capture d'écran",
+          "body": "Une page par image, à plat et éclairée de façon uniforme. JPEG, PNG, WebP, GIF ou HEIC, jusqu'à 10 MB."
+        },
+        "1": {
+          "title": "L'IA rédige les cartes",
+          "body": "Photo vers paquet lit l'image et écrit des cartes question-réponse. Tu vérifies chacune avant le téléchargement."
+        },
+        "2": {
+          "title": "Ouvre-le dans Anki",
+          "body": "Double-clique sur le fichier .apkg. Tes cartes sont prêtes à étudier."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Peut-il lire mon écriture manuscrite ?",
+          "a": "Une écriture lisible se lit bien. Plus l'écriture est nette et l'éclairage bon, moins tu as de corrections à faire à la relecture. Chaque carte s'affiche avant le téléchargement, tu repères donc tout mot mal lu avant qu'il n'arrive dans ton paquet."
+        },
+        "1": {
+          "q": "Quels formats de photo puis-je téléverser ?",
+          "a": "JPEG, PNG, WebP, GIF et HEIC/HEIF (le format par défaut des photos d'iPhone), jusqu'à 10 MB par photo. Tu peux prendre la photo avec ton appareil ou en choisir une dans ta photothèque."
+        },
+        "2": {
+          "q": "Est-ce que je peux vérifier les cartes avant qu'elles arrivent dans Anki ?",
+          "a": "Oui. L'IA lit la photo et rédige les cartes, puis affiche chaque carte pour relecture. Corrige un mot mal lu, supprime une carte dont tu ne veux pas et garde le reste avant de télécharger le fichier APKG."
+        },
+        "3": {
+          "q": "Combien de photos puis-je transformer en cartes ?",
+          "a": "Ajoute plusieurs photos à la fois : une par page, ou quelques pages sur le même sujet en une fois. L'offre gratuite couvre 5 photos par mois. Les offres payantes incluent un quota mensuel de crédits IA pour les photos."
+        },
+        "4": {
+          "q": "J'ai mes notes en PDF, pas en photo. Que faire ?",
+          "a": "Utilise plutôt PDF vers Anki. Il lit un chapitre entier en un seul téléversement, ce qui va plus vite que de photographier chaque page. Photo vers Anki est fait pour les images : des notes manuscrites, une seule page de manuel ou une diapositive de cours prise en photo."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notes manuscrites vers Anki : un guide",
+        "1": "L'occlusion d'image dans Anki : un guide",
+        "2": "Convertir un PDF en Anki",
+        "3": "Générateur de cartes par IA"
+      }
+    },
+    "convert-screenshot-to-anki": {
+      "h1": "Capture d'écran vers Anki : transforme une diapositive capturée en cartes",
+      "subhead": "Téléverse une capture d'écran d'une diapositive, d'un graphique ou d'une page. L'IA lit l'image et écrit une question et une réponse que tu peux modifier.",
+      "steps": {
+        "0": {
+          "title": "Choisis une photo ou une capture d'écran",
+          "body": "Une page par image, à plat et éclairée de façon uniforme. JPEG, PNG, WebP, GIF ou HEIC, jusqu'à 10 MB."
+        },
+        "1": {
+          "title": "L'IA rédige les cartes",
+          "body": "Photo vers paquet lit l'image et écrit des cartes question-réponse. Tu vérifies chacune avant le téléchargement."
+        },
+        "2": {
+          "title": "Ouvre-le dans Anki",
+          "body": "Double-clique sur le fichier .apkg. Tes cartes sont prêtes à étudier."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Capture d'écran ou photo : quelle page me faut-il ?",
+          "a": "Une capture d'écran est une image numérique : une diapositive, une page web, un PDF à l'écran. Une photo se prend avec l'appareil photo : une page de manuel, un tableau blanc, des notes manuscrites. Les deux fonctionnent ici ; le parcours avec l'appareil photo se trouve sur la page Photo vers Anki."
+        },
+        "1": {
+          "q": "Est-ce que je dois retaper quelque chose ?",
+          "a": "Non. L'IA lit le texte de l'image et écrit la carte. Tu modifies seulement ce que tu veux changer."
+        },
+        "2": {
+          "q": "Puis-je masquer une partie d'un schéma au lieu d'une simple question-réponse ?",
+          "a": "Pour les schémas légendés où tu veux masquer une zone à la fois, utilise l'occlusion d'image dans Anki."
+        },
+        "3": {
+          "q": "Et si la carte est fausse ?",
+          "a": "Modifie-la avant le téléchargement. La question et la réponse sont des champs de texte, réécris-les donc, et téléverse un recadrage plus net si l'IA a mal lu l'image."
+        },
+        "4": {
+          "q": "Est-ce gratuit ?",
+          "a": "Avec l'offre gratuite, tu peux convertir jusqu'à la limite mensuelle de cartes. Un abonnement couvre un usage plus intensif et des téléversements plus lourds."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transformer une photo de tes notes en cartes Anki",
+        "1": "L'occlusion d'image dans Anki : un guide",
+        "2": "Générateur de cartes par IA",
+        "3": "Convertir un PDF en Anki"
+      }
+    },
+    "convert-txt-to-anki": {
+      "h1": "Fichier texte vers Anki : transforme une simple liste .txt en cartes",
+      "subhead": "Téléverse un simple fichier .txt ou .md et télécharge un paquet .apkg. Les lignes terme-définition deviennent des cartes que tu peux modifier dans Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment formater chaque ligne du fichier .txt ?",
+          "a": "Mets le terme et sa signification sur une ligne, séparés par ' - ' ou ' = ' (avec une espace de chaque côté), ou par une tabulation. Par exemple : 'Mitochondrie - la centrale énergétique de la cellule'. Chaque ligne devient une carte."
+        },
+        "1": {
+          "q": "Puis-je écrire des questions et des réponses à la place ?",
+          "a": "Oui. Commence la question par 'Q:' et mets sa réponse sur la ligne suivante, en commençant par 'A:'. Une question et une réponse donnent une carte. Si ton fichier se convertit déjà aujourd'hui, il se convertit de la même façon. Sinon, le texte en dehors d'une question et de sa réponse est laissé de côté, et une question que 2anki ne peut pas lire avec certitude est ignorée plutôt que devinée."
+        },
+        "2": {
+          "q": "Les simples paragraphes de notes deviendront-ils des cartes ?",
+          "a": "Non. Une ligne a besoin d'un séparateur (' - ', ' = ' ou une tabulation), ou d'une paire Q: et A:, pour se diviser en recto et verso. Une ligne de texte sans séparateur est ignorée au lieu de devenir une carte vide. Si tu as des notes au fil du texte, ajoute le séparateur ou utilise une structure à puces."
+        },
+        "3": {
+          "q": "Puis-je créer des cartes à trous à partir d'un fichier texte ?",
+          "a": "Oui. Entoure un mot d'accents graves, comme `photosynthèse`, ou laisse un blanc avec ___, et cette ligne devient une carte à trous au lieu d'une carte recto-verso."
+        },
+        "4": {
+          "q": "D'où vient le nom du paquet ?",
+          "a": "Du nom du fichier. 'Verbes espagnols.txt' devient un paquet nommé Verbes espagnols. Si le fichier commence par un titre Markdown, c'est ce titre qui est utilisé."
+        },
+        "5": {
+          "q": "Un .md est-il différent d'un .txt ?",
+          "a": "Un peu. Un .txt est lu ligne par ligne, dans les formes ci-dessus. Un .md est d'abord lu comme du Markdown, donc ses puces imbriquées et ses titres suivis de texte peuvent aussi devenir des cartes."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des notes Markdown et Obsidian en Anki",
+        "1": "Convertir une feuille CSV ou Excel en Anki",
+        "2": "Notes de cours vers Anki : un guide",
+        "3": "Voir tous les convertisseurs"
       }
     }
   }

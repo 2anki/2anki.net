@@ -25,6 +25,7 @@ import styles from './LandingPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 import type { LandingCopy } from './types';
 import { buildFaqJsonLd } from './landingJsonLd';
+import { pageKeyFromPathname } from './pageKeyFromPathname';
 import { FreeLimitsLine, FreeLimitsSection } from './FreeLimits';
 import {
   DEFAULT_LANDING_FORMATS,
@@ -52,10 +53,6 @@ const FORMATS = DEFAULT_LANDING_FORMATS;
 
 function heroClassName(withTool: boolean): string {
   return withTool ? `${styles.hero} ${styles.heroWithTool}` : styles.hero;
-}
-
-function pageKeyFromPathname(pathname: string): string {
-  return pathname.replace(/^\//, '').replace(/\//g, '-');
 }
 
 interface HeroActionProps {

@@ -549,8 +549,77 @@
       }
     },
     "convert-notion-toggles-to-anki": {
-      "h1": "Notion-toggles naar Anki — één toggle, één kaart",
+      "h1": "Notion-toggles naar Anki: één toggle, één kaart",
       "subhead": "Schrijf je notities in Notion als toggles. De kop wordt de voorkant, de verborgen inhoud de achterkant. Verbind, plak een link, krijg een .apkg.",
+      "steps": {
+        "0": {
+          "title": "Schrijf toggles in Notion",
+          "body": "Elke toggle is een kaart: de kop is de vraag, de inhoud is het antwoord. Groepeer toggles in subpagina's om ze over subdecks te verdelen."
+        },
+        "1": {
+          "title": "Verbind en plak de link",
+          "body": "Verbind Notion één keer op de uploadpagina, plak de URL van de pagina en zet hem om."
+        },
+        "2": {
+          "title": "Open het in Anki",
+          "body": "Dubbelklik op het .apkg-bestand. Kaarten met voor- en achterkant, klaar om te herhalen."
+        }
+      },
+      "formats": {
+        "0": "Link naar een Notion-pagina",
+        "1": "HTML-export van Notion"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe wordt een toggle een kaart?",
+          "a": "De kop van de toggle is de voorkant van de kaart en alles in de toggle is de achterkant. Eén toggle levert één kaart op."
+        },
+        "1": {
+          "q": "Kunnen geneste toggles subdecks worden?",
+          "a": "Nee. Een toggle in een andere toggle wordt onderdeel van het antwoord van de bovenliggende kaart. Wil je kaarten over subdecks verdelen, zet ze dan op aparte subpagina's, want die worden wel subdecks."
+        },
+        "2": {
+          "q": "Werken toggle-koppen (H1, H2, H3) op dezelfde manier?",
+          "a": "Een toggle-kop met eigen inhoud levert één kaart op, met de kop op de voorkant. Bevat een toggle-kop juist andere toggles, dan levert hij één kaart per binnenste toggle op in plaats van één grote kaart."
+        },
+        "3": {
+          "q": "Hoe maak ik een clozekaart van een toggle?",
+          "a": "Zet het antwoord als inline code in de kop van de toggle, of schrijf daar {{c1::...}}, en je krijgt een echte Anki-clozekaart. Een cloze uit de inhoud van de toggle lezen is een aparte optie die standaard uit staat."
+        },
+        "4": {
+          "q": "Moet ik toggles gebruiken?",
+          "a": "Nee. Ook tabellen en koppen kunnen kaarten leveren vanaf dezelfde pagina. Zet elk ervan aan of uit op de pagina Regels."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-pagina's omzetten naar Anki",
+        "1": "Notion-tabellen omzetten naar Anki",
+        "2": "Een Notion-export omzetten naar Anki",
+        "3": "Welke Notion-blokken worden omgezet",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Scheikunde::Zuren en basen",
         "noteType": "Basic",
@@ -560,8 +629,73 @@
       }
     },
     "convert-notion-export-to-anki": {
-      "h1": "Notion-export naar Anki — upload een .zip, krijg een deck",
+      "h1": "Notion-export naar Anki: upload een .zip, krijg een deck",
       "subhead": "Je Notion-pagina al geëxporteerd? Zet het .zip- of HTML-bestand neer en download een .apkg. Geen verbinding, geen herformatteren.",
+      "steps": {
+        "0": {
+          "title": "Exporteer uit Notion",
+          "body": "Open het …-menu, kies Exporteren en kies HTML met subpagina's. Notion geeft je een .zip."
+        },
+        "1": {
+          "title": "Upload de .zip",
+          "body": "Sleep hem naar de uploadpagina. Afbeeldingen en subpagina's in de export gaan mee."
+        },
+        "2": {
+          "title": "Open het in Anki",
+          "body": "Dubbelklik op het .apkg-bestand. Je kaarten zijn klaar om te leren."
+        }
+      },
+      "formats": {
+        "0": ".zip (HTML-export)",
+        "1": "HTML"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Moet ik Notion verbinden om een export om te zetten?",
+          "a": "Nee. De route via de export werkt zonder verbinding: je hebt het bestand al. Notion verbinden is alleen nodig om een link naar een actuele pagina te plakken, die dan opnieuw voor je wordt gelezen."
+        },
+        "1": {
+          "q": "Hoe exporteer ik een Notion-pagina als HTML?",
+          "a": "Open de pagina, klik rechtsboven op het …-menu, kies Exporteren, zet het formaat op HTML en neem subpagina's mee. Notion maakt een .zip die je hier uploadt."
+        },
+        "2": {
+          "q": "Blijven afbeeldingen en subpagina's bewaard in de export?",
+          "a": "Ja. Een HTML-export bevat afbeeldingen en elke meegenomen subpagina, dus het deck houdt ze. Elke subpagina wordt een eigen subdeck."
+        },
+        "3": {
+          "q": "Kan ik in plaats daarvan een Markdown- of CSV-export uploaden?",
+          "a": "Dat kan, maar HTML is het getrouwst. Markdown werkt ook, omdat geneste opsommingstekens voor- en achterkant worden, maar een deel van de Notion-opmaak gaat verloren, en een CSV-export laat ingesloten afbeeldingen weg. Gebruik de converters voor Markdown of CSV als je alleen dat hebt."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-pagina's omzetten naar Anki",
+        "1": "Notion-toggles omzetten naar Anki",
+        "2": "Een HTML-bestand omzetten naar Anki",
+        "3": "Decks gesynchroniseerd houden met Notion",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Natuurkunde::Mechanica::Wetten van Newton",
         "noteType": "Basic",
@@ -656,6 +790,214 @@
         "front": "Smith ziet in de [...] de oorzaak van de grootste verbetering van de productiviteit van arbeid.",
         "back": "arbeidsverdeling",
         "extra": "Boek I, hoofdstuk 1."
+      }
+    },
+    "convert-photo-to-anki": {
+      "h1": "Foto naar Anki: maak flashcards van een foto van je aantekeningen",
+      "subhead": "Upload een foto van je aantekeningen of van een pagina uit je studieboek. AI leest de afbeelding en maakt vraag-en-antwoordkaarten die je nakijkt voordat je ze downloadt.",
+      "steps": {
+        "0": {
+          "title": "Kies een foto of screenshot",
+          "body": "Eén pagina per afbeelding, plat en gelijkmatig belicht. JPEG, PNG, WebP, GIF of HEIC, tot 10 MB."
+        },
+        "1": {
+          "title": "AI maakt de kaarten",
+          "body": "Foto naar deck leest de afbeelding en schrijft vraag-en-antwoordkaarten. Je kijkt elke kaart na voordat je downloadt."
+        },
+        "2": {
+          "title": "Open het in Anki",
+          "body": "Dubbelklik op het .apkg-bestand. Je kaarten zijn klaar om te leren."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kan het mijn handschrift lezen?",
+          "a": "Leesbaar handschrift wordt goed gelezen. Hoe duidelijker het schrift en hoe beter het licht, hoe minder je hoeft te verbeteren bij het nakijken. Elke kaart wordt getoond voordat je downloadt, dus een verkeerd gelezen woord zie je voordat het in je deck belandt."
+        },
+        "1": {
+          "q": "Welke fotoformaten kan ik uploaden?",
+          "a": "JPEG, PNG, WebP, GIF en HEIC/HEIF (het formaat waarin een iPhone standaard fotografeert), tot 10 MB per foto. Je kunt de foto met je camera maken of er een uit je bibliotheek kiezen."
+        },
+        "2": {
+          "q": "Kan ik de kaarten nakijken voordat ze in Anki komen?",
+          "a": "Ja. AI leest de foto en maakt de kaarten, en toont daarna elke kaart om na te kijken. Verbeter een verkeerd gelezen woord, schrap een kaart die je niet wilt en houd de rest voordat je het APKG-bestand downloadt."
+        },
+        "3": {
+          "q": "Hoeveel foto's kan ik omzetten naar kaarten?",
+          "a": "Voeg meerdere foto's tegelijk toe: één per pagina, of een paar pagina's over hetzelfde onderwerp in één keer. Het gratis abonnement omvat 5 foto's per maand. Betaalde abonnementen bevatten een maandelijks tegoed aan AI-credits voor foto's."
+        },
+        "4": {
+          "q": "Ik heb mijn aantekeningen als PDF, niet als foto. Wat dan?",
+          "a": "Gebruik dan PDF naar Anki. Dat leest een heel hoofdstuk in één upload, wat sneller is dan elke pagina fotograferen. Foto naar Anki is voor afbeeldingen: handgeschreven aantekeningen, één pagina uit je studieboek of een collegedia die je hebt gefotografeerd."
+        }
+      },
+      "relatedLinks": {
+        "0": "Handgeschreven aantekeningen naar Anki: een handleiding",
+        "1": "Image occlusion in Anki: een handleiding",
+        "2": "Een PDF omzetten naar Anki",
+        "3": "AI-flashcardgenerator"
+      }
+    },
+    "convert-screenshot-to-anki": {
+      "h1": "Screenshot naar Anki: maak flashcards van een vastgelegde dia",
+      "subhead": "Upload een screenshot van een dia, grafiek of pagina. AI leest de afbeelding en schrijft een vraag en antwoord die je kunt bewerken.",
+      "steps": {
+        "0": {
+          "title": "Kies een foto of screenshot",
+          "body": "Eén pagina per afbeelding, plat en gelijkmatig belicht. JPEG, PNG, WebP, GIF of HEIC, tot 10 MB."
+        },
+        "1": {
+          "title": "AI maakt de kaarten",
+          "body": "Foto naar deck leest de afbeelding en schrijft vraag-en-antwoordkaarten. Je kijkt elke kaart na voordat je downloadt."
+        },
+        "2": {
+          "title": "Open het in Anki",
+          "body": "Dubbelklik op het .apkg-bestand. Je kaarten zijn klaar om te leren."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Screenshot of foto: welke pagina heb ik nodig?",
+          "a": "Een screenshot is een digitale opname: een dia, een webpagina, een PDF op je scherm. Een foto maak je met je camera: een pagina uit je studieboek, een whiteboard, handgeschreven aantekeningen. Beide werken hier; de route met de camera staat op de pagina Foto naar Anki."
+        },
+        "1": {
+          "q": "Moet ik iets overtypen?",
+          "a": "Nee. AI leest de tekst in de afbeelding en schrijft de kaart. Je bewerkt alleen wat je wilt veranderen."
+        },
+        "2": {
+          "q": "Kan ik een deel van een diagram verbergen in plaats van een gewone vraag en antwoord?",
+          "a": "Gebruik voor diagrammen met labels, waarbij je steeds één gebied wilt afdekken, image occlusion in Anki."
+        },
+        "3": {
+          "q": "Wat als de kaart verkeerd uitvalt?",
+          "a": "Bewerk hem voordat je downloadt. De vraag en het antwoord zijn tekstvelden, dus herschrijf ze, en upload een schonere uitsnede als AI de afbeelding verkeerd heeft gelezen."
+        },
+        "4": {
+          "q": "Is het gratis?",
+          "a": "Met het gratis abonnement kun je omzetten tot de maandelijkse kaartlimiet. Intensiever gebruik en grotere uploads vallen onder een betaald abonnement."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een foto van je aantekeningen omzetten naar Anki-kaarten",
+        "1": "Image occlusion in Anki: een handleiding",
+        "2": "AI-flashcardgenerator",
+        "3": "Een PDF omzetten naar Anki"
+      }
+    },
+    "convert-txt-to-anki": {
+      "h1": "Tekstbestand naar Anki: maak flashcards van een gewone .txt-lijst",
+      "subhead": "Upload een gewoon .txt- of .md-bestand en download een .apkg-deck. Regels met een term en definitie worden kaarten die je in Anki kunt bewerken.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe moet ik elke regel in het .txt-bestand opmaken?",
+          "a": "Zet de term en de betekenis op één regel, gescheiden door ' - ' of ' = ' (met een spatie aan elke kant), of door een Tab. Bijvoorbeeld: 'Mitochondriën - de energiecentrale van de cel'. Elke regel wordt één kaart."
+        },
+        "1": {
+          "q": "Kan ik in plaats daarvan vragen en antwoorden schrijven?",
+          "a": "Ja. Begin de vraag met 'Q:' en zet het antwoord op de volgende regel, beginnend met 'A:'. Eén vraag en één antwoord leveren één kaart op. Als je bestand vandaag al wordt omgezet, blijft dat zo. Anders wordt tekst buiten een vraag en het antwoord weggelaten, en een vraag die 2anki niet zeker kan lezen wordt overgeslagen in plaats van geraden."
+        },
+        "2": {
+          "q": "Worden gewone alinea's uit mijn aantekeningen kaarten?",
+          "a": "Nee. Een regel heeft een scheidingsteken nodig (' - ', ' = ' of een Tab), of een paar Q: en A:, om in een voor- en achterkant te splitsen. Een regel lopende tekst zonder scheidingsteken wordt overgeslagen in plaats van een lege kaart te worden. Heb je doorlopende aantekeningen, voeg dan het scheidingsteken toe of gebruik een opsommingsstructuur."
+        },
+        "3": {
+          "q": "Kan ik clozekaarten maken van een tekstbestand?",
+          "a": "Ja. Zet een woord tussen backticks, zoals `fotosynthese`, of laat een open plek als ___, en die regel wordt een clozekaart in plaats van een kaart met voor- en achterkant."
+        },
+        "4": {
+          "q": "Waar komt de naam van het deck vandaan?",
+          "a": "Van de bestandsnaam. 'Spaanse werkwoorden.txt' wordt een deck met de naam Spaanse werkwoorden. Begint het bestand met een Markdown-kop, dan wordt die kop gebruikt."
+        },
+        "5": {
+          "q": "Is .md anders dan .txt?",
+          "a": "Een beetje. Een .txt wordt regel voor regel gelezen, in de vormen hierboven. Een .md wordt eerst als Markdown gelezen, dus ook de geneste opsommingstekens en de koppen met tekst eronder kunnen kaarten worden."
+        }
+      },
+      "relatedLinks": {
+        "0": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "1": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "2": "Collegeaantekeningen naar Anki: een handleiding",
+        "3": "Alle converters bekijken"
       }
     }
   }

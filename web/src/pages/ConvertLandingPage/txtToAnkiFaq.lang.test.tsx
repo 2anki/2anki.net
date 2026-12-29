@@ -9,6 +9,25 @@ import LandingPage from '../LandingPage/LandingPage';
 import type { LandingCopy } from '../LandingPage/types';
 import { CONVERT_LANDING_PAGES } from './convertLandingConfig';
 
+type FaqSection = {
+  pages: {
+    'convert-txt-to-anki': { faqs: Record<string, { q: string; a: string }> };
+  };
+};
+
+const landingResources = import.meta.glob<FaqSection>(
+  '../../lib/i18n/locales/*/landing.json',
+  { eager: true, import: 'default' }
+);
+
+function txtFaqsIn(language: string) {
+  return Object.values(
+    landingResources[`../../lib/i18n/locales/${language}/landing.json`].pages[
+      'convert-txt-to-anki'
+    ].faqs
+  );
+}
+
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
 const txtToAnki = CONVERT_LANDING_PAGES.get('txt-to-anki') as LandingCopy;
@@ -34,16 +53,19 @@ describe('the text-file landing FAQ in every other app language', () => {
   });
 
   it.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
-    'shows the English questions and answers under %s',
+    'shows the translated questions and answers under %s',
     async (language) => {
       await act(() => i18n.changeLanguage(language));
       renderTxtToAnki();
 
-      for (const faq of txtToAnki.faqs) {
+      const faqs = txtFaqsIn(language);
+      expect(faqs).toHaveLength(txtToAnki.faqs.length);
+      for (const faq of faqs) {
         const question = screen.getByText(faq.q);
-        expect(question.closest('[lang]')?.getAttribute('lang')).toBe('en');
+        expect(question.closest('[lang]')?.getAttribute('lang')).toBe(language);
         expect(screen.getByText(faq.a)).toBeInTheDocument();
       }
+      expect(screen.queryByText(txtToAnki.faqs[0].q)).toBeNull();
     }
   );
 });
