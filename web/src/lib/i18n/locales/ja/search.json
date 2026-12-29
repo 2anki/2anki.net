@@ -46,7 +46,7 @@
     "inProgress": "処理中",
     "stillBuilding": "このデッキはまだ作成中です。",
     "checkAgain": "もう一度確認",
-    "checking": "確認中…",
+    "checking": "デッキの準備ができたか確認しています。",
     "convertToAnki": "Anki に変換",
     "convert": "変換",
     "openInNotion": "Notion で開く",

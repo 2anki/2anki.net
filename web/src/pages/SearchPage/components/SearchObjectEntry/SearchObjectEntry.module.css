@@ -15,11 +15,10 @@
   box-shadow: inset 2px 0 0 var(--color-primary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (min-width: 601px) {
   .entry:hover,
   .entry:focus-within {
     background: var(--color-bg-tertiary);
-    box-shadow: inset 2px 0 0 var(--color-primary);
   }
 }
 

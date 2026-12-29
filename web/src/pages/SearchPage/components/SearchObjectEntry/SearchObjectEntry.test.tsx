@@ -608,20 +608,19 @@ describe('SearchObjectEntry spacing outside the phone layout', () => {
     }
   );
 
-  it('paints the row background on hover or focus only where a pointer can hover', () => {
+  it('paints the row background on hover or focus only where a pointer can hover outside the phone layout', () => {
     const css = readFileSync(
       join(__dirname, 'SearchObjectEntry.module.css'),
       'utf8'
     );
-    const outsideHoverMedia = css.replace(
-      /@media \(hover: hover\)\s*\{[\s\S]*?\}\s*\}/g,
-      ''
-    );
+    const desktopHoverMedia =
+      /@media \(hover: hover\) and \(min-width: 601px\)\s*\{[\s\S]*?\}\s*\}/g;
+    const outsideDesktopHoverMedia = css.replace(desktopHoverMedia, '');
 
     expect(css).toMatch(
-      /@media \(hover: hover\)\s*\{\s*\.entry:hover,\s*\.entry:focus-within\s*\{[^}]*background:/
+      /@media \(hover: hover\) and \(min-width: 601px\)\s*\{\s*\.entry:hover,\s*\.entry:focus-within\s*\{\s*background:[^;]+;\s*\}/
     );
-    expect(outsideHoverMedia).not.toMatch(
+    expect(outsideDesktopHoverMedia).not.toMatch(
       /\.entry:(?:hover|focus-within)[^{]*\{[^}]*background:/
     );
   });
@@ -708,7 +707,9 @@ describe('SearchObjectEntry after the job status checks stopped', () => {
     await queuedThenStopped();
     renderAgainChecking();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Checking…');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Checking if your deck is ready.'
+    );
     expect(screen.queryByText(/Added to My decks/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Done/)).not.toBeInTheDocument();
   });

@@ -260,8 +260,9 @@ describe('ListSearchResults moves the converted page to its finished state', () 
       await advance(0);
 
       expect(checkAgainButton).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(
-        rowOf('Cell Biology').querySelector('[role="status"]')
+      expect(document.activeElement).toBe(screen.getByText('Cell Biology'));
+      expect(rowOf('Cell Biology')).toContainElement(
+        document.activeElement as HTMLElement
       );
     });
 
@@ -281,7 +282,7 @@ describe('ListSearchResults moves the converted page to its finished state', () 
       const row = rowOf('Cell Biology');
       expect(mockGetJobs).toHaveBeenCalledTimes(MAX_CHECKS + 1);
       expect(row.querySelector('[role="status"]')).toHaveTextContent(
-        'Checking…'
+        'Checking if your deck is ready.'
       );
       expect(row).not.toHaveTextContent('Added to My decks');
       expect(row).not.toHaveTextContent('Done');
@@ -290,7 +291,7 @@ describe('ListSearchResults moves the converted page to its finished state', () 
       await advance(FAST_POLL_MS);
       expect(mockGetJobs).toHaveBeenCalledTimes(MAX_CHECKS + 2);
       expect(row.querySelector('[role="status"]')).toHaveTextContent(
-        'Checking…'
+        'Checking if your deck is ready.'
       );
     });
 
@@ -374,6 +375,61 @@ describe('ListSearchResults moves the converted page to its finished state', () 
     expect(rowOf('Organic Chemistry')).toHaveTextContent('Done');
     await advance(FAST_POLL_MS * 4);
     expect(mockGetJobs).toHaveBeenCalledTimes(2);
+  });
+
+  it('says Added on a page converted while two stopped pages check again', async () => {
+    const threePages: NotionObject[] = [
+      ...pages,
+      {
+        object: 'page',
+        id: 'page-third',
+        title: 'Human Anatomy',
+        url: 'https://notion.so/page-third',
+        isFavorite: false,
+      },
+    ];
+    mockConvert
+      .mockResolvedValueOnce(acceptedAs(1))
+      .mockResolvedValueOnce(acceptedAs(2))
+      .mockResolvedValueOnce(acceptedAs(3));
+    mockGetJobs.mockResolvedValue([
+      { id: 1, object_id: 'page-first', status: 'started' },
+      { id: 2, object_id: 'page-second', status: 'started' },
+    ]);
+    render(
+      <MemoryRouter>
+        <ListSearchResults
+          results={threePages}
+          setFavorites={vi.fn()}
+          setError={vi.fn()}
+          freePlan={false}
+        />
+      </MemoryRouter>
+    );
+    await convert('Cell Biology');
+    await convert('Organic Chemistry');
+    await advance(FAST_POLL_MS * FAST_CHECKS);
+    await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+    expect(rowOf('Cell Biology')).toHaveTextContent('Still building');
+    expect(rowOf('Organic Chemistry')).toHaveTextContent('Still building');
+
+    fireEvent.click(
+      within(rowOf('Cell Biology')).getByRole('button', {
+        name: 'Check again',
+      })
+    );
+    await advance(0);
+    await convert('Human Anatomy');
+
+    const statusOf = (title: string) =>
+      rowOf(title).querySelector('[role="status"]');
+    expect(statusOf('Human Anatomy')).toHaveTextContent('Added to My decks');
+    expect(statusOf('Human Anatomy')).not.toHaveTextContent(
+      'Checking if your deck is ready.'
+    );
+    expect(statusOf('Cell Biology')).toHaveTextContent(
+      'Checking if your deck is ready.'
+    );
   });
 
   it('starts a fresh round of checks when a finished page converts again', async () => {

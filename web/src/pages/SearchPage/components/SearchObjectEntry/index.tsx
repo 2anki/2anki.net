@@ -97,7 +97,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const { t, i18n } = useTranslation('search');
   const navigate = useNavigate();
   const titleId = useId();
-  const statusRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
   const location = useLocation();
   const [status, setStatus] = useState<ConvertStatus>('idle');
   const [restarted, setRestarted] = useState(false);
@@ -185,7 +185,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const isBuilding = isQueued && !pollingStopped;
   const checkAgain = () => {
     onCheckAgain?.();
-    statusRef.current?.focus();
+    titleRef.current?.focus();
   };
   const oneAtATimeCue = (
     <span className={styles.oneAtATimeCue}>
@@ -198,17 +198,17 @@ function SearchObjectEntry(props: Readonly<Props>) {
     <div className={styles.entry} data-hj-suppress>
       <div className={styles.objectMeta}>
         <BlockIcon icon={icon} />
-        <span id={titleId} className={styles.objectTitle}>
+        <span
+          id={titleId}
+          ref={titleRef}
+          tabIndex={-1}
+          className={styles.objectTitle}
+        >
           {title}
         </span>
       </div>
       {showsOneAtATimeCue && !isRefusedOneAtATime && oneAtATimeCue}
-      <div
-        role="status"
-        ref={statusRef}
-        tabIndex={-1}
-        className={styles.rowStatus}
-      >
+      <div role="status" className={styles.rowStatus}>
         {isRefusedOneAtATime && oneAtATimeCue}
         {isBuilding && rechecking && (
           <span className={styles.convertStatus}>{t('entry.checking')}</span>
