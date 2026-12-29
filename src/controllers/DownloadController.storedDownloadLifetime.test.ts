@@ -6,7 +6,8 @@ import path from 'path';
 import http from 'node:http';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import { Readable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
+import type { Request, Response } from 'express';
 import DownloadController, {
   storedDownloadDeadlineMs,
 } from './DownloadController';
@@ -215,6 +216,80 @@ describe('DownloadController stored download lifetime', () => {
     await spoolGone();
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('releases the read stream and spool at the deadline even if the response never closes', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const opened = readStreamsOpened();
+    const neverDrains = new Writable({
+      highWaterMark: 1024,
+      write() {
+        return undefined;
+      },
+    });
+    const res = Object.assign(neverDrains, {
+      locals: { owner: 7 },
+      headersSent: false,
+      setHeader: vi.fn(),
+      setTimeout: vi.fn(),
+      status: vi.fn().mockReturnThis(),
+      send: vi.fn(),
+      destroy: vi.fn(),
+    }) as unknown as Response;
+    const controller = new DownloadController(service(), undefined, {
+      idleMs: 60_000,
+      deadlineMs: () => 300,
+    });
+
+    await controller.getFile(
+      { params: { key: 'deck.apkg' } } as unknown as Request,
+      res,
+      {} as never
+    );
+
+    await vi.waitFor(() => expect(opened[0]?.destroyed).toBe(true), {
+      timeout: 3000,
+    });
+    await spoolGone();
+    expect(res.destroy).toHaveBeenCalled();
+  });
+
+  it('drops the storage read when the client left before storage answered', async () => {
+    const body = deckBody();
+    let answer!: (stored: ReturnType<typeof storedDeck>) => void;
+    const pending = new Promise<ReturnType<typeof storedDeck>>((resolve) => {
+      answer = resolve;
+    });
+    const opened = readStreamsOpened();
+    const port = await serve(
+      new DownloadController(
+        {
+          ...service(),
+          getFileStream: vi.fn().mockReturnValue(pending),
+        } as unknown as DownloadService,
+        undefined,
+        { idleMs: 60_000, deadlineMs: () => 60_000 }
+      )
+    );
+    const request = http.get({
+      port,
+      host: '127.0.0.1',
+      path: '/api/download/u/deck.apkg',
+      agent: false,
+    });
+    request.on('error', () => undefined);
+    await vi.waitFor(() => expect(served).toHaveLength(1));
+
+    request.destroy();
+    await Promise.all(served);
+    answer(storedDeck(body));
+
+    await vi.waitFor(() => expect(body.destroyed).toBe(true), {
+      timeout: 3000,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(spoolFiles()).toEqual([]);
+    expect(opened).toEqual([]);
   });
 
   it('stops a storage read that stalls past the deadline and answers 503', async () => {

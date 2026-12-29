@@ -264,27 +264,50 @@ class DownloadController {
     owner: unknown
   ) {
     const { body } = stored;
+    if (res.destroyed || res.closed) {
+      body.destroy();
+      console.info('Download abandoned before spooling', { owner });
+      return;
+    }
     const spoolDir = path.join(process.env.WORKSPACE_BASE!, SPOOL_DIR_NAME);
     const spoolPath = path.join(spoolDir, `${randomUUID()}.apkg`);
     const discardSpool = () =>
       fs.promises.rm(spoolPath, { force: true }).catch(() => undefined);
     let clientGone = false;
+    let released = false;
+    let idleArmed = false;
     let file: fs.ReadStream | undefined;
     const startedAt = Date.now();
     let deadline: NodeJS.Timeout | undefined;
-    const stopDeadline = () => clearTimeout(deadline);
+    const release = (reason?: Error) => {
+      if (released) {
+        return;
+      }
+      released = true;
+      clearTimeout(deadline);
+      if (idleArmed) {
+        res.setTimeout(0);
+      }
+      if (!body.destroyed) {
+        body.destroy(reason);
+      }
+      if (file && !file.destroyed) {
+        file.destroy();
+      }
+      void discardSpool();
+    };
     const armDeadline = (bytes: number) => {
-      stopDeadline();
+      clearTimeout(deadline);
       const remainingMs = startedAt + this.deadlineMs(bytes) - Date.now();
       deadline = setTimeout(
         () => {
+          const sending = file != null;
           console.warn('Download ran out of time', {
             owner,
-            phase: file == null ? 'spooling' : 'sending',
+            phase: sending ? 'sending' : 'spooling',
           });
-          if (file == null) {
-            body.destroy(new DownloadDeadlineError());
-          } else {
+          release(new DownloadDeadlineError());
+          if (sending) {
             res.destroy();
           }
         },
@@ -293,14 +316,7 @@ class DownloadController {
     };
     res.on('close', () => {
       clientGone = true;
-      stopDeadline();
-      if (!body.destroyed) {
-        body.destroy();
-      }
-      if (file && !file.destroyed) {
-        file.destroy();
-      }
-      void discardSpool();
+      release();
     });
     armDeadline(stored.contentLength ?? 0);
     try {
@@ -308,12 +324,12 @@ class DownloadController {
       void pruneStaleSpoolFiles(spoolDir);
       await pipeline(body, fs.createWriteStream(spoolPath, { flags: 'wx' }));
     } catch (error) {
+      release();
       await discardSpool();
       if (clientGone) {
         console.info('Download abandoned while spooling', { owner });
         return;
       }
-      stopDeadline();
       console.error('Download spool failed', {
         owner,
         name: (error as { name?: string })?.name,
@@ -348,8 +364,10 @@ class DownloadController {
       return;
     }
     armDeadline(size);
+    idleArmed = true;
     res.setTimeout(this.idleMs, () => {
       console.warn('Download stalled', { owner });
+      release();
       res.destroy();
     });
     file.on('error', (error) => {
