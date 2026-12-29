@@ -349,7 +349,19 @@ describe('the inline layout of the idle drop zone', () => {
 });
 
 describe('the drop zone strings in every locale', () => {
-  const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+  const LOCALES = [
+    'en',
+    'de',
+    'es',
+    'fr',
+    'it',
+    'ja',
+    'nl',
+    'pl',
+    'pt',
+    'ru',
+    'zh',
+  ];
 
   function upload(locale: string) {
     const common = JSON.parse(

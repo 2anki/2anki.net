@@ -4,7 +4,19 @@ const common = import.meta.glob('./locales/*/common.json', {
   eager: true,
 }) as Record<string, { default: { upload: { form: Record<string, string> } } }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 function emptyTextProse(lang: string): string {
   return common[`./locales/${lang}/common.json`].default.upload.form

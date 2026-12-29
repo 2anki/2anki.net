@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import i18next from 'i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   LANGUAGE_STORAGE_KEY,
+  LANGUAGE_ENDONYMS,
   SUPPORTED_LANGUAGES,
+  createLanguageDetector,
   createLocaleBackend,
   createI18nInitOptions,
   initI18n,
@@ -12,22 +13,26 @@ import {
   type LocaleLoaders,
 } from './index';
 
-function setNavigatorLanguage(language: string) {
+function setNavigatorLanguages(languages: string[]) {
   Object.defineProperty(window.navigator, 'language', {
-    value: language,
+    value: languages[0],
     configurable: true,
   });
   Object.defineProperty(window.navigator, 'languages', {
-    value: [language],
+    value: languages,
     configurable: true,
   });
+}
+
+function setNavigatorLanguage(language: string) {
+  setNavigatorLanguages([language]);
 }
 
 async function detectLanguage(): Promise<string> {
   const instance = i18next.createInstance();
   await instance
     .use(localeBackend)
-    .use(LanguageDetector)
+    .use(createLanguageDetector())
     .init(createI18nInitOptions());
   return instance.resolvedLanguage ?? instance.language;
 }
@@ -76,6 +81,47 @@ describe('i18n language detection', () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
     setNavigatorLanguage('en-US');
     expect(await detectLanguage()).toBe('de');
+  });
+
+  it('offers Simplified Chinese in the picker under its endonym', () => {
+    expect(SUPPORTED_LANGUAGES).toContain('zh');
+    expect(LANGUAGE_ENDONYMS.zh).toBe('简体中文');
+  });
+
+  it.each(['zh', 'zh-CN', 'zh-Hans', 'zh-Hans-CN', 'zh-SG', 'zh-Hans-HK'])(
+    'resolves a %s browser to Simplified Chinese',
+    async (browserLanguage) => {
+      localStorage.clear();
+      setNavigatorLanguage(browserLanguage);
+      expect(await detectLanguage()).toBe('zh');
+    }
+  );
+
+  it.each(['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant', 'zh-Hant-TW', 'zh_TW'])(
+    'keeps a %s browser on English instead of Simplified Chinese',
+    async (browserLanguage) => {
+      localStorage.clear();
+      setNavigatorLanguage(browserLanguage);
+      expect(await detectLanguage()).toBe('en');
+    }
+  );
+
+  it('moves a Traditional Chinese browser on to its next supported language', async () => {
+    localStorage.clear();
+    setNavigatorLanguages(['zh-TW', 'ja-JP', 'en-US']);
+    expect(await detectLanguage()).toBe('ja');
+  });
+
+  it('keeps Simplified Chinese for a Traditional Chinese browser that chose it', async () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'zh');
+    setNavigatorLanguage('zh-TW');
+    expect(await detectLanguage()).toBe('zh');
+  });
+
+  it('keeps resolving other browser languages as before', async () => {
+    localStorage.clear();
+    setNavigatorLanguages(['pt-BR', 'en-US']);
+    expect(await detectLanguage()).toBe('pt');
   });
 });
 

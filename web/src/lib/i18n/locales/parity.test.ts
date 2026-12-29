@@ -12,6 +12,7 @@ const NON_EN_LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;

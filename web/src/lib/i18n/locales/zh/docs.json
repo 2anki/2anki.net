@@ -1,0 +1,40 @@
+{
+  "search": {
+    "trigger": "搜索文档",
+    "dialogLabel": "搜索文档",
+    "close": "关闭搜索",
+    "placeholder": "搜索文档",
+    "resultsLabel": "搜索结果",
+    "hint": "搜索 {{total}} 篇文档",
+    "noMatch": "没有与 <q></q> 匹配的文档",
+    "checkSpelling": "请检查拼写，或<browse>浏览所有文档</browse>。"
+  },
+  "content": {
+    "notFoundTitle": "未找到",
+    "notFoundBody": "你要找的页面不存在。<back>返回文档</back>。",
+    "editOnGitHub": "在 GitHub 上编辑此页面",
+    "pagerLabel": "分页",
+    "previous": "上一页",
+    "next": "下一页"
+  },
+  "code": {
+    "copy": "复制",
+    "copied": "已复制",
+    "copyAria": "将代码复制到剪贴板"
+  },
+  "sidebar": {
+    "label": "文档"
+  },
+  "home": {
+    "title": "2anki 文档",
+    "tagline": "把你正在学习的内容变成 Anki 卡片，最简单的方式。",
+    "connectCta": "5 分钟连接 Notion",
+    "uploadCta": "上传文件",
+    "startHere": "从这里开始",
+    "popular": "热门页面",
+    "footer": "遇到问题？请发邮件到 <email>support@2anki.net</email>，或<issue>在 GitHub 上提交 issue</issue>。"
+  },
+  "start": {
+    "imageOcclusion": "打开图片遮挡工具"
+  }
+}

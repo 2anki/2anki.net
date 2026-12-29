@@ -73,6 +73,7 @@ const LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 const AUTOMATIC_SYNC = /automat|自動|автомат|sync|sincron|同期|синхрон/i;

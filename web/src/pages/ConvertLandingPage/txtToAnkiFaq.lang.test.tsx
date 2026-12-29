@@ -52,7 +52,7 @@ describe('the text-file landing FAQ in every other app language', () => {
     await i18n.changeLanguage('en');
   });
 
-  it.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  it.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
     'shows the translated questions and answers under %s',
     async (language) => {
       await act(() => i18n.changeLanguage(language));

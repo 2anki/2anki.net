@@ -77,7 +77,7 @@ Load on demand — read these when the task touches the named surface (kept out 
 - `.claude/docs/email-templates.md` — read before editing any template under `src/services/EmailService/templates/`.
 - `.claude/docs/parallel-pr-coordination.md` — read before kicking off a multi-PR batch (more than two PRs in flight) or running `/spec-draft-pr` more than once in a row.
 - `.claude/docs/local-dev.md` — read when running toolchain/migrations/checks locally on the maintainer's machine, working out of a git worktree, or diagnosing a pre-push/deploy-status oddity.
-- `.claude/docs/i18n.md` — read before adding or changing any user-facing string, adding a language, or fanning out translation work. The web app ships in 10 locales via a glob namespace loader; a string added in one locale but not the other 9 renders stale/wrong.
+- `.claude/docs/i18n.md` — read before adding or changing any user-facing string, adding a language, or fanning out translation work. The web app ships in 11 locales via a glob namespace loader; a string added in one locale but not the other 10 renders stale/wrong.
 - `.claude/docs/prod-ops.md` — read before changing a prod safety limit (heap, timeout, retry cap, pool size), swapping a model on a paid inference path, or diagnosing a failed deploy.
 - `.claude/docs/spec-lifecycle.md` — read before `/spec-draft-pr` or `/implement`.
 - `.claude/docs/follow-ups-project.md` — read before recording an adoption review, a T+30 read, any dated metric check or a step only Alexander can do.

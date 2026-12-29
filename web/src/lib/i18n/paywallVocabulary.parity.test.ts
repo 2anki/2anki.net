@@ -4,7 +4,19 @@ const modules = import.meta.glob('./locales/*/*.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 const PASS_BUTTONS: [namespace: string, key: string, pass: string][] = [
   ['common', 'pricing.pass.getDayPass', 'Day Pass'],

@@ -1,0 +1,74 @@
+{
+  "heading": "比较所有方案",
+  "srFeature": "功能",
+  "included": "包含",
+  "notIncluded": "不包含",
+  "cells": {
+    "unlimited": "不限",
+    "photoPerMonth": "5 / 月",
+    "imagesQty": "3 张图片",
+    "imagesPaid": "20 张图片",
+    "printsPerMonth": "1 / 月",
+    "creditsPass": "300 / 500 / 1500",
+    "creditsMonth": "300 / 月"
+  },
+  "groups": {
+    "conversionLimits": "转换额度",
+    "ai": "AI（Claude）",
+    "studyTools": "学习工具",
+    "syncSupport": "支持",
+    "billing": "计费"
+  },
+  "rows": {
+    "cardsPerMonth": "每月卡片数",
+    "conversionsAtOnce": "同时转换数",
+    "pdfPagesPerFile": "每个文件的 PDF 页数",
+    "maxUploadSize": "最大上传大小",
+    "ankiNotionNotes": "Anki → Notion 笔记",
+    "aiCredits": "AI 积分",
+    "aiFlashcards": "由 PDF 和文档生成 AI 闪卡",
+    "photoToDeck": "照片转牌组（Claude Vision）",
+    "aiMcq": "AI 多选题（MCQ）",
+    "aiCardTemplate": "AI 卡片模板草拟",
+    "imageOcclusion": "图片遮挡",
+    "mindMaps": "思维导图",
+    "printsToPdf": "打印为 PDF",
+    "prioritySupport": "优先支持",
+    "noSubscription": "无需订阅"
+  },
+  "faq": {
+    "heading": "常见问题",
+    "q1": {
+      "question": "我可以免费制作多少张卡片？",
+      "answer": "免费账户可享 100 cards per month。不登录账户时，每次转换最多 21 张卡片，拖入文件即可下载牌组。"
+    },
+    "q2": {
+      "question": "有一次性付费的选项吗？",
+      "answer": "Day Pass（{{dayPrice}}）可在 24 小时内解除免费额度限制，并包含 300 AI 积分。Week Pass（{{weekPrice}}）有效期 7 天，包含 500 积分。Semester Pass（{{semesterPrice}}）有效期约 4 个月，包含 1500 积分。积分用于闪卡、MCQ 和照片转牌组等 AI 功能；积分用完后，牌组仍可在不使用 AI 的情况下生成。所有通行证均为一次性付款，无需订阅。"
+    },
+    "q3": {
+      "question": "Pro 方案是什么？",
+      "answer": "Pro 取消 100 张卡片的限制，支持 PDF，允许同时运行多个转换，并包含每次最多 10000 条笔记的 Anki 到 Notion 导入，且没有每月上限。AI 功能每月使用 300 积分；积分用完后，牌组仍可在不使用 AI 的情况下生成。价格见上方卡片。"
+    },
+    "q4": {
+      "question": "有终身方案吗？",
+      "answer": "现在没有了。终身方案已不再接受新成员。如果你已经拥有终身方案，你的访问权限和所有功能保持不变。如需持续使用的方案，请选择上方卡片中的 Pro 方案。"
+    },
+    "q5": {
+      "question": "可以随时取消吗？",
+      "answer": "在账户中一键取消，无需发邮件给支持团队。年度方案取消后不再续订，你已付费的这一年内仍可继续使用；未使用的时间不予退款。通行证是一次性付款，无需取消。"
+    },
+    "q8": {
+      "question": "如何付款？",
+      "answer": "结账支持任何国家发行的信用卡和借记卡，以及你的设备和地区支持的 Apple Pay、Google Pay、Link 和 PayPal。根据你所在的国家和方案，还提供 Klarna、Bancontact、BLIK、EPS、Przelewy24、MobilePay、TWINT、支付宝和微信支付等本地支付方式。价格以美元标示，结账时可以按你所在地的货币显示并扣款。"
+    },
+    "q6": {
+      "question": "有应用吗？",
+      "answer": "有。适用于 iPhone、iPad 和 Mac 的 2anki 应用可在 App Store 免费下载，与网页版并用。它可在设备上转换 Markdown 文件、PDF、Notion 导出文件、CSV、OPML 和 Kindle 划线。适用相同的方案：Day Pass、Week Pass、Semester Pass 和 Pro 均可通过应用内购买获得。"
+    },
+    "q7": {
+      "question": "如果我停止付费，我的牌组会怎样？",
+      "answer": "牌组仍然属于你。每个牌组都可导出为原生 .apkg 文件，可离线用于任何 Anki 客户端，不受绑定。"
+    }
+  }
+}

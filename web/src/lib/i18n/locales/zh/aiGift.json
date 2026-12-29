@@ -1,0 +1,49 @@
+{
+  "claimed_other": "礼物中有 {{count}} AI 积分。",
+  "balanceAfterPlan_other": "另有 {{count}} 免费 AI 积分，{{date}} 前有效。",
+  "balanceAlone_other": "剩余 {{count}} 免费 AI 积分，{{date}} 前有效。",
+  "feedback": {
+    "question": "Claude 生成的卡片符合你的预期吗？",
+    "yes": "是",
+    "no": "否",
+    "commentLabel": "哪些地方应该不一样？（选填）",
+    "send": "发送",
+    "thanks": "谢谢，这有助于我们改进 Claude 生成的卡片。",
+    "close": "关闭"
+  },
+  "busy": "另一个转换正在使用你的免费 AI 积分，因此这个牌组未使用 Claude 制作。等另一个转换完成后再试。",
+  "busyRestart": "另一个转换正在使用你的免费 AI 积分。等它完成后再试。",
+  "redo": "Claude 可以根据同一个文件重新编写这个牌组，使用礼物积分免费。",
+  "redoAction": "用 Claude 制作",
+  "uploadChoiceHelp_other": "适用于没有标题或折叠列表的笔记。假日特惠至 {{date}}，注册账户即可免费获得 {{count}} 积分，每个账户限领一份。",
+  "card": {
+    "modeLabel": "如何制作你的牌组",
+    "modeAsWritten": "按原文",
+    "modeClaude": "使用 Claude",
+    "dropTitle": "拖入 PDF、照片或笔记",
+    "dropBody": "由 Claude 编写卡片",
+    "chooseFile": "选择文件",
+    "rejected": "Claude 卡片支持读取 PDF、照片、笔记和 Notion zip 文件。请试试这些格式。",
+    "removeFile": "移除",
+    "signupLead": "假日特惠：创建免费账户，Claude 就会制作这个牌组。每个账户限领一份。你的文件会保留在这里。",
+    "notKept": "注册期间，此浏览器无法保留你的文件。请先创建账户，然后重新拖入文件。",
+    "footnoteSignedIn_other": "假日特惠：剩余 {{count}} 免费积分",
+    "returnedLine": "此次上传无法使用免费 AI 积分，将按常规方式转换。",
+    "usedLine": "此账户已用过免费 AI 积分（每个账户限领一份），因此此次上传将按常规方式转换。",
+    "returnedConvert": "转换"
+  },
+  "convert": {
+    "toggle": "用 Claude 优化（消耗积分）",
+    "convert": "制作我的牌组",
+    "left_other": "剩余 {{count}} 积分。",
+    "estimate_other": "约 {{count}} 积分，剩余 {{left}}。",
+    "over_other": "约 {{count}} 积分，超过你剩余的 {{left}}。",
+    "stops": "积分用完后，Claude 会停止。"
+  },
+  "pill": {
+    "credits_other": "{{count}} 积分",
+    "until": "假日特惠：免费 AI 积分，{{date}} 前有效",
+    "fromFirstUse_other": "假日特惠：免费 AI 积分，自你的第一个 AI 牌组起 {{count}} 天内有效，最迟至 {{date}}"
+  },
+  "inUseNow": "有一个转换正在使用你的免费 AI 积分。"
+}

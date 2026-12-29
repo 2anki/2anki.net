@@ -22,7 +22,19 @@ const commonModules = import.meta.glob('./locales/*/common.json', {
   eager: true,
 }) as Record<string, { default: CommonStrings }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 const NON_ENGLISH = LANGS.filter((lang) => lang !== 'en');
 
 const TTS_LANGUAGE_KEYS = [

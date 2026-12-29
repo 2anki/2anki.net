@@ -1,0 +1,93 @@
+{
+  "nav": {
+    "ops": "Ops",
+    "expandSidebar": "展开侧边栏",
+    "collapseSidebar": "收起侧边栏",
+    "mainNavigation": "主导航",
+    "menu": "菜单",
+    "logoAlt": "2anki 标志",
+    "openNavigation": "打开导航",
+    "home": "2anki 首页",
+    "skipToContent": "跳到内容",
+    "sidebarLabel": "主导航",
+    "expand": "展开",
+    "collapse": "收起"
+  },
+  "theme": {
+    "appearance": "外观",
+    "group": "主题",
+    "light": "浅色主题",
+    "dark": "深色主题",
+    "gold": "金色主题",
+    "purple": "紫色主题",
+    "hotpink": "亮粉色主题",
+    "cycle": "切换主题"
+  },
+  "noteType": {
+    "yourNoteTypes": "你的笔记类型",
+    "officialTemplates": "2anki 官方模板",
+    "starterNoteTypes": "入门笔记类型",
+    "custom": "{{value}}（自定义）"
+  },
+  "fieldMapping": {
+    "summary": "字段映射",
+    "hint": "告诉 AI 在卡片模板的每个字段里放什么。留空则由 AI 决定。",
+    "placeholder": "{{field}} 里放什么？"
+  },
+  "cloze": {
+    "previewAlt": "预览：每张卡片隐藏列表中的一行",
+    "caption": "5 行变成 5 张卡片，每张隐藏一行",
+    "lines": {
+      "mercury": "水星",
+      "venus": "金星",
+      "earth": "地球",
+      "mars": "火星",
+      "jupiter": "木星"
+    }
+  },
+  "textColor": {
+    "label": "文字颜色",
+    "description": "设置生成卡片上的文字颜色。默认跟随 Anki 的主题，所以在浅色和夜间模式下都清晰易读。",
+    "swatches": {
+      "default": "默认",
+      "blue": "蓝色",
+      "green": "绿色",
+      "red": "红色",
+      "amber": "琥珀色",
+      "purple": "紫色",
+      "teal": "青色",
+      "pink": "粉色"
+    }
+  },
+  "textAlign": {
+    "label": "文字对齐",
+    "description": "设置生成卡片上的文字对齐方式。默认保持模板的对齐方式。选择“左对齐”可与你的 Notion 正文保持一致。",
+    "options": {
+      "default": "默认",
+      "left": "左对齐",
+      "center": "居中",
+      "right": "右对齐"
+    }
+  },
+  "fontSize": {
+    "label": "字号",
+    "description": "控制生成卡片的基础字号。范围：10–100 px。"
+  },
+  "fieldHint": {
+    "hide": "隐藏说明"
+  },
+  "whatsNew": {
+    "title": "新功能",
+    "subtitle": "我们发布过的所有内容，最新的在前。",
+    "ratingPrompt": "2anki 用起来怎么样？",
+    "reportIssue": "报告问题",
+    "empty": "还没有发布内容。",
+    "badgeNew": "新增",
+    "badgeFix": "修复",
+    "badgeDesign": "设计"
+  },
+  "planCard": {
+    "label": "你的方案",
+    "freePlan": "免费方案"
+  }
+}

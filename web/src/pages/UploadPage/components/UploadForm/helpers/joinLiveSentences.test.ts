@@ -42,6 +42,9 @@ describe('joinLiveSentences', () => {
       '選んでください。',
       '準備ができました。選んでください。',
     ],
+    ['zh', '转换失败。', '请重新选择。', '转换失败。请重新选择。'],
+    ['zh', '牌组已就绪', '请重新选择。', '牌组已就绪。请重新选择。'],
+    ['zh-CN', '已就绪！', '请选择。', '已就绪！请选择。'],
   ])('joins in %s: "%s" + "%s"', (language, status, line, joined) => {
     expect(joinLiveSentences(status, line, language)).toBe(joined);
   });

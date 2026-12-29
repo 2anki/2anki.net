@@ -9,11 +9,14 @@ describe('getEmailStrings', () => {
     expect(strings.magicLinkLogin.cta).toBe('Sign in');
   });
 
-  it('returns English copy for an unsupported language', () => {
-    const strings = getEmailStrings('fr');
-    expect(strings.magicLinkReset.subject).toBe('Reset your 2anki password');
-    expect(strings.deckReady.cardPlural).toBe('cards');
-  });
+  it.each(['fr', 'zh'])(
+    'returns English copy for the %s language, which emails do not localize',
+    (language) => {
+      const strings = getEmailStrings(language);
+      expect(strings.magicLinkReset.subject).toBe('Reset your 2anki password');
+      expect(strings.deckReady.cardPlural).toBe('cards');
+    }
+  );
 
   it('returns German copy for the de language', () => {
     const strings = getEmailStrings('de');

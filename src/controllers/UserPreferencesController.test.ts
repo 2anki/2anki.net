@@ -102,19 +102,22 @@ describe('UserPreferencesController.patch', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  it('updates language and round-trips it through get', async () => {
-    const { repo, controller, res } = buildMocks(20);
-    const req = { body: { language: 'de' } } as unknown as Request;
+  it.each(['de', 'zh'])(
+    'updates language to %s and round-trips it through get',
+    async (language) => {
+      const { repo, controller, res } = buildMocks(20);
+      const req = { body: { language } } as unknown as Request;
 
-    await controller.patch(req, res);
+      await controller.patch(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ language: 'de' })
-    );
-    const stored = await repo.get(20);
-    expect(stored.language).toBe('de');
-  });
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ language })
+      );
+      const stored = await repo.get(20);
+      expect(stored.language).toBe(language);
+    }
+  );
 
   it('accepts a BCP-47 region code for language', async () => {
     const { controller, res } = buildMocks(21);

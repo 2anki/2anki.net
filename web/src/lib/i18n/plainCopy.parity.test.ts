@@ -8,7 +8,19 @@ import usmleCopy from '../../pages/LandingPage/copy/usmle';
 
 type Tree = Record<string, unknown>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 const files = import.meta.glob(
   './locales/*/{common,marketing,landing,homepage}.json',

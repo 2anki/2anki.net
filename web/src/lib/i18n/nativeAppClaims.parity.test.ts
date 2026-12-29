@@ -18,7 +18,19 @@ const pricingModules = import.meta.glob('./locales/*/pricingtable.json', {
   eager: true,
 }) as Record<string, { default: { faq: Record<string, { answer: string }> } }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 const TRANSLATED_LANGS = LANGS.filter((lang) => lang !== 'en');
 
 const ON_DEVICE_FORMATS = [
@@ -41,6 +53,7 @@ const FREE_TO_DOWNLOAD_AND_AI_CREDITS: Record<string, [string, string]> = {
   pl: ['pobierasz za darmo', 'kredyty AI'],
   pt: ['grátis para baixar', 'créditos de IA'],
   ru: ['скачать бесплатно', 'ИИ-кредиты'],
+  zh: ['可免费下载', 'AI 积分'],
 };
 const CHANGED_NATIVE_APP_KEYS = [
   'feature1Body',

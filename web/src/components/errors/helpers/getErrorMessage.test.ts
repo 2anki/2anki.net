@@ -283,7 +283,7 @@ describe('classifyUploadError', () => {
     });
   });
 
-  test.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  test.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
     'a Notion page that is too large keeps its %s subpages copy',
     async (language) => {
       await i18n.changeLanguage(language);

@@ -13,6 +13,7 @@ import nlTable from './locales/nl/pricingtable.json';
 import plTable from './locales/pl/pricingtable.json';
 import ptTable from './locales/pt/pricingtable.json';
 import ruTable from './locales/ru/pricingtable.json';
+import zhTable from './locales/zh/pricingtable.json';
 
 const LOCALES = {
   en: enTable,
@@ -25,6 +26,7 @@ const LOCALES = {
   pl: plTable,
   pt: ptTable,
   ru: ruTable,
+  zh: zhTable,
 };
 
 function readLimitsSource(): string {

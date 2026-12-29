@@ -1,0 +1,13 @@
+{
+  "title": "制作你的第一个牌组",
+  "intro": "从你已有的文件，或 Notion 里的一个页面开始。",
+  "step1Title": "添加你的笔记",
+  "step1Body": "上传文件（PDF、Word、Markdown、CSV 或 Notion 导出文件），或从 Notion 中选择一个页面。",
+  "step2Title": "下载牌组",
+  "step2Body": "牌组准备好后，你会得到一个可下载的 .apkg 文件。",
+  "step3Title": "导入 Anki",
+  "step3Body": "在 Anki 或 AnkiDroid 中打开 .apkg 文件，把卡片添加到你的收藏库。",
+  "uploadFile": "上传文件",
+  "pickNotionPage": "选择 Notion 页面",
+  "exportHelp": "如何从 Notion 导出页面"
+}

@@ -1177,7 +1177,19 @@ describe('the home hero and the shared upload page', () => {
 });
 
 describe('the home page copy', () => {
-  const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+  const LOCALES = [
+    'en',
+    'de',
+    'es',
+    'fr',
+    'it',
+    'ja',
+    'nl',
+    'pl',
+    'pt',
+    'ru',
+    'zh',
+  ];
 
   function strings(value: unknown): string[] {
     if (typeof value === 'string') return [value];

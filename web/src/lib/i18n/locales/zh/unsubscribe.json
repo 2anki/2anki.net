@@ -1,0 +1,14 @@
+{
+  "done": {
+    "pageTitle": "已取消订阅，2anki",
+    "title": "你已取消订阅",
+    "body": "你将不再收到 2anki 的优惠或提醒邮件。你主动请求的邮件（例如登录链接）仍会送达。账户通知（例如账户长期未使用将被删除前的提醒）也仍会送达。",
+    "cta": "前往 2anki"
+  },
+  "invalid": {
+    "pageTitle": "链接已失效，2anki",
+    "title": "此取消订阅链接已失效",
+    "body": "2anki 无法将此链接与任何邮箱地址匹配。如果你仍然收到 2anki 的邮件，请写信至 support@2anki.net。",
+    "cta": "发邮件至 support@2anki.net"
+  }
+}

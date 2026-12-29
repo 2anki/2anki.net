@@ -33,6 +33,7 @@ const accountNoticeByLocale: Array<[string, RegExp]> = [
   ['pl', /Powiadomienia o koncie/],
   ['pt', /Avisos sobre a sua conta/],
   ['ru', /Уведомления об аккаунте/],
+  ['zh', /账户通知（例如账户长期未使用将被删除前的提醒）也仍会送达/],
 ];
 
 describe('UnsubscribedPage account notice in every locale', () => {

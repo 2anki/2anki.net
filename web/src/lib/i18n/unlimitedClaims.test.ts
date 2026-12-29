@@ -7,7 +7,19 @@ const namespaces = import.meta.glob<Namespace>('./locales/*/*.json', {
   import: 'default',
 });
 
-const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LOCALES = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 const UNLIMITED_WORD =
   /unlimited|unbegrenzt|ilimitad|illimit|無制限|onbeperkt|nieograniczon|безлимит|sans limite/i;

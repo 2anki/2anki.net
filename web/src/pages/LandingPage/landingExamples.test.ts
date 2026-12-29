@@ -15,6 +15,7 @@ const LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 const EXAMPLE_FIELDS = ['back', 'deck', 'extra', 'front', 'noteType'];

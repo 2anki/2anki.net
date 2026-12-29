@@ -1,0 +1,17 @@
+{
+  "aria": "因每月额度而暂缓提供的卡片",
+  "ariaDeckCap": "因一次性邮箱地址的额度限制而暂缓提供的卡片",
+  "headline": "此牌组有 {{delivered}} / {{total}} 张卡片",
+  "bodySaved_other": "你已用完本月的 {{monthly}} 张免费卡片。其余 {{count}} 张会保存 7 天：购买通行证后，完整牌组会进入“我的牌组”，无需重新上传。",
+  "bodyNotSaved": "你已用完本月的 {{monthly}} 张免费卡片。购买通行证后，再次拖入文件即可获得全部 {{total}} 张卡片。",
+  "bodyDeckCapSaved_other": "其余 {{count}} 张会保存 7 天：购买通行证后，完整牌组会进入“我的牌组”，无需重新上传。",
+  "bodyDeckCapNotSaved": "购买通行证后，再次拖入文件即可获得全部 {{total}} 张卡片。",
+  "dayPass": "购买 Day Pass · {{price}}",
+  "semesterPass": "购买 Semester Pass · {{price}}",
+  "pro": "升级到 Pro",
+  "proPrice": "升级到 Pro · {{price}}/月",
+  "checkoutError": "无法开始结账。请重试，或发邮件到 support@2anki.net。",
+  "readyBody": "你的完整牌组已准备好，也在“我的牌组”里。",
+  "alsoClaimed_other": "“我的牌组”里还有 {{count}} 个牌组。",
+  "expiredBody": "暂存的牌组会保存 7 天。请重新拖入文件来生成完整牌组。"
+}

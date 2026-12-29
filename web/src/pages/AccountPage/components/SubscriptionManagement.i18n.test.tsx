@@ -8,7 +8,19 @@ import i18n from '../../../lib/i18n';
 import { SubscriptionManagement } from './SubscriptionManagement';
 import type { StripeSubscriptionsState } from '../../../lib/hooks/useStripeSubscriptions';
 
-const LOCALES = ['de', 'en', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LOCALES = [
+  'de',
+  'en',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 const PAST_DUE_KEYS = [
   'pastDueTitle',
   'pastDueBody',

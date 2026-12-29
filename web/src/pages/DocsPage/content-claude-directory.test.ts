@@ -80,7 +80,7 @@ describe('the Claude setup guide leads with the connector directory', () => {
 });
 
 describe('readers without a translated Claude guide', () => {
-  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
     'serves %s readers the English guide with the directory listing',
     (language) => {
       const doc = loadDoc('start-here/use-in-claude', language);

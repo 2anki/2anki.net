@@ -4,7 +4,19 @@ const modules = import.meta.glob('./locales/*/heardAbout.json', {
   eager: true,
 }) as Record<string, { default: Record<string, string> }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 function strings(lang: string): Record<string, string> {
   return modules[`./locales/${lang}/heardAbout.json`].default;

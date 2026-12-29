@@ -1,0 +1,37 @@
+{
+  "title": "我们无法区分问题和答案",
+  "savedMissed": "你保存的选择“{{layout}}”不适用于这份文档。",
+  "freeLimit": "只有你最终生成的牌组才会计入每月额度。",
+  "legend": "你的文档是怎么写的？",
+  "claudeHint": "会使用 AI 积分。Claude 会读取你文档中的文字。",
+  "remember": "为我的 Word 文件记住此选择",
+  "rememberInstead": "改为记住此选择",
+  "rememberHint": "可随时在“卡片选项”中更改。",
+  "make": "生成我的牌组",
+  "making": "正在生成你的牌组",
+  "noAnswers": "如果这份文档里没有答案，请在每个问题下面补上答案，然后重新上传。",
+  "keepAsIs": "按原样下载",
+  "differentFile": "换一个文件",
+  "liveStatus": "我们无法区分问题和答案。请选择你的文档是怎么写的。",
+  "madeUsing": "生成方式：{{layout}}。",
+  "savedForWord": "已保存为你的 Word 文件的默认设置。",
+  "savedForWordLink": "在“卡片选项”中更改",
+  "noFitTitle": "我们在这份文档中找不到答案",
+  "noFitPrimary": "换一个文件",
+  "body_other": "{{filename}} 会生成 {{count}} 张背面为空的卡片。请选择它的写法，2anki 会重新生成牌组。你不需要再次上传。",
+  "noFitBody_other": "{{filename}} 会生成 {{count}} 张背面为空的卡片，而且常见的排版都不适用。如果答案在另一个文件里，请把它们补到这个文件中每个问题的下面，然后重新上传。",
+  "options": {
+    "next-line": "每个问题下面是它的答案",
+    "labels": "带有“Question:”和“Answer:”这类标签",
+    "line-break": "问题和答案在同一段中，分成两行",
+    "term-definition": "术语和定义在同一行",
+    "claude": "让 Claude 来写卡片"
+  },
+  "cardOptions": {
+    "label": "你的 Word 文档的写法",
+    "help": "只有在 2anki 无法区分问题和答案时才会使用此设置。带有表格、标题或项目符号的文档仍会按原样转换。",
+    "auto": "自动检测"
+  },
+  "chooseFirst": "请先选择你的文档是怎么写的。",
+  "imageStandIn": "图片"
+}

@@ -4,7 +4,19 @@ const modules = import.meta.glob('./locales/*/semesterRenewal.json', {
   eager: true,
 }) as Record<string, { default: Record<string, string> }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 const TRANSLATED_KEYS = [
   'title',

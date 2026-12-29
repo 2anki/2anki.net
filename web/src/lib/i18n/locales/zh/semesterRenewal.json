@@ -1,0 +1,12 @@
+{
+  "aria": "Semester Pass 续订",
+  "title": "续订你的 Semester Pass",
+  "body": "现在续订，接下来的 120 天会在当前通行证结束时立即开始，不会浪费任何一天。只需付款一次，不会自动续订。",
+  "confirmEmailFirst": "此邮箱已有方案在扣费，所以续订前需要先确认邮箱。请退出登录，在登录页选择“给我发送登录链接”，再打开我们发给你的链接。然后回到这里续订。",
+  "confirmEmailEffects": "确认后，你会在其他设备和 Claude 等已连接的应用中退出登录，密码也将失效。请在登录页选择“忘记密码？”来设置新密码。",
+  "renew": "续订 Semester Pass",
+  "renewWithPrice": "续订 Semester Pass · {{price}}",
+  "opening": "正在打开结账页面",
+  "checkoutError": "无法开始结账。请重试，或发邮件到 support@2anki.net。",
+  "confirmEmailInUnlockNotice": "请先在上方“解锁你的方案”中确认邮箱，然后回到这里续订。"
+}
