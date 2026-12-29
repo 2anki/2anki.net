@@ -31,7 +31,7 @@ class CardOptionsController {
         owner: owner,
         payload: settings.payload,
         object_id: settings.object_id,
-        title: settings.title ?? null,
+        title: settings.title || null,
       });
       res.status(200).send();
     } catch (error) {

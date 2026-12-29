@@ -637,4 +637,61 @@ describe('SettingsRepository owner scoping and payload shapes', () => {
 
     expect(result).toBeUndefined();
   });
+
+  test('keeps the stored title when a save sends no title', async () => {
+    await repo.create({
+      owner: '42',
+      object_id: 'page-a',
+      title: 'Organic Chemistry',
+      payload: JSON.stringify({ deckName: 'Old' }),
+    });
+
+    await repo.create({
+      owner: '42',
+      object_id: 'page-a',
+      title: null,
+      payload: JSON.stringify({ deckName: 'New' }),
+    });
+
+    const row = await db('settings')
+      .where({ owner: '42', object_id: 'page-a' })
+      .first();
+    expect(row.title).toBe('Organic Chemistry');
+    expect(JSON.parse(row.payload)).toEqual({ deckName: 'New' });
+  });
+
+  test('replaces the stored title when a save sends one', async () => {
+    await repo.create({
+      owner: '42',
+      object_id: 'page-a',
+      title: 'Old title',
+      payload: JSON.stringify({}),
+    });
+
+    await repo.create({
+      owner: '42',
+      object_id: 'page-a',
+      title: 'New title',
+      payload: JSON.stringify({}),
+    });
+
+    const row = await db('settings')
+      .where({ owner: '42', object_id: 'page-a' })
+      .first();
+    expect(row.title).toBe('New title');
+  });
+
+  test('stores no title for a first save that sends none', async () => {
+    await repo.create({
+      owner: '42',
+      object_id: 'page-a',
+      title: null,
+      payload: JSON.stringify({}),
+    });
+
+    const row = await db('settings')
+      .where({ owner: '42', object_id: 'page-a' })
+      .first();
+    expect(row.title).toBeNull();
+  });
 });
