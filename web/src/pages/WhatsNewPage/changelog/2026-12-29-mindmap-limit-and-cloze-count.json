@@ -2,5 +2,5 @@
   "id": "2026-12-29-mindmap-limit-and-cloze-count",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Mind map downloads show how many cloze cards you'll get, and the node limit message fits your plan"
+  "title": "Mind map downloads show the right number of cloze cards, and the node limit message fits your plan"
 }
