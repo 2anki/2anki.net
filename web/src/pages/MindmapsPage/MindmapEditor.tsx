@@ -423,6 +423,7 @@ export function MindmapEditor() {
   const seededMapId = useRef<string | null>(null);
   const localRevision = useRef(0);
   const savedRevision = useRef(0);
+  const startedRevision = useRef(0);
   const pendingSave = useRef<{
     nodes: Node[];
     edges: Edge[];
@@ -565,9 +566,17 @@ export function MindmapEditor() {
     if (next == null) {
       return inFlightSave.current ?? Promise.resolve<SaveOutcome>('saved');
     }
+    startedRevision.current = Math.max(startedRevision.current, next.revision);
     const save = saveGraph(next.nodes, next.edges, next.revision).then(
       (outcome) => {
-        if (outcome === 'failed' && pendingSave.current == null) {
+        const isNewestStarted = next.revision === startedRevision.current;
+        const isNewerThanSaved = next.revision > savedRevision.current;
+        if (
+          outcome === 'failed' &&
+          pendingSave.current == null &&
+          isNewestStarted &&
+          isNewerThanSaved
+        ) {
           pendingSave.current = next;
         }
         if (inFlightSave.current === save) inFlightSave.current = null;

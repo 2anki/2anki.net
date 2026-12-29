@@ -337,6 +337,39 @@ describe('MindmapEditor download right after an edit', () => {
     expect(requestLog).toEqual(['save:Edited']);
   });
 
+  it('does not resend an older failed save over a newer one that landed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const heldFirstSave = deferred<Response>();
+    let saveAttempts = 0;
+    patchReply = () => {
+      saveAttempts += 1;
+      return saveAttempts === 1
+        ? heldFirstSave.promise
+        : jsonResponse(200, storedMap);
+    };
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Revision A');
+    await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+    await waitFor(() => expect(requestLog).toEqual(['save:Revision A']));
+    renameFirstNode(canvas, 'Revision B');
+    await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+    await waitFor(() =>
+      expect(requestLog).toEqual(['save:Revision A', 'save:Revision B'])
+    );
+    heldFirstSave.resolve(jsonResponse(500, { message: 'Internal error' }));
+    await vi.advanceTimersByTimeAsync(50);
+
+    confirmDownload();
+
+    await waitFor(() => expect(requestLog).toContain('export'));
+    expect(requestLog).toEqual([
+      'save:Revision A',
+      'save:Revision B',
+      'export',
+    ]);
+  });
+
   it('retries the failed save on the next download and then downloads the deck', async () => {
     let saveAttempts = 0;
     patchReply = () => {
