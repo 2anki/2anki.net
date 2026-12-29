@@ -343,7 +343,7 @@ function MagicLinkVerification() {
           <p className={sharedStyles.formDescription}>{state.message}</p>
           {retryOutcome === 'sent' ? (
             <>
-              <p className={styles.helpSuccess}>
+              <p className={styles.helpSuccess} data-hj-suppress>
                 {t('magicLink.newLinkSent', { email: retryEmail })}
               </p>
               <p className={styles.helpMuted}>
@@ -355,7 +355,7 @@ function MagicLinkVerification() {
           ) : (
             <form onSubmit={handleResendLink}>
               {retryOutcome === 'suppressed' && (
-                <p className={styles.helpDanger} role="alert">
+                <p className={styles.helpDanger} role="alert" data-hj-suppress>
                   {t('planUnlock:suppressedSupportOnly', {
                     email: retryEmail,
                   })}
