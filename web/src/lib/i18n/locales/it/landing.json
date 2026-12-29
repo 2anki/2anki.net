@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Da tabelle di Notion ad Anki: una riga, una carta",
-      "subhead": "Collega Notion e scegli la pagina con la tua tabella. La colonna 1 diventa il fronte, la colonna 2 diventa il retro.",
+      "subhead": "Trascina qui l'export di Notion, oppure collega Notion e scegli la pagina con la tua tabella. La colonna 1 diventa il fronte, la colonna 2 diventa il retro.",
       "faqs": {
         "0": {
           "q": "E se la mia tabella ha più di due colonne?",

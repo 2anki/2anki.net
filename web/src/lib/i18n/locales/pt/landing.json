@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tabelas do Notion para Anki: uma linha, um cartão",
-      "subhead": "Conecte o Notion e escolha a página com a sua tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
+      "subhead": "Solte aqui a sua exportação do Notion ou conecte o Notion e escolha a página com a sua tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
       "faqs": {
         "0": {
           "q": "E se a minha tabela tiver mais de duas colunas?",

@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-Tabellen zu Anki: eine Zeile, eine Karte",
-      "subhead": "Verbinde Notion und wähle die Seite mit deiner Tabelle. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite.",
+      "subhead": "Zieh deinen Notion-Export hierher oder verbinde Notion und wähle die Seite mit deiner Tabelle. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite.",
       "faqs": {
         "0": {
           "q": "Was, wenn meine Tabelle mehr als zwei Spalten hat?",

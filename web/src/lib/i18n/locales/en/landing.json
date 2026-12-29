@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion tables to Anki: one row, one card",
-      "subhead": "Connect Notion and pick the page with your table. Column 1 becomes the front, column 2 becomes the back.",
+      "subhead": "Drop your Notion export here, or connect Notion and pick the page with your table. Column 1 becomes the front, column 2 becomes the back.",
       "faqs": {
         "0": {
           "q": "What if my table has more than two columns?",

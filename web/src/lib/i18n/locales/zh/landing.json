@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion 表格转 Anki：一行一张卡片",
-      "subhead": "连接 Notion，选择包含表格的页面。第 1 列变成正面，第 2 列变成背面。",
+      "subhead": "把 Notion 导出文件拖到这里，或连接 Notion，选择包含表格的页面。第 1 列变成正面，第 2 列变成背面。",
       "faqs": {
         "0": {
           "q": "如果我的表格超过两列怎么办？",

@@ -295,7 +295,7 @@ const notionTablesToAnki: LandingCopy = {
     'Convert a Notion table into Anki flashcards. Column 1 becomes the front, column 2 becomes the back. Download a .apkg deck.',
   h1: 'Notion tables to Anki: one row, one card',
   subhead:
-    'Connect Notion and pick the page with your table. Column 1 becomes the front, column 2 becomes the back.',
+    'Drop your Notion export here, or connect Notion and pick the page with your table. Column 1 becomes the front, column 2 becomes the back.',
   faqs: [
     {
       q: 'What if my table has more than two columns?',

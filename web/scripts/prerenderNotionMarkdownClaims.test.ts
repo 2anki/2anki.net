@@ -93,16 +93,13 @@ describe('prerendered Markdown and Notion claims', () => {
     'notion-to-anki',
     'convert/notion-to-anki',
     'convert/notion-toggles-to-anki',
-  ])(
-    'promises no link pasting on %s',
-    (path) => {
-      const html = landing(path);
-      expect(html).toContain('get a .apkg');
-      for (const claim of NOTION_LINK_PASTING) {
-        expect(html).not.toContain(claim);
-      }
+  ])('promises no link pasting on %s', (path) => {
+    const html = landing(path);
+    expect(html).toContain('get a .apkg');
+    for (const claim of NOTION_LINK_PASTING) {
+      expect(html).not.toContain(claim);
     }
-  );
+  });
 
   it('answers the callout question on notion-to-anki', () => {
     const html = landing('notion-to-anki');
@@ -147,7 +144,9 @@ describe('prerendered Markdown and Notion claims', () => {
 
   it('has Notion users pick the table page on convert/notion-tables-to-anki', () => {
     const html = landing('convert/notion-tables-to-anki');
-    expect(html).toContain('Connect Notion and pick the page with your table');
+    expect(html).toContain(
+      'Drop your Notion export here, or connect Notion and pick the page with your table'
+    );
     for (const claim of NOTION_LINK_PASTING) {
       expect(html).not.toContain(claim);
     }
@@ -238,7 +237,9 @@ describe('prerendered Markdown and Notion claims', () => {
 
   it('puts subdecks on subpages on answers/convert-notion-to-anki', () => {
     const html = answer('convert-notion-to-anki');
-    expect(html).toContain('Put toggles on subpages to split them into subdecks');
+    expect(html).toContain(
+      'Put toggles on subpages to split them into subdecks'
+    );
     expect(html).not.toContain('Nest one level of toggles inside another');
     expect(html).not.toContain(
       'Strikethrough text anywhere on the page becomes a tag'

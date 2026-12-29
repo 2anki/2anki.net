@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Notion-tabellen naar Anki: één rij, één kaart",
-      "subhead": "Verbind Notion en kies de pagina met je tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant.",
+      "subhead": "Sleep je Notion-export hierheen, of verbind Notion en kies de pagina met je tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant.",
       "faqs": {
         "0": {
           "q": "Wat als mijn tabel meer dan twee kolommen heeft?",

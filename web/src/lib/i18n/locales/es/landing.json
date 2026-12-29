@@ -1296,7 +1296,7 @@
     },
     "convert-notion-tables-to-anki": {
       "h1": "Tablas de Notion a Anki: una fila, una tarjeta",
-      "subhead": "Conecta Notion y elige la página con tu tabla. La columna 1 pasa al anverso, la columna 2 al reverso.",
+      "subhead": "Suelta aquí tu exportación de Notion o conecta Notion y elige la página con tu tabla. La columna 1 pasa al anverso, la columna 2 al reverso.",
       "faqs": {
         "0": {
           "q": "¿Y si mi tabla tiene más de dos columnas?",
