@@ -262,6 +262,23 @@ describe('MindmapEditor label size', () => {
     }
   );
 
+  it('lets a node fit its label when the node is double-clicked again during the rename', async () => {
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    const node = screen.getByTestId('node-n1');
+
+    fireEvent.doubleClick(node);
+    fireEvent.doubleClick(node);
+    const renameBox = within(node).getByRole('textbox');
+    fireEvent.change(renameBox, {
+      target: { value: 'Atenolol, a cardioselective beta blocker' },
+    });
+    fireEvent.keyDown(renameBox, { key: 'Enter' });
+
+    expect(node).toHaveAttribute('data-width', 'auto');
+    expect(node).toHaveAttribute('data-height', 'auto');
+  });
+
   it('lets a node fit its label when the rename box loses focus', async () => {
     const { MindmapEditor } = await import('./MindmapEditor');
     render(createElement(MindmapEditor), { wrapper });

@@ -858,7 +858,7 @@ export function MindmapEditor() {
   function startRename(nodeId: string) {
     setNodes((ns) =>
       ns.map((n) => {
-        if (n.id !== nodeId) return n;
+        if (n.id !== nodeId || n.data.editing === true) return n;
         const measured = (
           n as Node & { measured?: { width?: number; height?: number } }
         ).measured;
