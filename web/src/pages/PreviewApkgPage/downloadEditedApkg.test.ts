@@ -107,3 +107,76 @@ describe('downloadEditedApkg', () => {
     expect(savedNames).toEqual(['1-2-3-edited.apkg']);
   });
 });
+
+describe('downloadEditedApkg refused edits', () => {
+  const clicks = vi.fn();
+
+  function stubPacked(applied: number, refused: number) {
+    const headers = new Headers({
+      'X-Edits-Applied': String(applied),
+      'X-Edits-Refused': String(refused),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(new Uint8Array([1]), { headers }))
+    );
+  }
+
+  beforeEach(() => {
+    clicks.mockReset();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(clicks);
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:edited'),
+      revokeObjectURL: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('saves the file and reports no refusals when every edit applied', async () => {
+    stubPacked(2, 0);
+
+    await expect(downloadEditedApkg('key.apkg', [])).resolves.toEqual({
+      saved: true,
+      refused: 0,
+    });
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the file and reports how many edits were refused when some applied', async () => {
+    stubPacked(1, 2);
+
+    await expect(downloadEditedApkg('key.apkg', [])).resolves.toEqual({
+      saved: true,
+      refused: 2,
+    });
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves nothing when every edit was refused', async () => {
+    stubPacked(0, 3);
+
+    await expect(downloadEditedApkg('key.apkg', [])).resolves.toEqual({
+      saved: false,
+      refused: 3,
+    });
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
+  it('saves the file when the response names no counts', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(new Uint8Array([1])))
+    );
+
+    await expect(downloadEditedApkg('key.apkg', [])).resolves.toEqual({
+      saved: true,
+      refused: 0,
+    });
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+});

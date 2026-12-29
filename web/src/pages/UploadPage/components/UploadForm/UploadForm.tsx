@@ -240,6 +240,7 @@ import {
   monthlyLimitRefusalFromSearch,
   monthlyLimitWallPath,
 } from '../../../../lib/limits/monthlyLimitRefusal';
+import { isImeComposing } from '../../../../lib/keyboard/isImeComposing';
 
 interface UploadFormProps {
   setErrorMessage: ErrorHandlerType;
@@ -4888,7 +4889,7 @@ function UploadForm({
           autoFocus
           onChange={(e) => setPdfCredential(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') handleUnlock();
+            if (e.key === 'Enter' && !isImeComposing(e)) handleUnlock();
           }}
           aria-label={t('upload.form.pdfPasswordAria')}
         />

@@ -96,6 +96,9 @@
     "position": "{{position}} sur {{total}}",
     "leftOutNotice": "Cette carte est retirée du téléchargement.",
     "editsNote": "Les modifications et les cartes écartées ne changent que ce téléchargement. Une carte déjà dans ta collection Anki y reste.",
+    "editsRefusedSaved_one": "Téléchargé, mais {{count}} de tes modifications n'a pas pu être ajoutée au fichier. Tes modifications sont toujours là pour vérifier.",
+    "editsRefusedSaved_other": "Téléchargé, mais {{count}} de tes modifications n'ont pas pu être ajoutées au fichier. Tes modifications sont toujours là pour vérifier.",
+    "editsRefusedNothingSaved": "Rien n'a été téléchargé : aucune de tes modifications n'a pu être ajoutée à ce paquet. Tes modifications sont toujours là pour vérifier.",
     "noFrontText": "Pas de texte au recto"
   },
   "share": {

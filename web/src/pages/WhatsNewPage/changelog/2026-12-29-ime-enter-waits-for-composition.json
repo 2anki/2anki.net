@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-ime-enter-waits-for-composition",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Enter waits for Japanese, Chinese, and Korean input to finish in chat, search, sign-up, rename, and card edit fields"
+}
