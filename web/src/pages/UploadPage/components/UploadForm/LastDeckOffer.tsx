@@ -9,6 +9,7 @@ import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import {
   getLastDeckStore,
   lastDeckExpiresAt,
+  loadLastDeckOfThisSession,
   type LastDeck,
 } from '../../../../lib/upload/lastDeck';
 import sharedStyles from '../../../../styles/shared.module.css';
@@ -59,11 +60,9 @@ export function LastDeckOffer({ onShownChange }: Readonly<LastDeckOfferProps>) {
 
   useEffect(() => {
     let cancelled = false;
-    void getLastDeckStore()
-      .load()
-      .then((deck) => {
-        if (!cancelled) setLastDeck(deck);
-      });
+    void loadLastDeckOfThisSession().then((deck) => {
+      if (!cancelled) setLastDeck(deck);
+    });
     return () => {
       cancelled = true;
     };

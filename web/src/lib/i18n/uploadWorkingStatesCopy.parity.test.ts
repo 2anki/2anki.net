@@ -101,6 +101,7 @@ function viewStrings(lang: string): Array<[string, string]> {
 
 const OTHER_UPLOAD_PAGE_STRINGS: Array<[string, string]> = [
   ['account', 'createAccount.cta'],
+  ['account', 'createAccount.ctaNotKept'],
   ['account', 'createAccount.body'],
   ['account', 'createAccount.bodyNoName'],
   ['common', 'upload.page.aiOnBody'],

@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  browserSessionForGuestRecord,
   createIndexedDbLastDeckStore,
   createMemoryLastDeckStore,
   forgetLastDeck,
@@ -7,6 +8,7 @@ import {
   keepLastDeck,
   LAST_DECK_TTL_MS,
   lastDeckExpiresAt,
+  loadLastDeckOfThisSession,
   resetLastDeckStoreForTests,
   installLastDeckStoreForTests,
   type LastDeck,
@@ -53,41 +55,114 @@ describe('lastDeckExpiresAt', () => {
   });
 });
 
+function cookieJar(): Pick<Document, 'cookie'> {
+  const jar = new Map<string, string>();
+  return {
+    get cookie() {
+      return [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+    },
+    set cookie(written: string) {
+      const [pair] = written.split(';');
+      const split = pair.indexOf('=');
+      jar.set(pair.slice(0, split).trim(), pair.slice(split + 1));
+    },
+  };
+}
+
+describe('browserSessionForGuestRecord', () => {
+  function recordingDocument(): { written: string[] } & Pick<
+    Document,
+    'cookie'
+  > {
+    const jar = cookieJar();
+    const written: string[] = [];
+    return {
+      written,
+      get cookie() {
+        return jar.cookie;
+      },
+      set cookie(value: string) {
+        written.push(value);
+        jar.cookie = value;
+      },
+    };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('writes a session cookie that ends with the browser', () => {
+    const doc = recordingDocument();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('location', { protocol: 'http:' });
+
+    browserSessionForGuestRecord();
+
+    expect(doc.written).toHaveLength(1);
+    expect(doc.written[0]).toMatch(
+      /^2anki_deck_session=[0-9a-f-]{36}; Path=\/; SameSite=Lax/
+    );
+    expect(doc.written[0]).not.toMatch(/expires|max-age/i);
+    expect(doc.written[0]).not.toMatch(/Secure/);
+  });
+
+  it('marks the session cookie Secure over https', () => {
+    const doc = recordingDocument();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('location', { protocol: 'https:' });
+
+    browserSessionForGuestRecord();
+
+    expect(doc.written[0]).toMatch(/; Secure/);
+  });
+
+  it('reads the whole session value when it holds an equals sign', () => {
+    vi.stubGlobal('document', { cookie: '2anki_deck_session=abc=def' });
+
+    expect(browserSessionForGuestRecord()).toBe('abc=def');
+  });
+
+  it('keeps no session on a browser without crypto.randomUUID', () => {
+    const doc = recordingDocument();
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('crypto', {});
+
+    expect(browserSessionForGuestRecord()).toBeNull();
+    expect(doc.written).toEqual([]);
+  });
+});
+
 describe('keepLastDeck', () => {
+  beforeEach(() => {
+    vi.stubGlobal('document', cookieJar());
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     resetLastDeckStoreForTests();
   });
 
-  it('keeps the deck of a signed-out upload that used a pass', async () => {
+  it('keeps the deck of a signed-out upload, with or without a pass', async () => {
     vi.stubGlobal('indexedDB', undefined);
     const now = Date.now();
 
     await keepLastDeck(
-      { passToken: 'cs_pass', recoveryToken: TOKEN, deckName: 'Biology.apkg' },
+      { recoveryToken: TOKEN, deckName: 'Biology.apkg' },
       () => now
     );
 
-    expect(await getLastDeckStore().load()).toEqual(lastDeck({ savedAt: now }));
-  });
-
-  it('keeps nothing for a signed-out upload without a pass', async () => {
-    vi.stubGlobal('indexedDB', undefined);
-
-    await keepLastDeck(
-      { passToken: null, recoveryToken: TOKEN, deckName: 'Biology.apkg' },
-      () => Date.now()
-    );
-
-    expect(await getLastDeckStore().load()).toBeNull();
+    expect(await getLastDeckStore().load()).toEqual({
+      ...lastDeck({ savedAt: now }),
+      browserSession: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
   });
 
   it('keeps nothing when the upload sent no recovery token', async () => {
     vi.stubGlobal('indexedDB', undefined);
 
-    await keepLastDeck(
-      { passToken: 'cs_pass', recoveryToken: null, deckName: 'Biology.apkg' },
-      () => Date.now()
+    await keepLastDeck({ recoveryToken: null, deckName: 'Biology.apkg' }, () =>
+      Date.now()
     );
 
     expect(await getLastDeckStore().load()).toBeNull();
@@ -99,7 +174,6 @@ describe('keepLastDeck', () => {
     await expect(
       keepLastDeck(
         {
-          passToken: 'cs_pass',
           recoveryToken: TOKEN,
           deckName: 'Biology.apkg',
         },
@@ -108,13 +182,32 @@ describe('keepLastDeck', () => {
     ).resolves.toBe(true);
   });
 
+  it('says the deck will not survive sign-in when the browser refuses the session cookie', async () => {
+    installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
+    vi.stubGlobal('document', {
+      get cookie() {
+        return '';
+      },
+      set cookie(_blocked: string) {},
+    });
+
+    await expect(
+      keepLastDeck(
+        {
+          recoveryToken: TOKEN,
+          deckName: 'Biology.apkg',
+        },
+        () => Date.now()
+      )
+    ).resolves.toBe(false);
+  });
+
   it('says the deck will not survive sign-in when only this page holds it', async () => {
     vi.stubGlobal('indexedDB', undefined);
 
     await expect(
       keepLastDeck(
         {
-          passToken: 'cs_pass',
           recoveryToken: TOKEN,
           deckName: 'Biology.apkg',
         },
@@ -135,7 +228,6 @@ describe('keepLastDeck', () => {
     await expect(
       keepLastDeck(
         {
-          passToken: 'cs_pass',
           recoveryToken: TOKEN,
           deckName: 'Biology.apkg',
         },
@@ -157,7 +249,6 @@ describe('keepLastDeck', () => {
       );
 
       const kept = keepLastDeck({
-        passToken: 'cs_pass',
         recoveryToken: TOKEN,
         deckName: 'Biology.apkg',
       });
@@ -181,22 +272,20 @@ describe('keepLastDeck', () => {
 
     await expect(
       keepLastDeck({
-        passToken: 'cs_pass',
         recoveryToken: TOKEN,
         deckName: 'Biology.apkg',
       })
     ).resolves.toBe(false);
   });
 
-  it('says nothing was kept for an upload without a pass', async () => {
+  it('says the deck of an upload without a pass will survive sign-in', async () => {
     installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
 
     await expect(
-      keepLastDeck(
-        { passToken: null, recoveryToken: TOKEN, deckName: 'Biology.apkg' },
-        () => Date.now()
+      keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' }, () =>
+        Date.now()
       )
-    ).resolves.toBe(false);
+    ).resolves.toBe(true);
   });
 
   it('replaces the earlier deck with the later one', async () => {
@@ -204,12 +293,11 @@ describe('keepLastDeck', () => {
     const now = Date.now();
 
     await keepLastDeck(
-      { passToken: 'cs_pass', recoveryToken: TOKEN, deckName: 'Biology.apkg' },
+      { recoveryToken: TOKEN, deckName: 'Biology.apkg' },
       () => now
     );
     await keepLastDeck(
       {
-        passToken: 'cs_pass',
         recoveryToken: LATER_TOKEN,
         deckName: 'Chemistry.apkg',
       },
@@ -220,6 +308,7 @@ describe('keepLastDeck', () => {
       recoveryToken: LATER_TOKEN,
       deckName: 'Chemistry.apkg',
       savedAt: now + 1,
+      browserSession: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
   });
 });
@@ -241,6 +330,50 @@ describe('getLastDeckStore', () => {
     await expect(store.load()).resolves.toBeNull();
     await expect(store.clear()).resolves.toBeUndefined();
     expect(open).toHaveBeenCalled();
+  });
+});
+
+describe('loadLastDeckOfThisSession', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', undefined);
+    vi.stubGlobal('document', cookieJar());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetLastDeckStoreForTests();
+  });
+
+  it('gives back the deck this browser session made', async () => {
+    await keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' });
+
+    expect(await loadLastDeckOfThisSession()).toMatchObject({
+      recoveryToken: TOKEN,
+      deckName: 'Biology.apkg',
+    });
+  });
+
+  it('gives back nothing and forgets a deck an earlier browser session made', async () => {
+    await keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' });
+    vi.stubGlobal('document', cookieJar());
+
+    expect(await loadLastDeckOfThisSession()).toBeNull();
+    expect(await getLastDeckStore().load()).toBeNull();
+  });
+
+  it('gives back nothing and forgets a deck kept before decks carried their browser session', async () => {
+    await keepLastDeck({
+      recoveryToken: LATER_TOKEN,
+      deckName: 'Chemistry.apkg',
+    });
+    await getLastDeckStore().save(lastDeck({ savedAt: Date.now() }));
+
+    expect(await loadLastDeckOfThisSession()).toBeNull();
+    expect(await getLastDeckStore().load()).toBeNull();
+  });
+
+  it('gives back nothing when there is no kept deck', async () => {
+    expect(await loadLastDeckOfThisSession()).toBeNull();
   });
 });
 

@@ -19,12 +19,14 @@ function noticeKeys(keptForAccount: boolean) {
       headline: 'createAccount.keptHeadline',
       body: 'createAccount.keptBody',
       bodyNoName: 'createAccount.keptBodyNoName',
+      cta: 'createAccount.cta',
     };
   }
   return {
     headline: 'createAccount.headline',
     body: 'createAccount.body',
     bodyNoName: 'createAccount.bodyNoName',
+    cta: 'createAccount.ctaNotKept',
   };
 }
 
@@ -58,7 +60,7 @@ export function CreateAccountNotice({
         to="/register?redirect=/upload"
         onClick={() => track('account_offer_clicked', { surface: SURFACE })}
       >
-        {t('createAccount.cta')}
+        {t(keys.cta)}
       </Link>
     </section>
   );

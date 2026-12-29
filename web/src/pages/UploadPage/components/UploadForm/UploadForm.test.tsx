@@ -98,8 +98,12 @@ import {
 } from '../../../../lib/upload/pendingUpload';
 import { clearPassToken, storePassToken } from '../../../../lib/anonymousPass';
 import {
+  browserSessionForGuestRecord,
   createMemoryLastDeckStore,
   getLastDeckStore,
+  keepLastDeck,
+  lastDeckGoneAtSignIn,
+  reportLastDeckGoneAtSignIn,
   resetLastDeckStoreForTests,
   installLastDeckStoreForTests,
 } from '../../../../lib/upload/lastDeck';
@@ -2107,7 +2111,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       });
       expect(
         await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeInTheDocument();
       fireEvent.click(
@@ -2126,7 +2130,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -2208,7 +2212,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       });
       expect(
         await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeInTheDocument();
       fireEvent.click(
@@ -2234,7 +2238,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -6496,7 +6500,7 @@ describe('limit state', () => {
     });
   }
 
-  it('tells a signed-out pass holder the deck moves to My decks if they sign up within a day', async () => {
+  it('tells a signed-out pass holder the deck moves to My decks if they sign up before closing the browser', async () => {
     installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
     document.cookie = 'anon_id=anon-kept';
     try {
@@ -6504,7 +6508,7 @@ describe('limit state', () => {
 
       expect(
         await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeInTheDocument();
       expect(
@@ -6513,6 +6517,67 @@ describe('limit state', () => {
     } finally {
       document.cookie = 'anon_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
       globalThis.localStorage.removeItem('2anki_pass_token');
+    }
+  });
+
+  it('tells a signed-out guest without a pass the deck moves to My decks if they sign up before closing the browser', async () => {
+    installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
+    document.cookie = 'anon_id=anon-free-guest';
+    setUserLocals(anonymousData);
+    stubPassUploadFetch();
+    try {
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} />
+      );
+      const form = container.querySelector('form')!;
+      await act(async () => {
+        form.dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+      });
+
+      expect(
+        await screen.findByText(
+          'Sign up before you close this browser to add your latest deck to My decks'
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('This deck lives only on this device')
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Save your decks, free' })
+      ).toHaveAttribute('href', '/register?redirect=/upload');
+    } finally {
+      document.cookie = 'anon_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    }
+  });
+
+  it('offers a free account, not this deck, to a guest whose browser cannot keep the deck', async () => {
+    document.cookie = 'anon_id=anon-free-no-store';
+    setUserLocals(anonymousData);
+    stubPassUploadFetch();
+    try {
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} />
+      );
+      const form = container.querySelector('form')!;
+      await act(async () => {
+        form.dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+      });
+
+      expect(
+        await screen.findByText('This deck lives only on this device')
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Create a free account' })
+      ).toHaveAttribute('href', '/register?redirect=/upload');
+      expect(
+        screen.queryByRole('link', { name: 'Save your decks, free' })
+      ).not.toBeInTheDocument();
+    } finally {
+      document.cookie = 'anon_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     }
   });
 
@@ -6526,7 +6591,7 @@ describe('limit state', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -6571,7 +6636,7 @@ describe('limit state', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -8036,6 +8101,23 @@ describe('UploadForm reattach recovery', () => {
     expect(pending?.files.map((file) => file.name)).toEqual(['biochem.pdf']);
   });
 
+  it('ties a guest file kept on this device to the browser session that sent it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => new Promise(() => {}))
+    );
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    selectFile(container, 'biochem.pdf');
+    await submitForm(container);
+
+    const pending = await getPendingUploadStore().load();
+    expect(pending?.browserSession).toMatch(/^[0-9a-f-]{36}$/);
+    expect(pending?.browserSession).toBe(browserSessionForGuestRecord());
+  });
+
   it('forgets the sent file once the server responds', async () => {
     vi.stubGlobal('fetch', okApkgFetch());
     globalThis.URL.createObjectURL = vi.fn(() => 'blob:deck');
@@ -8149,6 +8231,7 @@ describe('UploadForm reattach recovery', () => {
       submittedAt: Date.now(),
       recoveryToken: ownerId == null ? 'token-1' : null,
       ownerId,
+      browserSession: browserSessionForGuestRecord() ?? undefined,
       pdfPageRange: '2-4',
       aiFlag: null,
     };
@@ -8594,7 +8677,7 @@ describe('UploadForm anonymous deck recovery', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).not.toBeInTheDocument();
     } finally {
@@ -10687,6 +10770,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       submittedAt: Date.now(),
       recoveryToken: null,
       ownerId: 7,
+      browserSession: browserSessionForGuestRecord() ?? undefined,
       aiFlag: 'false',
       ...overrides,
     });
@@ -11050,6 +11134,39 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(screen.queryByText(RECOVERED_NOTE)).toBeNull();
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
   });
+
+  it.each([
+    ['with the deck made', '5c1d7e2a-9b3f-4a6e-8d2c-7f1e3b9a4c60'],
+    ['with the files only', null],
+  ])(
+    'offers nothing from a guest upload a closed browser left behind, %s',
+    async (_kept, token) => {
+      setUserLocals(signedOut);
+      await saveInterruptedUpload({ recoveryToken: token, ownerId: null });
+      document.cookie =
+        '2anki_deck_session=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      const getAnonymousRecoveredDeck = vi
+        .fn()
+        .mockResolvedValue(new Blob(['apkg']));
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi.fn().mockResolvedValue(null),
+        getAnonymousRecoveredDeck,
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      stubServer([]);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      await waitFor(async () =>
+        expect(await getPendingUploadStore().load()).toBeNull()
+      );
+      await settle();
+      expect(getAnonymousRecoveredDeck).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+      expect(screen.queryByText(/lecture/)).toBeNull();
+    }
+  );
 
   it('shows the deck a signed-out Claude resend made, found by its recovery token, when its offering answer had no server time', async () => {
     const token = '5c1d7e2a-9b3f-4a6e-8d2c-7f1e3b9a4c60';
@@ -12803,10 +12920,9 @@ describe('UploadForm deck result and resends of kept files', () => {
 
   it('says the page is signed out now when Continue is clicked after the session ended, beside the last deck still on offer', async () => {
     await saveInterruptedUpload({ ownerId: 7 });
-    await getLastDeckStore().save({
+    await keepLastDeck({
       recoveryToken: '0b6f2c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b',
       deckName: 'Biology.apkg',
-      savedAt: Date.now(),
     });
     const fetchMock = stubServer([deckResponse(9)]);
     const { container, rerenderWithAi } = renderFormKeepingCache(false);
@@ -14145,7 +14261,7 @@ describe('UploadForm monthly-limit partial offer', () => {
       expect(screen.getByText('How was your experience?')).toBeInTheDocument();
       expect(
         screen.queryByText(
-          'Sign up within a day to add your latest deck to My decks'
+          'Sign up before you close this browser to add your latest deck to My decks'
         )
       ).toBeNull();
       expect(
@@ -15683,7 +15799,7 @@ describe('UploadForm PDF with no readable text', () => {
   );
 });
 
-describe('UploadForm last deck for a signed-out pass holder', () => {
+describe('UploadForm last deck for a signed-out guest', () => {
   const TOKEN = '0b6f2c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b';
   const signedOutVisitor = {
     user: null,
@@ -15719,11 +15835,12 @@ describe('UploadForm last deck for a signed-out pass holder', () => {
   }
 
   async function keepDeck() {
-    await getLastDeckStore().save({
-      recoveryToken: TOKEN,
-      deckName: 'Biology.apkg',
-      savedAt: Date.now(),
-    });
+    await keepLastDeck({ recoveryToken: TOKEN, deckName: 'Biology.apkg' });
+  }
+
+  function closeAndReopenBrowser() {
+    document.cookie =
+      '2anki_deck_session=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   }
 
   function deckResponse(): Mock {
@@ -15840,9 +15957,37 @@ describe('UploadForm last deck for a signed-out pass holder', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps nothing for a signed-out upload without a pass', async () => {
+  it('keeps the deck of a no-pass upload made on a sample form, without offering it there', async () => {
     showVisitor(signedOutVisitor);
     stubRecovery(vi.fn());
+    const fetchMock = deckResponse();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} sample />
+    );
+    await uploadFile(container);
+
+    await waitFor(async () =>
+      expect(await getLastDeckStore().load()).toMatchObject({
+        recoveryToken: sentRecoveryToken(fetchMock),
+        deckName: 'Biology.apkg',
+      })
+    );
+    expect(
+      screen.queryByText(/can be downloaded again until/)
+    ).not.toBeInTheDocument();
+  });
+
+  it('delivers a guest deck on a browser without crypto.randomUUID', async () => {
+    showVisitor(signedOutVisitor);
+    stubRecovery(vi.fn());
+    closeAndReopenBrowser();
+    vi.stubGlobal('crypto', {
+      getRandomValues: globalThis.crypto.getRandomValues.bind(
+        globalThis.crypto
+      ),
+    });
     vi.stubGlobal('fetch', deckResponse());
 
     const { container } = renderUploadForm(
@@ -15853,7 +15998,28 @@ describe('UploadForm last deck for a signed-out pass holder', () => {
     expect(
       (await screen.findAllByText(/Your deck is ready/)).length
     ).toBeGreaterThan(0);
-    expect(await getLastDeckStore().load()).toBeNull();
+  });
+
+  it('keeps the deck of a signed-out upload without a pass', async () => {
+    showVisitor(signedOutVisitor);
+    stubRecovery(vi.fn());
+    const fetchMock = deckResponse();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    await uploadFile(container);
+
+    expect(
+      (await screen.findAllByText(/Your deck is ready/)).length
+    ).toBeGreaterThan(0);
+    await waitFor(async () =>
+      expect(await getLastDeckStore().load()).toMatchObject({
+        recoveryToken: sentRecoveryToken(fetchMock),
+        deckName: 'Biology.apkg',
+      })
+    );
   });
 
   it('offers the last deck on the idle drop zone while signed out', async () => {
@@ -15869,6 +16035,24 @@ describe('UploadForm last deck for a signed-out pass holder', () => {
     expect(
       screen.getByRole('button', { name: 'Download' })
     ).toHaveAccessibleDescription(/^Your last deck, Biology,/);
+  });
+
+  it('offers no deck name and no download to a later browser session, and forgets that deck', async () => {
+    showVisitor(signedOutVisitor);
+    stubRecovery(vi.fn());
+    await keepDeck();
+    closeAndReopenBrowser();
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+
+    await waitFor(async () =>
+      expect(await getLastDeckStore().load()).toBeNull()
+    );
+    expect(screen.queryByText(/Your last deck,/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Biology/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Download' })
+    ).not.toBeInTheDocument();
   });
 
   it('offers nothing on the sample form of the home page', async () => {
@@ -15928,6 +16112,47 @@ describe('UploadForm last deck for a signed-out pass holder', () => {
     expect(
       screen.queryByRole('button', { name: 'Download' })
     ).not.toBeInTheDocument();
+  });
+
+  it('tells a signed-in visitor to upload again when their guest deck was no longer stored', async () => {
+    showVisitor(signedInVisitor);
+    stubRecovery(vi.fn());
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+    act(() => reportLastDeckGoneAtSignIn('Biology.apkg'));
+
+    expect(await screen.findByText(/was no longer stored/)).toHaveTextContent(
+      "Your last deck, Biology, was no longer stored, so it isn't in My decks. Upload the file again to add it."
+    );
+  });
+
+  it('drops the no-longer-kept line once a new upload starts', async () => {
+    showVisitor(signedInVisitor);
+    stubRecovery(vi.fn());
+    vi.stubGlobal('fetch', deckResponse());
+    reportLastDeckGoneAtSignIn('Biology.apkg');
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    expect(await screen.findByText(/was no longer stored/)).toBeInTheDocument();
+    await uploadFile(container);
+
+    expect(lastDeckGoneAtSignIn()).toBeNull();
+    expect(screen.queryByText(/was no longer stored/)).not.toBeInTheDocument();
+  });
+
+  it('shows no no-longer-kept line while signed out', async () => {
+    showVisitor(signedOutVisitor);
+    stubRecovery(vi.fn());
+    reportLastDeckGoneAtSignIn('Biology.apkg');
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+    await act(async () => {
+      await getLastDeckStore().load();
+    });
+
+    expect(screen.queryByText(/was no longer stored/)).not.toBeInTheDocument();
   });
 
   it('fetches the stored deck and starts the download', async () => {

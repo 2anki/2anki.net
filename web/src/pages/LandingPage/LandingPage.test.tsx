@@ -28,7 +28,7 @@ import notionZuAnkiCopy from './copy/notion-zu-anki';
 import { FALLBACK_PASS_PRICES } from '../PricingPage/payment.links';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import {
-  getLastDeckStore,
+  keepLastDeck,
   resetLastDeckStoreForTests,
 } from '../../lib/upload/lastDeck';
 import { emitLandingPages } from '../../../scripts/prerenderLandingPages';
@@ -665,10 +665,9 @@ describe('LandingPage last deck for a signed-out pass holder', () => {
   it('offers the last deck on the landing page drop zone', async () => {
     vi.stubGlobal('indexedDB', undefined);
     resetLastDeckStoreForTests();
-    await getLastDeckStore().save({
+    await keepLastDeck({
       recoveryToken: '0b6f2c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b',
       deckName: 'Biology.apkg',
-      savedAt: Date.now(),
     });
     mockUserLocals = { user: null, locals: {}, features: {} };
 
