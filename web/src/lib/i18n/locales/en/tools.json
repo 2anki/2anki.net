@@ -410,6 +410,7 @@
     "noMapsYet": "No mind maps yet.",
     "untitled": "Untitled",
     "deleteAria": "Delete map",
+    "deleteFailed": "Couldn't delete that map. It's still here. Try again in a moment.",
     "limitHeading_one": "You've reached your limit of {{count}} mind map",
     "limitHeading_other": "You've reached your limit of {{count}} mind maps",
     "limitSubheading_one": "Your plan includes {{count}} mind map at a time. Delete one to make room.",

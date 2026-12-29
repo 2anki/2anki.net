@@ -19,6 +19,7 @@ vi.mock('../../lib/backend/api', () => ({
 }));
 
 import {
+  useDeleteMindmap,
   useMindmapList,
   exportMindmap,
   MindmapExportRefusedError,
@@ -154,5 +155,32 @@ describe('exportMindmap', () => {
     await expect(exportMindmap('map-1', 'My deck', 'basic')).rejects.toThrow(
       /Export failed/
     );
+  });
+});
+
+describe('useDeleteMindmap', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects when the server refuses the delete', async () => {
+    mockDel.mockResolvedValue(new Response(null, { status: 503 }));
+    const { result } = renderHook(() => useDeleteMindmap(), {
+      wrapper: createWrapper(),
+    });
+
+    await expect(result.current.mutateAsync('uuid-1')).rejects.toThrow(
+      'Deleting the mind map failed (503)'
+    );
+  });
+
+  it('resolves when the server deletes the map', async () => {
+    mockDel.mockResolvedValue(new Response(null, { status: 204 }));
+    const { result } = renderHook(() => useDeleteMindmap(), {
+      wrapper: createWrapper(),
+    });
+
+    await expect(result.current.mutateAsync('uuid-1')).resolves.toBeUndefined();
+    expect(mockDel).toHaveBeenCalledWith('/api/mindmaps/uuid-1');
   });
 });

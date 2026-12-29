@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-mindmap-delete-confirm",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Mind maps ask you to confirm before they are deleted, and Tab moves focus on buttons outside the map"
+}

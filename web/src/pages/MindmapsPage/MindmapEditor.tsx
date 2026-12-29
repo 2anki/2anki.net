@@ -989,8 +989,23 @@ export function MindmapEditor() {
       );
     }
 
+    function isInteractiveControl(target: EventTarget | null): boolean {
+      return (
+        target instanceof HTMLElement &&
+        target.closest(
+          'button, a[href], summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="option"]'
+        ) != null
+      );
+    }
+
     function handleKeyDown(e: KeyboardEvent) {
-      if (isEditableTarget(e.target) || isInsideDialog(e.target)) return;
+      if (
+        isEditableTarget(e.target) ||
+        isInsideDialog(e.target) ||
+        isInteractiveControl(e.target)
+      ) {
+        return;
+      }
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
         e.preventDefault();

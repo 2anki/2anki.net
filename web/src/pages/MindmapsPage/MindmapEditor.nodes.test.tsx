@@ -162,3 +162,43 @@ describe('MindmapEditor nodes', () => {
     expect(canvas).not.toHaveTextContent('Atenolol');
   });
 });
+
+describe('MindmapEditor keyboard shortcuts outside the graph', () => {
+  beforeEach(() => {
+    mockUseMindmapById.mockReturnValue({ data: map, isLoading: false });
+  });
+
+  async function renderEditor() {
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    const canvas = screen.getByTestId('react-flow');
+    const nodeCount = () =>
+      within(canvas).queryAllByRole('button', { name: 'Rename' }).length;
+    return { nodeCount };
+  }
+
+  it.each(['Tab', 'Enter', 'Backspace'])(
+    'leaves %s to the focused Download deck button',
+    async (key) => {
+      const { nodeCount } = await renderEditor();
+      expect(nodeCount()).toBe(1);
+      const download = screen.getByRole('button', { name: /Download deck/ });
+      download.focus();
+
+      const notPrevented = fireEvent.keyDown(download, { key });
+
+      expect(notPrevented).toBe(true);
+      expect(nodeCount()).toBe(1);
+    }
+  );
+
+  it('still adds a child node when Tab is pressed on the graph', async () => {
+    const { nodeCount } = await renderEditor();
+    expect(nodeCount()).toBe(1);
+
+    const notPrevented = fireEvent.keyDown(document.body, { key: 'Tab' });
+
+    expect(notPrevented).toBe(false);
+    expect(nodeCount()).toBe(2);
+  });
+});

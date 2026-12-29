@@ -410,6 +410,7 @@
     "noMapsYet": "Nenhum mapa mental ainda.",
     "untitled": "Sem título",
     "deleteAria": "Excluir mapa",
+    "deleteFailed": "Não foi possível excluir esse mapa. Ele continua aqui. Tente novamente em instantes.",
     "limitHeading_one": "Você atingiu seu limite de {{count}} mapa mental",
     "limitHeading_other": "Você atingiu seu limite de {{count}} mapas mentais",
     "limitSubheading_one": "Seu plano inclui {{count}} mapa mental por vez. Exclua um para abrir espaço.",

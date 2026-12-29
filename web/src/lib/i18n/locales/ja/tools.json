@@ -399,6 +399,7 @@
     "noMapsYet": "まだマインドマップがありません。",
     "untitled": "無題",
     "deleteAria": "マップを削除",
+    "deleteFailed": "このマップを削除できませんでした。マップはそのまま残っています。少し待ってからもう一度お試しください。",
     "limitHeading_other": "{{count}} 個のマップの上限に達しました",
     "limitSubheading_other": "現在のプランでは同時に {{count}} 個のマインドマップを持てます。1 つ削除して空きを作ってください。",
     "upgrade": "アップグレード",
