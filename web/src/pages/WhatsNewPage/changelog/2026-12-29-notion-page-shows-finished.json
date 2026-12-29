@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-notion-page-shows-finished",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Notion pages you convert show Done, Failed, or Cancelled without reloading, on Favorites too"
+}

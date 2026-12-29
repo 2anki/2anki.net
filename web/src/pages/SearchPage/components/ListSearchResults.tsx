@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMessage';
 import NotionObject from '../../../lib/interfaces/NotionObject';
 import SearchObjectEntry from './SearchObjectEntry';
-import useFreePlanConversionRunning from '../helpers/useFreePlanConversionRunning';
+import useConversionJobs from '../helpers/useConversionJobs';
 import styles from '../../../styles/shared.module.css';
 
 interface ListSearchResultsProps {
@@ -39,8 +39,8 @@ export default function ListSearchResults(
     workSpace,
     freePlan = false,
   } = props;
-  const { conversionRunning, markConversionRunning } =
-    useFreePlanConversionRunning(freePlan);
+  const { conversionRunning, outcomeOf, markQueued, markRefusedOneAtATime } =
+    useConversionJobs(freePlan);
 
   const orderedResults = useMemo(() => {
     if (!searchQuery?.trim()) return results;
@@ -94,7 +94,9 @@ export default function ListSearchResults(
           url={p.url}
           id={p.id}
           conversionRunningElsewhere={conversionRunning}
-          onConversionRunning={markConversionRunning}
+          conversionOutcome={outcomeOf(p.id)}
+          onConversionQueued={(jobId) => markQueued(p.id, jobId)}
+          onOneAtATimeRefused={markRefusedOneAtATime}
         />
       ))}
     </>

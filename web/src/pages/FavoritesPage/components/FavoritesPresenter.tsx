@@ -10,12 +10,14 @@ interface Props {
   favorites: NotionObject[];
   setError: ErrorHandlerType;
   setFavorites: Dispatch<SetStateAction<NotionObject[]>>;
+  freePlan?: boolean;
 }
 
 export default function FavoritesPresenter({
   setError,
   setFavorites,
   favorites,
+  freePlan,
 }: Readonly<Props>) {
   if (favorites.length === 0) {
     return (
@@ -29,6 +31,7 @@ export default function FavoritesPresenter({
       setError={setError}
       setFavorites={setFavorites}
       favorites={favorites}
+      freePlan={freePlan}
     />
   );
 }

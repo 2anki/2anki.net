@@ -288,14 +288,23 @@ describe('ListSearchResults clears the free plan cue once the running deck is fi
   it.each([
     ['a paying user', false],
     ['a list that does not know the plan', undefined],
-  ])('never asks for job status for %s', async (_who, freePlan) => {
-    renderList(freePlan);
-    await clickConvert(0);
+  ])(
+    'asks %s for job status only until its own deck is finished, with no cue',
+    async (_who, freePlan) => {
+      renderList(freePlan);
+      await clickConvert(0);
 
-    await advance(POLL_MS * 3);
+      await advance(POLL_MS);
+      expect(mockGetJobs).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(CUE)).not.toBeInTheDocument();
 
-    expect(mockGetJobs).not.toHaveBeenCalled();
-  });
+      mockGetJobs.mockResolvedValue(jobsWith('done'));
+      await advance(POLL_MS * 4);
+
+      expect(mockGetJobs).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText(CUE)).not.toBeInTheDocument();
+    }
+  );
 
   it('never asks for job status before anything converts', async () => {
     renderList(true);

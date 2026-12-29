@@ -7,10 +7,11 @@ interface FavoritesProps {
   setError: ErrorHandlerType;
   favorites: NotionObject[];
   setFavorites: Dispatch<SetStateAction<NotionObject[]>>;
+  freePlan?: boolean;
 }
 
 export default function Favorites(props: Readonly<FavoritesProps>) {
-  const { favorites, setFavorites, setError } = props;
+  const { favorites, setFavorites, setError, freePlan } = props;
   if (favorites.length < 1) return null;
 
   return (
@@ -19,6 +20,7 @@ export default function Favorites(props: Readonly<FavoritesProps>) {
       setFavorites={setFavorites}
       handleEmpty={false}
       results={favorites}
+      freePlan={freePlan}
     />
   );
 }

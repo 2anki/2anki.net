@@ -394,6 +394,43 @@ describe('SearchObjectEntry on a phone', () => {
     expect(localClassNames(cue).filter((name) => hidden.has(name))).toEqual([]);
   });
 
+  it('keeps the finished status visible below 600px', async () => {
+    mockConvert.mockResolvedValue({
+      status: 202,
+      json: async () => ({ jobId: 1, restarted: false }),
+    });
+    const props = {
+      isFavorite: false,
+      title: 'Organic Chemistry',
+      icon: undefined,
+      url: 'https://notion.so/page-abc',
+      id: 'page-abc',
+      type: 'page',
+      setFavorites: vi.fn(),
+      setError: vi.fn(),
+    };
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/notion']}>
+        <SearchObjectEntry {...props} />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+    await screen.findByText('In progress');
+
+    rerender(
+      <MemoryRouter initialEntries={['/notion']}>
+        <SearchObjectEntry {...props} conversionOutcome="failed" />
+      </MemoryRouter>
+    );
+
+    const status = await screen.findByText(/Failed/);
+    const hidden = classesHiddenOnPhones();
+
+    expect(localClassNames(status).filter((name) => hidden.has(name))).toEqual(
+      []
+    );
+  });
+
   it('keeps the one-at-a-time cue with its Upgrade link on the refused page below 600px', async () => {
     mockConvert.mockResolvedValue({
       status: 402,

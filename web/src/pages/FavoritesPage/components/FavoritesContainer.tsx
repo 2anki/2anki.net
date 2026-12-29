@@ -11,11 +11,13 @@ import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMes
 interface FavoritesContentProps {
   backend: Backend;
   setError: ErrorHandlerType;
+  freePlan?: boolean;
 }
 
 export default function FavoritesContainer({
   setError,
   backend,
+  freePlan,
 }: Readonly<FavoritesContentProps>) {
   const { t } = useTranslation();
   const { loading, favorites, setFavorites, error } = useFavorites(backend);
@@ -38,6 +40,7 @@ export default function FavoritesContainer({
           favorites={favorites}
           setFavorites={setFavorites}
           setError={setError}
+          freePlan={freePlan}
         />
       )}
     </div>
