@@ -54,6 +54,28 @@ describe('ConversionResult in German', () => {
     expect(screen.getByText('Notion neu verbinden')).toBeInTheDocument();
   });
 
+  it.each([
+    'This upload is too large to process — it decompresses to over 4.0 GB. Split it into smaller uploads and try again.',
+    'This upload is too large to process — it holds over 200,000 files. Split it into smaller uploads and try again.',
+    'This upload is too large to process — it holds over 0.5 GB of text in memory. Split it into smaller uploads and try again.',
+  ])('translates the unpacked-too-large failure %s', (reason) => {
+    const { container } = renderResult(
+      <ConversionResult
+        variant="failed"
+        title={null}
+        failureReason={reason}
+        source="upload"
+        onMapColumns={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'Dieser Upload ist zu groß für die Verarbeitung. Teile ihn in kleinere Uploads auf und versuche es erneut.'
+      )
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toContain('too large to process');
+  });
+
   it('translates the page-limit failure the server stores in English', () => {
     renderResult(
       <ConversionResult

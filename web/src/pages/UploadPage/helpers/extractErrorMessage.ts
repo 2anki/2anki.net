@@ -13,6 +13,9 @@ const REJECTED_FALLBACK =
 
 const isValidCode = isUploadErrorCode;
 
+const isFileCap = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value > 0;
+
 export async function extractErrorMessage(
   response: Response
 ): Promise<UploadErrorBody> {
@@ -39,6 +42,9 @@ export async function extractErrorMessage(
       const setting = readTooLongSetting(body.setting);
       if (code === 'setting_too_long' && setting != null) {
         result.setting = setting;
+      }
+      if (code === 'too_many_files' && isFileCap(body.cap)) {
+        result.cap = body.cap;
       }
       return result;
     }

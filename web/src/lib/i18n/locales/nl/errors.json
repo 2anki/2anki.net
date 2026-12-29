@@ -87,6 +87,7 @@
     },
     "too_many_files": {
       "title": "Dat zijn meer bestanden dan één upload aankan.",
+      "titleWithCap": "Dat zijn meer dan {{cap}} bestanden voor één upload.",
       "detail": "Zet ze in één ZIP en upload die, of stuur ze in kleinere groepen."
     },
     "too_large_notion": {

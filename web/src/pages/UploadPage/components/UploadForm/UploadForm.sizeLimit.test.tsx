@@ -1222,49 +1222,115 @@ describe('UploadForm gives a next step that fits the oversized file', () => {
     }
   );
 
-  it('tells a user who sent too many files to put them in one ZIP', async () => {
-    setLocals(signedInFree);
-    stubServerAnswer(400, {
-      code: 'too_many_files',
-      message: 'Upload failed, more than 21 files at once.',
-    });
-    const { container } = renderForm();
+  it.each([
+    [
+      'names the cap the server sent',
+      { cap: 21 },
+      "That's more than 21 files for one upload.",
+    ],
+    [
+      'keeps a title without a number when no cap came',
+      {},
+      "That's more files than one upload takes.",
+    ],
+  ])(
+    'tells a user who sent too many files to put them in one ZIP: %s',
+    async (_label, extra, title) => {
+      setLocals(signedInFree);
+      stubServerAnswer(400, {
+        code: 'too_many_files',
+        message:
+          'Upload failed — that’s more than 21 files at once. Send them in smaller batches.',
+        ...extra,
+      });
+      const { container } = renderForm();
 
-    await pickAndSubmit(container, [fileOfSize('notes.pdf', 1024)]);
+      await pickAndSubmit(container, [fileOfSize('notes.pdf', 1024)]);
 
-    expect(
-      await screen.findByText(
-        "That's more files than one upload takes. Put them in one ZIP and upload that, or send them in smaller batches."
-      )
-    ).toBeInTheDocument();
-  });
+      expect(
+        await screen.findByText(
+          `${title} Put them in one ZIP and upload that, or send them in smaller batches.`
+        )
+      ).toBeInTheDocument();
+    }
+  );
 
   it.each([
     [
-      'slides.pptx',
-      'Split the presentation into smaller files with fewer slides each, or compress its pictures, then upload again.',
+      'Export-1234.zip',
+      'This upload is too large to process — it decompresses to over 4.0 GB. Split it into smaller uploads and try again.',
     ],
     [
-      'notes.docx',
-      'Split the document into smaller files, or compress its pictures, then upload again.',
+      'grades.xlsx',
+      'This upload is too large to process — it decompresses to over 0.5 GB. Split it into smaller uploads and try again.',
     ],
-    ['Export-1234.zip', 'Split it into smaller uploads and try again.'],
   ])(
     'tells a user whose %s unpacks past the limit what to do',
-    async (name, step) => {
+    async (name, message) => {
+      setLocals(signedInFree);
+      stubServerAnswer(400, { code: 'zip_too_large', message });
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [fileOfSize(name, 1024)]);
+
+      expect(
+        await screen.findByText(
+          'This upload is too large to process. Split it into smaller uploads and try again.'
+        )
+      ).toBeInTheDocument();
+      expect(container.textContent).not.toContain('decompresses');
+    }
+  );
+
+  it.each(['notes.docx', 'slides.pptx', 'lecture.pdf'])(
+    'keeps the generic step when %s ran out of memory or was too long to read',
+    async (name) => {
       setLocals(signedInFree);
       stubServerAnswer(400, {
-        code: 'zip_too_large',
+        code: 'too_large',
         message:
-          'This upload is too large to process — it decompresses to over 2.0 GB. Split it into smaller uploads and try again.',
+          'This file is too large to convert in one go. Split it into smaller files and convert each one separately.',
       });
       const { container } = renderForm();
 
       await pickAndSubmit(container, [fileOfSize(name, 1024)]);
 
       expect(
-        await screen.findByText(`This upload is too large to process. ${step}`)
+        await screen.findByText(
+          `This file is too large to convert in one go. ${GENERIC_STEP}`
+        )
       ).toBeInTheDocument();
     }
   );
+
+  it('drops the oversized-file step when the next refusal is about memory, not size', async () => {
+    setLocals(signedInFree, {
+      refetch: vi.fn().mockResolvedValue({ status: 'error', data: undefined }),
+    });
+    stubTooLargeServer();
+    const { container } = renderForm();
+
+    await pickAndSubmit(container, [
+      fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+    ]);
+    await screen.findByText(
+      `This file is too large to convert in one go. ${PDF_STEP}`
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    stubServerAnswer(400, {
+      code: 'too_large',
+      message:
+        'This file is too large to convert in one go. Split it into smaller files and convert each one separately.',
+    });
+    await pickAndSubmit(container, [fileOfSize('notes.docx', 1024)]);
+
+    expect(
+      await screen.findByText(
+        `This file is too large to convert in one go. ${GENERIC_STEP}`
+      )
+    ).toBeInTheDocument();
+    await settle();
+  });
 });

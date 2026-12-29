@@ -87,6 +87,7 @@
     },
     "too_many_files": {
       "title": "Son más archivos de los que admite una subida.",
+      "titleWithCap": "Son más de {{cap}} archivos para una sola subida.",
       "detail": "Ponlos en un ZIP y súbelo, o envíalos en tandas más pequeñas."
     },
     "too_large_notion": {

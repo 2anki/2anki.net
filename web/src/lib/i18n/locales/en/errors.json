@@ -87,6 +87,7 @@
     },
     "too_many_files": {
       "title": "That's more files than one upload takes.",
+      "titleWithCap": "That's more than {{cap}} files for one upload.",
       "detail": "Put them in one ZIP and upload that, or send them in smaller batches."
     },
     "too_large_notion": {

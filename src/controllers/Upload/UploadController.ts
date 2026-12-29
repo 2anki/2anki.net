@@ -229,6 +229,7 @@ class UploadController {
       const cap = getMaxUploadCount(isPaying(res.locals));
       return res.status(400).json({
         code: 'too_many_files',
+        cap,
         message: `Upload failed — that’s more than ${cap} files at once. Send them in smaller batches.`,
       });
     }

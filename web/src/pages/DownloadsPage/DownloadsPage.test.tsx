@@ -742,13 +742,13 @@ describe('DownloadsPage failure reason panel', () => {
     ).toBeInTheDocument();
   });
 
-  it('gives a PowerPoint job that unpacked past the limit the PowerPoint step', () => {
+  it('gives a job that unpacked past the limit the next step, not the server sentence', () => {
     mockJobs = [
       buildJob({
         status: 'failed',
-        title: 'slides.pptx',
+        title: 'Export-1234.zip',
         job_reason_failure:
-          'This upload is too large to process — it decompresses to over 2.0 GB. Split it into smaller uploads and try again.',
+          'This upload is too large to process — it decompresses to over 4.0 GB. Split it into smaller uploads and try again.',
       }),
     ];
     renderAt('/downloads');
@@ -758,9 +758,10 @@ describe('DownloadsPage failure reason panel', () => {
 
     expect(
       screen.getByText(
-        'This upload is too large to process. Split the presentation into smaller files with fewer slides each, or compress its pictures, then upload again.'
+        'This upload is too large to process. Split it into smaller uploads and try again.'
       )
     ).toBeInTheDocument();
+    expect(screen.queryByText(/decompresses to over/)).toBeNull();
   });
 
   it('wraps the failure reason in the element the narrow-screen sticky rules select', () => {

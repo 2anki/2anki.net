@@ -229,4 +229,26 @@ describe('extractErrorMessage — answers the page translates', () => {
     );
     expect(result).not.toHaveProperty('setting');
   });
+
+  test('keeps the file cap a too-many-files answer names', async () => {
+    const result = await extractErrorMessage(
+      jsonResponse({
+        code: 'too_many_files',
+        cap: 21,
+        message:
+          'Upload failed — that’s more than 21 files at once. Send them in smaller batches.',
+      })
+    );
+    expect(result).toMatchObject({ code: 'too_many_files', cap: 21 });
+  });
+
+  test.each([0, -3, 2.5, '21', null])(
+    'drops a file cap that is not a positive whole number (%s)',
+    async (cap) => {
+      const result = await extractErrorMessage(
+        jsonResponse({ code: 'too_many_files', cap, message: 'x' })
+      );
+      expect(result).not.toHaveProperty('cap');
+    }
+  );
 });

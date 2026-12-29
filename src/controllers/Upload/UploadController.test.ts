@@ -221,7 +221,9 @@ describe('Upload file — multer error handling', () => {
       expect(capturedStatus).toBe(400);
       expect(jsonSpy).toHaveBeenCalledWith({
         code: 'too_many_files',
-        message: expect.stringContaining('21'),
+        cap: 21,
+        message:
+          'Upload failed — that’s more than 21 files at once. Send them in smaller batches.',
       });
       expect(handleUpload).not.toHaveBeenCalled();
     }

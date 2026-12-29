@@ -97,10 +97,6 @@
       "zip": "Export fewer pages from Notion at a time, or split the files across smaller ZIPs.",
       "office": "Compress the pictures in it, save a copy, and upload that."
     },
-    "unpackedTooLargeStep": {
-      "pptx": "Split the presentation into smaller files with fewer slides each, or compress its pictures, then upload again.",
-      "docx": "Split the document into smaller files, or compress its pictures, then upload again."
-    },
     "dropzone": {
       "dropActive": "Drop it right here",
       "dropIdle": "Drop your files here",

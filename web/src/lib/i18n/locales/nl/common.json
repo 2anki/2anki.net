@@ -97,10 +97,6 @@
       "zip": "Exporteer minder pagina's tegelijk uit Notion, of verdeel de bestanden over kleinere ZIP's.",
       "office": "Comprimeer de afbeeldingen erin, sla een kopie op en upload die."
     },
-    "unpackedTooLargeStep": {
-      "pptx": "Splits de presentatie in kleinere bestanden met minder dia's, of comprimeer de afbeeldingen erin, en upload hem opnieuw.",
-      "docx": "Splits het document in kleinere bestanden, of comprimeer de afbeeldingen erin, en upload het opnieuw."
-    },
     "dropzone": {
       "dropActive": "Zet het hier neer",
       "dropIdle": "Sleep je bestanden hierheen",

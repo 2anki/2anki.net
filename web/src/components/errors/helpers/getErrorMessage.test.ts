@@ -531,3 +531,26 @@ describe('classifyUploadError — new error codes', () => {
     });
   });
 });
+
+describe('classifyUploadError — too_many_files', () => {
+  const message =
+    'Upload failed — that’s more than 21 files at once. Send them in smaller batches.';
+
+  it('names the cap the server sent', () => {
+    expect(
+      classifyUploadError({ code: 'too_many_files', cap: 21, message })
+    ).toEqual({
+      title: "That's more than 21 files for one upload.",
+      detail:
+        'Put them in one ZIP and upload that, or send them in smaller batches.',
+    });
+  });
+
+  it('keeps a title without a number when no cap came with it', () => {
+    expect(classifyUploadError({ code: 'too_many_files', message })).toEqual({
+      title: "That's more files than one upload takes.",
+      detail:
+        'Put them in one ZIP and upload that, or send them in smaller batches.',
+    });
+  });
+});

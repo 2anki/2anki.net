@@ -209,7 +209,6 @@ import {
   serverDateMs,
 } from './helpers/findRecoveredUpload';
 import { joinLiveSentences } from './helpers/joinLiveSentences';
-import { unpackedTooLargeStepKey } from '../../../../lib/upload/unpackedTooLargeStep';
 import {
   largestFileName,
   oversizedUploadStepKey,
@@ -927,7 +926,10 @@ function UploadForm({
   // The resend button whose account check is running: it reads "Checking
   // who's signed in" while every resend button waits.
   const [resendTapped, setResendTapped] = useState<string | null>(null);
-  const [tooLargeFileName, setTooLargeFileName] = useState<string | null>(null);
+  const [oversizedRefusal, setOversizedRefusal] = useState<{
+    error: UploadErrorBody;
+    fileName: string | null;
+  } | null>(null);
   const resendPending = resendTapped != null;
   const lastFormDataRef = useRef<FormData | null>(null);
   const [waitingForDeck, setWaitingForDeck] = useState(false);
@@ -2081,7 +2083,11 @@ function UploadForm({
     }
     if (request.status !== 200) {
       const message = await extractErrorMessage(request);
-      setTooLargeFileName(picked.soleFileName);
+      setOversizedRefusal(
+        request.status === 413
+          ? { error: message, fileName: picked.soleFileName }
+          : null
+      );
       setLocalError(message);
       setZoneState(zoneStateForUploadError(message));
       return;
@@ -2300,7 +2306,11 @@ function UploadForm({
       // non-JSON response — fall through to error
     }
     const message = await extractErrorMessage(request);
-    setTooLargeFileName(largestFileName(uploadedFiles));
+    setOversizedRefusal(
+      request.status === 413
+        ? { error: message, fileName: largestFileName(uploadedFiles) }
+        : null
+    );
     setLocalError(message);
     setZoneState(zoneStateForUploadError(message));
     // The server refused a resend under a session other than the one that
@@ -2550,7 +2560,7 @@ function UploadForm({
     );
     if (overPaid != null) {
       setNetworkRetryFiles(null);
-      setTooLargeFileName(overPaid.name);
+      setOversizedRefusal({ error: FILE_TOO_LARGE, fileName: overPaid.name });
       setLocalError(FILE_TOO_LARGE);
       setZoneState('error');
       return true;
@@ -4643,10 +4653,11 @@ function UploadForm({
           title: t('upload.form.readErrorTitle'),
           detail: t('upload.form.readErrorDetail'),
         };
-    if (localError?.code === 'too_large') {
-      classified.detail = t(oversizedUploadStepKey(tooLargeFileName));
-    } else if (localError?.code === 'zip_too_large') {
-      classified.detail = t(unpackedTooLargeStepKey(tooLargeFileName));
+    if (
+      localError?.code === 'too_large' &&
+      oversizedRefusal?.error === localError
+    ) {
+      classified.detail = t(oversizedUploadStepKey(oversizedRefusal.fileName));
     }
     const errorText = classified.detail
       ? `${classified.title} ${classified.detail}`
@@ -4770,7 +4781,10 @@ function UploadForm({
     }
     if (lockedPdfInfo.file.size > PDF_UNLOCK_MAX_BYTES) {
       setLockedPdfInfo(null);
-      setTooLargeFileName(lockedPdfInfo.file.name);
+      setOversizedRefusal({
+        error: FILE_TOO_LARGE,
+        fileName: lockedPdfInfo.file.name,
+      });
       setLocalError(FILE_TOO_LARGE);
       setZoneState('error');
       return;

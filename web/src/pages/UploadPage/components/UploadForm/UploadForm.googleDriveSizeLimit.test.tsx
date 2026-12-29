@@ -245,12 +245,12 @@ describe('UploadForm when the server refuses a Google Drive import as too large'
     }
   });
 
-  it('gives a PowerPoint that unpacks past the limit the PowerPoint step', async () => {
+  it('keeps the generic step on a Drive PowerPoint that ran out of memory', async () => {
     stubGoogleDrivePicked([PPTX]);
     stubDriveRefusal(400, {
-      code: 'zip_too_large',
+      code: 'too_large',
       message:
-        'This upload is too large to process — it decompresses to over 2.0 GB. Split it into smaller uploads and try again.',
+        'This file is too large to convert in one go. Split it into smaller files and convert each one separately.',
     });
     const { container } = renderForm();
 
@@ -258,7 +258,7 @@ describe('UploadForm when the server refuses a Google Drive import as too large'
 
     expect(
       await screen.findByText(
-        'This upload is too large to process. Split the presentation into smaller files with fewer slides each, or compress its pictures, then upload again.'
+        'This file is too large to convert in one go. Split it into smaller files and convert each one separately.'
       )
     ).toBeInTheDocument();
   });

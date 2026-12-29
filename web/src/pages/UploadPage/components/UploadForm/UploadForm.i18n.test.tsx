@@ -277,7 +277,7 @@ describe('UploadForm refusal of a page nested too deeply, in German', () => {
   });
 });
 
-describe('UploadForm refusal of a PowerPoint that unpacks past the limit, in German', () => {
+describe('UploadForm refusal of too many files, in German', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('de');
   });
@@ -287,11 +287,12 @@ describe('UploadForm refusal of a PowerPoint that unpacks past the limit, in Ger
     await i18n.changeLanguage('en');
   });
 
-  it('shows the German PowerPoint step for zip_too_large, not the English server message', async () => {
+  it('shows the German too-many-files copy with the cap, not the English server message', async () => {
     const jsonBody = {
-      code: 'zip_too_large',
+      code: 'too_many_files',
+      cap: 21,
       message:
-        'This upload is too large to process — it decompresses to over 2.0 GB. Split it into smaller uploads and try again.',
+        'Upload failed — that’s more than 21 files at once. Send them in smaller batches.',
     };
     vi.stubGlobal(
       'fetch',
@@ -308,7 +309,7 @@ describe('UploadForm refusal of a PowerPoint that unpacks past the limit, in Ger
       'input[type="file"]'
     ) as HTMLInputElement;
     Object.defineProperty(input, 'files', {
-      value: [new File(['x'], 'slides.pptx')],
+      value: [new File(['x'], 'notes.pdf')],
     });
     const form = container.querySelector('form')!;
     await act(async () => {
@@ -319,10 +320,9 @@ describe('UploadForm refusal of a PowerPoint that unpacks past the limit, in Ger
 
     expect(
       await screen.findByText(
-        'Dieser Upload ist zu groß für die Verarbeitung. Teile die Präsentation in kleinere Dateien mit weniger Folien auf oder komprimiere ihre Bilder und lade sie dann erneut hoch.'
+        'Das sind mehr als 21 Dateien für einen Upload. Pack sie in ein ZIP und lade es hoch, oder lade sie in kleineren Gruppen hoch.'
       )
     ).toBeInTheDocument();
-    expect(container.textContent).not.toContain('decompresses');
-    expect(container.textContent).not.toContain('too large to process');
+    expect(container.textContent).not.toContain('more than 21 files');
   });
 });

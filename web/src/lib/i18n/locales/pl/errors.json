@@ -92,7 +92,8 @@
       "detail": "Podziel go na mniejsze pliki i przekonwertuj każdy osobno."
     },
     "too_many_files": {
-      "title": "To więcej plików, niż mieści jedno przesłanie.",
+      "title": "To więcej plików, niż można przesłać za jednym razem.",
+      "titleWithCap": "Za jednym razem można przesłać najwyżej {{cap}} plików.",
       "detail": "Spakuj je do jednego ZIP-a i prześlij go albo wysyłaj je w mniejszych partiach."
     },
     "too_large_notion": {

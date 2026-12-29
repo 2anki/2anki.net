@@ -97,10 +97,6 @@
       "zip": "Eksportuj z Notion mniej stron naraz albo rozdziel pliki na mniejsze archiwa ZIP.",
       "office": "Skompresuj obrazy w pliku, zapisz kopię i prześlij ją."
     },
-    "unpackedTooLargeStep": {
-      "pptx": "Podziel prezentację na mniejsze pliki z mniejszą liczbą slajdów albo skompresuj jej obrazy, a potem prześlij ją ponownie.",
-      "docx": "Podziel dokument na mniejsze pliki albo skompresuj jego obrazy, a potem prześlij go ponownie."
-    },
     "dropzone": {
       "dropActive": "Upuść tutaj",
       "dropIdle": "Upuść pliki tutaj",

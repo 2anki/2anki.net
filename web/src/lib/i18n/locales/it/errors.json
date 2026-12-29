@@ -87,6 +87,7 @@
     },
     "too_many_files": {
       "title": "Sono più file di quanti ne accetti un caricamento.",
+      "titleWithCap": "Sono più di {{cap}} file per un solo caricamento.",
       "detail": "Mettili in un unico ZIP e caricalo, oppure inviali in gruppi più piccoli."
     },
     "too_large_notion": {

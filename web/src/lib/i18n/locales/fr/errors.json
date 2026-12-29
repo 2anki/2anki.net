@@ -87,7 +87,8 @@
     },
     "too_many_files": {
       "title": "C'est plus de fichiers qu'un envoi n'en accepte.",
-      "detail": "Mets-les dans un seul ZIP et envoie-le, ou envoie-les par plus petits lots."
+      "titleWithCap": "C'est plus de {{cap}} fichiers pour un seul envoi.",
+      "detail": "Mets-les dans un seul ZIP et envoie-le, ou envoie-les en lots plus petits."
     },
     "too_large_notion": {
       "title": "Cet export est trop volumineux pour être converti d'un coup.",

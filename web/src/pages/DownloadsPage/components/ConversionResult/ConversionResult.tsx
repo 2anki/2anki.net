@@ -30,7 +30,6 @@ import type {
   RescueCandidate,
   RescueRule,
 } from '../../../../lib/upload/isRescueCandidate';
-import { unpackedTooLargeStepKey } from '../../../../lib/upload/unpackedTooLargeStep';
 import type {
   UploadErrorBody,
   UploadErrorCode,
@@ -379,14 +378,13 @@ function RescueOffer({
 }
 
 function FailedVariant({
-  title,
   failureReason,
   source,
   onMapColumns,
   rescue = [],
   onRescue,
   rescueStatus = null,
-}: Omit<FailedProps, 'variant'>) {
+}: Omit<FailedProps, 'variant' | 'title'>) {
   const { t } = useTranslation();
   if (source === 'notion' && failureReason === NOTION_TOKEN_EXPIRED_REASON) {
     return (
@@ -525,9 +523,6 @@ function FailedVariant({
     errorBody.code === 'too_large' && source === 'notion'
       ? classifyNotionTooLarge()
       : classifyUploadError(errorBody);
-  if (errorBody.code === 'zip_too_large') {
-    friendly.detail = t(unpackedTooLargeStepKey(title));
-  }
   return (
     <>
       <p>
@@ -588,7 +583,6 @@ export function ConversionResult(props: Readonly<ConversionResultProps>) {
 
   return (
     <FailedVariant
-      title={props.title}
       failureReason={props.failureReason}
       source={props.source}
       onMapColumns={props.onMapColumns}

@@ -51,6 +51,8 @@ export interface UploadErrorBody {
   // On setting_too_long: which saved setting, when it has its own place in
   // Settings.
   setting?: TooLongSetting;
+  // On too_many_files: how many files one upload takes for this account.
+  cap?: number;
 }
 
 export type TooLongSetting = 'user_instructions' | 'deck_name';

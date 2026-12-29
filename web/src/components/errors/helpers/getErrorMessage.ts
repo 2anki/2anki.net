@@ -519,9 +519,24 @@ function classifySettingTooLong(
   };
 }
 
+function classifyTooManyFiles(cap: number): FriendlyError {
+  const defaults = UPLOAD_CODE_DEFAULTS.too_many_files as FriendlyError;
+  return {
+    title: tr(
+      'upload.too_many_files.titleWithCap',
+      "That's more than {{cap}} files for one upload.",
+      { cap }
+    ),
+    detail: tr('upload.too_many_files.detail', defaults.detail ?? ''),
+  };
+}
+
 export function classifyUploadError(body: UploadErrorBody): FriendlyError {
   if (body.code === 'setting_too_long') {
     return classifySettingTooLong(body.setting);
+  }
+  if (body.code === 'too_many_files' && body.cap != null) {
+    return classifyTooManyFiles(body.cap);
   }
   const defaults = uploadCodeDefaults(body.code);
   if (defaults) return localizeUploadCode(body.code, defaults);
