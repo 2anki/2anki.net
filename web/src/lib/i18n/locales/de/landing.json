@@ -551,6 +551,75 @@
     "convert-notion-toggles-to-anki": {
       "h1": "Notion-Toggles zu Anki — ein Toggle, eine Karte",
       "subhead": "Schreibe deine Notizen in Notion als Toggles. Die Überschrift wird zur Vorderseite, der eingeklappte Inhalt zur Rückseite. Verbinde Notion, füge einen Link ein, hol dir eine .apkg.",
+      "steps": {
+        "0": {
+          "title": "Schreib Toggles in Notion",
+          "body": "Jeder Toggle ist eine Karte: Die Überschrift ist die Frage, der Inhalt die Antwort. Gruppiere Toggles in Unterseiten, um sie in Unterstapel aufzuteilen."
+        },
+        "1": {
+          "title": "Verbinde Notion und füge den Link ein",
+          "body": "Verbinde Notion einmal auf der Upload-Seite, füge die Seiten-URL ein und starte die Umwandlung."
+        },
+        "2": {
+          "title": "Öffne ihn in Anki",
+          "body": "Doppelklicke die .apkg-Datei. Karten mit Vorder- und Rückseite, bereit zum Wiederholen."
+        }
+      },
+      "formats": {
+        "0": "Notion-Seitenlink",
+        "1": "Notion-HTML-Export"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie wird ein Toggle zur Karte?",
+          "a": "Die Toggle-Überschrift ist die Vorderseite der Karte, alles im Toggle ist die Rückseite. Ein Toggle ergibt eine Karte."
+        },
+        "1": {
+          "q": "Können verschachtelte Toggles zu Unterstapeln werden?",
+          "a": "Nein. Ein Toggle in einem anderen Toggle wird Teil der Antwort der übergeordneten Karte. Um Karten in Unterstapel aufzuteilen, leg sie auf eigene Unterseiten, denn die werden zu Unterstapeln."
+        },
+        "2": {
+          "q": "Funktionieren Toggle-Überschriften (H1, H2, H3) genauso?",
+          "a": "Eine Toggle-Überschrift mit eigenem Inhalt ergibt eine Karte, mit der Überschrift auf der Vorderseite. Enthält eine Toggle-Überschrift stattdessen weitere Toggles, wird jeder innere Toggle zu einer eigenen Karte statt zu einer großen."
+        },
+        "3": {
+          "q": "Wie erstelle ich eine Cloze-Karte aus einem Toggle?",
+          "a": "Setz die Antwort in der Toggle-Überschrift als Inline-Code oder schreib dort {{c1::...}}, dann bekommst du eine echte Anki-Cloze-Karte. Eine Cloze aus dem Toggle-Inhalt zu lesen ist eine eigene Option, die standardmäßig aus ist."
+        },
+        "4": {
+          "q": "Muss ich Toggles verwenden?",
+          "a": "Nein. Auch Tabellen und Überschriften können Karten von derselben Seite liefern. Schalte jedes davon auf der Seite Regeln ein oder aus."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Seiten in Anki umwandeln",
+        "1": "Notion-Tabellen in Anki umwandeln",
+        "2": "Einen Notion-Export in Anki umwandeln",
+        "3": "Welche Notion-Blöcke umgewandelt werden",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Chemie::Säuren und Basen",
         "noteType": "Basic",
@@ -562,6 +631,71 @@
     "convert-notion-export-to-anki": {
       "h1": "Notion-Export zu Anki — lade eine .zip hoch, hol dir einen Stapel",
       "subhead": "Deine Notion-Seite schon exportiert? Lege die .zip- oder HTML-Datei ab und lade eine .apkg herunter. Keine Verbindung, kein Umformatieren.",
+      "steps": {
+        "0": {
+          "title": "Exportiere aus Notion",
+          "body": "Öffne das …-Menü, wähl Exportieren und dann HTML mit Unterseiten. Notion gibt dir eine .zip-Datei."
+        },
+        "1": {
+          "title": "Lade die .zip hoch",
+          "body": "Leg sie auf der Upload-Seite ab. Bilder und Unterseiten im Export kommen mit."
+        },
+        "2": {
+          "title": "Öffne ihn in Anki",
+          "body": "Doppelklicke die .apkg-Datei. Deine Karten sind bereit zum Lernen."
+        }
+      },
+      "formats": {
+        "0": ".zip (HTML-Export)",
+        "1": "HTML"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Muss ich Notion verbinden, um einen Export umzuwandeln?",
+          "a": "Nein. Der Weg über den Export funktioniert ohne Verbindung, du hast die Datei ja schon. Die Verbindung mit Notion brauchst du nur, um einen Link zu einer Live-Seite einzufügen, die dann für dich neu gelesen wird."
+        },
+        "1": {
+          "q": "Wie exportiere ich eine Notion-Seite als HTML?",
+          "a": "Öffne die Seite, klick oben rechts auf das …-Menü, wähl Exportieren, stell das Format auf HTML und schließ Unterseiten ein. Notion erstellt eine .zip-Datei, die du hier hochlädst."
+        },
+        "2": {
+          "q": "Bleiben Bilder und Unterseiten im Export erhalten?",
+          "a": "Ja. Ein HTML-Export enthält Bilder und jede eingeschlossene Unterseite, also behält der Stapel sie. Jede Unterseite wird zu einem eigenen Unterstapel."
+        },
+        "3": {
+          "q": "Kann ich stattdessen einen Markdown- oder CSV-Export hochladen?",
+          "a": "Das geht, aber HTML ist am originalgetreuesten. Markdown funktioniert auch, weil eingerückte Aufzählungspunkte zu Vorder- und Rückseite werden, doch manche Notion-Formatierung geht dabei verloren, und ein CSV-Export lässt eingebettete Bilder weg. Nutze die Konverter für Markdown oder CSV, wenn du nur das hast."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Seiten in Anki umwandeln",
+        "1": "Notion-Toggles in Anki umwandeln",
+        "2": "Eine HTML-Datei in Anki umwandeln",
+        "3": "Stapel mit Notion synchron halten",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Physik::Mechanik::Newtonsche Gesetze",
         "noteType": "Basic",
@@ -656,6 +790,214 @@
         "front": "Smith sieht in der [...] die Ursache der größten Steigerung der Produktivkraft der Arbeit.",
         "back": "Arbeitsteilung",
         "extra": "Buch I, Kapitel 1."
+      }
+    },
+    "convert-photo-to-anki": {
+      "h1": "Foto zu Anki: Mach aus einem Bild deiner Notizen Karteikarten",
+      "subhead": "Lade ein Foto deiner Notizen oder einer Lehrbuchseite hoch. Die KI liest das Bild und entwirft Frage-Antwort-Karten, die du vor dem Herunterladen prüfst.",
+      "steps": {
+        "0": {
+          "title": "Wähl ein Foto oder einen Screenshot",
+          "body": "Eine Seite pro Bild, flach und gleichmäßig beleuchtet. JPEG, PNG, WebP, GIF oder HEIC, bis 10 MB."
+        },
+        "1": {
+          "title": "Die KI entwirft die Karten",
+          "body": "Foto zu Stapel liest das Bild und schreibt Frage-Antwort-Karten. Du prüfst jede davon vor dem Herunterladen."
+        },
+        "2": {
+          "title": "Öffne ihn in Anki",
+          "body": "Doppelklicke die .apkg-Datei. Deine Karten sind bereit zum Lernen."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kann es meine Handschrift lesen?",
+          "a": "Leserliche Handschrift wird gut gelesen. Je klarer die Schrift und je besser das Licht, desto weniger korrigierst du beim Prüfen. Jede Karte wird dir vor dem Herunterladen gezeigt, so fällt dir jedes falsch gelesene Wort auf, bevor es in deinem Stapel landet."
+        },
+        "1": {
+          "q": "Welche Fotoformate kann ich hochladen?",
+          "a": "JPEG, PNG, WebP, GIF und HEIC/HEIF (das Format, in dem ein iPhone standardmäßig fotografiert), bis 10 MB pro Foto. Du kannst das Foto mit deiner Kamera aufnehmen oder eines aus deiner Mediathek wählen."
+        },
+        "2": {
+          "q": "Kann ich die Karten prüfen, bevor sie in Anki landen?",
+          "a": "Ja. Die KI liest das Foto, entwirft die Karten und zeigt dir dann jede Karte zur Prüfung. Korrigiere ein falsch gelesenes Wort, streich eine Karte, die du nicht willst, und behalte den Rest, bevor du die APKG-Datei herunterlädst."
+        },
+        "3": {
+          "q": "Wie viele Fotos kann ich in Karten verwandeln?",
+          "a": "Füge mehrere Fotos auf einmal hinzu: eines pro Seite oder ein paar Seiten zum selben Thema in einem Durchgang. Der kostenlose Tarif umfasst 5 Fotos pro Monat. Bezahlte Tarife enthalten ein monatliches Kontingent an KI-Credits für Fotos."
+        },
+        "4": {
+          "q": "Ich habe die Notizen als PDF, nicht als Foto. Was dann?",
+          "a": "Nimm stattdessen PDF zu Anki. Damit liest du ein ganzes Kapitel mit einem Upload, das geht schneller, als jede Seite zu fotografieren. Foto zu Anki ist für Bilder gedacht: handschriftliche Notizen, eine einzelne Lehrbuchseite oder eine abfotografierte Vorlesungsfolie."
+        }
+      },
+      "relatedLinks": {
+        "0": "Handschriftliche Notizen zu Anki: eine Anleitung",
+        "1": "Bildverdeckung in Anki: eine Anleitung",
+        "2": "Ein PDF in Anki umwandeln",
+        "3": "KI-Karteikarten-Generator"
+      }
+    },
+    "convert-screenshot-to-anki": {
+      "h1": "Screenshot zu Anki: Mach aus einer aufgenommenen Folie Karteikarten",
+      "subhead": "Lade einen Screenshot einer Folie, eines Diagramms oder einer Seite hoch. Die KI liest das Bild und schreibt eine Frage und Antwort, die du bearbeiten kannst.",
+      "steps": {
+        "0": {
+          "title": "Wähl ein Foto oder einen Screenshot",
+          "body": "Eine Seite pro Bild, flach und gleichmäßig beleuchtet. JPEG, PNG, WebP, GIF oder HEIC, bis 10 MB."
+        },
+        "1": {
+          "title": "Die KI entwirft die Karten",
+          "body": "Foto zu Stapel liest das Bild und schreibt Frage-Antwort-Karten. Du prüfst jede davon vor dem Herunterladen."
+        },
+        "2": {
+          "title": "Öffne ihn in Anki",
+          "body": "Doppelklicke die .apkg-Datei. Deine Karten sind bereit zum Lernen."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Screenshot oder Foto: Welche Seite brauche ich?",
+          "a": "Ein Screenshot ist eine digitale Aufnahme: eine Folie, eine Webseite, ein PDF auf deinem Bildschirm. Ein Foto machst du mit der Kamera: eine Lehrbuchseite, ein Whiteboard, handschriftliche Notizen. Beides funktioniert hier; der Weg mit der Kamera ist auf der Seite Foto zu Anki beschrieben."
+        },
+        "1": {
+          "q": "Muss ich etwas abtippen?",
+          "a": "Nein. Die KI liest den Text im Bild und schreibt die Karte. Du bearbeitest nur, was du ändern willst."
+        },
+        "2": {
+          "q": "Kann ich einen Teil eines Diagramms abdecken, statt eine einfache Frage und Antwort zu nutzen?",
+          "a": "Für beschriftete Diagramme, bei denen du einen Bereich nach dem anderen abdecken willst, nutze die Bildverdeckung in Anki."
+        },
+        "3": {
+          "q": "Was, wenn die Karte falsch herauskommt?",
+          "a": "Bearbeite sie vor dem Herunterladen. Frage und Antwort sind Textfelder, schreib sie also um, und lade einen saubereren Ausschnitt hoch, wenn die KI das Bild falsch gelesen hat."
+        },
+        "4": {
+          "q": "Ist es kostenlos?",
+          "a": "Mit dem kostenlosen Tarif kannst du bis zum monatlichen Kartenlimit umwandeln. Häufigere Nutzung und größere Uploads deckt ein Abo ab."
+        }
+      },
+      "relatedLinks": {
+        "0": "Ein Foto deiner Notizen in Anki-Karten verwandeln",
+        "1": "Bildverdeckung in Anki: eine Anleitung",
+        "2": "KI-Karteikarten-Generator",
+        "3": "Ein PDF in Anki umwandeln"
+      }
+    },
+    "convert-txt-to-anki": {
+      "h1": "Textdatei zu Anki: Mach aus einer einfachen .txt-Liste Karteikarten",
+      "subhead": "Lade eine einfache .txt- oder .md-Datei hoch und lade einen .apkg-Stapel herunter. Zeilen mit Begriff und Definition werden zu Karten, die du in Anki bearbeiten kannst.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie soll ich jede Zeile in der .txt-Datei formatieren?",
+          "a": "Schreib den Begriff und seine Bedeutung in eine Zeile, getrennt durch ' - ' oder ' = ' (mit einem Leerzeichen auf jeder Seite) oder durch einen Tab. Zum Beispiel: 'Mitochondrien - das Kraftwerk der Zelle'. Jede Zeile wird zu einer Karte."
+        },
+        "1": {
+          "q": "Kann ich stattdessen Fragen und Antworten schreiben?",
+          "a": "Ja. Beginne die Frage mit 'Q:' und schreib die Antwort in die nächste Zeile, beginnend mit 'A:'. Eine Frage und eine Antwort ergeben eine Karte. Wenn deine Datei heute schon umgewandelt wird, bleibt das so. Sonst wird Text außerhalb von Frage und Antwort weggelassen, und eine Frage, die 2anki nicht sicher lesen kann, wird übersprungen, statt erraten zu werden."
+        },
+        "2": {
+          "q": "Werden einfache Absätze aus Notizen zu Karten?",
+          "a": "Nein. Eine Zeile braucht ein Trennzeichen (' - ', ' = ' oder einen Tab) oder ein Paar aus Q: und A:, um in Vorder- und Rückseite geteilt zu werden. Eine Fließtextzeile ohne Trennzeichen wird übersprungen, statt eine leere Karte zu ergeben. Wenn du fortlaufende Notizen hast, füge das Trennzeichen ein oder nutze eine Aufzählungsstruktur."
+        },
+        "3": {
+          "q": "Kann ich aus einer Textdatei Cloze-Karten erstellen?",
+          "a": "Ja. Setz ein Wort in Backticks, etwa `Photosynthese`, oder lass eine Lücke als ___, dann wird diese Zeile zu einer Cloze-Karte statt zu einer Karte mit Vorder- und Rückseite."
+        },
+        "4": {
+          "q": "Was gibt dem Stapel seinen Namen?",
+          "a": "Der Dateiname. 'Spanische Verben.txt' wird zu einem Stapel namens Spanische Verben. Beginnt die Datei mit einer Markdown-Überschrift, wird stattdessen diese Überschrift verwendet."
+        },
+        "5": {
+          "q": "Ist .md anders als .txt?",
+          "a": "Ein wenig. Eine .txt wird Zeile für Zeile gelesen, in den oben beschriebenen Formen. Eine .md wird zuerst als Markdown gelesen, damit können auch ihre eingerückten Aufzählungspunkte und ihre Überschriften mit Text darunter zu Karten werden."
+        }
+      },
+      "relatedLinks": {
+        "0": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "1": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "2": "Vorlesungsnotizen zu Anki: eine Anleitung",
+        "3": "Alle Konverter ansehen"
       }
     }
   }

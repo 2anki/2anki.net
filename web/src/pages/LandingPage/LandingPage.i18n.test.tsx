@@ -13,6 +13,7 @@ import ankiToNotionCopy from './copy/ankiToNotion';
 import notionCopy from './copy/notion';
 import pdfCopy from './copy/pdf';
 import type { LandingCopy } from './types';
+import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 
 function renderLandingPage(copy = usmleCopy) {
   const queryClient = new QueryClient({
@@ -216,10 +217,19 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
 );
 
 type PageSections = {
+  h1: string;
+  subhead: string;
+  steps?: Record<string, { title: string; body: string }>;
   whatComesAcross: Record<string, { title: string; body: string }>;
   faqs: Record<string, { q: string; a: string }>;
   relatedLinks: Record<string, string>;
 };
+
+function convertCopy(slug: string): LandingCopy {
+  const copy = CONVERT_LANDING_PAGES.get(slug);
+  if (copy == null) throw new Error(`no convert page ${slug}`);
+  return copy;
+}
 
 const pageSections = import.meta.glob<{
   pages: Record<string, PageSections> & {
@@ -262,6 +272,41 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
       for (const text of shown) {
         expect(langOf(screen.getByText(text))).toBe(lang);
       }
+      expect(screen.queryByText(copy.faqs[0].q)).toBeNull();
+      expect(Object.keys(page.faqs)).toHaveLength(copy.faqs.length);
+    });
+
+    it.each([
+      'photo-to-anki',
+      'screenshot-to-anki',
+      'notion-toggles-to-anki',
+      'notion-export-to-anki',
+      'txt-to-anki',
+    ])('shows every section of convert/%s in the app language', (slug) => {
+      const copy = convertCopy(slug);
+      renderLandingPage(copy);
+      const page = localePages(lang)[`convert-${slug}`];
+      const shown = [
+        page.subhead,
+        ...Object.values(page.steps ?? {}).flatMap((step) => [
+          step.title,
+          step.body,
+        ]),
+        ...Object.values(page.whatComesAcross ?? {}).flatMap((item) => [
+          item.title,
+          item.body,
+        ]),
+        ...Object.values(page.faqs).flatMap((faq) => [faq.q, faq.a]),
+        ...Object.values(page.relatedLinks),
+      ];
+      for (const text of shown) {
+        for (const element of screen.getAllByText(text)) {
+          expect(langOf(element)).toBe(lang);
+        }
+      }
+      expect(
+        screen.getByRole('heading', { level: 1, name: page.h1 })
+      ).toBeInTheDocument();
       expect(screen.queryByText(copy.faqs[0].q)).toBeNull();
       expect(Object.keys(page.faqs)).toHaveLength(copy.faqs.length);
     });

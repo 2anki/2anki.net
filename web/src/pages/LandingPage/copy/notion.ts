@@ -48,7 +48,7 @@ const notionCopy: LandingCopy = {
     },
     {
       q: 'Do I need a Notion integration token?',
-      a: 'Yes — connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time.',
+      a: 'Yes. Connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time.',
     },
     {
       q: 'What happens to images and code blocks?',

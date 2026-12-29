@@ -111,6 +111,17 @@ const allowedIdentical = new Set<string>([
   'landing:pages.convert-pleco-to-anki.example.deck',
   'landing:pages.convert-pleco-to-anki.example.front',
   'landing:pages.convert-language-reactor-to-anki.example.front',
+  'landing:pages.convert-notion-export-to-anki.formats.1',
+  'landing:pages.convert-photo-to-anki.formats.0',
+  'landing:pages.convert-photo-to-anki.formats.1',
+  'landing:pages.convert-photo-to-anki.formats.2',
+  'landing:pages.convert-photo-to-anki.formats.3',
+  'landing:pages.convert-photo-to-anki.formats.4',
+  'landing:pages.convert-screenshot-to-anki.formats.0',
+  'landing:pages.convert-screenshot-to-anki.formats.1',
+  'landing:pages.convert-screenshot-to-anki.formats.2',
+  'landing:pages.convert-screenshot-to-anki.formats.3',
+  'landing:pages.convert-screenshot-to-anki.formats.4',
 ]);
 
 const ankiNoteTypeName = /^pages\.[^.]+\.example\.noteType$/;

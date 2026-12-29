@@ -551,6 +551,75 @@
     "convert-notion-toggles-to-anki": {
       "h1": "Toggle Notion do Anki — jeden toggle, jedna karta",
       "subhead": "Zapisuj notatki w Notion jako toggle. Nagłówek staje się przodem, ukryta treść tyłem. Połącz, wklej link, odbierz plik .apkg.",
+      "steps": {
+        "0": {
+          "title": "Pisz toggle w Notion",
+          "body": "Każdy toggle to karta: nagłówek jest pytaniem, a zawartość w środku odpowiedzią. Pogrupuj toggle w podstronach, żeby podzielić je na podtalie."
+        },
+        "1": {
+          "title": "Połącz i wklej link",
+          "body": "Połącz Notion raz na stronie przesyłania, wklej adres URL strony i konwertuj."
+        },
+        "2": {
+          "title": "Otwórz ją w Anki",
+          "body": "Kliknij dwukrotnie plik .apkg. Karty z przodem i tyłem, gotowe do powtórek."
+        }
+      },
+      "formats": {
+        "0": "Link do strony Notion",
+        "1": "Eksport HTML z Notion"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak toggle zmienia się w kartę?",
+          "a": "Nagłówek toggle to przód karty, a wszystko w środku toggle to tył. Jeden toggle daje jedną kartę."
+        },
+        "1": {
+          "q": "Czy zagnieżdżone toggle mogą stać się podtaliami?",
+          "a": "Nie. Toggle zagnieżdżony w innym staje się częścią odpowiedzi karty nadrzędnej. Żeby podzielić karty na podtalie, umieść je na osobnych podstronach, bo te stają się podtaliami."
+        },
+        "2": {
+          "q": "Czy nagłówki toggle (H1, H2, H3) działają tak samo?",
+          "a": "Nagłówek toggle z własną zawartością daje jedną kartę, z nagłówkiem na przodzie. Nagłówek toggle, który zawiera inne toggle, daje za to jedną kartę na każdy wewnętrzny toggle zamiast jednej dużej karty."
+        },
+        "3": {
+          "q": "Jak zrobić kartę cloze z toggle?",
+          "a": "Oznacz odpowiedź w nagłówku toggle jako kod w linii albo wpisz tam {{c1::...}}, a dostaniesz prawdziwą kartę cloze w Anki. Odczytywanie luki z zawartości toggle to osobna opcja, domyślnie wyłączona."
+        },
+        "4": {
+          "q": "Czy muszę używać toggle?",
+          "a": "Nie. Karty z tej samej strony mogą pochodzić też z tabel i nagłówków. Włącz lub wyłącz każde z nich na stronie Reguły."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień strony Notion na Anki",
+        "1": "Zamień tabele Notion na Anki",
+        "2": "Zamień eksport z Notion na Anki",
+        "3": "Które bloki Notion są konwertowane",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Chemia::Kwasy i zasady",
         "noteType": "Basic",
@@ -562,6 +631,71 @@
     "convert-notion-export-to-anki": {
       "h1": "Eksport Notion do Anki — prześlij .zip, odbierz talię",
       "subhead": "Masz już wyeksportowaną stronę Notion? Upuść plik .zip lub HTML i pobierz .apkg. Bez łączenia, bez formatowania od nowa.",
+      "steps": {
+        "0": {
+          "title": "Wyeksportuj z Notion",
+          "body": "Otwórz menu …, wybierz Eksportuj i wskaż HTML z podstronami. Notion da ci plik .zip."
+        },
+        "1": {
+          "title": "Prześlij plik .zip",
+          "body": "Upuść go na stronie przesyłania. Obrazy i podstrony z eksportu też trafią do talii."
+        },
+        "2": {
+          "title": "Otwórz ją w Anki",
+          "body": "Kliknij dwukrotnie plik .apkg. Twoje karty są gotowe do nauki."
+        }
+      },
+      "formats": {
+        "0": ".zip (eksport HTML)",
+        "1": "HTML"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy muszę połączyć Notion, żeby przekonwertować eksport?",
+          "a": "Nie. Droga przez eksport działa bez połączenia: plik już masz. Połączenie z Notion jest potrzebne tylko do wklejenia linku do aktualnej strony, którą odczytujemy dla ciebie od nowa."
+        },
+        "1": {
+          "q": "Jak wyeksportować stronę Notion jako HTML?",
+          "a": "Otwórz stronę, kliknij menu … w prawym górnym rogu, wybierz Eksportuj, ustaw format na HTML i dołącz podstrony. Notion utworzy plik .zip, który prześlesz tutaj."
+        },
+        "2": {
+          "q": "Czy obrazy i podstrony zostają w eksporcie?",
+          "a": "Tak. Eksport HTML zawiera obrazy i każdą dołączoną podstronę, więc talia je zachowuje. Każda podstrona staje się osobną podtalią."
+        },
+        "3": {
+          "q": "Czy mogę zamiast tego przesłać eksport Markdown lub CSV?",
+          "a": "Możesz, ale HTML jest najwierniejszy. Markdown też działa, bo zagnieżdżone punkty stają się przodem i tyłem, ale część formatowania z Notion przepada, a eksport CSV pomija osadzone obrazy. Jeśli masz tylko to, użyj konwerterów Markdown albo CSV."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień strony Notion na Anki",
+        "1": "Zamień toggle Notion na Anki",
+        "2": "Zamień plik HTML na Anki",
+        "3": "Synchronizuj talie z Notion",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Fizyka::Mechanika::Zasady dynamiki Newtona",
         "noteType": "Basic",
@@ -656,6 +790,214 @@
         "front": "Smith uznaje [...] pracy za przyczynę największego postępu w jej wydajności.",
         "back": "podział",
         "extra": "Księga I, rozdział 1."
+      }
+    },
+    "convert-photo-to-anki": {
+      "h1": "Zdjęcie do Anki: zamień zdjęcie notatek w fiszki",
+      "subhead": "Prześlij zdjęcie swoich notatek albo strony z podręcznika. AI odczytuje obraz i przygotowuje karty z pytaniem i odpowiedzią, które sprawdzasz przed pobraniem.",
+      "steps": {
+        "0": {
+          "title": "Wybierz zdjęcie lub zrzut ekranu",
+          "body": "Jedna strona na obraz, płasko i równo oświetlona. JPEG, PNG, WebP, GIF lub HEIC, do 10 MB."
+        },
+        "1": {
+          "title": "AI przygotowuje karty",
+          "body": "Zdjęcie na talię odczytuje obraz i pisze karty z pytaniem i odpowiedzią. Każdą sprawdzasz przed pobraniem."
+        },
+        "2": {
+          "title": "Otwórz ją w Anki",
+          "body": "Kliknij dwukrotnie plik .apkg. Twoje karty są gotowe do nauki."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy odczyta moje pismo odręczne?",
+          "a": "Czytelne pismo odręczne odczytuje się dobrze. Im wyraźniejsze pismo i lepsze światło, tym mniej poprawek przy sprawdzaniu. Każda karta jest pokazywana przed pobraniem, więc źle odczytane słowo wyłapiesz, zanim trafi do twojej talii."
+        },
+        "1": {
+          "q": "Jakie formaty zdjęć mogę przesłać?",
+          "a": "JPEG, PNG, WebP, GIF i HEIC/HEIF (format, w którym iPhone domyślnie robi zdjęcia), do 10 MB na zdjęcie. Możesz zrobić zdjęcie aparatem albo wybrać je z biblioteki."
+        },
+        "2": {
+          "q": "Czy mogę sprawdzić karty, zanim trafią do Anki?",
+          "a": "Tak. AI odczytuje zdjęcie i przygotowuje karty, a potem pokazuje każdą kartę do sprawdzenia. Popraw źle odczytane słowo, usuń kartę, której nie chcesz, i zachowaj resztę, zanim pobierzesz plik APKG."
+        },
+        "3": {
+          "q": "Ile zdjęć mogę zamienić w karty?",
+          "a": "Dodaj kilka zdjęć naraz: jedno na stronę albo kilka stron z tego samego tematu za jednym razem. Plan darmowy obejmuje 5 zdjęć miesięcznie. Płatne plany zawierają miesięczną pulę kredytów AI na zdjęcia."
+        },
+        "4": {
+          "q": "Mam notatki w PDF, a nie na zdjęciu. Co wtedy?",
+          "a": "Użyj zamiast tego PDF do Anki. Odczytuje cały rozdział w jednym przesłaniu, co jest szybsze niż fotografowanie każdej strony. Zdjęcie do Anki jest dla obrazów: odręcznych notatek, pojedynczej strony podręcznika albo sfotografowanego slajdu z wykładu."
+        }
+      },
+      "relatedLinks": {
+        "0": "Odręczne notatki do Anki: poradnik",
+        "1": "Zasłanianie obrazu w Anki: poradnik",
+        "2": "Zamień PDF na Anki",
+        "3": "Generator fiszek AI"
+      }
+    },
+    "convert-screenshot-to-anki": {
+      "h1": "Zrzut ekranu do Anki: zamień przechwycony slajd w fiszki",
+      "subhead": "Prześlij zrzut ekranu slajdu, wykresu albo strony. AI odczytuje obraz i pisze pytanie i odpowiedź, które możesz edytować.",
+      "steps": {
+        "0": {
+          "title": "Wybierz zdjęcie lub zrzut ekranu",
+          "body": "Jedna strona na obraz, płasko i równo oświetlona. JPEG, PNG, WebP, GIF lub HEIC, do 10 MB."
+        },
+        "1": {
+          "title": "AI przygotowuje karty",
+          "body": "Zdjęcie na talię odczytuje obraz i pisze karty z pytaniem i odpowiedzią. Każdą sprawdzasz przed pobraniem."
+        },
+        "2": {
+          "title": "Otwórz ją w Anki",
+          "body": "Kliknij dwukrotnie plik .apkg. Twoje karty są gotowe do nauki."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Zrzut ekranu czy zdjęcie: której strony potrzebuję?",
+          "a": "Zrzut ekranu to cyfrowe przechwycenie: slajd, strona internetowa, PDF na twoim ekranie. Zdjęcie robisz aparatem: strona podręcznika, tablica, odręczne notatki. Oba działają tutaj; droga z aparatem jest opisana na stronie Zdjęcie do Anki."
+        },
+        "1": {
+          "q": "Czy muszę coś przepisywać?",
+          "a": "Nie. AI odczytuje tekst z obrazu i pisze kartę. Edytujesz tylko to, co chcesz zmienić."
+        },
+        "2": {
+          "q": "Czy mogę zasłonić część diagramu zamiast zwykłego pytania i odpowiedzi?",
+          "a": "Do diagramów z podpisami, w których chcesz zasłaniać po jednym obszarze, użyj zasłaniania obrazu w Anki."
+        },
+        "3": {
+          "q": "A jeśli karta wyjdzie źle?",
+          "a": "Edytuj ją przed pobraniem. Pytanie i odpowiedź to pola tekstowe, więc przepisz je, a jeśli AI źle odczytało obraz, prześlij ponownie czystszy wycinek."
+        },
+        "4": {
+          "q": "Czy to za darmo?",
+          "a": "W planie darmowym możesz konwertować do miesięcznego limitu kart. Intensywniejsze używanie i większe pliki obejmuje subskrypcja."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień zdjęcie notatek w karty Anki",
+        "1": "Zasłanianie obrazu w Anki: poradnik",
+        "2": "Generator fiszek AI",
+        "3": "Zamień PDF na Anki"
+      }
+    },
+    "convert-txt-to-anki": {
+      "h1": "Plik tekstowy do Anki: zamień zwykłą listę .txt w fiszki",
+      "subhead": "Prześlij zwykły plik .txt lub .md i pobierz talię .apkg. Wiersze z pojęciem i definicją stają się kartami, które możesz edytować w Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak sformatować każdy wiersz w pliku .txt?",
+          "a": "Wpisz pojęcie i jego znaczenie w jednym wierszu, oddzielone ' - ' albo ' = ' (ze spacją po obu stronach) lub tabulatorem. Na przykład: 'Mitochondria - elektrownia komórki'. Każdy wiersz staje się jedną kartą."
+        },
+        "1": {
+          "q": "Czy mogę zamiast tego pisać pytania i odpowiedzi?",
+          "a": "Tak. Zacznij pytanie od 'Q:', a odpowiedź wpisz w następnym wierszu, zaczynając od 'A:'. Jedno pytanie i jedna odpowiedź dają jedną kartę. Jeśli twój plik już dziś się konwertuje, będzie konwertowany tak samo. W przeciwnym razie tekst poza pytaniem i jego odpowiedzią nie trafia do talii, a pytanie, którego 2anki nie potrafi odczytać na pewno, jest pomijane zamiast zgadywane."
+        },
+        "2": {
+          "q": "Czy zwykłe akapity notatek staną się kartami?",
+          "a": "Nie. Wiersz potrzebuje separatora (' - ', ' = ' lub tabulatora) albo pary Q: i A:, żeby podzielić się na przód i tył. Wiersz tekstu bez separatora jest pomijany, zamiast stać się pustą kartą. Jeśli masz notatki ciągłym tekstem, dodaj separator albo użyj struktury z punktami."
+        },
+        "3": {
+          "q": "Czy mogę robić karty cloze z pliku tekstowego?",
+          "a": "Tak. Otocz słowo grawisami, na przykład `fotosynteza`, albo zostaw lukę jako ___, a ten wiersz stanie się kartą cloze zamiast karty z przodem i tyłem."
+        },
+        "4": {
+          "q": "Skąd bierze się nazwa talii?",
+          "a": "Z nazwy pliku. 'Hiszpańskie czasowniki.txt' staje się talią o nazwie Hiszpańskie czasowniki. Jeśli plik zaczyna się od nagłówka Markdown, użyty zostanie ten nagłówek."
+        },
+        "5": {
+          "q": "Czy .md różni się od .txt?",
+          "a": "Trochę. Plik .txt jest czytany wiersz po wierszu, w formach opisanych wyżej. Plik .md jest najpierw czytany jako Markdown, więc jego zagnieżdżone punkty i nagłówki z tekstem pod spodem też mogą stać się kartami."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień notatki z Markdown i Obsidian na Anki",
+        "1": "Zamień arkusz CSV lub Excel na Anki",
+        "2": "Notatki z wykładów do Anki: poradnik",
+        "3": "Zobacz wszystkie konwertery"
       }
     }
   }

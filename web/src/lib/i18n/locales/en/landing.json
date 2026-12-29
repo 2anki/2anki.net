@@ -310,7 +310,7 @@
         },
         "1": {
           "q": "Do I need a Notion integration token?",
-          "a": "Yes — connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time."
+          "a": "Yes. Connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time."
         },
         "2": {
           "q": "What happens to images and code blocks?",
@@ -390,15 +390,15 @@
       "faqs": {
         "0": {
           "q": "Will it read scanned PDFs?",
-          "a": "Only if the scan has a text layer (OCR). Most modern textbooks and slide exports do. A photo of a page with no text layer can still become image cards: 2anki asks whether two pages make one card or each page makes its own. For text cards, run it through an OCR tool first — macOS Preview and Adobe Acrobat both do this — then turn on \"Extract text from PDFs\" in the card options."
+          "a": "Only if the scan has a text layer (OCR). Most modern textbooks and slide exports do. A photo of a page with no text layer can still become image cards: 2anki asks whether two pages make one card or each page makes its own. For text cards, run it through an OCR tool first (macOS Preview and Adobe Acrobat both do this), then turn on \"Extract text from PDFs\" in the card options."
         },
         "1": {
           "q": "How does it pick what becomes a card?",
-          "a": "A short line followed by longer text counts as a heading. Each heading becomes a card front and the text under it becomes the back. When a PDF has little text per page, like many slide exports, 2anki asks whether to make image cards instead; turn on \"Extract text from PDFs\" in the card options to make text cards from it. You can edit the cards in Anki after — we don't lock anything down."
+          "a": "A short line followed by longer text counts as a heading. Each heading becomes a card front and the text under it becomes the back. When a PDF has little text per page, like many slide exports, 2anki asks whether to make image cards instead; turn on \"Extract text from PDFs\" in the card options to make text cards from it. You can edit the cards in Anki after: we don't lock anything down."
         },
         "2": {
           "q": "Can I upload a whole textbook?",
-          "a": "Yes, but big PDFs take longer and can create huge decks. We recommend uploading one chapter at a time — easier to review, easier to share, and Anki handles 500-card decks better than 50,000-card ones."
+          "a": "Yes, but big PDFs take longer and can create huge decks. We recommend uploading one chapter at a time: easier to review, easier to share, and Anki handles 500-card decks better than 50,000-card ones."
         },
         "3": {
           "q": "What about diagrams and equations?",
@@ -551,6 +551,75 @@
     "convert-notion-toggles-to-anki": {
       "h1": "Notion toggles to Anki: one toggle, one card",
       "subhead": "Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, paste a link, get a .apkg.",
+      "steps": {
+        "0": {
+          "title": "Write toggles in Notion",
+          "body": "Each toggle is a card: the heading is the question, the content inside is the answer. Group toggles under subpages to split them into subdecks."
+        },
+        "1": {
+          "title": "Connect and paste the link",
+          "body": "Connect Notion once on the upload page, paste the page URL, and convert."
+        },
+        "2": {
+          "title": "Open it in Anki",
+          "body": "Double-click the .apkg. Front and back cards, ready to review."
+        }
+      },
+      "formats": {
+        "0": "Notion page link",
+        "1": "Notion HTML export"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How does a toggle become a card?",
+          "a": "The toggle heading is the front of the card and everything inside the toggle is the back. One toggle makes one card."
+        },
+        "1": {
+          "q": "Can nested toggles become subdecks?",
+          "a": "No. A toggle nested inside another folds into the parent card answer. To split cards into subdecks, put them on separate subpages, which do become subdecks."
+        },
+        "2": {
+          "q": "Do toggle headings (H1, H2, H3) work the same?",
+          "a": "A toggle heading with its own content makes one card, heading on the front. A toggle heading that holds other toggles instead makes one card per inner toggle instead of one large card."
+        },
+        "3": {
+          "q": "How do I make a cloze card from a toggle?",
+          "a": "Wrap the answer in inline code in the toggle heading, or write {{c1::...}} there, and you get a real Anki cloze card. Reading a cloze from the toggle content is a separate option that is off by default."
+        },
+        "4": {
+          "q": "Do I have to use toggles?",
+          "a": "No. Tables and headings can also source cards from the same page. Turn each one on or off from the Rules page."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion pages to Anki",
+        "1": "Convert Notion tables to Anki",
+        "2": "Convert a Notion export to Anki",
+        "3": "Which Notion blocks convert",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Chemistry::Acids and bases",
         "noteType": "Basic",
@@ -562,6 +631,71 @@
     "convert-notion-export-to-anki": {
       "h1": "Notion export to Anki: upload a .zip, get a deck",
       "subhead": "Already exported your Notion page? Drop the .zip or HTML file and download a .apkg. No connection, no reformatting.",
+      "steps": {
+        "0": {
+          "title": "Export from Notion",
+          "body": "Open the … menu, choose Export, and pick HTML with subpages. Notion gives you a .zip."
+        },
+        "1": {
+          "title": "Upload the .zip",
+          "body": "Drop it on the upload page. Images and subpages inside the export come along."
+        },
+        "2": {
+          "title": "Open it in Anki",
+          "body": "Double-click the .apkg. Your cards are ready to study."
+        }
+      },
+      "formats": {
+        "0": ".zip (HTML export)",
+        "1": "HTML"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do I need to connect Notion to convert an export?",
+          "a": "No. The export path works without a connection: you already have the file. Connecting Notion is only for pasting a live page link, which re-reads the page for you."
+        },
+        "1": {
+          "q": "How do I export a Notion page as HTML?",
+          "a": "Open the page, click the … menu in the top-right, choose Export, set the format to HTML, and include subpages. Notion builds a .zip you upload here."
+        },
+        "2": {
+          "q": "Do images and subpages survive the export?",
+          "a": "Yes. An HTML export bundles images and every included subpage, so the deck keeps them. Each subpage becomes its own subdeck."
+        },
+        "3": {
+          "q": "Can I upload a Markdown or CSV export instead?",
+          "a": "You can, but HTML is the most faithful. Markdown works too, since nested bullets become front and back, but some Notion formatting does not carry over, and a CSV export drops embedded images. Use the Markdown or CSV converters if that is all you have."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion pages to Anki",
+        "1": "Convert Notion toggles to Anki",
+        "2": "Convert an HTML file to Anki",
+        "3": "Keep decks in sync with Notion",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Physics::Mechanics::Newton's laws",
         "noteType": "Basic",
@@ -656,6 +790,214 @@
         "front": "Smith credits the [...] of labour with the greatest improvement in its productive powers.",
         "back": "division",
         "extra": "Book I, Chapter 1."
+      }
+    },
+    "convert-photo-to-anki": {
+      "h1": "Photo to Anki: turn a picture of your notes into flashcards",
+      "subhead": "Upload a photo of your notes or a textbook page. AI reads the image and drafts question-and-answer cards you review before download.",
+      "steps": {
+        "0": {
+          "title": "Pick a photo or screenshot",
+          "body": "One page per image, flat and evenly lit. JPEG, PNG, WebP, GIF, or HEIC, up to 10 MB."
+        },
+        "1": {
+          "title": "AI drafts the cards",
+          "body": "Photo to Deck reads the image and writes question-and-answer cards. You check each one before download."
+        },
+        "2": {
+          "title": "Open it in Anki",
+          "body": "Double-click the .apkg file. Your cards are ready to study."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can it read my handwriting?",
+          "a": "Legible handwriting reads well. The clearer the writing and the better the lighting, the fewer corrections you make at the review step. Every card is shown before download, so you catch any misread word before it lands in your deck."
+        },
+        "1": {
+          "q": "What photo formats can I upload?",
+          "a": "JPEG, PNG, WebP, GIF, and HEIC/HEIF (the format an iPhone shoots by default), up to 10 MB per photo. You can take the photo with your camera or pick one from your library."
+        },
+        "2": {
+          "q": "Do I get to check the cards before they go into Anki?",
+          "a": "Yes. AI reads the photo and drafts the cards, then shows every card for review. Fix a misread word, cut a card you don't want, and keep the rest before you download the APKG file."
+        },
+        "3": {
+          "q": "How many photos can I turn into cards?",
+          "a": "Add several photos at once: one per page, or a few pages of the same topic in one go. The free plan covers 5 photos a month. Paid plans include a monthly AI credit allowance for photos."
+        },
+        "4": {
+          "q": "I have the notes as a PDF, not a photo. What then?",
+          "a": "Use PDF to Anki instead. It reads a whole chapter in one upload, which is faster than photographing each page. Photo to Anki is for pictures: handwritten notes, a single textbook page, or a lecture slide you snapped."
+        }
+      },
+      "relatedLinks": {
+        "0": "Handwritten notes to Anki: a guide",
+        "1": "Image occlusion in Anki: a guide",
+        "2": "Convert a PDF to Anki",
+        "3": "AI flashcard generator"
+      }
+    },
+    "convert-screenshot-to-anki": {
+      "h1": "Screenshot to Anki: turn a captured slide into flashcards",
+      "subhead": "Upload a screenshot of a slide, chart, or page. AI reads the image and writes a question and answer you can edit.",
+      "steps": {
+        "0": {
+          "title": "Pick a photo or screenshot",
+          "body": "One page per image, flat and evenly lit. JPEG, PNG, WebP, GIF, or HEIC, up to 10 MB."
+        },
+        "1": {
+          "title": "AI drafts the cards",
+          "body": "Photo to Deck reads the image and writes question-and-answer cards. You check each one before download."
+        },
+        "2": {
+          "title": "Open it in Anki",
+          "body": "Double-click the .apkg file. Your cards are ready to study."
+        }
+      },
+      "formats": {
+        "0": "JPEG",
+        "1": "PNG",
+        "2": "WebP",
+        "3": "GIF",
+        "4": "HEIC"
+      },
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Screenshot vs photo: which page do I want?",
+          "a": "A screenshot is a digital capture: a slide, a webpage, a PDF on your screen. A photo is taken with your camera: a textbook page, a whiteboard, handwritten notes. Both work here; the camera path lives on the photo to Anki page."
+        },
+        "1": {
+          "q": "Do I have to retype anything?",
+          "a": "No. The AI reads the text in the image and writes the card. You edit only what you want to change."
+        },
+        "2": {
+          "q": "Can I hide part of a diagram instead of a plain question and answer?",
+          "a": "For labelled diagrams where you want to blank out one region at a time, use image occlusion in Anki."
+        },
+        "3": {
+          "q": "What if the card comes out wrong?",
+          "a": "Edit it before downloading. The question and answer are text fields, so rewrite them, and re-upload a cleaner crop if the AI misread the image."
+        },
+        "4": {
+          "q": "Is it free?",
+          "a": "You can convert on the free plan up to the monthly card limit. Heavier use and larger uploads are covered by a subscription."
+        }
+      },
+      "relatedLinks": {
+        "0": "Turn a photo of your notes into Anki cards",
+        "1": "Image occlusion in Anki: a guide",
+        "2": "AI flashcard generator",
+        "3": "Convert a PDF to Anki"
+      }
+    },
+    "convert-txt-to-anki": {
+      "h1": "Text file to Anki: turn a plain .txt list into flashcards",
+      "subhead": "Upload a plain .txt or .md file and download a .apkg deck. Term-and-definition lines become cards you can edit in Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How should I format each line in the .txt file?",
+          "a": "Put the term and its meaning on one line, separated by ' - ' or ' = ' (a space on each side), or by a Tab. For example: 'Mitochondria - the powerhouse of the cell'. Each line becomes one card."
+        },
+        "1": {
+          "q": "Can I write questions and answers instead?",
+          "a": "Yes. Start the question with 'Q:' and put its answer on the next line, starting with 'A:'. One question and one answer make one card. If your file already converts today, it converts the same way. Otherwise, text outside a question and its answer is left out, and a question 2anki can't read for sure is skipped instead of guessed at."
+        },
+        "2": {
+          "q": "Will plain paragraphs of notes become cards?",
+          "a": "No. A line needs a separator (' - ', ' = ', or a Tab), or a Q: and A: pair, to split into a front and back. A prose line with no separator is skipped instead of becoming a blank card. If you have running notes, add the separator or use a bullet structure."
+        },
+        "3": {
+          "q": "Can I make cloze deletion cards from a text file?",
+          "a": "Yes. Wrap a word in backticks, like `photosynthesis`, or leave a blank as ___, and that line converts to a cloze card instead of a front/back card."
+        },
+        "4": {
+          "q": "What names the deck?",
+          "a": "The filename. 'Spanish Verbs.txt' becomes a deck called Spanish Verbs. If the file starts with a Markdown heading, that heading is used instead."
+        },
+        "5": {
+          "q": "Is .md any different from .txt?",
+          "a": "A little. A .txt is read line by line, in the shapes above. A .md is read as Markdown first, so its nested bullets and its headings with text under them can become cards too."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Markdown and Obsidian notes to Anki",
+        "1": "Convert a CSV or Excel sheet to Anki",
+        "2": "Lecture notes to Anki: a guide",
+        "3": "Browse every converter"
       }
     }
   }

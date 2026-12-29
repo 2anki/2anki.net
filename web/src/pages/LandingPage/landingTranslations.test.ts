@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import type { LandingCopy } from './types';
+import { pageKeyFromPathname } from './pageKeyFromPathname';
 
 type Tree = { [key: string]: string | Tree };
 
@@ -57,18 +58,13 @@ const PAGES_STILL_IN_ENGLISH = [
   'convert-language-reactor-to-anki',
   'convert-lingvist-to-anki',
   'convert-markdown-to-anki',
-  'convert-notion-export-to-anki',
   'convert-notion-tables-to-anki',
   'convert-notion-to-anki',
-  'convert-notion-toggles-to-anki',
   'convert-obsidian-to-anki',
   'convert-onenote-to-anki',
   'convert-pdf-to-anki',
-  'convert-photo-to-anki',
   'convert-pleco-to-anki',
-  'convert-screenshot-to-anki',
   'convert-studystack-to-anki',
-  'convert-txt-to-anki',
   'convert-word-to-anki',
   'convert-zorbi-to-anki',
   'goodnotes-to-anki',
@@ -138,8 +134,7 @@ const ENGLISH_LANDING_COPIES = [
   ...CONVERT_LANDING_PAGES.values(),
 ].filter((copy) => copy.htmlLang == null || copy.htmlLang === 'en');
 
-const pageKeyOf = (copy: LandingCopy) =>
-  copy.pathname.replace(/^\//, '').replace(/\/$/, '').replace(/\//g, '-');
+const pageKeyOf = (copy: LandingCopy) => pageKeyFromPathname(copy.pathname);
 
 function copyStrings(copy: LandingCopy): Array<[string, string]> {
   const page = `pages.${pageKeyOf(copy)}`;
