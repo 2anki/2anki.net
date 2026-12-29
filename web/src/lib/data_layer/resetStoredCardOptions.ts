@@ -1,5 +1,6 @@
 import CardOption from './model/CardOption';
 import { clearSavedCardSettings } from '../upload/savedCardSettings';
+import { forgetPdfPagePairsChoice } from '../upload/pdfFallback';
 
 export const CARD_OPTION_VALUE_KEYS = [
   'deckName',
@@ -41,4 +42,5 @@ export const resetStoredCardOptions = (options: CardOption[]) => {
 export const resetAllSavedCardSettings = (options: CardOption[]) => {
   resetStoredCardOptions(options);
   clearSavedCardSettings();
+  forgetPdfPagePairsChoice();
 };

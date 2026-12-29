@@ -37,6 +37,9 @@ import {
   markAiPreviewCheckout,
 } from '../../../../components/AiPreviewGate/aiPreviewCheckout';
 import i18n from '../../../../lib/i18n';
+import CardOption from '../../../../lib/data_layer/model/CardOption';
+import { syncLocalStorage } from '../../../../lib/data_layer/syncLocalStorage';
+import { recordPdfPagePairsChoice } from '../../../../lib/upload/pdfFallback';
 
 vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({
@@ -15433,8 +15436,33 @@ describe('UploadForm PDF with no readable text', () => {
       }
     );
 
+    it('keeps two pages per card when page pairs holds only the seeded default', async () => {
+      syncLocalStorage([
+        new CardOption(
+          'pdf-page-pairs',
+          'Two pages make one card',
+          'Every 2 pages become one image card.',
+          false
+        ),
+      ]);
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(deckResponse({ 'X-Pdf-Fallback': 'pairs' }));
+      vi.stubGlobal('fetch', fetchMock);
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} />
+      );
+      selectFile(container, 'slides.pdf');
+      await submitForm(container);
+
+      expect(globalThis.localStorage.getItem('pdf-page-pairs')).toBe('false');
+      expect(await screen.findByText(pagePairsNote)).toBeInTheDocument();
+      expect(sentFallback(fetchMock)).toBe('pairs');
+    });
+
     it('makes one card per page when the visitor turned page pairs off', async () => {
       globalThis.localStorage.setItem('pdf-page-pairs', 'false');
+      recordPdfPagePairsChoice();
       const fetchMock = vi
         .fn()
         .mockResolvedValue(deckResponse({ 'X-Pdf-Fallback': 'single' }));
@@ -15470,6 +15498,7 @@ describe('UploadForm PDF with no readable text', () => {
 
     it('keeps a remembered layout over the page pairs setting', async () => {
       globalThis.localStorage.setItem('pdf-page-pairs', 'false');
+      recordPdfPagePairsChoice();
       globalThis.localStorage.setItem('pdf-fallback', 'pairs');
       const fetchMock = vi
         .fn()
@@ -15615,6 +15644,7 @@ describe('UploadForm PDF with no readable text', () => {
     async ({ locals, pagePairs }) => {
       if (pagePairs != null) {
         globalThis.localStorage.setItem('pdf-page-pairs', pagePairs);
+        recordPdfPagePairsChoice();
       }
       mockUseUserLocals.mockReturnValue({
         data: { user: { id: 7 }, locals },

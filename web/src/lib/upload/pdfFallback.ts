@@ -24,14 +24,31 @@ export function readRememberedPdfFallback(): PdfFallbackMode | null {
   }
 }
 
-// A visitor without an account gets a deck instead of the question. Two
-// pages per card stays the layout until the visitor turns the page pairs
-// option off, which asks for one card per page.
+export const PDF_PAGE_PAIRS_CHOSEN_KEY = 'pdf-page-pairs-chosen';
+
+export function recordPdfPagePairsChoice(): void {
+  try {
+    globalThis.localStorage.setItem(PDF_PAGE_PAIRS_CHOSEN_KEY, 'true');
+  } catch {
+    // Without storage the visitor keeps two pages per card.
+  }
+}
+
+export function forgetPdfPagePairsChoice(): void {
+  try {
+    globalThis.localStorage.removeItem(PDF_PAGE_PAIRS_CHOSEN_KEY);
+  } catch {
+    // Nothing was stored.
+  }
+}
+
 export function visitorPdfFallback(): PdfFallbackMode {
   try {
-    return globalThis.localStorage.getItem('pdf-page-pairs') === 'false'
-      ? 'single'
-      : 'pairs';
+    const storage = globalThis.localStorage;
+    const turnedPagePairsOff =
+      storage.getItem(PDF_PAGE_PAIRS_CHOSEN_KEY) === 'true' &&
+      storage.getItem('pdf-page-pairs') === 'false';
+    return turnedPagePairsOff ? 'single' : 'pairs';
   } catch {
     return 'pairs';
   }

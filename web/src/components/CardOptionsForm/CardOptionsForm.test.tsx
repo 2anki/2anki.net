@@ -1245,6 +1245,42 @@ describe('CardOptionsForm AI checkbox analytics', () => {
     expect(localStorage.getItem('ai-choice-at')).toBeNull();
   });
 
+  it.each([
+    { who: 'a signed-out visitor', isLoggedIn: false },
+    { who: 'a signed-in account', isLoggedIn: true },
+  ])(
+    'marks page pairs as chosen when $who switches it',
+    async ({ isLoggedIn }) => {
+      mockGetSettingsCardOptions.mockResolvedValue([
+        new CardOptionModel(
+          'pdf-page-pairs',
+          'Two pages make one card',
+          'Pair PDF pages.',
+          false
+        ),
+      ]);
+      localStorage.setItem('pdf-page-pairs', 'true');
+      renderForm(isLoggedIn, { onReset: vi.fn(), setError: vi.fn() });
+
+      fireEvent.click(
+        await screen.findByRole('checkbox', { name: 'Two pages make one card' })
+      );
+
+      expect(localStorage.getItem('pdf-page-pairs')).toBe('false');
+      expect(localStorage.getItem('pdf-page-pairs-chosen')).toBe('true');
+    }
+  );
+
+  it('does not mark page pairs as chosen when another checkbox changes', async () => {
+    renderForm(false, { onReset: vi.fn(), setError: vi.fn() });
+
+    fireEvent.click(
+      await screen.findByRole('checkbox', { name: 'Embed images in cards' })
+    );
+
+    expect(localStorage.getItem('pdf-page-pairs-chosen')).toBeNull();
+  });
+
   it('records nothing for other checkboxes', async () => {
     renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
 
