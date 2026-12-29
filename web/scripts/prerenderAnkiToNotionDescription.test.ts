@@ -29,15 +29,16 @@ beforeEach(() => {
 });
 
 describe('prerendered /anki-to-notion description', () => {
-  it('writes the free import cap as 1000, with no separator', () => {
+  it('writes the free import cap as 1000 notes, with no separator', () => {
     emitLandingPages(buildDir);
     const html = readFileSync(
       join(buildDir, 'anki-to-notion', 'index.html'),
       'utf8'
     );
     expect(html).toContain(
-      'Free: up to 1000 cards per import, no add-on required.'
+      'Free: up to 1000 notes per import, no add-on required.'
     );
-    expect(html).not.toContain('1,000 cards per import');
+    expect(html).not.toContain('1,000 notes per import');
+    expect(html).not.toContain('cards per import');
   });
 });

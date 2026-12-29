@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-anki-to-notion-counts-notes",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "The Anki to Notion page counts notes: forward and reverse cards from one note share one toggle"
+}
