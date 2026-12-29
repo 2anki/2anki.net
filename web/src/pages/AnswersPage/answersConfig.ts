@@ -685,7 +685,7 @@ const languageAppToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'The pattern behind every language app',
-      body: 'Almost every language app can export your saved words as a file, usually a CSV, a tab-separated text file, or a zip. 2anki reads that file and builds a deck: the first column on the front, the second column on the back. You do not retype anything. Export from your app, drag the file onto 2anki.net, click Convert, and open the .apkg in Anki.',
+      body: 'Almost every language app can export your saved words as a file, usually a CSV, a tab-separated text file, or a zip. 2anki reads that file and builds a deck: the word on the front, its meaning on the back. You do not retype anything. Export from your app, drag the file onto 2anki.net, click Convert, and open the .apkg in Anki.',
     },
     {
       heading: 'Language Reactor: saved phrases as text cards',

@@ -176,7 +176,11 @@ class FallbackParser {
         note.back = rest.join('\t').trim();
         note.number = notes.length;
         notes.push(note);
-      } else if (notes.length > 0 && !this.isHeadingLine(line)) {
+      } else if (
+        notes.length > 0 &&
+        !this.isHeadingLine(line) &&
+        !this.isPlecoCategoryLine(line)
+      ) {
         this.appendDefinitionLine(notes[notes.length - 1], line.trim());
       }
     }
@@ -185,6 +189,10 @@ class FallbackParser {
 
   private isHeadingLine(line: string): boolean {
     return /^#{1,6}\s/.test(line.trim());
+  }
+
+  private isPlecoCategoryLine(line: string): boolean {
+    return line.trim().startsWith('//');
   }
 
   private appendDefinitionLine(note: Note, line: string): void {
