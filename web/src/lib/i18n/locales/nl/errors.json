@@ -192,6 +192,18 @@
         "title": "Een instelling die in deze browser is opgeslagen, is te lang om met je upload mee te sturen.",
         "detail": "Open Instellingen, kies Terug naar standaardwaarden en upload opnieuw."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "We konden deze PDF niet lezen.",
+      "detail": "Hij is misschien beschadigd, beveiligd met een wachtwoord of een niet-ondersteunde variant. Exporteer de PDF opnieuw of splits hem in kleinere bestanden."
+    },
+    "docx_processing_failed": {
+      "title": "We konden deze .docx niet lezen.",
+      "detail": "Hij is misschien hernoemd vanuit een ander formaat. Exporteer hem opnieuw vanuit Word of Google Docs."
+    },
+    "notion_unavailable": {
+      "title": "Notion heeft op dit moment problemen.",
+      "detail": "Probeer het over een minuut opnieuw."
     }
   },
   "presenter": {

@@ -9,7 +9,9 @@
     "openNavigation": "ナビゲーションを開く",
     "home": "2anki ホーム",
     "skipToContent": "コンテンツへスキップ",
-    "sidebarLabel": "メインナビゲーション"
+    "sidebarLabel": "メインナビゲーション",
+    "expand": "展開する",
+    "collapse": "折りたたむ"
   },
   "theme": {
     "appearance": "外観",

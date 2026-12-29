@@ -113,6 +113,41 @@ describe('deck-builder crash and Claude refusal copy in German', () => {
   );
 });
 
+describe('upload codes the server explains in English, in Russian', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('ru');
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    [
+      'pdf_processing_failed',
+      'We could not read this PDF. It may be corrupted, password-protected, or an unsupported variant. Try re-exporting the PDF or splitting it into smaller files.',
+      'Не удалось прочитать этот PDF.',
+    ],
+    [
+      'docx_processing_failed',
+      "We couldn't read this .docx. It may have been renamed from another format. Try re-exporting it from Word or Google Docs.",
+      'Не удалось прочитать этот .docx.',
+    ],
+    [
+      'notion_unavailable',
+      'Notion is having trouble right now. Try again in a minute.',
+      'У Notion сейчас неполадки.',
+    ],
+  ] as const)(
+    'shows %s in Russian instead of the server text',
+    (code, serverMessage, russianTitle) => {
+      const result = classifyUploadError({ code, message: serverMessage });
+      expect(result.title).toBe(russianTitle);
+      expect(result.detail).toMatch(/[А-Яа-яЁё]/);
+    }
+  );
+});
+
 describe('classifyUploadError translated answers', () => {
   afterEach(async () => {
     await i18n.changeLanguage('en');

@@ -10067,13 +10067,32 @@ describe('UploadForm deck result and resends of kept files', () => {
       400,
       'pdf_processing_failed',
       'We could not read this PDF.',
+      /We couldn't read this PDF\./,
     ],
-    ['an empty deck', 400, 'unknown', 'No cards found in your upload.'],
-    ['Claude declining the file', 400, 'unknown', 'Claude declined this file.'],
-    ['a deck writer crash', 500, 'unknown', 'Something broke on our end.'],
+    [
+      'an empty deck',
+      400,
+      'unknown',
+      'No cards found in your upload.',
+      'No cards found in your upload.',
+    ],
+    [
+      'Claude declining the file',
+      400,
+      'unknown',
+      'Claude declined this file.',
+      'Claude declined this file.',
+    ],
+    [
+      'a deck writer crash',
+      500,
+      'unknown',
+      'Something broke on our end.',
+      'Something broke on our end.',
+    ],
   ])(
-    'leaves the unlock step and shows the server copy for %s',
-    async (_failure, status, code, message) => {
+    'leaves the unlock step and shows the failure copy for %s',
+    async (_failure, status, code, message, shown) => {
       stubUnlockAnswer({ code, message }, status);
       const { container } = renderUploadForm(
         <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
@@ -10081,7 +10100,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       await submitFiles(container, ['locked.pdf']);
       await unlockWithPassword();
 
-      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(await screen.findByText(shown)).toBeInTheDocument();
       expect(screen.queryByLabelText('PDF password')).toBeNull();
       expect(
         screen.queryByText(

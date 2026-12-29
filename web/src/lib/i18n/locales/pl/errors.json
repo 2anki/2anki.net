@@ -198,6 +198,18 @@
         "title": "Ustawienie zapisane w tej przeglądarce jest za długie, żeby wysłać je z plikiem.",
         "detail": "Otwórz Ustawienia, wybierz Przywróć domyślne i prześlij plik ponownie."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "Nie udało się odczytać tego pliku PDF.",
+      "detail": "Może być uszkodzony, chroniony hasłem albo w nieobsługiwanym wariancie. Wyeksportuj PDF ponownie lub podziel go na mniejsze pliki."
+    },
+    "docx_processing_failed": {
+      "title": "Nie udało się odczytać tego pliku .docx.",
+      "detail": "Może mieć zmienioną nazwę z innego formatu. Wyeksportuj go ponownie z Worda lub Dokumentów Google."
+    },
+    "notion_unavailable": {
+      "title": "Notion ma teraz problemy.",
+      "detail": "Spróbuj ponownie za minutę."
     }
   },
   "presenter": {

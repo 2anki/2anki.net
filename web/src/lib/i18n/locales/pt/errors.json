@@ -192,6 +192,18 @@
         "title": "Uma configuração salva neste navegador é longa demais para ir junto com o arquivo.",
         "detail": "Abra as Configurações, escolha Restaurar para os padrões e envie de novo."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "Não conseguimos ler este PDF.",
+      "detail": "Ele pode estar danificado, protegido por senha ou ser uma variante sem suporte. Exporte o PDF de novo ou divida-o em arquivos menores."
+    },
+    "docx_processing_failed": {
+      "title": "Não conseguimos ler este .docx.",
+      "detail": "Ele pode ter sido renomeado a partir de outro formato. Exporte-o de novo pelo Word ou Google Docs."
+    },
+    "notion_unavailable": {
+      "title": "O Notion está com problemas agora.",
+      "detail": "Tente de novo em um minuto."
     }
   },
   "presenter": {

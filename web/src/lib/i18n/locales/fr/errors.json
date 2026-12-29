@@ -192,6 +192,18 @@
         "title": "Un réglage enregistré dans ce navigateur est trop long pour être envoyé avec ton fichier.",
         "detail": "Ouvre les Réglages, choisis Réinitialiser aux valeurs par défaut, puis importe à nouveau."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "Impossible de lire ce PDF.",
+      "detail": "Il est peut-être endommagé, protégé par un mot de passe ou dans une variante non prise en charge. Exporte à nouveau le PDF ou divise-le en fichiers plus petits."
+    },
+    "docx_processing_failed": {
+      "title": "Impossible de lire ce .docx.",
+      "detail": "Il a peut-être été renommé depuis un autre format. Exporte-le à nouveau depuis Word ou Google Docs."
+    },
+    "notion_unavailable": {
+      "title": "Notion rencontre des difficultés en ce moment.",
+      "detail": "Réessaie dans une minute."
     }
   },
   "presenter": {

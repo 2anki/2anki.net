@@ -442,7 +442,9 @@ export function Sidebar({
           ) : (
             <ArrowLeftIcon width={16} height={16} />
           )}
-          <span>{collapsed ? 'Expand' : 'Collapse'}</span>
+          <span>
+            {collapsed ? t('chrome:nav.expand') : t('chrome:nav.collapse')}
+          </span>
         </span>
       </button>
     </>

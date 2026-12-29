@@ -192,6 +192,18 @@
         "title": "Un ajuste guardado en este navegador es demasiado largo para enviarlo con tu archivo.",
         "detail": "Abre Ajustes, elige Restablecer los valores predeterminados y vuelve a subir el archivo."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "No pudimos leer este PDF.",
+      "detail": "Puede estar dañado, protegido con contraseña o ser una variante no compatible. Exporta el PDF de nuevo o divídelo en archivos más pequeños."
+    },
+    "docx_processing_failed": {
+      "title": "No pudimos leer este .docx.",
+      "detail": "Puede que se haya renombrado desde otro formato. Expórtalo de nuevo desde Word o Google Docs."
+    },
+    "notion_unavailable": {
+      "title": "Notion tiene problemas en este momento.",
+      "detail": "Vuelve a intentarlo en un minuto."
     }
   },
   "presenter": {

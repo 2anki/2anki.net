@@ -192,6 +192,18 @@
         "title": "Eine in diesem Browser gespeicherte Einstellung ist zu lang, um sie mit deinem Upload zu senden.",
         "detail": "Öffne die Einstellungen, wähle Auf Voreinstellungen zurücksetzen und lade erneut hoch."
       }
+    },
+    "pdf_processing_failed": {
+      "title": "Wir konnten diese PDF nicht lesen.",
+      "detail": "Sie ist vielleicht beschädigt, passwortgeschützt oder eine nicht unterstützte Variante. Exportiere die PDF erneut oder teile sie in kleinere Dateien auf."
+    },
+    "docx_processing_failed": {
+      "title": "Wir konnten diese .docx nicht lesen.",
+      "detail": "Sie wurde vielleicht aus einem anderen Format umbenannt. Exportiere sie erneut aus Word oder Google Docs."
+    },
+    "notion_unavailable": {
+      "title": "Notion hat gerade Probleme.",
+      "detail": "Versuch es in einer Minute erneut."
     }
   },
   "presenter": {

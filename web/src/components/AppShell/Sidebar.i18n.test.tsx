@@ -127,6 +127,23 @@ describe('Sidebar in German', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('translates the visible collapse and expand rail label in German', () => {
+    renderWithProviders(<Sidebar {...sidebarProps} />);
+    const rail = screen.getByRole('button', {
+      name: deChrome.nav.collapseSidebar,
+    });
+
+    expect(deChrome.nav.collapse).not.toBe('Collapse');
+    expect(rail).toHaveTextContent(deChrome.nav.collapse);
+
+    fireEvent.click(rail);
+
+    expect(deChrome.nav.expand).not.toBe('Expand');
+    expect(
+      screen.getByRole('button', { name: deChrome.nav.expandSidebar })
+    ).toHaveTextContent(deChrome.nav.expand);
+  });
+
   it('translates the skip link in the layout', () => {
     renderWithProviders(
       <SidebarLayout {...sidebarProps} onLogOut={vi.fn()}>
