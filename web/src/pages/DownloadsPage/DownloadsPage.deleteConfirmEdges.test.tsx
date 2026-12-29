@@ -339,6 +339,161 @@ describe('My decks delete confirmation edge cases', () => {
     }
   );
 
+  describe('bringing the delete error into view', () => {
+    const scrollIntoView = vi.fn();
+
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    it('scrolls to the error on each failed delete, so a user far down the list sees it', async () => {
+      backend.deleteUpload
+        .mockRejectedValueOnce(statusError(500))
+        .mockRejectedValueOnce(statusError(500));
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('alert'));
+
+      await confirmDeleteOfFirstDeck();
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not scroll when the delete succeeds', async () => {
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a stale delete error from another source', () => {
+    const [dropbox, drive] = connectorSources;
+    const failingUploadDelete = () =>
+      backend.deleteUpload.mockRejectedValueOnce(statusError(500));
+
+    beforeEach(() => {
+      backend.getUploads.mockResolvedValue([buildUpload()]);
+      dropbox.showRow();
+      drive.showRow();
+    });
+
+    it.each([dropbox, drive])(
+      'clears after a $source delete succeeds following an upload delete failure',
+      async ({ rowName }) => {
+        failingUploadDelete();
+        await renderDownloads();
+
+        await confirmDeleteOfFirstDeck();
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+
+        await removeConnectorRow(rowName);
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByText(rowName)).not.toBeInTheDocument();
+        expect(screen.getByText('First synthetic deck')).toBeInTheDocument();
+      }
+    );
+
+    it.each([dropbox, drive])(
+      'clears after an upload delete succeeds following a $source delete failure',
+      async ({ rowName, deleteMock }) => {
+        deleteMock.mockRejectedValueOnce(statusError(500));
+        await renderDownloads();
+
+        await removeConnectorRow(rowName);
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+
+        await confirmDeleteOfFirstDeck();
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(
+          screen.queryByText('First synthetic deck')
+        ).not.toBeInTheDocument();
+        expect(screen.getByText(rowName)).toBeInTheDocument();
+      }
+    );
+
+    it('clears after a Dropbox delete succeeds following a Drive delete failure', async () => {
+      drive.deleteMock.mockRejectedValueOnce(statusError(500));
+      await renderDownloads();
+
+      await removeConnectorRow(drive.rowName);
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      await removeConnectorRow(dropbox.rowName);
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByText(drive.rowName)).toBeInTheDocument();
+    });
+
+    it('clears after a 404 delete elsewhere, since that deck is gone too', async () => {
+      failingUploadDelete();
+      dropbox.deleteMock.mockRejectedValueOnce(statusError(404));
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+      await removeConnectorRow(dropbox.rowName);
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByText(dropbox.rowName)).not.toBeInTheDocument();
+    });
+
+    it('clears after a Notion deck delete succeeds following an upload delete failure', async () => {
+      failingUploadDelete();
+      backend.getJobs.mockResolvedValue([buildJob()]);
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      await clickAndSettle(
+        screen.getByRole('button', {
+          name: 'Delete',
+          description: 'Synthetic Notion deck',
+        })
+      );
+      await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
+
+      expect(backend.deleteJob).toHaveBeenCalledWith(7);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('still shows the error when a second source then fails too', async () => {
+      failingUploadDelete();
+      dropbox.deleteMock.mockRejectedValueOnce(statusError(500));
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+      await removeConnectorRow(dropbox.rowName);
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't delete that deck. It's still here. Try again in a moment."
+      );
+      expect(screen.getByText(dropbox.rowName)).toBeInTheDocument();
+      expect(screen.getByText('First synthetic deck')).toBeInTheDocument();
+    });
+
+    it('keeps the error when a later delete sends the user to log in', async () => {
+      failingUploadDelete();
+      const signedOut = statusError(401);
+      dropbox.deleteMock.mockRejectedValueOnce(signedOut);
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+      await removeConnectorRow(dropbox.rowName);
+
+      expect(redirectOnError).toHaveBeenCalledWith(signedOut);
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+  });
+
   it('keeps the Notion deck and an enabled Delete button when the job delete fails', async () => {
     backend.getUploads.mockResolvedValue([]);
     backend.getJobs.mockResolvedValue([buildJob()]);

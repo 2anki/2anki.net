@@ -6,6 +6,8 @@ export type DeleteOutcome =
   | { kind: 'signedOut'; error: unknown }
   | { kind: 'failed' };
 
+export type DeleteResult = DeleteOutcome['kind'] | 'skipped';
+
 const statusOf = (error: unknown): unknown =>
   (error as { status?: unknown } | undefined)?.status;
 

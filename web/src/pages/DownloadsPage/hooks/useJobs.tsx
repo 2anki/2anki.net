@@ -29,7 +29,7 @@ export interface RestartUiState {
 
 interface UseJobsResult {
   jobs: JobResponse[];
-  deleteJob: (id: JobsId) => Promise<void>;
+  deleteJob: (id: JobsId) => Promise<boolean>;
   restartJob: (job: JobResponse) => Promise<void>;
   refreshJobs: () => Promise<void>;
   lastFetchedAt: Date | null;
@@ -123,10 +123,11 @@ export default function useJobs(
     }
   }
 
-  async function deleteJob(id: JobsId) {
+  async function deleteJob(id: JobsId): Promise<boolean> {
     try {
       await backend.deleteJob(id);
       setJobs((prev) => prev.filter((job) => job.id !== id));
+      return true;
     } catch (error) {
       if (
         error instanceof Error &&
@@ -136,6 +137,7 @@ export default function useJobs(
       } else {
         setError(error);
       }
+      return false;
     }
   }
 

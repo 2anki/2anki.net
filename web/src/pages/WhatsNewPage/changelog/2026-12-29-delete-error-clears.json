@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-delete-error-clears",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "On My decks, the \"Couldn't delete\" message now goes away once a delete works, and scrolls into view on a phone"
+}
