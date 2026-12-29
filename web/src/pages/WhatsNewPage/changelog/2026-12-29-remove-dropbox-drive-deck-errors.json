@@ -2,5 +2,5 @@
   "id": "2026-12-29-remove-dropbox-drive-deck-errors",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Removing a Dropbox or Google Drive deck from My decks now tells you when it didn't work, and a deck that was already gone just disappears"
+  "title": "Removing a Dropbox or Google Drive deck from My decks shows an error if it fails, and drops a deck already gone"
 }
