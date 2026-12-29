@@ -30,7 +30,7 @@
     "writingCards": "カードを作成しています",
     "thinking": "考えています",
     "dropToAttach": "ドロップして添付",
-    "dropHint": "PDF または画像、各 10 MB まで",
+    "dropHint": "PDF、画像、Word、ZIP、Markdown、テキスト。最大 5 ファイル、各 10 MB まで",
     "uploading": "アップロード中",
     "uploadFailed": "アップロードに失敗しました",
     "retry": "再試行",
@@ -49,8 +49,9 @@
     "studying": "何を勉強していますか？"
   },
   "errors": {
-    "cantAttachOne": "{{name}} は添付できません。ここでは PDF と画像ファイルのみ使えます。",
-    "cantAttachMany": "{{count}} 件のファイルは添付できません。ここでは PDF と画像ファイルのみ使えます。",
+    "cantAttachOne": "{{name}} は添付できません。PDF、画像、Word 文書、ZIP、Markdown、テキストファイルを添付してください。",
+    "cantAttachMany": "{{count}} 件のファイルは添付できません。PDF、画像、Word 文書、ZIP、Markdown、テキストファイルを添付してください。",
+    "tooManyFiles_other": "{{count}} 件のファイルは添付できません。1 件のメッセージに添付できるのは {{limit}} ファイルまでで、あと {{room}} ファイル追加できます。",
     "oversize": "{{name}} は {{size}} です。1 ファイルあたりの上限は 10 MB です。",
     "totalSize": "合計 {{size}} です。1 通のメッセージで送れるのは全ファイル合わせて 25 MB までです。",
     "send": "このメッセージを送信できませんでした。もう一度お試しください。",

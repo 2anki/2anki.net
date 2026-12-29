@@ -30,7 +30,7 @@
     "writingCards": "Deine Karten werden geschrieben",
     "thinking": "Denkt nach",
     "dropToAttach": "Zum Anhängen loslassen",
-    "dropHint": "PDF oder Bild, je bis zu 10 MB",
+    "dropHint": "PDF, Bild, Word, ZIP, Markdown oder Text. Bis zu 5 Dateien, je 10 MB",
     "uploading": "Wird hochgeladen",
     "uploadFailed": "Upload fehlgeschlagen",
     "retry": "Erneut versuchen",
@@ -50,8 +50,10 @@
     "studying": "Was lernst du gerade?"
   },
   "errors": {
-    "cantAttachOne": "{{name}} kann nicht angehängt werden. Hier funktionieren nur PDF- und Bilddateien.",
-    "cantAttachMany": "{{count}} Dateien können nicht angehängt werden. Hier funktionieren nur PDF- und Bilddateien.",
+    "cantAttachOne": "{{name}} kann nicht angehängt werden. Hänge eine PDF-, Bild-, Word-, ZIP-, Markdown- oder Textdatei an.",
+    "cantAttachMany": "{{count}} Dateien können nicht angehängt werden. Hänge eine PDF-, Bild-, Word-, ZIP-, Markdown- oder Textdatei an.",
+    "tooManyFiles_one": "{{count}} Datei kann nicht angehängt werden. Eine Nachricht trägt bis zu {{limit}} Dateien, Platz ist noch für {{room}}.",
+    "tooManyFiles_other": "{{count}} Dateien können nicht angehängt werden. Eine Nachricht trägt bis zu {{limit}} Dateien, Platz ist noch für {{room}}.",
     "oversize": "{{name}} ist {{size}}. Das Limit pro Datei liegt bei 10 MB.",
     "totalSize": "Das sind insgesamt {{size}}. Eine Nachricht kann über alle Dateien hinweg bis zu 25 MB tragen.",
     "send": "Diese Nachricht konnte nicht gesendet werden. Versuch es erneut.",

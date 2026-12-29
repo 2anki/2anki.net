@@ -30,7 +30,7 @@
     "writingCards": "Writing your cards",
     "thinking": "Thinking",
     "dropToAttach": "Drop to attach",
-    "dropHint": "PDF or image, up to 10 MB each",
+    "dropHint": "PDF, image, Word, ZIP, Markdown or text. Up to 5 files, 10 MB each",
     "uploading": "Uploading",
     "uploadFailed": "Upload failed",
     "retry": "Retry",
@@ -50,8 +50,10 @@
     "studying": "What are you studying?"
   },
   "errors": {
-    "cantAttachOne": "Can't attach {{name}}. Only PDF and image files work here.",
-    "cantAttachMany": "Can't attach {{count}} files. Only PDF and image files work here.",
+    "cantAttachOne": "Can't attach {{name}}. Attach a PDF, image, Word document, ZIP, Markdown or text file.",
+    "cantAttachMany": "Can't attach {{count}} files. Attach a PDF, image, Word document, ZIP, Markdown or text file.",
+    "tooManyFiles_one": "Can't attach {{count}} file. A message carries up to {{limit}} files, and there's room for {{room}} more.",
+    "tooManyFiles_other": "Can't attach {{count}} files. A message carries up to {{limit}} files, and there's room for {{room}} more.",
     "oversize": "{{name}} is {{size}}. The per-file limit is 10 MB.",
     "totalSize": "That's {{size}} total. A message can carry up to 25 MB across all files.",
     "send": "Couldn't send this message. Try again.",

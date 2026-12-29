@@ -30,7 +30,7 @@
     "writingCards": "Rédaction de tes cartes",
     "thinking": "Réflexion",
     "dropToAttach": "Dépose pour joindre",
-    "dropHint": "PDF ou image, jusqu'à 10 MB chacun",
+    "dropHint": "PDF, image, Word, ZIP, Markdown ou texte. Jusqu'à 5 fichiers de 10 MB chacun",
     "uploading": "Téléversement",
     "uploadFailed": "Échec du téléversement",
     "retry": "Réessayer",
@@ -50,8 +50,10 @@
     "studying": "Qu'est-ce que tu étudies ?"
   },
   "errors": {
-    "cantAttachOne": "Impossible de joindre {{name}}. Seuls les fichiers PDF et image fonctionnent ici.",
-    "cantAttachMany": "Impossible de joindre {{count}} fichiers. Seuls les fichiers PDF et image fonctionnent ici.",
+    "cantAttachOne": "Impossible de joindre {{name}}. Joins un PDF, une image, un document Word, un ZIP ou un fichier Markdown ou texte.",
+    "cantAttachMany": "Impossible de joindre {{count}} fichiers. Joins un PDF, une image, un document Word, un ZIP ou un fichier Markdown ou texte.",
+    "tooManyFiles_one": "Impossible de joindre {{count}} fichier. Un message accepte jusqu'à {{limit}} fichiers, et il reste de la place pour {{room}}.",
+    "tooManyFiles_other": "Impossible de joindre {{count}} fichiers. Un message accepte jusqu'à {{limit}} fichiers, et il reste de la place pour {{room}}.",
     "oversize": "{{name}} fait {{size}}. La limite par fichier est de 10 MB.",
     "totalSize": "Cela fait {{size}} au total. Un message peut contenir jusqu'à 25 MB tous fichiers confondus.",
     "send": "Impossible d'envoyer ce message. Réessaie.",
