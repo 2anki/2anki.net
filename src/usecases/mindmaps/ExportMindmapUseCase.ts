@@ -2,8 +2,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import type { Knex } from 'knex';
 
 import StorageHandler from '../../lib/storage/StorageHandler';
+import UploadRepository, {
+  IUploadRepository,
+} from '../../data_layer/UploadRespository';
+import getDeckFilename from '../../lib/anki/getDeckFilename';
+import { BytesToMegaBytes } from '../../lib/misc/file';
 import { HttpCodedError } from '../../lib/errors/HttpCodedError';
 import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import { MindmapsId } from '../../data_layer/public/Mindmaps';
@@ -41,13 +47,53 @@ interface ExportInput {
 export interface ExportMindmapResult {
   buffer: Buffer;
   excludedNodeCount: number;
+  savedToMyDecks: boolean;
 }
+
+export type MyDecksShelf = Pick<IUploadRepository, 'update'>;
+
+const STORED_KEY_MAX_LENGTH = 200;
 
 export class ExportMindmapUseCase {
   constructor(
     private readonly repo: MindmapRepositoryInterface,
-    private readonly storage: StorageHandler
+    private readonly storage: StorageHandler,
+    private readonly myDecks: MyDecksShelf
   ) {}
+
+  private async saveToMyDecks(
+    userId: UsersId,
+    deckName: string,
+    buffer: Buffer,
+    cardType: MindmapCardType
+  ): Promise<boolean> {
+    const key = this.storage.uniqify(
+      randomUUID(),
+      String(userId),
+      STORED_KEY_MAX_LENGTH,
+      'apkg'
+    );
+    try {
+      await this.storage.uploadFile(key, buffer);
+    } catch {
+      console.error('[mindmap] could not store the export for My decks');
+      return false;
+    }
+    try {
+      await this.myDecks.update(
+        Number(userId),
+        getDeckFilename(deckName),
+        key,
+        BytesToMegaBytes(buffer.byteLength)
+      );
+    } catch {
+      console.error('[mindmap] could not add the export to My decks');
+      await this.storage.delete(key);
+      return false;
+    }
+    console.info('[mindmap] export saved to My decks', { cardType });
+    return true;
+  }
 
   private buildNotes(
     data: MindmapData,
@@ -118,9 +164,27 @@ export class ExportMindmapUseCase {
       }
 
       const buffer = await exporter.save();
-      return { buffer, excludedNodeCount };
+      const savedToMyDecks = await this.saveToMyDecks(
+        userId,
+        resolvedDeckName,
+        buffer,
+        cardType
+      );
+      return { buffer, excludedNodeCount, savedToMyDecks };
     } finally {
       fs.rmSync(workspaceDir, { recursive: true, force: true });
     }
   }
+}
+
+export function createExportMindmapUseCase(
+  database: Knex,
+  maps: MindmapRepositoryInterface,
+  storage: StorageHandler
+): ExportMindmapUseCase {
+  return new ExportMindmapUseCase(
+    maps,
+    storage,
+    new UploadRepository(database)
+  );
 }

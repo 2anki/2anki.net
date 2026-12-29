@@ -19,6 +19,24 @@ const mockGetPresignedUrl = vi
 const mockObjectExists = vi.fn().mockResolvedValue(false);
 const mockListByPrefix = vi.fn().mockResolvedValue([]);
 const mockDeleteObjects = vi.fn().mockResolvedValue(undefined);
+const mockStorageDelete = vi.fn().mockResolvedValue(true);
+const mockUniqify = vi.fn();
+const mockSaveUploadRow = vi.fn();
+const mockIncrementCardUsage = vi.fn();
+
+vi.mock('../data_layer/UploadRespository', () => ({
+  __esModule: true,
+  default: vi.fn().mockImplementation(function () {
+    return { update: mockSaveUploadRow };
+  }),
+}));
+
+vi.mock('../data_layer/UsersRepository', () => ({
+  __esModule: true,
+  default: vi.fn().mockImplementation(function () {
+    return { incrementCardUsage: mockIncrementCardUsage };
+  }),
+}));
 
 vi.mock('../lib/storage/StorageHandler', () => ({
   __esModule: true,
@@ -30,9 +48,9 @@ vi.mock('../lib/storage/StorageHandler', () => ({
       listByPrefix: mockListByPrefix,
       deleteObjects: mockDeleteObjects,
       getFileContents: vi.fn().mockResolvedValue({ Body: undefined }),
-      delete: vi.fn(),
+      delete: mockStorageDelete,
       getContents: vi.fn(),
-      uniqify: vi.fn(),
+      uniqify: mockUniqify,
     };
   }),
 }));
@@ -165,6 +183,10 @@ describe('MindmapRouter', () => {
     );
     mockObjectExists.mockResolvedValue(false);
     mockListByPrefix.mockResolvedValue([]);
+    mockUploadFile.mockResolvedValue(undefined);
+    mockStorageDelete.mockResolvedValue(true);
+    mockUniqify.mockReturnValue('42-saved-mindmap.apkg');
+    mockSaveUploadRow.mockResolvedValue([]);
   });
 
   describe('POST /api/mindmaps', () => {
@@ -639,6 +661,130 @@ describe('MindmapRouter', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers.get('x-excluded-node-count')).toBe('1');
+    });
+
+    describe('saving the export to My decks', () => {
+      const SKIPS: PopulationSkips = {
+        'signed-out':
+          'unreachable: RequireAuthentication on /api/mindmaps/:id/export refuses a request with no session',
+      };
+
+      let saveServer: http.Server;
+      let saveUrl: string;
+
+      beforeAll(async () => {
+        ({ server: saveServer, url: saveUrl } = await buildServer());
+      });
+
+      afterAll(() => saveServer.close());
+
+      function exportDeck(body: Record<string, unknown>) {
+        return fetch(`${saveUrl}/api/mindmaps/${MAP_ID}/export`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      }
+
+      eachVisitor(SKIPS)(
+        'stores the downloaded deck under the owner and counts no cards for %s',
+        async (_name, state) => {
+          mockAuthLocals = state.locals;
+          mockGetUserActiveSubscriptions.mockResolvedValue(state.subscriptions);
+          mockGetById.mockResolvedValue(baseMap);
+
+          const res = await exportDeck({ deck_name: 'Test deck' });
+          const downloaded = Buffer.from(await res.arrayBuffer());
+
+          expect(res.status).toBe(200);
+          expect(res.headers.get('x-saved-to-my-decks')).toBe('1');
+          expect(mockUniqify).toHaveBeenCalledWith(
+            expect.any(String),
+            String(state.locals.owner),
+            200,
+            'apkg'
+          );
+          expect(mockUploadFile).toHaveBeenCalledWith(
+            '42-saved-mindmap.apkg',
+            downloaded
+          );
+          expect(mockSaveUploadRow).toHaveBeenCalledWith(
+            state.locals.owner,
+            'Test deck.apkg',
+            '42-saved-mindmap.apkg',
+            downloaded.byteLength / (1024 * 1024)
+          );
+          expect(mockIncrementCardUsage).not.toHaveBeenCalled();
+        }
+      );
+
+      it('names the entry after the map title when no deck name is sent', async () => {
+        mockGetById.mockResolvedValue({
+          ...baseMap,
+          title: 'Cell/biology: ch 1',
+        });
+
+        await exportDeck({});
+
+        expect(mockSaveUploadRow).toHaveBeenCalledWith(
+          42,
+          'Cell-biology: ch 1.apkg',
+          '42-saved-mindmap.apkg',
+          expect.any(Number)
+        );
+      });
+
+      it.each(['basic', 'cloze', 'markmap'])(
+        'saves the downloaded %s deck to My decks',
+        async (cardType) => {
+          mockGetById.mockResolvedValue(baseMap);
+
+          const res = await exportDeck({
+            deck_name: 'Test deck',
+            card_type: cardType,
+          });
+          const downloaded = Buffer.from(await res.arrayBuffer());
+
+          expect(res.headers.get('x-saved-to-my-decks')).toBe('1');
+          expect(mockUploadFile).toHaveBeenCalledWith(
+            '42-saved-mindmap.apkg',
+            downloaded
+          );
+        }
+      );
+
+      it('still downloads the deck when storage refuses it, and saves no row', async () => {
+        mockGetById.mockResolvedValue(baseMap);
+        mockUploadFile.mockRejectedValueOnce(new Error('spaces down'));
+
+        const res = await exportDeck({ deck_name: 'Test deck' });
+
+        expect(res.status).toBe(200);
+        expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(0);
+        expect(res.headers.get('x-saved-to-my-decks')).toBeNull();
+        expect(mockSaveUploadRow).not.toHaveBeenCalled();
+      });
+
+      it('removes the stored file and still downloads when the row cannot be saved', async () => {
+        mockGetById.mockResolvedValue(baseMap);
+        mockSaveUploadRow.mockRejectedValueOnce(new Error('db down'));
+
+        const res = await exportDeck({ deck_name: 'Test deck' });
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-saved-to-my-decks')).toBeNull();
+        expect(mockStorageDelete).toHaveBeenCalledWith('42-saved-mindmap.apkg');
+      });
+
+      it('saves nothing when the map is not the caller’s', async () => {
+        mockGetById.mockResolvedValue(null);
+
+        const res = await exportDeck({ deck_name: 'Test deck' });
+
+        expect(res.status).toBe(404);
+        expect(mockUploadFile).not.toHaveBeenCalled();
+        expect(mockSaveUploadRow).not.toHaveBeenCalled();
+      });
     });
   });
 

@@ -183,6 +183,7 @@ export async function uploadMindmapImage(
 export interface MindmapExportResult {
   blob: Blob;
   excludedNodeCount: number;
+  savedToMyDecks: boolean;
 }
 
 function parseExcludedNodeCount(headers: Headers): number {
@@ -231,5 +232,6 @@ export async function exportMindmap(
   return {
     blob: await response.blob(),
     excludedNodeCount: parseExcludedNodeCount(response.headers),
+    savedToMyDecks: response.headers.get('X-Saved-To-My-Decks') === '1',
   };
 }

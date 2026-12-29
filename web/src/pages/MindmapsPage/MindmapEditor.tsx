@@ -1031,7 +1031,7 @@ export function MindmapEditor() {
     if (id == null) return;
     setExporting(true);
     try {
-      const { blob, excludedNodeCount } = await exportMindmap(
+      const { blob, excludedNodeCount, savedToMyDecks } = await exportMindmap(
         id,
         deckName,
         cardType
@@ -1052,7 +1052,9 @@ export function MindmapEditor() {
         });
         showToast(t('mindmaps.nodesExcluded', { count: excludedNodeCount }));
       } else {
-        showToast(t('mindmaps.deckDownloaded'));
+        showToast(
+          t(savedToMyDecks ? 'mindmaps.deckSaved' : 'mindmaps.deckDownloaded')
+        );
       }
     } catch (error) {
       showToast(

@@ -171,17 +171,21 @@ export class MindmapController {
         : undefined;
     const cardType = this.resolveCardType(req.body?.card_type);
 
-    const { buffer, excludedNodeCount } = await this.exportUseCase.execute({
-      id,
-      userId,
-      deckName,
-      cardType,
-      isPaying: isPaying(res.locals),
-    });
+    const { buffer, excludedNodeCount, savedToMyDecks } =
+      await this.exportUseCase.execute({
+        id,
+        userId,
+        deckName,
+        cardType,
+        isPaying: isPaying(res.locals),
+      });
     const fileName = `${(deckName ?? id).replace(/[^a-zA-Z0-9._-]/g, '_')}.apkg`;
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.setHeader('X-Excluded-Node-Count', String(excludedNodeCount));
+    if (savedToMyDecks) {
+      res.setHeader('X-Saved-To-My-Decks', '1');
+    }
     res.status(200).send(buffer);
   }
 

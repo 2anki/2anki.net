@@ -27,10 +27,13 @@ async function exportMarkmap(
   };
   const storage = {
     getFileContents: vi.fn().mockResolvedValue({ Body: Buffer.from('png') }),
+    uniqify: vi.fn().mockReturnValue('2-saved.apkg'),
+    uploadFile: vi.fn().mockResolvedValue(undefined),
   };
   const useCase = new ExportMindmapUseCase(
     repo as unknown as MindmapRepositoryInterface,
-    storage as unknown as StorageHandler
+    storage as unknown as StorageHandler,
+    { update: vi.fn().mockResolvedValue([]) }
   );
   const result = await useCase.execute({
     id: 'map-1' as MindmapsId,
