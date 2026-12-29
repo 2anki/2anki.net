@@ -70,7 +70,8 @@
   },
   "tags": {
     "success_one": "Tags added to {{count}} card",
-    "success_other": "Tags added to {{count}} cards"
+    "success_other": "Tags added to {{count}} cards",
+    "notInSavedChat": "These cards aren't in the saved chat, so tags can't be added. Reload the page, then add tags to the cards it shows."
   },
   "cardPreview": {
     "correctAnswer": "Correct answer",

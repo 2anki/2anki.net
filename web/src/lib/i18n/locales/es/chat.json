@@ -70,7 +70,8 @@
   },
   "tags": {
     "success_one": "Etiquetas añadidas a {{count}} tarjeta",
-    "success_other": "Etiquetas añadidas a {{count}} tarjetas"
+    "success_other": "Etiquetas añadidas a {{count}} tarjetas",
+    "notInSavedChat": "Estas tarjetas no están en el chat guardado, así que no se pueden añadir etiquetas. Recarga la página y añade etiquetas a las tarjetas que muestre."
   },
   "cardPreview": {
     "correctAnswer": "Respuesta correcta",

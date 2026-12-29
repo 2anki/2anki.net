@@ -254,7 +254,11 @@ describe('TagCardsUseCase persisting tags to the conversation', () => {
       conversationId: 13,
     });
 
-    expect(result).toEqual({ tags: [[]], saved: false });
+    expect(result).toEqual({
+      tags: [[]],
+      saved: false,
+      reason: 'no_matching_deck',
+    });
     expect(updateContent).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
     expect(aiBudgetEdge.balanceReads).toBe(0);
@@ -272,7 +276,11 @@ describe('TagCardsUseCase persisting tags to the conversation', () => {
       conversationId: 13,
     });
 
-    expect(result).toEqual({ tags: [[]], saved: false });
+    expect(result).toEqual({
+      tags: [[]],
+      saved: false,
+      reason: 'no_matching_deck',
+    });
     expect(updateContent).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
     expect(aiBudgetEdge.balanceReads).toBe(0);
@@ -292,7 +300,11 @@ describe('TagCardsUseCase persisting tags to the conversation', () => {
       conversationId: 13,
     });
 
-    expect(result).toEqual({ tags: [[]], saved: false });
+    expect(result).toEqual({
+      tags: [[]],
+      saved: false,
+      reason: 'no_matching_deck',
+    });
     expect(updateContent).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
     expect(aiBudgetEdge.balanceReads).toBe(0);
@@ -315,8 +327,8 @@ describe('TagCardsUseCase persisting tags to the conversation', () => {
     const retry = await useCase.execute(request);
 
     expect([first, retry]).toEqual([
-      { tags: [[]], saved: false },
-      { tags: [[]], saved: false },
+      { tags: [[]], saved: false, reason: 'no_matching_deck' },
+      { tags: [[]], saved: false, reason: 'no_matching_deck' },
     ]);
     expect(create).not.toHaveBeenCalled();
     expect(aiBudgetEdge.balanceReads).toBe(0);
@@ -352,7 +364,11 @@ describe('TagCardsUseCase persisting tags to the conversation', () => {
       conversationId: 13,
     });
 
-    expect(result).toEqual({ tags: [[]], saved: false });
+    expect(result).toEqual({
+      tags: [[]],
+      saved: false,
+      reason: 'no_matching_deck',
+    });
     expect(create).not.toHaveBeenCalled();
   });
 

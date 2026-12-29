@@ -70,7 +70,8 @@
   },
   "tags": {
     "success_one": "Tag aggiunti a {{count}} carta",
-    "success_other": "Tag aggiunti a {{count}} carte"
+    "success_other": "Tag aggiunti a {{count}} carte",
+    "notInSavedChat": "Queste carte non sono nella chat salvata, quindi non si possono aggiungere tag. Ricarica la pagina, poi aggiungi i tag alle carte che mostra."
   },
   "cardPreview": {
     "correctAnswer": "Risposta corretta",

@@ -66,7 +66,8 @@
     "deckGenerate": "デッキを生成できませんでした。もう一度お試しください。"
   },
   "tags": {
-    "success_other": "{{count}} 枚のカードにタグを追加しました"
+    "success_other": "{{count}} 枚のカードにタグを追加しました",
+    "notInSavedChat": "これらのカードは保存されたチャットにないため、タグを追加できません。ページを再読み込みしてから、表示されたカードにタグを追加してください。"
   },
   "cardPreview": {
     "correctAnswer": "正解",

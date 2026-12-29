@@ -555,6 +555,31 @@ describe('ChatPanel — add tags feedback', () => {
     expect(screen.queryByText(/Tags added to/)).not.toBeInTheDocument();
   });
 
+  it('tells the user to reload, not retry, when the chat holds no matching deck', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tags: [[], []],
+          saved: false,
+          reason: 'no_matching_deck',
+        }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByText(
+        "These cards aren't in the saved chat, so tags can't be added. Reload the page, then add tags to the cards it shows."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't add tags. Try again.")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tags added to/)).not.toBeInTheDocument();
+  });
+
   it('counts only the cards that got tags', async () => {
     mockPost.mockResolvedValueOnce({
       ok: true,

@@ -66,7 +66,8 @@
     "deckGenerate": "无法生成牌组。请重试。"
   },
   "tags": {
-    "success_other": "已为 {{count}} 张卡片添加标签"
+    "success_other": "已为 {{count}} 张卡片添加标签",
+    "notInSavedChat": "这些卡片不在已保存的聊天中，因此无法添加标签。请刷新页面，然后为页面显示的卡片添加标签。"
   },
   "cardPreview": {
     "correctAnswer": "正确答案",
