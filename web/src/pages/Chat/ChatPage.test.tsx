@@ -772,6 +772,45 @@ describe('ChatPage — conversation selection', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens the pending chat when the open chat is deleted while it loads', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Beta' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+
+    await screen.findByText('Alpha question');
+    expect(screen.queryByText('Beta question')).not.toBeInTheDocument();
+    expect(rowFor('Alpha').className).toMatch(/itemActive/);
+  });
+
+  it('keeps a pending load when a different conversation is deleted', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({ '/api/chat/conversations/1': () => alpha.promise });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Beta' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+
+    await screen.findByText('Alpha question');
+    expect(rowFor('Alpha').className).toMatch(/itemActive/);
+  });
+
   it('keeps the existing title after a follow-up reply', async () => {
     mockConversations({
       '/api/chat/conversations/1': () =>

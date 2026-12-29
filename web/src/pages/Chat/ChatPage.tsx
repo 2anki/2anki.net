@@ -97,6 +97,7 @@ export default function ChatPage() {
   async function handleSelectConversation(id: number) {
     setSidebarOpen(false);
     const selection = ++selectionRef.current;
+    pendingSelectionIdRef.current = null;
     setLoadError(null);
     if (id === activeConversationId) return;
     pendingSelectionIdRef.current = id;
@@ -128,11 +129,22 @@ export default function ChatPage() {
       });
     } catch {
       if (isCurrentSelection()) setLoadError(t('page.loadError'));
+    } finally {
+      if (isCurrentSelection()) pendingSelectionIdRef.current = null;
     }
   }
 
-  function handleNewConversation() {
+  function cancelPendingSelection() {
     selectionRef.current++;
+    pendingSelectionIdRef.current = null;
+  }
+
+  function handleNewConversation() {
+    cancelPendingSelection();
+    showNewChat();
+  }
+
+  function showNewChat() {
     setSidebarOpen(false);
     setActiveConversationId(null);
     setPanelSeed({
@@ -166,10 +178,14 @@ export default function ChatPage() {
   async function handleDeleteConversation(id: number) {
     const previous = conversations;
     setConversations((prev) => prev.filter((c) => c.id !== id));
-    if (id === activeConversationId) {
+    const pendingId = pendingSelectionIdRef.current;
+    const anotherChatIsLoading = pendingId != null && pendingId !== id;
+    if (id === activeConversationId && anotherChatIsLoading) {
+      showNewChat();
+    } else if (id === activeConversationId) {
       handleNewConversation();
-    } else if (id === pendingSelectionIdRef.current) {
-      selectionRef.current++;
+    } else if (id === pendingId) {
+      cancelPendingSelection();
     }
     try {
       const response = await del(`/api/chat/conversations/${id}`, {
