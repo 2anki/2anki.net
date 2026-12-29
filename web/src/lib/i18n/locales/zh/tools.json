@@ -462,6 +462,7 @@
     "layoutUpdated": "布局已更新",
     "exportNodeUnreadable": "此导图中有一个节点太大，或嵌套格式太多，无法导出。请缩短或简化它的文字，然后重新下载牌组。",
     "deckDownloaded": "牌组已下载。在 Anki 中打开它即可开始学习。",
+    "deckSaved": "牌组已下载，并已保存到“我的牌组”。",
     "nodesExcluded_other": "牌组已下载。有 {{count}} 个未连接的节点被排除在外。请连接它们，或导出整个导图。",
     "newNode": "新节点",
     "clickToRename": "点击重命名",
