@@ -661,7 +661,7 @@ export class ChatUseCase {
         historyMessages,
         userContent,
         onToken,
-        draftAtSubmit,
+        draftToClear: draftAtSubmit ?? content,
       });
 
       await this.persistTurnAttachments({
@@ -851,7 +851,7 @@ export class ChatUseCase {
         })),
         userContent,
         onToken,
-        draftAtSubmit: null,
+        draftToClear: null,
       });
     });
   }
@@ -866,7 +866,7 @@ export class ChatUseCase {
     }>;
     userContent: Anthropic.MessageParam['content'];
     onToken?: (text: string) => void;
-    draftAtSubmit: string | null;
+    draftToClear: string | null;
   }): Promise<SendMessageResult> {
     const {
       user,
@@ -874,7 +874,7 @@ export class ChatUseCase {
       historyMessages,
       userContent,
       onToken,
-      draftAtSubmit,
+      draftToClear,
     } = params;
 
     const resolvedTemplate: ChatCardTemplate = isChatCardTemplate(
@@ -943,7 +943,7 @@ export class ChatUseCase {
             user.owner,
             conversationId,
             clarification,
-            draftAtSubmit
+            draftToClear
           );
           return { content: clarification, conversationId };
         }
@@ -957,7 +957,7 @@ export class ChatUseCase {
         user.owner,
         conversationId,
         persistedContent,
-        draftAtSubmit
+        draftToClear
       );
       return {
         content: persistedContent,
@@ -970,7 +970,7 @@ export class ChatUseCase {
       user.owner,
       conversationId,
       assistantContent,
-      draftAtSubmit
+      draftToClear
     );
 
     const userAskedCloze = /\bcloze\b/i.test(
@@ -1003,7 +1003,7 @@ export class ChatUseCase {
     userId: number,
     conversationId: number,
     content: string,
-    draftAtSubmit: string | null
+    draftToClear: string | null
   ): Promise<void> {
     try {
       await this.messagesRepo.insert({
@@ -1019,11 +1019,11 @@ export class ChatUseCase {
       throw error;
     }
     await this.conversationsRepo.touch({ userId, conversationId });
-    if (draftAtSubmit != null) {
+    if (draftToClear != null) {
       await this.conversationsRepo.clearDraftIfUnchanged({
         userId,
         conversationId,
-        expectedDraft: draftAtSubmit,
+        expectedDraft: draftToClear,
       });
     }
   }

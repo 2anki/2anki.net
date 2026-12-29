@@ -947,7 +947,6 @@ export default function ChatPanel({
       setMessages((prev) => [...prev, assistantMessage]);
       setStreamingText('');
       setActiveConversationId(result.conversationId);
-      lastSavedDraftRef.current = '';
       const provisionalTitle =
         content.length > 60 ? `${content.slice(0, 60).trimEnd()}…` : content;
       setConversationTitle((prev) =>

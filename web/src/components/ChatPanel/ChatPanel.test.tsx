@@ -2095,3 +2095,78 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     expect(messageInput().value).toBe('Cards please');
   });
 });
+
+describe('ChatPanel — a follow-up typed while a reply streams', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPatch.mockReset();
+    mockPatch.mockResolvedValue({ ok: true, status: 204 });
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function messageInput() {
+    return screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+  }
+
+  function draftPatches() {
+    return mockPatch.mock.calls.filter(
+      ([url]) => url === '/api/chat/conversations/7/draft'
+    );
+  }
+
+  it('sends a null draft when the follow-up is cleared after the reply', async () => {
+    const encoder = new TextEncoder();
+    let finishStream: () => void = () => {};
+    const body = new ReadableStream({
+      start(controller) {
+        finishStream = () => {
+          controller.enqueue(
+            encoder.encode(
+              `event: done\ndata: ${JSON.stringify({ content: 'Reply to A', conversationId: 7 })}\n\n`
+            )
+          );
+          controller.close();
+        };
+      },
+    });
+    mockPost.mockResolvedValueOnce({ ok: true, status: 200, body });
+    renderChatPanel({
+      initialConversationId: 7,
+      initialMessages: [
+        { role: 'user', content: 'Earlier question' },
+        { role: 'assistant', content: 'Earlier answer' },
+      ],
+    });
+
+    fireEvent.change(messageInput(), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(messageInput(), { target: { value: 'B' } });
+    await waitFor(
+      () => {
+        expect(draftPatches().at(-1)).toEqual([
+          '/api/chat/conversations/7/draft',
+          { content: 'B' },
+        ]);
+      },
+      { timeout: 2000 }
+    );
+
+    finishStream();
+    await screen.findByText('Reply to A');
+    const patchesBeforeClear = draftPatches().length;
+
+    fireEvent.change(messageInput(), { target: { value: '' } });
+    await waitFor(
+      () => {
+        expect(draftPatches().slice(patchesBeforeClear)).toEqual([
+          ['/api/chat/conversations/7/draft', { content: null }],
+        ]);
+      },
+      { timeout: 2000 }
+    );
+  });
+});
