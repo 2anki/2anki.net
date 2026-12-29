@@ -33,9 +33,11 @@ vi.mock('../../lib/backend/get2ankiApi', () => ({
   get2ankiApi: () => backend,
 }));
 
+const plan = vi.hoisted(() => ({ patreon: false, subscriber: false }));
+
 vi.mock('../../lib/hooks/useUserLocals', () => ({
   useUserLocals: () => ({
-    data: { locals: { patreon: false, subscriber: false } },
+    data: { locals: { ...plan } },
   }),
 }));
 
@@ -121,6 +123,8 @@ describe('My decks delete confirmation edge cases', () => {
   });
 
   afterEach(() => {
+    plan.patreon = false;
+    plan.subscriber = false;
     vi.clearAllMocks();
     delete (globalThis as AnalyticsGlobals).hj;
     delete (globalThis as AnalyticsGlobals).gtag;
@@ -162,6 +166,29 @@ describe('My decks delete confirmation edge cases', () => {
       expect(
         screen.getByRole('button', { name: 'Delete First synthetic deck' })
       ).toBeEnabled();
+    }
+  );
+
+  it.each([
+    ['subscriber', { patreon: false, subscriber: true }],
+    ['lifetime', { patreon: true, subscriber: false }],
+  ])(
+    'keeps My decks open after a server error for a %s account',
+    async (
+      _name: string,
+      account: { patreon: boolean; subscriber: boolean }
+    ) => {
+      Object.assign(plan, account);
+      backend.deleteUpload.mockRejectedValueOnce(statusError(500));
+      await renderDownloads();
+
+      await confirmDeleteOfFirstDeck();
+
+      expect(redirectOnError).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't delete that deck. It's still here. Try again in a moment."
+      );
+      expect(screen.getByText('First synthetic deck')).toBeInTheDocument();
     }
   );
 
