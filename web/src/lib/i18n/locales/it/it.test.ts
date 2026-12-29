@@ -130,6 +130,7 @@ const allowedIdentical = new Set<string>([
   'landing:pages.powerpoint-to-anki.formats.5',
   'landing:pages.powerpoint-to-anki.formats.6',
   'landing:pages.powerpoint-to-anki.formats.7',
+  'landing:hero.upsellSeparator',
 ]);
 
 const ankiNoteTypeName = /^pages\.[^.]+\.example\.noteType$/;

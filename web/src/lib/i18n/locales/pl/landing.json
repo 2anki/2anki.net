@@ -24,11 +24,11 @@
     "notionGallery": "Znajdziesz nas w <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Za darmo · do 1 000 kart na import",
+    "freeQuota": "Za darmo · do 1000 kart na import",
     "orPrefix": "albo ",
     "signUpFree": "zarejestruj się za darmo",
-    "upsellSeparator": " — ",
-    "getDayPass": "kup Day Pass za {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Kup Day Pass za {{price}}."
   },
   "limits": {
     "heading": "Limity darmowego korzystania",
@@ -86,7 +86,7 @@
       "intro": "Quizlet przechowuje Twoje zestawy. Anki daje Ci porządny algorytm powtórek rozłożonych w czasie. 2anki konwertuje eksport z Quizlet w talię .apkg, którą otwierasz w Anki bezpośrednio."
     },
     "fsrs-explained": {
-      "h1": "FSRS w Anki — czym jest i dlaczego Twoja następna powtórka wygląda źle",
+      "h1": "FSRS w Anki: czym jest i dlaczego Twoja następna powtórka wygląda źle",
       "intro": "FSRS to nowoczesny algorytm powtórek rozłożonych w czasie, który Anki dostarcza od wersji 23.10 (listopad 2023). Wciąż jest opcjonalny, a SM-2 pozostaje domyślny. Mimo to FSRS jest szeroko polecany w społeczności, a podręcznik Anki przedstawia go jako dokładniejszy niż SM-2. FSRS przewiduje, jak długo zapamiętasz kartę, i planuje kolejną powtórkę w chwili, gdy prawdopodobieństwo przypomnienia spada do 90%. Dla karty, którą odpowiadasz z łatwością, ten moment może być za rok lub później, stąd pytanie „dlaczego moja następna powtórka jest za 17 miesięcy”, które co tydzień zalewa r/Anki."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Czy to za darmo?",
-          "a": "Tak. Plan darmowy obejmuje do 1 000 kart na import. Przy większych taliach przejdź na Pro albo podziel talię w Anki (File → Export → Selected Deck) i zrób dwa importy."
+          "a": "Tak. Plan darmowy obejmuje do 1000 kart na import. Przy większych taliach przejdź na Pro albo podziel talię w Anki (File → Export → Selected Deck) i zrób dwa importy."
         },
         "4": {
           "q": "Jak duża może być moja talia?",
-          "a": "Za darmo: 1 000 kart na import. Pro: do 10 000 notatek na import. Powyżej limitu importujemy pierwsze notatki i piszemy na górze strony Notion, ile zostało pominiętych."
+          "a": "Za darmo: 1000 kart na import. Pro: do 10 000 notatek na import. Powyżej limitu importujemy pierwsze notatki i piszemy na górze strony Notion, ile zostało pominiętych."
         }
       },
       "relatedLinks": {
@@ -531,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Notion do Anki — strony, toggle i tabele zmieniają się w karty",
+      "h1": "Notion do Anki: strony, toggle i tabele zmieniają się w karty",
       "subhead": "Połącz Notion i wklej link do strony albo prześlij eksport. Toggle zmieniają się w karty z przodem i tyłem. Pobierz plik .apkg.",
       "whatComesAcross": {
         "0": {
@@ -944,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Notion do Anki — zamień notatki w fiszki",
+      "h1": "Notion do Anki: zamień notatki w fiszki",
       "subhead": "Połącz Notion raz, wklej dowolny link do strony, odbierz talię .apkg. Listy rozwijane stają się kartami. Bez dodatku, bez kopiowania i wklejania.",
       "example": {
         "deck": "Historia::I wojna światowa",
@@ -1018,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown do Anki — konwertuj pliki .md i notatki Obsidian",
-      "subhead": "Upuść plik .md i pobierz talię — punkty, pary pytanie/odpowiedź i bloki kodu przechodzą razem.",
+      "h1": "Markdown do Anki: konwertuj pliki .md i notatki Obsidian",
+      "subhead": "Upuść plik .md i pobierz talię. Punkty, pary pytanie/odpowiedź i bloki kodu przechodzą razem.",
       "example": {
         "deck": "Obsidian::Statystyka",
         "noteType": "Cloze",
@@ -1029,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "CSV do Anki — importuj arkusze jako talie fiszek",
+      "h1": "CSV do Anki: importuj arkusze jako talie fiszek",
       "subhead": "Upuść plik .csv i odbierz talię .apkg. Kolumna A staje się przodem, wszystko po A łączy się w tył. Działa też z eksportami Excel.",
       "example": {
         "deck": "Chemia::Pierwiastki",
@@ -1040,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "HTML do Anki — zamień strony internetowe w talie fiszek",
+      "h1": "HTML do Anki: zamień strony internetowe w talie fiszek",
       "subhead": "Upuść plik .html i pobierz talię .apkg. Nagłówki, punkty i tabele przechodzą razem.",
       "example": {
         "deck": "Biologia::Fotosynteza",
@@ -1051,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Talia Anki do CSV — wyeksportuj karty do arkusza",
+      "h1": "Talia Anki do CSV: wyeksportuj karty do arkusza",
       "subhead": "Upuść plik .apkg i pobierz CSV. Przód, tył i tag każdej karty w jednym arkuszu, który możesz edytować."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Tabele Notion do Anki — jeden wiersz, jedna karta",
+      "h1": "Tabele Notion do Anki: jeden wiersz, jedna karta",
       "subhead": "Wklej stronę Notion z tabelą. Kolumna 1 staje się przodem, kolumna 2 staje się tyłem.",
       "example": {
         "deck": "Geografia::Stolice Europy",
@@ -1278,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Przenieś swoje zapisy z Language Reactor do Anki",
-      "subhead": "Upuść eksport zip z Language Reactor — Twoje zapisane frazy, obrazy i dźwięk przechodzą jako czysty .apkg, który uczysz się na dowolnym urządzeniu.",
+      "subhead": "Upuść eksport zip z Language Reactor. Twoje zapisane frazy, obrazy i dźwięk przechodzą jako czysty .apkg, który uczysz się na dowolnym urządzeniu.",
       "example": {
         "deck": "Language Reactor::Hiszpański",
         "noteType": "Basic",
@@ -1288,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "Zaznaczenia EPUB do Anki — od zaznaczeń w e-booku do kart",
+      "h1": "Zaznaczenia EPUB do Anki: od zaznaczeń w e-booku do kart",
       "subhead": "Upuść plik .epub bez DRM i pobierz .apkg. Każdy zaznaczony fragment staje się kartą, z tytułem i autorem książki na tyle.",
       "example": {
         "deck": "Książki::O powstawaniu gatunków",
@@ -1299,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Zaznaczenia Kindle do Anki — od My Clippings.txt do talii",
-      "subhead": "Skopiuj My Clippings.txt ze swojego Kindle, upuść go tutaj i pobierz .apkg. Każdy zaznaczony fragment — i każda wpisana notatka — staje się kartą.",
+      "h1": "Zaznaczenia Kindle do Anki: od My Clippings.txt do talii",
+      "subhead": "Skopiuj My Clippings.txt ze swojego Kindle, upuść go tutaj i pobierz .apkg. Każdy zaznaczony fragment i każda wpisana notatka staje się kartą.",
       "example": {
         "deck": "Kindle::Bogactwo narodów",
         "noteType": "Cloze",

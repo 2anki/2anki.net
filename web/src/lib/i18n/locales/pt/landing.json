@@ -24,11 +24,11 @@
     "notionGallery": "Listado na <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Grátis · até 1 000 cartões por importação",
+    "freeQuota": "Grátis · até 1000 cartões por importação",
     "orPrefix": "ou ",
     "signUpFree": "cadastre-se grátis",
-    "upsellSeparator": " — ",
-    "getDayPass": "pegue um Day Pass por {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Pegue um Day Pass por {{price}}."
   },
   "limits": {
     "heading": "Limites do uso gratuito",
@@ -86,7 +86,7 @@
       "intro": "O Quizlet guarda seus conjuntos. O Anki oferece um algoritmo de repetição espaçada de verdade. O 2anki converte uma exportação do Quizlet em um baralho .apkg que você abre direto no Anki."
     },
     "fsrs-explained": {
-      "h1": "FSRS no Anki — o que é e por que sua próxima revisão parece errada",
+      "h1": "FSRS no Anki: o que é e por que sua próxima revisão parece errada",
       "intro": "O FSRS é o algoritmo moderno de repetição espaçada que o Anki oferece desde a versão 23.10 (novembro de 2023). Ainda é opcional, e o SM-2 continua sendo o padrão. Mesmo assim, o FSRS é amplamente recomendado pela comunidade e o manual do Anki o apresenta como mais preciso que o SM-2. O FSRS prevê por quanto tempo você vai lembrar de um cartão e agenda a próxima revisão no ponto em que sua probabilidade de lembrança cai para 90%. Para um cartão que você responde com facilidade, esse ponto pode estar a um ano ou mais de distância, o que é a origem da pergunta \"por que minha próxima revisão é daqui a 17 meses\" que enche o r/Anki toda semana."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "É grátis?",
-          "a": "Sim. O plano grátis cobre até 1 000 cartões por importação. Para baralhos maiores, assine o Pro ou divida o baralho no Anki (File → Export → Selected Deck) e faça duas importações."
+          "a": "Sim. O plano grátis cobre até 1000 cartões por importação. Para baralhos maiores, assine o Pro ou divida o baralho no Anki (File → Export → Selected Deck) e faça duas importações."
         },
         "4": {
           "q": "Qual o tamanho máximo do baralho?",
-          "a": "Grátis: 1 000 cartões por importação. Pro: até 10 000 notas por importação. Acima do limite, importamos as primeiras notas e informamos no topo da página do Notion quantas ficaram de fora."
+          "a": "Grátis: 1000 cartões por importação. Pro: até 10 000 notas por importação. Acima do limite, importamos as primeiras notas e informamos no topo da página do Notion quantas ficaram de fora."
         }
       },
       "relatedLinks": {
@@ -345,7 +345,7 @@
         },
         "3": {
           "q": "E se o meu arquivo tiver milhares de marcadores?",
-          "a": "Convertemos todos. Arquivos grandes demoram mais, geralmente menos de um minuto para 1.000 cartões. O limite de envio gratuito é de 100 MB; acima disso, divida o arquivo ou envie um zip com arquivos menores."
+          "a": "Convertemos todos. Arquivos grandes demoram mais, geralmente menos de um minuto para 1000 cartões. O limite de envio gratuito é de 100 MB; acima disso, divida o arquivo ou envie um zip com arquivos menores."
         }
       },
       "relatedLinks": {
@@ -402,7 +402,7 @@
         },
         "3": {
           "q": "Devo converter toda a revisão de conteúdo de uma vez?",
-          "a": "Envie uma matéria por vez (um capítulo de bioquímica, um tema de química orgânica) em vez de todo o MCAT em um só arquivo. O Anki agenda baralhos de 500 cartões muito melhor do que de 5.000."
+          "a": "Envie uma matéria por vez (um capítulo de bioquímica, um tema de química orgânica) em vez de todo o MCAT em um só arquivo. O Anki agenda baralhos de 500 cartões muito melhor do que de 5000."
         }
       },
       "relatedLinks": {
@@ -531,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Notion para Anki — páginas, toggles e tabelas viram cartões",
+      "h1": "Notion para Anki: páginas, toggles e tabelas viram cartões",
       "subhead": "Conecte o Notion e cole o link de uma página, ou envie uma exportação. Os toggles viram cartões de frente e verso. Baixe um .apkg.",
       "whatComesAcross": {
         "0": {
@@ -635,7 +635,7 @@
         },
         "2": {
           "q": "Ele dá conta dos slides de enfermagem de um semestre inteiro?",
-          "a": "Sim. Envie um módulo ou um tema por vez em vez do semestre inteiro em um só arquivo. Baralhos menores são mais fáceis de agendar e de revisar, e o Anki lida melhor com baralhos de 500 cartões do que de 5.000."
+          "a": "Sim. Envie um módulo ou um tema por vez em vez do semestre inteiro em um só arquivo. Baralhos menores são mais fáceis de agendar e de revisar, e o Anki lida melhor com baralhos de 500 cartões do que de 5000."
         },
         "3": {
           "q": "Qual a diferença para o Quizlet?",
@@ -871,7 +871,7 @@
         },
         "3": {
           "q": "Devo converter um sistema inteiro de uma vez?",
-          "a": "Envie um bloco por vez (um sistema do corpo, um capítulo do Pathoma) em vez de todo o Step 1 em um só arquivo. O Anki agenda e compartilha baralhos de 500 cartões com muito mais facilidade do que de 5.000."
+          "a": "Envie um bloco por vez (um sistema do corpo, um capítulo do Pathoma) em vez de todo o Step 1 em um só arquivo. O Anki agenda e compartilha baralhos de 500 cartões com muito mais facilidade do que de 5000."
         }
       },
       "relatedLinks": {
@@ -921,7 +921,7 @@
         },
         "2": {
           "q": "Ele dá conta dos slides de um curso inteiro?",
-          "a": "Sim. Envie um bloco por vez (um módulo, uma semana, um sistema do corpo) em vez dos slides de um ano inteiro em um só arquivo. O Anki lida muito melhor com baralhos de 500 cartões do que de 5.000, e baralhos menores são mais fáceis de agendar e compartilhar."
+          "a": "Sim. Envie um bloco por vez (um módulo, uma semana, um sistema do corpo) em vez dos slides de um ano inteiro em um só arquivo. O Anki lida muito melhor com baralhos de 500 cartões do que de 5000, e baralhos menores são mais fáceis de agendar e compartilhar."
         },
         "3": {
           "q": "Qual a diferença para o Quizlet?",
@@ -944,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Notion para Anki — transforme suas anotações em flashcards",
+      "h1": "Notion para Anki: transforme suas anotações em flashcards",
       "subhead": "Conecte o Notion uma vez, cole o link de qualquer página, receba um baralho .apkg. Toggles viram cartões. Sem add-on, sem copiar e colar.",
       "example": {
         "deck": "História::Primeira Guerra Mundial",
@@ -1018,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown para Anki — converta arquivos .md e anotações do Obsidian",
-      "subhead": "Solte um arquivo .md e baixe um baralho — marcadores, pares de P/R e blocos de código vêm todos junto.",
+      "h1": "Markdown para Anki: converta arquivos .md e anotações do Obsidian",
+      "subhead": "Solte um arquivo .md e baixe um baralho. Marcadores, pares de P/R e blocos de código vêm todos junto.",
       "example": {
         "deck": "Obsidian::Estatística",
         "noteType": "Cloze",
@@ -1029,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "CSV para Anki — importe planilhas como baralhos de flashcards",
+      "h1": "CSV para Anki: importe planilhas como baralhos de flashcards",
       "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, tudo depois de A se junta no verso. Funciona com exportações do Excel também.",
       "example": {
         "deck": "Química::Elementos",
@@ -1040,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "HTML para Anki — transforme páginas web em baralhos de flashcards",
+      "h1": "HTML para Anki: transforme páginas web em baralhos de flashcards",
       "subhead": "Solte um arquivo .html e baixe um baralho .apkg. Títulos, marcadores e tabelas vêm todos junto.",
       "example": {
         "deck": "Biologia::Fotossíntese",
@@ -1051,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Baralho do Anki para CSV — exporte cartões para uma planilha",
+      "h1": "Baralho do Anki para CSV: exporte cartões para uma planilha",
       "subhead": "Solte um arquivo .apkg e baixe um CSV. A frente, o verso e a tag de cada cartão em uma planilha que você pode editar."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Tabelas do Notion para Anki — uma linha, um cartão",
+      "h1": "Tabelas do Notion para Anki: uma linha, um cartão",
       "subhead": "Cole uma página do Notion com uma tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
       "example": {
         "deck": "Geografia::Capitais europeias",
@@ -1278,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Migre seus salvos do Language Reactor para o Anki",
-      "subhead": "Solte o zip de exportação do Language Reactor — suas frases salvas, imagens e áudio vêm como um .apkg limpo que você estuda em qualquer dispositivo.",
+      "subhead": "Solte o zip de exportação do Language Reactor. Suas frases salvas, imagens e áudio vêm como um .apkg limpo que você estuda em qualquer dispositivo.",
       "example": {
         "deck": "Language Reactor::Espanhol",
         "noteType": "Basic",
@@ -1288,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "Destaques de EPUB para Anki — de destaques de ebook a cartões",
+      "h1": "Destaques de EPUB para Anki: de destaques de ebook a cartões",
       "subhead": "Solte um .epub sem DRM e baixe um .apkg. Cada trecho que você destacou vira um cartão, com o título e o autor do livro no verso.",
       "example": {
         "deck": "Livros::A Origem das Espécies",
@@ -1299,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Destaques do Kindle para Anki — de My Clippings.txt a um baralho",
-      "subhead": "Copie o My Clippings.txt do seu Kindle, solte aqui e baixe um .apkg. Cada trecho que você destacou — e qualquer nota que você digitou — vira um cartão.",
+      "h1": "Destaques do Kindle para Anki: de My Clippings.txt a um baralho",
+      "subhead": "Copie o My Clippings.txt do seu Kindle, solte aqui e baixe um .apkg. Cada trecho que você destacou, e qualquer nota que você digitou, vira um cartão.",
       "example": {
         "deck": "Kindle::A Riqueza das Nações",
         "noteType": "Cloze",

@@ -21,6 +21,9 @@ import {
 } from '../src/pages/AnswersPage/answersJsonLd';
 import type { LandingCopy } from '../src/pages/LandingPage/types';
 import notionCopy from '../src/pages/LandingPage/copy/notion';
+import nursingCopy from '../src/pages/LandingPage/copy/nursing';
+import japaneseCopy from '../src/pages/LandingPage/copy/japanese';
+import medicalLectureSlidesCopy from '../src/pages/LandingPage/copy/medical-lecture-slides';
 import notionZuAnkiCopy from '../src/pages/LandingPage/copy/notion-zu-anki';
 import pdfZuAnkiCopy from '../src/pages/LandingPage/copy/pdf-zu-anki';
 import powerpointZuAnkiCopy from '../src/pages/LandingPage/copy/powerpoint-zu-anki';
@@ -158,6 +161,27 @@ describe('emitLandingPages', () => {
     expect(html).toContain(
       '<title>Notion to Anki: decks that open clean in Anki | 2anki</title>'
     );
+  });
+
+  it('prerenders the NCLEX page title', () => {
+    emitLandingPages(buildDir);
+    const html = readFileSync(
+      join(buildDir, 'nclex-anki', 'index.html'),
+      'utf8'
+    );
+    expect(html).toContain(
+      '<title>NCLEX Anki cards from your review notes | 2anki</title>'
+    );
+  });
+
+  it.each([
+    ['nursing-flashcards', nursingCopy],
+    ['anki-for-japanese', japaneseCopy],
+    ['anki-from-medical-lecture-slides', medicalLectureSlidesCopy],
+  ])('prerenders the %s title from its copy file', (slug, copy) => {
+    emitLandingPages(buildDir);
+    const html = readFileSync(join(buildDir, slug, 'index.html'), 'utf8');
+    expect(html).toContain(`<title>${copy.title}</title>`);
   });
 
   it('prerenders the proof section so crawlers without JS see it', () => {

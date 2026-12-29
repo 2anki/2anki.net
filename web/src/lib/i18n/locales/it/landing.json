@@ -24,11 +24,11 @@
     "notionGallery": "Presente nella <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratis · fino a 1 000 carte per importazione",
+    "freeQuota": "Gratis · fino a 1000 carte per importazione",
     "orPrefix": "oppure ",
     "signUpFree": "registrati gratis",
-    "upsellSeparator": " — ",
-    "getDayPass": "prendi un Day Pass a {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Prendi un Day Pass a {{price}}."
   },
   "limits": {
     "heading": "Limiti dell’uso gratuito",
@@ -86,7 +86,7 @@
       "intro": "Quizlet conserva i tuoi set. Anki ti offre un vero algoritmo di ripetizione dilazionata. 2anki converte un export di Quizlet in un mazzo .apkg che puoi aprire direttamente in Anki."
     },
     "fsrs-explained": {
-      "h1": "FSRS in Anki — cos'è e perché il tuo prossimo ripasso sembra sbagliato",
+      "h1": "FSRS in Anki: cos'è e perché il tuo prossimo ripasso sembra sbagliato",
       "intro": "FSRS è il moderno algoritmo di ripetizione dilazionata che Anki include dalla versione 23.10 (novembre 2023). È ancora opzionale, e SM-2 resta il predefinito. Eppure FSRS è ampiamente consigliato dalla community e il manuale di Anki lo presenta come più accurato di SM-2. FSRS prevede per quanto tempo ricorderai una carta e programma il prossimo ripasso nel momento in cui la probabilità di ricordarla scende al 90%. Per una carta a cui rispondi facilmente, quel momento può essere a un anno o più di distanza, che è l'origine della domanda \"perché il mio prossimo ripasso è tra 17 mesi\" che riempie r/Anki ogni settimana."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "È gratis?",
-          "a": "Sì. Il piano gratuito copre fino a 1 000 carte per importazione. Per mazzi più grandi, passa a Pro o dividi il mazzo in Anki (File → Export → Selected Deck) e fai due importazioni."
+          "a": "Sì. Il piano gratuito copre fino a 1000 carte per importazione. Per mazzi più grandi, passa a Pro o dividi il mazzo in Anki (File → Export → Selected Deck) e fai due importazioni."
         },
         "4": {
           "q": "Quanto può essere grande il mio mazzo?",
-          "a": "Gratis: 1 000 carte per importazione. Pro: fino a 10 000 note per importazione. Oltre il limite, importiamo le prime note e indichiamo in cima alla pagina di Notion quante sono rimaste fuori."
+          "a": "Gratis: 1000 carte per importazione. Pro: fino a 10 000 note per importazione. Oltre il limite, importiamo le prime note e indichiamo in cima alla pagina di Notion quante sono rimaste fuori."
         }
       },
       "relatedLinks": {
@@ -345,7 +345,7 @@
         },
         "3": {
           "q": "E se il mio file ha migliaia di punti elenco?",
-          "a": "Li convertiamo tutti. I file grandi richiedono più tempo, di solito meno di un minuto per 1.000 carte. Il limite di caricamento gratuito è 100 MB; oltre, dividi il file o carica uno zip con file più piccoli."
+          "a": "Li convertiamo tutti. I file grandi richiedono più tempo, di solito meno di un minuto per 1000 carte. Il limite di caricamento gratuito è 100 MB; oltre, dividi il file o carica uno zip con file più piccoli."
         }
       },
       "relatedLinks": {
@@ -402,7 +402,7 @@
         },
         "3": {
           "q": "Conviene convertire tutto il ripasso di contenuti in una volta?",
-          "a": "Carica una materia alla volta (un capitolo di biochimica, un argomento di chimica organica) invece di tutto il MCAT in un solo file. Anki pianifica molto meglio mazzi da 500 carte che da 5.000."
+          "a": "Carica una materia alla volta (un capitolo di biochimica, un argomento di chimica organica) invece di tutto il MCAT in un solo file. Anki pianifica molto meglio mazzi da 500 carte che da 5000."
         }
       },
       "relatedLinks": {
@@ -531,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Da Notion ad Anki — pagine, toggle e tabelle diventano carte",
+      "h1": "Da Notion ad Anki: pagine, toggle e tabelle diventano carte",
       "subhead": "Collega Notion e incolla il link di una pagina, oppure carica un export. I toggle diventano carte fronte-retro. Scarica un .apkg.",
       "whatComesAcross": {
         "0": {
@@ -635,7 +635,7 @@
         },
         "2": {
           "q": "Riesce a gestire le slide di infermieristica di un intero semestre?",
-          "a": "Sì. Carica un modulo o un argomento alla volta invece dell'intero semestre in un solo file. I mazzi più piccoli sono più facili da pianificare e da ripassare, e Anki gestisce i mazzi da 500 carte più agevolmente di quelli da 5.000."
+          "a": "Sì. Carica un modulo o un argomento alla volta invece dell'intero semestre in un solo file. I mazzi più piccoli sono più facili da pianificare e da ripassare, e Anki gestisce i mazzi da 500 carte più agevolmente di quelli da 5000."
         },
         "3": {
           "q": "In cosa è diverso da Quizlet?",
@@ -871,7 +871,7 @@
         },
         "3": {
           "q": "Conviene convertire un intero apparato in una volta?",
-          "a": "Carica un blocco alla volta (un apparato, un capitolo di Pathoma) invece di tutto lo Step 1 in un solo file. Anki pianifica e condivide mazzi da 500 carte molto più agevolmente che da 5.000."
+          "a": "Carica un blocco alla volta (un apparato, un capitolo di Pathoma) invece di tutto lo Step 1 in un solo file. Anki pianifica e condivide mazzi da 500 carte molto più agevolmente che da 5000."
         }
       },
       "relatedLinks": {
@@ -921,7 +921,7 @@
         },
         "2": {
           "q": "Riesce a gestire le slide di un intero corso?",
-          "a": "Sì. Carica un blocco alla volta (un modulo, una settimana, un apparato) invece delle slide di un anno intero in un solo file. Anki gestisce molto meglio mazzi da 500 carte che da 5.000, e i mazzi più piccoli sono più facili da pianificare e condividere."
+          "a": "Sì. Carica un blocco alla volta (un modulo, una settimana, un apparato) invece delle slide di un anno intero in un solo file. Anki gestisce molto meglio mazzi da 500 carte che da 5000, e i mazzi più piccoli sono più facili da pianificare e condividere."
         },
         "3": {
           "q": "In cosa è diverso da Quizlet?",
@@ -944,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Da Notion ad Anki — trasforma i tuoi appunti in flashcard",
+      "h1": "Da Notion ad Anki: trasforma i tuoi appunti in flashcard",
       "subhead": "Connetti Notion una volta, incolla il link di qualsiasi pagina, ottieni un mazzo .apkg. I toggle diventano carte. Nessun add-on, nessun copia-incolla.",
       "example": {
         "deck": "Storia::Prima guerra mondiale",
@@ -1018,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Da Markdown ad Anki — converti file .md e appunti Obsidian",
-      "subhead": "Trascina un file .md e scarica un mazzo — punti elenco, coppie D/R e blocchi di codice vengono tutti mantenuti.",
+      "h1": "Da Markdown ad Anki: converti file .md e appunti Obsidian",
+      "subhead": "Trascina un file .md e scarica un mazzo. Punti elenco, coppie D/R e blocchi di codice vengono tutti mantenuti.",
       "example": {
         "deck": "Obsidian::Statistica",
         "noteType": "Cloze",
@@ -1029,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "Da CSV ad Anki — importa fogli di calcolo come mazzi di flashcard",
+      "h1": "Da CSV ad Anki: importa fogli di calcolo come mazzi di flashcard",
       "subhead": "Trascina un file .csv e ottieni un mazzo .apkg. La colonna A diventa il fronte, tutto ciò che segue A confluisce nel retro. Funziona anche con gli export di Excel.",
       "example": {
         "deck": "Chimica::Elementi",
@@ -1040,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "Da HTML ad Anki — trasforma pagine web in mazzi di flashcard",
+      "h1": "Da HTML ad Anki: trasforma pagine web in mazzi di flashcard",
       "subhead": "Trascina un file .html e scarica un mazzo .apkg. Titoli, punti elenco e tabelle vengono tutti mantenuti.",
       "example": {
         "deck": "Biologia::Fotosintesi",
@@ -1051,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Da mazzo Anki a CSV — esporta le carte in un foglio di calcolo",
+      "h1": "Da mazzo Anki a CSV: esporta le carte in un foglio di calcolo",
       "subhead": "Trascina un file .apkg e scarica un CSV. Fronte, retro e tag di ogni carta in un unico foglio di calcolo che puoi modificare."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Da tabelle di Notion ad Anki — una riga, una carta",
+      "h1": "Da tabelle di Notion ad Anki: una riga, una carta",
       "subhead": "Incolla una pagina di Notion con una tabella. La colonna 1 diventa il fronte, la colonna 2 diventa il retro.",
       "example": {
         "deck": "Geografia::Capitali europee",
@@ -1278,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Sposta i tuoi salvataggi di Language Reactor su Anki",
-      "subhead": "Trascina lo zip di export da Language Reactor — le tue frasi salvate, immagini e audio vengono mantenute come un .apkg pulito da studiare su qualsiasi dispositivo.",
+      "subhead": "Trascina lo zip di export da Language Reactor. Le tue frasi salvate, immagini e audio vengono mantenute come un .apkg pulito da studiare su qualsiasi dispositivo.",
       "example": {
         "deck": "Language Reactor::Spagnolo",
         "noteType": "Basic",
@@ -1288,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "Da evidenziazioni EPUB ad Anki — dalle evidenziazioni degli ebook alle carte",
+      "h1": "Da evidenziazioni EPUB ad Anki: dalle evidenziazioni degli ebook alle carte",
       "subhead": "Trascina un .epub senza DRM e scarica un .apkg. Ogni passaggio che hai evidenziato diventa una carta, con il titolo del libro e l'autore sul retro.",
       "example": {
         "deck": "Libri::L'origine delle specie",
@@ -1299,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Da evidenziazioni Kindle ad Anki — da My Clippings.txt a un mazzo",
-      "subhead": "Copia My Clippings.txt dal tuo Kindle, trascinalo qui e scarica un .apkg. Ogni passaggio che hai evidenziato — e ogni nota che hai scritto — diventa una carta.",
+      "h1": "Da evidenziazioni Kindle ad Anki: da My Clippings.txt a un mazzo",
+      "subhead": "Copia My Clippings.txt dal tuo Kindle, trascinalo qui e scarica un .apkg. Ogni passaggio che hai evidenziato, e ogni nota che hai scritto, diventa una carta.",
       "example": {
         "deck": "Kindle::La ricchezza delle nazioni",
         "noteType": "Cloze",

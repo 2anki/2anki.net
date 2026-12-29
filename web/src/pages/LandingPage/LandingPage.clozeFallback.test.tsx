@@ -14,6 +14,7 @@ import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfi
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
+// These checks need an untranslated page: translating excel-to-anki in landing.json breaks them.
 const excelCopy = CONVERT_LANDING_PAGES.get('excel-to-anki') as LandingCopy;
 
 function renderLanding(copy: LandingCopy) {

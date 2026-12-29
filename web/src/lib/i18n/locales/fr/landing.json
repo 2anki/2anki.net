@@ -24,11 +24,11 @@
     "notionGallery": "Référencé dans la <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratuit · jusqu'à 1 000 cartes par import",
+    "freeQuota": "Gratuit · jusqu'à 1000 cartes par import",
     "orPrefix": "ou ",
     "signUpFree": "inscris-toi gratuitement",
-    "upsellSeparator": " — ",
-    "getDayPass": "prends un Day Pass à {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Prends un Day Pass à {{price}}."
   },
   "limits": {
     "heading": "Limites de l’usage gratuit",
@@ -86,7 +86,7 @@
       "intro": "Quizlet stocke tes ensembles. Anki te donne un vrai algorithme de répétition espacée. 2anki convertit un export Quizlet en un paquet .apkg que tu peux ouvrir directement dans Anki."
     },
     "fsrs-explained": {
-      "h1": "FSRS dans Anki — ce que c'est et pourquoi ta prochaine révision semble erronée",
+      "h1": "FSRS dans Anki : ce que c'est et pourquoi ta prochaine révision semble erronée",
       "intro": "FSRS est l'algorithme moderne de répétition espacée qu'Anki propose depuis la version 23.10 (novembre 2023). Il reste optionnel, et SM-2 demeure la valeur par défaut. FSRS est pourtant largement recommandé par la communauté et le manuel d'Anki le présente comme plus précis que SM-2. FSRS prédit combien de temps tu retiendras une carte et programme la prochaine révision au moment où ta probabilité de rappel descend à 90 %. Pour une carte à laquelle tu réponds facilement, ce moment peut être à un an ou plus, c'est la source de la question « pourquoi ma prochaine révision est-elle dans 17 mois » qui remplit r/Anki chaque semaine."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Est-ce gratuit ?",
-          "a": "Oui. L'offre gratuite couvre jusqu'à 1 000 cartes par import. Pour un paquet plus grand, passe à Pro ou divise ton paquet dans Anki (File → Export → Selected Deck) et fais deux imports."
+          "a": "Oui. L'offre gratuite couvre jusqu'à 1000 cartes par import. Pour un paquet plus grand, passe à Pro ou divise ton paquet dans Anki (File → Export → Selected Deck) et fais deux imports."
         },
         "4": {
           "q": "Quelle taille peut faire mon paquet ?",
-          "a": "Gratuit : 1 000 cartes par import. Pro : jusqu'à 10 000 notes par import. Au-delà de la limite, nous importons les premières notes et indiquons en haut de la page Notion combien ont été laissées de côté."
+          "a": "Gratuit : 1000 cartes par import. Pro : jusqu'à 10 000 notes par import. Au-delà de la limite, nous importons les premières notes et indiquons en haut de la page Notion combien ont été laissées de côté."
         }
       },
       "relatedLinks": {
@@ -345,7 +345,7 @@
         },
         "3": {
           "q": "Et si mon fichier contient des milliers de puces ?",
-          "a": "Nous les convertissons toutes. Les gros fichiers prennent plus de temps, en général moins d'une minute pour 1 000 cartes. La limite de téléversement gratuite est de 100 Mo ; au-delà, découpe le fichier ou téléverse un zip de fichiers plus petits."
+          "a": "Nous les convertissons toutes. Les gros fichiers prennent plus de temps, en général moins d'une minute pour 1000 cartes. La limite de téléversement gratuite est de 100 Mo ; au-delà, découpe le fichier ou téléverse un zip de fichiers plus petits."
         }
       },
       "relatedLinks": {
@@ -402,7 +402,7 @@
         },
         "3": {
           "q": "Dois-je convertir toute ma révision de contenu d'un coup ?",
-          "a": "Téléverse une matière à la fois (un chapitre de biochimie, un thème de chimie organique) plutôt que tout le MCAT dans un seul fichier. Anki planifie bien mieux des paquets de 500 cartes que de 5 000."
+          "a": "Téléverse une matière à la fois (un chapitre de biochimie, un thème de chimie organique) plutôt que tout le MCAT dans un seul fichier. Anki planifie bien mieux des paquets de 500 cartes que de 5000."
         }
       },
       "relatedLinks": {
@@ -531,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Notion vers Anki — pages, toggles et tableaux deviennent des cartes",
+      "h1": "Notion vers Anki : pages, toggles et tableaux deviennent des cartes",
       "subhead": "Connecte Notion et colle le lien d'une page, ou téléverse un export. Les toggles deviennent des cartes recto-verso. Télécharge un .apkg.",
       "whatComesAcross": {
         "0": {
@@ -635,7 +635,7 @@
         },
         "2": {
           "q": "Peut-il gérer les diapos de tout un semestre de soins infirmiers ?",
-          "a": "Oui. Téléverse un module ou un thème à la fois plutôt que tout le semestre dans un seul fichier. Des paquets plus petits sont plus faciles à planifier et à réviser, et Anki gère des paquets de 500 cartes plus facilement que de 5 000."
+          "a": "Oui. Téléverse un module ou un thème à la fois plutôt que tout le semestre dans un seul fichier. Des paquets plus petits sont plus faciles à planifier et à réviser, et Anki gère des paquets de 500 cartes plus facilement que de 5000."
         },
         "3": {
           "q": "Quelle différence avec Quizlet ?",
@@ -871,7 +871,7 @@
         },
         "3": {
           "q": "Dois-je convertir tout un système d'un coup ?",
-          "a": "Téléverse un bloc à la fois (un système d'organes, un chapitre de Pathoma) plutôt que tout le Step 1 dans un seul fichier. Anki planifie et partage des paquets de 500 cartes bien plus facilement que de 5 000."
+          "a": "Téléverse un bloc à la fois (un système d'organes, un chapitre de Pathoma) plutôt que tout le Step 1 dans un seul fichier. Anki planifie et partage des paquets de 500 cartes bien plus facilement que de 5000."
         }
       },
       "relatedLinks": {
@@ -921,7 +921,7 @@
         },
         "2": {
           "q": "Peut-il gérer les diapos de tout un cours ?",
-          "a": "Oui. Téléverse un bloc à la fois (un module, une semaine, un système d'organes) plutôt que les diapos de toute une année dans un seul fichier. Anki gère bien mieux des paquets de 500 cartes que de 5 000, et des paquets plus petits sont plus faciles à planifier et à partager."
+          "a": "Oui. Téléverse un bloc à la fois (un module, une semaine, un système d'organes) plutôt que les diapos de toute une année dans un seul fichier. Anki gère bien mieux des paquets de 500 cartes que de 5000, et des paquets plus petits sont plus faciles à planifier et à partager."
         },
         "3": {
           "q": "Quelle différence avec Quizlet ?",
@@ -944,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Notion vers Anki — transforme tes notes en cartes",
+      "h1": "Notion vers Anki : transforme tes notes en cartes",
       "subhead": "Connecte Notion une fois, colle n'importe quel lien de page, obtiens un paquet .apkg. Les bascules deviennent des cartes. Sans extension, sans copier-coller.",
       "example": {
         "deck": "Histoire::Première Guerre mondiale",
@@ -1018,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown vers Anki — convertis des fichiers .md et des notes Obsidian",
-      "subhead": "Dépose un fichier .md et télécharge un paquet — puces, paires Q/R et blocs de code sont tous conservés.",
+      "h1": "Markdown vers Anki : convertis des fichiers .md et des notes Obsidian",
+      "subhead": "Dépose un fichier .md et télécharge un paquet. Puces, paires Q/R et blocs de code sont tous conservés.",
       "example": {
         "deck": "Obsidian::Statistiques",
         "noteType": "Cloze",
@@ -1029,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "CSV vers Anki — importe des tableurs comme paquets de cartes",
+      "h1": "CSV vers Anki : importe des tableurs comme paquets de cartes",
       "subhead": "Dépose un fichier .csv et obtiens un paquet .apkg. La colonne A devient le recto, tout ce qui suit A est réuni dans le verso. Fonctionne aussi avec les exports Excel.",
       "example": {
         "deck": "Chimie::Éléments",
@@ -1040,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "HTML vers Anki — transforme des pages web en paquets de cartes",
+      "h1": "HTML vers Anki : transforme des pages web en paquets de cartes",
       "subhead": "Dépose un fichier .html et télécharge un paquet .apkg. Titres, puces et tableaux sont tous conservés.",
       "example": {
         "deck": "Biologie::Photosynthèse",
@@ -1051,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Paquet Anki vers CSV — exporte tes cartes vers un tableur",
+      "h1": "Paquet Anki vers CSV : exporte tes cartes vers un tableur",
       "subhead": "Dépose un fichier .apkg et télécharge un CSV. Le recto, le verso et les étiquettes de chaque carte dans un tableur que tu peux modifier."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Tableaux Notion vers Anki — une ligne, une carte",
+      "h1": "Tableaux Notion vers Anki : une ligne, une carte",
       "subhead": "Colle une page Notion avec un tableau. La colonne 1 devient le recto, la colonne 2 devient le verso.",
       "example": {
         "deck": "Géographie::Capitales européennes",
@@ -1278,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Transfère tes sauvegardes Language Reactor vers Anki",
-      "subhead": "Dépose le zip d'export de Language Reactor — tes phrases enregistrées, images et audio sont convertis en un .apkg propre que tu peux étudier sur n'importe quel appareil.",
+      "subhead": "Dépose le zip d'export de Language Reactor. Tes phrases enregistrées, images et audio sont convertis en un .apkg propre que tu peux étudier sur n'importe quel appareil.",
       "example": {
         "deck": "Language Reactor::Espagnol",
         "noteType": "Basic",
@@ -1288,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "Surlignages EPUB vers Anki — des surlignages d'ebook aux cartes",
+      "h1": "Surlignages EPUB vers Anki : des surlignages d'ebook aux cartes",
       "subhead": "Dépose un .epub sans DRM et télécharge un .apkg. Chaque passage surligné devient une carte, avec le titre du livre et l'auteur au verso.",
       "example": {
         "deck": "Livres::L'Origine des espèces",
@@ -1299,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Surlignages Kindle vers Anki — de My Clippings.txt à un paquet",
-      "subhead": "Copie My Clippings.txt depuis ton Kindle, dépose-le ici, et télécharge un .apkg. Chaque passage surligné — et toute note que tu as tapée — devient une carte.",
+      "h1": "Surlignages Kindle vers Anki : de My Clippings.txt à un paquet",
+      "subhead": "Copie My Clippings.txt depuis ton Kindle, dépose-le ici, et télécharge un .apkg. Chaque passage surligné, et toute note que tu as tapée, devient une carte.",
       "example": {
         "deck": "Kindle::La Richesse des nations",
         "noteType": "Cloze",

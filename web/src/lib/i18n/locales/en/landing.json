@@ -24,7 +24,7 @@
     "notionGallery": "Listed in the <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Free for up to 1,000 cards per import",
+    "freeQuota": "Free for up to 1000 cards per import",
     "orPrefix": "or ",
     "signUpFree": "sign up free",
     "upsellSeparator": ". ",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Is it free?",
-          "a": "Yes. Free covers up to 1 000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports."
+          "a": "Yes. Free covers up to 1000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports."
         },
         "4": {
           "q": "How big can my deck be?",
-          "a": "Free: 1 000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out."
+          "a": "Free: 1000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out."
         }
       },
       "relatedLinks": {

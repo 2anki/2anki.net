@@ -24,11 +24,11 @@
     "notionGallery": "Gelistet in der <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Kostenlos · bis zu 1 000 Karten pro Import",
+    "freeQuota": "Kostenlos · bis zu 1000 Karten pro Import",
     "orPrefix": "oder ",
     "signUpFree": "kostenlos registrieren",
-    "upsellSeparator": " — ",
-    "getDayPass": "hol dir einen Day Pass für {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Hol dir einen Day Pass für {{price}}."
   },
   "limits": {
     "heading": "Limits bei kostenloser Nutzung",
@@ -86,7 +86,7 @@
       "intro": "Quizlet speichert deine Sets. Anki gibt dir einen echten Algorithmus fürs verteilte Lernen. 2anki wandelt einen Quizlet-Export in einen .apkg-Stapel um, den du direkt in Anki öffnest."
     },
     "fsrs-explained": {
-      "h1": "FSRS in Anki — was es ist und warum deine nächste Wiederholung falsch wirkt",
+      "h1": "FSRS in Anki: was es ist und warum deine nächste Wiederholung falsch wirkt",
       "intro": "FSRS ist der moderne Algorithmus fürs verteilte Lernen, den Anki seit Version 23.10 (November 2023) mitbringt. Er ist weiterhin optional, und SM-2 bleibt die Voreinstellung. Trotzdem wird FSRS in der Community breit empfohlen, und das Anki-Handbuch stellt ihn als genauer als SM-2 dar. FSRS sagt vorher, wie lange du dir eine Karte merkst, und plant die nächste Wiederholung an dem Punkt, an dem deine Erinnerungswahrscheinlichkeit auf 90 % fällt. Bei einer Karte, die du leicht beantwortest, kann dieser Punkt ein Jahr oder mehr entfernt sein, daher stammt die Frage „Warum ist meine nächste Wiederholung in 17 Monaten?“, die r/Anki jede Woche füllt."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Ist es kostenlos?",
-          "a": "Ja. Kostenlos sind bis zu 1 000 Karten pro Import. Für größere Stapel wechsle zu Pro oder teile deinen Stapel in Anki auf (File → Export → Selected Deck) und importiere zweimal."
+          "a": "Ja. Kostenlos sind bis zu 1000 Karten pro Import. Für größere Stapel wechsle zu Pro oder teile deinen Stapel in Anki auf (File → Export → Selected Deck) und importiere zweimal."
         },
         "4": {
           "q": "Wie groß darf mein Stapel sein?",
-          "a": "Kostenlos: 1 000 Karten pro Import. Pro: bis zu 10 000 Notizen pro Import. Über dem Limit importieren wir die ersten Notizen und schreiben oben auf die Notion-Seite, wie viele fehlen."
+          "a": "Kostenlos: 1000 Karten pro Import. Pro: bis zu 10 000 Notizen pro Import. Über dem Limit importieren wir die ersten Notizen und schreiben oben auf die Notion-Seite, wie viele fehlen."
         }
       },
       "relatedLinks": {
@@ -345,7 +345,7 @@
         },
         "3": {
           "q": "Was, wenn meine Datei Tausende Aufzählungspunkte hat?",
-          "a": "Wir wandeln alle um. Große Dateien dauern länger, meist unter einer Minute für 1.000 Karten. Das kostenlose Upload-Limit liegt bei 100 MB. Darüber teilst du die Datei auf oder lädst eine ZIP-Datei mit kleineren Dateien hoch."
+          "a": "Wir wandeln alle um. Große Dateien dauern länger, meist unter einer Minute für 1000 Karten. Das kostenlose Upload-Limit liegt bei 100 MB. Darüber teilst du die Datei auf oder lädst eine ZIP-Datei mit kleineren Dateien hoch."
         }
       },
       "relatedLinks": {
@@ -402,7 +402,7 @@
         },
         "3": {
           "q": "Soll ich die ganze Inhaltswiederholung auf einmal umwandeln?",
-          "a": "Lade ein Fach nach dem anderen hoch (ein Biochemie-Kapitel, ein Orgo-Thema) statt des ganzen MCAT in einer Datei. Anki plant Stapel mit 500 Karten viel besser als mit 5.000."
+          "a": "Lade ein Fach nach dem anderen hoch (ein Biochemie-Kapitel, ein Orgo-Thema) statt des ganzen MCAT in einer Datei. Anki plant Stapel mit 500 Karten viel besser als mit 5000."
         }
       },
       "relatedLinks": {
@@ -531,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Notion zu Anki — Seiten, Toggles und Tabellen werden zu Karten",
+      "h1": "Notion zu Anki: Seiten, Toggles und Tabellen werden zu Karten",
       "subhead": "Verbinde Notion und füge einen Seitenlink ein oder lade einen Export hoch. Toggles werden zu Vorder- und Rückseitenkarten. Lade eine .apkg herunter.",
       "whatComesAcross": {
         "0": {
@@ -635,7 +635,7 @@
         },
         "2": {
           "q": "Schafft es die Pflegefolien eines ganzen Semesters?",
-          "a": "Ja. Lade ein Modul oder ein Thema nach dem anderen hoch statt des ganzen Semesters in einer Datei. Kleinere Stapel lassen sich leichter planen und wiederholen, und Anki kommt mit Stapeln von 500 Karten besser zurecht als mit 5.000."
+          "a": "Ja. Lade ein Modul oder ein Thema nach dem anderen hoch statt des ganzen Semesters in einer Datei. Kleinere Stapel lassen sich leichter planen und wiederholen, und Anki kommt mit Stapeln von 500 Karten besser zurecht als mit 5000."
         },
         "3": {
           "q": "Was ist der Unterschied zu Quizlet?",
@@ -871,7 +871,7 @@
         },
         "3": {
           "q": "Soll ich ein ganzes Organsystem auf einmal umwandeln?",
-          "a": "Lade einen Block nach dem anderen hoch (ein Organsystem, ein Pathoma-Kapitel) statt des ganzen Step 1 in einer Datei. Anki plant und teilt Stapel mit 500 Karten viel reibungsloser als mit 5.000."
+          "a": "Lade einen Block nach dem anderen hoch (ein Organsystem, ein Pathoma-Kapitel) statt des ganzen Step 1 in einer Datei. Anki plant und teilt Stapel mit 500 Karten viel reibungsloser als mit 5000."
         }
       },
       "relatedLinks": {
@@ -921,7 +921,7 @@
         },
         "2": {
           "q": "Schafft es die Folien eines ganzen Kurses?",
-          "a": "Ja. Lade einen Block nach dem anderen hoch (ein Modul, eine Woche, ein Organsystem) statt der Folien eines ganzen Jahres in einer Datei. Anki kommt mit Stapeln von 500 Karten viel besser zurecht als mit 5.000, und kleinere Stapel lassen sich leichter planen und teilen."
+          "a": "Ja. Lade einen Block nach dem anderen hoch (ein Modul, eine Woche, ein Organsystem) statt der Folien eines ganzen Jahres in einer Datei. Anki kommt mit Stapeln von 500 Karten viel besser zurecht als mit 5000, und kleinere Stapel lassen sich leichter planen und teilen."
         },
         "3": {
           "q": "Was ist der Unterschied zu Quizlet?",
@@ -944,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Notion zu Anki — mach aus deinen Notizen Karteikarten",
+      "h1": "Notion zu Anki: mach aus deinen Notizen Karteikarten",
       "subhead": "Verbinde Notion einmal, füge einen beliebigen Seitenlink ein und erhalte einen .apkg-Stapel. Toggles werden zu Karten. Kein Add-on, kein Kopieren und Einfügen.",
       "example": {
         "deck": "Geschichte::Erster Weltkrieg",
@@ -1018,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown zu Anki — .md-Dateien und Obsidian-Notizen umwandeln",
-      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter — Aufzählungen, Frage-Antwort-Paare und Codeblöcke kommen alle mit.",
+      "h1": "Markdown zu Anki: .md-Dateien und Obsidian-Notizen umwandeln",
+      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter. Aufzählungen, Frage-Antwort-Paare und Codeblöcke kommen alle mit.",
       "example": {
         "deck": "Obsidian::Statistik",
         "noteType": "Cloze",
@@ -1029,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "CSV zu Anki — Tabellen als Karteikartenstapel importieren",
+      "h1": "CSV zu Anki: Tabellen als Karteikartenstapel importieren",
       "subhead": "Leg eine .csv-Datei ab und erhalte einen .apkg-Stapel. Spalte A wird zur Vorderseite, alles nach A bildet die Rückseite. Funktioniert auch mit Excel-Exporten.",
       "example": {
         "deck": "Chemie::Elemente",
@@ -1040,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "HTML zu Anki — aus Webseiten Karteikartenstapel machen",
+      "h1": "HTML zu Anki: aus Webseiten Karteikartenstapel machen",
       "subhead": "Leg eine .html-Datei ab und lade einen .apkg-Stapel herunter. Überschriften, Aufzählungen und Tabellen kommen alle mit.",
       "example": {
         "deck": "Biologie::Fotosynthese",
@@ -1051,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Anki-Stapel zu CSV — Karten in eine Tabelle exportieren",
+      "h1": "Anki-Stapel zu CSV: Karten in eine Tabelle exportieren",
       "subhead": "Leg eine .apkg-Datei ab und lade eine CSV herunter. Jede Kartenvorderseite, -rückseite und jedes Tag in einer Tabelle, die du bearbeiten kannst."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Notion-Tabellen zu Anki — eine Zeile, eine Karte",
+      "h1": "Notion-Tabellen zu Anki: eine Zeile, eine Karte",
       "subhead": "Füge eine Notion-Seite mit einer Tabelle ein. Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite.",
       "example": {
         "deck": "Geografie::Hauptstädte Europas",
@@ -1278,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Übertrage deine Language-Reactor-Speicherungen zu Anki",
-      "subhead": "Leg die Export-ZIP von Language Reactor ab — deine gespeicherten Sätze, Bilder und Audios kommen als sauberer .apkg-Stapel mit, den du auf jedem Gerät lernen kannst.",
+      "subhead": "Leg die Export-ZIP von Language Reactor ab. Deine gespeicherten Sätze, Bilder und Audios kommen als sauberer .apkg-Stapel mit, den du auf jedem Gerät lernen kannst.",
       "example": {
         "deck": "Language Reactor::Spanisch",
         "noteType": "Basic",
@@ -1288,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "EPUB-Markierungen zu Anki — von E-Book-Markierungen zu Karten",
+      "h1": "EPUB-Markierungen zu Anki: von E-Book-Markierungen zu Karten",
       "subhead": "Leg eine DRM-freie .epub-Datei ab und lade eine .apkg herunter. Jede markierte Passage wird zu einer Karte, mit Buchtitel und Autor auf der Rückseite.",
       "example": {
         "deck": "Bücher::Über die Entstehung der Arten",
@@ -1299,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Kindle-Markierungen zu Anki — von My Clippings.txt zum Stapel",
-      "subhead": "Kopiere My Clippings.txt von deinem Kindle, leg sie hier ab und lade eine .apkg herunter. Jede markierte Passage — und jede von dir getippte Notiz — wird zu einer Karte.",
+      "h1": "Kindle-Markierungen zu Anki: von My Clippings.txt zum Stapel",
+      "subhead": "Kopiere My Clippings.txt von deinem Kindle, leg sie hier ab und lade eine .apkg herunter. Jede markierte Passage und jede von dir getippte Notiz wird zu einer Karte.",
       "example": {
         "deck": "Kindle::Der Wohlstand der Nationen",
         "noteType": "Cloze",

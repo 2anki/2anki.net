@@ -232,6 +232,7 @@ type PageSections = {
   whatComesAcross: Record<string, { title: string; body: string }>;
   faqs: Record<string, { q: string; a: string }>;
   relatedLinks: Record<string, string>;
+  formats?: Record<string, string>;
 };
 
 function convertCopy(slug: string): LandingCopy {
@@ -308,6 +309,7 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
         ]),
         ...Object.values(page.faqs).flatMap((faq) => [faq.q, faq.a]),
         ...Object.values(page.relatedLinks),
+        ...Object.values(page.formats ?? {}),
       ];
       for (const text of shown) {
         for (const element of screen.getAllByText(text)) {

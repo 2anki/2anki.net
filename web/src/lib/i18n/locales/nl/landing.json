@@ -24,11 +24,11 @@
     "notionGallery": "Vermeld in de <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratis · tot 1 000 kaarten per import",
+    "freeQuota": "Gratis · tot 1000 kaarten per import",
     "orPrefix": "of ",
     "signUpFree": "meld je gratis aan",
-    "upsellSeparator": " — ",
-    "getDayPass": "koop een Day Pass voor {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Koop een Day Pass voor {{price}}."
   },
   "limits": {
     "heading": "Limieten bij gratis gebruik",
@@ -86,7 +86,7 @@
       "intro": "Quizlet bewaart je sets. Anki geeft je een echt spaced-repetition-algoritme. 2anki zet een Quizlet-export om in een .apkg-deck dat je rechtstreeks in Anki kunt openen."
     },
     "fsrs-explained": {
-      "h1": "FSRS in Anki — wat het is en waarom je volgende herhaling er vreemd uitziet",
+      "h1": "FSRS in Anki: wat het is en waarom je volgende herhaling er vreemd uitziet",
       "intro": "FSRS is het moderne spaced-repetition-algoritme dat Anki sinds versie 23.10 (november 2023) meelevert. Het is nog steeds opt-in, en SM-2 blijft de standaard. Toch wordt FSRS breed aanbevolen in de community en de Anki-handleiding presenteert het als nauwkeuriger dan SM-2. FSRS voorspelt hoe lang je een kaart onthoudt en plant de volgende herhaling op het punt waarop je herinneringskans tot 90% zakt. Voor een kaart die je makkelijk beantwoordt, kan dat punt een jaar of meer weg liggen, de bron van de vraag \"waarom is mijn volgende herhaling over 17 maanden\" die elke week r/Anki vult."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Is het gratis?",
-          "a": "Ja. Gratis dekt tot 1 000 kaarten per import. Voor grotere decks stap je over op Pro of splits je je deck in Anki (File → Export → Selected Deck) en doe je twee imports."
+          "a": "Ja. Gratis dekt tot 1000 kaarten per import. Voor grotere decks stap je over op Pro of splits je je deck in Anki (File → Export → Selected Deck) en doe je twee imports."
         },
         "4": {
           "q": "Hoe groot mag mijn deck zijn?",
-          "a": "Gratis: 1 000 kaarten per import. Pro: tot 10 000 notities per import. Boven de limiet importeren we de eerste notities en zetten we bovenaan de Notion-pagina hoeveel er niet zijn meegekomen."
+          "a": "Gratis: 1000 kaarten per import. Pro: tot 10 000 notities per import. Boven de limiet importeren we de eerste notities en zetten we bovenaan de Notion-pagina hoeveel er niet zijn meegekomen."
         }
       },
       "relatedLinks": {
@@ -345,7 +345,7 @@
         },
         "3": {
           "q": "Wat als mijn bestand duizenden bullets heeft?",
-          "a": "We zetten ze allemaal om. Grote bestanden duren langer, meestal minder dan een minuut voor 1.000 kaarten. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
+          "a": "We zetten ze allemaal om. Grote bestanden duren langer, meestal minder dan een minuut voor 1000 kaarten. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
         }
       },
       "relatedLinks": {
@@ -402,7 +402,7 @@
         },
         "3": {
           "q": "Moet ik alle stof in één keer omzetten?",
-          "a": "Upload één vak tegelijk (één hoofdstuk biochemie, één orgo-onderwerp) in plaats van de hele MCAT in één bestand. Anki plant decks van 500 kaarten veel beter in dan decks van 5.000."
+          "a": "Upload één vak tegelijk (één hoofdstuk biochemie, één orgo-onderwerp) in plaats van de hele MCAT in één bestand. Anki plant decks van 500 kaarten veel beter in dan decks van 5000."
         }
       },
       "relatedLinks": {
@@ -531,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Notion naar Anki — pagina's, toggles en tabellen worden kaarten",
+      "h1": "Notion naar Anki: pagina's, toggles en tabellen worden kaarten",
       "subhead": "Verbind Notion en plak een paginalink, of upload een export. Toggles worden voor- en achterkantkaarten. Download een .apkg.",
       "whatComesAcross": {
         "0": {
@@ -635,7 +635,7 @@
         },
         "2": {
           "q": "Kan het de slides van een heel semester verpleegkunde aan?",
-          "a": "Ja. Upload één module of één onderwerp tegelijk in plaats van het hele semester in één bestand. Kleinere decks zijn makkelijker in te plannen en te herhalen, en Anki gaat soepeler om met decks van 500 kaarten dan met decks van 5.000."
+          "a": "Ja. Upload één module of één onderwerp tegelijk in plaats van het hele semester in één bestand. Kleinere decks zijn makkelijker in te plannen en te herhalen, en Anki gaat soepeler om met decks van 500 kaarten dan met decks van 5000."
         },
         "3": {
           "q": "Wat is het verschil met Quizlet?",
@@ -871,7 +871,7 @@
         },
         "3": {
           "q": "Moet ik een heel orgaanstelsel in één keer omzetten?",
-          "a": "Upload één blok tegelijk (één orgaanstelsel, één Pathoma-hoofdstuk) in plaats van heel Step 1 in één bestand. Anki plant en deelt decks van 500 kaarten veel soepeler dan decks van 5.000."
+          "a": "Upload één blok tegelijk (één orgaanstelsel, één Pathoma-hoofdstuk) in plaats van heel Step 1 in één bestand. Anki plant en deelt decks van 500 kaarten veel soepeler dan decks van 5000."
         }
       },
       "relatedLinks": {
@@ -921,7 +921,7 @@
         },
         "2": {
           "q": "Kan het de slides van een hele cursus aan?",
-          "a": "Ja. Upload één blok tegelijk (één module, één week, één orgaanstelsel) in plaats van de slides van een heel jaar in één bestand. Anki gaat veel beter om met decks van 500 kaarten dan met decks van 5.000, en kleinere decks zijn makkelijker in te plannen en te delen."
+          "a": "Ja. Upload één blok tegelijk (één module, één week, één orgaanstelsel) in plaats van de slides van een heel jaar in één bestand. Anki gaat veel beter om met decks van 500 kaarten dan met decks van 5000, en kleinere decks zijn makkelijker in te plannen en te delen."
         },
         "3": {
           "q": "Wat is het verschil met Quizlet?",
@@ -944,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Notion naar Anki — zet je notities om in flashcards",
+      "h1": "Notion naar Anki: zet je notities om in flashcards",
       "subhead": "Verbind Notion één keer, plak elke paginalink, krijg een .apkg-deck. Toggles worden kaarten. Geen add-on, geen kopiëren-plakken.",
       "example": {
         "deck": "Geschiedenis::Eerste Wereldoorlog",
@@ -1018,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown naar Anki — converteer .md-bestanden en Obsidian-notities",
-      "subhead": "Sleep een .md-bestand hierheen en download een deck — bullets, vraag-antwoordparen en codeblokken komen allemaal mee.",
+      "h1": "Markdown naar Anki: converteer .md-bestanden en Obsidian-notities",
+      "subhead": "Sleep een .md-bestand hierheen en download een deck. Bullets, vraag-antwoordparen en codeblokken komen allemaal mee.",
       "example": {
         "deck": "Obsidian::Statistiek",
         "noteType": "Cloze",
@@ -1029,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "CSV naar Anki — importeer spreadsheets als flashcard-decks",
+      "h1": "CSV naar Anki: importeer spreadsheets als flashcard-decks",
       "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, alles na A komt samen in de achterkant. Werkt ook met Excel-exports.",
       "example": {
         "deck": "Scheikunde::Elementen",
@@ -1040,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "HTML naar Anki — zet webpagina's om in flashcard-decks",
+      "h1": "HTML naar Anki: zet webpagina's om in flashcard-decks",
       "subhead": "Sleep een .html-bestand hierheen en download een .apkg-deck. Koppen, bullets en tabellen komen allemaal mee.",
       "example": {
         "deck": "Biologie::Fotosynthese",
@@ -1051,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Anki-deck naar CSV — exporteer kaarten naar een spreadsheet",
+      "h1": "Anki-deck naar CSV: exporteer kaarten naar een spreadsheet",
       "subhead": "Sleep een .apkg-bestand hierheen en download een CSV. Elke kaartvoorkant, achterkant en tag in één spreadsheet die je kunt bewerken."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Notion-tabellen naar Anki — één rij, één kaart",
+      "h1": "Notion-tabellen naar Anki: één rij, één kaart",
       "subhead": "Plak een Notion-pagina met een tabel. Kolom 1 wordt de voorkant, kolom 2 wordt de achterkant.",
       "example": {
         "deck": "Aardrijkskunde::Europese hoofdsteden",
@@ -1278,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Verplaats je Language Reactor-opslag naar Anki",
-      "subhead": "Sleep de export-zip van Language Reactor hierheen — je opgeslagen zinnen, afbeeldingen en audio komen mee als een nette .apkg die je op elk apparaat leert.",
+      "subhead": "Sleep de export-zip van Language Reactor hierheen. Je opgeslagen zinnen, afbeeldingen en audio komen mee als een nette .apkg die je op elk apparaat leert.",
       "example": {
         "deck": "Language Reactor::Spaans",
         "noteType": "Basic",
@@ -1288,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "EPUB-markeringen naar Anki — van e-bookmarkeringen naar kaarten",
+      "h1": "EPUB-markeringen naar Anki: van e-bookmarkeringen naar kaarten",
       "subhead": "Sleep een DRM-vrije .epub hierheen en download een .apkg. Elke passage die je markeerde wordt een kaart, met de boektitel en auteur op de achterkant.",
       "example": {
         "deck": "Boeken::Over het ontstaan van soorten",
@@ -1299,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Kindle-markeringen naar Anki — van My Clippings.txt naar een deck",
-      "subhead": "Kopieer My Clippings.txt van je Kindle, sleep het hierheen en download een .apkg. Elke passage die je markeerde — en elke notitie die je typte — wordt een kaart.",
+      "h1": "Kindle-markeringen naar Anki: van My Clippings.txt naar een deck",
+      "subhead": "Kopieer My Clippings.txt van je Kindle, sleep het hierheen en download een .apkg. Elke passage die je markeerde, en elke notitie die je typte, wordt een kaart.",
       "example": {
         "deck": "Kindle::The Wealth of Nations",
         "noteType": "Cloze",
