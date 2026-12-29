@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "Welke inhoud van een slide wordt een kaart?",
-          "a": "De tekst op elke slide: titels, bullets en hoofdtekst. 2anki leest die en bouwt kaarten die je daarna in Anki kunt bewerken en herschikken."
+          "a": "Elke slide wordt één kaart. De titel van de slide staat op de voorkant; de bullets, een afbeelding van de slide en je sprekersnotities staan op de achterkant. Een slide zonder titel gebruikt de eerste regel tekst als voorkant. Heeft geen enkele slide tekst, dan worden de slides in paren gezet: één slide op de voorkant, de volgende op de achterkant."
         },
         "1": {
           "q": "Komen sprekersnotities mee?",
-          "a": "2anki leest de tekst op de slides zelf, dus notities die alleen in het deelvenster met sprekersnotities staan, worden niet meegenomen. Zet alles wat je op een kaart wilt hebben op de slide voordat je uploadt."
+          "a": "Ja. Sprekersnotities komen op de achterkant van de kaart van die slide, onder de bullets en de afbeelding van de slide. Je hoeft ze niet eerst naar de slide te kopiëren."
         },
         "2": {
           "q": "Werkt het met slides uit Google Slides?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "Wat gebeurt er met slides met alleen een afbeelding?",
-          "a": "Slides zonder tekst, zoals een paginavullend diagram of een foto, geven ons niets om te lezen, dus leveren ze geen kaart op. Voeg een titel of een regel notities aan die slide toe als je er een kaart van wilt maken."
+          "a": "Als andere slides in de presentatie tekst hebben, wordt een slide met alleen een afbeelding toch een eigen kaart, met die afbeelding op de voorkant. Voeg er sprekersnotities aan toe als je een antwoord op de achterkant wilt. Zijn alle slides afbeeldingen, dan worden ze in paren gezet: één op de voorkant, de volgende op de achterkant."
         }
       },
       "relatedLinks": {

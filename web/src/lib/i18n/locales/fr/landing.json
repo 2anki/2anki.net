@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "Quel contenu des diapos devient une carte ?",
-          "a": "Le texte de chaque diapo : titres, puces et corps de texte. 2anki le lit et crée des cartes que tu peux modifier et réorganiser ensuite dans Anki."
+          "a": "Chaque diapo devient une carte. Le titre de la diapo est au recto ; les puces, une image de la diapo et tes notes du présentateur sont au verso. Une diapo sans titre prend sa première ligne de texte comme recto. Si aucune diapo ne contient de texte, les diapos sont regroupées par paires : une au recto, la suivante au verso."
         },
         "1": {
           "q": "Les notes du présentateur sont-elles conservées ?",
-          "a": "2anki lit le texte des diapos elles-mêmes, donc les notes qui ne figurent que dans le volet des notes du présentateur ne sont pas récupérées. Mets sur la diapo tout ce que tu veux voir sur une carte avant de téléverser."
+          "a": "Oui. Les notes du présentateur vont au verso de la carte de la diapo, sous les puces et l'image de la diapo. Pas besoin de les recopier sur la diapo avant."
         },
         "2": {
           "q": "Est-ce que ça marche avec des diapos Google Slides ?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "Que deviennent les diapos qui ne contiennent qu'une image ?",
-          "a": "Les diapos sans texte, comme un schéma ou une photo en pleine page, n'ont rien à nous faire lire, donc elles ne produisent pas de carte. Ajoute un titre ou une ligne de notes sur cette diapo si tu veux qu'elle devienne une carte."
+          "a": "Si d'autres diapos de la présentation contiennent du texte, une diapo qui n'a qu'une image devient quand même sa propre carte, avec cette image au recto. Ajoute-lui des notes du présentateur si tu veux une réponse au verso. Si toutes les diapos sont des images, elles sont regroupées par paires : une au recto, la suivante au verso."
         }
       },
       "relatedLinks": {
