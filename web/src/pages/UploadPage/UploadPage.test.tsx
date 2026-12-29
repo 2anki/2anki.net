@@ -1265,6 +1265,51 @@ describe('UploadPage AI off badge for a paying account', () => {
     }
   );
 
+  it.each([
+    {
+      state: 'on',
+      label: 'AI 已开启',
+      user: { id: 42 },
+      locals: { subscriber: true },
+      ai: 'true',
+    },
+    {
+      state: 'off',
+      label: 'AI 已关闭',
+      user: { id: 42 },
+      locals: { subscriber: true },
+      ai: 'false',
+    },
+    {
+      state: 'signed-out',
+      label: 'Claude 可以为你编写卡片：',
+      user: null,
+      locals: undefined,
+      ai: 'false',
+    },
+  ])(
+    'ends each Simplified Chinese sentence in the $state badge with 。 and no space after it',
+    async ({ label, user, locals, ai }) => {
+      await i18n.changeLanguage('zh');
+      try {
+        fakeUser = user;
+        fakeLocals = locals;
+        globalThis.localStorage.setItem('claude-ai-flashcards', ai);
+        stubCredits(1347);
+        renderPage();
+
+        const badge = screen
+          .getByText(label)
+          .closest('[role="status"]') as HTMLElement;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(badge.textContent).toMatch(/。/);
+        expect(badge.textContent).not.toMatch(/\.|。 /);
+      } finally {
+        await i18n.changeLanguage('en');
+      }
+    }
+  );
+
   it('keeps the on badge copy, with the credits left, for a paying account with AI on', async () => {
     fakeLocals = { subscriber: true };
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');

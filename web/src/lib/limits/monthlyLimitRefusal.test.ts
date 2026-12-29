@@ -9,7 +9,19 @@ import {
 
 const NOW = new Date('2026-11-20T09:00:00.000Z');
 const RESET_ON = '2026-12-01T00:00:00.000Z';
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 function searchOf(query: string): URLSearchParams {
   return new URL(`https://2anki.net/limit?${query}`).searchParams;

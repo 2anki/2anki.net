@@ -25,8 +25,8 @@ function webDefaultCopy(): string | undefined {
 }
 
 describe('the page limit My decks states matches the limit the server enforces', () => {
-  it('ships in all 10 locales', () => {
-    expect(locales).toHaveLength(10);
+  it('ships in all 11 locales', () => {
+    expect(locales).toHaveLength(11);
   });
 
   it.each(locales)('%s', (locale) => {

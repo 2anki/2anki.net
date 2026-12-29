@@ -1,0 +1,115 @@
+{
+  "page": {
+    "prefilledPrompt": "我尝试转换 {{filename}}，但卡住了。我该怎么办？",
+    "prefilledPromptFallback": "这个文件",
+    "loadError": "无法加载此对话。",
+    "renameError": "无法重命名此对话。",
+    "deleteError": "无法删除此对话。",
+    "pastChats": "历史对话",
+    "newChat": "新对话",
+    "deleteAllError": "无法删除你的对话。请重试。"
+  },
+  "sidebar": {
+    "newChat": "新对话",
+    "empty": "还没有对话。在下方开始一个吧。",
+    "closeConversations": "关闭对话列表",
+    "conversations": "对话",
+    "conversationTitle": "对话标题",
+    "optionsFor": "{{title}} 的选项",
+    "rename": "重命名",
+    "delete": "删除",
+    "justNow": "刚刚",
+    "deleteAllChats": "删除所有对话"
+  },
+  "message": {
+    "showLess": "收起",
+    "showFull": "显示完整消息",
+    "userMessage": "用户消息"
+  },
+  "composer": {
+    "writingCards": "正在编写你的卡片",
+    "thinking": "思考中",
+    "dropToAttach": "拖放以添加附件",
+    "dropHint": "PDF 或图片，每个最大 10 MB",
+    "uploading": "正在上传",
+    "uploadFailed": "上传失败",
+    "retry": "重试",
+    "remove": "移除 {{name}}",
+    "attachFiles": "添加文件",
+    "attachmentRetention": "附件保留 90 天",
+    "studyingPlaceholder": "你在学什么？",
+    "messageInput": "消息输入框",
+    "sendMessage": "发送消息",
+    "fileOnlyPrompt_other": "根据附件创建闪卡。",
+    "region": "带文件拖放区的聊天输入区",
+    "scrollToBottom": "滚动到底部"
+  },
+  "heading": {
+    "withFile": "你想用这个文件做什么？",
+    "studying": "你在学什么？"
+  },
+  "errors": {
+    "cantAttachOne": "无法添加 {{name}}。这里只支持 PDF 和图片文件。",
+    "cantAttachMany": "无法添加 {{count}} 个文件。这里只支持 PDF 和图片文件。",
+    "oversize": "{{name}} 大小为 {{size}}。每个文件的上限是 10 MB。",
+    "totalSize": "总共 {{size}}。一条消息的所有文件合计最大 25 MB。",
+    "send": "无法发送此消息。请重试。",
+    "conversationGone": "此对话已不存在。请开始新的对话。",
+    "attachmentUnreadable": "无法读取附带的 Word 文件。请重试，或改用 PDF 附加。",
+    "attachmentBusy": "我们目前较忙，未能及时读取你的 Word 文件。请稍后再发送消息。",
+    "attachmentNestedTooDeeply": "附带的文件过大，或内部嵌套的块过多，无法读取。请附加更小或更简单的版本，或将文本粘贴到聊天中。",
+    "rebuild": "无法重新生成你的卡片。请重试。",
+    "regenerateAttachments": "重新生成无法复用已附加的文件：附件只保留 90 天。请重新附加文件并发送新消息。",
+    "addTags": "无法添加标签。请重试。",
+    "deckGenerate": "无法生成牌组。请重试。"
+  },
+  "tags": {
+    "success_other": "已为 {{count}} 张卡片添加标签"
+  },
+  "cardPreview": {
+    "correctAnswer": "正确答案",
+    "addTags": "添加标签",
+    "downloadDeck": "下载牌组",
+    "nameThisDeck": "为牌组命名",
+    "deckName": "牌组名称",
+    "save": "保存",
+    "cancel": "取消",
+    "saveAgain": "再次保存",
+    "untitledDeck": "未命名牌组",
+    "savedAs": "已保存为 {{name}}.apkg",
+    "renameHint_other": "{{count}} 张卡片。点击“保存”后将保存为 {{filename}}.apkg。",
+    "front": "正面",
+    "back": "背面",
+    "tags": "标签",
+    "addingTags": "正在添加标签",
+    "showFewer": "显示更少",
+    "showAll": "显示全部 {{count}} 张卡片",
+    "card_other": "张卡片"
+  },
+  "codeBlock": {
+    "copyCode": "复制代码",
+    "copied": "已复制",
+    "copy": "复制"
+  },
+  "templateSelector": {
+    "noteTypeAria": "笔记类型：{{label}}",
+    "noteTypeLabel": "笔记类型：{{label}}",
+    "listboxLabel": "笔记类型"
+  },
+  "deleteAll": {
+    "title": "删除所有对话？",
+    "body_other": "你保存的 {{count}} 个对话将被永久删除，且无法撤销。",
+    "confirm": "删除所有对话",
+    "cancel": "取消",
+    "close": "关闭"
+  },
+  "paywall": {
+    "heading": "聊天属于付费方案",
+    "body": "升级后即可通过聊天制作闪卡。",
+    "keepReading": "你的历史对话会保留在这里供查看。",
+    "seePlans": "查看方案"
+  },
+  "aiCreditsExhausted": "你的 AI 积分已用完。一次性充值（无需订阅）可再制作若干牌组，并在 90 天内有效。你也可以等待免费积分重置。",
+  "aiCreditsExhaustedPlan": "你的 AI 积分已用完。一次性充值可再制作若干牌组，并在 90 天内有效。你也可以等待方案积分重置。",
+  "aiCreditsExhaustedPass": "你的通行证 AI 积分已用完。一次性充值可再制作若干牌组。"
+}

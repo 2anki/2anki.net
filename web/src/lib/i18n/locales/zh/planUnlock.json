@@ -1,0 +1,12 @@
+{
+  "title": "解锁你的方案",
+  "body": "有人用 {{email}} 购买了方案，而此账户还没有确认该地址。请在这里确认后使用该方案。",
+  "sendLink": "给我发送登录链接",
+  "sending": "正在发送链接",
+  "sent": "登录链接已发送到 {{email}}。在此浏览器中打开链接，方案即可解锁。",
+  "suppressed": "我们无法向 {{email}} 发送邮件：该地址曾退回邮件或已退订。请在下方用同一地址登录，或写信到 support@2anki.net。",
+  "suppressedSupportOnly": "我们无法向 {{email}} 发送邮件：该地址曾退回邮件或已退订。请写信到 support@2anki.net 恢复该地址。",
+  "error": "无法发送链接。请稍后再试。",
+  "orProvider": "或用 {{email}} 通过以下方式登录：",
+  "noMethods": "请写信到 support@2anki.net 确认此地址。"
+}

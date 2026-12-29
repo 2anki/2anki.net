@@ -6,7 +6,19 @@ const downloadsx = import.meta.glob('./locales/*/downloadsx.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 function feedback(lang: string): Record<string, unknown> {
   return downloadsx[`./locales/${lang}/downloadsx.json`].default

@@ -1,0 +1,62 @@
+{
+  "page": {
+    "titleConnected": "Notion",
+    "titleGetStarted": "开始使用",
+    "subtitleConnected": "找到一个页面，把它转换成 Anki 牌组。",
+    "subtitleDisconnected": "连接你的 Notion 工作区或上传文件，创建 Anki 牌组。",
+    "switchWorkspace": "切换工作区"
+  },
+  "limit": {
+    "title": "你已用完本月的 {{limit}} 张卡片",
+    "body": "{{used}} / {{limit}} 张卡片 · {{resetsOn}} 重置，免费卡片会在那时恢复",
+    "startingCheckout": "正在开始结账",
+    "getDayPass": "购买 Day Pass · {{price}}",
+    "seePlans": "查看方案"
+  },
+  "connect": {
+    "title": "连接你的 Notion 工作区",
+    "body": "直接搜索并转换页面。我们只会读取你与 2anki 共享的页面。",
+    "connectButton": "连接到 Notion",
+    "fallbackText": "或者上传你从 Notion 导出的文件。",
+    "uploadFile": "上传文件"
+  },
+  "searchBar": {
+    "label": "搜索 Notion",
+    "placeholder": "搜索 Notion"
+  },
+  "results": {
+    "scopeWorkspace": "在“{{workSpace}}”中",
+    "scopeGeneric": "在你的 Notion 工作区中",
+    "noMatch": "没有找到与“{{query}}”匹配的页面（{{scope}}）",
+    "noneFound": "没有找到页面（{{scope}}）",
+    "emptyBodyPrefix": "试试其他搜索词，或确认该页面已与 2anki 集成共享。请查看 ",
+    "sharingLink": "Notion 的共享设置",
+    "emptyBodySuffix": "了解详情。"
+  },
+  "entry": {
+    "remaking": "正在重新生成你的牌组：",
+    "added": "已添加到“我的牌组”：",
+    "view": "查看",
+    "paywallText": "免费方案：一次只能转换 1 个。",
+    "upgrade": "升级",
+    "paywallSuffix": "或等待。",
+    "oneAtATimeCue": "免费方案：一次只能转换 1 个。等当前牌组准备好后，再转换此页面。",
+    "conflict": "此页面正在转换中。",
+    "error": "无法将此页面加入队列。请重试。",
+    "inProgress": "进行中",
+    "stillBuilding": "仍在生成此牌组。",
+    "checkAgain": "再次检查",
+    "checking": "正在检查你的牌组是否已准备好。",
+    "convertToAnki": "转换为 Anki",
+    "convert": "转换",
+    "openInNotion": "在 Notion 中打开",
+    "preview": "预览",
+    "configureRules": "配置规则"
+  },
+  "flashcardType": {
+    "new": "新"
+  },
+  "icon": {
+    "alt": "图标"
+  }
+}

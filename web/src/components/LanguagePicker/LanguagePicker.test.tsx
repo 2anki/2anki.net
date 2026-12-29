@@ -33,6 +33,7 @@ describe('LanguagePicker', () => {
       'Italiano',
       'Nederlands',
       'Polski',
+      '简体中文',
     ]);
   });
 
@@ -67,6 +68,15 @@ describe('LanguagePicker', () => {
       target: { value: 'de' },
     });
     expect(track).toHaveBeenCalledWith('language_changed', { language: 'de' });
+  });
+
+  it('fires the language_changed event when Simplified Chinese is chosen', async () => {
+    render(<LanguagePicker />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), {
+      target: { value: 'zh' },
+    });
+    expect(track).toHaveBeenCalledWith('language_changed', { language: 'zh' });
+    await waitFor(() => expect(document.documentElement.lang).toBe('zh'));
   });
 
   it('draws the globe as a hidden svg, not an emoji', () => {

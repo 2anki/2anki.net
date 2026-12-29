@@ -187,7 +187,7 @@ function ankiToNotionIn(lang: string) {
   ];
 }
 
-describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
   'deck-to-Notion landing page in %s',
   (lang) => {
     beforeEach(async () => {
@@ -255,7 +255,7 @@ function localePages(lang: string) {
   return pageSections[`../../lib/i18n/locales/${lang}/landing.json`].pages;
 }
 
-describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
   'core converter landing pages in %s',
   (lang) => {
     beforeEach(async () => {

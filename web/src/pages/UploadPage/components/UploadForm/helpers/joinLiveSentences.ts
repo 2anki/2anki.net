@@ -1,10 +1,14 @@
 const SENTENCE_END = /[.!?。！？]$/;
 
-function usesFullWidthStops(language: string): boolean {
-  return language === 'ja' || language.startsWith('ja-');
+const FULL_WIDTH_STOP_LANGUAGES: readonly string[] = ['ja', 'zh'];
+
+export function usesFullWidthStops(language: string): boolean {
+  return FULL_WIDTH_STOP_LANGUAGES.some(
+    (code) => language === code || language.startsWith(`${code}-`)
+  );
 }
 
-// Japanese closes a sentence with 。 and starts the next with no space.
+// Japanese and Chinese close a sentence with 。 and start the next with no space.
 export function joinLiveSentences(
   status: string,
   line: string,

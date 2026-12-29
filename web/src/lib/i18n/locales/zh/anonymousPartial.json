@@ -1,0 +1,17 @@
+{
+  "gateAria": "你的牌组已准备好",
+  "untitledDeck": "未命名牌组",
+  "gateHeadlineAll": "全部 {{total}} 张卡片已准备好",
+  "gateSaved_other": "已保存 {{count}} 小时。",
+  "gateCookieLost": "此浏览器无法保存你的牌组。请先注册，然后重新上传。",
+  "gateBody": "创建免费账户即可下载。每月最多 {{monthly}} 张卡片，免费。",
+  "gateFreeLeadIn": "或者创建免费账户，获取前 {{monthly}} 张卡片。",
+  "gateFreeLink": "或者创建免费账户，获取前 {{monthly}} 张卡片",
+  "gateLiveAll": "全部 {{total}} 张卡片已准备好。创建免费账户即可下载。",
+  "gateLiveOverMonth": "全部 {{total}} 张卡片已准备好。购买 Day Pass 可立即获得全部卡片，免费账户则可获得前 {{monthly}} 张。",
+  "preparing": "正在准备下载",
+  "readyBody": "你已登录。请在下方下载牌组。",
+  "expiredHeadline": "此牌组已不再保存",
+  "expiredBody": "我们只会把未领取的牌组保存一天。请重新拖入文件来重新生成。",
+  "expiredCta": "重新上传"
+}

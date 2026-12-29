@@ -54,7 +54,7 @@ describe('the typed-answer docs every reader gets', () => {
     }
   );
 
-  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
     'serves %s readers the corrected English pages',
     (language) => {
       for (const [slug, claim] of Object.entries(ENGLISH)) {

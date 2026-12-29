@@ -1,0 +1,22 @@
+{
+  "aria": "获取全部卡片",
+  "readyTotal": "{{total}} 张卡片已准备好",
+  "readyShown": "{{total}} 张卡片已准备好，显示 {{shown}} 张",
+  "fileTotal": "此文件会生成 {{total}} 张卡片",
+  "everyCard": "立即获取全部卡片",
+  "gateBody": "购买通行证后，全部卡片即可下载，无需重新上传。免费账户可获得前 {{cap}} 张。",
+  "anonBody": "没有账户时，你可获得 {{cap}} 张卡片。通行证可解除限制，无需账户。",
+  "previewSaved": "免费账户可获得前 {{shown}} 张。其余会保存 7 天：购买通行证后，全部 {{total}} 张会进入“我的牌组”，无需重新上传。",
+  "previewNotSaved": "免费账户可获得前 {{shown}} 张。购买通行证后，再次拖入文件即可获得全部 {{total}} 张。",
+  "semester": "购买 Semester Pass · {{price}}",
+  "semesterHint": "120 天，不限卡片数量",
+  "day": "购买 Day Pass · {{price}}",
+  "dayHint": "24 小时，不限卡片数量",
+  "afterPayRedrop": "付款后，请再次拖入文件以获取全部卡片。",
+  "afterPayRedropTotal": "付款后，请再次拖入文件以获取全部 {{total}} 张卡片。",
+  "freeSignup": "创建免费账户",
+  "freeSignupCap": "创建免费账户，获取前 {{cap}} 张卡片",
+  "signIn": "登录",
+  "starting": "正在开始结账",
+  "checkoutError": "无法开始结账。请重试，或发邮件到 support@2anki.net。"
+}

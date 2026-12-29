@@ -4,7 +4,19 @@ const modules = import.meta.glob('./locales/*/pricingtable.json', {
   eager: true,
 }) as Record<string, { default: { faq: Record<string, { answer: string }> } }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 const APP_STORE_PLANS = ['Day Pass', 'Week Pass', 'Semester Pass', 'Pro'];
 

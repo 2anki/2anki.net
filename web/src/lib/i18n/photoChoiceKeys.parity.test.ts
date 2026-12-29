@@ -4,7 +4,19 @@ const tools = import.meta.glob('./locales/*/tools.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 const PLURAL_FORMS: Record<string, string[]> = {
   en: ['one', 'other'],
@@ -17,6 +29,7 @@ const PLURAL_FORMS: Record<string, string[]> = {
   ja: ['other'],
   pl: ['one', 'few', 'many', 'other'],
   ru: ['one', 'few', 'many', 'other'],
+  zh: ['other'],
 };
 
 function photoChoice(lang: string): Record<string, unknown> {

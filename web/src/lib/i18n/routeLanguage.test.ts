@@ -22,6 +22,7 @@ describe('routeDocumentLanguage', () => {
     ['/documentation/misc/terms-of-service', 'de', 'en'],
     ['/documentation/misc/privacy-policy', 'fr', 'en'],
     ['/documentation/start-here/upload-a-file', 'ja', 'en'],
+    ['/documentation/start-here/upload-a-file', 'zh', 'en'],
     ['/documentation/start-here/upload-a-file', 'de', null],
     ['/documentation', 'ja', null],
     ['/debug', 'ja', 'en'],

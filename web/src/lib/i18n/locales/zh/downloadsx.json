@@ -1,0 +1,156 @@
+{
+  "feedback": {
+    "ariaLabel": "牌组反馈",
+    "dismiss": "关闭",
+    "prompt": "这个牌组的效果对吗？",
+    "yes": "是的，没问题",
+    "somethingOff": "有些地方不对",
+    "followUpPositive": "很高兴结果没问题。有什么能让它更好吗？",
+    "followUpNegative": "哪里出了问题？",
+    "placeholderPositive": "例如：保留我的标题，或给每张卡片加一个标签。",
+    "placeholderNegative": "例如：图片没有显示，或卡片是空的。",
+    "send": "发送",
+    "skip": "跳过",
+    "sending": "正在发送",
+    "received": "已收到反馈。",
+    "error": "未能发送。",
+    "tryAgain": "重试",
+    "reasonWrongOrMissing": "卡片有误或缺失",
+    "reasonEmptyDeck": "空牌组",
+    "reasonSlow": "太慢",
+    "reasonLimit": "触及额度限制",
+    "reasonOther": "其他问题",
+    "emailPlaceholder": "邮箱（选填）",
+    "emailHint": "仅用于跟进这条反馈。",
+    "negativeNextStep": "我们会查看这个牌组。",
+    "negativeReply": "我们会回复到 {{email}}。"
+  },
+  "ankify": {
+    "sending": "正在发送到你的 Anki…",
+    "createdCount_other": "{{count}} 张新卡片",
+    "updatedCount_other": "{{count}} 张已更新",
+    "sent": "已发送",
+    "syncedToAnkiWeb": "已同步到 AnkiWeb",
+    "syncSkipped": "已跳过 AnkiWeb 同步",
+    "tryAgain": "重试",
+    "sendToAnki": "发送到 Anki",
+    "setupHint": "请先在 Ankify 页面设置你的 Anki",
+    "syncFailedTitle": "AnkiWeb 未接受此次同步。请在浏览器中打开 Anki 并登录 AnkiWeb。",
+    "sendingTitle": "你正在将 {{deck}} 发送到你的托管 Anki 和 AnkiWeb。需要一点时间。",
+    "thisDeck": "此牌组"
+  },
+  "producer": {
+    "title": "在为其他人制作牌组？",
+    "body": "你已经制作了很多牌组。如果你是在为学生、班级或客户制作，我们想听听什么会有帮助。目前还没有为此设计的产品，我们正在决定要做什么。",
+    "cta": "告诉我们你的需求",
+    "dismiss": "以后再说"
+  },
+  "imageDrop": {
+    "notion_other": "有 {{count}} 张图片无法下载，因此不在此牌组中。它们在 Notion 中的链接很可能已过期。再次转换该页面以重新获取。",
+    "notionAsset_other": "有 {{count}} 个文件或图片无法下载，因此不在此牌组中。它们在 Notion 中的链接很可能已过期。再次转换该页面以重新获取。",
+    "notionAssetTooLarge_other": "有 {{count}} 个文件或图片太大或下载太慢，因此不在此牌组中。图片最大 50 MB，其他文件最大 100 MB，且每个都必须在 15 分钟内下载完成。请在 Notion 中将它们缩小，然后再次转换该页面。",
+    "uploadSingleDeck_other": "有 {{count}} 张图片无法下载，因此不在此牌组中。你的文件链接到了我们无法访问的其他网站上的图片。请将图片保存到文件本身，然后重新上传。",
+    "uploadMultiDeck_other": "有 {{count}} 张图片无法下载，因此不在你的牌组中。你的文件链接到了我们无法访问的其他网站上的图片。请将图片保存到文件本身，然后重新上传。",
+    "pdf_other": "你的 PDF 中有 {{count}} 张图片不在此牌组中。我们会包含能从 PDF 中读取的图片，但这些图片无法读取。如果该 PDF 来自 Notion，请将该页面导出为 HTML 再上传，以保留所有图片。",
+    "notionExportExpired_other": "有 {{count}} 张图片无法下载，因此不在此牌组中。此 Notion 导出文件中的图片链接已过期。这些链接大约只有一小时有效。请重新导出该页面，并在导出后尽快上传新文件。",
+    "notionExportExpiredMultiDeck_other": "有 {{count}} 张图片无法下载，因此不在你的牌组中。此 Notion 导出文件中的图片链接已过期。这些链接大约只有一小时有效。请重新导出该页面，并在导出后尽快上传新文件。",
+    "notionHtmlUpload_other": "有 {{count}} 张图片不在此牌组中。你上传的文件是 Notion 导出中的 HTML 页面，不含图片文件夹。请改为上传 Notion 导出的完整 .zip 文件，以保留图片。",
+    "plainTextFallback_other": "有 {{count}} 张图片不在此牌组中。此文件没有卡片结构，所以我们把它当作纯文本读取，而纯文本无法包含图片。要保留图片，请把每个答案放在对应问题下面，并将页面和图片一起打包上传到同一个 .zip 中。"
+  },
+  "cardLimitPartial": {
+    "heldBack_other": "你的牌组包含你每月 {{limit}} 张卡片额度中的 {{delivered}} 张。还有 {{count}} 张卡片已准备好，<pricingLink>查看通行证和 Pro</pricingLink>。",
+    "heldBackDeckCap_other": "你的牌组包含前 {{delivered}} 张卡片。还有 {{count}} 张卡片已准备好。"
+  },
+  "truncation": {
+    "converted": "已转换前 {{count}} 个块。免费方案到此为止，<pricingLink>升级即可转换整个页面</pricingLink>。",
+    "subDeckSkipped": "来自折叠列表、标题和数据库的子牌组规则适用于付费方案，此牌组在转换时未应用这些规则。"
+  },
+  "partialDeck": {
+    "notice": "此页面只转换了一部分，其余内容不在此牌组中。"
+  },
+  "unsupportedBlocks": {
+    "text_other": "此页面上有 {{count}} 个块无法转换（{{types}}）。"
+  },
+  "structureRescued": {
+    "text": "卡片根据此页面上的{{structure}}制作，此页面没有折叠列表。",
+    "structures": {
+      "heading": "标题",
+      "bullets": "项目符号列表",
+      "numbered": "编号列表",
+      "columns": "表格列",
+      "quote": "引用",
+      "guess": "问答文本",
+      "paragraphs": "段落"
+    }
+  },
+  "columnsGuessed": {
+    "text": "我们无法判断哪些列是问题、哪些列是答案，因此此牌组将 <front>{{frontField}}</front> 用作正面，<back>{{backField}}</back> 用作背面。请再次转换该数据库以选择不同的列。"
+  },
+  "jobs": {
+    "deleteInProgress": "此任务仍在运行。请等它完成。"
+  },
+  "colorFlattened": {
+    "uploadSingleDeck_other": "你的 PDF 中有 {{count}} 页的文字颜色不在此牌组中。文字都在，只是以默认颜色显示。",
+    "uploadMultiDeck_other": "你的 PDF 中有 {{count}} 页的文字颜色不在你的牌组中。文字都在，只是以默认颜色显示。"
+  },
+  "cherrySkipped": {
+    "count_other": "已开启精选，因此有 {{count}} 个不含 🍒 的折叠列表未包含在此牌组中。",
+    "link": "在卡片选项中更改精选"
+  },
+  "emptyBack": {
+    "uploadSingleDeck_other": "有 {{count}} 张卡片没有答案而被跳过，因此不在此牌组中。请在文件中为每张卡片补上背面，然后再次转换。",
+    "uploadMultiDeck_other": "有 {{count}} 张卡片没有答案而被跳过，因此不在你的牌组中。请在文件中为每张卡片补上背面，然后再次转换。",
+    "notion_other": "有 {{count}} 个折叠列表内没有答案而被跳过，因此不在此牌组中。请在 Notion 中为每个补上答案，然后再次转换。",
+    "notionNotLoaded_other": "有 {{count}} 个答案无法从 Notion 加载。再次转换即可获取。",
+    "blankBacks_other": "有 {{count}} 张卡片没有答案，因此背面是空白的。2anki 无法区分你的问题和答案，所以每一行都成了一张单独的卡片。请把每个问题放在一个项目符号中，答案缩进写在其下方，然后再次转换。",
+    "blankBacksSheet_other": "有 {{count}} 张卡片没有答案，因此背面是空白的。请把每个答案放在对应问题旁边的列中，然后再次转换。",
+    "leftOutAtLimit_other": "另有 {{count}} 行超出了免费额度且没有答案，因此不在此牌组中。请在文件中为每个问题补上答案，然后再次转换。"
+  },
+  "blocksForbidden": {
+    "notion_other": "此页面有 {{count}} 个部分未连接到 2anki，因此不在此牌组中。请在 Notion 的“连接”菜单中，将 2anki 添加到此页面及其子页面，然后再次转换。"
+  },
+  "report": {
+    "link": "转换报告",
+    "title": "转换报告",
+    "close": "关闭",
+    "loading": "正在加载报告…",
+    "skipped_other": "已跳过 {{count}} 项",
+    "summary_other": "从 {{blocks}} 个块中创建了 {{count}} 张卡片",
+    "clean": "没有跳过任何内容：整个页面都已转换。",
+    "toneNote": "备注",
+    "toneSkipped": "已跳过",
+    "toneFailed": "无法转换",
+    "reasonEmptyBack_other": "有 {{count}} 个折叠列表内没有答案，因此没有为它们制作卡片。请在每个折叠列表内补上答案，然后再次转换。",
+    "reasonDuplicateGuid_other": "有 {{count}} 张卡片的问题与此牌组中另一张卡片重复。Anki 对每组重复只保留第一张，其余会跳过。请把重复的问题改写成不同的措辞，然后再次转换。",
+    "reasonTruncated": "转换在页面末尾之前就停止了。",
+    "reasonRowPagesSkipped_other": "由于转换达到了行数上限，有 {{count}} 行数据库内容被排除。",
+    "reasonOversize": "此牌组超过 100 MB。AnkiWeb 不会同步这么大的文件，但它仍可导入到你电脑上的 Anki。",
+    "reasonUnsupported_other": "{{count}} 个 {{type}} 块暂时无法变成卡片。",
+    "omitted_other": "另有 {{count}} 个块因其他原因被跳过。",
+    "reasonAudioDropped_other": "有 {{count}} 个音频文件无法下载，因此不在此牌组中。它们在 Notion 中的链接很可能已过期。再次转换该页面以重新获取。",
+    "reasonFilesDropped_other": "有 {{count}} 个文件无法下载，因此不在此牌组中。它们在 Notion 中的链接很可能已过期。再次转换该页面以重新获取。"
+  },
+  "thinDeck": {
+    "emptyToggles_other": "此页面只生成了 {{count}} 张卡片。有 {{skipped}} 个折叠列表内没有答案而被跳过。请在每个折叠列表内补上答案，然后再次转换。",
+    "notConnected_other": "此页面只生成了 {{count}} 张卡片。有 {{skipped}} 个部分未连接到 2anki 而被跳过。请在 Notion 的“连接”下，将 2anki 添加到此页面及其子页面，然后再次转换。",
+    "generic_other": "此页面只生成了 {{count}} 张卡片，有 {{skipped}} 个部分被跳过。打开报告查看原因。",
+    "fewCards_other": "此文件只生成了 {{count}} 张卡片。请开启上方的 Claude 卡片，然后再次转换以获得更多卡片。",
+    "fewCardsNoCredits_other": "此文件只生成了 {{count}} 张卡片。Claude 可以使用 AI 积分编写更多卡片。",
+    "fewCardsPaidAi_other": "此文件只生成了 {{count}} 张卡片。使用付费方案，Claude 可以根据它编写更多卡片。",
+    "fewCardsGift_other": "此文件只生成了 {{count}} 张卡片。",
+    "seeReport": "查看完整报告"
+  },
+  "skippedAiFiles": {
+    "lead_other": "有 {{count}} 个文件没有生成卡片。其他文件都在此牌组中。",
+    "more_other": "还有 {{count}} 个。",
+    "why": {
+      "declined": "Claude 拒绝处理它。请改写或删除它不愿回答的部分，然后重新上传。",
+      "too_large": "某个部分太大。请将其拆分后重新上传。",
+      "no_text": "Claude 没有找到可用于制作卡片的文字。请检查文件中是否有文字。",
+      "unreadable": "无法读取 Claude 的回答。请重新上传。"
+    },
+    "partial": "你剩余的 AI 积分不足以完成，因此此牌组只涵盖此文件的一部分：",
+    "partialSlow": "转换耗时过长，因此此牌组只涵盖此文件的前一部分：",
+    "partialStopped": "转换中途停止，因此此牌组只涵盖此文件的前一部分："
+  }
+}

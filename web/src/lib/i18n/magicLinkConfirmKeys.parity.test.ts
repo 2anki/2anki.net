@@ -4,7 +4,19 @@ const accountx = import.meta.glob('./locales/*/accountx.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'zh',
+];
 
 function magicLink(lang: string): Record<string, unknown> {
   return accountx[`./locales/${lang}/accountx.json`].default

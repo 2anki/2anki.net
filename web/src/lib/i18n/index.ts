@@ -15,6 +15,10 @@ import {
 } from './documentLanguage';
 import { routeDocumentLanguage } from './routeLanguage';
 import { trackLocaleLoad } from './localeChunkFailure';
+import {
+  BROWSER_LANGUAGES_DETECTOR,
+  browserLanguagesDetector,
+} from './browserLanguages';
 
 export const SUPPORTED_LANGUAGES = [
   'en',
@@ -27,6 +31,7 @@ export const SUPPORTED_LANGUAGES = [
   'it',
   'nl',
   'pl',
+  'zh',
 ] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
@@ -43,6 +48,7 @@ export const LANGUAGE_ENDONYMS: Record<SupportedLanguage, string> = {
   it: 'Italiano',
   nl: 'Nederlands',
   pl: 'Polski',
+  zh: '简体中文',
 };
 
 export const LANGUAGE_STORAGE_KEY = '2anki-language';
@@ -115,7 +121,7 @@ export function createI18nInitOptions(): InitOptions {
     load: 'languageOnly',
     returnEmptyString: true,
     detection: {
-      order: ['localStorage', 'navigator'],
+      order: ['localStorage', BROWSER_LANGUAGES_DETECTOR],
       lookupLocalStorage: LANGUAGE_STORAGE_KEY,
       caches: ['localStorage'],
     },
@@ -125,6 +131,12 @@ export function createI18nInitOptions(): InitOptions {
   };
 }
 
+export function createLanguageDetector(): LanguageDetector {
+  const detector = new LanguageDetector();
+  detector.addDetector(browserLanguagesDetector);
+  return detector;
+}
+
 export async function initI18n(instance: I18n = i18n): Promise<I18n> {
   if (instance.isInitialized) {
     return instance;
@@ -132,7 +144,7 @@ export async function initI18n(instance: I18n = i18n): Promise<I18n> {
 
   await instance
     .use(localeBackend)
-    .use(LanguageDetector)
+    .use(createLanguageDetector())
     .use(initReactI18next)
     .init(createI18nInitOptions());
   setRouteDocumentLanguage(

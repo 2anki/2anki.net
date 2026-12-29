@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "你是从哪里了解到 2anki 的",
+  "prompt": "你是从哪里了解到 2anki 的？",
+  "close": "关闭",
+  "sourceFriend": "朋友或同学",
+  "sourceTeacher": "老师或课程页面",
+  "sourceVideo": "YouTube 或 TikTok",
+  "sourceSearch": "搜索",
+  "sourceAi": "AI 助手",
+  "sourceOther": "其他渠道",
+  "detailLabel": "想补充点什么吗？（选填）",
+  "detailPlaceholder": "例如：哪个渠道、课程或助手",
+  "send": "发送",
+  "saved": "已保存你的回答。",
+  "error": "未能保存。",
+  "tryAgain": "重试"
+}

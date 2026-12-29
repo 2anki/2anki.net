@@ -61,7 +61,7 @@ describe('loadDoc', () => {
     );
   });
 
-  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
     'serves the English What is 2anki doc, with its app sentence, to %s readers',
     (language) => {
       const doc = loadDoc('start-here/what-is-2anki', language);

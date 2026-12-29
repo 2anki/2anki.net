@@ -15,6 +15,7 @@ const NON_ENGLISH_LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ];
 
 const SAME_IN_EVERY_LANGUAGE = new Set([

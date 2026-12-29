@@ -103,6 +103,7 @@ const LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 const THEMES = ['light', 'dark', 'gold', 'purple', 'hotpink'] as const;

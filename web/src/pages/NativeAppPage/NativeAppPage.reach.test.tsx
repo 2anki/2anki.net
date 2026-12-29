@@ -60,7 +60,7 @@ describe('NativeAppPage reach', () => {
     );
   });
 
-  it.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  it.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
     '%s translates the features heading',
     (lang) => {
       expect(featuresHeading(lang)).not.toBe(featuresHeading('en'));

@@ -17,6 +17,7 @@ const LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 const PERIOD_END_SECONDS = Date.parse('2030-01-01T00:30:00.000Z') / 1000;

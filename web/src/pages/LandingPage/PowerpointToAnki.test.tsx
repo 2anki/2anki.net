@@ -91,6 +91,7 @@ const NON_ENGLISH_LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 interface LandingSteps {

@@ -1,0 +1,14 @@
+{
+  "register": {
+    "subhead": "每月最多 <num>{{monthly}}</num> 张卡片，免费使用。我们不要求提供付款信息。"
+  },
+  "benefits": {
+    "heading": "免费账户可以做什么",
+    "cardsTitle": "每月 <num>{{monthly}}</num> 张卡片，而不是 <num>{{cap}}</num> 张",
+    "cardsBody": "没有账户时，一次转换最多 {{cap}} 张卡片。每月的卡片数量在月初重置。",
+    "notionTitle": "无需导出即可转换 Notion 页面",
+    "notionBody": "连接一次 Notion，选择一个页面，里面的折叠列表就会变成卡片。",
+    "reviewTitle": "下载前检查每一张卡片",
+    "reviewBody": "逐张查看卡片，修改错别字或去掉不需要的卡片，然后下载 .apkg 文件。"
+  }
+}

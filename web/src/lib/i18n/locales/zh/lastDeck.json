@@ -1,0 +1,10 @@
+{
+  "line": "你的上一个牌组 <name>{{name}}</name> 可在 {{time}} 前再次下载。",
+  "download": "下载",
+  "downloading": "正在下载",
+  "storageBusy": "存储服务暂时繁忙，请稍后再试下载。",
+  "gone": "该牌组已不再保存。请重新上传文件。",
+  "failed": "下载未能开始。请检查网络连接后重试。",
+  "unavailable": "暂时无法下载该牌组，请稍后再试。",
+  "goneAfterSignIn": "你的上一个牌组 <name>{{name}}</name> 已不再保存，因此不在“我的牌组”中。请重新上传文件以添加。"
+}

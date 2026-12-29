@@ -39,6 +39,7 @@ import type { BoughtCreditsState } from '../../lib/backend/getAiCredits';
 import { ExploreCard } from './components/ExploreCard/ExploreCard';
 import { RecentSources } from './components/RecentSources/RecentSources';
 import UploadForm from './components/UploadForm/UploadForm';
+import { usesFullWidthStops } from './components/UploadForm/helpers/joinLiveSentences';
 import { AiGiftUploadCard } from './components/AiGiftUploadCard/AiGiftUploadCard';
 import { giftOfferOf } from '../../lib/backend/aiGift';
 import {
@@ -258,11 +259,11 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   const holdSignedInBadge =
     (userLocalsLoading && sessionHint) ||
     (readsBoughtCredits && !creditsSettled);
-  // Japanese ends a sentence with 。 and runs straight into the next; the
-  // other locales end it with a period and put a space between them.
-  const japanese = i18n.resolvedLanguage === 'ja';
-  const sentenceGap = japanese ? '' : ' ';
-  const sentenceEnd = japanese ? '。' : '.';
+  // Japanese and Chinese end a sentence with 。 and run straight into the
+  // next; the other locales end it with a period and put a space between them.
+  const fullWidthStops = usesFullWidthStops(i18n.resolvedLanguage ?? 'en');
+  const sentenceGap = fullWidthStops ? '' : ' ';
+  const sentenceEnd = fullWidthStops ? '。' : '.';
   // With no plan credits and no gift credits left, turning Claude on still
   // builds the next deck without AI, which the credits line already says.
   const outOfCredits =

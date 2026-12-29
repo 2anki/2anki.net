@@ -1,0 +1,12 @@
+{
+  "title": "2anki 上的 Cookie",
+  "body": "我们使用 Cookie 了解哪些页面为我们带来访客，并衡量广告效果。我们不会出售任何数据。你可以随时在账户中更改。",
+  "privacyLink": "隐私政策",
+  "acceptAll": "全部接受",
+  "onlyNecessary": "仅必要的",
+  "settingsTitle": "Cookie",
+  "settingsDescription": "分析和广告 Cookie 帮助我们了解哪些页面为我们带来访客。必要的 Cookie 用于保持登录状态，始终开启。",
+  "statusGranted": "已允许分析和广告 Cookie",
+  "statusDenied": "仅设置了必要的 Cookie",
+  "allow": "全部接受"
+}

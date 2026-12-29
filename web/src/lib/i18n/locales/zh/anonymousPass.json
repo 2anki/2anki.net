@@ -1,0 +1,23 @@
+{
+  "headline": "现在就需要全部卡片？",
+  "body": "{{price}} 的 Day Pass 可在 24 小时内解除卡片数量限制，无需账户。",
+  "afterPay": "付款后，请再次拖入文件以获取全部卡片。",
+  "afterPayTotal": "付款后，请再次拖入文件以获取全部 {{total}} 张卡片。",
+  "afterPayHeld": "付款后，全部卡片即可下载，无需重新上传。",
+  "afterPayHeldTotal": "付款后，全部 {{total}} 张卡片即可下载，无需重新上传。",
+  "cta": "购买 Day Pass · {{price}}",
+  "cardTitle": "Day Pass",
+  "cardLine": "立即获得全部卡片，无需账户。",
+  "cardPrice": "24 小时 {{price}}。",
+  "reason": "此牌组有 {{total}} 张卡片。免费账户每月可用 {{monthly}} 张。Day Pass 让你立即获得全部卡片，无需账户。",
+  "cardCtaTotal": "立即获取全部 {{total}} 张卡片",
+  "cardCtaEvery": "立即获取全部卡片",
+  "passActive": "付款完成后，请再次拖入文件以开始使用 Day Pass 并获取全部卡片。",
+  "checkoutError": "无法开始结账。请重试，或发邮件到 support@2anki.net。",
+  "starting": "正在开始结账",
+  "claimError": "我们无法生成你的完整牌组。请再次拖入文件，或发邮件到 support@2anki.net。",
+  "checking": "正在检查你的通行证。",
+  "activeDropAgain": "你的通行证已生效。请再次拖入文件以获取全部卡片。",
+  "confirming": "正在确认你的付款。",
+  "paymentConfirming": "你的付款仍在确认中。请等待一分钟，然后再次拖入文件。"
+}

@@ -26,8 +26,8 @@ function pageStepsIn(locale: string) {
 }
 
 describe('translated landing page steps', () => {
-  it('covers all 10 locales', () => {
-    expect(locales).toHaveLength(10);
+  it('covers all 11 locales', () => {
+    expect(locales).toHaveLength(11);
   });
 
   it.each(locales)(

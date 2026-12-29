@@ -14,6 +14,7 @@ const LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 const ENGLISH_DEFAULT_CONVERT_SLUGS = new Set<string>([

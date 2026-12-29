@@ -99,6 +99,7 @@ describe('WhatsNewPage', () => {
       ['ja', '2026年5月21日木曜日'],
       ['de', 'Donnerstag, 21. Mai 2026'],
       ['ru', 'четверг, 21 мая 2026 г.'],
+      ['zh', '2026年5月21日星期四'],
     ])(
       'formats the heading in the app language %s on an en-US browser',
       async (language, expected) => {

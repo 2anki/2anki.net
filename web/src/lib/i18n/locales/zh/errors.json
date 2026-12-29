@@ -1,0 +1,249 @@
+{
+  "messages": {
+    "notionUnauthorized": {
+      "title": "你的 Notion 连接已过期",
+      "detail": "请重新登录 Notion，以继续转换你的页面。",
+      "action": "重新连接 Notion"
+    },
+    "network": {
+      "title": "无法连接到 2anki。",
+      "detail": "请检查网络连接后重试。"
+    },
+    "serviceUnavailable": {
+      "title": "服务暂时无法访问。",
+      "detail": "这通常是暂时的。请稍后再试。"
+    },
+    "rateLimited": {
+      "title": "请求过于频繁。",
+      "detail": "请一分钟后再试。"
+    },
+    "sessionExpired": {
+      "title": "会话已过期。",
+      "detail": "请重新登录后继续。",
+      "action": "登录"
+    },
+    "apkgGone": {
+      "title": "此牌组已不可用。",
+      "detail": "上传的牌组会在一段时间后被删除。请重新转换或上传后再预览。",
+      "action": "返回“我的牌组”"
+    },
+    "apkgTooLargeToPreview": {
+      "title": "此牌组太大，无法预览。",
+      "detail": "请下载后在 Anki 中打开，查看其中的卡片。",
+      "action": "返回“我的牌组”"
+    },
+    "apkgUnreadable": {
+      "title": "无法读取此 .apkg 文件。",
+      "detail": "请从 Anki 重新导出，然后上传新文件。",
+      "action": "返回“我的牌组”"
+    },
+    "notionPageNotFound": {
+      "title": "我们无法打开那个 Notion 页面。",
+      "detail": "它可能已被删除，或不再与 2anki 共享。请在 Notion 中重新共享，或选择其他页面。",
+      "action": "选择页面"
+    },
+    "notionRequestFailed": {
+      "title": "我们无法从 Notion 加载此内容。",
+      "detail": "请一分钟后再试。如果问题持续出现，请确认该页面已在 Notion 中与 2anki 集成共享，或发邮件到 support@2anki.net。"
+    },
+    "monthlyLimit": {
+      "title": "你已达到每月额度。",
+      "detail": "升级方案，本月即可转换更多牌组。",
+      "usedTitle_other": "你本月的 {{count}} 张免费卡片已用完。",
+      "overTitle_other": "此牌组会超出你本月的 {{count}} 张免费卡片。",
+      "usage": "你已生成 {{used}} / {{limit}} 张。额度将在 {{date}} 重置。",
+      "plan": "订阅方案后，你现在就能转换更多。",
+      "deckCapTitle": "卡片数量超过一次性邮箱地址一次能转换的上限。",
+      "deckCapUsage_other": "使用一次性邮箱地址时，一次最多可转换 {{count}} 张卡片。更换邮箱地址即可转换更多。"
+    },
+    "fallback": {
+      "title": "出了点问题。",
+      "detail": "请重试。如果问题持续出现，请发邮件到 support@2anki.net。"
+    },
+    "uploadFallback": {
+      "title": "读取此文件时出错了。",
+      "detail": "请重试，或把文件发到 support@2anki.net，我们来修复解析器。"
+    },
+    "signOutFailed": {
+      "title": "无法让你退出登录。",
+      "detail": "你在此设备上仍处于登录状态。请稍后再试。"
+    },
+    "signOutEverywhereFailed": {
+      "title": "无法让你的其他会话退出登录。",
+      "detail": "其他设备可能仍处于登录状态。请重新登录，然后再次选择“退出所有设备”。"
+    }
+  },
+  "upload": {
+    "unsupported_format": {
+      "title": "不支持此文件类型。",
+      "detail": "请使用 {{formats}}。"
+    },
+    "too_large": {
+      "title": "此文件太大，无法一次转换。",
+      "detail": "请把它拆成较小的文件，分别转换。"
+    },
+    "too_large_notion": {
+      "title": "此导出文件太大，无法一次转换。",
+      "detail": "请把它拆成较小的 Notion 子页面，分别转换。"
+    },
+    "password_protected_pdf": {
+      "title": "此 PDF 受密码保护。",
+      "detail": "请在 PDF 阅读器中移除密码，保存一份副本，然后上传该副本。"
+    },
+    "invalid_markup": {
+      "title": "此文件的部分内容格式无法读取。",
+      "detail": "请打开源文件，删除或简化出问题的区块，然后重试。"
+    },
+    "malformed_notion": {
+      "title": "此 Notion 数据库使用了我们暂不支持的视图。",
+      "detail": "请转换其上级页面，或把数据库切换为其他视图后重试。"
+    },
+    "corrupted_apkg": {
+      "title": "此 .apkg 文件已损坏。",
+      "detail": "请从 Anki 重新导出，或把它发到 support@2anki.net。"
+    },
+    "empty_export": {
+      "title": "此导出文件中没有可以变成卡片的内容。",
+      "detail": "请确认页面里有文字或折叠列表，然后重新导出。"
+    },
+    "markdown_likely_lossy": {
+      "title": "Notion 的 Markdown 导出会把折叠列表展平。请把此页面重新导出为 HTML，折叠列表就会变成闪卡。"
+    },
+    "claude_parse_failed": {
+      "title": "生成卡片时出了点问题。",
+      "detail": "请重试。如果问题持续出现，请发邮件到 support@2anki.net。"
+    },
+    "parser_crash": {
+      "title": "无法读取此文件。",
+      "detail": "它可能已损坏，或使用了我们暂时无法识别的结构。请尝试从源应用重新导出，或把文件发到 support@2anki.net。"
+    },
+    "worker_timeout": {
+      "title": "此次转换超出了时间限制。",
+      "detail": "请尝试把文件拆成较小的部分，或移除特别大的嵌入图片。"
+    },
+    "notion_rate_limit": {
+      "title": "Notion 目前正在限制我们的请求频率。",
+      "detail": "请等待一分钟后重试。"
+    },
+    "notion_object_not_found": {
+      "title": "我们无法打开那个 Notion 页面。",
+      "detail": "请在 Notion 中与 2anki 集成共享该页面，然后重试。"
+    },
+    "apkg_too_large_for_anki": {
+      "title": "此牌组超出了 Anki 的上传限制。",
+      "detail": "请减少所选的折叠页面来拆分它，或直接上传到 Anki 桌面版。"
+    },
+    "zip_invalid": {
+      "title": "无法读取此 zip。",
+      "detail": "请确认它是 Notion 的 Markdown & CSV 导出文件，而不是 HTML 导出文件。"
+    },
+    "zip_incomplete": {
+      "title": "此 zip 不完整。",
+      "detail": "它可能仍在下载或同步。请等它完成后，再重新上传。"
+    },
+    "zip_too_large": {
+      "title": "此上传文件太大，无法处理。",
+      "detail": "请把它拆成较小的文件，然后重试。"
+    },
+    "pdf_page_limit": {
+      "title": "此文件超过 100 页，超出了无方案时的上限。",
+      "detail": "请把它拆成每份不超过 100 页的部分，分别转换，或选择一个方案一次转换完。"
+    },
+    "zip_partly_recovered": {
+      "title": "此 zip 有一部分无法读取，所以可能缺少一些文件。请重新下载或重新打包这些文件，然后上传新的 zip。"
+    },
+    "zip_damaged": {
+      "title": "此 zip 的一部分已损坏。",
+      "detail": "请重新下载或重新打包这些文件，然后上传新的 zip。"
+    },
+    "ai_credits_exhausted": {
+      "title": "你的 AI 积分已用完。",
+      "detail": "额度重置后，AI 积分会恢复。关闭 Claude 卡片，即可用标准解析器立即转换。"
+    },
+    "deck_builder_crash": {
+      "title": "我们这边在生成此牌组时出了问题。",
+      "detail": "请重试。如果仍然失败，请发邮件到 support@2anki.net。"
+    },
+    "claude_refusal": {
+      "title": "Claude 拒绝用此文件生成卡片。",
+      "detail": "如果你为 PDF 转换添加了用户指令，请在“设置”的“PDF 和 AI”中删除，然后重试。如果问题持续出现，请发邮件到 support@2anki.net。"
+    },
+    "nested_too_deeply": {
+      "title": "此文件中嵌套的区块太多，无法转换。",
+      "detail": "请把嵌套最深的区块移到顶层，然后重新上传文件。"
+    },
+    "not_a_powerpoint": {
+      "title": "此文件不是 PowerPoint 演示文稿。",
+      "detail": "请从 PowerPoint、Keynote 或 Google Slides 导出为 .pptx，然后重新上传。"
+    },
+    "no_cards_generated": {
+      "title": "已读取照片，但其中没有可以变成卡片的内容。",
+      "detail": "请换一张学习内容更多的照片。"
+    },
+    "setting_too_long": {
+      "user_instructions": {
+        "title": "你为 PDF 转换设置的用户指令太长。",
+        "detail": "请在“设置”的“PDF 和 AI”中缩短它们，然后重新上传。"
+      },
+      "deck_name": {
+        "title": "你保存的牌组名称太长。",
+        "detail": "请在“设置”的“牌组名称”中缩短它，然后重新上传。"
+      },
+      "other": {
+        "title": "此浏览器中保存的某项设置太长，无法随上传一起发送。",
+        "detail": "请打开“设置”，选择“恢复默认设置”，然后重新上传。"
+      }
+    },
+    "pdf_processing_failed": {
+      "title": "我们无法读取此 PDF。",
+      "detail": "它可能已损坏、受密码保护，或是不受支持的变体。请重新导出 PDF，或把它拆成较小的文件。"
+    },
+    "docx_processing_failed": {
+      "title": "我们无法读取此 .docx。",
+      "detail": "它可能是从其他格式改名而来的。请从 Word 或 Google Docs 重新导出。"
+    },
+    "notion_unavailable": {
+      "title": "Notion 目前出现了问题。",
+      "detail": "请一分钟后再试。"
+    }
+  },
+  "presenter": {
+    "tryAgain": "重试",
+    "dismiss": "关闭"
+  },
+  "rootBoundary": {
+    "chunkTitle": "你打开此页面期间，它已更新",
+    "chunkSubtitle": "请重新加载以获取最新版本。如果重新加载没有帮助，请重置本地数据后再重新加载。",
+    "resetFailed": "无法重置本地数据。请在浏览器设置中清除 2anki 的网站数据，然后重新加载。",
+    "genericTitle": "加载 2anki 时出了问题",
+    "genericSubtitle": "请尝试重新加载。如果没有帮助，请重置本地数据后再重新加载。",
+    "reload": "重新加载",
+    "resetLocalData": "重置本地数据"
+  },
+  "domRecovery": {
+    "title": "出了点问题",
+    "subtitle": "可能是浏览器扩展干扰了此页面。请重新加载以重新开始。",
+    "reload": "重新加载"
+  },
+  "chunkOverlay": {
+    "updating": "正在更新到最新版本。"
+  },
+  "notFound": {
+    "pageTitle": "页面未找到 | 2anki",
+    "title": "页面未找到",
+    "description": "此页面不存在，或已被移动。",
+    "cta": "前往首页",
+    "upload": "制作闪卡",
+    "docs": "阅读文档"
+  },
+  "stepIndicator": {
+    "progress": "转换进度",
+    "uploaded": "已上传",
+    "parsing": "解析中",
+    "generating": "生成中",
+    "packaging": "打包中"
+  },
+  "skeleton": {
+    "loading": "加载中"
+  }
+}

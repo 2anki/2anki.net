@@ -17,8 +17,10 @@ describe('CreateAccountNotice kept-deck headline in every locale', () => {
     pl: /zanim zamkniesz tę przeglądarkę/,
     pt: /antes de fechar este navegador/,
     ru: /до того, как закроешь этот браузер/,
+    zh: /关闭此浏览器之前/,
   };
-  const PROMISES_A_DAY = /day|24|Tag|día|jour|giorno|1日|dag|dob|dia|сут/i;
+  const PROMISES_A_DAY =
+    /day|24|Tag|día|jour|giorno|1日|dag|dob|dia|сут|天|小时/i;
 
   afterEach(async () => {
     await i18n.changeLanguage('en');

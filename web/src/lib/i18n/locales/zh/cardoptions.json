@@ -1,0 +1,133 @@
+{
+  "premiumBadge": "Premium",
+  "options": {
+    "add-notion-link": {
+      "label": "添加 Notion 链接",
+      "description": "在每张卡片上添加指回 Notion 页面的链接。"
+    },
+    "block-id-identity": {
+      "label": "将卡片与其 Notion 块匹配",
+      "description": "开启后，再次上传页面时会将你的折叠列表卡片与对应的 Notion 块匹配，并就地更新。2026 年 7 月之前首次制作的牌组请开启；较新的牌组请关闭。"
+    },
+    "all": {
+      "label": "使用所有折叠列表",
+      "description": "对于上传的 Notion 导出文件，提取页面上任意位置的折叠列表，包括位于列表、标注或分栏内的。关闭时，只有顶层折叠列表会成为卡片。"
+    },
+    "paragraph": {
+      "label": "背面使用纯文本",
+      "description": "去除每张卡片背面的格式，只保留文字。当颜色和样式分散复习注意力时使用。"
+    },
+    "cherry": {
+      "label": "用 🍒 表情精选",
+      "description": "只用标题或正文中含有 🍒 的折叠列表生成卡片。使用这些设置的每次上传和每个 Notion 页面，其他折叠列表都会被跳过。可用于从长页面中只发布几张卡片。"
+    },
+    "avocado": {
+      "label": "跳过带 🥑 表情的折叠列表",
+      "description": "忽略任何标有 🥑 的折叠列表。无需编辑页面即可排除草稿或笔记。"
+    },
+    "tags": {
+      "label": "将删除线视为标签",
+      "description": "将删除线文字转为 Anki 标签。页面级别的删除线会成为全局标签；折叠列表内的删除线只给那张卡片加标签。"
+    },
+    "section-tags": {
+      "label": "为整个部分添加标签",
+      "description": "在父折叠列表下划掉一行，即可为其下嵌套的每张卡片添加标签。可与“嵌套折叠列表成为独立卡片”或精选一起使用。"
+    },
+    "cloze": {
+      "label": "填空",
+      "description": "根据折叠列表中的行内代码和 {{c1::}} 语法创建填空卡片。"
+    },
+    "cloze-from-toggle-content": {
+      "label": "含行内代码的折叠列表转为填空",
+      "description": "当折叠列表的内容含有行内代码时，将代码隐藏为填空，并把折叠列表标题用作提示。仅在开启“填空”时有效。"
+    },
+    "promote-nested-cloze": {
+      "label": "含行内代码的嵌套折叠列表成为独立卡片",
+      "description": "当嵌套在另一个折叠列表内的折叠列表标题含有行内代码时，将其制成独立的填空卡片，并在父卡片上以粗体显示其标题。仅在开启“填空”时有效。"
+    },
+    "group-cloze-per-toggle": {
+      "label": "按折叠列表分组填空",
+      "description": "当一个 Notion 折叠列表含有多个 :: 空白时，将它们放在同一张卡片上一起显示。默认关闭：每个 :: 生成一张卡片。"
+    },
+    "remove-deck-name-numbering": {
+      "label": "去除牌组名称中的编号",
+      "description": "去除牌组和子牌组名称开头的编号，例如“3. ”或“03 - ”。默认关闭。像 3D Anatomy 这样只是以数字开头的标题不会被改动。"
+    },
+    "enable-input": {
+      "label": "将粗体文字视为输入",
+      "description": "隐藏卡片正面的粗体词，复习时由你输入。适合词汇和需要精确回忆的答案。"
+    },
+    "basic-reversed": {
+      "label": "基础及反向",
+      "description": "每个折叠列表生成两张卡片：问题到答案，以及答案到问题。如果只想反转部分卡片，请把 🔄 放进它们的问题里。"
+    },
+    "reversed": {
+      "label": "仅反向",
+      "description": "只生成反向卡片，正面和背面互换。适合背面是你想先看到的图片的情况。"
+    },
+    "no-underline": {
+      "label": "去除下划线",
+      "description": "去除卡片文字中的下划线格式。如果 Notion 的下划线出现在你不想要的地方，请开启。"
+    },
+    "max-one-toggle-per-card": {
+      "label": "每张卡片最多一个折叠列表",
+      "description": "每个顶层折叠列表生成一张卡片。嵌套在另一个折叠列表内的折叠列表会留在父卡片的背面，不会成为独立卡片。想要每个折叠列表一张卡片，请将它们放在顶层，不要嵌套。"
+    },
+    "promote-nested-toggles": {
+      "label": "嵌套折叠列表成为独立卡片",
+      "description": "将嵌套在另一个折叠列表内的每个折叠列表都变成独立卡片，以其标题作为问题。内容为空的折叠列表会被跳过。"
+    },
+    "remove-mp3-links": {
+      "label": "去除音频文件的 MP3 链接",
+      "description": "在卡片上隐藏原始 MP3 网址，同时保持音频可播放。"
+    },
+    "perserve-newlines": {
+      "label": "保留折叠列表标题和正文中的换行",
+      "description": "保留在折叠列表内用 Shift+Enter 产生的换行。适用于所有卡片类型。"
+    },
+    "process-pdfs": {
+      "label": "处理 PDF 文件",
+      "description": "将 ZIP 上传文件中的 PDF 转换为卡片，并把每张 PowerPoint 幻灯片的图片添加到其卡片。关闭后 ZIP 上传完成得更快，但 PowerPoint 卡片会丢失幻灯片图片，旧版 .ppt 文件和没有文字的幻灯片也不会生成卡片。"
+    },
+    "pdf-extract-text": {
+      "label": "提取 PDF 中的文字",
+      "description": "始终用 PDF 中的文字制作卡片：每个标题成为问题，其下的文字成为答案。保持关闭时，2anki 会为每个 PDF 选择文字卡片或页面图片。"
+    },
+    "pdf-page-pairs": {
+      "label": "两页合成一张卡片",
+      "description": "适用于先正面后背面排版的 PDF：第 1 页是卡片正面，第 2 页是背面。2anki 会把每 2 页转为一张图片卡片。"
+    },
+    "download-pdfs": {
+      "label": "将 PDF 作为 Anki 媒体下载",
+      "description": "关闭：PDF 显示为可点击的链接。开启：PDF 会打包进 .apkg，这会使牌组文件大得多。"
+    },
+    "markdown-nested-bullet-points": {
+      "label": "Markdown 嵌套项目符号",
+      "description": "将项目符号及其子项目符号转为正反面卡片。推荐用于 Obsidian 导出文件。"
+    },
+    "disable-indented-bullets": {
+      "label": "禁用缩进项目符号",
+      "description": "让缩进的项目符号保持附属于其父项，而不是成为单独的卡片。"
+    },
+    "image-quiz-html-to-anki": {
+      "label": "将图片测验 HTML 转换为 Anki 卡片",
+      "description": "使用 OCR 从 HTML 测验中提取图片和答案，并转为卡片。"
+    },
+    "embed-images": {
+      "label": "在卡片中嵌入图片",
+      "description": "将图片数据打包进牌组，使卡片可离线显示。当图片导致上传超出大小上限时，可关闭此项以得到更精简的牌组。"
+    },
+    "claude-ai-flashcards": {
+      "label": "用 Claude AI 生成闪卡",
+      "description": "使用 Claude AI 根据你的内容草拟卡片。对内容密集或缺乏结构的文档效果更好。"
+    },
+    "ai-comprehensive": {
+      "label": "全面 AI 模式",
+      "description": "从头到尾阅读长文档。对于很长的文档，它会保留整份文档各处的卡片，而不是截去末尾。最适合深入学习密集的资料。制作时间更长。仅限付费方案。"
+    },
+    "share-files-for-debugging": {
+      "label": "转换失败时分享文件以便调试",
+      "description": "转换失败时，将上传的文件和错误详情发送给 2anki 团队以便排查。默认关闭，以保护你的笔记隐私。"
+    }
+  }
+}

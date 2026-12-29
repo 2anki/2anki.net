@@ -13,6 +13,7 @@ const LOCALES = [
   'pl',
   'pt',
   'ru',
+  'zh',
 ] as const;
 
 const SEPARATED_NUMBER =
