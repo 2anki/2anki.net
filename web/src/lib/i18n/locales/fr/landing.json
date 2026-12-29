@@ -139,6 +139,7 @@
       }
     },
     "anki-to-notion": {
+      "ctaLabel": "Lancer l'import gratuit",
       "h1": "Importe des paquets Anki dans Notion",
       "subhead": "Téléverse un fichier .apkg. Obtiens chaque carte sous forme de bascule dans une page Notion que tu peux étudier, rechercher et modifier.",
       "steps": {
@@ -280,6 +281,68 @@
     "notion-to-anki": {
       "h1": "Notion vers Anki — pages, toggles et tableaux deviennent des cartes",
       "subhead": "Connecte Notion et colle le lien d'une page, ou téléverse un export. Les toggles deviennent des cartes recto-verso. Télécharge un .apkg.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Est-ce que ça marche avec les toggles et les callouts ?",
+          "a": "Oui. Les toggles deviennent des cartes recto-verso. Le texte barré dans le corps de la page devient un tag sur chaque carte de ce paquet. Si un type de bloc n'est pas converti comme tu le voudrais, envoie la page à support@2anki.net et on y jette un œil."
+        },
+        "1": {
+          "q": "Ai-je besoin d'un jeton d'intégration Notion ?",
+          "a": "Oui. Connecte Notion une fois sur la page de téléversement. Nous utilisons le jeton uniquement pour lire les pages que tu choisis, et tu peux le révoquer à tout moment dans tes réglages Notion."
+        },
+        "2": {
+          "q": "Que deviennent les images et les blocs de code ?",
+          "a": "Les deux sont conservés. Les images sont intégrées à la carte, les blocs de code gardent leur mise en forme. Ce que nous ne pouvons pas récupérer est remplacé par une courte note pour que la carte fonctionne quand même."
+        },
+        "3": {
+          "q": "Est-ce que ça se synchronise si je modifie la page Notion plus tard ?",
+          "a": "Une conversion ponctuelle est un instantané. Recolle le lien pour créer un nouveau paquet avec tes modifications."
+        },
+        "4": {
+          "q": "Puis-je convertir un export Notion sans me connecter ?",
+          "a": "Oui. Exporte la page depuis Notion (le menu …, puis Exporter, puis HTML), puis téléverse le .zip sur la page de téléversement, sans connexion. La page Export Notion vers Anki détaille chaque étape."
+        },
+        "5": {
+          "q": "Puis-je convertir une base de données Notion ?",
+          "a": "Oui. 2anki fait de chaque ligne une carte et choisit les colonnes du recto et du verso d'après leur nom, avec des en-têtes comme Terme et Définition. S'il n'y arrive pas, il prend les deux premières colonnes. La page Tableaux Notion vers Anki explique comment les tableaux à plusieurs colonnes sont convertis."
+        },
+        "6": {
+          "q": "Comment créer des cartes à trous depuis Notion ?",
+          "a": "Mets la réponse en code en ligne dans le titre d'un toggle, ou écris-y {{c1::...}}, et 2anki crée une vraie carte à trous Anki où {{c1::...}} reste cliquable. Lire un trou depuis le contenu du toggle est une option à part, désactivée par défaut."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des toggles Notion en Anki",
+        "1": "Convertir un export Notion en Anki",
+        "2": "Convertir des tableaux Notion en Anki",
+        "3": "Quels blocs Notion sont convertis",
+        "4": "Convertir des notes Markdown et Obsidian en Anki",
+        "5": "Convertir un PDF en Anki",
+        "6": "Anki pour apprendre le japonais",
+        "7": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Biologie::Respiration cellulaire",
         "noteType": "Basic",
@@ -302,6 +365,53 @@
     "pdf-to-anki": {
       "h1": "Crée des cartes Anki à partir d'un PDF",
       "subhead": "Dépose un PDF et nous en extrairons le texte que tu peux transformer en cartes.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Est-ce que ça lit les PDF scannés ?",
+          "a": "Seulement si le scan a une couche de texte (OCR). La plupart des manuels et des exports de diapositives récents en ont une. La photo d'une page sans couche de texte peut quand même devenir des cartes image : 2anki demande si deux pages font une carte ou si chaque page fait la sienne. Pour des cartes texte, passe d'abord le fichier dans un outil d'OCR, comme Aperçu sur macOS ou Adobe Acrobat, puis active « Extraire le texte des PDF » dans les options de carte."
+        },
+        "1": {
+          "q": "Comment choisit-il ce qui devient une carte ?",
+          "a": "Une ligne courte suivie d'un texte plus long compte comme un titre. Chaque titre devient le recto d'une carte et le texte en dessous le verso. Quand un PDF a peu de texte par page, comme beaucoup d'exports de diapositives, 2anki demande s'il doit plutôt créer des cartes image. Active « Extraire le texte des PDF » dans les options de carte pour en faire des cartes texte. Tu peux ensuite modifier les cartes dans Anki, rien n'est verrouillé."
+        },
+        "2": {
+          "q": "Puis-je téléverser un manuel entier ?",
+          "a": "Oui, mais les gros PDF prennent plus de temps et peuvent créer des paquets énormes. Nous te conseillons de téléverser un chapitre à la fois : plus facile à réviser, plus facile à partager, et Anki gère mieux un paquet de 500 cartes qu'un paquet de 50 000."
+        },
+        "3": {
+          "q": "Et les schémas et les équations ?",
+          "a": "Les schémas sont conservés comme images intégrées. Les équations sous forme d'image restent des images. Celles enregistrées en texte ont besoin de MathJax dans ton modèle de carte Anki pour s'afficher."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des diapositives PowerPoint en Anki",
+        "1": "Transformer des diapositives de cours de médecine en cartes Anki",
+        "2": "Convertir des notes Markdown et Obsidian en Anki",
+        "3": "Convertir des pages Notion en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Biochimie::Cours 4 Glycolyse",
         "noteType": "Basic",

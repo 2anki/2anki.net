@@ -139,6 +139,7 @@
       }
     },
     "anki-to-notion": {
+      "ctaLabel": "Zacznij darmowy import",
       "h1": "Zaimportuj talie Anki do Notion",
       "subhead": "Prześlij plik .apkg. Odbierz każdą kartę jako listę rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować.",
       "steps": {
@@ -280,6 +281,68 @@
     "notion-to-anki": {
       "h1": "Notion do Anki — strony, toggle i tabele zmieniają się w karty",
       "subhead": "Połącz Notion i wklej link do strony albo prześlij eksport. Toggle zmieniają się w karty z przodem i tyłem. Pobierz plik .apkg.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy to działa z toggle i callout?",
+          "a": "Tak. Toggle zmieniają się w karty z przodem i tyłem. Przekreślony tekst w treści strony staje się tagiem na każdej karcie tej talii. Jeśli jakiś typ bloku nie jest przenoszony tak, jak chcesz, wyślij stronę na support@2anki.net, a my się temu przyjrzymy."
+        },
+        "1": {
+          "q": "Czy potrzebuję tokenu integracji Notion?",
+          "a": "Tak. Połącz Notion raz na stronie przesyłania. Używamy tokenu tylko do odczytu stron, które wybierzesz, i w każdej chwili możesz go cofnąć w ustawieniach Notion."
+        },
+        "2": {
+          "q": "Co dzieje się z obrazami i blokami kodu?",
+          "a": "Jedne i drugie zostają przeniesione. Obrazy są osadzane na karcie, a bloki kodu zachowują formatowanie. To, czego nie możemy pobrać, zastępujemy krótką notką, żeby karta nadal działała."
+        },
+        "3": {
+          "q": "Czy zmiany zsynchronizują się, gdy później edytuję stronę Notion?",
+          "a": "Jednorazowa konwersja to migawka. Wklej link ponownie, aby utworzyć nową talię z twoimi zmianami."
+        },
+        "4": {
+          "q": "Czy mogę przekonwertować eksport z Notion bez łączenia?",
+          "a": "Tak. Wyeksportuj stronę z Notion (menu …, potem Eksportuj, potem HTML) i prześlij plik .zip na stronie przesyłania, bez łączenia. Na stronie Eksport z Notion do Anki znajdziesz każdy krok."
+        },
+        "5": {
+          "q": "Czy mogę przekonwertować bazę danych Notion?",
+          "a": "Tak. 2anki zamienia każdy wiersz w jedną kartę i wybiera kolumny przodu i tyłu po nazwie, na przykład Termin i Definicja. Gdy się nie da, bierze dwie pierwsze kolumny. Na stronie Tabele Notion do Anki zobaczysz, jak przenoszone są tabele z większą liczbą kolumn."
+        },
+        "6": {
+          "q": "Jak zrobić karty cloze z Notion?",
+          "a": "Zapisz odpowiedź jako kod w linii w nagłówku toggle albo wpisz tam {{c1::...}}, a 2anki utworzy prawdziwą kartę cloze w Anki, na której {{c1::...}} pozostaje klikalne. Odczytywanie luki z treści toggle to osobna opcja, domyślnie wyłączona."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień toggle Notion na Anki",
+        "1": "Zamień eksport z Notion na Anki",
+        "2": "Zamień tabele Notion na Anki",
+        "3": "Które bloki Notion są konwertowane",
+        "4": "Zamień notatki z Markdown i Obsidian na Anki",
+        "5": "Zamień PDF na Anki",
+        "6": "Anki do nauki japońskiego",
+        "7": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Biologia::Oddychanie komórkowe",
         "noteType": "Basic",
@@ -302,6 +365,53 @@
     "pdf-to-anki": {
       "h1": "Twórz fiszki Anki z pliku PDF",
       "subhead": "Upuść PDF, a wyłuskamy tekst, który zamienisz w karty.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy odczyta zeskanowane pliki PDF?",
+          "a": "Tylko jeśli skan ma warstwę tekstową (OCR). Ma ją większość nowych podręczników i eksportów slajdów. Zdjęcie strony bez warstwy tekstowej też może stać się kartami z obrazem: 2anki pyta, czy dwie strony tworzą jedną kartę, czy każda strona osobną. Aby dostać karty tekstowe, najpierw przepuść plik przez narzędzie OCR, na przykład Podgląd w macOS albo Adobe Acrobat, a potem włącz „Wyodrębnij tekst z plików PDF” w opcjach kart."
+        },
+        "1": {
+          "q": "Jak wybiera, co staje się kartą?",
+          "a": "Krótki wiersz, po którym następuje dłuższy tekst, liczy się jako nagłówek. Każdy nagłówek staje się przodem karty, a tekst pod nim tyłem. Gdy PDF ma mało tekstu na stronie, jak wiele eksportów slajdów, 2anki pyta, czy zamiast tego zrobić karty z obrazem. Włącz „Wyodrębnij tekst z plików PDF” w opcjach kart, aby zrobić z niego karty tekstowe. Potem możesz edytować karty w Anki, niczego nie blokujemy."
+        },
+        "2": {
+          "q": "Czy mogę przesłać cały podręcznik?",
+          "a": "Tak, ale duże pliki PDF trwają dłużej i mogą dać ogromne talie. Polecamy przesyłać po jednym rozdziale: łatwiej powtarzać, łatwiej udostępniać, a Anki lepiej radzi sobie z talią 500 kart niż 50 000."
+        },
+        "3": {
+          "q": "A co z diagramami i równaniami?",
+          "a": "Diagramy zostają przeniesione jako osadzone obrazy. Równania zapisane jako obrazy pozostają obrazami. Równania zapisane jako tekst wymagają włączonego MathJax w szablonie karty Anki, żeby się wyświetliły."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień slajdy PowerPoint na Anki",
+        "1": "Zamień slajdy z wykładów medycznych na karty Anki",
+        "2": "Zamień notatki z Markdown i Obsidian na Anki",
+        "3": "Zamień strony Notion na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Biochemia::Wykład 4 Glikoliza",
         "noteType": "Basic",

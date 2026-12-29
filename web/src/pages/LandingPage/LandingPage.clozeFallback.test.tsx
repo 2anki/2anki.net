@@ -7,11 +7,14 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from '../../lib/i18n';
 import LandingPage from './LandingPage';
 import notionCopy from './copy/notion';
+import markdownCopy from './copy/markdown';
+import ja from '../../lib/i18n/locales/ja/landing.json';
+import type { LandingCopy } from './types';
 import { ankiFidelityProof } from './copy/ankiFidelityProof';
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
-function renderLanding() {
+function renderLanding(copy: LandingCopy) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -19,14 +22,14 @@ function renderLanding() {
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
         <HelmetProvider>
-          <LandingPage copy={notionCopy} setErrorMessage={vi.fn()} />
+          <LandingPage copy={copy} setErrorMessage={vi.fn()} />
         </HelmetProvider>
       </QueryClientProvider>
     </MemoryRouter>
   );
 }
 
-describe('English fallback copy holding cloze syntax under a Japanese app', () => {
+describe('cloze syntax on a landing page under a Japanese app', () => {
   beforeEach(async () => {
     await act(() => i18n.changeLanguage('ja'));
   });
@@ -36,14 +39,16 @@ describe('English fallback copy holding cloze syntax under a Japanese app', () =
   });
 
   it('renders the cloze fidelity note exactly as written', () => {
-    renderLanding();
+    renderLanding(markdownCopy);
     expect(screen.getByText(ankiFidelityProof[0].body)).toBeInTheDocument();
   });
 
-  it('renders the cloze FAQ answer exactly as written', () => {
-    renderLanding();
-    const clozeFaq = notionCopy.faqs.find((faq) => faq.a.includes('{{c1::'));
-    expect(clozeFaq?.a).toContain('{{c1::...}}');
-    expect(screen.getByText(clozeFaq?.a ?? '')).toBeInTheDocument();
+  it('renders the translated cloze FAQ answer exactly as written', () => {
+    renderLanding(notionCopy);
+    const clozeAnswer = Object.values(ja.pages['notion-to-anki'].faqs).find(
+      (faq) => faq.a.includes('{{c1::')
+    )?.a;
+    expect(clozeAnswer).toContain('{{c1::...}}');
+    expect(screen.getByText(clozeAnswer ?? '')).toBeInTheDocument();
   });
 });

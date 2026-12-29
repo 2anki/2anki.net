@@ -10,6 +10,9 @@ import LandingPage from './LandingPage';
 import usmleCopy from './copy/usmle';
 import nursingCopy from './copy/nursing';
 import ankiToNotionCopy from './copy/ankiToNotion';
+import notionCopy from './copy/notion';
+import pdfCopy from './copy/pdf';
+import type { LandingCopy } from './types';
 
 function renderLandingPage(copy = usmleCopy) {
   const queryClient = new QueryClient({
@@ -211,3 +214,75 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
     });
   }
 );
+
+type PageSections = {
+  whatComesAcross: Record<string, { title: string; body: string }>;
+  faqs: Record<string, { q: string; a: string }>;
+  relatedLinks: Record<string, string>;
+};
+
+const pageSections = import.meta.glob<{
+  pages: Record<string, PageSections> & {
+    'anki-to-notion': { ctaLabel: string };
+  };
+}>('../../lib/i18n/locales/*/landing.json', {
+  eager: true,
+  import: 'default',
+});
+
+function localePages(lang: string) {
+  return pageSections[`../../lib/i18n/locales/${lang}/landing.json`].pages;
+}
+
+describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  'core converter landing pages in %s',
+  (lang) => {
+    beforeEach(async () => {
+      await i18n.changeLanguage(lang);
+    });
+
+    afterEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it.each<[string, LandingCopy]>([
+      ['notion-to-anki', notionCopy],
+      ['pdf-to-anki', pdfCopy],
+    ])('shows every section of %s in the app language', (pageKey, copy) => {
+      renderLandingPage(copy);
+      const page = localePages(lang)[pageKey];
+      const shown = [
+        ...Object.values(page.whatComesAcross).flatMap((item) => [
+          item.title,
+          item.body,
+        ]),
+        ...Object.values(page.faqs).flatMap((faq) => [faq.q, faq.a]),
+        ...Object.values(page.relatedLinks),
+      ];
+      for (const text of shown) {
+        expect(langOf(screen.getByText(text))).toBe(lang);
+      }
+      expect(screen.queryByText(copy.faqs[0].q)).toBeNull();
+      expect(Object.keys(page.faqs)).toHaveLength(copy.faqs.length);
+    });
+
+    it('labels the deck-to-Notion import button in the app language', () => {
+      renderLandingPage(ankiToNotionCopy);
+      const button = screen.getByRole('link', {
+        name: localePages(lang)['anki-to-notion'].ctaLabel,
+      });
+      expect(langOf(button)).toBe(lang);
+      expect(
+        screen.queryByRole('link', { name: ankiToNotionCopy.ctaLabel })
+      ).toBeNull();
+    });
+  }
+);
+
+describe('deck-to-Notion import button in English', () => {
+  it('keeps the English label', () => {
+    renderLandingPage(ankiToNotionCopy);
+    const button = screen.getByRole('link', { name: 'Start free import' });
+    expect(langOf(button)).toBe('en');
+  });
+});

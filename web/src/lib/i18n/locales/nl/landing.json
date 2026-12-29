@@ -139,6 +139,7 @@
       }
     },
     "anki-to-notion": {
+      "ctaLabel": "Gratis importeren",
       "h1": "Importeer Anki-decks in Notion",
       "subhead": "Upload een .apkg-bestand. Krijg elke kaart als toggle in een Notion-pagina die je kunt leren, doorzoeken en bewerken.",
       "steps": {
@@ -280,6 +281,68 @@
     "notion-to-anki": {
       "h1": "Notion naar Anki — pagina's, toggles en tabellen worden kaarten",
       "subhead": "Verbind Notion en plak een paginalink, of upload een export. Toggles worden voor- en achterkantkaarten. Download een .apkg.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Werkt dit met toggles en callouts?",
+          "a": "Ja. Toggles worden voor- en achterkantkaarten. Doorgehaalde tekst in de pagina wordt een tag op elke kaart in dat deck. Wordt een bloktype niet omgezet zoals je wilt, stuur de pagina dan naar support@2anki.net en we kijken ernaar."
+        },
+        "1": {
+          "q": "Heb ik een Notion-integratietoken nodig?",
+          "a": "Ja. Verbind Notion één keer op de uploadpagina. We gebruiken het token alleen om de pagina's te lezen die je kiest, en je kunt het altijd intrekken in je Notion-instellingen."
+        },
+        "2": {
+          "q": "Wat gebeurt er met afbeeldingen en codeblokken?",
+          "a": "Allebei komen mee. Afbeeldingen worden in de kaart ingesloten, codeblokken houden hun opmaak. Wat we niet kunnen ophalen, vervangen we door een korte notitie, zodat de kaart toch werkt."
+        },
+        "3": {
+          "q": "Synchroniseert het als ik de Notion-pagina later aanpas?",
+          "a": "Een eenmalige conversie is een momentopname. Plak de link opnieuw voor een vers deck met je wijzigingen."
+        },
+        "4": {
+          "q": "Kan ik een Notion-export omzetten zonder te verbinden?",
+          "a": "Ja. Exporteer de pagina uit Notion (het …-menu, dan Exporteren, dan HTML) en upload de .zip op de uploadpagina, zonder verbinding. Op de pagina Notion-export naar Anki staat elke stap."
+        },
+        "5": {
+          "q": "Kan ik een Notion-database omzetten?",
+          "a": "Ja. 2anki maakt van elke rij een kaart en kiest de kolommen voor voor- en achterkant op naam, met koppen als Term en Definitie. Lukt dat niet, dan neemt het de eerste twee kolommen. Op de pagina Notion-tabellen naar Anki lees je hoe tabellen met meer kolommen worden omgezet."
+        },
+        "6": {
+          "q": "Hoe maak ik clozekaarten uit Notion?",
+          "a": "Zet het antwoord als inline code in een togglekop, of schrijf daar {{c1::...}}, en 2anki maakt een echte Anki-clozekaart waarop {{c1::...}} klikbaar blijft. Een cloze uit de inhoud van de toggle lezen is een aparte optie die standaard uit staat."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-toggles omzetten naar Anki",
+        "1": "Een Notion-export omzetten naar Anki",
+        "2": "Notion-tabellen omzetten naar Anki",
+        "3": "Welke Notion-blokken worden omgezet",
+        "4": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "5": "Een PDF omzetten naar Anki",
+        "6": "Anki voor wie Japans leert",
+        "7": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Biologie::Celademhaling",
         "noteType": "Basic",
@@ -302,6 +365,53 @@
     "pdf-to-anki": {
       "h1": "Maak Anki-flashcards van een PDF",
       "subhead": "Sleep een PDF hierheen en we halen de tekst eruit die je in kaarten kunt omzetten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Leest het gescande PDF's?",
+          "a": "Alleen als de scan een tekstlaag (OCR) heeft. De meeste moderne studieboeken en dia-exports hebben die. Een foto van een pagina zonder tekstlaag kan nog steeds afbeeldingskaarten worden: 2anki vraagt of twee pagina's één kaart vormen of dat elke pagina een eigen kaart wordt. Voor tekstkaarten haal je het bestand eerst door een OCR-tool, zoals Voorvertoning op macOS of Adobe Acrobat. Zet daarna \"Tekst uit PDF's halen\" aan in de kaartopties."
+        },
+        "1": {
+          "q": "Hoe bepaalt het wat een kaart wordt?",
+          "a": "Een korte regel met langere tekst erna telt als kop. Elke kop wordt de voorkant van een kaart en de tekst eronder de achterkant. Heeft een PDF weinig tekst per pagina, zoals veel dia-exports, dan vraagt 2anki of je liever afbeeldingskaarten wilt. Zet \"Tekst uit PDF's halen\" aan in de kaartopties om er tekstkaarten van te maken. Daarna kun je de kaarten in Anki bewerken, we zetten niets vast."
+        },
+        "2": {
+          "q": "Kan ik een heel studieboek uploaden?",
+          "a": "Ja, maar grote PDF's duren langer en kunnen enorme decks opleveren. We raden aan om één hoofdstuk per keer te uploaden: makkelijker te herhalen, makkelijker te delen, en Anki kan beter overweg met een deck van 500 kaarten dan met een van 50 000."
+        },
+        "3": {
+          "q": "En diagrammen en formules?",
+          "a": "Diagrammen komen mee als ingesloten afbeeldingen. Formules die een afbeelding zijn, blijven afbeeldingen. Formules die als tekst zijn opgeslagen, hebben MathJax nodig in je Anki-kaartsjabloon om te worden weergegeven."
+        }
+      },
+      "relatedLinks": {
+        "0": "PowerPoint-dia's omzetten naar Anki",
+        "1": "Dia's van medische colleges omzetten naar Anki-kaarten",
+        "2": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "3": "Notion-pagina's omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Biochemie::College 4 Glycolyse",
         "noteType": "Basic",

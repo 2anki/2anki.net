@@ -139,6 +139,7 @@
       }
     },
     "anki-to-notion": {
+      "ctaLabel": "Kostenlosen Import starten",
       "h1": "Importiere Anki-Stapel in Notion",
       "subhead": "Lade eine .apkg-Datei hoch. Jede Karte wird zu einem Toggle auf einer Notion-Seite, die du lernen, durchsuchen und bearbeiten kannst.",
       "steps": {
@@ -280,6 +281,68 @@
     "notion-to-anki": {
       "h1": "Notion zu Anki — Seiten, Toggles und Tabellen werden zu Karten",
       "subhead": "Verbinde Notion und füge einen Seitenlink ein oder lade einen Export hoch. Toggles werden zu Vorder- und Rückseitenkarten. Lade eine .apkg herunter.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV hängt an jeder Karte im Stapel."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Funktioniert das mit Toggles und Callouts?",
+          "a": "Ja. Toggles werden zu Karten mit Vorder- und Rückseite. Durchgestrichener Text im Seiteninhalt wird zu einem Tag auf jeder Karte dieses Stapels. Wenn ein Blocktyp nicht so übernommen wird, wie du es dir wünschst, schick die Seite an support@2anki.net und wir schauen sie uns an."
+        },
+        "1": {
+          "q": "Brauche ich einen Notion-Integrations-Token?",
+          "a": "Ja. Verbinde Notion einmal auf der Upload-Seite. Wir nutzen den Token nur, um die Seiten zu lesen, die du auswählst, und du kannst ihn jederzeit in deinen Notion-Einstellungen widerrufen."
+        },
+        "2": {
+          "q": "Was passiert mit Bildern und Codeblöcken?",
+          "a": "Beides wird übernommen. Bilder werden in die Karte eingebettet, Codeblöcke behalten ihre Formatierung. Was wir nicht abrufen können, ersetzen wir durch einen kurzen Hinweis, damit die Karte trotzdem funktioniert."
+        },
+        "3": {
+          "q": "Wird synchronisiert, wenn ich die Notion-Seite später bearbeite?",
+          "a": "Eine einmalige Konvertierung ist eine Momentaufnahme. Füge den Link erneut ein, um einen frischen Stapel mit deinen Änderungen zu erstellen."
+        },
+        "4": {
+          "q": "Kann ich einen Notion-Export ohne Verbindung umwandeln?",
+          "a": "Ja. Exportiere die Seite aus Notion (über das …-Menü, dann Exportieren, dann HTML) und lade die .zip-Datei auf der Upload-Seite hoch, ganz ohne Verbindung. Die Seite Notion-Export zu Anki erklärt jeden Schritt."
+        },
+        "5": {
+          "q": "Kann ich eine Notion-Datenbank umwandeln?",
+          "a": "Ja. 2anki macht aus jeder Zeile eine Karte und wählt die Spalten für Vorder- und Rückseite nach ihrem Namen, etwa Begriff und Definition. Klappt das nicht, nimmt es die ersten beiden Spalten. Auf der Seite Notion-Tabellen zu Anki steht, wie Tabellen mit mehr Spalten umgesetzt werden."
+        },
+        "6": {
+          "q": "Wie erstelle ich Cloze-Karten aus Notion?",
+          "a": "Setz die Antwort in einer Toggle-Überschrift als Inline-Code oder schreib dort {{c1::...}}, und 2anki erstellt eine echte Anki-Cloze-Karte, auf der {{c1::...}} anklickbar bleibt. Eine Cloze aus dem Toggle-Inhalt zu lesen ist eine eigene Option, die standardmäßig aus ist."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Toggles in Anki umwandeln",
+        "1": "Einen Notion-Export in Anki umwandeln",
+        "2": "Notion-Tabellen in Anki umwandeln",
+        "3": "Welche Notion-Blöcke umgewandelt werden",
+        "4": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "5": "Ein PDF in Anki umwandeln",
+        "6": "Anki für Japanischlernende",
+        "7": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Biologie::Zellatmung",
         "noteType": "Basic",
@@ -302,6 +365,53 @@
     "pdf-to-anki": {
       "h1": "Erstelle Anki-Karteikarten aus einem PDF",
       "subhead": "Leg ein PDF ab und wir ziehen den Text heraus, aus dem du Karten machen kannst.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV hängt an jeder Karte im Stapel."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Liest es eingescannte PDFs?",
+          "a": "Nur wenn der Scan eine Textebene (OCR) hat. Die meisten aktuellen Lehrbücher und Folienexporte haben eine. Auch das Foto einer Seite ohne Textebene kann zu Bildkarten werden: 2anki fragt, ob zwei Seiten eine Karte ergeben oder jede Seite eine eigene. Für Textkarten schickst du die Datei zuerst durch ein OCR-Tool, das können macOS Vorschau und Adobe Acrobat. Schalte danach „Text aus PDFs extrahieren“ in den Kartenoptionen ein."
+        },
+        "1": {
+          "q": "Wie entscheidet es, was zur Karte wird?",
+          "a": "Eine kurze Zeile, auf die längerer Text folgt, gilt als Überschrift. Jede Überschrift wird zur Vorderseite einer Karte, der Text darunter zur Rückseite. Hat ein PDF wenig Text pro Seite, wie viele Folienexporte, fragt 2anki, ob es stattdessen Bildkarten erstellen soll. Schalte „Text aus PDFs extrahieren“ in den Kartenoptionen ein, um daraus Textkarten zu machen. Danach kannst du die Karten in Anki bearbeiten, wir sperren nichts."
+        },
+        "2": {
+          "q": "Kann ich ein ganzes Lehrbuch hochladen?",
+          "a": "Ja, aber große PDFs dauern länger und können riesige Stapel ergeben. Wir empfehlen, ein Kapitel nach dem anderen hochzuladen: leichter zu wiederholen, leichter zu teilen, und Anki kommt mit Stapeln von 500 Karten besser zurecht als mit 50 000 Karten."
+        },
+        "3": {
+          "q": "Was ist mit Diagrammen und Formeln?",
+          "a": "Diagramme werden als eingebettete Bilder übernommen. Formeln, die als Bild vorliegen, bleiben Bilder. Formeln, die als Text gespeichert sind, brauchen MathJax in deiner Anki-Kartenvorlage, damit sie angezeigt werden."
+        }
+      },
+      "relatedLinks": {
+        "0": "PowerPoint-Folien in Anki umwandeln",
+        "1": "Medizinische Vorlesungsfolien in Anki-Karten verwandeln",
+        "2": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "3": "Notion-Seiten in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Biochemie::Vorlesung 4 Glykolyse",
         "noteType": "Basic",

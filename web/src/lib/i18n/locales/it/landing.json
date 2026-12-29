@@ -139,6 +139,7 @@
       }
     },
     "anki-to-notion": {
+      "ctaLabel": "Inizia l'importazione gratuita",
       "h1": "Importa mazzi Anki in Notion",
       "subhead": "Carica un file .apkg. Ottieni ogni carta come toggle in una pagina di Notion che puoi studiare, cercare e modificare.",
       "steps": {
@@ -280,6 +281,68 @@
     "notion-to-anki": {
       "h1": "Da Notion ad Anki — pagine, toggle e tabelle diventano carte",
       "subhead": "Collega Notion e incolla il link di una pagina, oppure carica un export. I toggle diventano carte fronte-retro. Scarica un .apkg.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Funziona con toggle e callout?",
+          "a": "Sì. I toggle diventano carte fronte-retro. Il testo barrato nel corpo della pagina diventa un tag su ogni carta di quel mazzo. Se un tipo di blocco non viene convertito come vorresti, manda la pagina a support@2anki.net e ci diamo un'occhiata."
+        },
+        "1": {
+          "q": "Mi serve un token di integrazione di Notion?",
+          "a": "Sì. Collega Notion una volta nella pagina di caricamento. Usiamo il token solo per leggere le pagine che scegli, e puoi revocarlo quando vuoi dalle impostazioni di Notion."
+        },
+        "2": {
+          "q": "Cosa succede a immagini e blocchi di codice?",
+          "a": "Vengono mantenuti entrambi. Le immagini sono incorporate nella carta, i blocchi di codice conservano la formattazione. Ciò che non riusciamo a scaricare viene sostituito da una breve nota, così la carta funziona lo stesso."
+        },
+        "3": {
+          "q": "Si sincronizza se modifico la pagina di Notion più tardi?",
+          "a": "Una conversione singola è un'istantanea. Incolla di nuovo il link per creare un mazzo nuovo con le tue modifiche."
+        },
+        "4": {
+          "q": "Posso convertire un export di Notion senza collegarmi?",
+          "a": "Sì. Esporta la pagina da Notion (il menu …, poi Esporta, poi HTML) e carica il .zip nella pagina di caricamento, senza collegare nulla. La pagina Export di Notion in Anki spiega ogni passaggio."
+        },
+        "5": {
+          "q": "Posso convertire un database di Notion?",
+          "a": "Sì. 2anki trasforma ogni riga in una carta e sceglie le colonne di fronte e retro in base al nome, con intestazioni come Termine e Definizione. Se non ci riesce, usa le prime due colonne. Nella pagina Tabelle di Notion in Anki trovi come vengono convertite le tabelle con più colonne."
+        },
+        "6": {
+          "q": "Come creo carte cloze da Notion?",
+          "a": "Metti la risposta come codice inline nel titolo di un toggle, oppure scrivi lì {{c1::...}}, e 2anki crea una vera carta cloze di Anki in cui {{c1::...}} resta cliccabile. Leggere una cloze dal contenuto del toggle è un'opzione a parte, disattivata di default."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti i toggle di Notion in Anki",
+        "1": "Converti un export di Notion in Anki",
+        "2": "Converti tabelle di Notion in Anki",
+        "3": "Quali blocchi di Notion vengono convertiti",
+        "4": "Converti appunti Markdown e Obsidian in Anki",
+        "5": "Converti un PDF in Anki",
+        "6": "Anki per chi studia giapponese",
+        "7": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Biologia::Respirazione cellulare",
         "noteType": "Basic",
@@ -302,6 +365,53 @@
     "pdf-to-anki": {
       "h1": "Crea flashcard Anki da un PDF",
       "subhead": "Trascina un PDF ed estraiamo il testo che puoi trasformare in carte.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Legge i PDF scansionati?",
+          "a": "Solo se la scansione ha un livello di testo (OCR). La maggior parte dei libri di testo e degli export di slide recenti ce l'ha. Anche la foto di una pagina senza livello di testo può diventare carte immagine: 2anki chiede se due pagine fanno una carta o se ogni pagina ne fa una. Per le carte di testo, passa prima il file in uno strumento OCR, come Anteprima su macOS o Adobe Acrobat, poi attiva «Estrai il testo dai PDF» nelle opzioni delle carte."
+        },
+        "1": {
+          "q": "Come sceglie cosa diventa una carta?",
+          "a": "Una riga breve seguita da un testo più lungo conta come titolo. Ogni titolo diventa il fronte di una carta e il testo sotto diventa il retro. Quando un PDF ha poco testo per pagina, come molti export di slide, 2anki chiede se creare invece carte immagine. Attiva «Estrai il testo dai PDF» nelle opzioni delle carte per ottenere carte di testo. Dopo puoi modificare le carte in Anki, non blocchiamo niente."
+        },
+        "2": {
+          "q": "Posso caricare un intero libro di testo?",
+          "a": "Sì, ma i PDF grandi richiedono più tempo e possono creare mazzi enormi. Ti consigliamo di caricare un capitolo alla volta: è più facile da ripassare e da condividere, e Anki gestisce meglio un mazzo da 500 carte che uno da 50 000."
+        },
+        "3": {
+          "q": "E i diagrammi e le equazioni?",
+          "a": "I diagrammi vengono mantenuti come immagini incorporate. Le equazioni che sono immagini restano immagini. Quelle salvate come testo hanno bisogno di MathJax attivo nel modello di carta di Anki per essere visualizzate."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti slide PowerPoint in Anki",
+        "1": "Trasforma le slide delle lezioni di medicina in carte Anki",
+        "2": "Converti appunti Markdown e Obsidian in Anki",
+        "3": "Converti pagine di Notion in Anki",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Biochimica::Lezione 4 Glicolisi",
         "noteType": "Basic",
