@@ -322,6 +322,40 @@ describe('TagCardsUseCase persisting tags to the conversation', () => {
     expect(aiBudgetEdge.balanceReads).toBe(0);
   });
 
+  it('refuses a user out of credits when the conversation holds the tagged deck', async () => {
+    spendEveryCredit();
+    const { client, create } = fakeAnthropicReplying('[["geography"]]');
+    const { repo } = await conversationWithAssistantReply(
+      '```json\n[{"front":"Capital?","back":"Oslo"}]\n```'
+    );
+
+    await expect(
+      new TagCardsUseCase(client, repo).execute({
+        cards: [{ front: 'Capital?', back: 'Oslo' }],
+        userId: 7,
+        conversationId: 13,
+      })
+    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('reports unsaved to a user out of credits when no stored deck matches', async () => {
+    spendEveryCredit();
+    const { client, create } = fakeAnthropicReplying('[["geography"]]');
+    const { repo } = await conversationWithAssistantReply(
+      '```json\n[{"front":"Capital?","back":"Oslo"}]\n```'
+    );
+
+    const result = await new TagCardsUseCase(client, repo).execute({
+      cards: [{ front: 'Edited?', back: 'Oslo' }],
+      userId: 7,
+      conversationId: 13,
+    });
+
+    expect(result).toEqual({ tags: [[]], saved: false });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('tags the deck the request named when a newer deck of the same length landed first', async () => {
     const { client } = fakeAnthropicReplying('[["geography"]]');
     const repo = new InMemoryChatMessagesRepository();
