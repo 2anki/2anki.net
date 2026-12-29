@@ -148,17 +148,22 @@ function isCutDeckRow(row: DeckRow): boolean {
 }
 
 function feedbackContextForRow(row: DeckRow): DeckFeedbackContext {
+  const conversion = {
+    inputFormat: row.source,
+    fileFormat: row.source === 'notion' ? 'notion' : null,
+    outcome: 'success' as const,
+  };
   if (row.kind === 'job') {
-    return { jobId: row.job.id, inputFormat: row.source };
+    return { jobId: row.job.id, ...conversion };
   }
   if (row.kind === 'file') {
     const uploadId = Number(row.upload.id);
     return {
       uploadId: Number.isInteger(uploadId) ? uploadId : null,
-      inputFormat: row.source,
+      ...conversion,
     };
   }
-  return { inputFormat: row.source };
+  return conversion;
 }
 
 function feedbackKeyForRow(row: DeckRow): string {

@@ -225,6 +225,8 @@ describe('EmojiFeedbackController', () => {
       jobId: null,
       uploadId: null,
       inputFormat: null,
+      fileFormat: null,
+      outcome: null,
     });
   });
 
@@ -242,6 +244,8 @@ describe('EmojiFeedbackController', () => {
       jobId: null,
       uploadId: null,
       inputFormat: null,
+      fileFormat: null,
+      outcome: null,
     });
   });
 
@@ -461,6 +465,81 @@ describe('EmojiFeedbackController', () => {
       jobId: null,
       uploadId: null,
     });
+  });
+
+  it('stores the file format and outcome a negative upload rating sends', async () => {
+    const { controller, req, res, repo } = buildMocks();
+    req.body = {
+      rating: 1,
+      page: '/upload',
+      file_format: 'pdf',
+      outcome: 'success',
+    };
+    await controller.submit(req, res);
+    const inserted = repo.insert.mock.calls[0][0];
+    expect(inserted.fileFormat).toBe('pdf');
+    expect(inserted.outcome).toBe('success');
+  });
+
+  it.each(['notion', 'photo', 'docx', 'apkg'])(
+    'keeps the source kind %s',
+    async (fileFormat) => {
+      const { controller, req, res, repo } = buildMocks();
+      req.body = { rating: 1, page: '/upload', file_format: fileFormat };
+      await controller.submit(req, res);
+      expect(repo.insert.mock.calls[0][0].fileFormat).toBe(fileFormat);
+    }
+  );
+
+  it('lowercases an allowlisted file format', async () => {
+    const { controller, req, res, repo } = buildMocks();
+    req.body = { rating: 1, page: '/upload', file_format: ' PDF ' };
+    await controller.submit(req, res);
+    expect(repo.insert.mock.calls[0][0].fileFormat).toBe('pdf');
+  });
+
+  it('records a failed conversion outcome', async () => {
+    const { controller, req, res, repo } = buildMocks();
+    req.body = { rating: 1, page: '/upload', outcome: 'failure' };
+    await controller.submit(req, res);
+    expect(repo.insert.mock.calls[0][0].outcome).toBe('failure');
+  });
+
+  it.each([
+    'notes.pdf',
+    'Lecture 4 cardiology',
+    'other',
+    'unknown',
+    'constructor',
+    'toString',
+    '__proto__',
+    '',
+    42,
+    null,
+    ['pdf'],
+    { pdf: true },
+  ])('stores a null file format for %j', async (fileFormat) => {
+    const { controller, req, res, repo } = buildMocks();
+    req.body = { rating: 1, page: '/upload', file_format: fileFormat };
+    await controller.submit(req, res);
+    expect(repo.insert.mock.calls[0][0].fileFormat).toBeNull();
+  });
+
+  it.each([
+    'done',
+    'SUCCESS-ish',
+    'constructor',
+    'toString',
+    '',
+    1,
+    true,
+    null,
+    ['success'],
+  ])('stores a null outcome for %j', async (outcome) => {
+    const { controller, req, res, repo } = buildMocks();
+    req.body = { rating: 1, page: '/upload', outcome };
+    await controller.submit(req, res);
+    expect(repo.insert.mock.calls[0][0].outcome).toBeNull();
   });
 
   it('still stores the rating when resolving the conversion throws', async () => {

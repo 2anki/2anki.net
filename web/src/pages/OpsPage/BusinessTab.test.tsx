@@ -92,6 +92,8 @@ const buildSampleMetrics = (
       rating: 5,
       comment: 'Love it!',
       page: '/upload',
+      file_format: null,
+      outcome: null,
       created_at: '2026-05-08T12:00:00.000Z',
     },
   ],

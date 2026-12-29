@@ -71,6 +71,11 @@ function inputFormat(files: readonly File[]): string {
   return KNOWN_INPUT_FORMATS.has(ext) ? ext : 'other';
 }
 
+export function uploadFileFormat(files: readonly File[]): string | null {
+  const format = inputFormat(files);
+  return KNOWN_INPUT_FORMATS.has(format) ? format : null;
+}
+
 function sizeBucket(bytes: number): string {
   if (bytes < MB) return '<1MB';
   if (bytes < 5 * MB) return '1-5MB';

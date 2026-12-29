@@ -1,4 +1,4 @@
-import { uploadSubmittedProps } from './uploadSubmitted';
+import { uploadFileFormat, uploadSubmittedProps } from './uploadSubmitted';
 
 function file(name: string, size: number): File {
   const f = new File([''], name);
@@ -62,5 +62,17 @@ describe('uploadSubmittedProps', () => {
       trigger: 'submit',
       retry: false,
     });
+  });
+});
+
+describe('uploadFileFormat', () => {
+  it.each([
+    [['notes.PDF'], 'pdf'],
+    [['export.zip', 'other.md'], 'zip'],
+    [['my secret thesis.weird'], null],
+    [['no-extension'], null],
+    [[], null],
+  ])('reads %j as %j', (names, format) => {
+    expect(uploadFileFormat(names.map((name) => file(name, 1)))).toBe(format);
   });
 });

@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { track } from '../../../lib/analytics/track';
-import type { EmojiFeedbackReceipt } from '../../../lib/backend/Backend';
+import type {
+  EmojiFeedbackContext,
+  EmojiFeedbackReceipt,
+} from '../../../lib/backend/Backend';
 import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
 import { useUserLocals } from '../../../lib/hooks/useUserLocals';
 import styles from './DeckFeedbackPrompt.module.css';
@@ -34,11 +37,7 @@ export function tagComment(reason: ReasonTag | null, comment: string): string {
   return text.length > 0 ? `[${reason}] ${text}` : `[${reason}]`;
 }
 
-export interface DeckFeedbackContext {
-  jobId?: number | null;
-  uploadId?: number | null;
-  inputFormat?: string | null;
-}
+export type DeckFeedbackContext = EmojiFeedbackContext;
 
 interface DeckFeedbackPromptProps {
   context?: DeckFeedbackContext;

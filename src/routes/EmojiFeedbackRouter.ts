@@ -71,6 +71,12 @@ const EmojiFeedbackRouter = () => {
    *                 type: integer
    *               input_format:
    *                 type: string
+   *               file_format:
+   *                 type: string
+   *                 description: File extension or source kind; unknown values are stored as null
+   *               outcome:
+   *                 type: string
+   *                 enum: [success, failure]
    *     responses:
    *       201:
    *         description: Feedback saved

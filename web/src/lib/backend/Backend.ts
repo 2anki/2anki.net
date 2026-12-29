@@ -58,6 +58,16 @@ import {
 import type { ConversionReport } from '../interfaces/ConversionReport';
 import type { ConnectorCheckoutLabels } from '../interfaces/ConnectorCheckoutLabels';
 
+export type ConversionOutcome = 'success' | 'failure';
+
+export interface EmojiFeedbackContext {
+  jobId?: number | null;
+  uploadId?: number | null;
+  inputFormat?: string | null;
+  fileFormat?: string | null;
+  outcome?: ConversionOutcome | null;
+}
+
 export interface EmojiFeedbackReceipt {
   id: number;
   token: string;
@@ -1709,11 +1719,7 @@ export class Backend {
     page: string,
     comment?: string,
     email?: string,
-    context?: {
-      jobId?: number | null;
-      uploadId?: number | null;
-      inputFormat?: string | null;
-    }
+    context?: EmojiFeedbackContext
   ): Promise<EmojiFeedbackReceipt | null> {
     const response = await post(`${this.baseURL}emoji-feedback`, {
       rating,
@@ -1723,6 +1729,8 @@ export class Backend {
       job_id: context?.jobId ?? null,
       upload_id: context?.uploadId ?? null,
       input_format: context?.inputFormat ?? null,
+      file_format: context?.fileFormat ?? null,
+      outcome: context?.outcome ?? null,
     });
     if (!response.ok) {
       throw new Error('Failed to submit feedback');

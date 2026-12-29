@@ -668,3 +668,32 @@ describe.each([jobArm, uploadArm])(
     });
   }
 );
+
+describe.each([
+  [jobArm, 'notion'],
+  [uploadArm, null],
+])('DownloadsPage negative rating on a $label', (arm, fileFormat) => {
+  beforeEach(() => {
+    mockUseUserLocals.mockReturnValue(signedIn);
+    arm.install();
+  });
+
+  it('sends what the deck was made from and that it converted', async () => {
+    render(pageTree(queryClient()));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: arm.deckA })
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Something was off' })
+    );
+
+    await waitFor(() =>
+      expect(requestsTo('POST', '/api/emoji-feedback')).toHaveLength(1)
+    );
+    expect(sentBody('POST', '/api/emoji-feedback')).toMatchObject({
+      rating: 1,
+      file_format: fileFormat,
+      outcome: 'success',
+    });
+  });
+});

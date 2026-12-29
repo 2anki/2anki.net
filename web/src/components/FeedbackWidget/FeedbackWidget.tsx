@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { EmojiFeedbackContext } from '../../lib/backend/Backend';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import styles from './FeedbackWidget.module.css';
@@ -17,12 +18,14 @@ interface FeedbackWidgetProps {
   page: string;
   onSubmitted?: () => void;
   compact?: boolean;
+  context?: EmojiFeedbackContext;
 }
 
 export function FeedbackWidget({
   page,
   onSubmitted,
   compact = false,
+  context,
 }: Readonly<FeedbackWidgetProps>) {
   const { t } = useTranslation('marketing');
   const { data: userLocals } = useUserLocals();
@@ -46,7 +49,8 @@ export function FeedbackWidget({
         selectedRating,
         page,
         comment || undefined,
-        email || undefined
+        email || undefined,
+        context
       );
       setStatus('sent');
       onSubmitted?.();

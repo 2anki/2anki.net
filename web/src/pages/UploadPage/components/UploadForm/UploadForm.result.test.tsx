@@ -21,6 +21,10 @@ import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingU
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
 
 vi.mock('./helpers/sendUpload');
+
+const { submitEmojiFeedback } = vi.hoisted(() => ({
+  submitEmojiFeedback: vi.fn(),
+}));
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));
@@ -35,6 +39,7 @@ vi.mock('../../../../lib/backend/get2ankiApi', () => ({
     getUploads: vi.fn().mockResolvedValue([]),
     getHeldDeck: vi.fn().mockResolvedValue(null),
     getCheckoutPrices: vi.fn().mockResolvedValue(null),
+    submitEmojiFeedback,
   })),
 }));
 
@@ -427,6 +432,28 @@ describe('UploadForm when the deck is ready', () => {
       download.compareDocumentPosition(warning) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+describe('UploadForm rating the deck it just made', () => {
+  it('sends the uploaded file format and a successful outcome with the rating', async () => {
+    submitEmojiFeedback.mockReset().mockResolvedValue(null);
+    const { finish } = await convert();
+    await finish();
+    await screen.findByText('Your deck is ready');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enraged' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+    await waitFor(() =>
+      expect(submitEmojiFeedback).toHaveBeenCalledWith(
+        1,
+        '/upload',
+        undefined,
+        'free@example.com',
+        { fileFormat: 'pdf', outcome: 'success' }
+      )
+    );
   });
 });
 
