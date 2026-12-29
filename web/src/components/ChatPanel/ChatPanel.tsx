@@ -67,6 +67,7 @@ interface ApiErrorPayload {
     | 'conversation_not_found'
     | 'consent_required'
     | 'attachments_not_replayable'
+    | 'regenerate_unanswered_turn'
     | 'attachment_unreadable'
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
@@ -1066,7 +1067,12 @@ export default function ChatPanel({
       const result = (await response.json()) as {
         tags: string[][];
         saved?: boolean;
+        reason?: string;
       };
+      if (result.saved === false && result.reason === 'no_matching_deck') {
+        setNetworkError(t('tags.notInSavedChat'));
+        return;
+      }
       if (!Array.isArray(result.tags) || result.saved === false) {
         setNetworkError(t('errors.addTags'));
         return;
@@ -1233,6 +1239,10 @@ export default function ChatPanel({
       }
       if (err.type === 'attachments_not_replayable') {
         setNetworkError(t('errors.regenerateAttachments'));
+        return;
+      }
+      if (err.type === 'regenerate_unanswered_turn') {
+        setNetworkError(t('errors.regenerateUnanswered'));
         return;
       }
       setNetworkError(t('errors.rebuild'));

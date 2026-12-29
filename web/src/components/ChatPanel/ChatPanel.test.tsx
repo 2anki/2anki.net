@@ -555,6 +555,85 @@ describe('ChatPanel — add tags feedback', () => {
     expect(screen.queryByText(/Tags added to/)).not.toBeInTheDocument();
   });
 
+  it('tells the user to download or reopen the chat, not retry, when the chat holds no matching deck', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          tags: [[], []],
+          saved: false,
+          reason: 'no_matching_deck',
+        }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByText(
+        "These cards aren't in the saved chat, so tags can't be added. Download the deck now, or open this chat again from your chat list on the Chat page to tag its saved cards."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't add tags. Try again.")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tags added to/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the chat page', {}],
+    [
+      'the upload page',
+      { cameFromUpload: true, initialPrompt: 'Make a card for Rome' },
+    ],
+  ])(
+    'points to the chat list, not a reload, after a reply on %s whose cards were not saved',
+    async (_surface, props) => {
+      mockPost
+        .mockResolvedValueOnce(
+          makeSseResponse([
+            {
+              event: 'done',
+              data: {
+                content: 'Cards',
+                conversationId: 3,
+                cards: [{ front: 'Capital of Italy', back: 'Rome' }],
+              },
+            },
+          ])
+        )
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              tags: [[]],
+              saved: false,
+              reason: 'no_matching_deck',
+            }),
+        });
+      renderChatPanel(props);
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+        target: { value: 'Make a card for Rome' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Add tags' }));
+
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledWith(
+          '/api/chat/tag-cards',
+          expect.objectContaining({ conversationId: 3 })
+        );
+      });
+      expect(
+        await screen.findByText(
+          "These cards aren't in the saved chat, so tags can't be added. Download the deck now, or open this chat again from your chat list on the Chat page to tag its saved cards."
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/reload/i)).not.toBeInTheDocument();
+    }
+  );
+
   it('counts only the cards that got tags', async () => {
     mockPost.mockResolvedValueOnce({
       ok: true,
@@ -1869,6 +1948,45 @@ describe('ChatPanel — regenerate with attachments', () => {
         )
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe('ChatPanel — regenerate after an unanswered message', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  it('keeps the earlier cards and asks to resend when regenerate refuses', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'error', data: { type: 'regenerate_unanswered_turn' } },
+      ])
+    );
+    renderChatPanel({
+      initialMessages: [
+        { role: 'user', content: 'Study France' },
+        {
+          role: 'assistant',
+          content: 'Reply',
+          cards: [{ front: 'Capital?', back: 'Paris' }],
+        },
+      ],
+      initialTemplateSlug: 'basic',
+      initialConversationId: 7,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Note type: Basic' }));
+    fireEvent.click(
+      screen.getByRole('option', { name: /Cloze/ }).querySelector('button')!
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Your last message has no reply yet, so the cards above can't be rebuilt. Send that message again first."
+        )
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText('Capital?')).toBeInTheDocument();
   });
 });
 

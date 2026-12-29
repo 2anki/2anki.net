@@ -65,12 +65,14 @@
     "attachmentNestedTooDeeply": "Eine angehängte Datei ist zu groß oder enthält zu viele ineinander verschachtelte Blöcke und konnte nicht gelesen werden. Häng eine kleinere oder einfachere Version an oder füge den Text in den Chat ein.",
     "rebuild": "Deine Karten konnten nicht neu erstellt werden. Versuch es erneut.",
     "regenerateAttachments": "Beim Neugenerieren können angehängte Dateien nicht wiederverwendet werden: Anhänge werden 90 Tage aufbewahrt. Hänge die Datei erneut an und sende eine neue Nachricht.",
+    "regenerateUnanswered": "Deine letzte Nachricht hat noch keine Antwort, daher können die Karten oben nicht neu erstellt werden. Sende diese Nachricht zuerst erneut.",
     "addTags": "Tags konnten nicht hinzugefügt werden. Versuch es erneut.",
     "deckGenerate": "Der Stapel konnte nicht erstellt werden. Versuch es erneut."
   },
   "tags": {
     "success_one": "Tags zu {{count}} Karte hinzugefügt",
-    "success_other": "Tags zu {{count}} Karten hinzugefügt"
+    "success_other": "Tags zu {{count}} Karten hinzugefügt",
+    "notInSavedChat": "Diese Karten sind nicht im gespeicherten Chat, deshalb können keine Tags hinzugefügt werden. Lade den Stapel jetzt herunter oder öffne diesen Chat erneut aus deiner Chatliste auf der Chat-Seite, um seinen gespeicherten Karten Tags hinzuzufügen."
   },
   "cardPreview": {
     "correctAnswer": "Richtige Antwort",

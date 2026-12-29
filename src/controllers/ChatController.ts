@@ -3,6 +3,7 @@ import {
   ChatUseCase,
   ChatConversationNotFoundError,
   ChatAttachmentsNotReplayableError,
+  ChatRegenerateUnansweredTurnError,
   McqExtractionFailedError,
 } from '../usecases/chat/ChatUseCase';
 import type { ChatAttachment } from '../usecases/chat/buildAttachmentBlocks';
@@ -190,6 +191,8 @@ function emitChatError(res: Response, err: unknown): void {
     sseWrite(res, 'error', { type: 'mcq_extraction_failed' });
   } else if (err instanceof ChatAttachmentsNotReplayableError) {
     sseWrite(res, 'error', { type: 'attachments_not_replayable' });
+  } else if (err instanceof ChatRegenerateUnansweredTurnError) {
+    sseWrite(res, 'error', { type: 'regenerate_unanswered_turn' });
   } else if (err instanceof ChatAttachmentUnreadableError) {
     sseWrite(res, 'error', {
       type: 'attachment_unreadable',

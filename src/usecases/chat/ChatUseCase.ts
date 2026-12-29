@@ -496,6 +496,13 @@ export class ChatAttachmentsNotReplayableError extends Error {
   }
 }
 
+export class ChatRegenerateUnansweredTurnError extends Error {
+  constructor() {
+    super('The latest message has no reply to regenerate');
+    this.name = 'ChatRegenerateUnansweredTurnError';
+  }
+}
+
 type ReplayTurn = ConversationWithMessages['messages'][number];
 
 function selectReplayTurns(
@@ -796,6 +803,12 @@ export class ChatUseCase {
           conversationId: conversation.id,
         });
 
+      const lastMessage =
+        conversation.messages[conversation.messages.length - 1];
+      if (latestAssistant != null && lastMessage?.role === 'user') {
+        throw new ChatRegenerateUnansweredTurnError();
+      }
+
       const { historyHead, lastTurn } = selectReplayTurns(
         conversation.messages,
         latestAssistant?.id
@@ -834,16 +847,10 @@ export class ChatUseCase {
         ];
       }
 
-      if (latestAssistant != null) {
-        await this.messagesRepo.deleteById({
-          userId: user.owner,
-          messageId: latestAssistant.id,
-        });
-      }
-
       return this.streamAssistantTurn({
         user,
         conversationId: conversation.id,
+        replacesMessageId: latestAssistant?.id,
         templateSlug: input.templateSlug,
         historyMessages: historyHead.map((m, index) => ({
           role: m.role,
@@ -859,6 +866,7 @@ export class ChatUseCase {
   private async streamAssistantTurn(params: {
     user: ChatUser;
     conversationId: number;
+    replacesMessageId?: number;
     templateSlug?: string | null;
     historyMessages: Array<{
       role: 'user' | 'assistant';
@@ -876,6 +884,14 @@ export class ChatUseCase {
       onToken,
       draftToClear,
     } = params;
+    const persistAssistantTurn = (content: string) =>
+      this.persistAssistantTurn(
+        user.owner,
+        conversationId,
+        content,
+        draftToClear,
+        params.replacesMessageId
+      );
 
     const resolvedTemplate: ChatCardTemplate = isChatCardTemplate(
       params.templateSlug
@@ -939,12 +955,7 @@ export class ChatUseCase {
           finalMessage.content
         );
         if (clarification != null) {
-          await this.persistAssistantTurn(
-            user.owner,
-            conversationId,
-            clarification,
-            draftToClear
-          );
+          await persistAssistantTurn(clarification);
           return { content: clarification, conversationId };
         }
         throw new McqExtractionFailedError();
@@ -953,12 +964,7 @@ export class ChatUseCase {
         assistantContent,
         mcqCards
       );
-      await this.persistAssistantTurn(
-        user.owner,
-        conversationId,
-        persistedContent,
-        draftToClear
-      );
+      await persistAssistantTurn(persistedContent);
       return {
         content: persistedContent,
         conversationId,
@@ -966,12 +972,7 @@ export class ChatUseCase {
       };
     }
 
-    await this.persistAssistantTurn(
-      user.owner,
-      conversationId,
-      assistantContent,
-      draftToClear
-    );
+    await persistAssistantTurn(assistantContent);
 
     const userAskedCloze = /\bcloze\b/i.test(
       textOfMessageContent(params.userContent)
@@ -1003,7 +1004,8 @@ export class ChatUseCase {
     userId: number,
     conversationId: number,
     content: string,
-    draftToClear: string | null
+    draftToClear: string | null,
+    replacesMessageId: number | undefined
   ): Promise<void> {
     try {
       await this.messagesRepo.insert({
@@ -1017,6 +1019,12 @@ export class ChatUseCase {
         throw new ChatConversationNotFoundError();
       }
       throw error;
+    }
+    if (replacesMessageId != null) {
+      await this.messagesRepo.deleteById({
+        userId,
+        messageId: replacesMessageId,
+      });
     }
     await this.conversationsRepo.touch({ userId, conversationId });
     if (draftToClear != null) {
