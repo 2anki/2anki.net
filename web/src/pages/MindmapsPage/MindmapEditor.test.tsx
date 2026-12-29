@@ -341,6 +341,30 @@ describe('MindmapEditor', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /download/i }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(/Deck downloaded/)).not.toBeInTheDocument();
+  });
+
+  it('confirms a finished export with a toast', async () => {
+    mockExportMindmap.mockResolvedValueOnce({
+      blob: new Blob(['apkg']),
+      excludedNodeCount: 0,
+    });
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:deck');
+    globalThis.URL.revokeObjectURL = vi.fn();
+    setInnerWidth(375);
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    const bar = await screen.findByTestId('editor-mobile-bar');
+    fireEvent.click(
+      within(bar).getByRole('button', { name: /download deck/i })
+    );
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /download/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Deck downloaded. Open it in Anki to start studying.'
+    );
   });
 
   it.each([
