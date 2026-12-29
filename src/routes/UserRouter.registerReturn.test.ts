@@ -178,15 +178,29 @@ describe('GET /register', () => {
     );
   });
 
-  it.each(['https://evil.com/print', '//evil.com', '/not-a-section'])(
-    'never remembers a target outside the allowlist: %s',
-    async (target) => {
-      const res = await get(`/register?redirect=${encodeURIComponent(target)}`);
+  it('remembers a rules page with its type, dropping the page title', async () => {
+    const rulesPage = '/rules/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+    const res = await get(
+      `/register?redirect=${encodeURIComponent(`${rulesPage}?type=database&title=Biology`)}`
+    );
 
-      expect(res.status).toBe(200);
-      expect(loginReturnCookie(res)).toBeNull();
-    }
-  );
+    expect(res.status).toBe(200);
+    expect(loginReturnCookie(res)?.split(';')[0]).toBe(
+      `login_return=${encodeURIComponent(`${rulesPage}?type=database`)}`
+    );
+  });
+
+  it.each([
+    'https://evil.com/print',
+    '//evil.com',
+    '/not-a-section',
+    '/rules/%2F%2Fevil.com',
+  ])('never remembers a target outside the allowlist: %s', async (target) => {
+    const res = await get(`/register?redirect=${encodeURIComponent(target)}`);
+
+    expect(res.status).toBe(200);
+    expect(loginReturnCookie(res)).toBeNull();
+  });
 
   it('sends a Google sign-in started from the register page back to /print', async () => {
     const register = await get('/register?redirect=/print');
