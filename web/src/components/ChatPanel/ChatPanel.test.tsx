@@ -555,7 +555,7 @@ describe('ChatPanel — add tags feedback', () => {
     expect(screen.queryByText(/Tags added to/)).not.toBeInTheDocument();
   });
 
-  it('tells the user to reload, not retry, when the chat holds no matching deck', async () => {
+  it('tells the user to download or reopen the chat, not retry, when the chat holds no matching deck', async () => {
     mockPost.mockResolvedValueOnce({
       ok: true,
       json: () =>
