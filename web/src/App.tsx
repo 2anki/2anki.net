@@ -33,6 +33,7 @@ import {
 import { CONSENT_CHANGE_EVENT } from './lib/consent/consent';
 import i18n from './lib/i18n';
 import { useUserLocals } from './lib/hooks/useUserLocals';
+import { searchWithoutPageContent } from './lib/navigation/searchWithoutPageContent';
 import { reportClientError } from './lib/reportClientError';
 import { useReleasePrerenderedCanonical } from './lib/seo/useCanonicalLink';
 import AboutPage from './pages/AboutPage/AboutPage';
@@ -456,7 +457,7 @@ function RequireAuth({
   if (isLoggedIn) {
     return children;
   }
-  const target = `${location.pathname}${location.search}`;
+  const target = `${location.pathname}${searchWithoutPageContent(location.search)}`;
   const loginUrl =
     target === '/' ? '/login' : `/login?redirect=${encodeURIComponent(target)}`;
   return <Navigate to={loginUrl} replace />;
