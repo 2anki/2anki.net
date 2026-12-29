@@ -14,7 +14,7 @@ export interface AnkifyExportSchedulesRepositoryInterface {
   ): Promise<AnkifyExportSchedule>;
   deleteByOwner(owner: number): Promise<void>;
   listEnabled(): Promise<AnkifyExportSchedule[]>;
-  markRun(id: number): Promise<void>;
+  markRun(id: number, runAt: Date): Promise<void>;
 }
 
 export class AnkifyExportSchedulesRepository implements AnkifyExportSchedulesRepositoryInterface {
@@ -64,10 +64,10 @@ export class AnkifyExportSchedulesRepository implements AnkifyExportSchedulesRep
       .where({ enabled: true });
   }
 
-  async markRun(id: number): Promise<void> {
+  async markRun(id: number, runAt: Date): Promise<void> {
     await this.database(TABLE)
       .update({
-        last_run_at: this.database.fn.now() as unknown as Date,
+        last_run_at: runAt,
         updated_at: this.database.fn.now() as unknown as Date,
       })
       .where({ id });

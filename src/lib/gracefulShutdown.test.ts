@@ -25,6 +25,8 @@ import {
   shutdownConversionPool,
 } from './conversionPool';
 import {
+  ANKIFY_EXPORT_DRAIN_TIMEOUT_MS,
+  DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS,
   describeActiveResources,
   describeDatabasePool,
   gracefulShutdown,
@@ -40,6 +42,16 @@ import {
   queueMagicLinkDelivery,
   resetMagicLinkDeliveriesForTesting,
 } from '../services/magicLinkDeliveries';
+import {
+  resetAnkifyExportScheduler,
+  setAnkifyExportScheduler,
+} from './ankify/scheduler/instance';
+import { AnkifyExportScheduler } from '../services/ankify/AnkifyExportScheduler';
+import JobRepository from '../data_layer/JobRepository';
+import {
+  resetInProcessJobsForTesting,
+  runInProcessJob,
+} from '../usecases/jobs/inProcessJobs';
 
 function fakeServer(): {
   server: http.Server;
@@ -96,6 +108,7 @@ describe('gracefulShutdown', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    resetAnkifyExportScheduler();
     exitSpy.mockRestore();
     infoSpy.mockRestore();
     errorSpy.mockRestore();
@@ -140,6 +153,114 @@ describe('gracefulShutdown', () => {
       pending: 1,
       still_pending: 0,
     });
+  });
+
+  it('stops the Ankify export at once and lets it end before the database pool closes', async () => {
+    vi.useFakeTimers();
+    const order: string[] = [];
+    setAnkifyExportScheduler({
+      shutdown: async () => {
+        order.push('export told to stop');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        order.push('export lock freed');
+      },
+    } as unknown as AnkifyExportScheduler);
+    drainMock.mockImplementation(async () => {
+      order.push('conversion pool draining');
+    });
+    const { server } = fakeServer();
+    const { db } = fakeDatabase({
+      destroy: async () => {
+        order.push('database destroyed');
+      },
+    });
+
+    const done = gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(20);
+    await done;
+
+    expect(order).toEqual([
+      'export told to stop',
+      'conversion pool draining',
+      'export lock freed',
+      'database destroyed',
+    ]);
+    expect(exitSpy).toHaveBeenCalledWith(0);
+  });
+
+  it('gives up on a stalled Ankify export at its budget and still exits 0 while the export holds its connection', async () => {
+    vi.useFakeTimers();
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    setAnkifyExportScheduler({
+      shutdown: () => new Promise(() => undefined),
+    } as unknown as AnkifyExportScheduler);
+    const { server } = fakeServer();
+    const destroy = vi.fn(() => new Promise<void>(() => undefined));
+    const { db } = fakeDatabase({ destroy });
+
+    void gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(ANKIFY_EXPORT_DRAIN_TIMEOUT_MS - 1);
+    expect(destroy).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(destroy).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS);
+
+    expect(exitSpy.mock.calls).toEqual([[0]]);
+    expect(warnSpy.mock.calls).toEqual([
+      [expect.stringContaining('Ankify export still running')],
+      [expect.stringContaining('Database pool still open')],
+    ]);
+    warnSpy.mockRestore();
+  });
+
+  it('gives a stalled Ankify export only what is left before the deadline, so running imports are still failed and the process exits 0', async () => {
+    vi.useFakeTimers();
+    const remainingMs = 1_000;
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    const updateJobStatus = vi
+      .spyOn(JobRepository.prototype, 'updateJobStatus')
+      .mockResolvedValue(undefined as never);
+    void runInProcessJob(
+      {
+        objectId: 'import-live',
+        jobRowId: 1,
+        owner: '1',
+        statusAtShutdown: 'failed',
+        reasonAtShutdown: 'restarted',
+      },
+      () => new Promise(() => undefined)
+    );
+    setAnkifyExportScheduler({
+      shutdown: () => new Promise(() => undefined),
+    } as unknown as AnkifyExportScheduler);
+    drainMock.mockImplementation(
+      () =>
+        new Promise<void>((resolve) =>
+          setTimeout(resolve, HTTP_CLOSE_DEADLINE_MS - remainingMs)
+        )
+    );
+    const { server } = fakeServer();
+    const { db } = fakeDatabase({
+      destroy: () => new Promise<void>(() => undefined),
+    });
+
+    void gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(HTTP_CLOSE_DEADLINE_MS - 1);
+    expect(updateJobStatus).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(updateJobStatus.mock.calls).toEqual([
+      ['import-live', '1', 'failed', 'restarted'],
+    ]);
+    await vi.advanceTimersByTimeAsync(DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS);
+
+    expect(exitSpy.mock.calls).toEqual([[0]]);
+    resetInProcessJobsForTesting();
+    updateJobStatus.mockRestore();
+    warnSpy.mockRestore();
   });
 
   it('stops waiting on a hung magic-link delivery at its budget and still exits 0', async () => {
@@ -471,6 +592,7 @@ describe('gracefulShutdown', () => {
       expect.stringMatching(/^Job outcomes drained in \d+ms$/),
       expect.stringMatching(/^Magic-link deliveries drained in \d+ms$/),
       expect.stringMatching(/^Events sink drained in \d+ms$/),
+      expect.stringMatching(/^Ankify export drained in \d+ms$/),
       expect.stringMatching(/^In-process jobs drained in \d+ms$/),
       expect.stringMatching(/^Database pool drained in \d+ms$/),
     ]);

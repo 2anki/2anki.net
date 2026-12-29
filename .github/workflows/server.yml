@@ -163,6 +163,7 @@ jobs:
           src/routes/mcp/createMcpRouter.registration.test.ts
           src/routes/mcp/createMcpRouter.registrationPayloads.test.ts
           src/services/PasswordAttemptCap.integration.test.ts
+          src/services/ankify/AnkifyExportScheduler.concurrency.test.ts
           src/services/mcp/oauth/KnexOAuthProvider.concurrency.test.ts
           src/services/mcp/oauth/KnexOAuthProvider.expiredReplay.test.ts
           src/services/mcp/oauth/KnexOAuthProvider.lostClaim.test.ts
@@ -178,4 +179,4 @@ jobs:
       - name: Refuse a skipped or partial database-gated run
         run: |
           jq -r '"pg gated: files=\(.testResults | length) total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-gated-results.json
-          jq -e '(.testResults | length) == 33 and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-gated-results.json > /dev/null
+          jq -e '(.testResults | length) == 34 and all(.testResults[]; .status == "passed") and .numTotalTests > 0 and .numPassedTests == .numTotalTests and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-gated-results.json > /dev/null

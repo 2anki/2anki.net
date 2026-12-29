@@ -26,6 +26,11 @@ import {
   gracefulShutdown,
   resetGracefulShutdownStateForTesting,
 } from './gracefulShutdown';
+import {
+  resetAnkifyExportScheduler,
+  setAnkifyExportScheduler,
+} from './ankify/scheduler/instance';
+import { AnkifyExportScheduler } from '../services/ankify/AnkifyExportScheduler';
 
 async function makeDb(): Promise<Knex> {
   const db = knex({
@@ -119,6 +124,7 @@ describe('gracefulShutdown with an .apkg import running in this process', () => 
   afterEach(async () => {
     vi.restoreAllMocks();
     resetInProcessJobsForTesting();
+    resetAnkifyExportScheduler();
     await db.destroy();
   });
 
@@ -180,6 +186,22 @@ describe('gracefulShutdown with an .apkg import running in this process', () => 
       '2anki.net restarted before this import finished. Import the file again.'
     );
     expect(exitSpy).toHaveBeenCalledWith(0);
+  });
+
+  it('waits for the Ankify export before it fails the import, so the import is not marked failed while it still has time to finish', async () => {
+    await startStuckImport('import-live');
+    const statusWhenExportEnded: string[] = [];
+    setAnkifyExportScheduler({
+      shutdown: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        statusWhenExportEnded.push((await rowOf('import-live')).status);
+      },
+    } as unknown as AnkifyExportScheduler);
+
+    await gracefulShutdown('SIGINT', fakeServer, db);
+
+    expect(statusWhenExportEnded).toEqual(['processing']);
+    expect((await rowOf('import-live')).status).toBe('failed');
   });
 
   it("leaves the other color's in-flight import untouched", async () => {

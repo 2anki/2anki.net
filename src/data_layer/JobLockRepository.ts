@@ -29,6 +29,7 @@ export const ADVISORY_LOCK_NAMESPACES = {
   aiUsageSettlement: 21011,
   ankifySync: 21013,
   ankifyClientRestart: 21014,
+  ankifyReviewExport: 21016,
 } as const;
 
 export type ExclusiveRun<T> =
@@ -36,6 +37,7 @@ export type ExclusiveRun<T> =
   | { acquired: false; reason: 'held' | 'at_capacity' };
 
 export const MAX_HELD_SESSION_LOCKS = 4;
+export const MAX_HELD_EXPORT_LOCKS = 2;
 
 export class SessionLockSlots {
   private held = 0;

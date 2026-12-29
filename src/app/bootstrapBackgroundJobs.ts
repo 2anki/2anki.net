@@ -1,5 +1,4 @@
 import type { Knex } from 'knex';
-import { Client as NotionClient } from '@notionhq/client';
 import Docker from 'dockerode';
 
 import { scheduleAnkifyReaper } from '../lib/ankify/jobs/scheduleAnkifyReaper';
@@ -20,6 +19,7 @@ import { AnkifySyncConflictsRepository } from '../data_layer/ankify/AnkifySyncCo
 import { AnkifySyncLogsRepository } from '../data_layer/ankify/AnkifySyncLogsRepository';
 import { ankiConnectFactory } from '../services/ankify/buildAnkiConnectClient';
 import { notionBlockChildrenFetcherFactory } from '../services/ankify/notionBlockChildrenFetcher';
+import { buildNotionExportClient } from '../services/ankify/buildNotionExportClient';
 import { buildNotionPageMetaFetcher } from '../services/ankify/buildNotionPageMetaFetcher';
 import { makeAnkifyTemplateOverridesProvider } from '../services/ankify/templateOverrides';
 import SettingsRepository from '../data_layer/SettingsRepository';
@@ -36,7 +36,11 @@ import UsersRepository from '../data_layer/UsersRepository';
 import { getDefaultEmailService } from '../services/EmailService/EmailService';
 import { MarkNotionTokenInvalidUseCase } from '../usecases/notion/MarkNotionTokenInvalidUseCase';
 import { RestartStoppedAnkifyClientUseCase } from '../usecases/ankify/RestartStoppedAnkifyClientUseCase';
-import { JobLockRepository } from '../data_layer/JobLockRepository';
+import {
+  JobLockRepository,
+  MAX_HELD_EXPORT_LOCKS,
+  SessionLockSlots,
+} from '../data_layer/JobLockRepository';
 import SubscriptionService from '../services/SubscriptionService';
 
 export const bootstrapBackgroundJobs = async (database: Knex) => {
@@ -60,77 +64,13 @@ export const bootstrapBackgroundJobs = async (database: Knex) => {
     ankifyRepo,
     notionRepo,
     ankiConnectFactory,
-    (token) => {
-      const notion = new NotionClient({ auth: token });
-      const findFirstDataSourceId = async (
-        databaseId: string
-      ): Promise<string | null> => {
-        const dbResp = await notion.databases.retrieve({
-          database_id: databaseId,
-        });
-        const dataSources =
-          'data_sources' in dbResp
-            ? (dbResp as { data_sources: { id: string }[] }).data_sources
-            : [];
-        return dataSources[0]?.id ?? null;
-      };
-      return {
-        databases: {
-          query: async (params) => {
-            const dataSourceId = await findFirstDataSourceId(
-              params.database_id
-            );
-            if (dataSourceId == null) {
-              return { results: [] };
-            }
-            const res = await notion.dataSources.query({
-              data_source_id: dataSourceId,
-              filter: params.filter as never,
-            });
-            return { results: res.results };
-          },
-        },
-        pages: {
-          create: async (params) => {
-            const dataSourceId = await findFirstDataSourceId(
-              params.parent.database_id
-            );
-            if (dataSourceId == null) {
-              throw new Error(
-                'No data source found for the selected Notion database'
-              );
-            }
-            return notion.pages.create({
-              parent: {
-                type: 'data_source_id',
-                data_source_id: dataSourceId,
-              },
-              properties: params.properties as Parameters<
-                typeof notion.pages.create
-              >[0]['properties'],
-            });
-          },
-        },
-        getSchema: async (databaseId) => {
-          const dataSourceId = await findFirstDataSourceId(databaseId);
-          if (dataSourceId == null) {
-            return { properties: {} };
-          }
-          const dataSource = await notion.dataSources.retrieve({
-            data_source_id: dataSourceId,
-          });
-          const properties =
-            (
-              dataSource as {
-                properties?: Record<string, { type: string; name?: string }>;
-              }
-            ).properties ?? {};
-          return { properties };
-        },
-      };
-    }
+    buildNotionExportClient
   );
-  const scheduler = new AnkifyExportScheduler(schedulesRepo, exportUseCase);
+  const scheduler = new AnkifyExportScheduler(
+    schedulesRepo,
+    exportUseCase,
+    new JobLockRepository(database, new SessionLockSlots(MAX_HELD_EXPORT_LOCKS))
+  );
   setAnkifyExportScheduler(scheduler);
   const recovered = await scheduler.recoverAll();
   console.info(`Ankify scheduler recovered ${recovered} schedule(s)`);

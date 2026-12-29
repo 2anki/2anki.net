@@ -1,13 +1,25 @@
 import { AnkiConnectClient, buildAnkiConnectUrl } from './AnkiConnectClient';
 
+const fetchUntil =
+  (deadline: AbortSignal): typeof fetch =>
+  (input, init) =>
+    fetch(input, {
+      ...init,
+      signal:
+        init?.signal == null
+          ? deadline
+          : AbortSignal.any([init.signal, deadline]),
+    });
+
 export const ankiConnectFactory = (
   host: string,
   port: number,
-  apiKey: string | null
+  apiKey: string | null,
+  deadline?: AbortSignal
 ): AnkiConnectClient =>
   new AnkiConnectClient(
     buildAnkiConnectUrl(host, port),
-    undefined,
+    deadline == null ? undefined : fetchUntil(deadline),
     undefined,
     apiKey
   );

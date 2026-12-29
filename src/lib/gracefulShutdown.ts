@@ -6,6 +6,7 @@ import {
   POOL_CLOSE_TIMEOUT_MS,
 } from './conversionPool';
 import { clearSchedulerTimers } from './scheduling/timerRegistry';
+import { shutdownAnkifyExportScheduler } from './ankify/scheduler/instance';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { drainMagicLinkDeliveries } from '../services/magicLinkDeliveries';
 import JobRepository from '../data_layer/JobRepository';
@@ -49,6 +50,11 @@ export const MAGIC_LINK_DRAIN_TIMEOUT_MS = 5_000;
 // at least the minimum, taken from the reserve under the hard exit.
 export const JOB_OUTCOME_DRAIN_TIMEOUT_MS = 5_000;
 export const JOB_OUTCOME_DRAIN_MIN_MS = 1_000;
+// The export was told to stop when shutdown began; a stalled Notion call can
+// still hold it. It also holds a database connection, and the pool close waits
+// for held connections, so after giving up on it the close is bounded as well.
+export const ANKIFY_EXPORT_DRAIN_TIMEOUT_MS = 5_000;
+export const DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS = 500;
 
 let shuttingDown = false;
 
@@ -64,6 +70,7 @@ type DrainPhase =
   | 'Events sink'
   | 'In-process jobs'
   | 'Conversion pool'
+  | 'Ankify export'
   | 'Database pool';
 
 export function describeActiveResources(): Record<string, number> {
@@ -101,6 +108,19 @@ export function describeDatabasePool(database: Knex): {
   };
 }
 
+async function endsWithin(
+  work: Promise<void>,
+  timeoutMs: number
+): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timedOut = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+  });
+  const ended = await Promise.race([work.then(() => true), timedOut]);
+  clearTimeout(timer);
+  return ended;
+}
+
 async function timedPhase(phase: DrainPhase, run: () => Promise<void>) {
   const startedAt = Date.now();
   await run();
@@ -132,6 +152,8 @@ export async function gracefulShutdown(
   if (clearedTimers > 0) {
     console.info(`Cleared ${clearedTimers} scheduler timer(s)`);
   }
+
+  const ankifyExportStopped = shutdownAnkifyExportScheduler();
 
   const startedAt = Date.now();
   let phase: DrainPhase = 'HTTP server and conversion pool';
@@ -219,6 +241,22 @@ export async function gracefulShutdown(
     }
   });
 
+  phase = 'Ankify export';
+  let exportEnded = true;
+  await timedPhase('Ankify export', async () => {
+    const untilDeadline = startedAt + HTTP_CLOSE_DEADLINE_MS - Date.now();
+    const budgetMs = Math.max(
+      0,
+      Math.min(ANKIFY_EXPORT_DRAIN_TIMEOUT_MS, untilDeadline)
+    );
+    exportEnded = await endsWithin(ankifyExportStopped, budgetMs);
+    if (!exportEnded) {
+      console.warn(
+        `[shutdown] Ankify export still running after ${budgetMs}ms; no longer waiting for it`
+      );
+    }
+  });
+
   // An .apkg import into Notion runs in this process, outside the pool, so the
   // pool drain never ends it, and its progress writes keep it newer than the
   // next color's boot, so that color's sweep never fails it either.
@@ -237,7 +275,16 @@ export async function gracefulShutdown(
   phase = 'Database pool';
   await timedPhase('Database pool', async () => {
     try {
-      await database.destroy();
+      const closed = database.destroy();
+      if (exportEnded) {
+        await closed;
+      } else if (
+        !(await endsWithin(closed, DATABASE_CLOSE_AFTER_STALLED_EXPORT_MS))
+      ) {
+        console.warn(
+          '[shutdown] Database pool still open; the stalled Ankify export holds a connection, which the exit closes'
+        );
+      }
     } catch (err) {
       console.error('Database pool teardown failed:', err);
     }

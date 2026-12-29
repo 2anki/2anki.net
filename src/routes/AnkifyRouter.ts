@@ -68,81 +68,9 @@ import SettingsRepository from '../data_layer/SettingsRepository';
 import RequireAnkifyAccess from './middleware/RequireAnkifyAccess';
 import { getDefaultEmailService } from '../services/EmailService/EmailService';
 import { MarkNotionTokenInvalidUseCase } from '../usecases/notion/MarkNotionTokenInvalidUseCase';
+import { buildNotionExportClient } from '../services/ankify/buildNotionExportClient';
 import { buildNotionPageMetaFetcher } from '../services/ankify/buildNotionPageMetaFetcher';
 import { makeAnkifyTemplateOverridesProvider } from '../services/ankify/templateOverrides';
-
-const buildNotionExportClient = (token: string) => {
-  const notion = new NotionClient({ auth: token });
-  const findFirstDataSourceId = async (
-    databaseId: string
-  ): Promise<string | null> => {
-    const database = await notion.databases.retrieve({
-      database_id: databaseId,
-    });
-    const dataSources =
-      'data_sources' in database
-        ? (database as { data_sources: { id: string }[] }).data_sources
-        : [];
-    return dataSources[0]?.id ?? null;
-  };
-  return {
-    databases: {
-      query: async (params: {
-        database_id: string;
-        filter: { property: string; date: { equals: string } };
-      }) => {
-        const dataSourceId = await findFirstDataSourceId(params.database_id);
-        if (dataSourceId == null) {
-          return { results: [] };
-        }
-        const res = await notion.dataSources.query({
-          data_source_id: dataSourceId,
-          filter: params.filter,
-        });
-        return { results: res.results };
-      },
-    },
-    pages: {
-      create: async (params: {
-        parent: { database_id: string };
-        properties: Record<string, unknown>;
-      }) => {
-        const databaseId = params.parent.database_id;
-        const dataSourceId = await findFirstDataSourceId(databaseId);
-        if (dataSourceId == null) {
-          throw new Error(
-            'No data source found for the selected Notion database'
-          );
-        }
-        return notion.pages.create({
-          parent: {
-            type: 'data_source_id',
-            data_source_id: dataSourceId,
-          },
-          properties: params.properties as Parameters<
-            typeof notion.pages.create
-          >[0]['properties'],
-        });
-      },
-    },
-    getSchema: async (databaseId: string) => {
-      const dataSourceId = await findFirstDataSourceId(databaseId);
-      if (dataSourceId == null) {
-        return { properties: {} };
-      }
-      const dataSource = await notion.dataSources.retrieve({
-        data_source_id: dataSourceId,
-      });
-      const properties =
-        (
-          dataSource as {
-            properties?: Record<string, { type: string; name?: string }>;
-          }
-        ).properties ?? {};
-      return { properties };
-    },
-  };
-};
 
 const buildNotionConflictResolver = (token: string) => {
   const notion = new NotionClient({ auth: token });

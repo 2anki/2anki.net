@@ -20,3 +20,7 @@ export const getAnkifyExportScheduler = (): AnkifyExportScheduler => {
 export const resetAnkifyExportScheduler = (): void => {
   instance = null;
 };
+
+export const shutdownAnkifyExportScheduler = async (): Promise<void> => {
+  await instance?.shutdown();
+};
