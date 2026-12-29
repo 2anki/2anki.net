@@ -46,7 +46,7 @@ class SettingsRepository implements ISettingsRepository {
         title,
       })
       .onConflict(['owner', 'object_id'])
-      .merge(['payload', 'title']);
+      .merge(title == null ? ['payload'] : ['payload', 'title']);
   }
 
   delete(owner: number | string, object_id: string) {
