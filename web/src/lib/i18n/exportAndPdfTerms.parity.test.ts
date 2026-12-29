@@ -51,11 +51,34 @@ describe('export and PDF terms', () => {
     }
   );
 
-  it('writes PDF in capitals in nl common', () => {
+  it('uses エクスポート for export in ja marketing, not 書き出し', () => {
     expect(
-      strings('nl', 'common').filter((s) => /(?<![.\w{])pdf(?!\w)/.test(s))
+      strings('ja', 'marketing').filter((s) => s.includes('書き出'))
     ).toEqual([]);
   });
+
+  it.each([
+    'pages.convert-html-to-anki.faqs.3.q',
+    'pages.convert-html-to-anki.faqs.3.a',
+    'pages.convert-apkg-to-csv.faqs.0.q',
+    'pages.convert-apkg-to-csv.faqs.1.a',
+  ])(
+    'uses エクスポート where 2anki or Notion exports in ja landing %s',
+    (key) => {
+      const text = read('ja', 'landing', key);
+      expect(text).toContain('エクスポート');
+      expect(text).not.toContain('書き出');
+    }
+  );
+
+  it.each(['common', 'aiGift', 'landing'])(
+    'writes PDF in capitals in nl %s',
+    (namespace) => {
+      expect(
+        strings('nl', namespace).filter((s) => /(?<![.\w{/])pdf(?!\w)/.test(s))
+      ).toEqual([]);
+    }
+  );
 });
 
 describe('Photo to Deck read error', () => {

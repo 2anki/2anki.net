@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-notion-connection-check-error",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "The Notion page says in your language when it could not check your Notion connection, instead of asking you to share a page"
+}
