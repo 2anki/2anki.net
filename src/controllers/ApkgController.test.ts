@@ -359,6 +359,47 @@ describe('ApkgController.downloadEdited', () => {
     );
   });
 
+  it.each([
+    { outcome: 'every edit applied', refused: 0, updated: 2, deleted: 1 },
+    { outcome: 'some edits refused', refused: 1, updated: 1, deleted: 0 },
+    { outcome: 'every edit refused', refused: 2, updated: 0, deleted: 0 },
+  ])(
+    'tells the caller how many edits were applied and refused when $outcome',
+    async ({ refused, updated, deleted }) => {
+      executeMock.mockResolvedValue({
+        buffer: Buffer.from('fake-apkg'),
+        filename: 'deck-edited.apkg',
+        collectionName: 'collection.anki2',
+        notesUpdated: updated,
+        cardsDeleted: deleted,
+        editsRefused: refused,
+        notesRemoved: 0,
+        emptyClozeCardsRemoved: 0,
+      });
+      const { controller } = makeEditedDownloadController(Buffer.from('x'));
+      const res = makeSendableRes();
+      await controller.downloadEdited(
+        makeReq({
+          params: { key: 'deck.apkg' },
+          body: { edits: [{ cardId: 100, deleted: true }] },
+        }) as Request,
+        res
+      );
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'X-Edits-Refused',
+        String(refused)
+      );
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'X-Edits-Applied',
+        String(updated + deleted)
+      );
+      expect(res.status).not.toHaveBeenCalled();
+      expect(
+        (res as unknown as Record<string, Mock>).send
+      ).toHaveBeenCalledWith(Buffer.from('fake-apkg'));
+    }
+  );
+
   it('gives back its place under the shared limit when the repack fails', async () => {
     executeMock.mockRejectedValue(new Error('repack failed'));
     const { controller } = makeEditedDownloadController(Buffer.from('x'));
