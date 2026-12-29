@@ -969,7 +969,53 @@
     },
     "convert-notion-to-anki": {
       "h1": "Notion zu Anki: mach aus deinen Notizen Karteikarten",
-      "subhead": "Verbinde Notion einmal, füge einen beliebigen Seitenlink ein und erhalte einen .apkg-Stapel. Toggles werden zu Karten. Kein Add-on, kein Kopieren und Einfügen.",
+      "subhead": "Verbinde Notion einmal, such deine Seite und erhalte einen .apkg-Stapel. Toggles werden zu Karten. Kein Add-on, kein Kopieren und Einfügen.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Durchgestrichenes in Notion wird zum Tag",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie verbinde ich meinen Notion-Workspace?",
+          "a": "Melde dich bei 2anki an, öffne den Notion-Bereich und klick auf „Mit Notion verbinden“. Du wählst, welche Seiten du mit 2anki teilst, und wir lesen nur diese."
+        },
+        "1": {
+          "q": "Welche Notion-Blöcke werden zu Karten?",
+          "a": "Toggle-Blöcke sind die wichtigste Kartenquelle: Die Toggle-Überschrift wird zur Vorderseite, der Inhalt zur Rückseite. Durchgestrichener Text wird zu einem Tag: Streich eine Zeile auf der Seite selbst durch, um jede Karte zu taggen, oder in einem Toggle, um nur diese Karte zu taggen."
+        },
+        "2": {
+          "q": "Überstehen Bilder und Codeblöcke die Umwandlung?",
+          "a": "Beides kommt mit. Bilder werden in die Karte eingebettet, Codeblöcke behalten ihre Formatierung. Wenn ein Bild nicht heruntergeladen werden kann, kommt die Karte trotzdem an, nur ohne das Bild, und die Download-Seite zeigt dir, wie viele fehlen."
+        },
+        "3": {
+          "q": "Kann ich eine Seite nach dem Bearbeiten in Notion erneut umwandeln?",
+          "a": "Ja. Wandle die Seite in 2anki noch einmal um, und du erhältst einen frischen Stapel mit deinen Änderungen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Tabellen in Anki umwandeln",
+        "1": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "2": "Ein PDF in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Geschichte::Erster Weltkrieg",
         "noteType": "Basic",
@@ -1044,6 +1090,52 @@
     "convert-markdown-to-anki": {
       "h1": "Markdown zu Anki: .md-Dateien und Obsidian-Notizen umwandeln",
       "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter. Aufzählungen, Frage-Antwort-Paare und Codeblöcke kommen alle mit.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Durchgestrichenes in Notion wird zum Tag",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie werden aus Markdown Karten?",
+          "a": "Jeder Aufzählungspunkt der obersten Ebene wird zur Vorderseite einer Karte, und alles darunter Eingerückte wird zur Antwort. Die erste Zeile der Datei benennt den Stapel, also beginne die Datei mit einer #-Überschrift."
+        },
+        "1": {
+          "q": "Kann ich Frage-Antwort-Paare schreiben statt Aufzählungen zu verschachteln?",
+          "a": "Ja. Schreib 'Q: Frage' und in der nächsten Zeile 'A: Antwort', und 2anki findet die Paare. Nutze einen Stil pro Datei: Wenn eine Datei Aufzählungskarten hat, werden ihre Q:- und A:-Zeilen nicht gelesen."
+        },
+        "2": {
+          "q": "Funktioniert Markdown im Obsidian-Stil?",
+          "a": "Normale Obsidian-Formatierung wird umgewandelt: Aufzählungen, Überschriften, Fett, Kursiv und Codeblöcke. Links und Einbettungen wie [[note]] und ![[note]] kommen als reiner Text an, samt Klammern."
+        },
+        "3": {
+          "q": "Was ist mit LaTeX und Codeblöcken?",
+          "a": "Codeblöcke mit drei Backticks kommen als Code auf der Karte an. LaTeX wird nicht umgewandelt, daher erscheint Mathematik in der Form $...$ oder $$...$$ in Anki als reiner Text, nicht als Formel."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Seiten in Anki umwandeln",
+        "1": "Eine HTML-Datei in Anki umwandeln",
+        "2": "Ein PDF in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Obsidian::Statistik",
         "noteType": "Cloze",
@@ -2258,6 +2350,168 @@
         "0": "Google Docs zu Anki: eine Schritt-für-Schritt-Anleitung",
         "1": "Ein Word-Dokument in Anki umwandeln",
         "2": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      }
+    },
+    "convert-evernote-to-anki": {
+      "h1": "Evernote zu Anki: mach aus exportierten Notizen Karteikarten",
+      "subhead": "Exportiere deine Evernote-Notizen als HTML, lade die Datei hoch und lade einen .apkg-Stapel herunter. Verschachtelte Listen und Überschriften mit Text darunter werden zu Karten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Durchgestrichenes in Notion wird zum Tag",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie bringe ich Evernote-Notizen nach Anki?",
+          "a": "Exportiere die Notiz in der Evernote-Desktop-App als HTML (Notiz auswählen, Rechtsklick, Exportieren, HTML wählen). Lade die .html-Datei bei 2anki hoch und lade einen .apkg-Stapel herunter, den du in Anki importierst."
+        },
+        "1": {
+          "q": "Liest 2anki den .enex-Export von Evernote?",
+          "a": "Nicht direkt. Das .enex-Format wird nicht unterstützt. Exportiere deine Notizen stattdessen als HTML. Wenn deine Evernote-Version nur ENEX anbietet, öffne die Notiz in der Webansicht, speichere sie aus deinem Browser als HTML und lade diese Datei hoch."
+        },
+        "2": {
+          "q": "Kommen Bilder aus meinen Evernote-Notizen mit?",
+          "a": "Ja, wenn du sie zusammen mit dem HTML hochlädst. Beim Export einer Notiz mit Bildern erhältst du eine .html-Datei und einen Ordner mit Bildern. Pack beides in eine ZIP-Datei, lade sie hoch, und die Bilder werden in die Karten eingebettet."
+        },
+        "3": {
+          "q": "Warum wurde aus meiner Notiz eine Karte statt vieler?",
+          "a": "Karten entstehen aus Struktur. Eine Notiz, die ein einziger langer Fließtext ist, hat keine Aufteilung in Vorder- und Rückseite. Nutze verschachtelte Listen, bei denen die Unterliste eines Eintrags zur Rückseite wird, oder Überschriften mit Text darunter, oder schreib Q:- und A:-Zeilen. Mit einem bezahlten Plan kann der KI-Modus auch Frage-Antwort-Karten aus dem Text schreiben."
+        },
+        "4": {
+          "q": "Brauche ich ein Anki-Add-on, um den Stapel zu importieren?",
+          "a": "Nein. 2anki gibt dir eine normale .apkg-Datei. Öffne sie in Anki mit Datei → Importieren oder per Doppelklick, und die Karten landen in einem neuen Stapel. Das funktioniert in Anki auf dem Desktop und synchronisiert mit AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Eine HTML-Datei in Anki umwandeln",
+        "1": "Notion-Seiten in Anki umwandeln",
+        "2": "Ein Word-Dokument in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      }
+    },
+    "convert-obsidian-to-anki": {
+      "h1": "Obsidian zu Anki: mach aus deinen Vault-Notizen Karteikarten",
+      "subhead": "Lade eine Markdown-Notiz oder einen gezippten Vault-Ordner hoch und lade einen .apkg-Stapel herunter. Kein Plugin, kein Code in deinen Notizen.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Durchgestrichenes in Notion wird zum Tag",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kann ich Obsidian-Notizen ohne Plugin nach Anki umwandeln?",
+          "a": "Ja. Obsidian-Notizen sind reines Markdown, also lädst du die .md-Datei oder einen gezippten Ordner bei 2anki hoch und lädst einen .apkg-Stapel herunter. In Obsidian wird nichts installiert, und in deine Notizen kommt kein Code."
+        },
+        "1": {
+          "q": "Wie entscheidet 2anki, was zu einer Karte wird?",
+          "a": "Zwei Muster. Ein Aufzählungspunkt der obersten Ebene wird zur Vorderseite, und alles darunter Eingerückte wird zur Rückseite. Oder du schreibst 'Q: Frage' und in der nächsten Zeile 'A: Antwort'. Nutze ein Muster pro Notiz: Wenn eine Notiz Aufzählungskarten hat, werden ihre Q:- und A:-Zeilen nicht gelesen."
+        },
+        "2": {
+          "q": "Kann ich meinen ganzen Vault auf einmal umwandeln?",
+          "a": "Zippe einen Ordner aus deinem Vault und lade die .zip hoch. Jede Notiz wird zu einem eigenen Stapel, benannt nach ihrer ersten Zeile, also beginne jede Notiz mit einer #-Überschrift. Wenn du einen Ordner nach dem anderen hochlädst, bleiben die Stapel übersichtlicher als bei einem riesigen Export."
+        },
+        "3": {
+          "q": "Was passiert mit Wikilinks und Block-Einbettungen?",
+          "a": "Sie kommen als reiner Text an, samt Klammern: [[wikilinks]] und ![[block embeds]] werden weder aufgelöst noch zu Links. Aufzählungen, Überschriften, Fett, Kursiv und Codeblöcke werden normal umgewandelt."
+        },
+        "4": {
+          "q": "Wird LaTeX aus meinen Notizen in Anki dargestellt?",
+          "a": "Nein. LaTeX wird nicht umgewandelt, daher erscheint Mathematik in der Form $...$ oder $$...$$ in Anki als reiner Text, nicht als Formel."
+        }
+      },
+      "relatedLinks": {
+        "0": "Obsidian zu Anki: eine Schritt-für-Schritt-Anleitung",
+        "1": "Markdown- und Obsidian-Notizen in Anki umwandeln",
+        "2": "Notion-Seiten in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      }
+    },
+    "convert-onenote-to-anki": {
+      "h1": "OneNote zu Anki: mach aus einer Notizbuchseite Karteikarten",
+      "subhead": "Exportiere eine OneNote-Seite als PDF oder Word, lade sie hoch und lade einen .apkg-Stapel herunter. Überschriften werden zu Vorderseiten, der Text zur Rückseite.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Durchgestrichenes in Notion wird zum Tag",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kann ich direkt aus OneNote nach Anki exportieren?",
+          "a": "Nicht direkt. OneNote hat keinen Anki-Export. Exportiere die Seite zuerst als PDF oder Word und lade diese Datei bei 2anki hoch, um einen Anki-Stapel zu bekommen. Das ist ein zusätzlicher Schritt und dauert im Datei-Menü von OneNote ein paar Sekunden."
+        },
+        "1": {
+          "q": "Soll ich als PDF oder Word exportieren?",
+          "a": "Beides funktioniert. Word (.docx) erhält Überschriften und Listen meist zuverlässiger, was sauberere Karten ergibt. PDF ist gut, wenn der Word-Export nicht verfügbar ist. Probier zuerst Word, wenn deine Seite klare Überschriften hat."
+        },
+        "2": {
+          "q": "Wie werden meine OneNote-Überschriften zu Karten?",
+          "a": "Jede Überschrift wird zur Vorderseite einer Karte, und der Text darunter wird zur Rückseite. Seiten mit Überschriften und kurzen Abschnitten ergeben die nützlichsten Stapel; unstrukturierte Seiten geben dem Konverter weniger, womit er arbeiten kann."
+        },
+        "3": {
+          "q": "Werden meine handschriftlichen OneNote-Notizen umgewandelt?",
+          "a": "Nicht in Textkarten. Freihand und Handschrift werden als Bilder exportiert, nicht als Text, daher kann 2anki die Wörter nicht lesen. Ein PDF mit handschriftlichen Seiten kann trotzdem zu Bildkarten werden: 2anki fragt, ob du zwei Seiten pro Karte oder eine Karte pro Seite willst. Getippter Text ergibt Textkarten, die du bearbeiten kannst."
+        },
+        "4": {
+          "q": "Welche Datei bekomme ich zurück?",
+          "a": "Eine .apkg-Datei. Importiere sie in Anki auf dem Desktop oder Handy und synchronisiere danach mit AnkiWeb, wenn du es nutzt. Keine Karten von Hand eintippen. Der Stapel ist bereit zum Lernen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Ein Word-Dokument in Anki umwandeln",
+        "1": "Ein PDF in Anki umwandeln",
+        "2": "Handschriftliche Notizen zu Anki: eine Anleitung",
         "3": "Alle Konverter ansehen"
       }
     }

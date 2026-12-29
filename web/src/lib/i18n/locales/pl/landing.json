@@ -969,7 +969,53 @@
     },
     "convert-notion-to-anki": {
       "h1": "Notion do Anki: zamień notatki w fiszki",
-      "subhead": "Połącz Notion raz, wklej dowolny link do strony, odbierz talię .apkg. Listy rozwijane stają się kartami. Bez dodatku, bez kopiowania i wklejania.",
+      "subhead": "Połącz Notion raz, znajdź swoją stronę i odbierz talię .apkg. Listy rozwijane stają się kartami. Bez dodatku, bez kopiowania i wklejania.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Przekreślenie w Notion staje się tagiem",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak połączyć moją przestrzeń roboczą Notion?",
+          "a": "Zaloguj się do 2anki, otwórz sekcję Notion i kliknij „Połącz z Notion”. Sam wybierasz, które strony udostępnić 2anki, i czytamy tylko je."
+        },
+        "1": {
+          "q": "Które bloki Notion stają się kartami?",
+          "a": "Listy rozwijane (toggle) są głównym źródłem kart: nagłówek toggle staje się przodem, a jego treść tyłem. Przekreślony tekst staje się tagiem: przekreśl linię na samej stronie, żeby otagować każdą kartę, albo wewnątrz toggle, żeby otagować tylko tę kartę."
+        },
+        "2": {
+          "q": "Czy obrazy i bloki kodu przetrwają konwersję?",
+          "a": "Tak, jedno i drugie. Obrazy są osadzane w karcie, bloki kodu zachowują formatowanie. Jeśli obrazu nie da się pobrać, karta i tak trafia do talii bez niego, a strona pobrań pokazuje, ile pominięto."
+        },
+        "3": {
+          "q": "Czy mogę ponownie przekonwertować stronę po edycji w Notion?",
+          "a": "Tak. Przekonwertuj stronę ponownie w 2anki, żeby dostać świeżą talię z twoimi zmianami."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień tabele Notion na Anki",
+        "1": "Zamień notatki z Markdown i Obsidian na Anki",
+        "2": "Zamień PDF na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Historia::I wojna światowa",
         "noteType": "Basic",
@@ -1044,6 +1090,52 @@
     "convert-markdown-to-anki": {
       "h1": "Markdown do Anki: konwertuj pliki .md i notatki Obsidian",
       "subhead": "Upuść plik .md i pobierz talię. Punkty, pary pytanie/odpowiedź i bloki kodu przechodzą razem.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Przekreślenie w Notion staje się tagiem",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak zamienia Markdown w karty?",
+          "a": "Każdy punkt listy najwyższego poziomu staje się przodem karty, a wszystko, co jest pod nim wcięte, staje się odpowiedzią. Pierwsza linia pliku nadaje nazwę talii, więc zacznij plik od nagłówka #."
+        },
+        "1": {
+          "q": "Czy mogę pisać pary pytanie–odpowiedź zamiast zagnieżdżać punkty?",
+          "a": "Tak. Napisz 'Q: pytanie' i 'A: odpowiedź' w następnej linii, a 2anki znajdzie pary. Używaj jednego stylu na plik: gdy plik ma karty z punktów listy, jego linie Q: i A: nie są czytane."
+        },
+        "2": {
+          "q": "Czy działa Markdown w stylu Obsidiana?",
+          "a": "Standardowe formatowanie Obsidiana jest konwertowane: punkty list, nagłówki, pogrubienie, kursywa i bloki kodu. Linki i osadzenia takie jak [[note]] i ![[note]] trafiają jako zwykły tekst, razem z nawiasami."
+        },
+        "3": {
+          "q": "A co z LaTeX i blokami kodu?",
+          "a": "Bloki kodu w potrójnych backtickach trafiają na kartę jako kod. LaTeX nie jest konwertowany, więc matematyka zapisana jako $...$ lub $$...$$ wyświetla się w Anki jako zwykły tekst, a nie jako równanie."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień strony Notion na Anki",
+        "1": "Zamień plik HTML na Anki",
+        "2": "Zamień PDF na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Obsidian::Statystyka",
         "noteType": "Cloze",
@@ -2258,6 +2350,168 @@
         "0": "Google Docs do Anki: poradnik krok po kroku",
         "1": "Zamień dokument Word na Anki",
         "2": "Zamień notatki z Markdown i Obsidian na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      }
+    },
+    "convert-evernote-to-anki": {
+      "h1": "Z Evernote do Anki: zamień wyeksportowane notatki w fiszki",
+      "subhead": "Wyeksportuj notatki z Evernote do HTML, prześlij plik i pobierz talię .apkg. Zagnieżdżone listy i nagłówki z tekstem pod spodem stają się kartami.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Przekreślenie w Notion staje się tagiem",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak przenieść notatki z Evernote do Anki?",
+          "a": "Wyeksportuj notatkę w aplikacji Evernote na komputer jako HTML (zaznacz notatkę, kliknij prawym przyciskiem, Eksportuj, wybierz HTML). Prześlij plik .html do 2anki i pobierz talię .apkg, którą zaimportujesz do Anki."
+        },
+        "1": {
+          "q": "Czy 2anki czyta eksport .enex z Evernote?",
+          "a": "Nie bezpośrednio. Format .enex nie jest obsługiwany. Zamiast tego wyeksportuj notatki jako HTML. Jeśli twoja wersja Evernote oferuje tylko ENEX, otwórz notatkę w widoku webowym, zapisz ją jako HTML w przeglądarce i prześlij ten plik."
+        },
+        "2": {
+          "q": "Czy obrazy z moich notatek w Evernote zostaną przeniesione?",
+          "a": "Tak, jeśli prześlesz je razem z HTML. Eksport notatki z obrazami daje plik .html i folder z obrazami. Spakuj je razem do zipa, prześlij go, a obrazy zostaną osadzone w kartach."
+        },
+        "3": {
+          "q": "Dlaczego moja notatka stała się jedną kartą zamiast wielu?",
+          "a": "Karty powstają ze struktury. Notatka, która jest jednym długim blokiem tekstu, nie ma podziału na przód i tył. Użyj zagnieżdżonych list, gdzie podlista każdego punktu staje się tyłem, albo nagłówków z tekstem pod spodem, albo napisz linie Q: i A:. W płatnym planie tryb AI może też napisać karty pytanie–odpowiedź z tekstu."
+        },
+        "4": {
+          "q": "Czy potrzebuję dodatku do Anki, żeby zaimportować talię?",
+          "a": "Nie. 2anki daje ci standardowy plik .apkg. Otwórz go w Anki przez Plik → Importuj albo kliknij go dwukrotnie, a karty trafią do nowej talii. Działa w Anki na komputerze i synchronizuje się z AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień plik HTML na Anki",
+        "1": "Zamień strony Notion na Anki",
+        "2": "Przekonwertuj dokument Word do Anki",
+        "3": "Zobacz wszystkie konwertery"
+      }
+    },
+    "convert-obsidian-to-anki": {
+      "h1": "Z Obsidiana do Anki: zamień notatki ze swojego vaulta w fiszki",
+      "subhead": "Prześlij notatkę Markdown albo spakowany do zipa folder vaulta i pobierz talię .apkg. Bez wtyczki, bez kodu wklejanego do notatek.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Przekreślenie w Notion staje się tagiem",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy mogę przekonwertować notatki z Obsidiana do Anki bez wtyczki?",
+          "a": "Tak. Notatki Obsidiana to zwykły Markdown, więc przesyłasz plik .md albo spakowany folder do 2anki i pobierasz talię .apkg. Nic nie instalujesz w Obsidianie i nie wklejasz kodu do notatek."
+        },
+        "1": {
+          "q": "Jak 2anki decyduje, co staje się kartą?",
+          "a": "Dwa wzorce. Punkt listy najwyższego poziomu staje się przodem, a wszystko, co jest pod nim wcięte, staje się tyłem. Albo napisz 'Q: pytanie' i 'A: odpowiedź' w następnej linii. Używaj jednego wzorca na notatkę: gdy notatka ma karty z punktów listy, jej linie Q: i A: nie są czytane."
+        },
+        "2": {
+          "q": "Czy mogę przekonwertować cały vault naraz?",
+          "a": "Spakuj folder z vaulta do zipa i prześlij plik .zip. Każda notatka staje się osobną talią, nazwaną od pierwszej linii notatki, więc zaczynaj każdą notatkę od nagłówka #. Przesyłanie po jednym folderze sprawia, że talie łatwiej powtarzać niż jeden gigantyczny eksport."
+        },
+        "3": {
+          "q": "Co dzieje się z wikilinkami i osadzonymi blokami?",
+          "a": "Trafiają jako zwykły tekst, razem z nawiasami: [[wikilinks]] i ![[block embeds]] nie są otwierane ani zamieniane w linki. Punkty list, nagłówki, pogrubienie, kursywa i bloki kodu konwertują się normalnie."
+        },
+        "4": {
+          "q": "Czy LaTeX z moich notatek wyświetla się w Anki?",
+          "a": "Nie. LaTeX nie jest konwertowany, więc matematyka zapisana jako $...$ lub $$...$$ wyświetla się w Anki jako zwykły tekst, a nie jako równanie."
+        }
+      },
+      "relatedLinks": {
+        "0": "Z Obsidiana do Anki: przewodnik krok po kroku",
+        "1": "Zamień notatki z Markdown i Obsidian na Anki",
+        "2": "Zamień strony Notion na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      }
+    },
+    "convert-onenote-to-anki": {
+      "h1": "Z OneNote do Anki: zamień stronę notesu w fiszki",
+      "subhead": "Wyeksportuj stronę OneNote do PDF albo Worda, prześlij ją i pobierz talię .apkg. Nagłówki stają się przodem kart, a tekst tyłem.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Przekreślenie w Notion staje się tagiem",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy mogę eksportować bezpośrednio z OneNote do Anki?",
+          "a": "Nie bezpośrednio. OneNote nie ma eksportu do Anki. Najpierw wyeksportuj stronę do PDF albo Worda, a potem prześlij ten plik do 2anki, żeby dostać talię Anki. To jeden dodatkowy krok i zajmuje kilka sekund w menu Plik w OneNote."
+        },
+        "1": {
+          "q": "Eksportować do PDF czy do Worda?",
+          "a": "Oba działają. Word (.docx) zwykle lepiej zachowuje nagłówki i listy, co daje czystszy podział na karty. PDF wystarczy, gdy eksport do Worda nie jest dostępny. Najpierw spróbuj Worda, jeśli strona ma wyraźne nagłówki."
+        },
+        "2": {
+          "q": "Jak moje nagłówki z OneNote stają się kartami?",
+          "a": "Każdy nagłówek staje się przodem karty, a tekst pod nim tyłem. Strony uporządkowane nagłówkami i krótkimi sekcjami dają najbardziej przydatne talie; strony bez struktury dają konwerterowi mniej materiału."
+        },
+        "3": {
+          "q": "Czy moje odręczne notatki w OneNote zostaną przekonwertowane?",
+          "a": "Nie na karty tekstowe. Atrament i pismo odręczne eksportują się jako obrazy, nie tekst, więc 2anki nie może odczytać słów. PDF z odręcznymi stronami może jednak stać się kartami z obrazami: 2anki zapyta, czy chcesz dwie strony na fiszkę, czy jedną fiszkę na stronę. Pisany na klawiaturze tekst daje karty tekstowe, które możesz edytować."
+        },
+        "4": {
+          "q": "Jaki plik dostanę?",
+          "a": "Plik .apkg. Zaimportuj go do Anki na komputerze lub telefonie, a potem zsynchronizuj z AnkiWeb, jeśli go używasz. Bez ręcznego wpisywania kart. Talia jest gotowa do nauki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przekonwertuj dokument Word do Anki",
+        "1": "Zamień PDF na Anki",
+        "2": "Odręczne notatki do Anki: poradnik",
         "3": "Zobacz wszystkie konwertery"
       }
     }

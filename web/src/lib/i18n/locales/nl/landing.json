@@ -969,7 +969,53 @@
     },
     "convert-notion-to-anki": {
       "h1": "Notion naar Anki: zet je notities om in flashcards",
-      "subhead": "Verbind Notion één keer, plak elke paginalink, krijg een .apkg-deck. Toggles worden kaarten. Geen add-on, geen kopiëren-plakken.",
+      "subhead": "Verbind Notion één keer, zoek je pagina en krijg een .apkg-deck. Toggles worden kaarten. Geen add-on, geen kopiëren-plakken.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe verbind ik mijn Notion-workspace?",
+          "a": "Log in bij 2anki, open het Notion-gedeelte en klik op 'Verbind met Notion'. Jij kiest welke pagina's je met 2anki deelt, en we lezen alleen die."
+        },
+        "1": {
+          "q": "Welke Notion-blokken worden kaarten?",
+          "a": "Toggle-blokken zijn de belangrijkste bron van kaarten: de kop van de toggle wordt de voorkant, de inhoud de achterkant. Doorgestreepte tekst wordt een tag: streep een regel op de pagina zelf door om elke kaart te taggen, of binnen een toggle om alleen die kaart te taggen."
+        },
+        "2": {
+          "q": "Overleven afbeeldingen en codeblokken de conversie?",
+          "a": "Allebei komen ze mee. Afbeeldingen worden in de kaart ingesloten, codeblokken houden hun opmaak. Kan een afbeelding niet worden gedownload, dan komt de kaart toch door zonder die afbeelding, en de downloadpagina laat zien hoeveel er zijn weggelaten."
+        },
+        "3": {
+          "q": "Kan ik een pagina opnieuw converteren nadat ik hem in Notion heb bewerkt?",
+          "a": "Ja. Converteer de pagina opnieuw in 2anki voor een vers deck met je wijzigingen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-tabellen omzetten naar Anki",
+        "1": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "2": "Een PDF omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Geschiedenis::Eerste Wereldoorlog",
         "noteType": "Basic",
@@ -1044,6 +1090,52 @@
     "convert-markdown-to-anki": {
       "h1": "Markdown naar Anki: converteer .md-bestanden en Obsidian-notities",
       "subhead": "Sleep een .md-bestand hierheen en download een deck. Bullets, vraag-antwoordparen en codeblokken komen allemaal mee.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe maakt het kaarten van Markdown?",
+          "a": "Elk opsommingsteken op het hoogste niveau wordt de voorkant van een kaart, en alles wat eronder ingesprongen staat wordt het antwoord. De eerste regel van het bestand geeft het deck zijn naam, dus begin het bestand met een #-kop."
+        },
+        "1": {
+          "q": "Kan ik vraag-antwoordparen schrijven in plaats van opsommingen te nesten?",
+          "a": "Ja. Schrijf 'Q: vraag' met 'A: antwoord' op de volgende regel en 2anki vindt de paren. Gebruik één stijl per bestand: als een bestand opsommingskaarten heeft, worden de Q:- en A:-regels niet gelezen."
+        },
+        "2": {
+          "q": "Werkt Markdown in Obsidian-stijl?",
+          "a": "Standaard Obsidian-opmaak wordt geconverteerd: opsommingen, koppen, vet, cursief en codeblokken. Links en insluitingen zoals [[note]] en ![[note]] komen mee als platte tekst, haakjes inbegrepen."
+        },
+        "3": {
+          "q": "En LaTeX en codeblokken?",
+          "a": "Codeblokken met drie backticks komen als code op de kaart. LaTeX wordt niet geconverteerd, dus wiskunde geschreven als $...$ of $$...$$ verschijnt in Anki als platte tekst, niet als formule."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-pagina's omzetten naar Anki",
+        "1": "Een HTML-bestand omzetten naar Anki",
+        "2": "Een PDF omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Obsidian::Statistiek",
         "noteType": "Cloze",
@@ -2258,6 +2350,168 @@
         "0": "Google Docs naar Anki: een stapsgewijze handleiding",
         "1": "Een Word-document omzetten naar Anki",
         "2": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-evernote-to-anki": {
+      "h1": "Evernote naar Anki: maak flashcards van geëxporteerde notities",
+      "subhead": "Exporteer je Evernote-notities naar HTML, upload het bestand en download een .apkg-deck. Geneste lijsten en koppen met tekst eronder worden kaarten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe krijg ik Evernote-notities in Anki?",
+          "a": "Exporteer de notitie vanuit de Evernote-desktopapp als HTML (selecteer de notitie, klik met rechts, Exporteren, kies HTML). Upload het .html-bestand naar 2anki en download een .apkg-deck dat je in Anki importeert."
+        },
+        "1": {
+          "q": "Leest 2anki de .enex-export van Evernote?",
+          "a": "Niet direct. Het .enex-formaat wordt niet ondersteund. Exporteer je notities in plaats daarvan als HTML. Biedt jouw Evernote-versie alleen ENEX, open de notitie dan in de webweergave, sla haar vanuit je browser op als HTML en upload dat bestand."
+        },
+        "2": {
+          "q": "Komen afbeeldingen uit mijn Evernote-notities mee?",
+          "a": "Ja, als je ze samen met de HTML uploadt. Een notitie met afbeeldingen exporteren geeft je een .html-bestand en een map met afbeeldingen. Zet ze samen in een zip, upload de zip en de afbeeldingen worden in de kaarten ingesloten."
+        },
+        "3": {
+          "q": "Waarom werd mijn notitie één kaart in plaats van meerdere?",
+          "a": "Kaarten komen uit structuur. Een notitie die één lang blok tekst is, heeft geen voor- en achterkant om mee te werken. Gebruik geneste lijsten, waarbij de sublijst van elk item de achterkant wordt, of koppen met tekst eronder, of schrijf Q:- en A:-regels. Met een betaald abonnement kan de AI-modus ook vraag-en-antwoordkaarten uit de tekst schrijven."
+        },
+        "4": {
+          "q": "Heb ik een Anki-add-on nodig om het deck te importeren?",
+          "a": "Nee. 2anki geeft je een standaard .apkg-bestand. Open het in Anki met Bestand → Importeren, of dubbelklik erop, en de kaarten komen in een nieuw deck. Het werkt in Anki op de desktop en synchroniseert met AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een HTML-bestand omzetten naar Anki",
+        "1": "Notion-pagina's omzetten naar Anki",
+        "2": "Een Word-document naar Anki converteren",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-obsidian-to-anki": {
+      "h1": "Obsidian naar Anki: maak flashcards van je vault-notities",
+      "subhead": "Upload een Markdown-notitie of een gezipte vault-map en download een .apkg-deck. Geen plug-in, geen code in je notities.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kan ik Obsidian-notities zonder plug-in naar Anki converteren?",
+          "a": "Ja. Obsidian-notities zijn gewone Markdown, dus je uploadt het .md-bestand of een gezipte map naar 2anki en downloadt een .apkg-deck. Er wordt niets in Obsidian geïnstalleerd en er komt geen code in je notities."
+        },
+        "1": {
+          "q": "Hoe bepaalt 2anki wat een kaart wordt?",
+          "a": "Twee patronen. Een opsommingsteken op het hoogste niveau wordt de voorkant, en alles wat eronder ingesprongen staat wordt de achterkant. Of schrijf 'Q: vraag' met 'A: antwoord' op de volgende regel. Gebruik één patroon per notitie: als een notitie opsommingskaarten heeft, worden de Q:- en A:-regels niet gelezen."
+        },
+        "2": {
+          "q": "Kan ik mijn hele vault in één keer converteren?",
+          "a": "Zip een map uit je vault en upload de .zip. Elke notitie wordt een eigen deck, genoemd naar de eerste regel van de notitie, dus begin elke notitie met een #-kop. Eén map per keer uploaden houdt de decks makkelijker te herhalen dan één gigantische export."
+        },
+        "3": {
+          "q": "Wat gebeurt er met wikilinks en blok-insluitingen?",
+          "a": "Ze komen mee als platte tekst, haakjes inbegrepen: [[wikilinks]] en ![[block embeds]] worden niet gevolgd en worden geen links. Opsommingen, koppen, vet, cursief en codeblokken worden gewoon geconverteerd."
+        },
+        "4": {
+          "q": "Wordt LaTeX uit mijn notities in Anki weergegeven?",
+          "a": "Nee. LaTeX wordt niet geconverteerd, dus wiskunde geschreven als $...$ of $$...$$ verschijnt in Anki als platte tekst, niet als formule."
+        }
+      },
+      "relatedLinks": {
+        "0": "Obsidian naar Anki: een stappenplan",
+        "1": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "2": "Notion-pagina's omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-onenote-to-anki": {
+      "h1": "OneNote naar Anki: maak flashcards van een notitieblokpagina",
+      "subhead": "Exporteer een OneNote-pagina naar PDF of Word, upload hem en download een .apkg-deck. Koppen worden de voorkant van kaarten, de tekst de achterkant.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kan ik rechtstreeks van OneNote naar Anki exporteren?",
+          "a": "Niet rechtstreeks. OneNote heeft geen Anki-export. Exporteer de pagina eerst naar PDF of Word en upload dat bestand naar 2anki om een Anki-deck te krijgen. Het is één extra stap en kost een paar seconden in het menu Bestand van OneNote."
+        },
+        "1": {
+          "q": "Exporteer ik als PDF of als Word?",
+          "a": "Allebei werkt. Word (.docx) bewaart koppen en lijsten meestal betrouwbaarder, wat nettere kaarten geeft. PDF is prima als exporteren naar Word niet kan. Probeer eerst Word als je pagina duidelijke koppen heeft."
+        },
+        "2": {
+          "q": "Hoe worden mijn OneNote-koppen kaarten?",
+          "a": "Elke kop wordt de voorkant van een kaart en de tekst eronder wordt de achterkant. Pagina's met koppen en korte secties leveren de nuttigste decks op; pagina's zonder structuur geven de converter minder om mee te werken."
+        },
+        "3": {
+          "q": "Worden mijn handgeschreven OneNote-notities geconverteerd?",
+          "a": "Niet naar tekstkaarten. Inkt en handschrift worden geëxporteerd als afbeeldingen, niet als tekst, dus 2anki kan de woorden niet lezen. Een PDF van handgeschreven pagina's kan wel afbeeldingskaarten worden: 2anki vraagt of je twee pagina's per kaart of één kaart per pagina wilt. Getypte tekst geeft je tekstkaarten die je kunt bewerken."
+        },
+        "4": {
+          "q": "Welk bestand krijg ik terug?",
+          "a": "Een .apkg-bestand. Importeer het in Anki op je desktop of telefoon en synchroniseer daarna met AnkiWeb als je dat gebruikt. Geen kaarten met de hand invoeren. Het deck is klaar om te leren."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een Word-document naar Anki converteren",
+        "1": "Een PDF omzetten naar Anki",
+        "2": "Handgeschreven aantekeningen naar Anki: een handleiding",
         "3": "Alle converters bekijken"
       }
     }

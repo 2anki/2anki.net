@@ -969,7 +969,53 @@
     },
     "convert-notion-to-anki": {
       "h1": "Da Notion ad Anki: trasforma i tuoi appunti in flashcard",
-      "subhead": "Connetti Notion una volta, incolla il link di qualsiasi pagina, ottieni un mazzo .apkg. I toggle diventano carte. Nessun add-on, nessun copia-incolla.",
+      "subhead": "Connetti Notion una volta, trova la tua pagina, ottieni un mazzo .apkg. I toggle diventano carte. Nessun add-on, nessun copia-incolla.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "Il barrato in Notion diventa un tag",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come connetto il mio workspace di Notion?",
+          "a": "Accedi a 2anki, apri la sezione Notion e fai clic su «Connetti a Notion». Scegli tu quali pagine condividere con 2anki, e leggiamo solo quelle."
+        },
+        "1": {
+          "q": "Quali blocchi di Notion diventano carte?",
+          "a": "I blocchi toggle sono la fonte principale delle carte: il titolo del toggle diventa il fronte, il contenuto il retro. Il testo barrato diventa un tag: barra una riga sulla pagina stessa per taggare ogni carta, o dentro un toggle per taggare solo quella carta."
+        },
+        "2": {
+          "q": "Immagini e blocchi di codice sopravvivono alla conversione?",
+          "a": "Entrambi arrivano. Le immagini vengono incorporate nella carta, i blocchi di codice mantengono la formattazione. Se un'immagine non si può scaricare, la carta arriva comunque senza, e la pagina dei download ti dice quante ne sono rimaste fuori."
+        },
+        "3": {
+          "q": "Posso riconvertire una pagina dopo averla modificata in Notion?",
+          "a": "Sì. Converti di nuovo la pagina in 2anki per avere un mazzo nuovo con le tue modifiche."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti tabelle di Notion in Anki",
+        "1": "Converti appunti Markdown e Obsidian in Anki",
+        "2": "Converti un PDF in Anki",
+        "3": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Storia::Prima guerra mondiale",
         "noteType": "Basic",
@@ -1044,6 +1090,52 @@
     "convert-markdown-to-anki": {
       "h1": "Da Markdown ad Anki: converti file .md e appunti Obsidian",
       "subhead": "Trascina un file .md e scarica un mazzo. Punti elenco, coppie D/R e blocchi di codice vengono tutti mantenuti.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "Il barrato in Notion diventa un tag",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come trasforma il Markdown in carte?",
+          "a": "Ogni elenco puntato di primo livello diventa il fronte di una carta, e tutto ciò che è rientrato sotto diventa la risposta. La prima riga del file dà il nome al mazzo, quindi inizia il file con un titolo #."
+        },
+        "1": {
+          "q": "Posso scrivere coppie domanda-risposta invece di annidare i punti elenco?",
+          "a": "Sì. Scrivi 'Q: domanda' e 'A: risposta' nella riga successiva, e 2anki trova le coppie. Usa uno stile per file: quando un file ha carte a punti elenco, le sue righe Q: e A: non vengono lette."
+        },
+        "2": {
+          "q": "Funziona il Markdown in stile Obsidian?",
+          "a": "La formattazione standard di Obsidian viene convertita: elenchi puntati, titoli, grassetto, corsivo e blocchi di codice. Link e incorporamenti come [[note]] e ![[note]] arrivano come testo semplice, parentesi comprese."
+        },
+        "3": {
+          "q": "E LaTeX e i blocchi di codice?",
+          "a": "I blocchi di codice tra tre backtick arrivano come codice nella carta. LaTeX non viene convertito, quindi la matematica scritta come $...$ o $$...$$ appare in Anki come testo semplice, non come equazione."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti pagine di Notion in Anki",
+        "1": "Converti un file HTML in Anki",
+        "2": "Converti un PDF in Anki",
+        "3": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Obsidian::Statistica",
         "noteType": "Cloze",
@@ -2258,6 +2350,168 @@
         "0": "Da Google Docs ad Anki: una guida passo passo",
         "1": "Converti un documento Word in Anki",
         "2": "Converti appunti Markdown e Obsidian in Anki",
+        "3": "Vedi tutti i convertitori"
+      }
+    },
+    "convert-evernote-to-anki": {
+      "h1": "Da Evernote ad Anki: trasforma le note esportate in flashcard",
+      "subhead": "Esporta le tue note di Evernote in HTML, carica il file e scarica un mazzo .apkg. Gli elenchi annidati e i titoli con del testo sotto diventano carte.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "Il barrato in Notion diventa un tag",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come porto le note di Evernote in Anki?",
+          "a": "Esporta la nota dall'app desktop di Evernote come HTML (seleziona la nota, clic destro, Esporta, scegli HTML). Carica il file .html su 2anki e scarica un mazzo .apkg da importare in Anki."
+        },
+        "1": {
+          "q": "2anki legge l'esportazione .enex di Evernote?",
+          "a": "Non direttamente. Il formato .enex non è supportato. Esporta invece le note in HTML. Se la tua versione di Evernote offre solo ENEX, apri la nota nella vista web, salvala come HTML dal browser e carica quel file."
+        },
+        "2": {
+          "q": "Le immagini delle mie note di Evernote vengono mantenute?",
+          "a": "Sì, se le carichi insieme all'HTML. Esportando una nota con immagini ottieni un file .html e una cartella di immagini. Mettili insieme in uno zip, caricalo e le immagini vengono incorporate nelle carte."
+        },
+        "3": {
+          "q": "Perché la mia nota è diventata una sola carta invece di tante?",
+          "a": "Le carte nascono dalla struttura. Una nota che è un unico lungo blocco di testo non ha una divisione tra fronte e retro. Usa elenchi annidati, dove il sottoelenco di ogni voce diventa il retro, oppure titoli con del testo sotto, oppure scrivi righe Q: e A:. Con un piano a pagamento, la modalità IA può anche scrivere carte domanda-risposta dal testo."
+        },
+        "4": {
+          "q": "Mi serve un add-on di Anki per importare il mazzo?",
+          "a": "No. 2anki ti dà un normale file .apkg. Aprilo in Anki con File → Importa, oppure con un doppio clic, e le carte finiscono in un nuovo mazzo. Funziona in Anki desktop e si sincronizza con AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti un file HTML in Anki",
+        "1": "Converti pagine di Notion in Anki",
+        "2": "Converti un documento Word in Anki",
+        "3": "Vedi tutti i convertitori"
+      }
+    },
+    "convert-obsidian-to-anki": {
+      "h1": "Da Obsidian ad Anki: trasforma le note del tuo vault in flashcard",
+      "subhead": "Carica una nota Markdown o una cartella del vault compressa in zip e scarica un mazzo .apkg. Nessun plugin, nessun codice incollato nelle note.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "Il barrato in Notion diventa un tag",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Posso convertire le note di Obsidian in Anki senza un plugin?",
+          "a": "Sì. Le note di Obsidian sono Markdown semplice, quindi carichi il file .md o una cartella in zip su 2anki e scarichi un mazzo .apkg. In Obsidian non si installa nulla e nelle note non si incolla codice."
+        },
+        "1": {
+          "q": "Come decide 2anki cosa diventa una carta?",
+          "a": "Due schemi. Un punto elenco di primo livello diventa il fronte e tutto ciò che è rientrato sotto diventa il retro. Oppure scrivi 'Q: domanda' e 'A: risposta' nella riga successiva. Usa uno schema per nota: quando una nota ha carte a punti elenco, le sue righe Q: e A: non vengono lette."
+        },
+        "2": {
+          "q": "Posso convertire tutto il vault in una volta?",
+          "a": "Comprimi in zip una cartella del vault e carica il .zip. Ogni nota diventa un mazzo a sé, con il nome preso dalla sua prima riga, quindi inizia ogni nota con un titolo #. Caricare una cartella alla volta rende i mazzi più facili da ripassare di un'unica esportazione enorme."
+        },
+        "3": {
+          "q": "Che fine fanno wikilink e incorporamenti di blocchi?",
+          "a": "Arrivano come testo semplice, parentesi comprese: [[wikilinks]] e ![[block embeds]] non vengono seguiti né trasformati in link. Elenchi puntati, titoli, grassetto, corsivo e blocchi di codice si convertono normalmente."
+        },
+        "4": {
+          "q": "Il LaTeX delle mie note viene visualizzato in Anki?",
+          "a": "No. LaTeX non viene convertito, quindi la matematica scritta come $...$ o $$...$$ appare in Anki come testo semplice, non come equazione."
+        }
+      },
+      "relatedLinks": {
+        "0": "Da Obsidian ad Anki: una guida passo passo",
+        "1": "Converti appunti Markdown e Obsidian in Anki",
+        "2": "Converti pagine di Notion in Anki",
+        "3": "Vedi tutti i convertitori"
+      }
+    },
+    "convert-onenote-to-anki": {
+      "h1": "Da OneNote ad Anki: trasforma una pagina del blocco appunti in flashcard",
+      "subhead": "Esporta una pagina di OneNote in PDF o Word, caricala e scarica un mazzo .apkg. I titoli diventano il fronte delle carte, il testo il retro.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "Il barrato in Notion diventa un tag",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Posso esportare direttamente da OneNote ad Anki?",
+          "a": "Non direttamente. OneNote non ha un'esportazione per Anki. Esporta prima la pagina in PDF o Word, poi carica quel file su 2anki per ottenere un mazzo di Anki. È un passaggio in più e richiede pochi secondi dal menu File di OneNote."
+        },
+        "1": {
+          "q": "Meglio esportare in PDF o in Word?",
+          "a": "Vanno bene entrambi. Word (.docx) di solito conserva meglio titoli ed elenchi, e questo dà carte più pulite. Il PDF va bene quando l'esportazione in Word non è disponibile. Prova prima Word se la tua pagina ha titoli chiari."
+        },
+        "2": {
+          "q": "Come diventano carte i miei titoli di OneNote?",
+          "a": "Ogni titolo diventa il fronte di una carta e il testo sotto diventa il retro. Le pagine strutturate con titoli e sezioni brevi danno i mazzi più utili; le pagine senza struttura danno al convertitore meno su cui lavorare."
+        },
+        "3": {
+          "q": "Le mie note scritte a mano in OneNote vengono convertite?",
+          "a": "Non in carte di testo. L'inchiostro e la scrittura a mano vengono esportati come immagini, non come testo, quindi 2anki non può leggere le parole. Un PDF di pagine scritte a mano può comunque diventare carte immagine: 2anki ti chiede se vuoi due pagine per carta o una carta per pagina. Il testo digitato ti dà carte di testo modificabili."
+        },
+        "4": {
+          "q": "Che file ricevo?",
+          "a": "Un file .apkg. Importalo in Anki su desktop o mobile, poi sincronizza con AnkiWeb se lo usi. Niente carte da inserire a mano. Il mazzo è pronto da studiare."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti un documento Word in Anki",
+        "1": "Converti un PDF in Anki",
+        "2": "Appunti scritti a mano in Anki: una guida",
         "3": "Vedi tutti i convertitori"
       }
     }
