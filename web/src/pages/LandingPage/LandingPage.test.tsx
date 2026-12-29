@@ -181,6 +181,30 @@ describe('LandingPage', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
+  it('names Notion as the destination in the deck-to-Notion section heading', () => {
+    renderLandingPage(
+      <LandingPage copy={ankiToNotionCopy} setErrorMessage={vi.fn()} />
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'What you get in Notion' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'What you actually get in Anki' })
+    ).toBeNull();
+  });
+
+  it('keeps the Anki heading on a page that builds a deck', () => {
+    renderLandingPage(
+      <LandingPage copy={notionCopy} setErrorMessage={vi.fn()} />
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'What you actually get in Anki',
+      })
+    ).toBeInTheDocument();
+  });
+
   it('renders the three how-it-works steps with numbered circles', () => {
     renderLandingPage(
       <LandingPage copy={notionCopy} setErrorMessage={vi.fn()} />

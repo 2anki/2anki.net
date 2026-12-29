@@ -9,8 +9,9 @@ import i18n from '../../lib/i18n';
 import LandingPage from './LandingPage';
 import usmleCopy from './copy/usmle';
 import nursingCopy from './copy/nursing';
+import ankiToNotionCopy from './copy/ankiToNotion';
 
-function renderLandingPage() {
+function renderLandingPage(copy = usmleCopy) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -18,11 +19,15 @@ function renderLandingPage() {
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
         <HelmetProvider>
-          <LandingPage copy={usmleCopy} setErrorMessage={vi.fn()} />
+          <LandingPage copy={copy} setErrorMessage={vi.fn()} />
         </HelmetProvider>
       </QueryClientProvider>
     </MemoryRouter>
   );
+}
+
+function langOf(element: Element): string | null {
+  return element.closest('[lang]')?.getAttribute('lang') ?? null;
 }
 
 describe('LandingPage in German', () => {
@@ -89,3 +94,120 @@ describe('LandingPage example card in German', () => {
     ).toHaveTextContent('Was prüfst du vor der Gabe von Digoxin?');
   });
 });
+
+describe('deck-to-Notion landing page in Portuguese', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('pt');
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('names Notion in the section heading', () => {
+    renderLandingPage(ankiToNotionCopy);
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'O que você recebe no Notion',
+    });
+    expect(langOf(heading)).toBe('pt');
+  });
+
+  it('renders the what-you-get list in Portuguese', () => {
+    renderLandingPage(ankiToNotionCopy);
+    const item = screen.getByText('Frente e verso dos cartões');
+    expect(langOf(item)).toBe('pt');
+    expect(
+      screen.getByText(
+        'As respostas cloze aparecem em negrito, então cada frase fica completa.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('renders the common questions in Portuguese', () => {
+    renderLandingPage(ankiToNotionCopy);
+    const question = screen.getByText(
+      'Preciso de um complemento para o Notion ou o Anki?'
+    );
+    expect(langOf(question)).toBe('pt');
+    expect(screen.queryByText(ankiToNotionCopy.faqs[0].q)).toBeNull();
+  });
+
+  it('renders the related links in Portuguese', () => {
+    renderLandingPage(ankiToNotionCopy);
+    const link = screen.getByRole('link', {
+      name: 'Converta páginas do Notion para o Anki',
+    });
+    expect(link).toHaveAttribute('href', '/notion-to-anki/');
+    expect(langOf(link)).toBe('pt');
+  });
+
+  it('renders the steps and formats in Portuguese', () => {
+    renderLandingPage(ankiToNotionCopy);
+    expect(langOf(screen.getByText('Envie seu .apkg'))).toBe('pt');
+    expect(langOf(screen.getByText('toggles do Notion na saída'))).toBe('pt');
+  });
+});
+
+type AnkiToNotionLocale = {
+  pages: {
+    'anki-to-notion': {
+      whatComesAcrossHeading: string;
+      whatComesAcross: Record<string, { title: string; body: string }>;
+      faqs: Record<string, { q: string; a: string }>;
+      relatedLinks: Record<string, string>;
+      steps: Record<string, { title: string; body: string }>;
+      formats: Record<string, string>;
+    };
+  };
+};
+
+const landingResources = import.meta.glob<AnkiToNotionLocale>(
+  '../../lib/i18n/locales/*/landing.json',
+  { eager: true, import: 'default' }
+);
+
+function ankiToNotionIn(lang: string) {
+  return landingResources[`../../lib/i18n/locales/${lang}/landing.json`].pages[
+    'anki-to-notion'
+  ];
+}
+
+describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+  'deck-to-Notion landing page in %s',
+  (lang) => {
+    beforeEach(async () => {
+      await i18n.changeLanguage(lang);
+    });
+
+    afterEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it('shows every section in the app language, not English', () => {
+      renderLandingPage(ankiToNotionCopy);
+      const page = ankiToNotionIn(lang);
+      const shown = [
+        page.whatComesAcrossHeading,
+        ...Object.values(page.whatComesAcross).flatMap((item) => [
+          item.title,
+          item.body,
+        ]),
+        ...Object.values(page.faqs).flatMap((faq) => [faq.q, faq.a]),
+        ...Object.values(page.relatedLinks),
+        ...Object.values(page.steps).flatMap((step) => [step.title, step.body]),
+        ...Object.values(page.formats),
+      ];
+      for (const text of shown) {
+        expect(langOf(screen.getByText(text))).toBe(lang);
+      }
+      expect(Object.keys(page.faqs)).toHaveLength(ankiToNotionCopy.faqs.length);
+      expect(Object.keys(page.whatComesAcross)).toHaveLength(
+        ankiToNotionCopy.whatComesAcross?.length ?? 0
+      );
+      expect(Object.keys(page.relatedLinks)).toHaveLength(
+        ankiToNotionCopy.relatedLinks?.length ?? 0
+      );
+    });
+  }
+);

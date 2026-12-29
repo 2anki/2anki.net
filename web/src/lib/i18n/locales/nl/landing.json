@@ -140,7 +140,76 @@
     },
     "anki-to-notion": {
       "h1": "Importeer Anki-decks in Notion",
-      "subhead": "Upload een .apkg-bestand. Krijg elke kaart als toggle in een Notion-pagina die je kunt leren, doorzoeken en bewerken."
+      "subhead": "Upload een .apkg-bestand. Krijg elke kaart als toggle in een Notion-pagina die je kunt leren, doorzoeken en bewerken.",
+      "steps": {
+        "0": {
+          "title": "Upload je .apkg",
+          "body": "Elk Anki-deckbestand, van jezelf of gedeeld."
+        },
+        "1": {
+          "title": "Kies een Notion-pagina",
+          "body": "Koppel Notion en kies waar de kaarten komen."
+        },
+        "2": {
+          "title": "Leer in Notion",
+          "body": "Elke kaart wordt een toggle die je kunt doorzoeken en bewerken."
+        }
+      },
+      "formats": {
+        "0": ".apkg erin",
+        "1": "Notion-toggles eruit"
+      },
+      "whatComesAcrossHeading": "Wat je in Notion krijgt",
+      "whatComesAcross": {
+        "0": {
+          "title": "Voor- en achterkant",
+          "body": "Elke kaart wordt een toggle-kop (voorkant) met de achterkant erin."
+        },
+        "1": {
+          "title": "Afbeeldingen",
+          "body": "Afbeeldingen staan direct in de toggle."
+        },
+        "2": {
+          "title": "Clozes",
+          "body": "Cloze-antwoorden staan vetgedrukt, zodat elke zin volledig leesbaar blijft."
+        },
+        "3": {
+          "title": "Tags",
+          "body": "De tags van een kaart staan cursief onderaan elke toggle."
+        },
+        "4": {
+          "title": "Subdecks",
+          "body": "Elk subdeck wordt een geneste Notion-pagina."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Heb ik een add-on voor Notion of Anki nodig?",
+          "a": "Nee. Je uploadt je .apkg-bestand op 2anki.net en wij schrijven de kaarten naar een Notion-pagina die jij kiest. Aan geen van beide kanten iets te installeren."
+        },
+        "1": {
+          "q": "Wat komt er mee?",
+          "a": "Voorkanten, achterkanten, afbeeldingen, clozes, tags en de structuur van subdecks. De opmaak van kaarten (eigen CSS) komt niet mee, Notion-pagina's ondersteunen die niet."
+        },
+        "2": {
+          "q": "Gaan wijzigingen in Notion terug naar Anki?",
+          "a": "Een eenmalige import is een momentopname. Wijzigingen gaan niet automatisch terug naar Anki."
+        },
+        "3": {
+          "q": "Is het gratis?",
+          "a": "Ja. Gratis dekt tot 1 000 kaarten per import. Voor grotere decks stap je over op Pro of splits je je deck in Anki (File → Export → Selected Deck) en doe je twee imports."
+        },
+        "4": {
+          "q": "Hoe groot mag mijn deck zijn?",
+          "a": "Gratis: 1 000 kaarten per import. Pro: tot 10 000 notities per import. Boven de limiet importeren we de eerste notities en zetten we bovenaan de Notion-pagina hoeveel er niet zijn meegekomen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-pagina's omzetten naar Anki",
+        "1": "Een Anki-deck exporteren naar CSV",
+        "2": "Notion-tabellen omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      }
     },
     "goodnotes-to-anki": {
       "h1": "Zet GoodNotes om in Anki-flashcards",

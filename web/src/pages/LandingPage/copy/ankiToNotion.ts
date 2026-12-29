@@ -36,6 +36,7 @@ const ankiToNotionCopy: LandingCopy = {
     },
   ],
   formats: ['.apkg in', 'Notion toggles out'],
+  whatComesAcrossHeading: 'What you get in Notion',
   whatComesAcross: [
     {
       title: 'Card fronts and backs',
@@ -44,7 +45,7 @@ const ankiToNotionCopy: LandingCopy = {
     { title: 'Images', body: 'Images embed inline inside the toggle.' },
     {
       title: 'Cloze deletions',
-      body: 'Cloze answers stay wrapped in {{...}} so they remain readable.',
+      body: 'Cloze answers show in bold, so each sentence reads in full.',
     },
     {
       title: 'Tags',
@@ -59,7 +60,7 @@ const ankiToNotionCopy: LandingCopy = {
     },
     {
       q: 'What survives the import?',
-      a: 'Card fronts, backs, images, cloze deletions, tags, and subdeck structure. Card styling (custom CSS) does not come across — Notion pages do not support it.',
+      a: 'Card fronts, backs, images, cloze deletions, tags, and subdeck structure. Card styling (custom CSS) does not come across, because Notion pages do not support it.',
     },
     {
       q: 'Will edits in Notion sync back to Anki?',
@@ -71,7 +72,7 @@ const ankiToNotionCopy: LandingCopy = {
     },
     {
       q: 'How big can my deck be?',
-      a: 'Free: 1 000 cards per import. Pro: up to 10,000 notes per import. For very large decks we split across multiple Notion pages automatically.',
+      a: 'Free: 1 000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out.',
     },
   ],
 };

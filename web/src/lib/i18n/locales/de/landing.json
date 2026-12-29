@@ -140,7 +140,76 @@
     },
     "anki-to-notion": {
       "h1": "Importiere Anki-Stapel in Notion",
-      "subhead": "Lade eine .apkg-Datei hoch. Jede Karte wird zu einem Toggle auf einer Notion-Seite, die du lernen, durchsuchen und bearbeiten kannst."
+      "subhead": "Lade eine .apkg-Datei hoch. Jede Karte wird zu einem Toggle auf einer Notion-Seite, die du lernen, durchsuchen und bearbeiten kannst.",
+      "steps": {
+        "0": {
+          "title": "Lade deine .apkg hoch",
+          "body": "Jede Anki-Stapeldatei, deine eigene oder eine geteilte."
+        },
+        "1": {
+          "title": "Wähle eine Notion-Seite",
+          "body": "Verbinde Notion und wähle, wo die Karten landen."
+        },
+        "2": {
+          "title": "Lerne in Notion",
+          "body": "Jede Karte wird zu einem Toggle, den du durchsuchen und bearbeiten kannst."
+        }
+      },
+      "formats": {
+        "0": ".apkg rein",
+        "1": "Notion-Toggles raus"
+      },
+      "whatComesAcrossHeading": "Was du in Notion bekommst",
+      "whatComesAcross": {
+        "0": {
+          "title": "Vorder- und Rückseiten",
+          "body": "Jede Karte wird zu einer Toggle-Überschrift (Vorderseite), die Rückseite steht darin."
+        },
+        "1": {
+          "title": "Bilder",
+          "body": "Bilder erscheinen direkt im Toggle."
+        },
+        "2": {
+          "title": "Lückentexte",
+          "body": "Cloze-Antworten erscheinen fett, so bleibt jeder Satz vollständig lesbar."
+        },
+        "3": {
+          "title": "Tags",
+          "body": "Die Tags einer Karte stehen kursiv am Ende jedes Toggles."
+        },
+        "4": {
+          "title": "Unterstapel",
+          "body": "Jeder Unterstapel wird zu einer verschachtelten Notion-Seite."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Brauche ich ein Add-on für Notion oder Anki?",
+          "a": "Nein. Du lädst deine .apkg-Datei auf 2anki.net hoch und wir schreiben die Karten in eine Notion-Seite deiner Wahl. Auf keiner Seite musst du etwas installieren."
+        },
+        "1": {
+          "q": "Was wird übernommen?",
+          "a": "Vorder- und Rückseiten, Bilder, Lückentexte, Tags und die Struktur der Unterstapel. Das Kartendesign (eigenes CSS) wird nicht übernommen, Notion-Seiten unterstützen es nicht."
+        },
+        "2": {
+          "q": "Werden Änderungen in Notion zurück nach Anki synchronisiert?",
+          "a": "Ein einmaliger Import ist eine Momentaufnahme. Änderungen fließen nicht automatisch zurück nach Anki."
+        },
+        "3": {
+          "q": "Ist es kostenlos?",
+          "a": "Ja. Kostenlos sind bis zu 1 000 Karten pro Import. Für größere Stapel wechsle zu Pro oder teile deinen Stapel in Anki auf (File → Export → Selected Deck) und importiere zweimal."
+        },
+        "4": {
+          "q": "Wie groß darf mein Stapel sein?",
+          "a": "Kostenlos: 1 000 Karten pro Import. Pro: bis zu 10 000 Notizen pro Import. Über dem Limit importieren wir die ersten Notizen und schreiben oben auf die Notion-Seite, wie viele fehlen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Seiten in Anki umwandeln",
+        "1": "Einen Anki-Stapel als CSV exportieren",
+        "2": "Notion-Tabellen in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      }
     },
     "goodnotes-to-anki": {
       "h1": "Verwandle GoodNotes in Anki-Karteikarten",

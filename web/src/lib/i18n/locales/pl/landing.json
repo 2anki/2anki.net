@@ -140,7 +140,76 @@
     },
     "anki-to-notion": {
       "h1": "Zaimportuj talie Anki do Notion",
-      "subhead": "Prześlij plik .apkg. Odbierz każdą kartę jako listę rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować."
+      "subhead": "Prześlij plik .apkg. Odbierz każdą kartę jako listę rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować.",
+      "steps": {
+        "0": {
+          "title": "Prześlij swój .apkg",
+          "body": "Dowolny plik talii Anki, twój albo udostępniony."
+        },
+        "1": {
+          "title": "Wybierz stronę Notion",
+          "body": "Połącz Notion i wybierz, gdzie trafią karty."
+        },
+        "2": {
+          "title": "Ucz się w Notion",
+          "body": "Każda karta staje się listą rozwijaną, którą możesz przeszukiwać i edytować."
+        }
+      },
+      "formats": {
+        "0": ".apkg na wejściu",
+        "1": "listy rozwijane Notion na wyjściu"
+      },
+      "whatComesAcrossHeading": "Co dostajesz w Notion",
+      "whatComesAcross": {
+        "0": {
+          "title": "Przód i tył kart",
+          "body": "Każda karta staje się rozwijanym nagłówkiem (przód), a tył jest w środku."
+        },
+        "1": {
+          "title": "Obrazy",
+          "body": "Obrazy pojawiają się wewnątrz listy rozwijanej."
+        },
+        "2": {
+          "title": "Luki (cloze)",
+          "body": "Odpowiedzi cloze są pogrubione, więc każde zdanie czyta się w całości."
+        },
+        "3": {
+          "title": "Tagi",
+          "body": "Tagi karty pojawiają się kursywą na dole każdej listy rozwijanej."
+        },
+        "4": {
+          "title": "Podtalie",
+          "body": "Każda podtalia staje się zagnieżdżoną stroną Notion."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Czy potrzebuję dodatku do Notion albo Anki?",
+          "a": "Nie. Przesyłasz plik .apkg na 2anki.net, a my zapisujemy karty na wybranej przez ciebie stronie Notion. Nic nie instalujesz po żadnej stronie."
+        },
+        "1": {
+          "q": "Co zostaje zaimportowane?",
+          "a": "Przody, tyły, obrazy, luki cloze, tagi i struktura podtalii. Wygląd kart (własny CSS) nie zostaje przeniesiony, bo strony Notion go nie obsługują."
+        },
+        "2": {
+          "q": "Czy zmiany w Notion wracają do Anki?",
+          "a": "Jednorazowy import to migawka. Zmiany nie wracają do Anki automatycznie."
+        },
+        "3": {
+          "q": "Czy to za darmo?",
+          "a": "Tak. Plan darmowy obejmuje do 1 000 kart na import. Przy większych taliach przejdź na Pro albo podziel talię w Anki (File → Export → Selected Deck) i zrób dwa importy."
+        },
+        "4": {
+          "q": "Jak duża może być moja talia?",
+          "a": "Za darmo: 1 000 kart na import. Pro: do 10 000 notatek na import. Powyżej limitu importujemy pierwsze notatki i piszemy na górze strony Notion, ile zostało pominiętych."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień strony Notion na Anki",
+        "1": "Wyeksportuj talię Anki do CSV",
+        "2": "Zamień tabele Notion na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      }
     },
     "goodnotes-to-anki": {
       "h1": "Zamień GoodNotes w fiszki Anki",

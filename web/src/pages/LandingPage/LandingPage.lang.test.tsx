@@ -72,10 +72,20 @@ describe('LandingPage block languages under a Japanese app', () => {
   });
 
   it('keeps untranslated English page steps in English', () => {
-    renderLanding(ankiToNotionCopy);
-    const step = ankiToNotionCopy.steps?.[0];
+    const untranslated: LandingCopy = {
+      ...ankiToNotionCopy,
+      pathname: '/untranslated-landing-page',
+    };
+    renderLanding(untranslated);
+    const step = untranslated.steps?.[0];
     expect(langOf(screen.getByText(step?.title ?? ''))).toBe('en');
     expect(langOf(screen.getByText(step?.body ?? ''))).toBe('en');
+  });
+
+  it('marks the translated deck-to-Notion questions with the app language', () => {
+    renderLanding(ankiToNotionCopy);
+    const question = screen.getByText('Notion や Anki のアドオンは必要ですか?');
+    expect(langOf(question)).toBe('ja');
   });
 
   it('marks the German copy of a German landing page as German', () => {

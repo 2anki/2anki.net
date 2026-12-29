@@ -140,7 +140,76 @@
     },
     "anki-to-notion": {
       "h1": "Importa mazzi Anki in Notion",
-      "subhead": "Carica un file .apkg. Ottieni ogni carta come toggle in una pagina di Notion che puoi studiare, cercare e modificare."
+      "subhead": "Carica un file .apkg. Ottieni ogni carta come toggle in una pagina di Notion che puoi studiare, cercare e modificare.",
+      "steps": {
+        "0": {
+          "title": "Carica il tuo .apkg",
+          "body": "Qualsiasi file di mazzo Anki, tuo o condiviso."
+        },
+        "1": {
+          "title": "Scegli una pagina di Notion",
+          "body": "Collega Notion e scegli dove finiscono le carte."
+        },
+        "2": {
+          "title": "Studia in Notion",
+          "body": "Ogni carta diventa un toggle che puoi cercare e modificare."
+        }
+      },
+      "formats": {
+        "0": ".apkg in entrata",
+        "1": "toggle di Notion in uscita"
+      },
+      "whatComesAcrossHeading": "Cosa ottieni in Notion",
+      "whatComesAcross": {
+        "0": {
+          "title": "Fronte e retro",
+          "body": "Ogni carta diventa un titolo toggle (fronte) con il retro al suo interno."
+        },
+        "1": {
+          "title": "Immagini",
+          "body": "Le immagini compaiono dentro il toggle."
+        },
+        "2": {
+          "title": "Cloze",
+          "body": "Le risposte cloze compaiono in grassetto, così ogni frase si legge per intero."
+        },
+        "3": {
+          "title": "Tag",
+          "body": "I tag della carta compaiono in corsivo in fondo a ogni toggle."
+        },
+        "4": {
+          "title": "Sottomazzi",
+          "body": "Ogni sottomazzo diventa una pagina di Notion annidata."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Mi serve un componente aggiuntivo per Notion o Anki?",
+          "a": "No. Carichi il tuo file .apkg su 2anki.net e scriviamo le carte in una pagina di Notion che scegli tu. Niente da installare da nessuna parte."
+        },
+        "1": {
+          "q": "Cosa viene importato?",
+          "a": "Fronte, retro, immagini, cloze, tag e struttura dei sottomazzi. Lo stile delle carte (CSS personalizzato) non viene importato, perché le pagine di Notion non lo supportano."
+        },
+        "2": {
+          "q": "Le modifiche in Notion tornano in Anki?",
+          "a": "Un'importazione singola è un'istantanea. Le modifiche non tornano in Anki automaticamente."
+        },
+        "3": {
+          "q": "È gratis?",
+          "a": "Sì. Il piano gratuito copre fino a 1 000 carte per importazione. Per mazzi più grandi, passa a Pro o dividi il mazzo in Anki (File → Export → Selected Deck) e fai due importazioni."
+        },
+        "4": {
+          "q": "Quanto può essere grande il mio mazzo?",
+          "a": "Gratis: 1 000 carte per importazione. Pro: fino a 10 000 note per importazione. Oltre il limite, importiamo le prime note e indichiamo in cima alla pagina di Notion quante sono rimaste fuori."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti pagine di Notion in Anki",
+        "1": "Esporta un mazzo Anki in CSV",
+        "2": "Converti tabelle di Notion in Anki",
+        "3": "Vedi tutti i convertitori"
+      }
     },
     "goodnotes-to-anki": {
       "h1": "Trasforma GoodNotes in flashcard Anki",

@@ -33,6 +33,7 @@ export interface LandingCopy {
   faqs: LandingFaq[];
   ctaLabel?: string;
   ctaHref?: string;
+  whatComesAcrossHeading?: string;
   whatComesAcross?: WhatComesAcrossItem[];
   relatedLinks?: ReadonlyArray<RelatedLink>;
   galleryBadge?: boolean;
