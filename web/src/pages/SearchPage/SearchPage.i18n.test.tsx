@@ -44,3 +44,24 @@ describe('Search surfaces in German', () => {
     ).toBeInTheDocument();
   });
 });
+
+const searchLocales = import.meta.glob<{
+  entry: Record<string, string>;
+}>('../../lib/i18n/locales/*/search.json', { eager: true, import: 'default' });
+
+describe('the still-building row copy', () => {
+  const english = searchLocales['../../lib/i18n/locales/en/search.json'].entry;
+
+  it('ships in all 10 locales', () => {
+    expect(Object.keys(searchLocales)).toHaveLength(10);
+  });
+
+  it.each(
+    Object.entries(searchLocales).filter(([path]) => !path.includes('/en/'))
+  )('is translated in %s', (_path, locale) => {
+    for (const key of ['stillBuilding', 'checkAgain']) {
+      expect(locale.entry[key]).toMatch(/\S/);
+      expect(locale.entry[key]).not.toBe(english[key]);
+    }
+  });
+});

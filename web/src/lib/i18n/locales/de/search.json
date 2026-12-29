@@ -44,6 +44,8 @@
     "conflict": "Diese Seite wird bereits konvertiert.",
     "error": "Diese Seite konnte nicht eingereiht werden. Versuch es erneut.",
     "inProgress": "In Arbeit",
+    "stillBuilding": "Dieses Deck wird noch erstellt.",
+    "checkAgain": "Erneut prüfen",
     "convertToAnki": "In Anki konvertieren",
     "convert": "Konvertieren",
     "openInNotion": "In Notion öffnen",

@@ -44,6 +44,8 @@
     "conflict": "Ya se está convirtiendo esta página.",
     "error": "No se pudo poner esta página en cola. Inténtalo de nuevo.",
     "inProgress": "En curso",
+    "stillBuilding": "Este mazo aún se está creando.",
+    "checkAgain": "Comprobar de nuevo",
     "convertToAnki": "Convertir a Anki",
     "convert": "Convertir",
     "openInNotion": "Abrir en Notion",

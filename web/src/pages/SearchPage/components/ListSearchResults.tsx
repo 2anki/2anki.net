@@ -39,8 +39,14 @@ export default function ListSearchResults(
     workSpace,
     freePlan = false,
   } = props;
-  const { conversionRunning, outcomeOf, markQueued, markRefusedOneAtATime } =
-    useConversionJobs(freePlan);
+  const {
+    conversionRunning,
+    outcomeOf,
+    checksStoppedFor,
+    checkAgain,
+    markQueued,
+    markRefusedOneAtATime,
+  } = useConversionJobs(freePlan);
 
   const orderedResults = useMemo(() => {
     if (!searchQuery?.trim()) return results;
@@ -95,6 +101,8 @@ export default function ListSearchResults(
           id={p.id}
           conversionRunningElsewhere={conversionRunning}
           conversionOutcome={outcomeOf(p.id)}
+          pollingStopped={checksStoppedFor(p.id)}
+          onCheckAgain={checkAgain}
           onConversionQueued={(jobId) => markQueued(p.id, jobId)}
           onOneAtATimeRefused={markRefusedOneAtATime}
         />

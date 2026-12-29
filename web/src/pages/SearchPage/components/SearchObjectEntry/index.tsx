@@ -32,6 +32,8 @@ interface Props {
   setError: ErrorHandlerType;
   conversionRunningElsewhere?: boolean;
   conversionOutcome?: ConversionOutcome;
+  pollingStopped?: boolean;
+  onCheckAgain?: () => void;
   onConversionQueued?: (jobId: number | null) => void;
   onOneAtATimeRefused?: () => void;
 }
@@ -84,6 +86,8 @@ function SearchObjectEntry(props: Readonly<Props>) {
     setError,
     conversionRunningElsewhere = false,
     conversionOutcome,
+    pollingStopped = false,
+    onCheckAgain,
     onConversionQueued,
     onOneAtATimeRefused,
   } = props;
@@ -174,31 +178,43 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const isQueued = status === 'queued';
   const showsOneAtATimeCue =
     status === 'oneAtATime' || (isReady && conversionRunningElsewhere);
+  const isRefusedOneAtATime = status === 'oneAtATime';
+  const oneAtATimeCue = (
+    <span className={styles.oneAtATimeCue}>
+      <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
+      <Link to="/pricing/">{t('entry.upgrade')}</Link>
+    </span>
+  );
 
   return (
-    <div
-      className={
-        showsOneAtATimeCue
-          ? `${styles.entry} ${styles.entryWithCue}`
-          : styles.entry
-      }
-      data-hj-suppress
-    >
+    <div className={styles.entry} data-hj-suppress>
       <div className={styles.objectMeta}>
         <BlockIcon icon={icon} />
-        <span id={titleId}>{title}</span>
-      </div>
-      {showsOneAtATimeCue && (
-        <span className={styles.oneAtATimeCue}>
-          <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
-          <Link to="/pricing/">{t('entry.upgrade')}</Link>
+        <span id={titleId} className={styles.objectTitle}>
+          {title}
         </span>
-      )}
-      <div className={styles.objectActions}>
-        {status === 'queued' && (
+      </div>
+      {showsOneAtATimeCue && !isRefusedOneAtATime && oneAtATimeCue}
+      <div role="status" className={styles.rowStatus}>
+        {isRefusedOneAtATime && oneAtATimeCue}
+        {isQueued && !pollingStopped && (
           <span className={styles.convertStatus}>
             {restarted ? t('entry.remaking') : t('entry.added')}
             <Link to="/downloads">{t('entry.view')}</Link>
+          </span>
+        )}
+        {isQueued && pollingStopped && (
+          <span
+            className={`${styles.convertStatus} ${styles.convertStatusWrap}`}
+          >
+            {t('entry.stillBuilding')}{' '}
+            <button
+              type="button"
+              className={styles.inlineAction}
+              onClick={onCheckAgain}
+            >
+              {t('entry.checkAgain')}
+            </button>
           </span>
         )}
         {finishedStatusKey != null && (
@@ -228,6 +244,8 @@ function SearchObjectEntry(props: Readonly<Props>) {
         {status === 'error' && (
           <span className={styles.convertStatus}>{t('entry.error')}</span>
         )}
+      </div>
+      <div className={styles.objectActions}>
         <button
           type="button"
           className={styles.convertBtn}

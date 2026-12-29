@@ -44,6 +44,8 @@
     "conflict": "Ta strona jest już konwertowana.",
     "error": "Nie udało się dodać tej strony do kolejki. Spróbuj ponownie.",
     "inProgress": "W toku",
+    "stillBuilding": "Ta talia wciąż się tworzy.",
+    "checkAgain": "Sprawdź ponownie",
     "convertToAnki": "Konwertuj na Anki",
     "convert": "Konwertuj",
     "openInNotion": "Otwórz w Notion",

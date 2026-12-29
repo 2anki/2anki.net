@@ -452,19 +452,196 @@ describe('SearchObjectEntry on a phone', () => {
     expect(document.querySelector('[class*="convertStatus"]')).toBeNull();
   });
 
-  it('still hides the other paywall text below 600px', async () => {
-    mockConvert.mockResolvedValue({
-      status: 402,
-      json: async () => ({ reason: 'monthly_limit', code: 'monthly_limit' }),
+  describe.each([
+    [
+      'a queued page',
+      { status: 202, json: async () => ({ jobId: 1, restarted: false }) },
+      /Added to My decks/,
+    ],
+    [
+      'a monthly limit 402 with usage',
+      {
+        status: 402,
+        json: async () => ({
+          reason: 'monthly_limit',
+          code: 'monthly_limit',
+          cards_used: 100,
+          limit: 100,
+          reset_on: '2026-12-01T00:00:00.000Z',
+        }),
+      },
+      /You've used your 100 free cards this month\./,
+    ],
+    [
+      'a monthly limit 402 without usage',
+      {
+        status: 402,
+        json: async () => ({ reason: 'monthly_limit', code: 'monthly_limit' }),
+      },
+      /at a time\.\s+or wait\./,
+    ],
+    [
+      'a one-at-a-time 402',
+      {
+        status: 402,
+        json: async () => ({
+          reason: 'free_plan_one_at_a_time',
+          code: 'free_plan_one_at_a_time',
+        }),
+      },
+      /Convert this page once your current deck is ready\./,
+    ],
+    [
+      'a conflict',
+      { status: 409, json: async () => ({ reason: 'already_in_progress' }) },
+      /Already converting this page\./,
+    ],
+    [
+      'a server error',
+      { status: 500, json: async () => ({}) },
+      /Couldn't queue this page\. Try again\./,
+    ],
+  ])('after %s', (_state, response, message) => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-11-20T09:00:00.000Z'));
+      mockConvert.mockResolvedValue(response);
     });
-    renderEntry();
-    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
 
-    const paywall = await screen.findByText(/Upgrade/);
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows the message below 600px', async () => {
+      renderEntry();
+      fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+      const shown = await screen.findByText(message);
+      const hidden = classesHiddenOnPhones();
+
+      expect(localClassNames(shown).filter((name) => hidden.has(name))).toEqual(
+        []
+      );
+    });
+
+    it('announces the message in a status region of the row', async () => {
+      renderEntry();
+      fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+      const shown = await screen.findByText(message);
+
+      expect(shown.closest('[role="status"]')).toContainElement(shown);
+    });
+  });
+
+  it('announces the finished status in a status region of the row', async () => {
+    mockConvert.mockResolvedValue({
+      status: 202,
+      json: async () => ({ jobId: 1, restarted: false }),
+    });
+    const { rerender } = renderEntry();
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+    await screen.findByText(/Added to My decks/);
+
+    rerender(
+      <MemoryRouter initialEntries={['/notion']}>
+        <SearchObjectEntry
+          isFavorite={false}
+          title="Organic Chemistry"
+          icon={undefined}
+          url="https://notion.so/page-abc"
+          id="page-abc"
+          type="page"
+          setFavorites={vi.fn()}
+          setError={vi.fn()}
+          conversionOutcome="done"
+        />
+      </MemoryRouter>
+    );
+
+    const status = await screen.findByText(/Done/);
+    expect(status.closest('[role="status"]')).toHaveTextContent('Done · view');
+  });
+
+  it('lets the title wrap instead of cutting it off below 600px', () => {
+    const css = readFileSync(
+      join(__dirname, 'SearchObjectEntry.module.css'),
+      'utf8'
+    );
+    const phoneBlocks = Array.from(
+      css.matchAll(/@media \(max-width: 600px\)\s*\{([\s\S]*?\})\s*\}/g),
+      ([, block]) => block
+    ).join('\n');
+
+    expect(phoneBlocks).toMatch(
+      /\.objectMeta \.objectTitle\s*\{[^}]*white-space:\s*normal/
+    );
+  });
+});
+
+describe('SearchObjectEntry after the job status checks stopped', () => {
+  const props = {
+    isFavorite: false,
+    title: 'Organic Chemistry',
+    icon: undefined,
+    url: 'https://notion.so/page-abc',
+    id: 'page-abc',
+    type: 'page',
+    setFavorites: vi.fn(),
+    setError: vi.fn(),
+  };
+
+  async function queuedThenStopped(onCheckAgain = vi.fn()) {
+    mockConvert.mockResolvedValue({
+      status: 202,
+      json: async () => ({ jobId: 1, restarted: false }),
+    });
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/notion']}>
+        <SearchObjectEntry {...props} />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+    await screen.findByText(/Added to My decks/);
+    rerender(
+      <MemoryRouter initialEntries={['/notion']}>
+        <SearchObjectEntry
+          {...props}
+          pollingStopped
+          onCheckAgain={onCheckAgain}
+        />
+      </MemoryRouter>
+    );
+  }
+
+  it('says the deck is still building, keeps In progress and never says Done', async () => {
+    await queuedThenStopped();
+
+    const region = screen
+      .getByText(/Still building this deck\./)
+      .closest('[role="status"]');
+    expect(region).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'In progress' })).toBeDisabled();
+    expect(screen.queryByText(/Done/)).not.toBeInTheDocument();
+  });
+
+  it('offers a check again button that asks the list to check again', async () => {
+    const onCheckAgain = vi.fn();
+    await queuedThenStopped(onCheckAgain);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+
+    expect(onCheckAgain).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the still-building message visible below 600px', async () => {
+    await queuedThenStopped();
+
+    const shown = screen.getByText(/Still building this deck\./);
     const hidden = classesHiddenOnPhones();
 
-    expect(
-      localClassNames(paywall.parentElement).filter((name) => hidden.has(name))
-    ).toEqual(['convertStatus']);
+    expect(localClassNames(shown).filter((name) => hidden.has(name))).toEqual(
+      []
+    );
   });
 });

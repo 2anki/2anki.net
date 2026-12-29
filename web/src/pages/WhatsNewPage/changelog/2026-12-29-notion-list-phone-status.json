@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-notion-list-phone-status",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "On a phone, the Notion page list now shows why a conversion was refused and the full page name, and a page still building after 10 minutes offers Check again"
+}

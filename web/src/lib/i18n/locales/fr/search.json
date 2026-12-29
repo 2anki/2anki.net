@@ -44,6 +44,8 @@
     "conflict": "Cette page est déjà en cours de conversion.",
     "error": "Impossible de mettre cette page en file. Réessaie.",
     "inProgress": "En cours",
+    "stillBuilding": "Ce paquet est encore en cours de création.",
+    "checkAgain": "Vérifier à nouveau",
     "convertToAnki": "Convertir en Anki",
     "convert": "Convertir",
     "openInNotion": "Ouvrir dans Notion",

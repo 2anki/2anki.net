@@ -150,10 +150,20 @@
   outline: none;
 }
 
+.rowStatus {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.rowStatus:empty {
+  position: absolute;
+}
+
 .convertStatus {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  margin-right: 0.5rem;
+  margin-right: 0.25rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -166,7 +176,7 @@
 }
 
 .finishedStatus {
-  margin-right: 0.5rem;
+  margin-right: 0.25rem;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;
@@ -179,13 +189,24 @@
 
 .convertStatusWrap {
   white-space: normal;
+  overflow: visible;
   max-width: 20rem;
 }
 
-@media (max-width: 600px) {
-  .convertStatus {
-    display: none;
-  }
+.inlineAction {
+  padding: 0;
+  font: inherit;
+  color: var(--color-primary);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.inlineAction:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .oneAtATimeCue {
@@ -200,13 +221,62 @@
 }
 
 @media (max-width: 600px) {
-  .entryWithCue {
+  .entry {
     flex-wrap: wrap;
+    row-gap: 0.25rem;
   }
 
-  .oneAtATimeCue {
-    order: 1;
+  .objectMeta {
+    flex-basis: 100%;
+  }
+
+  .objectMeta .objectTitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .oneAtATimeCue,
+  .rowStatus {
     flex-basis: 100%;
     max-width: none;
+  }
+
+  .rowStatus:not(:empty) {
+    padding-block: 0.8125rem;
+  }
+
+  .rowStatus .oneAtATimeCue {
+    flex-basis: auto;
+  }
+
+  .convertStatus,
+  .convertStatusWrap,
+  .finishedStatus {
+    margin-right: 0;
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .oneAtATimeCue a,
+  .convertStatus a,
+  .finishedStatus a,
+  .inlineAction {
+    padding: 0.9375rem 0.625rem;
+    margin: -0.9375rem -0.625rem;
+  }
+
+  .convertBtn {
+    min-height: 44px;
+  }
+
+  .iconLink,
+  .iconBtn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

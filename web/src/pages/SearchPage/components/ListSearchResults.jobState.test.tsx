@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -67,8 +67,12 @@ function rowOf(title: string): HTMLElement {
   return row;
 }
 
+const CONVERT_BUTTON = ['Convert to Anki', 'In progress']
+  .map((label) => `button[aria-label="${label}"]`)
+  .join(', ');
+
 function convertButtonIn(title: string): HTMLElement {
-  return rowOf(title).querySelector('button') as HTMLElement;
+  return rowOf(title).querySelector(CONVERT_BUTTON) as HTMLElement;
 }
 
 async function convert(title: string) {
@@ -177,6 +181,90 @@ describe('ListSearchResults moves the converted page to its finished state', () 
       await advance(SLOW_POLL_MS * 10);
       expect(mockGetJobs).toHaveBeenCalledTimes(MAX_CHECKS);
       expect(convertButtonIn('Cell Biology')).toHaveTextContent('In progress');
+    });
+
+    it('says the deck is still building once the checks stop, without a Done', async () => {
+      renderList(freePlan);
+      await convert('Cell Biology');
+      expect(rowOf('Cell Biology')).not.toHaveTextContent('Still building');
+
+      await advance(FAST_POLL_MS * FAST_CHECKS);
+      await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+
+      const row = rowOf('Cell Biology');
+      expect(row).toHaveTextContent('Still building this deck.');
+      expect(row).not.toHaveTextContent('Done');
+      expect(convertButtonIn('Cell Biology')).toHaveTextContent('In progress');
+      expect(
+        within(row).getByRole('button', { name: 'Check again' })
+      ).toBeEnabled();
+    });
+
+    it('checks again on request and shows Done when the deck is ready', async () => {
+      renderList(freePlan);
+      await convert('Cell Biology');
+      await advance(FAST_POLL_MS * FAST_CHECKS);
+      await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+      mockGetJobs.mockResolvedValue([
+        { id: 1, object_id: 'page-first', status: 'done' },
+      ]);
+
+      fireEvent.click(
+        within(rowOf('Cell Biology')).getByRole('button', {
+          name: 'Check again',
+        })
+      );
+      await advance(FAST_POLL_MS);
+
+      const row = rowOf('Cell Biology');
+      expect(mockGetJobs).toHaveBeenCalledTimes(MAX_CHECKS + 1);
+      expect(row).toHaveTextContent('Done');
+      expect(row).not.toHaveTextContent('Still building');
+      expect(convertButtonIn('Cell Biology')).toHaveTextContent('Convert');
+    });
+
+    it('starts another full round of checks after Check again', async () => {
+      renderList(freePlan);
+      await convert('Cell Biology');
+      await advance(FAST_POLL_MS * FAST_CHECKS);
+      await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+
+      fireEvent.click(
+        within(rowOf('Cell Biology')).getByRole('button', {
+          name: 'Check again',
+        })
+      );
+      await advance(0);
+      expect(rowOf('Cell Biology')).not.toHaveTextContent('Still building');
+
+      await advance(FAST_POLL_MS * FAST_CHECKS);
+      await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+      await advance(SLOW_POLL_MS * 10);
+
+      expect(mockGetJobs).toHaveBeenCalledTimes(MAX_CHECKS * 2);
+      expect(rowOf('Cell Biology')).toHaveTextContent('Still building');
+    });
+
+    it('marks only the page that was still converting as still building', async () => {
+      mockConvert
+        .mockResolvedValueOnce(acceptedAs(1))
+        .mockResolvedValueOnce(acceptedAs(2));
+      renderList(false);
+      await convert('Cell Biology');
+      await convert('Organic Chemistry');
+      mockGetJobs.mockResolvedValue([
+        { id: 1, object_id: 'page-first', status: 'started' },
+        { id: 2, object_id: 'page-second', status: 'done' },
+      ]);
+
+      await advance(FAST_POLL_MS * FAST_CHECKS);
+      await advance(SLOW_POLL_MS * (MAX_CHECKS - FAST_CHECKS));
+
+      expect(rowOf('Cell Biology')).toHaveTextContent('Still building');
+      expect(rowOf('Organic Chemistry')).not.toHaveTextContent(
+        'Still building'
+      );
+      expect(rowOf('Organic Chemistry')).toHaveTextContent('Done');
     });
 
     it('does not spend checks while the tab is hidden', async () => {

@@ -44,6 +44,8 @@
     "conflict": "Questa pagina è già in conversione.",
     "error": "Non siamo riusciti a mettere in coda questa pagina. Riprova.",
     "inProgress": "In corso",
+    "stillBuilding": "Questo mazzo è ancora in preparazione.",
+    "checkAgain": "Controlla di nuovo",
     "convertToAnki": "Converti in Anki",
     "convert": "Converti",
     "openInNotion": "Apri in Notion",
