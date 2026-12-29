@@ -11,6 +11,10 @@ import {
 import { UserNotice } from '../../../lib/errors/UserNotice';
 import { track } from '../../../lib/analytics/track';
 import {
+  isOneAtATimeRefusalResponse,
+  ONE_AT_A_TIME_NOTICE_KEY,
+} from '../../../lib/limits/oneAtATimeRefusal';
+import {
   AI_CREDITS_BUSY_WARNING_CODE,
   AI_GIFT_BUSY_WARNING_CODE,
 } from '../../UploadPage/components/UploadForm/uploadResponse';
@@ -138,7 +142,14 @@ export default function useJobs(
   async function restartJob(job: JobResponse) {
     if (job.type !== 'claude') {
       try {
-        await backend.convert(job.object_id, job.type, job.title);
+        const response = await backend.convert(
+          job.object_id,
+          job.type,
+          job.title
+        );
+        if (await isOneAtATimeRefusalResponse(response)) {
+          setError(new UserNotice(t(ONE_AT_A_TIME_NOTICE_KEY)));
+        }
         await fetchJobs();
       } catch (error) {
         setError(error);

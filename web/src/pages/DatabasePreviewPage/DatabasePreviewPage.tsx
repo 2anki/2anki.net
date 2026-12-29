@@ -11,6 +11,11 @@ import ExternalLinkIcon from '../../components/icons/ExternalLinkIcon';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { DatabasePreviewResponse } from '../../lib/backend/Backend';
 import { track } from '../../lib/analytics/track';
+import { UserNotice } from '../../lib/errors/UserNotice';
+import {
+  isOneAtATimeRefusal,
+  ONE_AT_A_TIME_NOTICE_KEY,
+} from '../../lib/limits/oneAtATimeRefusal';
 import { notionPageLink } from '../../lib/notion/notionLinkWithoutTitle';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './DatabasePreviewPage.module.css';
@@ -19,6 +24,14 @@ const CELL_MAX = 40;
 
 interface DatabasePreviewPageProps {
   setError: ErrorHandlerType;
+}
+
+function parseBody(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 function truncateCell(value: string): string {
@@ -221,7 +234,11 @@ export default function DatabasePreviewPage({
           navigate('/downloads');
         } else {
           const text = await response.text().catch(() => '');
-          if (text) setError(new Error(text));
+          if (isOneAtATimeRefusal(response.status, parseBody(text))) {
+            setError(new UserNotice(t(ONE_AT_A_TIME_NOTICE_KEY)));
+          } else if (text) {
+            setError(new Error(text));
+          }
           setConverting(false);
         }
       })
