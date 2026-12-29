@@ -82,6 +82,11 @@
       "title": "此文件太大，无法一次转换。",
       "detail": "请把它拆成较小的文件，分别转换。"
     },
+    "too_many_files": {
+      "title": "一次上传的文件太多了。",
+      "titleWithCap": "一次上传不能超过 {{cap}} 个文件。",
+      "detail": "把它们打包成一个 ZIP 再上传，或分几次上传。"
+    },
     "too_large_notion": {
       "title": "此导出文件太大，无法一次转换。",
       "detail": "请把它拆成较小的 Notion 子页面，分别转换。"

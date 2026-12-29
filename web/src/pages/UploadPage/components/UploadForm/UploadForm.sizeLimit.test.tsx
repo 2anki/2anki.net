@@ -1333,4 +1333,96 @@ describe('UploadForm gives a next step that fits the oversized file', () => {
     ).toBeInTheDocument();
     await settle();
   });
+
+  function stubFileSizeWallRedirect(): Mock {
+    const fetchMock = vi.fn((url: string) =>
+      url === '/api/upload/file' || url === '/api/upload/dropbox'
+        ? Promise.resolve({
+            redirected: true,
+            url: 'http://localhost/limit?kind=file_size',
+            status: 200,
+            headers: new Headers({}),
+            blob: () => Promise.resolve(new Blob([])),
+          })
+        : Promise.resolve(new Response(null, { status: 204 }))
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  async function pickFromDropbox(
+    container: HTMLElement,
+    picks: Array<[string, number]>
+  ): Promise<void> {
+    const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
+    process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+    const dropboxWindow = window as unknown as { Dropbox?: unknown };
+    dropboxWindow.Dropbox = {
+      choose: ({ success }: { success: (files: unknown[]) => void }) => {
+        success(
+          picks.map(([name, bytes], index) => ({
+            id: `id:${index}`,
+            name,
+            bytes,
+            icon: 'page_white',
+            isDir: false,
+            link: `https://dl.dropboxusercontent.com/x/${name}`,
+            linkType: 'direct',
+          }))
+        );
+      },
+    };
+    try {
+      await act(async () => {
+        (
+          container.querySelector(
+            'button[aria-label="Choose from Dropbox"]'
+          ) as HTMLButtonElement
+        ).click();
+      });
+    } finally {
+      delete dropboxWindow.Dropbox;
+      process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
+    }
+  }
+
+  it('gives the generic step, not the first file one, when a free Dropbox pick over the total limit hits the wall', async () => {
+    setLocals(signedInFree);
+    stubFileSizeWallRedirect();
+    const { container } = renderForm();
+    await pickFromDropbox(container, [
+      ['lecture.pdf', 2 * 1024 * 1024],
+      ['Export-1234.zip', 150 * 1024 * 1024],
+    ]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${GENERIC_STEP} ${UPGRADE_USER}`);
+    expect(wallDescription(container)).not.toContain(PDF_STEP);
+    await settle();
+  });
+
+  it('names the Notion export step when a single Dropbox pick hits the server file size wall', async () => {
+    setLocals(signedInFree);
+    stubFileSizeWallRedirect();
+    const { container } = renderForm();
+    await pickFromDropbox(container, [['Export-1234.zip', 150 * 1024 * 1024]]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${ZIP_STEP} ${UPGRADE_USER}`);
+    await settle();
+  });
+
+  it('names the step for the largest file when the server sends a local drop to the file size wall', async () => {
+    setLocals(signedInFree);
+    stubFileSizeWallRedirect();
+    const { container } = renderForm();
+    await drop(container, [
+      fileOfSize('lecture.pdf', 1024),
+      fileOfSize('Export-1234.zip', 4096),
+    ]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${ZIP_STEP} ${UPGRADE_USER}`);
+    await settle();
+  });
 });

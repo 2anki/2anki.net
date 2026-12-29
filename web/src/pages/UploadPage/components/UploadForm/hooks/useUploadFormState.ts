@@ -75,6 +75,7 @@ export interface LockedPdfInfo {
 
 export interface LimitInfo {
   filename: string | null;
+  oversizedFileName: string | null;
   fileSizeBytes: number | null;
   kind: 'file_size' | 'card_count';
   monthlyLimit?: MonthlyLimitRefusal | null;

@@ -81,8 +81,8 @@
       "fileTooBig": "此文件超过 {{limit}} 的限制",
       "allCardsUsed": "你本月的 {{limit}} 张卡片已全部用完",
       "overFreeLimit": "此次转换超出了你每月 {{limit}} 张卡片的免费额度",
-      "descFileAnon": "超过 100 MB 的文件需要付费方案。请拆分文件后重试，或创建账户并升级，即可上传最大约 10 GB 的文件。",
-      "descFileUser": "请拆分文件，或升级以上传最大约 10 GB 的文件。",
+      "upgradeFileAnon": "或者创建账户并升级，即可上传最大约 10 GB 的文件。",
+      "upgradeFileUser": "或者升级，即可上传最大约 10 GB 的文件。",
       "descCardsAnon": "创建免费账户即可开始转换，或升级以取消每月上限。",
       "descCardsUser": "升级以取消每月上限，或等到下个月。",
       "usage": "{{used}} / {{limit}} 张卡片 · {{resetsOn}} 重置，届时免费卡片会恢复",
@@ -91,6 +91,11 @@
       "seePlans": "查看方案",
       "checkoutError": "无法开始结账。请重试，或发送邮件到 support@2anki.net。",
       "checkoutOffline": "无法开始结账。请检查网络连接后重试。"
+    },
+    "oversizedStep": {
+      "pdf": "把 PDF 拆成几个较小的部分，分别上传。",
+      "zip": "每次从 Notion 少导出一些页面，或把文件分到几个较小的 ZIP 里。",
+      "office": "压缩其中的图片，另存一份，再上传那一份。"
     },
     "dropzone": {
       "dropActive": "放在这里就行",

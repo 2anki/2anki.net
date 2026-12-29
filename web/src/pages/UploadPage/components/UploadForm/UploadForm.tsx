@@ -2067,6 +2067,7 @@ function UploadForm({
         const kind = getLimitKind(redirectUrl);
         setLimitInfo({
           filename: picked.filename,
+          oversizedFileName: picked.soleFileName,
           fileSizeBytes: kind === 'file_size' ? picked.sizeBytes : null,
           kind,
           monthlyLimit: monthlyLimitOnRedirect(redirectUrl, kind),
@@ -2238,6 +2239,7 @@ function UploadForm({
     const kind = getLimitKind(redirectUrl);
     setLimitInfo({
       filename: firstFile?.name ?? null,
+      oversizedFileName: largestFileName(uploadedFiles),
       fileSizeBytes: kind === 'file_size' ? (firstFile?.size ?? null) : null,
       kind,
       monthlyLimit: monthlyLimitOnRedirect(redirectUrl, kind),
@@ -2579,6 +2581,7 @@ function UploadForm({
     if (!stillFree) return false;
     setLimitInfo({
       filename: overFree.name,
+      oversizedFileName: overFree.name,
       fileSizeBytes: overFree.size,
       kind: 'file_size',
       monthlyLimit: null,
@@ -4353,7 +4356,10 @@ function UploadForm({
     if (monthlyCopy != null) {
       description = `${monthlyCopy.usage} ${monthlyCopy.plan}`;
     } else if (isFileSize) {
-      description = `${t(oversizedUploadStepKey(displayedFilename))} ${t(getFileLimitUpgradeKey(limitContext))}`;
+      const oversizedFileName = decodeFilename(
+        limitInfo?.oversizedFileName ?? null
+      );
+      description = `${t(oversizedUploadStepKey(oversizedFileName))} ${t(getFileLimitUpgradeKey(limitContext))}`;
     } else {
       description = t(getCardLimitDescriptionKey(limitContext));
     }
