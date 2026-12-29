@@ -597,18 +597,25 @@ describe('CardOptionsPage keeps Notion page titles out of Hotjar-recorded attrib
     });
   });
 
-  it('puts no page title in an aria-label, title, alt or placeholder', async () => {
-    renderPage();
-    await screen.findByText('Qzx synthetic page one');
+  it.each([
+    ['signed in', true],
+    ['signed out', false],
+  ])(
+    'puts no page title in an aria-label, title, alt or placeholder, %s',
+    async (_session, loggedIn) => {
+      setLoggedIn(loggedIn);
+      renderPage();
+      await screen.findByText('Qzx synthetic page one');
 
-    expect(
-      document.querySelectorAll(
-        ['aria-label', 'title', 'alt', 'placeholder']
-          .map((attribute) => `[${attribute}*="Qzx synthetic"]`)
-          .join(', ')
-      )
-    ).toHaveLength(0);
-  });
+      expect(
+        document.querySelectorAll(
+          ['aria-label', 'title', 'alt', 'placeholder']
+            .map((attribute) => `[${attribute}*="Qzx synthetic"]`)
+            .join(', ')
+        )
+      ).toHaveLength(0);
+    }
+  );
 
   it.each([
     ['link', 'Edit settings', 'Qzx synthetic page one'],
