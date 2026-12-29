@@ -5,6 +5,7 @@ import type { IChatMessagesRepository } from '../../data_layer/ChatMessagesRepos
 import {
   rewriteAssistantContentWithTaggedCards,
   extractCards,
+  type ChatCard,
 } from './ChatUseCase';
 
 const TAGGING_MODEL = 'claude-haiku-4-5-20251001';
@@ -29,6 +30,7 @@ export interface TagCardsInput {
 
 export interface TagCardsResult {
   tags: string[][];
+  saved?: boolean;
 }
 
 const TAG_PATTERN = /^[a-z0-9][a-z0-9-]{0,23}$/;
@@ -144,12 +146,13 @@ export class TagCardsUseCase {
       input.userId != null &&
       input.conversationId != null
     ) {
-      await this.persistTags({
+      const saved = await this.persistTags({
         userId: input.userId,
         conversationId: input.conversationId,
         cards: input.cards,
         tags,
       });
+      return { tags, saved };
     }
 
     return { tags };
@@ -160,27 +163,50 @@ export class TagCardsUseCase {
     conversationId: number;
     cards: { front: string; back: string }[];
     tags: string[][];
-  }): Promise<void> {
-    if (this.messagesRepo == null) return;
-    const latest = await this.messagesRepo.findLatestAssistantInConversation({
+  }): Promise<boolean> {
+    if (this.messagesRepo == null) return false;
+    if (input.tags.every((list) => list.length === 0)) return false;
+    const replies = await this.messagesRepo.listAssistantInConversation({
       userId: input.userId,
       conversationId: input.conversationId,
     });
-    if (latest == null) return;
-    const { cards: storedCards } = extractCards(latest.content, true);
-    if (storedCards == null) return;
-    const tagged = storedCards.map((c, i) => ({
-      ...c,
-      tags: input.tags[i] ?? [],
-    }));
-    const newContent = rewriteAssistantContentWithTaggedCards(
-      latest.content,
-      tagged
-    );
-    await this.messagesRepo.updateContent({
-      userId: input.userId,
-      messageId: latest.id,
-      content: newContent,
-    });
+    for (const reply of replies) {
+      const storedCards = cardsMatching(reply.content, input.cards);
+      if (storedCards == null) continue;
+      const tagged = storedCards.map((card, i) => {
+        const generated = input.tags[i] ?? [];
+        return generated.length > 0 ? { ...card, tags: generated } : card;
+      });
+      return this.messagesRepo.updateContent({
+        userId: input.userId,
+        messageId: reply.id,
+        content: rewriteAssistantContentWithTaggedCards(reply.content, tagged),
+      });
+    }
+    return false;
   }
+}
+
+function sameCards(
+  stored: ChatCard[],
+  requested: { front: string; back: string }[]
+): boolean {
+  return (
+    stored.length === requested.length &&
+    stored.every(
+      (card, i) =>
+        card.front === requested[i].front && card.back === requested[i].back
+    )
+  );
+}
+
+function cardsMatching(
+  content: string,
+  requested: { front: string; back: string }[]
+): ChatCard[] | null {
+  const { cards: storedCards } = extractCards(content, true);
+  if (storedCards == null) return null;
+  if (sameCards(storedCards, requested)) return storedCards;
+  const shownWithoutCloze = extractCards(content, true, true).cards ?? [];
+  return sameCards(shownWithoutCloze, requested) ? storedCards : null;
 }

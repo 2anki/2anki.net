@@ -1063,8 +1063,20 @@ export default function ChatPanel({
         setNetworkError(t('errors.addTags'));
         return;
       }
-      const result = (await response.json()) as { tags: string[][] };
-      if (!Array.isArray(result.tags)) {
+      const result = (await response.json()) as {
+        tags: string[][];
+        saved?: boolean;
+      };
+      if (!Array.isArray(result.tags) || result.saved === false) {
+        setNetworkError(t('errors.addTags'));
+        return;
+      }
+      const generatedTags = cardsToTag.map((_, j) => {
+        const tags = result.tags[j];
+        return Array.isArray(tags) && tags.length > 0 ? tags : null;
+      });
+      const taggedCount = generatedTags.filter((tags) => tags != null).length;
+      if (taggedCount === 0) {
         setNetworkError(t('errors.addTags'));
         return;
       }
@@ -1075,12 +1087,11 @@ export default function ChatPanel({
             ...m,
             cards: m.cards.map((c, j) => ({
               ...c,
-              tags: result.tags[j] ?? [],
+              tags: generatedTags[j] ?? c.tags,
             })),
           };
         })
       );
-      const taggedCount = cardsToTag.length;
       setSuccessMessage(t('tags.success', { count: taggedCount }));
       window.setTimeout(() => setSuccessMessage(null), TAG_SUCCESS_DISMISS_MS);
     } catch {
