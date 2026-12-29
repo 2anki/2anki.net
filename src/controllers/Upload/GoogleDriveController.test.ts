@@ -23,6 +23,7 @@ import UsersRepository from '../../data_layer/UsersRepository';
 import UploadController from './UploadController';
 import { GetGoogleDriveUploadsUseCase } from '../../usecases/uploads/GetGoogleDriveUploadsUseCase';
 import { DeleteGoogleDriveUploadUseCase } from '../../usecases/uploads/DeleteGoogleDriveUploadUseCase';
+import { ConnectorUploadNotFoundError } from '../../usecases/uploads/ConnectorUploadNotFoundError';
 import { fakeUploadServiceDeps } from '../../test/fakes/uploadServiceDeps';
 
 function makeController(
@@ -226,12 +227,12 @@ describe('UploadController.deleteGoogleDriveUpload', () => {
     expect(deleteUseCase.execute).not.toHaveBeenCalled();
   });
 
-  it('returns 404 when use case throws', async () => {
+  it('returns 404 when the use case finds no upload for the owner', async () => {
     const getUseCase = {
       execute: vi.fn(),
     } as unknown as GetGoogleDriveUploadsUseCase;
     const deleteUseCase = {
-      execute: vi.fn().mockRejectedValue(new Error('Not found')),
+      execute: vi.fn().mockRejectedValue(new ConnectorUploadNotFoundError()),
     } as unknown as DeleteGoogleDriveUploadUseCase;
     const controller = makeController(getUseCase, deleteUseCase);
     const { res, status, json } = makeRes(42);

@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 
 import Backend from '../../../lib/backend';
-import { UNAUTHORIZED } from '../../../lib/backend/http';
 import UserUpload from '../../../lib/interfaces/UserUpload';
 import { keepIfUnchanged, pollWhileVisible } from '../../../lib/polling';
-import { reportClientError } from '../../../lib/reportClientError';
+import { attemptDelete } from './attemptDelete';
 
 interface UseUploads {
   error: unknown;
@@ -14,9 +13,6 @@ interface UseUploads {
   deleteUpload: (key: string) => Promise<void>;
   refreshUploads: () => Promise<void>;
 }
-
-const isUnauthorized = (error: unknown): boolean =>
-  (error as { status?: unknown } | undefined)?.status === UNAUTHORIZED;
 
 export default function useUploads(backend: Backend): UseUploads {
   const [uploads, setUploads] = useState<UserUpload[] | undefined>(undefined);
@@ -47,16 +43,13 @@ export default function useUploads(backend: Backend): UseUploads {
 
     setIsDeleting(true);
     setFailedDeleteKey(null);
-    try {
-      await backend.deleteUpload(key);
+    const outcome = await attemptDelete(() => backend.deleteUpload(key));
+    if (outcome.kind === 'deleted') {
       setUploads(uploads?.filter((u) => u.key !== key));
-    } catch (err) {
-      if (isUnauthorized(err)) {
-        setError(err);
-      } else {
-        reportClientError(err);
-        setFailedDeleteKey(key);
-      }
+    } else if (outcome.kind === 'signedOut') {
+      setError(outcome.error);
+    } else {
+      setFailedDeleteKey(key);
     }
     setIsDeleting(false);
   };

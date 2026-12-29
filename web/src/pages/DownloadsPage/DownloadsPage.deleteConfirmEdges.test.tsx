@@ -220,6 +220,125 @@ describe('My decks delete confirmation edge cases', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
+  it('removes the upload row without an error when the delete answers 404', async () => {
+    backend.deleteUpload.mockRejectedValueOnce(statusError(404));
+    await renderDownloads();
+
+    await confirmDeleteOfFirstDeck();
+
+    expect(redirectOnError).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('First synthetic deck')).not.toBeInTheDocument();
+  });
+
+  const connectorSources = [
+    {
+      source: 'Dropbox',
+      rowName: 'Synthetic Dropbox file',
+      deleteMock: backend.deleteDropboxUpload,
+      showRow: () =>
+        backend.getDropboxUploads.mockResolvedValue([
+          {
+            id: 3,
+            bytes: 1024,
+            name: 'Synthetic Dropbox file',
+            created_at: '2026-12-28T10:00:00Z',
+          },
+        ]),
+    },
+    {
+      source: 'Google Drive',
+      rowName: 'Synthetic Drive file',
+      deleteMock: backend.deleteGoogleDriveUpload,
+      showRow: () =>
+        backend.getGoogleDriveUploads.mockResolvedValue([
+          {
+            id: 'drive-file-1',
+            iconUrl: 'https://drive-thirdparty.googleusercontent.com/16/pdf',
+            mimeType: 'application/pdf',
+            name: 'Synthetic Drive file',
+            sizeBytes: '1024',
+            url: 'https://drive.google.com/file/d/drive-file-1/view',
+            last_converted_at: '2026-12-28T10:00:00Z',
+          },
+        ]),
+    },
+  ];
+
+  const removeConnectorRow = async (rowName: string) => {
+    await clickAndSettle(
+      await screen.findByRole('button', {
+        name: 'Remove',
+        description: rowName,
+      })
+    );
+  };
+
+  describe.each(connectorSources)(
+    'a $source row',
+    ({ rowName, deleteMock, showRow }) => {
+      beforeEach(() => {
+        backend.getUploads.mockResolvedValue([]);
+        showRow();
+      });
+
+      it.each([
+        ['a server error', statusError(500)],
+        ['a network error', new TypeError('Failed to fetch')],
+      ])(
+        'stays on My decks with the inline error after %s',
+        async (_label: string, failure: Error) => {
+          deleteMock.mockRejectedValueOnce(failure);
+          await renderDownloads();
+
+          await removeConnectorRow(rowName);
+
+          expect(deleteMock).toHaveBeenCalledTimes(1);
+          expect(redirectOnError).not.toHaveBeenCalled();
+          expect(screen.getByRole('alert')).toHaveTextContent(
+            "Couldn't delete that deck. It's still here. Try again in a moment."
+          );
+          expect(screen.getByText(rowName)).toBeInTheDocument();
+        }
+      );
+
+      it('sends the user to log in when the delete answers 401', async () => {
+        const failure = statusError(401);
+        deleteMock.mockRejectedValueOnce(failure);
+        await renderDownloads();
+
+        await removeConnectorRow(rowName);
+
+        expect(redirectOnError).toHaveBeenCalledWith(failure);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      });
+
+      it('removes the row without an error when the delete answers 404', async () => {
+        deleteMock.mockRejectedValueOnce(statusError(404));
+        await renderDownloads();
+
+        await removeConnectorRow(rowName);
+
+        expect(redirectOnError).not.toHaveBeenCalled();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByText(rowName)).not.toBeInTheDocument();
+      });
+
+      it('clears the inline error once a retried delete succeeds', async () => {
+        deleteMock.mockRejectedValueOnce(statusError(500));
+        await renderDownloads();
+
+        await removeConnectorRow(rowName);
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+
+        await removeConnectorRow(rowName);
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByText(rowName)).not.toBeInTheDocument();
+      });
+    }
+  );
+
   it('keeps the Notion deck and an enabled Delete button when the job delete fails', async () => {
     backend.getUploads.mockResolvedValue([]);
     backend.getJobs.mockResolvedValue([buildJob()]);

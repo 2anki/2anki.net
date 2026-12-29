@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 
+import { redirectOnError } from '../../../components/shared/redirectOnError';
 import Backend, { DropboxUpload } from '../../../lib/backend';
+import { attemptDelete } from './attemptDelete';
 
 interface UseDropboxUploads {
   uploads: DropboxUpload[];
   loading: boolean;
   error: boolean;
+  failedDeleteId: number | null;
   deleteUpload: (id: number) => Promise<void>;
   loadMore: () => Promise<void>;
   hasMore: boolean;
@@ -21,6 +24,7 @@ export default function useDropboxUploads(backend: Backend): UseDropboxUploads {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [failedDeleteId, setFailedDeleteId] = useState<number | null>(null);
 
   useEffect(() => {
     backend
@@ -36,14 +40,16 @@ export default function useDropboxUploads(backend: Backend): UseDropboxUploads {
   const deleteUpload = async (id: number) => {
     if (isDeleting) return;
     setIsDeleting(true);
-    try {
-      await backend.deleteDropboxUpload(id);
+    setFailedDeleteId(null);
+    const outcome = await attemptDelete(() => backend.deleteDropboxUpload(id));
+    if (outcome.kind === 'deleted') {
       setUploads((prev) => prev.filter((u) => u.id !== id));
-    } catch {
-      setError(true);
-    } finally {
-      setIsDeleting(false);
+    } else if (outcome.kind === 'signedOut') {
+      redirectOnError(outcome.error);
+    } else {
+      setFailedDeleteId(id);
     }
+    setIsDeleting(false);
   };
 
   const loadMore = async () => {
@@ -58,5 +64,13 @@ export default function useDropboxUploads(backend: Backend): UseDropboxUploads {
     }
   };
 
-  return { uploads, loading, error, deleteUpload, loadMore, hasMore };
+  return {
+    uploads,
+    loading,
+    error,
+    failedDeleteId,
+    deleteUpload,
+    loadMore,
+    hasMore,
+  };
 }

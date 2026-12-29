@@ -153,6 +153,39 @@ describe('Backend', () => {
     });
   });
 
+  describe.each([
+    ['deleteDropboxUpload', () => backend.deleteDropboxUpload(3)],
+    ['deleteGoogleDriveUpload', () => backend.deleteGoogleDriveUpload('abc')],
+  ])('%s', (_name: string, deleteConnectorUpload: () => Promise<void>) => {
+    it('resolves when the server deletes the upload', async () => {
+      vi.mocked(api.del).mockResolvedValue(createMockResponse(200, true));
+
+      await expect(deleteConnectorUpload()).resolves.toBeUndefined();
+    });
+
+    it.each([[401], [404], [500]])(
+      'rejects with the status when the server answers %i',
+      async (status: number) => {
+        vi.mocked(api.del).mockResolvedValue(
+          createMockResponse(status, false, 'Failed')
+        );
+
+        await expect(deleteConnectorUpload()).rejects.toMatchObject({
+          status,
+          method: 'DELETE',
+        });
+      }
+    );
+
+    it('rejects without a status when the request was redirected', async () => {
+      vi.mocked(api.del).mockResolvedValue(null);
+
+      await expect(deleteConnectorUpload()).rejects.not.toHaveProperty(
+        'status'
+      );
+    });
+  });
+
   describe('search', () => {
     beforeEach(() => {
       vi.mocked(api.get).mockResolvedValue(

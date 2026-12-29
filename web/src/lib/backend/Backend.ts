@@ -192,6 +192,16 @@ export type DeleteAccountProof = { password: string } | { code: string };
 
 export type DeleteAccountProofMethod = 'password' | 'email_code';
 
+function deleteFailed(
+  what: string,
+  status: number
+): Error & { status: number; method: string } {
+  return Object.assign(new Error(`Failed to delete ${what}: ${status}`), {
+    status,
+    method: 'DELETE',
+  });
+}
+
 export class Backend {
   public baseURL = '/api/';
 
@@ -678,8 +688,11 @@ export class Backend {
 
   async deleteDropboxUpload(id: number): Promise<void> {
     const response = await del(`${this.baseURL}upload/dropbox/mine/${id}`);
-    if (!response?.ok) {
+    if (response == null) {
       throw new Error('Failed to delete Dropbox upload');
+    }
+    if (!response.ok) {
+      throw deleteFailed('Dropbox upload', response.status);
     }
   }
 
@@ -691,8 +704,11 @@ export class Backend {
     const response = await del(
       `${this.baseURL}upload/google_drive/mine/${encodeURIComponent(id)}`
     );
-    if (!response?.ok) {
+    if (response == null) {
       throw new Error('Failed to delete Google Drive upload');
+    }
+    if (!response.ok) {
+      throw deleteFailed('Google Drive upload', response.status);
     }
   }
 
@@ -723,12 +739,7 @@ export class Backend {
   async deleteUpload(key: string): Promise<void> {
     const response = await del(`${this.baseURL}upload/mine/${key}`);
     if (response && !response.ok) {
-      const error = new Error(
-        `Failed to delete upload: ${response.status}`
-      ) as Error & { status?: number; method?: string };
-      error.status = response.status;
-      error.method = 'DELETE';
-      throw error;
+      throw deleteFailed('upload', response.status);
     }
   }
 

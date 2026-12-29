@@ -34,6 +34,7 @@ import { GetDropboxUploadsUseCase } from '../../usecases/uploads/GetDropboxUploa
 import { DeleteDropboxUploadUseCase } from '../../usecases/uploads/DeleteDropboxUploadUseCase';
 import { GetGoogleDriveUploadsUseCase } from '../../usecases/uploads/GetGoogleDriveUploadsUseCase';
 import { DeleteGoogleDriveUploadUseCase } from '../../usecases/uploads/DeleteGoogleDriveUploadUseCase';
+import { ConnectorUploadNotFoundError } from '../../usecases/uploads/ConnectorUploadNotFoundError';
 import { validatePdfCredential } from '../../lib/pdf/validatePdfCredential';
 import {
   RetryPdfWithCredentialUseCase,
@@ -368,10 +369,13 @@ class UploadController {
 
     try {
       await this.deleteDropboxUploadUseCase!.execute(id, owner);
-      return res.json({});
     } catch (error) {
-      return res.status(404).json({ message: 'Upload not found.' });
+      if (error instanceof ConnectorUploadNotFoundError) {
+        return res.status(404).json({ message: 'Upload not found.' });
+      }
+      throw error;
     }
+    return res.json({});
   }
 
   async getGoogleDriveUploads(req: express.Request, res: express.Response) {
@@ -412,10 +416,13 @@ class UploadController {
 
     try {
       await this.deleteGoogleDriveUploadUseCase!.execute(rawId, owner);
-      return res.json({});
     } catch (error) {
-      return res.status(404).json({ message: 'Upload not found.' });
+      if (error instanceof ConnectorUploadNotFoundError) {
+        return res.status(404).json({ message: 'Upload not found.' });
+      }
+      throw error;
     }
+    return res.json({});
   }
 
   async retryPdfWithCredential(req: express.Request, res: express.Response) {
