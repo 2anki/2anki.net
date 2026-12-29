@@ -749,6 +749,29 @@ describe('ChatPage — conversation selection', () => {
     expect(rowFor('Beta').className).toMatch(/itemActive/);
   });
 
+  it('drops a pending load for a conversation the user deleted', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({ '/api/chat/conversations/1': () => alpha.promise });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Alpha' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(mockDel).toHaveBeenCalledWith('/api/chat/conversations/1', {
+      redirect: false,
+    });
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'What are you studying?' })
+    ).toBeInTheDocument();
+  });
+
   it('keeps the existing title after a follow-up reply', async () => {
     mockConversations({
       '/api/chat/conversations/1': () =>

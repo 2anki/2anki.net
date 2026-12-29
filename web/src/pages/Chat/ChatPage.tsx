@@ -69,6 +69,7 @@ export default function ChatPage() {
   });
   const [loadError, setLoadError] = useState<string | null>(null);
   const selectionRef = useRef(0);
+  const pendingSelectionIdRef = useRef<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
@@ -98,6 +99,7 @@ export default function ChatPage() {
     const selection = ++selectionRef.current;
     setLoadError(null);
     if (id === activeConversationId) return;
+    pendingSelectionIdRef.current = id;
     const isCurrentSelection = () => selection === selectionRef.current;
     try {
       const data = (await get(`/api/chat/conversations/${id}`, {
@@ -166,6 +168,8 @@ export default function ChatPage() {
     setConversations((prev) => prev.filter((c) => c.id !== id));
     if (id === activeConversationId) {
       handleNewConversation();
+    } else if (id === pendingSelectionIdRef.current) {
+      selectionRef.current++;
     }
     try {
       const response = await del(`/api/chat/conversations/${id}`, {
