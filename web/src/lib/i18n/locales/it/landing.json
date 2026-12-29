@@ -342,7 +342,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Trascina un file .csv e ottieni un mazzo .apkg. La colonna A diventa il fronte, la colonna B il retro e le altre colonne vengono escluse. Funziona anche con gli export di Excel.",
       "whatComesAcross": {
         "0": {
-          "title": "Le cloze restano cliccabili",
-          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+          "title": "Una riga, una carta",
+          "body": "La colonna A diventa il fronte e la colonna B il retro. Le altre colonne restano fuori dalla carta."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le righe di intestazione vengono saltate",
+          "body": "Una prima riga che chiama le colonne front e back, oppure question e answer, non diventa una carta."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+          "title": "Testo delle celle, niente media",
+          "body": "Le carte contengono il testo di ogni cella. Aggiungi immagini o audio in Anki dopo l'importazione."
         },
         "3": {
-          "title": "I tipi di nota giusti",
-          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
-        },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+          "title": "Aggiungi i tag in Anki",
+          "body": "Una colonna di tag nel file non viene letta. Assegna i tag alle carte in Anki dopo l'importazione."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Esporta il tuo mazzo Brainscape come CSV, trascinalo qui e ottieni un mazzo .apkg che si apre pulito in Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Le cloze restano cliccabili",
-          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+          "title": "Una riga, una carta",
+          "body": "La colonna A diventa il fronte e la colonna B il retro. Le altre colonne restano fuori dalla carta."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le righe di intestazione vengono saltate",
+          "body": "Una prima riga che chiama le colonne front e back, oppure question e answer, non diventa una carta."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+          "title": "Testo delle celle, niente media",
+          "body": "Le carte contengono il testo di ogni cella. Aggiungi immagini o audio in Anki dopo l'importazione."
         },
         "3": {
-          "title": "I tipi di nota giusti",
-          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
-        },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+          "title": "Aggiungi i tag in Anki",
+          "body": "Una colonna di tag nel file non viene letta. Assegna i tag alle carte in Anki dopo l'importazione."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Esporta i tuoi vocaboli Lingvist come CSV, trascinalo qui e ottieni un mazzo .apkg. Le tue parole e traduzioni vengono mantenute come carte base.",
       "whatComesAcross": {
         "0": {
-          "title": "Le cloze restano cliccabili",
-          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+          "title": "Una riga, una carta",
+          "body": "La colonna A diventa il fronte e la colonna B il retro. Le altre colonne restano fuori dalla carta."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le righe di intestazione vengono saltate",
+          "body": "Una prima riga che chiama le colonne front e back, oppure question e answer, non diventa una carta."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+          "title": "Testo delle celle, niente media",
+          "body": "Le carte contengono il testo di ogni cella. Aggiungi immagini o audio in Anki dopo l'importazione."
         },
         "3": {
-          "title": "I tipi di nota giusti",
-          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
-        },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+          "title": "Aggiungi i tag in Anki",
+          "body": "Una colonna di tag nel file non viene letta. Assegna i tag alle carte in Anki dopo l'importazione."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Esporta il tuo StudyStack come CSV, trascinalo qui e ottieni un mazzo .apkg. Termini e definizioni diventano carte base pronte da ripassare in Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Le cloze restano cliccabili",
-          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+          "title": "Una riga, una carta",
+          "body": "La colonna A diventa il fronte e la colonna B il retro. Le altre colonne restano fuori dalla carta."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le righe di intestazione vengono saltate",
+          "body": "Una prima riga che chiama le colonne front e back, oppure question e answer, non diventa una carta."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+          "title": "Testo delle celle, niente media",
+          "body": "Le carte contengono il testo di ogni cella. Aggiungi immagini o audio in Anki dopo l'importazione."
         },
         "3": {
-          "title": "I tipi di nota giusti",
-          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
-        },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+          "title": "Aggiungi i tag in Anki",
+          "body": "Una colonna di tag nel file non viene letta. Assegna i tag alle carte in Anki dopo l'importazione."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Esporta il tuo dizionario utente Pleco come file .txt, trascinalo qui e ottieni un mazzo .apkg. Hanzi, pinyin e definizioni vengono mantenuti come carte base.",
       "whatComesAcross": {
         "0": {
-          "title": "Le cloze restano cliccabili",
-          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+          "title": "Una riga, una carta",
+          "body": "La prima colonna diventa il fronte. Le altre colonne vanno sul retro."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Solo testo",
+          "body": "Le carte contengono il testo dell'esportazione. Aggiungi audio o immagini in Anki dopo l'importazione."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
-        },
-        "3": {
-          "title": "I tipi di nota giusti",
-          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
-        },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+          "title": "Aggiungi i tag in Anki",
+          "body": "Le categorie di Pleco non vengono lette come tag. Assegna i tag alle carte in Anki dopo l'importazione."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Esporta il tuo mazzo Zorbi come CSV, trascinalo qui e ottieni un mazzo .apkg. Domande e risposte diventano carte base Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Le cloze restano cliccabili",
-          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+          "title": "Una riga, una carta",
+          "body": "La colonna A diventa il fronte e la colonna B il retro. Le altre colonne restano fuori dalla carta."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le righe di intestazione vengono saltate",
+          "body": "Una prima riga che chiama le colonne front e back, oppure question e answer, non diventa una carta."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+          "title": "Testo delle celle, niente media",
+          "body": "Le carte contengono il testo di ogni cella. Aggiungi immagini o audio in Anki dopo l'importazione."
         },
         "3": {
-          "title": "I tipi di nota giusti",
-          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
-        },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+          "title": "Aggiungi i tag in Anki",
+          "body": "Una colonna di tag nel file non viene letta. Assegna i tag alle carte in Anki dopo l'importazione."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "Le cloze vengono trasferite?",
-          "a": "Se le tue carte Zorbi usano spazi vuoti in stile cloze e l'esportazione include il testo completo con il markup, quelle carte diventano note cloze in Anki. Le semplici carte domanda e risposta diventano note base."
+          "a": "Non come carte cloze. 2anki legge il CSV come carte base con fronte e retro, quindi il markup {{c1::...}} appare come testo semplice. Cambia queste note al tipo di nota Cloze in Anki dopo l'importazione."
         },
         "2": {
           "q": "La cronologia dei ripassi viene mantenuta?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Sposta i tuoi salvataggi di Language Reactor su Anki",
-      "subhead": "Trascina lo zip di export da Language Reactor. Le tue frasi salvate, immagini e audio vengono mantenute come un .apkg pulito da studiare su qualsiasi dispositivo.",
+      "subhead": "Trascina lo zip di export da Language Reactor. Ogni frase salvata diventa una carta di testo in un .apkg pulito da studiare su qualsiasi dispositivo.",
       "whatComesAcross": {
         "0": {
-          "title": "Le cloze restano cliccabili",
-          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+          "title": "Una riga, una carta",
+          "body": "La colonna A diventa il fronte e la colonna B il retro. Le altre colonne restano fuori dalla carta."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le righe di intestazione vengono saltate",
+          "body": "Una prima riga che chiama le colonne front e back, oppure question e answer, non diventa una carta."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+          "title": "Immagini e audio restano fuori",
+          "body": "I file di immagini e audio nello ZIP non vengono aggiunti al mazzo. Le carte contengono solo testo."
         },
         "3": {
-          "title": "I tipi di nota giusti",
-          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
-        },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+          "title": "Aggiungi i tag in Anki",
+          "body": "Una colonna di tag nel file non viene letta. Assegna i tag alle carte in Anki dopo l'importazione."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Apri l'estensione Language Reactor, vai alle frasi salvate e usa l'opzione Export per scaricare uno ZIP. Lo ZIP contiene un CSV delle tue frasi insieme alle immagini e all'audio presi dal video originale e dai sottotitoli."
         },
         "1": {
-          "q": "Cosa c'è nell'esportazione?",
-          "a": "Le frasi salvate diventano carte, con la frase sul fronte e traduzione e contesto sul retro. Immagini e audio presi dal video originale arrivano incorporati, così ogni carta mantiene l'audio della frase e lo screenshot."
+          "q": "Cosa finisce sulle carte?",
+          "a": "Ogni riga del CSV nello ZIP diventa una carta. La colonna A è il fronte e la colonna B il retro. Le altre colonne, come una frase di contesto, restano fuori dalla carta."
         },
         "2": {
-          "q": "Perché le miniature appaiono vuote in Anki sul mio telefono?",
-          "a": "Language Reactor salva le miniature delle carte come URL CSS in background-image. Anki per desktop le mostra; Anki mobile su iOS e Android no. Frase, traduzione e audio funzionano comunque. Manca solo la miniatura sul telefono. Soluzione: studia queste carte su desktop, oppure aspetta la riscrittura automatica che trasforma background-image in un normale tag img (in programma)."
+          "q": "Immagini e audio vengono mantenuti?",
+          "a": "No. 2anki legge il CSV nello ZIP e lascia fuori i file di immagini e audio, quindi le carte contengono solo testo. Aggiungi audio o immagini in Anki dopo l'importazione, se li vuoi."
         },
         "3": {
-          "q": "L'audio della frase resta abbinato alla carta giusta?",
-          "a": "Sì. Ogni clip audio ha un nome nell'esportazione, quindi resta legata alla frase da cui viene. Dopo l'importazione, toccando il pulsante di riproduzione di una carta si sente la battuta originale del video."
+          "q": "Posso tenere la frase di contesto?",
+          "a": "Sì. Apri il CSV, metti il contesto nella colonna B accanto alla traduzione e carica il CSV. Tutto ciò che sta nella colonna B finisce sul retro della carta."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
         },
         "2": {
-          "title": "I tag vengono mantenuti",
+          "title": "Il barrato in Notion diventa un tag",
           "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {

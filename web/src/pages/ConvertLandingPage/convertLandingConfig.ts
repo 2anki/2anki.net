@@ -1,5 +1,10 @@
 import type { LandingCopy } from '../LandingPage/types';
 import { ankiFidelityProof } from '../LandingPage/copy/ankiFidelityProof';
+import {
+  languageReactorFidelityProof,
+  plecoFidelityProof,
+  spreadsheetFidelityProof,
+} from './importFidelityProof';
 
 const notionToAnki: LandingCopy = {
   relatedLinks: [
@@ -145,7 +150,7 @@ const csvToAnki: LandingCopy = {
   h1: 'CSV to Anki: import spreadsheets as flashcard decks',
   subhead:
     'Drop a .csv file and get a .apkg deck. Column A becomes the front, column B the back, and other columns are left out. Works with Excel exports too.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: spreadsheetFidelityProof,
   faqs: [
     {
       q: 'What format does the CSV need to be in?',
@@ -450,7 +455,7 @@ const brainscapeToAnki: LandingCopy = {
   h1: 'Move your Brainscape flashcards to Anki',
   subhead:
     'Export your Brainscape deck as CSV, drop it here, get a .apkg deck that opens clean in Anki.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: spreadsheetFidelityProof,
   faqs: [
     {
       q: 'How do I get a CSV out of Brainscape?',
@@ -492,7 +497,7 @@ const lingvistToAnki: LandingCopy = {
   h1: 'Move your Lingvist flashcards to Anki',
   subhead:
     'Export your Lingvist vocabulary as a CSV, drop it here, and get a .apkg deck. Your words and translations come across as basic cards.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: spreadsheetFidelityProof,
   faqs: [
     {
       q: 'How do I export from Lingvist?',
@@ -534,7 +539,7 @@ const studystackToAnki: LandingCopy = {
   h1: 'Move your StudyStack flashcards to Anki',
   subhead:
     'Export your StudyStack as a CSV, drop it here, and get a .apkg deck. Terms and definitions become basic cards ready to review in Anki.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: spreadsheetFidelityProof,
   faqs: [
     {
       q: 'How do I export from StudyStack?',
@@ -582,7 +587,7 @@ const plecoToAnki: LandingCopy = {
   h1: 'Move your Pleco flashcards to Anki',
   subhead:
     'Export your Pleco userdict as a .txt file, drop it here, and get a .apkg deck. Hanzi, pinyin, and definitions come across as basic cards.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: plecoFidelityProof,
   faqs: [
     {
       q: 'Which Pleco export format works?',
@@ -623,7 +628,7 @@ const zorbiToAnki: LandingCopy = {
   h1: 'Move your Zorbi flashcards to Anki',
   subhead:
     'Export your Zorbi deck as a CSV, drop it here, and get a .apkg deck. Questions and answers become basic Anki cards.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: spreadsheetFidelityProof,
   faqs: [
     {
       q: 'How do I export from Zorbi?',
@@ -631,7 +636,7 @@ const zorbiToAnki: LandingCopy = {
     },
     {
       q: 'Do cloze deletions transfer?',
-      a: 'If your Zorbi cards use cloze-style blanks and the export includes the full text with markup, those cards will convert as cloze notes in Anki. Plain Q/A cards convert as basic notes.',
+      a: 'Not as cloze cards. 2anki reads the CSV as basic front and back cards, so {{c1::...}} markup shows as plain text. Switch those notes to the Cloze note type in Anki after import.',
     },
     {
       q: 'Will my review history carry over?',
@@ -664,27 +669,27 @@ const languageReactorToAnki: LandingCopy = {
   pathname: '/convert/language-reactor-to-anki',
   title: 'Language Reactor to Anki: move your saved phrases to Anki | 2anki',
   description:
-    'Move your Language Reactor saves to Anki. Export the zip from Language Reactor, upload it here, and download a .apkg deck with your phrases, images, and audio.',
+    'Move your Language Reactor saves to Anki. Export the zip from Language Reactor, upload it here, and download a .apkg deck of text cards, one per saved phrase.',
   h1: 'Move your Language Reactor saves to Anki',
   subhead:
-    'Drop the export zip from Language Reactor. Your saved phrases, images, and audio come across as a clean .apkg you can study on any device.',
-  whatComesAcross: ankiFidelityProof,
+    'Drop the export zip from Language Reactor. Each saved phrase becomes a text card in a clean .apkg you can study on any device.',
+  whatComesAcross: languageReactorFidelityProof,
   faqs: [
     {
       q: 'How do I export from Language Reactor?',
       a: 'Open the Language Reactor extension, go to your saved phrases, and use the Export option to download a ZIP. The ZIP contains a CSV of your phrases together with the images and audio captured from the source video and subtitles.',
     },
     {
-      q: "What's in the export?",
-      a: 'Your saved phrases become cards, with the phrase on the front and the translation and context on the back. Images and audio captured from the source video come across embedded so each card keeps its sentence audio and screenshot.',
+      q: 'What ends up on the cards?',
+      a: 'Each row of the CSV in the ZIP becomes one card. Column A is the front and column B the back. Other columns, such as a context sentence, are left off the card.',
     },
     {
-      q: 'Why do the thumbnails look blank in Anki on my phone?',
-      a: 'Language Reactor stores card thumbnails using CSS background-image URLs. Anki desktop renders these; Anki mobile on iOS and Android does not. The phrase, translation, and audio still work. Only the thumbnail image is missing on mobile. Workaround: study these cards on desktop, or wait for the automatic rewrite that turns background-image into a regular img tag (planned).',
+      q: 'Do the images and audio come across?',
+      a: 'No. 2anki reads the CSV in the ZIP and leaves the image and audio files out, so the cards hold text only. Add audio or images in Anki after import if you want them.',
     },
     {
-      q: 'Does the sentence audio stay paired with the right card?',
-      a: 'Yes. Each audio clip is named in the export so it stays attached to the phrase it came from. After import, tapping the play button on a card plays the original line from the source video.',
+      q: 'Can I keep the context sentence?',
+      a: 'Yes. Open the CSV, put the context in column B next to the translation, and upload the CSV. Everything in column B lands on the back of the card.',
     },
   ],
 };
@@ -792,7 +797,7 @@ const excelToAnki: LandingCopy = {
   h1: 'Excel to Anki: turn a spreadsheet into flashcards',
   subhead:
     'Drop an .xlsx file and download a .apkg deck. Each row becomes a card: first column front, second column back.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: spreadsheetFidelityProof,
   faqs: [
     {
       q: 'How do I turn an Excel spreadsheet into Anki cards?',
@@ -1092,7 +1097,7 @@ const googleSheetsToAnki: LandingCopy = {
   h1: 'Google Sheets to Anki: turn spreadsheet rows into flashcards',
   subhead:
     'Download your sheet as .csv or .xlsx, upload it, and download a .apkg deck. Each row becomes a card, columns you pick.',
-  whatComesAcross: ankiFidelityProof,
+  whatComesAcross: spreadsheetFidelityProof,
   faqs: [
     {
       q: 'Do I need a Google Sheets add-on or plugin?',

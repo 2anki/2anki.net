@@ -342,7 +342,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Upuść plik .csv i odbierz talię .apkg. Kolumna A staje się przodem, kolumna B tyłem, a pozostałe kolumny są pomijane. Działa też z eksportami Excel.",
       "whatComesAcross": {
         "0": {
-          "title": "Luki cloze pozostają klikalne",
-          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+          "title": "Jeden wiersz, jedna karta",
+          "body": "Kolumna A staje się przodem, a kolumna B tyłem. Pozostałe kolumny nie trafiają na kartę."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Wiersze nagłówka są pomijane",
+          "body": "Pierwszy wiersz, który nazywa kolumny front i back albo question i answer, nie staje się kartą."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+          "title": "Tekst komórek, bez multimediów",
+          "body": "Karty zawierają tekst każdej komórki. Obrazy lub dźwięk dodaj w Anki po imporcie."
         },
         "3": {
-          "title": "Właściwe typy notatek",
-          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
-        },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+          "title": "Dodaj tagi w Anki",
+          "body": "Kolumna tagów w pliku nie jest odczytywana. Otaguj karty w Anki po imporcie."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Wyeksportuj talię Brainscape jako CSV, upuść ją tutaj i odbierz talię .apkg, która otwiera się czysto w Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Luki cloze pozostają klikalne",
-          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+          "title": "Jeden wiersz, jedna karta",
+          "body": "Kolumna A staje się przodem, a kolumna B tyłem. Pozostałe kolumny nie trafiają na kartę."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Wiersze nagłówka są pomijane",
+          "body": "Pierwszy wiersz, który nazywa kolumny front i back albo question i answer, nie staje się kartą."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+          "title": "Tekst komórek, bez multimediów",
+          "body": "Karty zawierają tekst każdej komórki. Obrazy lub dźwięk dodaj w Anki po imporcie."
         },
         "3": {
-          "title": "Właściwe typy notatek",
-          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
-        },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+          "title": "Dodaj tagi w Anki",
+          "body": "Kolumna tagów w pliku nie jest odczytywana. Otaguj karty w Anki po imporcie."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Wyeksportuj słownictwo Lingvist jako CSV, upuść je tutaj i odbierz talię .apkg. Twoje słowa i tłumaczenia przechodzą jako podstawowe karty.",
       "whatComesAcross": {
         "0": {
-          "title": "Luki cloze pozostają klikalne",
-          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+          "title": "Jeden wiersz, jedna karta",
+          "body": "Kolumna A staje się przodem, a kolumna B tyłem. Pozostałe kolumny nie trafiają na kartę."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Wiersze nagłówka są pomijane",
+          "body": "Pierwszy wiersz, który nazywa kolumny front i back albo question i answer, nie staje się kartą."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+          "title": "Tekst komórek, bez multimediów",
+          "body": "Karty zawierają tekst każdej komórki. Obrazy lub dźwięk dodaj w Anki po imporcie."
         },
         "3": {
-          "title": "Właściwe typy notatek",
-          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
-        },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+          "title": "Dodaj tagi w Anki",
+          "body": "Kolumna tagów w pliku nie jest odczytywana. Otaguj karty w Anki po imporcie."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Wyeksportuj StudyStack jako CSV, upuść go tutaj i odbierz talię .apkg. Terminy i definicje stają się podstawowymi kartami gotowymi do powtórek w Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Luki cloze pozostają klikalne",
-          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+          "title": "Jeden wiersz, jedna karta",
+          "body": "Kolumna A staje się przodem, a kolumna B tyłem. Pozostałe kolumny nie trafiają na kartę."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Wiersze nagłówka są pomijane",
+          "body": "Pierwszy wiersz, który nazywa kolumny front i back albo question i answer, nie staje się kartą."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+          "title": "Tekst komórek, bez multimediów",
+          "body": "Karty zawierają tekst każdej komórki. Obrazy lub dźwięk dodaj w Anki po imporcie."
         },
         "3": {
-          "title": "Właściwe typy notatek",
-          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
-        },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+          "title": "Dodaj tagi w Anki",
+          "body": "Kolumna tagów w pliku nie jest odczytywana. Otaguj karty w Anki po imporcie."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Wyeksportuj słownik użytkownika Pleco jako plik .txt, upuść go tutaj i odbierz talię .apkg. Hanzi, pinyin i definicje przechodzą jako podstawowe karty.",
       "whatComesAcross": {
         "0": {
-          "title": "Luki cloze pozostają klikalne",
-          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+          "title": "Jedna linia, jedna karta",
+          "body": "Pierwsza kolumna staje się przodem. Pozostałe kolumny trafiają na tył."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Tylko tekst",
+          "body": "Karty zawierają tekst eksportu. Dźwięk lub obrazy dodaj w Anki po imporcie."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
-        },
-        "3": {
-          "title": "Właściwe typy notatek",
-          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
-        },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+          "title": "Dodaj tagi w Anki",
+          "body": "Kategorie z Pleco nie są odczytywane jako tagi. Otaguj karty w Anki po imporcie."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Wyeksportuj talię Zorbi jako CSV, upuść ją tutaj i odbierz talię .apkg. Pytania i odpowiedzi stają się podstawowymi kartami Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "Luki cloze pozostają klikalne",
-          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+          "title": "Jeden wiersz, jedna karta",
+          "body": "Kolumna A staje się przodem, a kolumna B tyłem. Pozostałe kolumny nie trafiają na kartę."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Wiersze nagłówka są pomijane",
+          "body": "Pierwszy wiersz, który nazywa kolumny front i back albo question i answer, nie staje się kartą."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+          "title": "Tekst komórek, bez multimediów",
+          "body": "Karty zawierają tekst każdej komórki. Obrazy lub dźwięk dodaj w Anki po imporcie."
         },
         "3": {
-          "title": "Właściwe typy notatek",
-          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
-        },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+          "title": "Dodaj tagi w Anki",
+          "body": "Kolumna tagów w pliku nie jest odczytywana. Otaguj karty w Anki po imporcie."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "Czy luki typu cloze są przenoszone?",
-          "a": "Jeśli twoje karty w Zorbi używają luk w stylu cloze, a eksport zawiera pełny tekst ze znacznikami, te karty staną się w Anki notatkami cloze. Zwykłe karty pytanie-odpowiedź staną się notatkami podstawowymi."
+          "a": "Nie jako karty cloze. 2anki odczytuje CSV jako podstawowe karty z przodem i tyłem, więc znaczniki {{c1::...}} pojawiają się jako zwykły tekst. Po imporcie zmień w Anki typ tych notatek na Cloze."
         },
         "2": {
           "q": "Czy moja historia powtórek zostanie przeniesiona?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Przenieś swoje zapisy z Language Reactor do Anki",
-      "subhead": "Upuść eksport zip z Language Reactor. Twoje zapisane frazy, obrazy i dźwięk przechodzą jako czysty .apkg, który uczysz się na dowolnym urządzeniu.",
+      "subhead": "Upuść eksport zip z Language Reactor. Każda zapisana fraza staje się kartą tekstową w czystym .apkg, który uczysz się na dowolnym urządzeniu.",
       "whatComesAcross": {
         "0": {
-          "title": "Luki cloze pozostają klikalne",
-          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+          "title": "Jeden wiersz, jedna karta",
+          "body": "Kolumna A staje się przodem, a kolumna B tyłem. Pozostałe kolumny nie trafiają na kartę."
         },
         "1": {
-          "title": "Obrazy pojawiają się na karcie",
-          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+          "title": "Wiersze nagłówka są pomijane",
+          "body": "Pierwszy wiersz, który nazywa kolumny front i back albo question i answer, nie staje się kartą."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+          "title": "Obrazy i dźwięk zostają poza talią",
+          "body": "Pliki obrazów i dźwięku z ZIP nie trafiają do talii. Karty zawierają tylko tekst."
         },
         "3": {
-          "title": "Właściwe typy notatek",
-          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
-        },
-        "4": {
-          "title": "Żadnych śmieci na kartach",
-          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+          "title": "Dodaj tagi w Anki",
+          "body": "Kolumna tagów w pliku nie jest odczytywana. Otaguj karty w Anki po imporcie."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Otwórz rozszerzenie Language Reactor, przejdź do zapisanych fraz i użyj opcji Export, aby pobrać plik ZIP. ZIP zawiera plik CSV z twoimi frazami oraz obrazy i dźwięk z filmu źródłowego i napisów."
         },
         "1": {
-          "q": "Co jest w eksporcie?",
-          "a": "Twoje zapisane frazy stają się kartami: fraza na przodzie, tłumaczenie i kontekst na tyle. Obrazy i dźwięk z filmu źródłowego są osadzone, więc każda karta zachowuje nagranie zdania i zrzut ekranu."
+          "q": "Co trafia na karty?",
+          "a": "Każdy wiersz pliku CSV z ZIP staje się jedną kartą. Kolumna A to przód, a kolumna B to tył. Pozostałe kolumny, na przykład zdanie z kontekstem, nie trafiają na kartę."
         },
         "2": {
-          "q": "Dlaczego miniatury w Anki na telefonie są puste?",
-          "a": "Language Reactor zapisuje miniatury kart jako adresy URL w CSS background-image. Anki na komputerze je wyświetla; Anki mobilne na iOS i Androidzie nie. Fraza, tłumaczenie i dźwięk nadal działają. Na telefonie brakuje tylko miniatury. Obejście: ucz się tych kart na komputerze albo poczekaj na automatyczną zamianę background-image na zwykły tag img (planowaną)."
+          "q": "Czy obrazy i dźwięk są przenoszone?",
+          "a": "Nie. 2anki odczytuje plik CSV z ZIP i pomija pliki obrazów i dźwięku, więc karty zawierają tylko tekst. Jeśli chcesz, dodaj dźwięk lub obrazy w Anki po imporcie."
         },
         "3": {
-          "q": "Czy nagranie zdania zostaje przy właściwej karcie?",
-          "a": "Tak. Każdy klip dźwiękowy ma w eksporcie swoją nazwę, więc zostaje przypisany do frazy, z której pochodzi. Po imporcie dotknięcie przycisku odtwarzania na karcie odtwarza oryginalną kwestię z filmu źródłowego."
+          "q": "Czy mogę zachować zdanie z kontekstem?",
+          "a": "Tak. Otwórz plik CSV, wpisz kontekst w kolumnie B obok tłumaczenia i prześlij plik CSV. Wszystko z kolumny B trafia na tył karty."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
         },
         "2": {
-          "title": "Tagi zostają przeniesione",
+          "title": "Przekreślenie w Notion staje się tagiem",
           "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {

@@ -10,7 +10,7 @@ export const ankiFidelityProof: WhatComesAcrossItem[] = [
     body: 'Embedded images come across and display on the front or back.',
   },
   {
-    title: 'Tags carry over',
+    title: 'Notion strikethrough becomes tags',
     body: 'Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck.',
   },
   {
