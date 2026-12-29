@@ -43,6 +43,7 @@ import {
   type MindmapCardType,
   MindmapExportRefusedError,
   MindmapNodeLimitError,
+  MindmapSessionExpiredError,
   MindmapTooManyLinksError,
   uploadMindmapImage,
   useMindmapById,
@@ -220,6 +221,7 @@ interface ExportModalProps {
   onExport: (deckName: string, cardType: MindmapCardType) => void;
   onClose: () => void;
   exporting: boolean;
+  exportError: string | null;
 }
 
 function ExportModal({
@@ -229,6 +231,7 @@ function ExportModal({
   onExport,
   onClose,
   exporting,
+  exportError,
 }: Readonly<ExportModalProps>) {
   const { t } = useTranslation('tools');
   const [deckName, setDeckName] = useState(defaultName);
@@ -299,6 +302,11 @@ function ExportModal({
           </label>
         </fieldset>
         <p className={styles.exportCount}>{cardCountLabel()}</p>
+        {exportError != null && (
+          <p role="alert" className={shared.notificationDanger}>
+            {exportError}
+          </p>
+        )}
         <div className={styles.exportFooter}>
           <button
             type="button"
@@ -319,6 +327,27 @@ function ExportModal({
       </div>
     </div>
   );
+}
+
+function toMindmapData(ns: Node[], es: Edge[]): MindmapData {
+  return {
+    nodes: ns.map((n) => {
+      const sizePinnedForEdit =
+        (n.data as { sizePinnedForEdit?: boolean }).sizePinnedForEdit === true;
+      return {
+        id: n.id,
+        label: String(n.data.label ?? ''),
+        position: { x: n.position.x, y: n.position.y },
+        width: sizePinnedForEdit ? undefined : n.width,
+        height: sizePinnedForEdit ? undefined : n.height,
+        color: (n.data as { color?: string | null }).color ?? null,
+        image:
+          (n.data as { image?: MindmapData['nodes'][number]['image'] }).image ??
+          undefined,
+      };
+    }),
+    edges: es.map((e) => ({ source: e.source, target: e.target })),
+  };
 }
 
 function readSidebarCollapsed(): boolean {
@@ -344,6 +373,8 @@ export function MindmapEditor() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const currentExportAttempt = useRef(0);
   const [toast, setToast] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
@@ -364,6 +395,8 @@ export function MindmapEditor() {
   const [savesBlockedByNodeLimit, setSavesBlockedByNodeLimit] = useState(false);
   const savesBlockedByNodeLimitRef = useRef(false);
   const [savesRefusedForLinks, setSavesRefusedForLinks] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveSignedOut, setSaveSignedOut] = useState(false);
   const blockSavesByNodeLimit = useCallback((blocked: boolean) => {
     savesBlockedByNodeLimitRef.current = blocked;
     setSavesBlockedByNodeLimit(blocked);
@@ -490,57 +523,53 @@ export function MindmapEditor() {
     }
   }, [map, setNodes, setEdges, rfInstance]);
 
+  const saveData = useCallback(
+    (data: MindmapData) => {
+      if (
+        savesBlockedByNodeLimitRef.current &&
+        enforcedNodeLimit != null &&
+        data.nodes.length > enforcedNodeLimit
+      ) {
+        return;
+      }
+      updateMindmap.mutate(
+        { data },
+        {
+          onSuccess: () => {
+            blockSavesByNodeLimit(false);
+            setSavesRefusedForLinks(false);
+            setSaveFailed(false);
+            setSaveSignedOut(false);
+          },
+          onError: (error) => {
+            const refusedForLinks = error instanceof MindmapTooManyLinksError;
+            setSavesRefusedForLinks(refusedForLinks);
+            const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
+            if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
+            blockSavesByNodeLimit(refusedByNodeLimit);
+            setSaveFailed(!refusedForLinks && !refusedByNodeLimit);
+            setSaveSignedOut(error instanceof MindmapSessionExpiredError);
+          },
+        }
+      );
+    },
+    [updateMindmap, enforcedNodeLimit, blockSavesByNodeLimit]
+  );
+
   const persistData = useCallback(
     (ns: Node[], es: Edge[]) => {
       if (saveTimer.current != null) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
-        const data: MindmapData = {
-          nodes: ns.map((n) => {
-            const sizePinnedForEdit =
-              (n.data as { sizePinnedForEdit?: boolean }).sizePinnedForEdit ===
-              true;
-            return {
-              id: n.id,
-              label: String(n.data.label ?? ''),
-              position: { x: n.position.x, y: n.position.y },
-              width: sizePinnedForEdit ? undefined : n.width,
-              height: sizePinnedForEdit ? undefined : n.height,
-              color: (n.data as { color?: string | null }).color ?? null,
-              image:
-                (n.data as { image?: MindmapData['nodes'][number]['image'] })
-                  .image ?? undefined,
-            };
-          }),
-          edges: es.map((e) => ({ source: e.source, target: e.target })),
-        };
-        if (
-          savesBlockedByNodeLimitRef.current &&
-          enforcedNodeLimit != null &&
-          data.nodes.length > enforcedNodeLimit
-        ) {
-          return;
-        }
-        updateMindmap.mutate(
-          { data },
-          {
-            onSuccess: () => {
-              blockSavesByNodeLimit(false);
-              setSavesRefusedForLinks(false);
-            },
-            onError: (error) => {
-              setSavesRefusedForLinks(
-                error instanceof MindmapTooManyLinksError
-              );
-              const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
-              if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
-              blockSavesByNodeLimit(refusedByNodeLimit);
-            },
-          }
-        );
+        saveData(toMindmapData(ns, es));
       }, 800);
     },
-    [updateMindmap, enforcedNodeLimit, blockSavesByNodeLimit]
+    [saveData]
   );
+
+  function saveAgain() {
+    if (saveTimer.current != null) clearTimeout(saveTimer.current);
+    saveData(toMindmapData(nodes, edges));
+  }
 
   const commitLabel = useCallback(
     (nodeId: string, label: string) => {
@@ -1074,7 +1103,10 @@ export function MindmapEditor() {
 
   async function handleExport(deckName: string, cardType: MindmapCardType) {
     if (id == null) return;
+    currentExportAttempt.current += 1;
+    const attempt = currentExportAttempt.current;
     setExporting(true);
+    setExportError(null);
     try {
       const { blob, excludedNodeCount, savedToMyDecks } = await exportMindmap(
         id,
@@ -1102,7 +1134,8 @@ export function MindmapEditor() {
         );
       }
     } catch (error) {
-      showToast(
+      if (attempt !== currentExportAttempt.current) return;
+      setExportError(
         error instanceof MindmapExportRefusedError
           ? t('mindmaps.exportNodeUnreadable')
           : t('apkgCsv.genericError')
@@ -1352,6 +1385,40 @@ export function MindmapEditor() {
             <span>{t('mindmaps.unsavedTooManyLinks')}</span>
           </div>
         )}
+        {saveFailed && (
+          <div
+            role="alert"
+            className={
+              !isMobile && sidebarCollapsed
+                ? `${styles.unsavedNotice} ${styles.unsavedNoticeClearOfHandle}`
+                : styles.unsavedNotice
+            }
+          >
+            <span>
+              {saveSignedOut
+                ? t('mindmaps.unsavedSignedOut')
+                : t('mindmaps.unsavedSaveFailed')}
+            </span>
+            {saveSignedOut && (
+              <a
+                href={`/login?redirect=/mindmaps/${id ?? ''}`}
+                target="_blank"
+                rel="noreferrer"
+                className={`${shared.btnSecondary} ${shared.btnInline}`}
+              >
+                {t('mindmaps.signIn')}
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={saveAgain}
+              disabled={updateMindmap.isPending}
+              className={`${shared.btnSecondary} ${shared.btnInline}`}
+            >
+              {t('mindmaps.saveAgain')}
+            </button>
+          </div>
+        )}
         {!isMobile && sidebarCollapsed && (
           <button
             type="button"
@@ -1470,8 +1537,13 @@ export function MindmapEditor() {
           basicCardCount={basicCardCount}
           clozeCardCount={clozeCardCount}
           onExport={handleExport}
-          onClose={() => setShowExport(false)}
+          onClose={() => {
+            currentExportAttempt.current += 1;
+            setShowExport(false);
+            setExportError(null);
+          }}
           exporting={exporting}
+          exportError={exportError}
         />
       )}
 

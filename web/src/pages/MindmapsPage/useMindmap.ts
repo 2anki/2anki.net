@@ -1,6 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get, post, patch, del } from '../../lib/backend/api';
-import { BAD_REQUEST, PAYMENT_REQUIRED } from '../../lib/backend/http';
+import {
+  BAD_REQUEST,
+  PAYMENT_REQUIRED,
+  UNAUTHORIZED,
+} from '../../lib/backend/http';
 
 export interface MindmapImageMeta {
   url: string;
@@ -67,13 +71,43 @@ export function useMindmapById(id: string | null) {
   });
 }
 
+export class MindmapSessionExpiredError extends Error {
+  constructor() {
+    super('The session has expired');
+    this.name = 'MindmapSessionExpiredError';
+  }
+}
+
+export class MindmapMapLimitError extends Error {
+  constructor(readonly limit: number | null) {
+    super('The account is at its mind map limit');
+    this.name = 'MindmapMapLimitError';
+  }
+}
+
 export function useCreateMindmap() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (title: string) =>
-      post('/api/mindmaps', { title }).then((r) => r.json()),
+    mutationFn: async (title: string): Promise<Mindmap> => {
+      const response = await post('/api/mindmaps', { title });
+      if (response.status === UNAUTHORIZED) {
+        throw new MindmapSessionExpiredError();
+      }
+      if (response.status === PAYMENT_REQUIRED) {
+        throw new MindmapMapLimitError(await readRefusedLimit(response));
+      }
+      if (!response.ok) {
+        throw new Error(`Creating the mind map failed (${response.status})`);
+      }
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+    },
+    onError: (error) => {
+      if (error instanceof MindmapMapLimitError) {
+        queryClient.invalidateQueries({ queryKey: [QUERY_KEY], exact: true });
+      }
     },
   });
 }
@@ -106,9 +140,7 @@ async function isRefusedForLinks(response: Response): Promise<boolean> {
   }
 }
 
-async function readRefusedNodeLimit(
-  response: Response
-): Promise<number | null> {
+async function readRefusedLimit(response: Response): Promise<number | null> {
   try {
     const body: unknown = await response.json();
     if (typeof body !== 'object' || body == null || !('limit' in body)) {
@@ -125,8 +157,11 @@ export function useUpdateMindmap(id: string) {
   return useMutation({
     mutationFn: async (updates: { title?: string; data?: MindmapData }) => {
       const response = await patch(`/api/mindmaps/${id}`, updates);
+      if (response.status === UNAUTHORIZED) {
+        throw new MindmapSessionExpiredError();
+      }
       if (response.status === PAYMENT_REQUIRED) {
-        throw new MindmapNodeLimitError(await readRefusedNodeLimit(response));
+        throw new MindmapNodeLimitError(await readRefusedLimit(response));
       }
       if (
         response.status === BAD_REQUEST &&
