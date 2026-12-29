@@ -769,7 +769,7 @@
       "faqs": {
         "0": {
           "q": "¿Qué contenido de las diapositivas se convierte en tarjeta?",
-          "a": "Cada diapositiva es una tarjeta. El título de la diapositiva va en el anverso; las viñetas, una imagen de la diapositiva y tus notas del orador van en el reverso. Una diapositiva sin título usa su primera línea de texto como anverso."
+          "a": "Cada diapositiva es una tarjeta. El título de la diapositiva va en el anverso; las viñetas, una imagen de la diapositiva y tus notas del orador van en el reverso. Una diapositiva sin título usa su primera línea de texto como anverso. Si ninguna diapositiva tiene texto, las diapositivas se agrupan en pares: una en el anverso y la siguiente en el reverso."
         },
         "1": {
           "q": "¿Se conservan las notas del orador?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "¿Qué pasa con las diapositivas que solo tienen imágenes?",
-          "a": "También se convierten en tarjetas. Una diapositiva sin texto, como un diagrama o una foto a página completa, muestra esa imagen en el anverso. Añade notas del orador a esa diapositiva si quieres una respuesta en el reverso."
+          "a": "Si otras diapositivas de la presentación tienen texto, una diapositiva que solo tiene una imagen se convierte en su propia tarjeta, con esa imagen en el anverso. Añádele notas del orador si quieres una respuesta en el reverso. Si todas las diapositivas son imágenes, se agrupan en pares: una en el anverso y la siguiente en el reverso."
         }
       },
       "relatedLinks": {

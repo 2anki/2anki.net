@@ -53,9 +53,12 @@ describe('prerendered PowerPoint claims', () => {
     expect(html).not.toContain('are not picked up');
   });
 
-  it('says on /powerpoint-to-anki/ that an image-only slide still becomes a card', () => {
+  it('says on /powerpoint-to-anki/ that an image-only slide becomes a card beside text slides and is paired in an all-image deck', () => {
     const html = emittedBody('/powerpoint-to-anki');
-    expect(html).toContain('shows that picture on the front');
+    expect(html).toContain(
+      'still becomes its own card, with that picture on the front'
+    );
+    expect(html).toContain('If every slide is an image, the slides are paired');
     expect(html).not.toContain('so they produce no card');
   });
 
@@ -65,9 +68,12 @@ describe('prerendered PowerPoint claims', () => {
     expect(html).not.toContain('nicht erfasst');
   });
 
-  it('says on /powerpoint-zu-anki/ that an image-only slide still becomes a card', () => {
+  it('says on /powerpoint-zu-anki/ that an image-only slide becomes a card beside text slides and is paired in an all-image deck', () => {
     const html = emittedBody('/powerpoint-zu-anki');
-    expect(html).toContain('zeigt dieses Bild auf der Vorderseite');
+    expect(html).toContain(
+      'zu einer eigenen Karte mit diesem Bild auf der Vorderseite'
+    );
+    expect(html).toContain('werden die Folien paarweise kombiniert');
     expect(html).not.toContain('erzeugen daher keine Karte');
     expect(html).not.toContain('Keine leeren Rückseiten');
   });

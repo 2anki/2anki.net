@@ -769,7 +769,7 @@
       "faqs": {
         "0": {
           "q": "Quale contenuto delle slide diventa una carta?",
-          "a": "Ogni slide diventa una carta. Il titolo della slide va sul fronte; i punti elenco, un'immagine della slide e le tue note del relatore vanno sul retro. Una slide senza titolo usa la sua prima riga di testo come fronte."
+          "a": "Ogni slide diventa una carta. Il titolo della slide va sul fronte; i punti elenco, un'immagine della slide e le tue note del relatore vanno sul retro. Una slide senza titolo usa la sua prima riga di testo come fronte. Se nessuna slide contiene testo, le slide vengono abbinate a coppie: una sul fronte, la successiva sul retro."
         },
         "1": {
           "q": "Le note del relatore vengono incluse?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "Cosa succede alle slide con sole immagini?",
-          "a": "Diventano comunque carte. Una slide senza testo, come un diagramma o una foto a tutta pagina, mostra quell'immagine sul fronte. Aggiungi note del relatore a quella slide se vuoi una risposta sul retro."
+          "a": "Se altre slide della presentazione contengono testo, una slide con sola immagine diventa comunque una carta a sé, con quell'immagine sul fronte. Aggiungile note del relatore se vuoi una risposta sul retro. Se tutte le slide sono immagini, vengono abbinate a coppie: una sul fronte, la successiva sul retro."
         }
       },
       "relatedLinks": {

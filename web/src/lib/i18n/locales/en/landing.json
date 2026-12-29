@@ -769,7 +769,7 @@
       "faqs": {
         "0": {
           "q": "Which slide content becomes a card?",
-          "a": "Each slide is one card. The slide title is the front; the bullets, a picture of the slide, and any speaker notes are the back. A slide without a title uses its first line of text as the front."
+          "a": "Each slide is one card. The slide title is the front; the bullets, a picture of the slide, and any speaker notes are the back. A slide without a title uses its first line of text as the front. If no slide in the deck has any text, the slides are paired instead: one slide on the front, the next on the back."
         },
         "1": {
           "q": "Do speaker notes come across?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "What happens to image-only slides?",
-          "a": "They still become cards. A slide with no text, like a full-bleed diagram or photo, shows that picture on the front. Add speaker notes to that slide if you want an answer on the back."
+          "a": "When other slides in the deck have text, an image-only slide still becomes its own card, with that picture on the front. Add speaker notes to it if you want an answer on the back. If every slide is an image, the slides are paired: one on the front, the next on the back."
         }
       },
       "relatedLinks": {

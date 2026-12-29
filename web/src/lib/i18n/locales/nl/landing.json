@@ -769,7 +769,7 @@
       "faqs": {
         "0": {
           "q": "Welke inhoud van een slide wordt een kaart?",
-          "a": "Elke slide wordt één kaart. De titel van de slide staat op de voorkant; de bullets, een afbeelding van de slide en je sprekersnotities staan op de achterkant. Een slide zonder titel gebruikt de eerste regel tekst als voorkant."
+          "a": "Elke slide wordt één kaart. De titel van de slide staat op de voorkant; de bullets, een afbeelding van de slide en je sprekersnotities staan op de achterkant. Een slide zonder titel gebruikt de eerste regel tekst als voorkant. Heeft geen enkele slide tekst, dan worden de slides in paren gezet: één slide op de voorkant, de volgende op de achterkant."
         },
         "1": {
           "q": "Komen sprekersnotities mee?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "Wat gebeurt er met slides met alleen een afbeelding?",
-          "a": "Die worden ook kaarten. Een slide zonder tekst, zoals een paginavullend diagram of een foto, toont die afbeelding op de voorkant. Voeg sprekersnotities toe aan die slide als je een antwoord op de achterkant wilt."
+          "a": "Als andere slides in de presentatie tekst hebben, wordt een slide met alleen een afbeelding toch een eigen kaart, met die afbeelding op de voorkant. Voeg er sprekersnotities aan toe als je een antwoord op de achterkant wilt. Zijn alle slides afbeeldingen, dan worden ze in paren gezet: één op de voorkant, de volgende op de achterkant."
         }
       },
       "relatedLinks": {

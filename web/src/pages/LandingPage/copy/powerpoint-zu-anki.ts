@@ -62,7 +62,7 @@ const powerpointZuAnkiCopy: LandingCopy = {
   faqs: [
     {
       q: 'Welcher Folieninhalt wird zur Karte?',
-      a: 'Jede Folie wird zu einer Karte. Der Folientitel steht auf der Vorderseite, die Aufzählungen, ein Bild der Folie und deine Referentennotizen auf der Rückseite. Eine Folie ohne Titel nimmt ihre erste Textzeile als Vorderseite.',
+      a: 'Jede Folie wird zu einer Karte. Der Folientitel steht auf der Vorderseite, die Aufzählungen, ein Bild der Folie und deine Referentennotizen auf der Rückseite. Eine Folie ohne Titel nimmt ihre erste Textzeile als Vorderseite. Hat keine Folie im Deck Text, werden die Folien stattdessen paarweise kombiniert: eine Folie auf der Vorderseite, die nächste auf der Rückseite.',
     },
     {
       q: 'Werden meine Referentennotizen übernommen?',
@@ -74,7 +74,7 @@ const powerpointZuAnkiCopy: LandingCopy = {
     },
     {
       q: 'Was passiert mit Folien, die nur aus einem Bild bestehen?',
-      a: 'Sie werden trotzdem zu Karten. Eine Folie ohne Text, etwa ein randloses Diagramm oder Foto, zeigt dieses Bild auf der Vorderseite. Füge der Folie Referentennotizen hinzu, wenn auf der Rückseite eine Antwort stehen soll. Wird etwas nicht so übernommen, wie du es dir wünschst, schick uns die Datei an support@2anki.net.',
+      a: 'Hat das Deck auf anderen Folien Text, wird eine Folie, die nur aus einem Bild besteht, trotzdem zu einer eigenen Karte mit diesem Bild auf der Vorderseite. Füge ihr Referentennotizen hinzu, wenn auf der Rückseite eine Antwort stehen soll. Besteht jede Folie nur aus Bildern, werden die Folien paarweise kombiniert: eine auf der Vorderseite, die nächste auf der Rückseite. Wird etwas nicht so übernommen, wie du es dir wünschst, schick uns die Datei an support@2anki.net.',
     },
   ],
   relatedLinks: [

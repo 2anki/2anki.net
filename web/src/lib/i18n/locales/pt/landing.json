@@ -769,7 +769,7 @@
       "faqs": {
         "0": {
           "q": "Qual conteúdo dos slides vira cartão?",
-          "a": "Cada slide vira um cartão. O título do slide fica na frente; os marcadores, uma imagem do slide e suas notas do apresentador ficam no verso. Um slide sem título usa a primeira linha de texto como frente."
+          "a": "Cada slide vira um cartão. O título do slide fica na frente; os marcadores, uma imagem do slide e suas notas do apresentador ficam no verso. Um slide sem título usa a primeira linha de texto como frente. Se nenhum slide tiver texto, os slides são agrupados em pares: um na frente e o seguinte no verso."
         },
         "1": {
           "q": "As notas do apresentador vêm junto?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "O que acontece com slides que só têm imagem?",
-          "a": "Eles também viram cartões. Um slide sem texto, como um diagrama ou uma foto que ocupa o slide inteiro, mostra essa imagem na frente. Adicione notas do apresentador a esse slide se quiser uma resposta no verso."
+          "a": "Se outros slides da apresentação tiverem texto, um slide só com imagem vira um cartão próprio, com essa imagem na frente. Adicione notas do apresentador a ele se quiser uma resposta no verso. Se todos os slides forem imagens, eles são agrupados em pares: um na frente e o seguinte no verso."
         }
       },
       "relatedLinks": {
