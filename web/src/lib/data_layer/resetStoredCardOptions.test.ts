@@ -64,6 +64,14 @@ describe('resetStoredCardOptions', () => {
     expect(localStorage.getItem('2anki_pass_token')).toBe('cs_pass');
   });
 
+  it('forgets the page pairs choice in a Settings reset, so a visitor gets two pages per card again', () => {
+    localStorage.setItem('pdf-page-pairs-chosen', 'true');
+
+    resetAllSavedCardSettings([]);
+
+    expect(localStorage.getItem('pdf-page-pairs-chosen')).toBeNull();
+  });
+
   it('keeps the remembered PDF choice in a Notion page reset', () => {
     localStorage.setItem('pdf-fallback', 'pairs');
 

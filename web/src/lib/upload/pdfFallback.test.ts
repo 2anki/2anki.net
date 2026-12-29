@@ -8,7 +8,41 @@ import {
   readPdfChoicePrompt,
   readRememberedPdfFallback,
   rememberPdfFallback,
+  visitorPdfFallback,
+  recordPdfPagePairsChoice,
+  forgetPdfPagePairsChoice,
 } from './pdfFallback';
+
+describe('visitor PDF layout', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it.each([
+    { saved: null, chosen: false, layout: 'pairs' },
+    { saved: 'false', chosen: false, layout: 'pairs' },
+    { saved: 'true', chosen: false, layout: 'pairs' },
+    { saved: 'true', chosen: true, layout: 'pairs' },
+    { saved: 'false', chosen: true, layout: 'single' },
+    { saved: 'toString', chosen: true, layout: 'pairs' },
+  ])(
+    'makes $layout when page pairs is saved as $saved and chosen is $chosen',
+    ({ saved, chosen, layout }) => {
+      if (saved != null) localStorage.setItem('pdf-page-pairs', saved);
+      if (chosen) recordPdfPagePairsChoice();
+      expect(visitorPdfFallback()).toBe(layout);
+    }
+  );
+
+  it('makes two pages per card again once the choice is forgotten', () => {
+    localStorage.setItem('pdf-page-pairs', 'false');
+    recordPdfPagePairsChoice();
+
+    forgetPdfPagePairsChoice();
+
+    expect(visitorPdfFallback()).toBe('pairs');
+  });
+});
 
 describe('remembered PDF choice', () => {
   beforeEach(() => {

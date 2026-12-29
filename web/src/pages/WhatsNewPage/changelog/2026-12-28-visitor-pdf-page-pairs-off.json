@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-visitor-pdf-page-pairs-off",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "PDFs with no readable text make one card per page without an account after you turn off \"Two pages make one card\""
+}

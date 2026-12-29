@@ -26,6 +26,7 @@ import {
   hasRecordedAiChoice,
   recordAiChoice,
 } from '../../lib/data_layer/aiChoice';
+import { recordPdfPagePairsChoice } from '../../lib/upload/pdfFallback';
 import { track } from '../../lib/analytics/track';
 import { SettingsPayload } from '../../lib/types';
 import sharedStyles from '../../styles/shared.module.css';
@@ -780,6 +781,9 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
     const toggleCheckbox = (key: string, checked: boolean) => {
       setCheckboxValues((prev) => ({ ...prev, [key]: checked }));
       saveValueInLocalStorage(key, checked.toString(), pageId);
+      if (key === 'pdf-page-pairs' && !pageId) {
+        recordPdfPagePairsChoice();
+      }
       if (key === 'claude-ai-flashcards' && !pageId) {
         if (isLoggedIn) {
           recordAiChoice();
