@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import NotionPagePicker from './NotionPagePicker';
 import TrackerParentPicker from './TrackerParentPicker';
 import { NotionImportDrawer } from '../../ImageOcclusionPage/components/NotionImportDrawer';
+import ImportPagePicker from '../../ImportPage/components/NotionPagePicker';
 import { Backend } from '../../../lib/backend/Backend';
 
 const RAW_OUTAGE_MESSAGE = 'Notion is having trouble right now.';
@@ -85,6 +86,27 @@ describe('Notion page pickers when Notion is down', () => {
     expect(
       await screen.findByText(/couldn't reach notion/i)
     ).toBeInTheDocument();
+    expect(screen.queryByText(RAW_OUTAGE_MESSAGE)).toBeNull();
+  });
+
+  it('keeps the server text out of the import page picker', async () => {
+    render(
+      <ImportPagePicker
+        selectedPageId={null}
+        onPageSelected={vi.fn()}
+        disabled={false}
+      />
+    );
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining('notion/top-level-pages'),
+        expect.anything()
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /search/i })).toBeEnabled()
+    );
     expect(screen.queryByText(RAW_OUTAGE_MESSAGE)).toBeNull();
   });
 });
