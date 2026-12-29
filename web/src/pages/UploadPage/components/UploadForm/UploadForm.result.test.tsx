@@ -436,25 +436,35 @@ describe('UploadForm when the deck is ready', () => {
 });
 
 describe('UploadForm rating the deck it just made', () => {
-  it('sends the uploaded file format and a successful outcome with the rating', async () => {
-    submitEmojiFeedback.mockReset().mockResolvedValue(null);
-    const { finish } = await convert();
-    await finish();
-    await screen.findByText('Your deck is ready');
+  it.each([
+    ['signed-in free', signedInFree, 'free@example.com'],
+    ['signed-out', signedOut, undefined],
+    ['subscriber', subscriber, 'sub@example.com'],
+    ['pass holder', passHolder, 'pass@example.com'],
+    ['lifetime', lifetime, 'life@example.com'],
+  ])(
+    'sends the uploaded file format and a successful outcome, %s',
+    async (_label, locals, email) => {
+      setLocals(locals);
+      submitEmojiFeedback.mockReset().mockResolvedValue(null);
+      const { finish } = await convert();
+      await finish();
+      await screen.findByText('Your deck is ready');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enraged' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Enraged' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
 
-    await waitFor(() =>
-      expect(submitEmojiFeedback).toHaveBeenCalledWith(
-        1,
-        '/upload',
-        undefined,
-        'free@example.com',
-        { fileFormat: 'pdf', outcome: 'success' }
-      )
-    );
-  });
+      await waitFor(() =>
+        expect(submitEmojiFeedback).toHaveBeenCalledWith(
+          1,
+          '/upload',
+          undefined,
+          email,
+          { fileFormat: 'pdf', outcome: 'success' }
+        )
+      );
+    }
+  );
 });
 
 describe('UploadForm keeps every offer above Make another deck', () => {
