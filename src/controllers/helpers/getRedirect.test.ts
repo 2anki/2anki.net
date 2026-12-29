@@ -453,6 +453,98 @@ describe('getRedirect security tests', () => {
     });
   });
 
+  describe('should return a visitor to the rules page they signed in from', () => {
+    const pageId = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
+    const compactPageId = '1a2b3c4d5e6f4a7b8c9d0e1f2a3b4c5d';
+    const kept: [string, string][] = [
+      [`/rules/${pageId}`, `/rules/${pageId}`],
+      [`/rules/${compactPageId}`, `/rules/${compactPageId}`],
+      [`/rules/${pageId.toUpperCase()}`, `/rules/${pageId.toUpperCase()}`],
+      [
+        `/rules/${pageId}?returnTo=%2Ffavorites`,
+        `/rules/${pageId}?returnTo=%2Ffavorites`,
+      ],
+      [
+        `/rules/${pageId}?returnTo=%2Fpreview%2F${pageId}`,
+        `/rules/${pageId}?returnTo=%2Fpreview%2F${pageId}`,
+      ],
+      [
+        `/rules/${pageId}?returnTo=/card-options`,
+        `/rules/${pageId}?returnTo=%2Fcard-options`,
+      ],
+    ];
+    kept.forEach(([input, expected]) => {
+      it(`keeps ${input} as ${expected}`, () => {
+        expect(getRedirect(createMockRequest(input))).toBe(expected);
+      });
+    });
+
+    it('reads the rules return from the request body as well', () => {
+      const req = createMockRequest(undefined, `/rules/${pageId}`);
+      expect(getRedirect(req)).toBe(`/rules/${pageId}`);
+    });
+
+    const stripped: [string, string][] = [
+      [`/rules/${pageId}?title=Organic%20Chemistry`, `/rules/${pageId}`],
+      [`/rules/${pageId}?q=biology`, `/rules/${pageId}`],
+      [
+        `/rules/${pageId}?title=Organic%20Chemistry&returnTo=%2Ffavorites`,
+        `/rules/${pageId}?returnTo=%2Ffavorites`,
+      ],
+      [`/rules/${pageId}?returnTo=%2Fnotion%3Fq%3Dbiology`, `/rules/${pageId}`],
+      [`/rules/${pageId}?returnTo=%2F%2Fevil.com`, `/rules/${pageId}`],
+      [`/rules/${pageId}?returnTo=%2F%5Cevil.com`, `/rules/${pageId}`],
+      [`/rules/${pageId}?returnTo=https%3A%2F%2Fevil.com`, `/rules/${pageId}`],
+      [`/rules/${pageId}?returnTo=javascript%3Aalert(1)`, `/rules/${pageId}`],
+      [`/rules/${pageId}?returnTo=%2Fa%2F..%2Fadmin`, `/rules/${pageId}`],
+      [`/rules/${pageId}?returnTo=%2F`, `/rules/${pageId}`],
+      [`/rules/${pageId}?next=https://evil.com`, `/rules/${pageId}`],
+      [`/rules/${pageId}#javascript:alert(1)`, `/rules/${pageId}`],
+      [
+        `/rules/${pageId}?returnTo=%2Ffavorites\r\nLocation: //evil.com`,
+        `/rules/${pageId}`,
+      ],
+    ];
+    stripped.forEach(([input, expected]) => {
+      it(`drops anything outside the allowlist: ${JSON.stringify(input)} -> ${expected}`, () => {
+        expect(getRedirect(createMockRequest(input))).toBe(expected);
+      });
+    });
+
+    const refused = [
+      '/rules',
+      '/rules/',
+      '/rules/page-123',
+      '/rules/123',
+      `/rules/${pageId}x`,
+      `/rules/${pageId}/`,
+      `/rules/${pageId}/extra`,
+      `/rules/${pageId}/../../admin`,
+      `/rules/../${pageId}`,
+      `/rules/%2e%2e/admin`,
+      `/rules/${pageId}%2F..%2Fadmin`,
+      `/rules/%2F%2Fevil.com`,
+      `/rules/%2f%2fevil.com`,
+      `/rules/%5Cevil.com`,
+      '/rules//evil.com',
+      `/rules//${pageId}`,
+      '/rules/\\evil.com',
+      `/rules/\\${pageId}`,
+      `//evil.com/rules/${pageId}`,
+      `/\\evil.com/rules/${pageId}`,
+      `https://evil.com/rules/${pageId}`,
+      `javascript:alert(1)//rules/${pageId}`,
+      `/rules/${pageId}\r\nLocation: //evil.com`,
+      `/rules/ ${pageId}`,
+      `/rulesx/${pageId}`,
+    ];
+    refused.forEach((target) => {
+      it(`refuses a rules look-alike: ${JSON.stringify(target)}`, () => {
+        expect(getRedirect(createMockRequest(target))).toBe('/upload');
+      });
+    });
+  });
+
   describe('should read redirect from request body as fallback', () => {
     it('returns body redirect when query param is absent', () => {
       const req = createMockRequest(undefined, '/card-options');
