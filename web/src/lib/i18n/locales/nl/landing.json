@@ -24,7 +24,7 @@
     "notionGallery": "Vermeld in de <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratis · tot 1000 kaarten per import",
+    "freeQuota": "Gratis · tot 1000 notities per import",
     "orPrefix": "of ",
     "signUpFree": "meld je gratis aan",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Gratis importeren",
       "h1": "Importeer Anki-decks in Notion",
-      "subhead": "Upload een .apkg-bestand. Krijg elke kaart als toggle in een Notion-pagina die je kunt leren, doorzoeken en bewerken.",
+      "subhead": "Upload een .apkg-bestand. Elke Anki-notitie wordt een toggle in een Notion-pagina die je kunt leren, doorzoeken en bewerken.",
       "steps": {
         "0": {
           "title": "Upload je .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Kies een Notion-pagina",
-          "body": "Koppel Notion en kies waar de kaarten komen."
+          "body": "Koppel Notion en kies waar de notities komen."
         },
         "2": {
           "title": "Leer in Notion",
-          "body": "Elke kaart wordt een toggle die je kunt doorzoeken en bewerken."
+          "body": "Elke notitie wordt een toggle die je kunt doorzoeken en bewerken."
         }
       },
       "formats": {
@@ -188,7 +188,7 @@
       "whatComesAcross": {
         "0": {
           "title": "Voor- en achterkant",
-          "body": "Elke kaart wordt een toggle-kop (voorkant) met de achterkant erin."
+          "body": "Elke notitie wordt een toggle-kop (voorkant) met de achterkant erin. Voor- en omgekeerde kaarten van dezelfde notitie delen één toggle."
         },
         "1": {
           "title": "Afbeeldingen",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tags",
-          "body": "De tags van een kaart staan cursief onderaan elke toggle."
+          "body": "De tags van een notitie staan cursief onderaan elke toggle."
         },
         "4": {
           "title": "Subdecks",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Heb ik een add-on voor Notion of Anki nodig?",
-          "a": "Nee. Je uploadt je .apkg-bestand op 2anki.net en wij schrijven de kaarten naar een Notion-pagina die jij kiest. Aan geen van beide kanten iets te installeren."
+          "a": "Nee. Je uploadt je .apkg-bestand op 2anki.net en wij schrijven de notities naar een Notion-pagina die jij kiest. Aan geen van beide kanten iets te installeren."
         },
         "1": {
           "q": "Wat komt er mee?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Is het gratis?",
-          "a": "Ja. Gratis dekt tot 1000 kaarten per import. Voor grotere decks stap je over op Pro of splits je je deck in Anki (File → Export → Selected Deck) en doe je twee imports."
+          "a": "Ja. Gratis dekt tot 1000 notities per import. Voor grotere decks stap je over op Pro of splits je je deck in Anki (File → Export → Selected Deck) en doe je twee imports."
         },
         "4": {
           "q": "Hoe groot mag mijn deck zijn?",
-          "a": "Gratis: 1000 kaarten per import. Pro: tot 10 000 notities per import. Boven de limiet importeren we de eerste notities en zetten we bovenaan de Notion-pagina hoeveel er niet zijn meegekomen."
+          "a": "Gratis: 1000 notities per import. Pro: tot 10 000 notities per import. Boven de limiet importeren we de eerste notities en zetten we bovenaan de Notion-pagina hoeveel er niet zijn meegekomen."
         }
       },
       "relatedLinks": {

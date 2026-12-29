@@ -24,7 +24,7 @@
     "notionGallery": "Gelistet in der <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Kostenlos · bis zu 1000 Karten pro Import",
+    "freeQuota": "Kostenlos · bis zu 1000 Notizen pro Import",
     "orPrefix": "oder ",
     "signUpFree": "kostenlos registrieren",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Kostenlosen Import starten",
       "h1": "Importiere Anki-Stapel in Notion",
-      "subhead": "Lade eine .apkg-Datei hoch. Jede Karte wird zu einem Toggle auf einer Notion-Seite, die du lernen, durchsuchen und bearbeiten kannst.",
+      "subhead": "Lade eine .apkg-Datei hoch. Jede Anki-Notiz wird zu einem Toggle auf einer Notion-Seite, die du lernen, durchsuchen und bearbeiten kannst.",
       "steps": {
         "0": {
           "title": "Lade deine .apkg hoch",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Wähle eine Notion-Seite",
-          "body": "Verbinde Notion und wähle, wo die Karten landen."
+          "body": "Verbinde Notion und wähle, wo die Notizen landen."
         },
         "2": {
           "title": "Lerne in Notion",
-          "body": "Jede Karte wird zu einem Toggle, den du durchsuchen und bearbeiten kannst."
+          "body": "Jede Notiz wird zu einem Toggle, den du durchsuchen und bearbeiten kannst."
         }
       },
       "formats": {
@@ -188,7 +188,7 @@
       "whatComesAcross": {
         "0": {
           "title": "Vorder- und Rückseiten",
-          "body": "Jede Karte wird zu einer Toggle-Überschrift (Vorderseite), die Rückseite steht darin."
+          "body": "Jede Notiz wird zu einer Toggle-Überschrift (Vorderseite), die Rückseite steht darin. Vorwärts- und Rückwärtskarten derselben Notiz teilen sich einen Toggle."
         },
         "1": {
           "title": "Bilder",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tags",
-          "body": "Die Tags einer Karte stehen kursiv am Ende jedes Toggles."
+          "body": "Die Tags einer Notiz stehen kursiv am Ende jedes Toggles."
         },
         "4": {
           "title": "Unterstapel",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Brauche ich ein Add-on für Notion oder Anki?",
-          "a": "Nein. Du lädst deine .apkg-Datei auf 2anki.net hoch und wir schreiben die Karten in eine Notion-Seite deiner Wahl. Auf keiner Seite musst du etwas installieren."
+          "a": "Nein. Du lädst deine .apkg-Datei auf 2anki.net hoch und wir schreiben die Notizen in eine Notion-Seite deiner Wahl. Auf keiner Seite musst du etwas installieren."
         },
         "1": {
           "q": "Was wird übernommen?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Ist es kostenlos?",
-          "a": "Ja. Kostenlos sind bis zu 1000 Karten pro Import. Für größere Stapel wechsle zu Pro oder teile deinen Stapel in Anki auf (File → Export → Selected Deck) und importiere zweimal."
+          "a": "Ja. Kostenlos sind bis zu 1000 Notizen pro Import. Für größere Stapel wechsle zu Pro oder teile deinen Stapel in Anki auf (File → Export → Selected Deck) und importiere zweimal."
         },
         "4": {
           "q": "Wie groß darf mein Stapel sein?",
-          "a": "Kostenlos: 1000 Karten pro Import. Pro: bis zu 10 000 Notizen pro Import. Über dem Limit importieren wir die ersten Notizen und schreiben oben auf die Notion-Seite, wie viele fehlen."
+          "a": "Kostenlos: 1000 Notizen pro Import. Pro: bis zu 10 000 Notizen pro Import. Über dem Limit importieren wir die ersten Notizen und schreiben oben auf die Notion-Seite, wie viele fehlen."
         }
       },
       "relatedLinks": {

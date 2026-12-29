@@ -24,7 +24,7 @@
     "notionGallery": "Znajdziesz nas w <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Za darmo · do 1000 kart na import",
+    "freeQuota": "Za darmo · do 1000 notatek na import",
     "orPrefix": "albo ",
     "signUpFree": "zarejestruj się za darmo",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Zacznij darmowy import",
       "h1": "Zaimportuj talie Anki do Notion",
-      "subhead": "Prześlij plik .apkg. Odbierz każdą kartę jako listę rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować.",
+      "subhead": "Prześlij plik .apkg. Każda notatka Anki staje się listą rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować.",
       "steps": {
         "0": {
           "title": "Prześlij swój .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Wybierz stronę Notion",
-          "body": "Połącz Notion i wybierz, gdzie trafią karty."
+          "body": "Połącz Notion i wybierz, gdzie trafią notatki."
         },
         "2": {
           "title": "Ucz się w Notion",
-          "body": "Każda karta staje się listą rozwijaną, którą możesz przeszukiwać i edytować."
+          "body": "Każda notatka staje się listą rozwijaną, którą możesz przeszukiwać i edytować."
         }
       },
       "formats": {
@@ -187,8 +187,8 @@
       "whatComesAcrossHeading": "Co dostajesz w Notion",
       "whatComesAcross": {
         "0": {
-          "title": "Przód i tył kart",
-          "body": "Każda karta staje się rozwijanym nagłówkiem (przód), a tył jest w środku."
+          "title": "Przód i tył notatek",
+          "body": "Każda notatka staje się rozwijanym nagłówkiem (przód), a tył jest w środku. Karty w przód i w tył z tej samej notatki dzielą jedną listę rozwijaną."
         },
         "1": {
           "title": "Obrazy",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tagi",
-          "body": "Tagi karty pojawiają się kursywą na dole każdej listy rozwijanej."
+          "body": "Tagi notatki pojawiają się kursywą na dole każdej listy rozwijanej."
         },
         "4": {
           "title": "Podtalie",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Czy potrzebuję dodatku do Notion albo Anki?",
-          "a": "Nie. Przesyłasz plik .apkg na 2anki.net, a my zapisujemy karty na wybranej przez ciebie stronie Notion. Nic nie instalujesz po żadnej stronie."
+          "a": "Nie. Przesyłasz plik .apkg na 2anki.net, a my zapisujemy notatki na wybranej przez ciebie stronie Notion. Nic nie instalujesz po żadnej stronie."
         },
         "1": {
           "q": "Co zostaje zaimportowane?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Czy to za darmo?",
-          "a": "Tak. Plan darmowy obejmuje do 1000 kart na import. Przy większych taliach przejdź na Pro albo podziel talię w Anki (File → Export → Selected Deck) i zrób dwa importy."
+          "a": "Tak. Plan darmowy obejmuje do 1000 notatek na import. Przy większych taliach przejdź na Pro albo podziel talię w Anki (File → Export → Selected Deck) i zrób dwa importy."
         },
         "4": {
           "q": "Jak duża może być moja talia?",
-          "a": "Za darmo: 1000 kart na import. Pro: do 10 000 notatek na import. Powyżej limitu importujemy pierwsze notatki i piszemy na górze strony Notion, ile zostało pominiętych."
+          "a": "Za darmo: 1000 notatek na import. Pro: do 10 000 notatek na import. Powyżej limitu importujemy pierwsze notatki i piszemy na górze strony Notion, ile zostało pominiętych."
         }
       },
       "relatedLinks": {

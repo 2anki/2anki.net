@@ -24,7 +24,7 @@
     "notionGallery": "Presente nella <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratis · fino a 1000 carte per importazione",
+    "freeQuota": "Gratis · fino a 1000 note per importazione",
     "orPrefix": "oppure ",
     "signUpFree": "registrati gratis",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Inizia l'importazione gratuita",
       "h1": "Importa mazzi Anki in Notion",
-      "subhead": "Carica un file .apkg. Ottieni ogni carta come toggle in una pagina di Notion che puoi studiare, cercare e modificare.",
+      "subhead": "Carica un file .apkg. Ogni nota di Anki diventa un toggle in una pagina di Notion che puoi studiare, cercare e modificare.",
       "steps": {
         "0": {
           "title": "Carica il tuo .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Scegli una pagina di Notion",
-          "body": "Collega Notion e scegli dove finiscono le carte."
+          "body": "Collega Notion e scegli dove finiscono le note."
         },
         "2": {
           "title": "Studia in Notion",
-          "body": "Ogni carta diventa un toggle che puoi cercare e modificare."
+          "body": "Ogni nota diventa un toggle che puoi cercare e modificare."
         }
       },
       "formats": {
@@ -188,7 +188,7 @@
       "whatComesAcross": {
         "0": {
           "title": "Fronte e retro",
-          "body": "Ogni carta diventa un titolo toggle (fronte) con il retro al suo interno."
+          "body": "Ogni nota diventa un titolo toggle (fronte) con il retro al suo interno. Le carte dirette e inverse della stessa nota condividono un solo toggle."
         },
         "1": {
           "title": "Immagini",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tag",
-          "body": "I tag della carta compaiono in corsivo in fondo a ogni toggle."
+          "body": "I tag della nota compaiono in corsivo in fondo a ogni toggle."
         },
         "4": {
           "title": "Sottomazzi",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Mi serve un componente aggiuntivo per Notion o Anki?",
-          "a": "No. Carichi il tuo file .apkg su 2anki.net e scriviamo le carte in una pagina di Notion che scegli tu. Niente da installare da nessuna parte."
+          "a": "No. Carichi il tuo file .apkg su 2anki.net e scriviamo le note in una pagina di Notion che scegli tu. Niente da installare da nessuna parte."
         },
         "1": {
           "q": "Cosa viene importato?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "È gratis?",
-          "a": "Sì. Il piano gratuito copre fino a 1000 carte per importazione. Per mazzi più grandi, passa a Pro o dividi il mazzo in Anki (File → Export → Selected Deck) e fai due importazioni."
+          "a": "Sì. Il piano gratuito copre fino a 1000 note per importazione. Per mazzi più grandi, passa a Pro o dividi il mazzo in Anki (File → Export → Selected Deck) e fai due importazioni."
         },
         "4": {
           "q": "Quanto può essere grande il mio mazzo?",
-          "a": "Gratis: 1000 carte per importazione. Pro: fino a 10 000 note per importazione. Oltre il limite, importiamo le prime note e indichiamo in cima alla pagina di Notion quante sono rimaste fuori."
+          "a": "Gratis: 1000 note per importazione. Pro: fino a 10 000 note per importazione. Oltre il limite, importiamo le prime note e indichiamo in cima alla pagina di Notion quante sono rimaste fuori."
         }
       },
       "relatedLinks": {

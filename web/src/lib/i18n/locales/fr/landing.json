@@ -24,7 +24,7 @@
     "notionGallery": "Référencé dans la <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratuit · jusqu'à 1000 cartes par import",
+    "freeQuota": "Gratuit · jusqu'à 1000 notes par import",
     "orPrefix": "ou ",
     "signUpFree": "inscris-toi gratuitement",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Lancer l'import gratuit",
       "h1": "Importe des paquets Anki dans Notion",
-      "subhead": "Téléverse un fichier .apkg. Obtiens chaque carte sous forme de bascule dans une page Notion que tu peux étudier, rechercher et modifier.",
+      "subhead": "Téléverse un fichier .apkg. Chaque note Anki devient une bascule dans une page Notion que tu peux étudier, rechercher et modifier.",
       "steps": {
         "0": {
           "title": "Téléverse ton .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Choisis une page Notion",
-          "body": "Connecte Notion et choisis où arrivent les cartes."
+          "body": "Connecte Notion et choisis où arrivent les notes."
         },
         "2": {
           "title": "Étudie dans Notion",
-          "body": "Chaque carte devient une bascule que tu peux rechercher et modifier."
+          "body": "Chaque note devient une bascule que tu peux rechercher et modifier."
         }
       },
       "formats": {
@@ -188,7 +188,7 @@
       "whatComesAcross": {
         "0": {
           "title": "Recto et verso",
-          "body": "Chaque carte devient un titre à bascule (recto) avec le verso à l'intérieur."
+          "body": "Chaque note devient un titre à bascule (recto) avec le verso à l'intérieur. Les cartes recto et verso d'une même note partagent une seule bascule."
         },
         "1": {
           "title": "Images",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tags",
-          "body": "Les tags de la carte s'affichent en italique en bas de chaque bascule."
+          "body": "Les tags de la note s'affichent en italique en bas de chaque bascule."
         },
         "4": {
           "title": "Sous-paquets",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Ai-je besoin d'un module pour Notion ou Anki ?",
-          "a": "Non. Tu téléverses ton fichier .apkg sur 2anki.net et nous écrivons les cartes dans la page Notion de ton choix. Rien à installer, ni d'un côté ni de l'autre."
+          "a": "Non. Tu téléverses ton fichier .apkg sur 2anki.net et nous écrivons les notes dans la page Notion de ton choix. Rien à installer, ni d'un côté ni de l'autre."
         },
         "1": {
           "q": "Qu'est-ce qui est importé ?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Est-ce gratuit ?",
-          "a": "Oui. L'offre gratuite couvre jusqu'à 1000 cartes par import. Pour un paquet plus grand, passe à Pro ou divise ton paquet dans Anki (File → Export → Selected Deck) et fais deux imports."
+          "a": "Oui. L'offre gratuite couvre jusqu'à 1000 notes par import. Pour un paquet plus grand, passe à Pro ou divise ton paquet dans Anki (File → Export → Selected Deck) et fais deux imports."
         },
         "4": {
           "q": "Quelle taille peut faire mon paquet ?",
-          "a": "Gratuit : 1000 cartes par import. Pro : jusqu'à 10 000 notes par import. Au-delà de la limite, nous importons les premières notes et indiquons en haut de la page Notion combien ont été laissées de côté."
+          "a": "Gratuit : 1000 notes par import. Pro : jusqu'à 10 000 notes par import. Au-delà de la limite, nous importons les premières notes et indiquons en haut de la page Notion combien ont été laissées de côté."
         }
       },
       "relatedLinks": {
