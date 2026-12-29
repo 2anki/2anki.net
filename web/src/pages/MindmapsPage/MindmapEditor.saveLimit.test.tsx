@@ -333,6 +333,35 @@ describe('MindmapEditor autosave over the node limit', () => {
     await waitFor(() => expect(patchedTitles).toEqual(['Cardiology']));
   });
 
+  it('keeps an unsaved label on screen when the map is fetched again after a title rename while over the limit', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const mapFetchCount = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(
+          ([url, init]) =>
+            String(url) === '/api/mindmaps/map-1' &&
+            (init?.method ?? 'GET') === 'GET'
+        ).length;
+    const canvas = await renderLoadedEditor();
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    const fetchesBeforeRename = mapFetchCount();
+
+    const title = screen.getAllByTitle('Click to rename')[0];
+    storedMap = { ...storedMap, title: 'Cardiology' };
+    title.innerText = 'Cardiology';
+    fireEvent.blur(title);
+
+    await waitFor(() => expect(patchedTitles).toEqual(['Cardiology']));
+    await waitFor(() =>
+      expect(mapFetchCount()).toBeGreaterThan(fetchesBeforeRename)
+    );
+    await waitPastTheSaveDebounce();
+
+    expect(canvas).toHaveTextContent('Beta blocker');
+  });
+
   it('downloads the saved map while saves are blocked by the node limit', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const canvas = await renderLoadedEditor();
