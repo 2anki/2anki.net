@@ -86,7 +86,9 @@ describe('LandingPage block languages under a Japanese app', () => {
 
   it('marks the translated deck-to-Notion questions with the app language', () => {
     renderLanding(ankiToNotionCopy);
-    const question = screen.getByText('Notion や Anki のアドオンは必要ですか?');
+    const question = screen.getByText(
+      'Notion や Anki のアドオンは必要ですか？'
+    );
     expect(langOf(question)).toBe('ja');
   });
 
