@@ -62,7 +62,7 @@ interface HeroActionProps {
   heroSlot?: ReactNode;
   ctaHref?: string;
   ctaLabel?: string;
-  copyLanguage: string;
+  ctaLanguage: string;
   setErrorMessage: ErrorHandlerType;
   registerHref: string;
   dayPassPrice: string;
@@ -77,7 +77,7 @@ function HeroAction({
   heroSlot,
   ctaHref,
   ctaLabel,
-  copyLanguage,
+  ctaLanguage,
   setErrorMessage,
   registerHref,
   dayPassPrice,
@@ -97,7 +97,7 @@ function HeroAction({
         <a
           href={ctaHref}
           className={`${sharedStyles.btnPrimary} ${styles.ctaButton}`}
-          lang={copyLanguage}
+          lang={ctaLanguage}
         >
           {ctaLabel}
         </a>
@@ -190,6 +190,7 @@ function LandingPage({
     : undefined;
 
   const pageKeyPrefix = `pages.${pageKey}`;
+  const ctaLabelKey = `${pageKeyPrefix}.ctaLabel`;
   const whatComesAcrossHeadingKey = `${pageKeyPrefix}.whatComesAcrossHeading`;
   const whatComesAcrossHeading =
     copy.whatComesAcrossHeading == null
@@ -258,8 +259,12 @@ function LandingPage({
             <HeroAction
               heroSlot={heroSlot}
               ctaHref={copy.ctaHref}
-              ctaLabel={copy.ctaLabel}
-              copyLanguage={copyLanguage}
+              ctaLabel={
+                copy.ctaLabel == null
+                  ? undefined
+                  : pageText(ctaLabelKey, copy.ctaLabel)
+              }
+              ctaLanguage={languageOfKey(ctaLabelKey)}
               setErrorMessage={setErrorMessage}
               registerHref={registerHref}
               dayPassPrice={passPrices['24h']}

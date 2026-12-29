@@ -139,6 +139,7 @@
       }
     },
     "anki-to-notion": {
+      "ctaLabel": "Start free import",
       "h1": "Import Anki decks into Notion",
       "subhead": "Upload an .apkg file. Get every card as a toggle in a Notion page you can study, search, and edit.",
       "steps": {
@@ -280,6 +281,68 @@
     "notion-to-anki": {
       "h1": "Notion to Anki: turn pages, toggles, and tables into cards",
       "subhead": "Connect Notion and paste a page link, or upload an export. Toggles become front-and-back cards. Download a .apkg.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Does this work with toggles and callouts?",
+          "a": "Yes. Toggles become front/back cards. Strikethrough text in the page body becomes a tag on every card in that deck. If a block type isn't handled the way you'd like, send the page to support@2anki.net and we'll take a look."
+        },
+        "1": {
+          "q": "Do I need a Notion integration token?",
+          "a": "Yes — connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time."
+        },
+        "2": {
+          "q": "What happens to images and code blocks?",
+          "a": "Both come across. Images embed in the card, code blocks keep their formatting. Anything we can't fetch is replaced with a short note so the card still works."
+        },
+        "3": {
+          "q": "Will it sync when I edit the Notion page later?",
+          "a": "A one-time conversion is a snapshot. Re-paste the link to make a fresh deck with your edits."
+        },
+        "4": {
+          "q": "Can I convert a Notion export without connecting?",
+          "a": "Yes. Export the page from Notion (the … menu, then Export, then HTML), then upload the .zip on the upload page, no connection needed. The Notion export to Anki page has the full walkthrough."
+        },
+        "5": {
+          "q": "Can I convert a Notion database?",
+          "a": "Yes. 2anki turns one row into one card and picks the front and back columns by name, matching headers like Term and Definition, and falling back to the first two columns when it cannot. See the Notion tables to Anki page for how multi-column tables map."
+        },
+        "6": {
+          "q": "How do I make cloze cards from Notion?",
+          "a": "Wrap the answer in inline code in a toggle heading, or write {{c1::...}} there, and 2anki makes a real Anki cloze card where {{c1::...}} stays clickable. Reading a cloze from the toggle content is a separate option that is off by default."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion toggles to Anki",
+        "1": "Convert a Notion export to Anki",
+        "2": "Convert Notion tables to Anki",
+        "3": "Which Notion blocks convert",
+        "4": "Convert Markdown and Obsidian notes to Anki",
+        "5": "Convert a PDF to Anki",
+        "6": "Anki for Japanese learners",
+        "7": "Browse every converter"
+      },
       "example": {
         "deck": "Biology::Cell respiration",
         "noteType": "Basic",
@@ -302,6 +365,53 @@
     "pdf-to-anki": {
       "h1": "Make Anki flashcards from a PDF",
       "subhead": "Drop a PDF and we'll pull out the text you can turn into cards.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Will it read scanned PDFs?",
+          "a": "Only if the scan has a text layer (OCR). Most modern textbooks and slide exports do. A photo of a page with no text layer can still become image cards: 2anki asks whether two pages make one card or each page makes its own. For text cards, run it through an OCR tool first — macOS Preview and Adobe Acrobat both do this — then turn on \"Extract text from PDFs\" in the card options."
+        },
+        "1": {
+          "q": "How does it pick what becomes a card?",
+          "a": "A short line followed by longer text counts as a heading. Each heading becomes a card front and the text under it becomes the back. When a PDF has little text per page, like many slide exports, 2anki asks whether to make image cards instead; turn on \"Extract text from PDFs\" in the card options to make text cards from it. You can edit the cards in Anki after — we don't lock anything down."
+        },
+        "2": {
+          "q": "Can I upload a whole textbook?",
+          "a": "Yes, but big PDFs take longer and can create huge decks. We recommend uploading one chapter at a time — easier to review, easier to share, and Anki handles 500-card decks better than 50,000-card ones."
+        },
+        "3": {
+          "q": "What about diagrams and equations?",
+          "a": "Diagrams come across as embedded images. Equations rendered as images stay images; equations stored as text need MathJax enabled in your Anki card template to display."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert PowerPoint slides to Anki",
+        "1": "Turn medical lecture slides into Anki cards",
+        "2": "Convert Markdown and Obsidian notes to Anki",
+        "3": "Convert Notion pages to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Biochemistry::Lecture 4 Glycolysis",
         "noteType": "Basic",
