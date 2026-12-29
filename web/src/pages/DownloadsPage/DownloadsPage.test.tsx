@@ -742,6 +742,28 @@ describe('DownloadsPage failure reason panel', () => {
     ).toBeInTheDocument();
   });
 
+  it('gives a job that unpacked past the limit the next step, not the server sentence', () => {
+    mockJobs = [
+      buildJob({
+        status: 'failed',
+        title: 'Export-1234.zip',
+        job_reason_failure:
+          'This upload is too large to process — it decompresses to over 4.0 GB. Split it into smaller uploads and try again.',
+      }),
+    ];
+    renderAt('/downloads');
+    fireEvent.click(
+      screen.getByRole('button', { name: /Show failure reason/i })
+    );
+
+    expect(
+      screen.getByText(
+        'This upload is too large to process. Split it into smaller uploads and try again.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/decompresses to over/)).toBeNull();
+  });
+
   it('wraps the failure reason in the element the narrow-screen sticky rules select', () => {
     mockJobs = [
       buildJob({

@@ -81,8 +81,8 @@
       "fileTooBig": "Ce fichier dépasse la limite de {{limit}}",
       "allCardsUsed": "Tu as utilisé tes {{limit}} cartes ce mois-ci",
       "overFreeLimit": "Cette conversion dépasse ta limite gratuite de {{limit}} cartes par mois",
-      "descFileAnon": "Les fichiers de plus de 100 MB nécessitent une offre payante. Divise le fichier et réessaie, ou crée un compte et passe à une offre supérieure pour des envois jusqu'à environ 10 GB.",
-      "descFileUser": "Divise le fichier, ou passe à une offre supérieure pour des envois jusqu'à environ 10 GB.",
+      "upgradeFileAnon": "Ou crée un compte et passe à une offre supérieure pour des envois jusqu'à environ 10 GB.",
+      "upgradeFileUser": "Ou passe à une offre supérieure pour des envois jusqu'à environ 10 GB.",
       "descCardsAnon": "Crée un compte gratuit pour commencer à convertir, ou passe à une offre supérieure pour ne plus avoir de limite mensuelle.",
       "descCardsUser": "Passe à une offre supérieure pour ne plus avoir de limite mensuelle, ou attends le mois prochain.",
       "usage": "{{used}} / {{limit}} cartes · réinitialisé le {{resetsOn}}, quand tes cartes gratuites reviennent",
@@ -91,6 +91,11 @@
       "seePlans": "Voir les offres",
       "checkoutError": "Impossible de démarrer le paiement. Réessaie, ou écris à support@2anki.net.",
       "checkoutOffline": "Impossible de démarrer le paiement. Vérifie ta connexion et réessaie."
+    },
+    "oversizedStep": {
+      "pdf": "Découpe le PDF en parties plus petites et envoie-les une par une.",
+      "zip": "Exporte moins de pages à la fois depuis Notion, ou répartis les fichiers dans des ZIP plus petits.",
+      "office": "Compresse les images qu'il contient, enregistre une copie et envoie-la."
     },
     "dropzone": {
       "dropActive": "Dépose-le ici",

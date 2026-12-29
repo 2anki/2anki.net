@@ -210,6 +210,10 @@ import {
 } from './helpers/findRecoveredUpload';
 import { joinLiveSentences } from './helpers/joinLiveSentences';
 import {
+  largestFileName,
+  oversizedUploadStepKey,
+} from './helpers/oversizedUploadStep';
+import {
   HANDOFF_FILE_STATE_KEY,
   readHandoffFile,
 } from '../../../../lib/deckUpload/deckUploadAnswer';
@@ -306,16 +310,16 @@ function monthlyLimitOnRedirect(
     : null;
 }
 
-function getLimitDescriptionKey(
-  kind: 'file_size' | 'card_count',
+function getCardLimitDescriptionKey(
   context: 'anonymous' | 'logged_in'
 ): string {
-  if (kind === 'file_size') {
-    if (context === 'anonymous') return 'upload.limit.descFileAnon';
-    return 'upload.limit.descFileUser';
-  }
   if (context === 'anonymous') return 'upload.limit.descCardsAnon';
   return 'upload.limit.descCardsUser';
+}
+
+function getFileLimitUpgradeKey(context: 'anonymous' | 'logged_in'): string {
+  if (context === 'anonymous') return 'upload.limit.upgradeFileAnon';
+  return 'upload.limit.upgradeFileUser';
 }
 
 function decodeFilename(filename: string | null): string | null {
@@ -922,6 +926,10 @@ function UploadForm({
   // The resend button whose account check is running: it reads "Checking
   // who's signed in" while every resend button waits.
   const [resendTapped, setResendTapped] = useState<string | null>(null);
+  const [oversizedRefusal, setOversizedRefusal] = useState<{
+    error: UploadErrorBody;
+    fileName: string | null;
+  } | null>(null);
   const resendPending = resendTapped != null;
   const lastFormDataRef = useRef<FormData | null>(null);
   const [waitingForDeck, setWaitingForDeck] = useState(false);
@@ -2043,7 +2051,11 @@ function UploadForm({
   // for a file's size differs.
   const applyRemoteUploadResponse = async (
     request: Response,
-    picked: { filename: string | null; sizeBytes: number | null }
+    picked: {
+      filename: string | null;
+      sizeBytes: number | null;
+      soleFileName: string | null;
+    }
   ): Promise<void> => {
     if (request.redirected) {
       const redirectUrl = new URL(request.url, globalThis.location.origin);
@@ -2055,6 +2067,7 @@ function UploadForm({
         const kind = getLimitKind(redirectUrl);
         setLimitInfo({
           filename: picked.filename,
+          oversizedFileName: picked.soleFileName,
           fileSizeBytes: kind === 'file_size' ? picked.sizeBytes : null,
           kind,
           monthlyLimit: monthlyLimitOnRedirect(redirectUrl, kind),
@@ -2071,6 +2084,11 @@ function UploadForm({
     }
     if (request.status !== 200) {
       const message = await extractErrorMessage(request);
+      setOversizedRefusal(
+        request.status === 413
+          ? { error: message, fileName: picked.soleFileName }
+          : null
+      );
       setLocalError(message);
       setZoneState(zoneStateForUploadError(message));
       return;
@@ -2105,6 +2123,7 @@ function UploadForm({
       await applyRemoteUploadResponse(request, {
         filename: first?.name ?? null,
         sizeBytes: first?.bytes ?? null,
+        soleFileName: files.length === 1 ? first.name : null,
       });
     } catch (error) {
       setLocalError(toFriendlyThrownError(error));
@@ -2163,6 +2182,7 @@ function UploadForm({
       await applyRemoteUploadResponse(request, {
         filename: first?.name ?? null,
         sizeBytes: first?.sizeBytes ?? null,
+        soleFileName: files.length === 1 ? first.name : null,
       });
     } catch (error) {
       setLocalError(toFriendlyThrownError(error));
@@ -2219,6 +2239,7 @@ function UploadForm({
     const kind = getLimitKind(redirectUrl);
     setLimitInfo({
       filename: firstFile?.name ?? null,
+      oversizedFileName: largestFileName(uploadedFiles),
       fileSizeBytes: kind === 'file_size' ? (firstFile?.size ?? null) : null,
       kind,
       monthlyLimit: monthlyLimitOnRedirect(redirectUrl, kind),
@@ -2287,6 +2308,11 @@ function UploadForm({
       // non-JSON response — fall through to error
     }
     const message = await extractErrorMessage(request);
+    setOversizedRefusal(
+      request.status === 413
+        ? { error: message, fileName: largestFileName(uploadedFiles) }
+        : null
+    );
     setLocalError(message);
     setZoneState(zoneStateForUploadError(message));
     // The server refused a resend under a session other than the one that
@@ -2530,10 +2556,13 @@ function UploadForm({
   const refuseOversizedUpload = async (
     uploadedFiles: File[]
   ): Promise<boolean> => {
-    if (
-      findOversizedFile(uploadedFiles, UPLOAD_FILE_PAYING_MAX_BYTES) != null
-    ) {
+    const overPaid = findOversizedFile(
+      uploadedFiles,
+      UPLOAD_FILE_PAYING_MAX_BYTES
+    );
+    if (overPaid != null) {
       setNetworkRetryFiles(null);
+      setOversizedRefusal({ error: FILE_TOO_LARGE, fileName: overPaid.name });
       setLocalError(FILE_TOO_LARGE);
       setZoneState('error');
       return true;
@@ -2552,6 +2581,7 @@ function UploadForm({
     if (!stillFree) return false;
     setLimitInfo({
       filename: overFree.name,
+      oversizedFileName: overFree.name,
       fileSizeBytes: overFree.size,
       kind: 'file_size',
       monthlyLimit: null,
@@ -4321,16 +4351,18 @@ function UploadForm({
   const renderLimitState = () => {
     const { isFileSize, monthlyCopy, title } = limitWallCopy();
     const limitContext = showSignInPrompt ? 'anonymous' : 'logged_in';
-    const description =
-      monthlyCopy == null
-        ? t(
-            getLimitDescriptionKey(
-              isFileSize ? 'file_size' : 'card_count',
-              limitContext
-            )
-          )
-        : `${monthlyCopy.usage} ${monthlyCopy.plan}`;
     const displayedFilename = decodeFilename(limitInfo?.filename ?? null);
+    let description: string;
+    if (monthlyCopy != null) {
+      description = `${monthlyCopy.usage} ${monthlyCopy.plan}`;
+    } else if (isFileSize) {
+      const oversizedFileName = decodeFilename(
+        limitInfo?.oversizedFileName ?? null
+      );
+      description = `${t(oversizedUploadStepKey(oversizedFileName))} ${t(getFileLimitUpgradeKey(limitContext))}`;
+    } else {
+      description = t(getCardLimitDescriptionKey(limitContext));
+    }
 
     return (
       <div className={formStyles.limitContent}>
@@ -4627,6 +4659,12 @@ function UploadForm({
           title: t('upload.form.readErrorTitle'),
           detail: t('upload.form.readErrorDetail'),
         };
+    if (
+      localError?.code === 'too_large' &&
+      oversizedRefusal?.error === localError
+    ) {
+      classified.detail = t(oversizedUploadStepKey(oversizedRefusal.fileName));
+    }
     const errorText = classified.detail
       ? `${classified.title} ${classified.detail}`
       : classified.title;
@@ -4749,6 +4787,10 @@ function UploadForm({
     }
     if (lockedPdfInfo.file.size > PDF_UNLOCK_MAX_BYTES) {
       setLockedPdfInfo(null);
+      setOversizedRefusal({
+        error: FILE_TOO_LARGE,
+        fileName: lockedPdfInfo.file.name,
+      });
       setLocalError(FILE_TOO_LARGE);
       setZoneState('error');
       return;

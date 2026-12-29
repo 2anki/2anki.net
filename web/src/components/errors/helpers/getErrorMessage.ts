@@ -327,6 +327,11 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     title: 'This file is too large to convert in one go.',
     detail: 'Split it into smaller files and convert each one separately.',
   },
+  too_many_files: {
+    title: "That's more files than one upload takes.",
+    detail:
+      'Put them in one ZIP and upload that, or send them in smaller batches.',
+  },
   password_protected_pdf: {
     title: 'This PDF is password-protected.',
     detail:
@@ -514,9 +519,24 @@ function classifySettingTooLong(
   };
 }
 
+function classifyTooManyFiles(cap: number): FriendlyError {
+  const defaults = UPLOAD_CODE_DEFAULTS.too_many_files as FriendlyError;
+  return {
+    title: tr(
+      'upload.too_many_files.titleWithCap',
+      "That's more than {{cap}} files for one upload.",
+      { cap }
+    ),
+    detail: tr('upload.too_many_files.detail', defaults.detail ?? ''),
+  };
+}
+
 export function classifyUploadError(body: UploadErrorBody): FriendlyError {
   if (body.code === 'setting_too_long') {
     return classifySettingTooLong(body.setting);
+  }
+  if (body.code === 'too_many_files' && body.cap != null) {
+    return classifyTooManyFiles(body.cap);
   }
   const defaults = uploadCodeDefaults(body.code);
   if (defaults) return localizeUploadCode(body.code, defaults);

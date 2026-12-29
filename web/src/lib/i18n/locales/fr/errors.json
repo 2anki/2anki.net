@@ -85,6 +85,11 @@
       "title": "Ce fichier est trop volumineux pour être converti d'un coup.",
       "detail": "Découpe-le en fichiers plus petits et convertis-les un par un."
     },
+    "too_many_files": {
+      "title": "C'est plus de fichiers qu'un envoi n'en accepte.",
+      "titleWithCap": "C'est plus de {{cap}} fichiers pour un seul envoi.",
+      "detail": "Mets-les dans un seul ZIP et envoie-le, ou envoie-les en lots plus petits."
+    },
     "too_large_notion": {
       "title": "Cet export est trop volumineux pour être converti d'un coup.",
       "detail": "Découpe-le en sous-pages Notion plus petites et convertis-les séparément."

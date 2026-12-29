@@ -276,3 +276,53 @@ describe('UploadForm refusal of a page nested too deeply, in German', () => {
     expect(container.textContent).not.toContain('nested inside each other');
   });
 });
+
+describe('UploadForm refusal of too many files, in German', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('de');
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the German too-many-files copy with the cap, not the English server message', async () => {
+    const jsonBody = {
+      code: 'too_many_files',
+      cap: 21,
+      message:
+        'Upload failed — that’s more than 21 files at once. Send them in smaller batches.',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 400,
+        clone: () => ({ json: () => Promise.resolve(jsonBody) }),
+        text: () => Promise.resolve(JSON.stringify(jsonBody)),
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+      })
+    );
+    const { container } = renderUploadForm();
+    const input = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      value: [new File(['x'], 'notes.pdf')],
+    });
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
+    expect(
+      await screen.findByText(
+        'Das sind mehr als 21 Dateien für einen Upload. Pack sie in ein ZIP und lade es hoch, oder lade sie in kleineren Gruppen hoch.'
+      )
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toContain('more than 21 files');
+  });
+});

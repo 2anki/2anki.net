@@ -91,6 +91,11 @@
       "title": "Ten plik jest za duży, aby przekonwertować go za jednym razem.",
       "detail": "Podziel go na mniejsze pliki i przekonwertuj każdy osobno."
     },
+    "too_many_files": {
+      "title": "To więcej plików, niż można przesłać za jednym razem.",
+      "titleWithCap": "Za jednym razem można przesłać najwyżej {{cap}} plików.",
+      "detail": "Spakuj je do jednego ZIP-a i prześlij go albo wysyłaj je w mniejszych partiach."
+    },
     "too_large_notion": {
       "title": "Ten eksport jest za duży, aby przekonwertować go za jednym razem.",
       "detail": "Podziel go na mniejsze podstrony Notion i przekonwertuj każdą osobno."

@@ -88,6 +88,20 @@ describe('classifyUploadError in German', () => {
     expect(result.title).toBe('Diese .apkg-Datei ist beschädigt.');
     expect(result.detail).toContain('support@2anki.net');
   });
+
+  it('names the file cap in German, not the English server sentence', () => {
+    const result = classifyUploadError({
+      code: 'too_many_files',
+      cap: 21,
+      message:
+        'Upload failed — that’s more than 21 files at once. Send them in smaller batches.',
+    });
+    expect(result).toEqual({
+      title: 'Das sind mehr als 21 Dateien für einen Upload.',
+      detail:
+        'Pack sie in ein ZIP und lade es hoch, oder lade sie in kleineren Gruppen hoch.',
+    });
+  });
 });
 
 describe('deck-builder crash and Claude refusal copy in German', () => {

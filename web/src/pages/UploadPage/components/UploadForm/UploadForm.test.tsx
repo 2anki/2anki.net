@@ -6878,6 +6878,17 @@ describe('limit state', () => {
     expect(title?.textContent).toMatch(/100 MB/i);
   });
 
+  it('gives the generic next step on a file_size wall the server sent for an unnamed file', async () => {
+    setUserLocals(loggedInData);
+    stubLimitFetch('file_size');
+    const container = await submitAndReachLimit();
+    expect(
+      container.querySelector('[class*="limitDescription"]')?.textContent
+    ).toBe(
+      'Split it into smaller files and convert each one separately. Or upgrade for uploads up to about 10 GB.'
+    );
+  });
+
   it('says all 100 cards used when usage is at the cap', async () => {
     setUserLocals(loggedInData);
     mockUseCardUsage.mockReturnValue({

@@ -85,6 +85,11 @@
       "title": "Este archivo es demasiado grande para convertirlo de una vez.",
       "detail": "Divídelo en archivos más pequeños y convierte cada uno por separado."
     },
+    "too_many_files": {
+      "title": "Son más archivos de los que admite una subida.",
+      "titleWithCap": "Son más de {{cap}} archivos para una sola subida.",
+      "detail": "Ponlos en un ZIP y súbelo, o envíalos en tandas más pequeñas."
+    },
     "too_large_notion": {
       "title": "Esta exportación es demasiado grande para convertirla de una vez.",
       "detail": "Divídela en subpáginas de Notion más pequeñas y convierte cada una por separado."

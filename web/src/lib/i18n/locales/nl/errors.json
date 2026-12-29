@@ -85,6 +85,11 @@
       "title": "Dit bestand is te groot om in één keer om te zetten.",
       "detail": "Splits het op in kleinere bestanden en zet ze één voor één om."
     },
+    "too_many_files": {
+      "title": "Dat zijn meer bestanden dan één upload aankan.",
+      "titleWithCap": "Dat zijn meer dan {{cap}} bestanden voor één upload.",
+      "detail": "Zet ze in één ZIP en upload die, of stuur ze in kleinere groepen."
+    },
     "too_large_notion": {
       "title": "Deze export is te groot om in één keer om te zetten.",
       "detail": "Splits hem op in kleinere Notion-subpagina's en zet elke pagina afzonderlijk om."

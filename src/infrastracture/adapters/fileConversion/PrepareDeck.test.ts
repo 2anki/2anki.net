@@ -2976,6 +2976,25 @@ describe('PrepareDeck — PowerPoint text-first cards', () => {
     expect(renderPdfPageImages).not.toHaveBeenCalled();
   });
 
+  it('converts a presentation whose slide text is over the read budget from its pages, never refusing it', async () => {
+    const { PptxTooLargeError } = await vi.importActual<
+      typeof import('../../../lib/parser/sourceUnits/extractPptxSourceUnits')
+    >('../../../lib/parser/sourceUnits/extractPptxSourceUnits');
+    extractPptxSourceUnits.mockImplementationOnce(() => {
+      throw new PptxTooLargeError();
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      await runDeck('lecture.pptx');
+    } finally {
+      warn.mockRestore();
+    }
+
+    expect(convertPDFToImages).toHaveBeenCalledTimes(1);
+    expect(renderPdfPageImages).not.toHaveBeenCalled();
+  });
+
   it('keeps the page-image path for the binary .ppt format', async () => {
     await runDeck('old.ppt');
 

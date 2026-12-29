@@ -298,7 +298,9 @@ describe('UploadForm refuses a file over the upload limit before sending it', ()
       await screen.findByText(OVER_FREE_TITLE, { selector: 'p' })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Files over 100 MB need a paid plan\./)
+      screen.getByText(
+        /Or create an account and upgrade for uploads up to about 10 GB\./
+      )
     ).toBeInTheDocument();
     await settle();
     expect(uploadsSent(fetchMock)).toEqual([]);
@@ -981,5 +983,446 @@ describe('UploadForm unlock of a locked PDF', () => {
     await unlock();
 
     await waitFor(() => expect(unlocksSent(fetchMock)).toHaveLength(1));
+  });
+});
+
+describe('UploadForm gives a next step that fits the oversized file', () => {
+  const PDF_STEP = 'Split the PDF into smaller parts and upload each one.';
+  const ZIP_STEP =
+    'Export fewer pages from Notion at a time, or split the files across smaller ZIPs.';
+  const OFFICE_STEP =
+    'Compress the pictures in it, save a copy, and upload that.';
+  const GENERIC_STEP =
+    'Split it into smaller files and convert each one separately.';
+  const UPGRADE_USER = 'Or upgrade for uploads up to about 10 GB.';
+  const UPGRADE_ANON =
+    'Or create an account and upgrade for uploads up to about 10 GB.';
+
+  const wallDescription = (container: HTMLElement) =>
+    container.querySelector('[class*="limitDescription"]')?.textContent;
+
+  function stubServerAnswer(status: number, body: object): Mock {
+    const fetchMock = vi.fn((url: string) =>
+      url === '/api/upload/file'
+        ? Promise.resolve(
+            new Response(JSON.stringify(body), {
+              status,
+              headers: { 'Content-Type': 'application/json' },
+            })
+          )
+        : Promise.resolve(new Response(null, { status: 204 }))
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it.each([
+    ['Export-1234.zip', ZIP_STEP],
+    ['lecture.pdf', PDF_STEP],
+    ['notes.docx', OFFICE_STEP],
+    ['slides.pptx', OFFICE_STEP],
+    ['page.html', GENERIC_STEP],
+  ])(
+    'tells a signed-in free user over the free limit with %s what to do',
+    async (name, step) => {
+      setLocals(signedInFree);
+      stubServer();
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [
+        fileOfSize(name, UPLOAD_FILE_FREE_MAX_BYTES + 1),
+      ]);
+      await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+      expect(wallDescription(container)).toBe(`${step} ${UPGRADE_USER}`);
+    }
+  );
+
+  it('tells a signed-out visitor over the free limit what to do with a Notion export', async () => {
+    setLocals(signedOut);
+    stubServer();
+    const { container } = renderForm();
+
+    await pickAndSubmit(container, [
+      fileOfSize('Export-1234.zip', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+    ]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${ZIP_STEP} ${UPGRADE_ANON}`);
+  });
+
+  it('names the step for the oversized file in a drop, not the first file', async () => {
+    setLocals(signedInFree);
+    stubServer();
+    const { container } = renderForm();
+
+    await drop(container, [
+      fileOfSize('notes.docx', 1024),
+      fileOfSize('scans.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+    ]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${PDF_STEP} ${UPGRADE_USER}`);
+  });
+
+  it('tells a paying user over the paid limit with a Notion export what to do', async () => {
+    setLocals(paying);
+    stubServer();
+    const { container } = renderForm();
+
+    await pickAndSubmit(container, [
+      fileOfSize('Export-1234.zip', UPLOAD_FILE_PAYING_MAX_BYTES + 1),
+    ]);
+
+    expect(
+      await screen.findByText(
+        `This file is too large to convert in one go. ${ZIP_STEP}`
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('names the step for the oversized file when a paying drop has a smaller file first', async () => {
+    setLocals(paying);
+    stubServer();
+    const { container } = renderForm();
+
+    await drop(container, [
+      fileOfSize('notes.docx', 1024),
+      fileOfSize('Export-1234.zip', UPLOAD_FILE_PAYING_MAX_BYTES + 1),
+    ]);
+
+    expect(
+      await screen.findByText(
+        `This file is too large to convert in one go. ${ZIP_STEP}`
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('tells a free user what to do when the server refuses a PDF as too large', async () => {
+    setLocals(signedInFree, {
+      refetch: vi.fn().mockResolvedValue({ status: 'error', data: undefined }),
+    });
+    stubTooLargeServer();
+    const { container } = renderForm();
+
+    await pickAndSubmit(container, [
+      fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+    ]);
+
+    expect(
+      await screen.findByText(
+        `This file is too large to convert in one go. ${PDF_STEP}`
+      )
+    ).toBeInTheDocument();
+    await settle();
+  });
+
+  it('tells a paying user what to do with a locked PDF over the unlock limit', async () => {
+    setLocals(paying);
+    stubServerAnswer(400, {
+      error: 'needs_password',
+      reason: 'missing_password',
+    });
+    const { container } = renderForm();
+
+    await pickAndSubmit(container, [
+      fileOfSize('locked.pdf', PDF_UNLOCK_MAX_BYTES + 1),
+    ]);
+    fireEvent.change(await screen.findByLabelText('PDF password'), {
+      target: { value: 'open-sesame' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+    });
+
+    expect(
+      await screen.findByText(
+        `This file is too large to convert in one go. ${PDF_STEP}`
+      )
+    ).toBeInTheDocument();
+    await settle();
+  });
+
+  it.each([
+    ['one picked ZIP', ['export.zip'], ZIP_STEP],
+    ['two picked ZIPs', ['export.zip', 'notes.zip'], GENERIC_STEP],
+  ])(
+    'gives a refused Dropbox import of %s its own step, not the earlier local PDF one',
+    async (_label, names, step) => {
+      const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
+      process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+      const dropboxWindow = window as unknown as { Dropbox?: unknown };
+      dropboxWindow.Dropbox = {
+        choose: ({ success }: { success: (files: unknown[]) => void }) => {
+          success(
+            names.map((name, index) => ({
+              id: `id:${index}`,
+              name,
+              bytes: 200,
+              icon: 'page_white_compressed',
+              isDir: false,
+              link: `https://dl.dropboxusercontent.com/x/${name}`,
+              linkType: 'direct',
+            }))
+          );
+        },
+      };
+      try {
+        setLocals(signedInFree, {
+          refetch: vi
+            .fn()
+            .mockResolvedValue({ status: 'error', data: undefined }),
+        });
+        const fetchMock = vi.fn((url: string) =>
+          url === '/api/upload/file' || url === '/api/upload/dropbox'
+            ? Promise.resolve(
+                new Response(
+                  JSON.stringify({
+                    code: 'too_large',
+                    message: 'Upload failed.',
+                  }),
+                  {
+                    status: 413,
+                    headers: { 'Content-Type': 'application/json' },
+                  }
+                )
+              )
+            : Promise.resolve(new Response(null, { status: 204 }))
+        );
+        vi.stubGlobal('fetch', fetchMock);
+        const { container } = renderForm();
+
+        await pickAndSubmit(container, [
+          fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+        ]);
+        await screen.findByText(
+          `This file is too large to convert in one go. ${PDF_STEP}`
+        );
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        });
+        await act(async () => {
+          (
+            container.querySelector(
+              'button[aria-label="Choose from Dropbox"]'
+            ) as HTMLButtonElement
+          ).click();
+        });
+
+        expect(
+          await screen.findByText(
+            `This file is too large to convert in one go. ${step}`
+          )
+        ).toBeInTheDocument();
+        await settle();
+      } finally {
+        delete dropboxWindow.Dropbox;
+        process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
+      }
+    }
+  );
+
+  it.each([
+    [
+      'names the cap the server sent',
+      { cap: 21 },
+      "That's more than 21 files for one upload.",
+    ],
+    [
+      'keeps a title without a number when no cap came',
+      {},
+      "That's more files than one upload takes.",
+    ],
+  ])(
+    'tells a user who sent too many files to put them in one ZIP: %s',
+    async (_label, extra, title) => {
+      setLocals(signedInFree);
+      stubServerAnswer(400, {
+        code: 'too_many_files',
+        message:
+          'Upload failed — that’s more than 21 files at once. Send them in smaller batches.',
+        ...extra,
+      });
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [fileOfSize('notes.pdf', 1024)]);
+
+      expect(
+        await screen.findByText(
+          `${title} Put them in one ZIP and upload that, or send them in smaller batches.`
+        )
+      ).toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    [
+      'Export-1234.zip',
+      'This upload is too large to process — it decompresses to over 4.0 GB. Split it into smaller uploads and try again.',
+    ],
+    [
+      'grades.xlsx',
+      'This upload is too large to process — it decompresses to over 0.5 GB. Split it into smaller uploads and try again.',
+    ],
+  ])(
+    'tells a user whose %s unpacks past the limit what to do',
+    async (name, message) => {
+      setLocals(signedInFree);
+      stubServerAnswer(400, { code: 'zip_too_large', message });
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [fileOfSize(name, 1024)]);
+
+      expect(
+        await screen.findByText(
+          'This upload is too large to process. Split it into smaller uploads and try again.'
+        )
+      ).toBeInTheDocument();
+      expect(container.textContent).not.toContain('decompresses');
+    }
+  );
+
+  it.each(['notes.docx', 'slides.pptx', 'lecture.pdf'])(
+    'keeps the generic step when %s ran out of memory or was too long to read',
+    async (name) => {
+      setLocals(signedInFree);
+      stubServerAnswer(400, {
+        code: 'too_large',
+        message:
+          'This file is too large to convert in one go. Split it into smaller files and convert each one separately.',
+      });
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [fileOfSize(name, 1024)]);
+
+      expect(
+        await screen.findByText(
+          `This file is too large to convert in one go. ${GENERIC_STEP}`
+        )
+      ).toBeInTheDocument();
+    }
+  );
+
+  it('drops the oversized-file step when the next refusal is about memory, not size', async () => {
+    setLocals(signedInFree, {
+      refetch: vi.fn().mockResolvedValue({ status: 'error', data: undefined }),
+    });
+    stubTooLargeServer();
+    const { container } = renderForm();
+
+    await pickAndSubmit(container, [
+      fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+    ]);
+    await screen.findByText(
+      `This file is too large to convert in one go. ${PDF_STEP}`
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    stubServerAnswer(400, {
+      code: 'too_large',
+      message:
+        'This file is too large to convert in one go. Split it into smaller files and convert each one separately.',
+    });
+    await pickAndSubmit(container, [fileOfSize('notes.docx', 1024)]);
+
+    expect(
+      await screen.findByText(
+        `This file is too large to convert in one go. ${GENERIC_STEP}`
+      )
+    ).toBeInTheDocument();
+    await settle();
+  });
+
+  function stubFileSizeWallRedirect(): Mock {
+    const fetchMock = vi.fn((url: string) =>
+      url === '/api/upload/file' || url === '/api/upload/dropbox'
+        ? Promise.resolve({
+            redirected: true,
+            url: 'http://localhost/limit?kind=file_size',
+            status: 200,
+            headers: new Headers({}),
+            blob: () => Promise.resolve(new Blob([])),
+          })
+        : Promise.resolve(new Response(null, { status: 204 }))
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  async function pickFromDropbox(
+    container: HTMLElement,
+    picks: Array<[string, number]>
+  ): Promise<void> {
+    const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
+    process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+    const dropboxWindow = window as unknown as { Dropbox?: unknown };
+    dropboxWindow.Dropbox = {
+      choose: ({ success }: { success: (files: unknown[]) => void }) => {
+        success(
+          picks.map(([name, bytes], index) => ({
+            id: `id:${index}`,
+            name,
+            bytes,
+            icon: 'page_white',
+            isDir: false,
+            link: `https://dl.dropboxusercontent.com/x/${name}`,
+            linkType: 'direct',
+          }))
+        );
+      },
+    };
+    try {
+      await act(async () => {
+        (
+          container.querySelector(
+            'button[aria-label="Choose from Dropbox"]'
+          ) as HTMLButtonElement
+        ).click();
+      });
+    } finally {
+      delete dropboxWindow.Dropbox;
+      process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
+    }
+  }
+
+  it('gives the generic step, not the first file one, when a free Dropbox pick over the total limit hits the wall', async () => {
+    setLocals(signedInFree);
+    stubFileSizeWallRedirect();
+    const { container } = renderForm();
+    await pickFromDropbox(container, [
+      ['lecture.pdf', 2 * 1024 * 1024],
+      ['Export-1234.zip', 150 * 1024 * 1024],
+    ]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${GENERIC_STEP} ${UPGRADE_USER}`);
+    expect(wallDescription(container)).not.toContain(PDF_STEP);
+    await settle();
+  });
+
+  it('names the Notion export step when a single Dropbox pick hits the server file size wall', async () => {
+    setLocals(signedInFree);
+    stubFileSizeWallRedirect();
+    const { container } = renderForm();
+    await pickFromDropbox(container, [['Export-1234.zip', 150 * 1024 * 1024]]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${ZIP_STEP} ${UPGRADE_USER}`);
+    await settle();
+  });
+
+  it('names the step for the largest file when the server sends a local drop to the file size wall', async () => {
+    setLocals(signedInFree);
+    stubFileSizeWallRedirect();
+    const { container } = renderForm();
+    await drop(container, [
+      fileOfSize('lecture.pdf', 1024),
+      fileOfSize('Export-1234.zip', 4096),
+    ]);
+    await screen.findByText(OVER_FREE_TITLE, { selector: 'p' });
+
+    expect(wallDescription(container)).toBe(`${ZIP_STEP} ${UPGRADE_USER}`);
+    await settle();
   });
 });

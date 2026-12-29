@@ -85,6 +85,11 @@
       "title": "Questo file è troppo grande per convertirlo in una volta sola.",
       "detail": "Dividilo in file più piccoli e convertili uno alla volta."
     },
+    "too_many_files": {
+      "title": "Sono più file di quanti ne accetti un caricamento.",
+      "titleWithCap": "Sono più di {{cap}} file per un solo caricamento.",
+      "detail": "Mettili in un unico ZIP e caricalo, oppure inviali in gruppi più piccoli."
+    },
     "too_large_notion": {
       "title": "Questo export è troppo grande per essere convertito in una volta sola.",
       "detail": "Suddividilo in sottopagine di Notion più piccole e converti ciascuna separatamente."

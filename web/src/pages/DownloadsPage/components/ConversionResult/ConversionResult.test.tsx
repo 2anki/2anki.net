@@ -872,6 +872,46 @@ describe('ConversionResult — failed variant', () => {
     expect(screen.getByText(shown)).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      'a ZIP over the decompressed budget',
+      'This upload is too large to process — it decompresses to over 4.0 GB. Split it into smaller uploads and try again.',
+    ],
+    [
+      'a ZIP over the entry ceiling',
+      'This upload is too large to process — it holds over 200,000 files. Split it into smaller uploads and try again.',
+    ],
+    [
+      'a ZIP over the in-memory text budget',
+      'This upload is too large to process — it holds over 0.5 GB of text in memory. Split it into smaller uploads and try again.',
+    ],
+    [
+      'an .xlsx over the workbook budget',
+      'This upload is too large to process — it decompresses to over 0.5 GB. Split it into smaller uploads and try again.',
+    ],
+  ])(
+    'gives %s that unpacked past the limit the next step',
+    (_label, reason) => {
+      render(
+        <MemoryRouter>
+          <ConversionResult
+            variant="failed"
+            title={null}
+            failureReason={reason}
+            source="upload"
+            onMapColumns={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+      expect(
+        screen.getByText(
+          'This upload is too large to process. Split it into smaller uploads and try again.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/decompresses|holds over/)).toBeNull();
+    }
+  );
+
   it('words a file over the free page limit from its own copy', () => {
     render(
       <MemoryRouter>

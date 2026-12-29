@@ -71,7 +71,7 @@ const TRUNCATED_PRICING_HREF = '/pricing/?source=truncated-conversion';
 // src/lib/zip/damagedZip.parity.test.ts fails if the server copy drifts.
 const DAMAGED_ZIP_MARKER = 'Part of this zip file is damaged';
 const INCOMPLETE_ZIP_MARKER = 'This zip file is incomplete';
-const ZIP_TOO_LARGE_MARKER = 'too large to process. Split';
+const ZIP_TOO_LARGE_MARKER = 'This upload is too large to process';
 const PDF_PAGE_LIMIT_MARKER = 'pages, over the limit without a plan';
 const TIME_BUDGET_MARKER = 'longer than the time budget';
 // src/infrastracture/adapters/fileConversion/notAPowerPoint.parity.test.ts
