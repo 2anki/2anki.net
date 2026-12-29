@@ -71,7 +71,8 @@
   },
   "tags": {
     "success_one": "Tags added to {{count}} card",
-    "success_other": "Tags added to {{count}} cards"
+    "success_other": "Tags added to {{count}} cards",
+    "notInSavedChat": "These cards aren't in the saved chat, so tags can't be added. Download the deck now, or open this chat again from your chat list on the Chat page to tag its saved cards."
   },
   "cardPreview": {
     "correctAnswer": "Correct answer",

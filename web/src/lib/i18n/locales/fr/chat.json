@@ -71,7 +71,8 @@
   },
   "tags": {
     "success_one": "Étiquettes ajoutées à {{count}} carte",
-    "success_other": "Étiquettes ajoutées à {{count}} cartes"
+    "success_other": "Étiquettes ajoutées à {{count}} cartes",
+    "notInSavedChat": "Ces cartes ne sont pas dans le chat enregistré, donc impossible d'y ajouter des étiquettes. Télécharge le paquet maintenant, ou rouvre ce chat depuis ta liste de chats sur la page Chat pour étiqueter ses cartes enregistrées."
   },
   "cardPreview": {
     "correctAnswer": "Bonne réponse",

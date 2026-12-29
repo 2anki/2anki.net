@@ -81,8 +81,8 @@ describe('TagCardsController saved field', () => {
     expect(res.body).toEqual({ tags: [['geography']], saved: true });
   });
 
-  it('reports saved: false when no stored deck matches the cards', async () => {
-    const { client } = fakeAnthropicReplying('[["geography"]]');
+  it('reports saved: false without a billed call when no stored deck matches the cards', async () => {
+    const { client, create } = fakeAnthropicReplying('[["geography"]]');
     const controller = new TagCardsController(
       new TagCardsUseCase(client, await repoWithDeck())
     );
@@ -94,7 +94,12 @@ describe('TagCardsController saved field', () => {
     await controller.tag(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ tags: [['geography']], saved: false });
+    expect(res.body).toEqual({
+      tags: [[]],
+      saved: false,
+      reason: 'no_matching_deck',
+    });
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('leaves saved out when the request has no conversationId', async () => {
