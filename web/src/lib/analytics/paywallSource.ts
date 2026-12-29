@@ -3,6 +3,7 @@ export const PAYWALL_SOURCES: ReadonlySet<string> = new Set([
   'downloads-limit',
   'card-limit-partial',
   'upload-partial',
+  'upload-throwaway-hint',
   'truncated-conversion',
   'mindmap-limit',
   'note-type-ai-paywall',

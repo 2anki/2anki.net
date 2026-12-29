@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-throwaway-email-upload-hint",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "On a throwaway email address, the upload page now tells you up front that you can convert fewer cards at once"
+}

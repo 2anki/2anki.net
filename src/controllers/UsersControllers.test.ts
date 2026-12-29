@@ -3801,6 +3801,29 @@ describe('UsersController.getLocals', () => {
     }
   );
 
+  it('sends disposable_email false to a signed-out visitor', async () => {
+    const controller = new UsersController(
+      {
+        getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+      {
+        getUserFrom: vi.fn().mockResolvedValue(null),
+      } as unknown as AuthenticationService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+    const res = {
+      locals: {},
+      json: vi.fn(),
+    } as unknown as express.Response & { json: Mock };
+
+    await controller.getLocals(
+      { cookies: {} } as unknown as express.Request,
+      res
+    );
+
+    expect(res.json.mock.calls[0][0].user.disposable_email).toBe(false);
+  });
+
   it('sends no hosted Anki request flag to a signed-out visitor either', async () => {
     const controller = new UsersController(
       {
