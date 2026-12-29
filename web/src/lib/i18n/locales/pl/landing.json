@@ -1084,7 +1084,7 @@
         },
         "1": {
           "q": "Czy mogę zaimportować plik Excel .xlsx bezpośrednio?",
-          "a": "Tak, prześlij plik .xlsx, a my go przekonwertujemy. Każdy widoczny arkusz skoroszytu trafia do tej samej talii, a ukryte arkusze są pomijane. Wiersz nagłówka, którego kolumny to rozpoznawane nazwy pól, na przykład przód i tył albo pytanie i odpowiedź, jest wykrywany i pomijany."
+          "a": "Tak, prześlij plik .xlsx, a my go przekonwertujemy. Każdy widoczny arkusz skoroszytu trafia do tej samej talii, a ukryte arkusze są pomijane. Wiersz nagłówka, którego kolumny to rozpoznawane nazwy pól, na przykład „front” i „back” albo „question” i „answer”, jest wykrywany i pomijany."
         },
         "2": {
           "q": "Jak nazwać talię?",
@@ -1170,7 +1170,7 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Talia Anki do CSV: wyeksportuj karty do arkusza",
-      "subhead": "Upuść plik .apkg i pobierz CSV. Przód, tył i tag każdej karty w jednym arkuszu, który możesz edytować.",
+      "subhead": "Upuść plik .apkg i pobierz CSV. Przód, tył i tagi każdej karty w jednym arkuszu, który możesz edytować.",
       "steps": {
         "0": {
           "title": "Wybierz swój plik .apkg",

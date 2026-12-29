@@ -1084,7 +1084,7 @@
         },
         "1": {
           "q": "Kan ik een Excel-bestand (.xlsx) direct importeren?",
-          "a": "Ja, upload het .xlsx-bestand en wij zetten het om. Elk zichtbaar blad in de werkmap komt in hetzelfde deck, en verborgen tabbladen worden overgeslagen. Een kopregel waarvan de kolommen herkende veldnamen zijn, zoals voorkant en achterkant of vraag en antwoord, wordt herkend en overgeslagen."
+          "a": "Ja, upload het .xlsx-bestand en wij zetten het om. Elk zichtbaar blad in de werkmap komt in hetzelfde deck, en verborgen tabbladen worden overgeslagen. Een kopregel waarvan de kolommen herkende veldnamen zijn, zoals \"front\" en \"back\" of \"question\" en \"answer\", wordt herkend en overgeslagen."
         },
         "2": {
           "q": "Hoe geef ik het deck een naam?",
@@ -1170,7 +1170,7 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Anki-deck naar CSV: exporteer kaarten naar een spreadsheet",
-      "subhead": "Sleep een .apkg-bestand hierheen en download een CSV. Elke kaartvoorkant, achterkant en tag in één spreadsheet die je kunt bewerken.",
+      "subhead": "Sleep een .apkg-bestand hierheen en download een CSV. Voorkant, achterkant en tags van elke kaart in één spreadsheet die je kunt bewerken.",
       "steps": {
         "0": {
           "title": "Kies je .apkg",

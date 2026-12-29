@@ -1084,7 +1084,7 @@
         },
         "1": {
           "q": "Posso importare direttamente un file Excel .xlsx?",
-          "a": "Sì, carica il file .xlsx e lo convertiamo. Ogni foglio visibile della cartella di lavoro finisce nello stesso mazzo, e le schede nascoste vengono saltate. Una riga di intestazione le cui colonne sono nomi di campo riconosciuti, come fronte e retro o domanda e risposta, viene rilevata e saltata."
+          "a": "Sì, carica il file .xlsx e lo convertiamo. Ogni foglio visibile della cartella di lavoro finisce nello stesso mazzo, e le schede nascoste vengono saltate. Una riga di intestazione le cui colonne sono nomi di campo riconosciuti, come \"front\" e \"back\" o \"question\" e \"answer\", viene rilevata e saltata."
         },
         "2": {
           "q": "Come do un nome al mazzo?",

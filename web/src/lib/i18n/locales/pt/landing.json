@@ -1170,7 +1170,7 @@
     },
     "convert-apkg-to-csv": {
       "h1": "Baralho do Anki para CSV: exporte cartões para uma planilha",
-      "subhead": "Solte um arquivo .apkg e baixe um CSV. A frente, o verso e a tag de cada cartão em uma planilha que você pode editar.",
+      "subhead": "Solte um arquivo .apkg e baixe um CSV. A frente, o verso e as tags de cada cartão em uma planilha que você pode editar.",
       "steps": {
         "0": {
           "title": "Escolha seu .apkg",

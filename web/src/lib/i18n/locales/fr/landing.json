@@ -1084,7 +1084,7 @@
         },
         "1": {
           "q": "Puis-je importer directement un fichier Excel .xlsx ?",
-          "a": "Oui, envoie le fichier .xlsx et nous le convertissons. Chaque feuille visible du classeur va dans le même paquet, et les onglets masqués sont ignorés. Une ligne d'en-tête dont les colonnes portent des noms de champ reconnus, comme recto et verso ou question et réponse, est détectée et ignorée."
+          "a": "Oui, envoie le fichier .xlsx et nous le convertissons. Chaque feuille visible du classeur va dans le même paquet, et les onglets masqués sont ignorés. Une ligne d'en-tête dont les colonnes portent des noms de champ reconnus, comme « front » et « back » ou « question » et « answer », est détectée et ignorée."
         },
         "2": {
           "q": "Comment nommer le paquet ?",
