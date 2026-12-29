@@ -1321,7 +1321,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                         </label>
                         <select
                           id="card-style-select"
-                          className={fieldStyles.deckInput}
+                          className={fieldStyles.deckSelect}
                           value={cardStyle}
                           onChange={(e) => {
                             const value = normalizeCardStyle(e.target.value);
@@ -1388,7 +1388,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                     </div>
                     <select
                       id="code-theme"
-                      className={fieldStyles.deckInput}
+                      className={fieldStyles.deckSelect}
                       value={codeTheme}
                       onChange={(e) => {
                         setCodeTheme(e.target.value);
@@ -1561,7 +1561,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                             </div>
                             <select
                               id={key}
-                              className={fieldStyles.deckInput}
+                              className={fieldStyles.deckSelect}
                               value={value}
                               onChange={(e) => {
                                 setter(e.target.value);
@@ -1776,7 +1776,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                       </div>
                       <select
                         id="tts-manual-lang"
-                        className={fieldStyles.deckInput}
+                        className={fieldStyles.deckSelect}
                         value={ttsManualLang}
                         onChange={(e) => {
                           setTtsManualLang(e.target.value);

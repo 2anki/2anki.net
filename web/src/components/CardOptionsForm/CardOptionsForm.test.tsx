@@ -13,6 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CardOptionsForm } from './CardOptionsForm';
 import CardOptionModel from '../../lib/data_layer/model/CardOption';
 import { cancelPendingSync } from '../../lib/data_layer/userPreferencesSync';
+import sharedStyles from '../../styles/shared.module.css';
 
 const mockResetUserCardOptions = vi.fn();
 const mockGetSettingsCardOptions = vi.fn();
@@ -350,6 +351,46 @@ describe('CardOptionsForm code theme picker', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Dracula' })).toBeInTheDocument();
   });
+});
+
+describe('CardOptionsForm select pickers', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockResetUserCardOptions.mockResolvedValue(undefined);
+    setUserLocalsPaying(false);
+    localStorage.clear();
+    localStorage.setItem('mcq-enabled', 'true');
+    mockGetSettingsCardOptions.mockResolvedValue([
+      new CardOptionModel(
+        'no-underline',
+        'Remove underlines',
+        'Strip underline formatting from card text.',
+        false
+      ),
+      new CardOptionModel(
+        'cloze',
+        'Cloze deletion',
+        'Turn code spans into cloze deletions.',
+        true
+      ),
+      new CardOptionModel(
+        'claude-ai-flashcards',
+        'AI flashcards',
+        'Let Claude write the cards.',
+        true
+      ),
+    ]);
+  });
+
+  it.each(['Code theme', 'Language', 'Card style', 'Question'])(
+    'styles the %s picker as a shared select so its chevron clears the text',
+    async (label) => {
+      renderForm(false, { onReset: vi.fn(), setError: vi.fn() });
+      const select = await screen.findByLabelText(label);
+      expect(select.tagName).toBe('SELECT');
+      expect(select).toHaveClass(sharedStyles.select);
+    }
+  );
 });
 
 describe('CardOptionsForm overlapping cloze picker', () => {
