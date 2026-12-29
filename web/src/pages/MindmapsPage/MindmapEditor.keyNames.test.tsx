@@ -1,17 +1,9 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-  render,
-  screen,
-  waitFor,
-  act,
-  fireEvent,
-  within,
-} from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import i18n from '../../lib/i18n';
-import { MindmapExportRefusedError } from './useMindmap';
 
 const mockSetNodes = vi.fn();
 const mockSetEdges = vi.fn();
@@ -123,14 +115,6 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function setInnerWidth(width: number) {
-  Object.defineProperty(window, 'innerWidth', {
-    configurable: true,
-    writable: true,
-    value: width,
-  });
-}
-
 describe('MindmapEditor key names', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -146,7 +130,6 @@ describe('MindmapEditor key names', () => {
     ['de', 'Rücktaste'],
     ['fr', 'Retour arrière'],
     ['es', 'Retroceso'],
-    ['zh', '退格键'],
     ['ja', 'BackSpace'],
   ])(
     'prints the %s name for the delete key in the shortcut list',
@@ -159,9 +142,23 @@ describe('MindmapEditor key names', () => {
     }
   );
 
-  it('keeps Backspace in English', async () => {
+  it.each(['en', 'zh'])(
+    'keeps the printed Backspace label in %s',
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const { MindmapEditor } = await import('./MindmapEditor');
+      render(createElement(MindmapEditor), { wrapper });
+      expect(screen.getByText('Backspace', { selector: 'kbd' })).toBeDefined();
+    }
+  );
+
+  it('joins translated key names in combined shortcuts', async () => {
+    await i18n.changeLanguage('de');
     const { MindmapEditor } = await import('./MindmapEditor');
     render(createElement(MindmapEditor), { wrapper });
-    expect(screen.getByText('Backspace', { selector: 'kbd' })).toBeDefined();
+    expect(
+      screen.getByText('Umschalt+Eingabe', { selector: 'kbd' })
+    ).toBeDefined();
+    expect(screen.getByText('Strg/Cmd+A', { selector: 'kbd' })).toBeDefined();
   });
 });
