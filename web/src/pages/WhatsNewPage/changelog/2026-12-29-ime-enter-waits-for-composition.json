@@ -2,5 +2,5 @@
   "id": "2026-12-29-ime-enter-waits-for-composition",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Chat, the deck preview editor and rename fields wait for Japanese, Chinese or Korean input to finish before Enter sends or saves"
+  "title": "Enter waits for Japanese, Chinese, and Korean input to finish in chat, search, sign-up, rename, and card edit fields"
 }
