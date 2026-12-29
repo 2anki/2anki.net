@@ -26,6 +26,9 @@ interface ConversionJobsState {
   running: ReadonlyMap<string, number | null>;
   outcomes: ReadonlyMap<string, ConversionOutcome>;
   cueRunning: boolean;
+  checksStopped: boolean;
+  rechecking: ReadonlySet<string>;
+  recheckNow: boolean;
   round: number;
 }
 
@@ -33,6 +36,9 @@ const INITIAL_STATE: ConversionJobsState = {
   running: new Map(),
   outcomes: new Map(),
   cueRunning: false,
+  checksStopped: false,
+  rechecking: new Set(),
+  recheckNow: false,
   round: 0,
 };
 
@@ -74,8 +80,9 @@ function isWatching(state: ConversionJobsState): boolean {
   return state.running.size > 0 || state.cueRunning;
 }
 
-function keepLastKnownState() {
-  return undefined;
+function stopChecking(state: ConversionJobsState): ConversionJobsState {
+  if (state.checksStopped || !isWatching(state)) return state;
+  return { ...state, checksStopped: true, rechecking: new Set() };
 }
 
 export default function useConversionJobs(freePlan: boolean) {
@@ -95,7 +102,8 @@ export default function useConversionJobs(freePlan: boolean) {
     let stopTimer = () => {};
     const checkJobs = () => {
       checksMade += 1;
-      if (checksMade >= MAX_CHECKS) {
+      const isLastCheck = checksMade >= MAX_CHECKS;
+      if (isLastCheck) {
         stopTimer();
       } else if (checksMade === FAST_CHECKS) {
         stopTimer();
@@ -107,11 +115,17 @@ export default function useConversionJobs(freePlan: boolean) {
           if (!mounted) return;
           lastKnown = settle(lastKnown, jobs);
           if (!isWatching(lastKnown)) stopTimer();
-          setState((previous) => settle(previous, jobs));
+          setState((previous) => {
+            const settled = settle(previous, jobs);
+            return isLastCheck ? stopChecking(settled) : settled;
+          });
         })
-        .catch(keepLastKnownState);
+        .catch(() => {
+          if (mounted && isLastCheck) setState(stopChecking);
+        });
     };
     stopTimer = pollWhileVisible(checkJobs, FAST_POLL_MS);
+    if (lastKnown.recheckNow) checkJobs();
     return () => {
       mounted = false;
       stopTimer();
@@ -124,24 +138,45 @@ export default function useConversionJobs(freePlan: boolean) {
       const outcomes = new Map(previous.outcomes);
       running.set(pageId, jobId);
       outcomes.delete(pageId);
+      const rechecking = new Set(previous.rechecking);
+      rechecking.delete(pageId);
       return {
         running,
         outcomes,
         cueRunning: previous.cueRunning || freePlan,
+        checksStopped: false,
+        rechecking,
+        recheckNow: false,
         round: previous.round + 1,
       };
     });
+
+  const checkAgain = () =>
+    setState((previous) => ({
+      ...previous,
+      checksStopped: false,
+      rechecking: new Set(previous.running.keys()),
+      recheckNow: true,
+      round: previous.round + 1,
+    }));
 
   const markRefusedOneAtATime = () =>
     setState((previous) => ({
       ...previous,
       cueRunning: true,
+      checksStopped: false,
+      recheckNow: false,
       round: previous.round + 1,
     }));
 
   return {
     conversionRunning: state.cueRunning,
     outcomeOf: (pageId: string) => state.outcomes.get(pageId),
+    checksStoppedFor: (pageId: string) =>
+      state.checksStopped && state.running.has(pageId),
+    recheckingFor: (pageId: string) =>
+      state.rechecking.has(pageId) && state.running.has(pageId),
+    checkAgain,
     markQueued,
     markRefusedOneAtATime,
   };

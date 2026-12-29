@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useId, useState } from 'react';
+import { Dispatch, SetStateAction, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../../components/errors/helpers/getErrorMessage';
@@ -32,6 +32,9 @@ interface Props {
   setError: ErrorHandlerType;
   conversionRunningElsewhere?: boolean;
   conversionOutcome?: ConversionOutcome;
+  pollingStopped?: boolean;
+  rechecking?: boolean;
+  onCheckAgain?: () => void;
   onConversionQueued?: (jobId: number | null) => void;
   onOneAtATimeRefused?: () => void;
 }
@@ -84,6 +87,9 @@ function SearchObjectEntry(props: Readonly<Props>) {
     setError,
     conversionRunningElsewhere = false,
     conversionOutcome,
+    pollingStopped = false,
+    rechecking = false,
+    onCheckAgain,
     onConversionQueued,
     onOneAtATimeRefused,
   } = props;
@@ -91,6 +97,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const { t, i18n } = useTranslation('search');
   const navigate = useNavigate();
   const titleId = useId();
+  const titleRef = useRef<HTMLSpanElement>(null);
   const location = useLocation();
   const [status, setStatus] = useState<ConvertStatus>('idle');
   const [restarted, setRestarted] = useState(false);
@@ -174,31 +181,61 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const isQueued = status === 'queued';
   const showsOneAtATimeCue =
     status === 'oneAtATime' || (isReady && conversionRunningElsewhere);
+  const isRefusedOneAtATime = status === 'oneAtATime';
+  const isBuilding = isQueued && !pollingStopped;
+  const checkAgain = () => {
+    onCheckAgain?.();
+    titleRef.current?.focus();
+  };
+  const oneAtATimeCue = (
+    <span className={styles.oneAtATimeCue}>
+      <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
+      <Link to="/pricing/">{t('entry.upgrade')}</Link>
+    </span>
+  );
 
   return (
-    <div
-      className={
-        showsOneAtATimeCue
-          ? `${styles.entry} ${styles.entryWithCue}`
-          : styles.entry
-      }
-      data-hj-suppress
-    >
+    <div className={styles.entry} data-hj-suppress>
       <div className={styles.objectMeta}>
         <BlockIcon icon={icon} />
-        <span id={titleId}>{title}</span>
-      </div>
-      {showsOneAtATimeCue && (
-        <span className={styles.oneAtATimeCue}>
-          <span id={oneAtATimeCueId}>{t('entry.oneAtATimeCue')}</span>{' '}
-          <Link to="/pricing/">{t('entry.upgrade')}</Link>
+        <span
+          id={titleId}
+          ref={titleRef}
+          tabIndex={-1}
+          className={styles.objectTitle}
+        >
+          {title}
         </span>
-      )}
-      <div className={styles.objectActions}>
-        {status === 'queued' && (
+      </div>
+      {showsOneAtATimeCue && !isRefusedOneAtATime && oneAtATimeCue}
+      <div role="status" className={styles.rowStatus}>
+        {isRefusedOneAtATime && oneAtATimeCue}
+        {isBuilding && rechecking && (
+          <span
+            className={`${styles.convertStatus} ${styles.convertStatusWrap}`}
+          >
+            {t('entry.checking')}
+          </span>
+        )}
+        {isBuilding && !rechecking && (
           <span className={styles.convertStatus}>
             {restarted ? t('entry.remaking') : t('entry.added')}
             <Link to="/downloads">{t('entry.view')}</Link>
+          </span>
+        )}
+        {isQueued && pollingStopped && (
+          <span
+            className={`${styles.convertStatus} ${styles.convertStatusWrap}`}
+          >
+            {t('entry.stillBuilding')}{' '}
+            <button
+              type="button"
+              className={styles.inlineAction}
+              onClick={checkAgain}
+              aria-describedby={titleId}
+            >
+              {t('entry.checkAgain')}
+            </button>
           </span>
         )}
         {finishedStatusKey != null && (
@@ -228,6 +265,8 @@ function SearchObjectEntry(props: Readonly<Props>) {
         {status === 'error' && (
           <span className={styles.convertStatus}>{t('entry.error')}</span>
         )}
+      </div>
+      <div className={styles.objectActions}>
         <button
           type="button"
           className={styles.convertBtn}
