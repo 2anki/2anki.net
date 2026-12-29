@@ -96,6 +96,14 @@ describe.each(LOCALES)('Notion and Markdown landing claims in %s', (locale) => {
     expect(subhead).toContain('.apkg');
   });
 
+  it.each([
+    'pages.notion-to-anki.subhead',
+    'pages.convert-notion-toggles-to-anki.subhead',
+    'pages.convert-notion-toggles-to-anki.formats.0',
+  ])('promises no page link in %s', (path) => {
+    expect(text(landing, path).toLowerCase()).not.toContain(LINK_WORD[locale]);
+  });
+
   it('tells Markdown users to start the file with a # heading', () => {
     expect(text(landing, 'pages.markdown-to-anki.faqs.0.a')).toContain('#');
   });
