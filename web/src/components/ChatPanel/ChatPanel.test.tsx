@@ -537,6 +537,36 @@ describe('ChatPanel — add tags feedback', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['every list is empty', { tags: [[], []], saved: false }],
+    ['the server could not save them', { tags: [['a'], ['b']], saved: false }],
+  ])('shows the retry error, not success, when %s', async (_label, payload) => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve(payload),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByText("Couldn't add tags. Try again.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Tags added to/)).not.toBeInTheDocument();
+  });
+
+  it('counts only the cards that got tags', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ tags: [[], ['anatomy']], saved: true }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(await screen.findByText('Tags added to 1 card')).toBeInTheDocument();
+  });
+
   it('does not show the success message when the tag add fails', async () => {
     mockPost.mockResolvedValueOnce({
       ok: false,
