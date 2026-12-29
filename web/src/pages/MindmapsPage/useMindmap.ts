@@ -1,6 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get, post, patch, del } from '../../lib/backend/api';
-import { BAD_REQUEST, PAYMENT_REQUIRED } from '../../lib/backend/http';
+import {
+  BAD_REQUEST,
+  PAYMENT_REQUIRED,
+  UNAUTHORIZED,
+} from '../../lib/backend/http';
 
 export interface MindmapImageMeta {
   url: string;
@@ -67,6 +71,13 @@ export function useMindmapById(id: string | null) {
   });
 }
 
+export class MindmapSessionExpiredError extends Error {
+  constructor() {
+    super('The session has expired');
+    this.name = 'MindmapSessionExpiredError';
+  }
+}
+
 export class MindmapMapLimitError extends Error {
   constructor(readonly limit: number | null) {
     super('The account is at its mind map limit');
@@ -79,6 +90,9 @@ export function useCreateMindmap() {
   return useMutation({
     mutationFn: async (title: string): Promise<Mindmap> => {
       const response = await post('/api/mindmaps', { title });
+      if (response.status === UNAUTHORIZED) {
+        throw new MindmapSessionExpiredError();
+      }
       if (response.status === PAYMENT_REQUIRED) {
         throw new MindmapMapLimitError(await readRefusedLimit(response));
       }
@@ -143,6 +157,9 @@ export function useUpdateMindmap(id: string) {
   return useMutation({
     mutationFn: async (updates: { title?: string; data?: MindmapData }) => {
       const response = await patch(`/api/mindmaps/${id}`, updates);
+      if (response.status === UNAUTHORIZED) {
+        throw new MindmapSessionExpiredError();
+      }
       if (response.status === PAYMENT_REQUIRED) {
         throw new MindmapNodeLimitError(await readRefusedLimit(response));
       }

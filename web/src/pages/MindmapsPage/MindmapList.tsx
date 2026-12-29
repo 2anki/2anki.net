@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { MindmapLimitModal } from './MindmapLimitModal';
 import {
   MindmapMapLimitError,
+  MindmapSessionExpiredError,
   useMindmapList,
   useCreateMindmap,
   useDeleteMindmap,
@@ -22,6 +23,7 @@ export function MindmapList() {
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [refusedMapLimit, setRefusedMapLimit] = useState<number | null>(null);
   const [createFailed, setCreateFailed] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const creating = useRef(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
 
@@ -52,6 +54,7 @@ export function MindmapList() {
     if (creating.current) return;
     creating.current = true;
     setCreateFailed(false);
+    setSignedOut(false);
     try {
       const created = await createMindmap.mutateAsync(t('mindmaps.untitled'));
       if (created?.id != null) {
@@ -62,6 +65,9 @@ export function MindmapList() {
       if (error instanceof MindmapMapLimitError) {
         setRefusedMapLimit(error.limit);
         setShowLimitModal(true);
+      } else if (error instanceof MindmapSessionExpiredError) {
+        setSignedOut(true);
+        setCreateFailed(true);
       } else {
         setCreateFailed(true);
       }
@@ -134,7 +140,21 @@ export function MindmapList() {
             flexWrap: 'wrap',
           }}
         >
-          <span>{t('mindmaps.createFailed')}</span>
+          <span>
+            {signedOut
+              ? t('mindmaps.createSignedOut')
+              : t('mindmaps.createFailed')}
+          </span>
+          {signedOut && (
+            <a
+              href="/login?redirect=/mindmaps"
+              target="_blank"
+              rel="noreferrer"
+              className={`${shared.btnOutline} ${shared.btnInline}`}
+            >
+              {t('mindmaps.signIn')}
+            </a>
+          )}
           <button
             type="button"
             onClick={handleNewMap}

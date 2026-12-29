@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { createElement, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -130,10 +136,6 @@ describe('MindmapList when the server refuses a new map', () => {
   it.each([
     ['a server error', () => Promise.resolve(jsonResponse(500, {}))],
     ['a network failure', () => Promise.reject(new TypeError('offline'))],
-    [
-      'an expired session (401)',
-      () => Promise.resolve(jsonResponse(401, { message: 'Unauthorized' })),
-    ],
   ])(
     'says the map was not created and offers a retry after %s',
     async (_label, failure) => {
@@ -146,7 +148,9 @@ describe('MindmapList when the server refuses a new map', () => {
       await clickNewMap();
 
       const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent("Couldn't create the map. Try again.");
+      expect(alert).toHaveTextContent(
+        "Couldn't create the mind map. Try again."
+      );
       expect(mockNavigate).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -158,6 +162,32 @@ describe('MindmapList when the server refuses a new map', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     }
   );
+
+  it('tells a signed-out user to sign in, with a link, instead of blaming the connection', async () => {
+    createReplies = [
+      () => Promise.resolve(jsonResponse(401, { message: 'Unauthorized' })),
+      () => Promise.resolve(jsonResponse(201, { id: 'm9' })),
+    ];
+    render(createElement(MindmapList), { wrapper });
+
+    await clickNewMap();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "You're signed out. Sign in again, then create the mind map."
+    );
+    const signIn = within(alert).getByRole('link', { name: 'Sign in' });
+    expect(signIn).toHaveAttribute('href', '/login?redirect=/mindmaps');
+    expect(signIn).toHaveAttribute('target', '_blank');
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/mindmaps/m9')
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 
   it('sends one create request while the first is still pending', async () => {
     let finish: (response: Response) => void = () => {};

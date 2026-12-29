@@ -238,14 +238,23 @@ describe('MindmapEditor autosave failure on a phone', () => {
     expect(patchedNodeCounts).toEqual([3]);
   });
 
-  it('shows the save failure notice when the session has expired (401)', async () => {
+  it('tells a signed-out user to sign in, with a link, when the session has expired (401)', async () => {
     patchReply = () => jsonResponse(401, { message: 'Unauthorized' });
     const canvas = await renderLoadedEditor();
 
     renameFirstNode(canvas, 'Beta blocker');
 
     const notice = await screen.findByRole('alert', {}, { timeout: 3000 });
-    expect(notice).toHaveTextContent(SAVE_FAILED_NOTICE);
+    expect(notice).toHaveTextContent(
+      "You're signed out, so your latest changes aren't saved. Sign in, then save again."
+    );
+    expect(notice).not.toHaveTextContent('connection');
+    const signIn = within(notice).getByRole('link', { name: 'Sign in' });
+    expect(signIn).toHaveAttribute('href', '/login?redirect=/mindmaps/map-1');
+    expect(signIn).toHaveAttribute('target', '_blank');
+    expect(
+      within(notice).getByRole('button', { name: 'Save again' })
+    ).toBeEnabled();
     expect(patchedNodeCounts).toEqual([3]);
   });
 });

@@ -43,6 +43,7 @@ import {
   type MindmapCardType,
   MindmapExportRefusedError,
   MindmapNodeLimitError,
+  MindmapSessionExpiredError,
   MindmapTooManyLinksError,
   uploadMindmapImage,
   useMindmapById,
@@ -394,6 +395,7 @@ export function MindmapEditor() {
   const savesBlockedByNodeLimitRef = useRef(false);
   const [savesRefusedForLinks, setSavesRefusedForLinks] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [saveSignedOut, setSaveSignedOut] = useState(false);
   const blockSavesByNodeLimit = useCallback((blocked: boolean) => {
     savesBlockedByNodeLimitRef.current = blocked;
     setSavesBlockedByNodeLimit(blocked);
@@ -536,6 +538,7 @@ export function MindmapEditor() {
             blockSavesByNodeLimit(false);
             setSavesRefusedForLinks(false);
             setSaveFailed(false);
+            setSaveSignedOut(false);
           },
           onError: (error) => {
             const refusedForLinks = error instanceof MindmapTooManyLinksError;
@@ -544,6 +547,7 @@ export function MindmapEditor() {
             if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
             blockSavesByNodeLimit(refusedByNodeLimit);
             setSaveFailed(!refusedForLinks && !refusedByNodeLimit);
+            setSaveSignedOut(error instanceof MindmapSessionExpiredError);
           },
         }
       );
@@ -1389,7 +1393,21 @@ export function MindmapEditor() {
                 : styles.unsavedNotice
             }
           >
-            <span>{t('mindmaps.unsavedSaveFailed')}</span>
+            <span>
+              {saveSignedOut
+                ? t('mindmaps.unsavedSignedOut')
+                : t('mindmaps.unsavedSaveFailed')}
+            </span>
+            {saveSignedOut && (
+              <a
+                href={`/login?redirect=/mindmaps/${id ?? ''}`}
+                target="_blank"
+                rel="noreferrer"
+                className={`${shared.btnSecondary} ${shared.btnInline}`}
+              >
+                {t('mindmaps.signIn')}
+              </a>
+            )}
             <button
               type="button"
               onClick={saveAgain}
