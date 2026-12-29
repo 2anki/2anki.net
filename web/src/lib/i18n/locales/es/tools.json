@@ -485,7 +485,7 @@
     "layoutUpdated": "Disposición actualizada",
     "exportNodeUnreadable": "Un nodo de este mapa es demasiado grande o tiene demasiado formato anidado para exportarlo. Acorta o simplifica su texto y vuelve a descargar el mazo.",
     "exportUnsavedChanges": "Tus últimos cambios no se han guardado, así que el mazo no se ha descargado. Comprueba tu conexión y vuelve a descargarlo.",
-    "exportUnsavedSignedOut": "Has cerrado sesión, así que tus últimos cambios no se han guardado y el mazo no se ha descargado. Inicia sesión y vuelve a descargarlo.",
+    "exportUnsavedSignedOut": "Tu sesión ha caducado, así que tus últimos cambios no se han guardado y el mazo no se ha descargado. Inicia sesión y vuelve a descargarlo.",
     "deckDownloaded": "Mazo descargado. Ábrelo en Anki para empezar a estudiar.",
     "deckSaved": "Mazo descargado y guardado en Mis mazos.",
     "nodesExcluded_one": "Mazo descargado. Se omitió {{count}} nodo sin conexión. Conéctalo o exporta el mapa completo.",

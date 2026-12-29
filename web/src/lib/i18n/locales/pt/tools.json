@@ -485,7 +485,7 @@
     "layoutUpdated": "Layout atualizado",
     "exportNodeUnreadable": "Um nó deste mapa é grande demais ou tem formatação aninhada demais para ser exportado. Encurte ou simplifique o texto dele e baixe o baralho de novo.",
     "exportUnsavedChanges": "Suas últimas alterações não foram salvas, então o baralho não foi baixado. Verifique sua conexão e baixe de novo.",
-    "exportUnsavedSignedOut": "Você saiu da conta, então suas últimas alterações não foram salvas e o baralho não foi baixado. Entre de novo e baixe outra vez.",
+    "exportUnsavedSignedOut": "Sua sessão expirou, então suas últimas alterações não foram salvas e o baralho não foi baixado. Entre de novo e baixe outra vez.",
     "deckDownloaded": "Baralho baixado. Abra no Anki para começar a estudar.",
     "deckSaved": "Baralho baixado e salvo em Meus baralhos.",
     "nodesExcluded_one": "Baralho baixado. {{count}} nó sem conexão foi deixado de fora. Conecte-o ou exporte o mapa inteiro.",

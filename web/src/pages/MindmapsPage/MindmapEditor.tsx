@@ -1188,6 +1188,7 @@ export function MindmapEditor() {
     setExportError(null);
     try {
       const everythingSaved = await saveEverythingShown();
+      if (attempt !== currentExportAttempt.current) return;
       const savingRefused =
         savesBlockedByNodeLimitRef.current || savesRefusedForLinksRef.current;
       if (!everythingSaved && !savingRefused) {
@@ -1235,7 +1236,7 @@ export function MindmapEditor() {
           : t('apkgCsv.genericError')
       );
     } finally {
-      setExporting(false);
+      if (attempt === currentExportAttempt.current) setExporting(false);
     }
   }
 
@@ -1633,6 +1634,7 @@ export function MindmapEditor() {
           onExport={handleExport}
           onClose={() => {
             currentExportAttempt.current += 1;
+            setExporting(false);
             setShowExport(false);
             setExportError(null);
           }}

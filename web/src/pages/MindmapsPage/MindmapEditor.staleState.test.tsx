@@ -353,6 +353,7 @@ describe('MindmapEditor download right after an edit', () => {
   });
 
   it('shows no unsaved-changes error after the download dialog is closed while the save runs', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const heldSave = deferred<Response>();
     patchReply = () => heldSave.promise;
     const canvas = await renderLoadedEditor();
@@ -365,10 +366,40 @@ describe('MindmapEditor download right after an edit', () => {
       })
     );
     heldSave.resolve(jsonResponse(500, { message: 'Internal error' }));
-    await waitFor(() => expect(requestLog).toEqual(['save:Edited']));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(requestLog).toEqual(['save:Edited']);
 
-    expect(screen.queryByText(/the deck wasn't downloaded/)).toBeNull();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Download deck' })[0]
+    );
+    const reopened = screen.getByRole('dialog');
+    expect(
+      within(reopened).queryByText(/the deck wasn't downloaded/)
+    ).toBeNull();
+    expect(within(reopened).queryByRole('alert')).toBeNull();
+    expect(
+      within(reopened).getByRole('button', { name: 'Download deck' })
+    ).toBeEnabled();
+  });
+
+  it('does not download the deck when the dialog is closed while the save runs', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const heldSave = deferred<Response>();
+    patchReply = () => heldSave.promise;
+    const canvas = await renderLoadedEditor();
+
+    renameFirstNode(canvas, 'Edited');
+    confirmDownload();
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Cancel',
+      })
+    );
+    heldSave.resolve(jsonResponse(200, storedMap));
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect(requestLog).toEqual(['save:Edited']);
+    expect(screen.queryByText(/Deck downloaded/)).toBeNull();
   });
 
   it('does not resend an older failed save over a newer one that landed', async () => {
