@@ -97,7 +97,7 @@ const notionToAnkiSync: AnswerConfig = {
     },
     {
       heading: 'Difference from one-off conversion',
-      body: 'One-off conversion: paste a URL, download a .apkg, import manually. Auto Sync: connect once, edits propagate automatically. Without Auto Sync, paste the same page URL again after you edit and import the fresh deck.',
+      body: 'One-off conversion: pick the page in 2anki, download a .apkg, import manually. Auto Sync: connect once, edits propagate automatically. Without Auto Sync, convert the page again in 2anki after you edit and import the fresh deck.',
     },
   ],
   relatedLinks: [
@@ -780,7 +780,7 @@ const obsidianToAnki: AnswerConfig = {
     },
     {
       q: 'How does 2anki decide what becomes a card?',
-      a: 'Top-level bullets become fronts and everything indented under them becomes the back. Or write "Q:" and "A:" lines for explicit cards, one style per note. The first line of the note names the deck.',
+      a: 'Top-level bullets become fronts and everything indented under them becomes the back. Or write "Q:" and "A:" lines for explicit cards, one style per note. The first line of the note names the deck. A Q: and A: note that opens with properties takes its deck name from the --- line, so remove the properties block first.',
     },
     {
       q: 'What happens to my [[wikilinks]] and block embeds?',

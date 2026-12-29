@@ -49,6 +49,8 @@ const NOTION_LINK_PASTING = [
   'paste the page URL',
   'Paste a Notion page URL',
   'Paste the same page URL',
+  'paste a URL',
+  'paste the same page URL',
 ];
 
 const UNFETCHED_NOTE = 'replaced with a short note';
@@ -187,6 +189,19 @@ describe('prerendered Markdown and Notion claims', () => {
     expect(html).toContain('The first line of the note names the deck');
     expect(html).not.toContain('first heading');
     expect(html).not.toContain('lower headings name subdecks');
+  });
+
+  it('warns on answers/obsidian-to-anki that properties name a Q/A deck', () => {
+    const html = answer('obsidian-to-anki');
+    expect(html).toContain('takes its deck name from the --- line');
+  });
+
+  it('describes the Notion flow without pasting on answers/notion-to-anki-sync', () => {
+    const html = answer('notion-to-anki-sync');
+    expect(html).toContain('convert the page again in 2anki');
+    for (const claim of NOTION_LINK_PASTING) {
+      expect(html).not.toContain(claim);
+    }
   });
 
   it('says on answers/obsidian-to-anki that one note uses one card style', () => {
