@@ -13,7 +13,7 @@ const ankiToNotionCopy: LandingCopy = {
   pathname: '/anki-to-notion',
   title: 'Anki to Notion: free import, no add-on | 2anki',
   description:
-    'Import any Anki deck into Notion. Upload your .apkg file and get every card as a Notion toggle. Free: up to 1 000 cards per import, no add-on required.',
+    'Import any Anki deck into Notion. Upload your .apkg file and get every card as a Notion toggle. Free: up to 1000 cards per import, no add-on required.',
   h1: 'Import Anki decks into Notion',
   subhead:
     'Upload an .apkg file. Get every card as a toggle in a Notion page you can study, search, and edit.',
@@ -68,11 +68,11 @@ const ankiToNotionCopy: LandingCopy = {
     },
     {
       q: 'Is it free?',
-      a: 'Yes. Free covers up to 1 000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports.',
+      a: 'Yes. Free covers up to 1000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports.',
     },
     {
       q: 'How big can my deck be?',
-      a: 'Free: 1 000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out.',
+      a: 'Free: 1000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out.',
     },
   ],
 };

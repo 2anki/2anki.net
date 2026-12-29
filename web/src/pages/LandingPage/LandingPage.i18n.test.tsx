@@ -17,6 +17,10 @@ import step1Copy from './copy/step1';
 import mcatCopy from './copy/mcat';
 import quizletCopy from './copy/quizlet';
 import markdownCopy from './copy/markdown';
+import nclexCopy from './copy/nclex';
+import japaneseCopy from './copy/japanese';
+import medicalLectureSlidesCopy from './copy/medical-lecture-slides';
+import powerpointCopy from './copy/powerpoint';
 import type { LandingCopy } from './types';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 
@@ -228,6 +232,7 @@ type PageSections = {
   whatComesAcross: Record<string, { title: string; body: string }>;
   faqs: Record<string, { q: string; a: string }>;
   relatedLinks: Record<string, string>;
+  formats?: Record<string, string>;
 };
 
 function convertCopy(slug: string): LandingCopy {
@@ -287,6 +292,7 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
       'notion-toggles-to-anki',
       'notion-export-to-anki',
       'txt-to-anki',
+      'pdf-to-anki',
     ])('shows every section of convert/%s in the app language', (slug) => {
       const copy = convertCopy(slug);
       renderLandingPage(copy);
@@ -303,6 +309,7 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
         ]),
         ...Object.values(page.faqs).flatMap((faq) => [faq.q, faq.a]),
         ...Object.values(page.relatedLinks),
+        ...Object.values(page.formats ?? {}),
       ];
       for (const text of shown) {
         for (const element of screen.getAllByText(text)) {
@@ -323,6 +330,11 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
       ['mcat-anki', mcatCopy],
       ['quizlet-to-anki', quizletCopy],
       ['markdown-to-anki', markdownCopy],
+      ['nclex-anki', nclexCopy],
+      ['nursing-flashcards', nursingCopy],
+      ['anki-for-japanese', japaneseCopy],
+      ['anki-from-medical-lecture-slides', medicalLectureSlidesCopy],
+      ['powerpoint-to-anki', powerpointCopy],
     ])('shows every section of %s in the app language', (pageKey, copy) => {
       renderLandingPage(copy);
       const page = localePages(lang)[pageKey];

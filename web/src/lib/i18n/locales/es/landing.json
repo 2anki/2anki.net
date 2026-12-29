@@ -24,11 +24,11 @@
     "notionGallery": "Aparecemos en la <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratis · hasta 1 000 tarjetas por importación",
+    "freeQuota": "Gratis · hasta 1000 tarjetas por importación",
     "orPrefix": "o ",
     "signUpFree": "regístrate gratis",
-    "upsellSeparator": " — ",
-    "getDayPass": "consigue un Day Pass por {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Consigue un Day Pass por {{price}}."
   },
   "limits": {
     "heading": "Límites del uso gratuito",
@@ -86,7 +86,7 @@
       "intro": "Quizlet guarda tus conjuntos. Anki te da un algoritmo de repetición espaciada de verdad. 2anki convierte una exportación de Quizlet en un mazo .apkg que puedes abrir directamente en Anki."
     },
     "fsrs-explained": {
-      "h1": "FSRS en Anki — qué es y por qué tu próximo repaso parece estar mal",
+      "h1": "FSRS en Anki: qué es y por qué tu próximo repaso parece estar mal",
       "intro": "FSRS es el algoritmo moderno de repetición espaciada que Anki incluye desde la versión 23.10 (noviembre de 2023). Sigue siendo opcional, y SM-2 continúa siendo el predeterminado. Aun así, FSRS se recomienda ampliamente en la comunidad y el manual de Anki lo presenta como más preciso que SM-2. FSRS predice cuánto tiempo recordarás una tarjeta y programa el próximo repaso en el punto en el que tu probabilidad de recuerdo baja al 90 %. Para una tarjeta que respondes con facilidad, ese punto puede estar a un año o más, que es el origen de la pregunta «¿por qué mi próximo repaso es dentro de 17 meses?» que llena r/Anki cada semana."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "¿Es gratis?",
-          "a": "Sí. El plan gratis cubre hasta 1 000 tarjetas por importación. Para mazos más grandes, pásate a Pro o divide tu mazo en Anki (File → Export → Selected Deck) y haz dos importaciones."
+          "a": "Sí. El plan gratis cubre hasta 1000 tarjetas por importación. Para mazos más grandes, pásate a Pro o divide tu mazo en Anki (File → Export → Selected Deck) y haz dos importaciones."
         },
         "4": {
           "q": "¿Qué tamaño puede tener mi mazo?",
-          "a": "Gratis: 1 000 tarjetas por importación. Pro: hasta 10 000 notas por importación. Por encima del límite, importamos las primeras notas e indicamos al inicio de la página de Notion cuántas quedaron fuera."
+          "a": "Gratis: 1000 tarjetas por importación. Pro: hasta 10 000 notas por importación. Por encima del límite, importamos las primeras notas e indicamos al inicio de la página de Notion cuántas quedaron fuera."
         }
       },
       "relatedLinks": {
@@ -250,6 +250,53 @@
     "anki-for-japanese": {
       "h1": "Notion a Anki para japonés y aprendizaje de idiomas",
       "subhead": "Suelta una página de Notion con frases o vocabulario extraídos. Las capturas, el audio y las lecturas se conservan tal como los escribiste.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Capturas e imágenes",
+          "body": "Las viñetas de manga, las capturas de subtítulos y las imágenes de referencia de tus notas de Notion aparecen como imágenes dentro de la tarjeta, incluidas en el mazo para que se vean sin conexión."
+        },
+        "1": {
+          "title": "Archivos de audio",
+          "body": "Un archivo de audio adjunto en Notion (un fragmento de una serie, una frase grabada, una pronunciación) se descarga y se incluye en el mazo, así la tarjeta lo reproduce igual en todos los dispositivos."
+        },
+        "2": {
+          "title": "Lecturas y furigana tal como los escribiste",
+          "body": "Lo que escribiste se queda: furigana entre corchetes, kana sobre kanji, notación de acento tonal, romaji. 2anki conserva tu texto. No añade ni cambia lecturas, así que la tarjeta muestra exactamente lo que minaste."
+        },
+        "3": {
+          "title": "Énfasis en negrita y cursiva",
+          "body": "La palabra que pusiste en negrita en una frase, la categoría gramatical que pusiste en cursiva: el énfasis se conserva, así el formato que usaste para marcar el objetivo se queda en la tarjeta."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Se conserva el audio de mis notas de Notion?",
+          "a": "Sí, cuando el audio es un archivo adjunto en Notion. 2anki lo descarga y lo incluye en el mazo, así la tarjeta lo reproduce sin conexión en todos los dispositivos. Un enlace a un sitio externo sigue siendo un enlace. Solo los archivos adjuntos se convierten en audio del mazo. 2anki no genera texto a voz durante la conversión; el propio Anki puede leer las tarjetas en voz alta al repasar con la voz de tu dispositivo, también en japonés."
+        },
+        "1": {
+          "q": "¿Puedo minar frases desde Notion?",
+          "a": "Sí. Escribe cada frase minada como un toggle: la frase en la línea del toggle y, dentro, el significado, el vocabulario y cualquier audio o captura. Cada toggle se convierte en una tarjeta, con la frase en el anverso y el resto en el reverso. La misma página puede tener tarjetas de palabras y tarjetas de frases una junto a otra. La configuración completa está en la guía."
+        },
+        "2": {
+          "q": "¿Añade furigana o busca las lecturas automáticamente?",
+          "a": "No. 2anki no añade furigana, no busca lecturas ni colorea el acento tonal. Convierte lo que escribiste. Si quieres furigana en una tarjeta, escríbelo en Notion (Yomitan o un complemento de diccionario pueden ayudarte a rellenarlo ahí) y aparecerá exactamente como lo escribiste. Que las lecturas sean tuyas significa que una tarjeta nunca muestra una suposición automática equivocada."
+        },
+        "3": {
+          "q": "¿Funcionarán mis tarjetas de Kaishi o al estilo RTK?",
+          "a": "Esos mazos ya están hechos, y 2anki no sustituye a Kaishi 1.5k, RRTK ni JLab. Lo que hace es convertir tus propios apuntes en un mazo que estudias junto a ellos. Eliges el tipo de nota durante la conversión, así las tarjetas usan una plantilla que encaja con tu forma de estudiar, y puedes cambiar el nombre del tipo de nota para usar el tuyo."
+        },
+        "4": {
+          "q": "¿En qué se diferencia de Yomitan o Migaku?",
+          "a": "Yomitan y Migaku crean tarjetas mientras lees, desde un navegador o un vídeo. 2anki trabaja con los apuntes que ya tienes en Notion: resúmenes de clase, páginas de gramática, frases minadas con tu propio contexto. No compiten: mina con Yomitan, pasa las difíciles a Notion y convierte la página aquí cuando quieras un mazo limpio."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion → Anki para japonés: la guía completa",
+        "1": "Lleva tus tarjetas de Pleco a Anki",
+        "2": "Lleva tus guardados de Language Reactor a Anki",
+        "3": "Convierte páginas de Notion a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Japonés::JLPT N5",
         "noteType": "Basic (and reversed card)",
@@ -374,7 +421,50 @@
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Convierte las diapositivas de clase en tarjetas de Anki",
-      "subhead": "Sube un PDF de tus diapositivas — cada diapositiva con texto se convierte en una tarjeta, con su título en el anverso y sus viñetas en el reverso.",
+      "subhead": "Sube un PDF de tus diapositivas. Cada diapositiva con texto se convierte en una tarjeta, con su título en el anverso y sus viñetas en el reverso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagramas",
+          "body": "Los diagramas de tus diapositivas aparecen como imágenes dentro de la tarjeta, así las ilustraciones clínicas se quedan unidas al concepto que corresponde."
+        },
+        "1": {
+          "title": "Tarjetas de oclusión de imágenes",
+          "body": "La oclusión de imágenes es una función propia de Anki. Después de importar, usa el editor de oclusión de imágenes de Anki para tapar las etiquetas de cualquier diagrama que haya llegado."
+        },
+        "2": {
+          "title": "Números de diapositiva",
+          "body": "Los números de diapositiva sueltos, como «12» o «3 de 40», se quedan fuera de tus tarjetas, así el reverso solo contiene lo que enseña la diapositiva."
+        },
+        "3": {
+          "title": "Listas anidadas",
+          "body": "Las viñetas anidadas se quedan en el reverso de la tarjeta de su diapositiva, en el orden en que las escribiste, así que un proceso clínico de varios pasos o un sistema de clasificación se lee como una sola respuesta."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Funcionan los PDF escaneados?",
+          "a": "Solo si el escaneo tiene una capa de texto de OCR. Los PDF exportados desde PowerPoint o Keynote siempre la tienen. Si fotografiaste apuntes en papel, pásalos primero por una herramienta de OCR. Vista Previa de macOS y Adobe Acrobat lo hacen."
+        },
+        "1": {
+          "q": "¿Puede crear tarjetas de oclusión de imágenes?",
+          "a": "La oclusión de imágenes es una función propia de Anki integrada en el editor de tarjetas, y 2anki no crea las máscaras durante la conversión. 2anki trae tus diagramas como imágenes. Abre el mazo resultante en Anki y usa la herramienta de oclusión de imágenes de Anki para añadir máscaras a las etiquetas de cualquier diagrama."
+        },
+        "2": {
+          "q": "¿Puede con las diapositivas de un curso entero?",
+          "a": "Sí. Sube una clase o un bloque temático cada vez en lugar de un curso entero en un solo archivo. Los mazos pequeños son más fáciles de programar y de repasar, y Anki funciona mejor con mazos enfocados de 200 a 500 tarjetas que con un mazo enorme."
+        },
+        "3": {
+          "q": "¿En qué se diferencia de Quizlet?",
+          "a": "Anki usa un algoritmo de repetición espaciada que programa cada tarjeta según lo bien que la recordaste, así que las tarjetas que más te cuestan vuelven antes. Quizlet ofrece práctica con tarjetas, pero usa otro modelo de programación. Si tu carrera o tu grupo de estudio usa Anki, 2anki mantiene tus apuntes de clase en el mismo ecosistema."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte diapositivas de PowerPoint a Anki",
+        "1": "Crea mazos de Anki para el USMLE con tus apuntes",
+        "2": "Crea tarjetas de enfermería con diapositivas de clase",
+        "3": "Convierte un PDF a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Fisiología::Clase 3 Riñón",
         "noteType": "Cloze",
@@ -385,7 +475,53 @@
     },
     "nclex-anki": {
       "h1": "Convierte tus apuntes de repaso del NCLEX en tarjetas de Anki que tú controlas",
-      "subhead": "Suelta un PDF o una exportación de Notion de tus apuntes de Saunders, UWorld o ATI — valores de laboratorio, sufijos de medicamentos, prioridad y delegación. Cada toggle de Notion se convierte en una tarjeta, y una página de Notion que es una tabla de dos columnas con valores de laboratorio da una tarjeta por cada fila.",
+      "subhead": "Suelta un PDF o una exportación de Notion de tus apuntes de Saunders, UWorld o ATI: valores de laboratorio, sufijos de medicamentos, prioridad y delegación. Cada toggle de Notion se convierte en una tarjeta, y una página de Notion que es una tabla de dos columnas con valores de laboratorio da una tarjeta por cada fila.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Puede con mis valores de laboratorio y mis listas de medicamentos?",
+          "a": "Sí. Una tabla de valores de laboratorio o una lista de medicamentos en tu PDF, tu página de Notion o tu CSV se convierte en una tarjeta por fila, con el valor en el anverso y el rango o la consideración de enfermería en el reverso. Tú decides cómo se divide, y cada tarjeta se puede editar en Anki después de importarla."
+        },
+        "1": {
+          "q": "¿Escribe preguntas SATA por su cuenta?",
+          "a": "No, y de eso se trata. 2anki lee lo que escribiste. No se inventa preguntas al estilo del NCLEX ni datos. Tus apuntes se convierten en tarjetas en las que puedes confiar; la justificación que escribiste para una pregunta de selección múltiple (selecciona todas las que correspondan) aparece en la tarjeta."
+        },
+        "2": {
+          "q": "¿Qué puedo subir?",
+          "a": "Un PDF con capa de texto, una exportación de Notion, PowerPoint, Markdown o CSV. Los apuntes que escribiste mientras repasabas Saunders, UWorld o ATI se exportan sin problemas; los apuntes escaneados necesitan OCR primero. Vista Previa de macOS y Adobe Acrobat añaden una capa de texto."
+        },
+        "3": {
+          "q": "¿En qué se diferencia de un mazo de NCLEX ya hecho?",
+          "a": "Un mazo ya hecho sigue el temario de otra persona. Las tarjetas de tus propios apuntes de repaso apuntan a lo que tú marcaste: los valores de laboratorio que sigues fallando, los medicamentos que confundes. Impórtalas junto a cualquier mazo compartido de NCLEX; no se sobrescribe nada."
+        }
+      },
+      "relatedLinks": {
+        "0": "Crea tarjetas de enfermería con diapositivas de clase",
+        "1": "Convierte tus apuntes de First Aid en tarjetas de Step 1",
+        "2": "Convierte un PDF a Anki",
+        "3": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "NCLEX::Líquidos y electrolitos",
         "noteType": "Basic",
@@ -395,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Notion a Anki — convierte páginas, toggles y tablas en tarjetas",
+      "h1": "Notion a Anki: convierte páginas, toggles y tablas en tarjetas",
       "subhead": "Conecta Notion y pega el enlace de una página, o sube una exportación. Los toggles se convierten en tarjetas de anverso y reverso. Descarga un .apkg.",
       "whatComesAcross": {
         "0": {
@@ -470,6 +606,49 @@
     "nursing-flashcards": {
       "h1": "Tarjetas de Anki a partir de diapositivas y apuntes de enfermería",
       "subhead": "Suelta un PDF o una exportación de Notion. 2anki extrae los términos, los medicamentos y los procedimientos.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagramas",
+          "body": "Los diagramas anatómicos y clínicos de tus diapositivas aparecen como imágenes dentro de la tarjeta."
+        },
+        "1": {
+          "title": "Tarjetas de oclusión de imágenes",
+          "body": "La oclusión de imágenes es una función propia de Anki. Después de importar, usa el editor de oclusión de imágenes de Anki para tapar las etiquetas de los diagramas anatómicos."
+        },
+        "2": {
+          "title": "Negrita y cursiva",
+          "body": "Los nombres de medicamentos en negrita, los términos en cursiva y el énfasis clínico se conservan, así el formato que pusiste guía tu repaso."
+        },
+        "3": {
+          "title": "Listas anidadas",
+          "body": "En un PDF de diapositivas con texto, las viñetas anidadas se quedan en el reverso de la tarjeta de su diapositiva, en el orden en que las escribiste, así que los pasos de un procedimiento de enfermería o de un plan de cuidados se leen como una sola respuesta."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Funcionan los PDF escaneados?",
+          "a": "Solo si el escaneo tiene una capa de texto de OCR. Los PDF exportados directamente desde una aplicación de diapositivas siempre la tienen. Si escaneaste apuntes impresos, pásalos primero por una herramienta de OCR. Vista Previa de macOS y Adobe Acrobat lo hacen."
+        },
+        "1": {
+          "q": "¿Puede crear tarjetas de oclusión de imágenes?",
+          "a": "La oclusión de imágenes es una función propia de Anki integrada en el editor de tarjetas. 2anki trae tus diagramas como imágenes; después abres el mazo resultante en Anki y usas la herramienta de oclusión de imágenes de Anki para añadir máscaras a las etiquetas de las ilustraciones anatómicas."
+        },
+        "2": {
+          "q": "¿Puede con las diapositivas de enfermería de un semestre entero?",
+          "a": "Sí. Sube un módulo o un tema cada vez en lugar de todo el semestre en un solo archivo. Los mazos pequeños son más fáciles de programar y de repasar, y Anki maneja mejor mazos de 500 tarjetas que de 5000."
+        },
+        "3": {
+          "q": "¿En qué se diferencia de Quizlet?",
+          "a": "Anki usa la repetición espaciada para programar cada tarjeta según lo bien que la recordaste, así que las tarjetas que más te cuestan vuelven antes. Quizlet ofrece práctica con tarjetas, pero las programa de otra forma. Muchas carreras de enfermería y grupos de estudio se organizan en torno a mazos de Anki, así que 2anki mantiene tus tarjetas en el mismo ecosistema."
+        }
+      },
+      "relatedLinks": {
+        "0": "Crea mazos de Anki para el USMLE con tus apuntes",
+        "1": "Convierte diapositivas de clases de medicina en tarjetas de Anki",
+        "2": "Crea tarjetas de Anki para el NCLEX con tus apuntes de repaso",
+        "3": "Convierte un PDF a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Enfermería::Farmacología",
         "noteType": "Basic",
@@ -552,6 +731,40 @@
           "title": "Ábrelo en Anki",
           "body": "Haz doble clic en el archivo .apkg. Tus tarjetas están listas para estudiar."
         }
+      },
+      "formats": {
+        "0": "PowerPoint",
+        "1": "Notion",
+        "2": "PDF",
+        "3": "Markdown",
+        "4": "HTML",
+        "5": "CSV",
+        "6": "Word",
+        "7": "Quizlet"
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Qué contenido de las diapositivas se convierte en tarjeta?",
+          "a": "El texto de cada diapositiva: títulos, viñetas y texto del cuerpo. 2anki lo lee y crea tarjetas que puedes editar y reorganizar en Anki después."
+        },
+        "1": {
+          "q": "¿Se conservan las notas del orador?",
+          "a": "2anki lee el texto de las propias diapositivas, así que las notas que solo están en el panel de notas del orador no se recogen. Pon en la diapositiva todo lo que quieras en una tarjeta antes de subirla."
+        },
+        "2": {
+          "q": "¿Funciona con diapositivas de Google Slides?",
+          "a": "Sí. En Google Slides elige Archivo, luego Descargar y luego Microsoft PowerPoint (.pptx). Suelta ese archivo aquí y se convierte igual que un PowerPoint original."
+        },
+        "3": {
+          "q": "¿Qué pasa con las diapositivas que solo tienen imágenes?",
+          "a": "Las diapositivas sin texto, como un diagrama o una foto a página completa, no tienen nada que podamos leer, así que no generan ninguna tarjeta. Añade un título o una línea de notas a esa diapositiva si quieres que se convierta en tarjeta."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte un PDF a Anki",
+        "1": "Convierte diapositivas de clases de medicina en tarjetas de Anki",
+        "2": "Convierte cuadernos de GoodNotes a Anki",
+        "3": "Ver todos los convertidores"
       },
       "example": {
         "deck": "Farmacología::Clase 12 Antibióticos",
@@ -731,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Notion a Anki — convierte tus notas en tarjetas",
+      "h1": "Notion a Anki: convierte tus notas en tarjetas",
       "subhead": "Conecta Notion una vez, pega el enlace de cualquier página y obtén un mazo .apkg. Las alternancias se convierten en tarjetas. Sin complementos ni copiar y pegar.",
       "example": {
         "deck": "Historia::Primera Guerra Mundial",
@@ -742,8 +955,60 @@
       }
     },
     "convert-pdf-to-anki": {
-      "h1": "Convierte PDF a Anki — tarjetas de diapositivas de clase y capítulos de libros",
+      "h1": "Convierte PDF a Anki: tarjetas de diapositivas de clase y capítulos de libros",
       "subhead": "Suelta un PDF de clase, una exportación de diapositivas o el capítulo de un libro y descarga un mazo .apkg. 2anki lee el texto convirtiéndolo en tarjetas de pregunta y respuesta, pregunta qué hacer cuando un PDF no tiene texto aprovechable, y puede redactar tarjetas con IA cuando el PDF es denso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo se convierten en tarjetas los PDF con texto?",
+          "a": "Cuando un PDF es sobre todo texto, 2anki lo lee y crea una tarjeta por encabezado. El encabezado va al anverso y el texto de debajo, al reverso. Obtienes tarjetas de texto editables que puedes corregir en Anki en segundos, no imágenes planas."
+        },
+        "1": {
+          "q": "¿Y los PDF escaneados y las presentaciones de diapositivas?",
+          "a": "Un escaneo fotográfico sin capa de texto no le da a 2anki nada que leer, así que 2anki te pregunta qué deben ser las tarjetas: «Dos páginas por tarjeta» (la página 1 es el anverso y la página 2, el reverso), «Una tarjeta por página» (tú añades las respuestas en Anki) o, para un archivo con un plan de pago, «Hacer tarjetas con IA». Las diapositivas con poco texto o con una imagen en cada página reciben la misma pregunta; activa «Extraer texto de los PDF» en las opciones de tarjeta para crear tarjetas de texto con su texto. Para tarjetas de texto a partir de un escaneo fotográfico, añade una capa de texto con OCR en Vista Previa de macOS o Adobe Acrobat y después activa «Extraer texto de los PDF»."
+        },
+        "2": {
+          "q": "¿Hay un modo con IA para capítulos densos?",
+          "a": "Sí. Cuando un capítulo es prosa de principio a fin sin una división clara entre anverso y reverso, el modo de tarjetas con IA lee el contenido y escribe tarjetas de pregunta y respuesta por ti. Llegan como notas básicas que puedes editar, etiquetar y mover a un submazo."
+        },
+        "3": {
+          "q": "¿Puedo subir un libro de texto entero?",
+          "a": "Sí. Los PDF grandes funcionan, aunque los archivos grandes tardan más y generan mazos grandes. Las cuentas gratuitas admiten PDF de hasta 100 MB y PDF escaneados de hasta 100 páginas; los planes de pago permiten subidas de hasta unos 10 GB y PDF escaneados más largos. Subir un capítulo cada vez hace que los mazos sean más fáciles de repasar."
+        },
+        "4": {
+          "q": "¿Qué pasa con las ecuaciones y los diagramas?",
+          "a": "Las ecuaciones guardadas como imágenes siguen siendo imágenes. Las ecuaciones guardadas como texto necesitan MathJax activado en la plantilla de tarjeta de Anki para mostrarse. En el modo de imagen, la página completa aparece como una imagen, así los diagramas quedan intactos."
+        }
+      },
+      "relatedLinks": {
+        "0": "Generador de tarjetas con IA",
+        "1": "Convierte diapositivas de PowerPoint a Anki",
+        "2": "Convierte un archivo HTML a Anki",
+        "3": "Convierte notas de Markdown y Obsidian a Anki",
+        "4": "Convierte páginas de Notion a Anki",
+        "5": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Psicología::Capítulo 6 Memoria",
         "noteType": "Basic",
@@ -753,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown a Anki — convierte archivos .md y notas de Obsidian",
-      "subhead": "Suelta un archivo .md y descarga un mazo — las viñetas, los pares P/R y los bloques de código se conservan.",
+      "h1": "Markdown a Anki: convierte archivos .md y notas de Obsidian",
+      "subhead": "Suelta un archivo .md y descarga un mazo. Las viñetas, los pares P/R y los bloques de código se conservan.",
       "example": {
         "deck": "Obsidian::Estadística",
         "noteType": "Cloze",
@@ -764,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "CSV a Anki — importa hojas de cálculo como mazos de tarjetas",
+      "h1": "CSV a Anki: importa hojas de cálculo como mazos de tarjetas",
       "subhead": "Suelta un archivo .csv y obtén un mazo .apkg. La columna A pasa al anverso, todo lo que va después de la A se une en el reverso. También funciona con exportaciones de Excel.",
       "example": {
         "deck": "Química::Elementos",
@@ -775,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "HTML a Anki — convierte páginas web en mazos de tarjetas",
+      "h1": "HTML a Anki: convierte páginas web en mazos de tarjetas",
       "subhead": "Suelta un archivo .html y descarga un mazo .apkg. Los títulos, las viñetas y las tablas se conservan.",
       "example": {
         "deck": "Biología::Fotosíntesis",
@@ -786,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Mazo de Anki a CSV — exporta tus tarjetas a una hoja de cálculo",
+      "h1": "Mazo de Anki a CSV: exporta tus tarjetas a una hoja de cálculo",
       "subhead": "Suelta un archivo .apkg y descarga un CSV. El anverso, el reverso y las etiquetas de cada tarjeta en una hoja de cálculo que puedes editar."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Tablas de Notion a Anki — una fila, una tarjeta",
+      "h1": "Tablas de Notion a Anki: una fila, una tarjeta",
       "subhead": "Pega una página de Notion con una tabla. La columna 1 pasa al anverso, la columna 2 al reverso.",
       "example": {
         "deck": "Geografía::Capitales europeas",
@@ -1013,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Lleva tus guardados de Language Reactor a Anki",
-      "subhead": "Suelta el zip de exportación de Language Reactor — tus frases guardadas, imágenes y audio se conservan como un .apkg limpio que puedes estudiar en cualquier dispositivo.",
+      "subhead": "Suelta el zip de exportación de Language Reactor. Tus frases guardadas, imágenes y audio se conservan como un .apkg limpio que puedes estudiar en cualquier dispositivo.",
       "example": {
         "deck": "Language Reactor::Inglés",
         "noteType": "Basic",
@@ -1023,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "Subrayados de EPUB a Anki — de los subrayados de un ebook a tarjetas",
+      "h1": "Subrayados de EPUB a Anki: de los subrayados de un ebook a tarjetas",
       "subhead": "Suelta un .epub sin DRM y descarga un .apkg. Cada pasaje que subrayaste se convierte en una tarjeta, con el título del libro y el autor en el reverso.",
       "example": {
         "deck": "Libros::El origen de las especies",
@@ -1034,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Subrayados de Kindle a Anki — de My Clippings.txt a un mazo",
-      "subhead": "Copia My Clippings.txt de tu Kindle, suéltalo aquí y descarga un .apkg. Cada pasaje que subrayaste — y cualquier nota que escribiste — se convierte en una tarjeta.",
+      "h1": "Subrayados de Kindle a Anki: de My Clippings.txt a un mazo",
+      "subhead": "Copia My Clippings.txt de tu Kindle, suéltalo aquí y descarga un .apkg. Cada pasaje que subrayaste, y cualquier nota que escribiste, se convierte en una tarjeta.",
       "example": {
         "deck": "Kindle::La riqueza de las naciones",
         "noteType": "Cloze",

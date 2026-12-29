@@ -24,7 +24,7 @@
     "notionGallery": "Listed in the <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Free for up to 1,000 cards per import",
+    "freeQuota": "Free for up to 1000 cards per import",
     "orPrefix": "or ",
     "signUpFree": "sign up free",
     "upsellSeparator": ". ",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "Is it free?",
-          "a": "Yes. Free covers up to 1 000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports."
+          "a": "Yes. Free covers up to 1000 cards per import. For larger decks, upgrade to Pro or split your deck in Anki (File → Export → Selected Deck) and run two imports."
         },
         "4": {
           "q": "How big can my deck be?",
-          "a": "Free: 1 000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out."
+          "a": "Free: 1000 cards per import. Pro: up to 10 000 notes per import. Past the limit, we import the first notes and say at the top of the Notion page how many were left out."
         }
       },
       "relatedLinks": {
@@ -250,6 +250,53 @@
     "anki-for-japanese": {
       "h1": "Notion to Anki for Japanese and language learning",
       "subhead": "Drop a Notion page of mined sentences or vocab. Screenshots, audio, and readings come across as you wrote them.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Screenshots and images",
+          "body": "Manga panels, subtitle screenshots, and reference images embedded in your Notion notes come across as images inside the card, bundled into the deck so they render offline."
+        },
+        "1": {
+          "title": "Audio files",
+          "body": "An audio file attached in Notion (a clip from a show, a recorded sentence, a pronunciation) is downloaded and packed into the deck, so the card plays it the same on every device."
+        },
+        "2": {
+          "title": "Readings and furigana as you typed them",
+          "body": "Whatever you wrote stays: furigana in brackets, kana over kanji, pitch notation, romaji. 2anki preserves your text. It does not add or change readings, so the card shows exactly what you mined."
+        },
+        "3": {
+          "title": "Bold and italic emphasis",
+          "body": "The word you bolded in a sentence, the part of speech you italicised: emphasis carries through, so the formatting you used to mark the target stays on the card."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Does audio from my Notion notes come across?",
+          "a": "Yes, when the audio is an actual file attached in Notion. 2anki downloads it and packs it into the deck, so the card plays it offline on every device. A link to an external site stays a link. Only attached files become deck audio. 2anki does not generate text-to-speech during conversion; Anki itself can read cards aloud at review time with its on-device voice, including Japanese."
+        },
+        "1": {
+          "q": "Can I mine sentences from Notion?",
+          "a": "Yes. Write each mined sentence as a toggle: the sentence on the toggle line, the meaning, vocab, and any audio or screenshot inside it. Each toggle becomes one card, with the sentence on the front, the rest on the back. The same page can hold word cards and sentence cards side by side. The full setup is in the guide."
+        },
+        "2": {
+          "q": "Does it add furigana or look up readings automatically?",
+          "a": "No. 2anki does not add furigana, look up readings, or color pitch accent. It converts what you wrote. If you want furigana on a card, type it in Notion (Yomitan or a dictionary add-on can help you fill it in there), and it comes across exactly as typed. Keeping the readings yours means a card never shows a wrong auto-guess."
+        },
+        "3": {
+          "q": "Will my Kaishi or RTK-style cards work?",
+          "a": "The decks themselves are already built, and 2anki does not replace Kaishi 1.5k, RRTK, or JLab. What it does is turn your own notes into a deck you study alongside them. You pick the note type during conversion, so cards land on a template that matches how you study, and you can rename the note type to plug in your own."
+        },
+        "4": {
+          "q": "How is this different from Yomitan or Migaku?",
+          "a": "Yomitan and Migaku create cards while you read, from a browser or a video. 2anki works from notes you already keep in Notion: lecture summaries, grammar pages, mined sentences with your own context. They are not rivals: mine with Yomitan, write up the hard ones in Notion, then convert the page here when you want a clean deck."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion → Anki for Japanese: the full guide",
+        "1": "Move Pleco flashcards to Anki",
+        "2": "Move Language Reactor saves to Anki",
+        "3": "Convert Notion pages to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Japanese::JLPT N5",
         "noteType": "Basic (and reversed card)",
@@ -374,7 +421,50 @@
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Turn lecture slides into Anki cards",
-      "subhead": "Upload a PDF of your slides — each text slide becomes a card, with the slide title on the front and its bullets on the back.",
+      "subhead": "Upload a PDF of your slides. Each text slide becomes a card, with the slide title on the front and its bullets on the back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagrams",
+          "body": "Diagrams embedded in your slides come across as images inside the card, so clinical illustrations stay attached to the relevant concept."
+        },
+        "1": {
+          "title": "Image occlusion cards",
+          "body": "Image occlusion is a native Anki feature. After import, use the Anki image occlusion editor to mask labels on any diagram that came across."
+        },
+        "2": {
+          "title": "Slide numbers",
+          "body": "Bare slide numbers like \"12\" or \"3 of 40\" are left off your cards, so the back holds only what the slide teaches."
+        },
+        "3": {
+          "title": "Nested lists",
+          "body": "Nested bullets stay on the back of their slide's card, in the order you wrote them, so a multi-step clinical process or a classification system reads as one answer."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do scanned PDFs work?",
+          "a": "Only if the scan has a text layer from OCR. PDFs exported from PowerPoint or Keynote always have a text layer. If you photographed paper handouts, run them through an OCR tool first. macOS Preview and Adobe Acrobat both do this."
+        },
+        "1": {
+          "q": "Can it produce image occlusion cards?",
+          "a": "Image occlusion is a native Anki feature built into the card editor, and 2anki doesn't build the masks during conversion. 2anki brings your diagrams across as images. Open the resulting deck in Anki and use Anki's image occlusion tool to add label masks to any diagram."
+        },
+        "2": {
+          "q": "Can it handle a full course of slides?",
+          "a": "Yes. Upload one lecture or one topic block at a time rather than an entire course as a single file. Smaller decks are easier to schedule and review, and Anki performs better with focused 200–500 card decks than with one massive deck."
+        },
+        "3": {
+          "q": "How is this different from Quizlet?",
+          "a": "Anki uses a spaced repetition algorithm that schedules each card based on your recall, so cards you find harder come back sooner. Quizlet offers flash-card practice but uses a different scheduling model. If your program or study group uses Anki, 2anki keeps your lecture notes in the same ecosystem."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert PowerPoint slides to Anki",
+        "1": "Build USMLE Anki decks from your notes",
+        "2": "Make nursing flashcards from lecture slides",
+        "3": "Convert a PDF to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Physiology::Lecture 3 Renal",
         "noteType": "Cloze",
@@ -385,7 +475,53 @@
     },
     "nclex-anki": {
       "h1": "Turn your NCLEX review notes into Anki cards you control",
-      "subhead": "Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion page that is a two-column table of lab values becomes a card for each row.",
+      "subhead": "Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes: lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion page that is a two-column table of lab values becomes a card for each row.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can it handle my lab values and med lists?",
+          "a": "Yes. A table of lab values or a med list in your PDF, Notion page, or CSV becomes one card per row, with the value on the front, the range or nursing consideration on the back. You control the split, and every card is editable in Anki after import."
+        },
+        "1": {
+          "q": "Does it write SATA questions on its own?",
+          "a": "No, and that is the point. 2anki reads what you wrote. It does not invent NCLEX-style questions or facts. Your notes become cards you can trust; the rationale you wrote for a select-all-that-apply item comes across on the card."
+        },
+        "2": {
+          "q": "What can I upload?",
+          "a": "A PDF with a text layer, a Notion export, PowerPoint, Markdown, or CSV. Notes you typed while working through Saunders, UWorld, or ATI export cleanly; scanned handouts need OCR first. macOS Preview and Adobe Acrobat both add a text layer."
+        },
+        "3": {
+          "q": "How is this different from a premade NCLEX deck?",
+          "a": "A premade deck covers someone else's outline. Cards from your own review notes target what you flagged: the labs you keep missing, the meds you confuse. Import them next to any shared NCLEX deck; nothing is overwritten."
+        }
+      },
+      "relatedLinks": {
+        "0": "Make nursing flashcards from lecture slides",
+        "1": "Turn your First Aid notes into Step 1 cards",
+        "2": "Convert a PDF to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "NCLEX::Fluids and electrolytes",
         "noteType": "Basic",
@@ -470,6 +606,49 @@
     "nursing-flashcards": {
       "h1": "Anki flashcards from nursing lecture slides and notes",
       "subhead": "Drop a PDF or Notion export. 2anki pulls out the terms, medications, and procedures.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagrams",
+          "body": "Anatomy and clinical diagrams embedded in your slides come across as images inside the card."
+        },
+        "1": {
+          "title": "Image occlusion cards",
+          "body": "Image occlusion is a native Anki feature. After import, use the Anki image occlusion editor to mask labels on anatomy diagrams."
+        },
+        "2": {
+          "title": "Bold and italic text",
+          "body": "Bolded drug names, italicised terms, and clinical emphasis carry through so the formatting you made guides your review."
+        },
+        "3": {
+          "title": "Nested lists",
+          "body": "In a text slide PDF, nested bullets stay on the back of their slide's card, in the order you wrote them, so the steps of a nursing procedure or care plan read as one answer."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do scanned PDFs work?",
+          "a": "Only if the scan has a text layer from OCR. PDFs exported directly from a slide application always have a text layer. If you scanned printed handouts, run them through an OCR tool first. macOS Preview and Adobe Acrobat both do this."
+        },
+        "1": {
+          "q": "Can it produce image occlusion cards?",
+          "a": "Image occlusion is a native Anki feature built into the card editor. 2anki brings your diagrams across as images; you then open the resulting deck in Anki and use Anki's image occlusion tool to add label masks to anatomy illustrations."
+        },
+        "2": {
+          "q": "Can it handle a full semester of nursing slides?",
+          "a": "Yes. Upload one module or one topic at a time rather than the whole semester in one file. Smaller decks are easier to schedule, easier to review, and Anki handles 500-card decks more smoothly than 5000-card ones."
+        },
+        "3": {
+          "q": "How is this different from Quizlet?",
+          "a": "Anki uses spaced repetition to schedule each card based on your recall, so cards you find harder come back sooner. Quizlet offers flash-card practice but schedules differently. Many nursing programs and study groups coordinate around Anki decks, so 2anki keeps your cards in the same ecosystem."
+        }
+      },
+      "relatedLinks": {
+        "0": "Build USMLE Anki decks from your notes",
+        "1": "Turn medical lecture slides into Anki cards",
+        "2": "Make NCLEX Anki cards from your review notes",
+        "3": "Convert a PDF to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Nursing::Pharmacology",
         "noteType": "Basic",
@@ -552,6 +731,40 @@
           "title": "Open it in Anki",
           "body": "Double-click the .apkg file. Your cards are ready to study."
         }
+      },
+      "formats": {
+        "0": "PowerPoint",
+        "1": "Notion",
+        "2": "PDF",
+        "3": "Markdown",
+        "4": "HTML",
+        "5": "CSV",
+        "6": "Word",
+        "7": "Quizlet"
+      },
+      "faqs": {
+        "0": {
+          "q": "Which slide content becomes a card?",
+          "a": "The text on each slide: titles, bullets, and body text. 2anki reads it and builds cards you can edit and rearrange in Anki afterward."
+        },
+        "1": {
+          "q": "Do speaker notes come across?",
+          "a": "2anki reads the text on the slides themselves, so notes that live only in the speaker-notes pane are not picked up. Put anything you want on a card onto the slide before you upload."
+        },
+        "2": {
+          "q": "Does it work with slides from Google Slides?",
+          "a": "Yes. In Google Slides choose File, then Download, then Microsoft PowerPoint (.pptx). Drop that file here and it converts the same way as a native PowerPoint."
+        },
+        "3": {
+          "q": "What happens to image-only slides?",
+          "a": "Slides with no text, like a full-bleed diagram or photo, have nothing for us to read, so they produce no card. Add a title or a line of notes to that slide if you want it to become a card."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert a PDF to Anki",
+        "1": "Turn medical lecture slides into Anki cards",
+        "2": "Convert GoodNotes notebooks to Anki",
+        "3": "Browse every converter"
       },
       "example": {
         "deck": "Pharmacology::Lecture 12 Antibiotics",
@@ -744,6 +957,58 @@
     "convert-pdf-to-anki": {
       "h1": "Convert PDF to Anki: flashcards from lecture slides and textbook chapters",
       "subhead": "Drop a lecture PDF, slide export, or textbook chapter and download a .apkg deck. 2anki reads the text into question-and-answer cards, asks what to make when a PDF has no text it can use, and can write cards with AI when the PDF is dense.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do text PDFs become cards?",
+          "a": "When a PDF is mostly text, 2anki reads it and makes one card per heading. The heading becomes the front and the text under it becomes the back. You get editable text cards you can fix in Anki in seconds, not flattened images."
+        },
+        "1": {
+          "q": "What about scanned PDFs and slide decks?",
+          "a": "A photo scan with no text layer gives 2anki nothing to read, so 2anki asks what the cards should be: \"Two pages per card\" (page 1 is the front, page 2 the back), \"One card per page\" (you add the answers in Anki), or, for one file on a paid plan, \"Make cards with AI\". Slides with little text or a picture on every page get the same question; turn on \"Extract text from PDFs\" in the card options to make text cards from their text instead. For text cards from a photo scan, add a text layer with OCR in macOS Preview or Adobe Acrobat, then turn on \"Extract text from PDFs\"."
+        },
+        "2": {
+          "q": "Is there an AI mode for dense chapters?",
+          "a": "Yes. When a chapter is wall-to-wall prose with no clean front/back split, the AI flashcard mode reads the content and writes question-and-answer cards for you. They land as basic notes you can edit, tag, and move into a subdeck."
+        },
+        "3": {
+          "q": "Can I upload a whole textbook?",
+          "a": "Yes. Large PDFs work, though big files take longer and create large decks. Free accounts handle PDFs up to 100 MB, and scanned PDFs up to 100 pages; paid plans allow uploads up to about 10 GB and longer scanned PDFs. Uploading one chapter at a time keeps decks easier to review."
+        },
+        "4": {
+          "q": "What happens to equations and diagrams?",
+          "a": "Equations stored as images stay as images. Equations stored as text need MathJax enabled in your Anki card template to render. In image mode, the full page comes across as an image so diagrams stay intact."
+        }
+      },
+      "relatedLinks": {
+        "0": "AI flashcard generator",
+        "1": "Convert PowerPoint slides to Anki",
+        "2": "Convert an HTML file to Anki",
+        "3": "Convert Markdown and Obsidian notes to Anki",
+        "4": "Convert Notion pages to Anki",
+        "5": "Browse every converter"
+      },
       "example": {
         "deck": "Psychology::Chapter 6 Memory",
         "noteType": "Basic",

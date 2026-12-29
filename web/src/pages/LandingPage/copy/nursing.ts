@@ -15,7 +15,7 @@ const nursingCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/nursing-flashcards',
-  title: 'Anki flashcards from nursing lecture slides and notes — 2anki',
+  title: 'Anki flashcards from nursing lecture slides and notes | 2anki',
   description:
     'Drop a PDF or Notion export of your nursing notes. 2anki pulls out the terms, medications, and procedures as spaced repetition-ready Anki cards. | 2anki',
   h1: 'Anki flashcards from nursing lecture slides and notes',
@@ -28,7 +28,7 @@ const nursingCopy: LandingCopy = {
     },
     {
       title: 'Image occlusion cards',
-      body: 'Image occlusion is a native Anki feature — after import, use the Anki image occlusion editor to mask labels on anatomy diagrams.',
+      body: 'Image occlusion is a native Anki feature. After import, use the Anki image occlusion editor to mask labels on anatomy diagrams.',
     },
     {
       title: 'Bold and italic text',
@@ -42,7 +42,7 @@ const nursingCopy: LandingCopy = {
   faqs: [
     {
       q: 'Do scanned PDFs work?',
-      a: 'Only if the scan has a text layer from OCR. PDFs exported directly from a slide application always have a text layer. If you scanned printed handouts, run them through an OCR tool first — macOS Preview and Adobe Acrobat both do this.',
+      a: 'Only if the scan has a text layer from OCR. PDFs exported directly from a slide application always have a text layer. If you scanned printed handouts, run them through an OCR tool first. macOS Preview and Adobe Acrobat both do this.',
     },
     {
       q: 'Can it produce image occlusion cards?',
@@ -50,11 +50,11 @@ const nursingCopy: LandingCopy = {
     },
     {
       q: 'Can it handle a full semester of nursing slides?',
-      a: 'Yes. Upload one module or one topic at a time rather than the whole semester in one file. Smaller decks are easier to schedule, easier to review, and Anki handles 500-card decks more smoothly than 5,000-card ones.',
+      a: 'Yes. Upload one module or one topic at a time rather than the whole semester in one file. Smaller decks are easier to schedule, easier to review, and Anki handles 500-card decks more smoothly than 5000-card ones.',
     },
     {
       q: 'How is this different from Quizlet?',
-      a: 'Anki uses spaced repetition to schedule each card based on your recall — cards you find harder come back sooner. Quizlet offers flash-card practice but schedules differently. Many nursing programs and study groups coordinate around Anki decks, so 2anki keeps your cards in the same ecosystem.',
+      a: 'Anki uses spaced repetition to schedule each card based on your recall, so cards you find harder come back sooner. Quizlet offers flash-card practice but schedules differently. Many nursing programs and study groups coordinate around Anki decks, so 2anki keeps your cards in the same ecosystem.',
     },
   ],
 };

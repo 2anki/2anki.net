@@ -24,11 +24,11 @@
     "notionGallery": "Listado na <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Grátis · até 1 000 cartões por importação",
+    "freeQuota": "Grátis · até 1000 cartões por importação",
     "orPrefix": "ou ",
     "signUpFree": "cadastre-se grátis",
-    "upsellSeparator": " — ",
-    "getDayPass": "pegue um Day Pass por {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Pegue um Day Pass por {{price}}."
   },
   "limits": {
     "heading": "Limites do uso gratuito",
@@ -86,7 +86,7 @@
       "intro": "O Quizlet guarda seus conjuntos. O Anki oferece um algoritmo de repetição espaçada de verdade. O 2anki converte uma exportação do Quizlet em um baralho .apkg que você abre direto no Anki."
     },
     "fsrs-explained": {
-      "h1": "FSRS no Anki — o que é e por que sua próxima revisão parece errada",
+      "h1": "FSRS no Anki: o que é e por que sua próxima revisão parece errada",
       "intro": "O FSRS é o algoritmo moderno de repetição espaçada que o Anki oferece desde a versão 23.10 (novembro de 2023). Ainda é opcional, e o SM-2 continua sendo o padrão. Mesmo assim, o FSRS é amplamente recomendado pela comunidade e o manual do Anki o apresenta como mais preciso que o SM-2. O FSRS prevê por quanto tempo você vai lembrar de um cartão e agenda a próxima revisão no ponto em que sua probabilidade de lembrança cai para 90%. Para um cartão que você responde com facilidade, esse ponto pode estar a um ano ou mais de distância, o que é a origem da pergunta \"por que minha próxima revisão é daqui a 17 meses\" que enche o r/Anki toda semana."
     },
     "lecture-notes-to-anki": {
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "É grátis?",
-          "a": "Sim. O plano grátis cobre até 1 000 cartões por importação. Para baralhos maiores, assine o Pro ou divida o baralho no Anki (File → Export → Selected Deck) e faça duas importações."
+          "a": "Sim. O plano grátis cobre até 1000 cartões por importação. Para baralhos maiores, assine o Pro ou divida o baralho no Anki (File → Export → Selected Deck) e faça duas importações."
         },
         "4": {
           "q": "Qual o tamanho máximo do baralho?",
-          "a": "Grátis: 1 000 cartões por importação. Pro: até 10 000 notas por importação. Acima do limite, importamos as primeiras notas e informamos no topo da página do Notion quantas ficaram de fora."
+          "a": "Grátis: 1000 cartões por importação. Pro: até 10 000 notas por importação. Acima do limite, importamos as primeiras notas e informamos no topo da página do Notion quantas ficaram de fora."
         }
       },
       "relatedLinks": {
@@ -250,6 +250,53 @@
     "anki-for-japanese": {
       "h1": "Notion para Anki para japonês e estudo de idiomas",
       "subhead": "Solte uma página do Notion com frases mineradas ou vocabulário. Capturas de tela, áudio e leituras vêm exatamente como você escreveu.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Capturas de tela e imagens",
+          "body": "Painéis de mangá, capturas de tela de legendas e imagens de referência das suas anotações do Notion chegam como imagens dentro do cartão, empacotadas no baralho para aparecerem offline."
+        },
+        "1": {
+          "title": "Arquivos de áudio",
+          "body": "Um arquivo de áudio anexado no Notion (um trecho de uma série, uma frase gravada, uma pronúncia) é baixado e empacotado no baralho, então o cartão o reproduz do mesmo jeito em qualquer dispositivo."
+        },
+        "2": {
+          "title": "Leituras e furigana do jeito que você digitou",
+          "body": "O que você escreveu fica: furigana entre colchetes, kana sobre kanji, notação de acento tonal, romaji. O 2anki preserva o seu texto. Ele não adiciona nem altera leituras, então o cartão mostra exatamente o que você minerou."
+        },
+        "3": {
+          "title": "Ênfase em negrito e itálico",
+          "body": "A palavra que você pôs em negrito numa frase, a classe gramatical que você pôs em itálico: a ênfase é mantida, então a formatação que você usou para marcar o alvo continua no cartão."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "O áudio das minhas anotações do Notion vem junto?",
+          "a": "Sim, quando o áudio é um arquivo de verdade anexado no Notion. O 2anki o baixa e o empacota no baralho, então o cartão o reproduz offline em qualquer dispositivo. Um link para um site externo continua sendo um link. Só arquivos anexados viram áudio do baralho. O 2anki não gera texto para fala durante a conversão; o próprio Anki pode ler os cartões em voz alta na hora da revisão com a voz do dispositivo, inclusive em japonês."
+        },
+        "1": {
+          "q": "Posso minerar frases do Notion?",
+          "a": "Sim. Escreva cada frase minerada como um toggle: a frase na linha do toggle e, dentro dele, o significado, o vocabulário e qualquer áudio ou captura de tela. Cada toggle vira um cartão, com a frase na frente e o resto no verso. A mesma página pode ter cartões de palavras e cartões de frases lado a lado. A configuração completa está no guia."
+        },
+        "2": {
+          "q": "Ele adiciona furigana ou busca leituras automaticamente?",
+          "a": "Não. O 2anki não adiciona furigana, não busca leituras nem colore o acento tonal. Ele converte o que você escreveu. Se quiser furigana em um cartão, digite-o no Notion (o Yomitan ou um add-on de dicionário podem ajudar você a preenchê-lo lá), e ele vem exatamente como foi digitado. Manter as leituras por sua conta significa que um cartão nunca mostra um palpite automático errado."
+        },
+        "3": {
+          "q": "Meus cartões do Kaishi ou no estilo RTK vão funcionar?",
+          "a": "Esses baralhos já vêm prontos, e o 2anki não substitui o Kaishi 1.5k, o RRTK nem o JLab. O que ele faz é transformar as suas próprias anotações em um baralho para você estudar junto com eles. Você escolhe o tipo de nota durante a conversão, então os cartões caem em um modelo que combina com o seu jeito de estudar, e você pode renomear o tipo de nota para encaixar o seu próprio."
+        },
+        "4": {
+          "q": "Qual a diferença para o Yomitan ou o Migaku?",
+          "a": "O Yomitan e o Migaku criam cartões enquanto você lê, a partir de um navegador ou de um vídeo. O 2anki trabalha com as anotações que você já mantém no Notion: resumos de aula, páginas de gramática, frases mineradas com o seu próprio contexto. Eles não são rivais: minere com o Yomitan, anote as difíceis no Notion e depois converta a página aqui quando quiser um baralho limpo."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion → Anki para japonês: o guia completo",
+        "1": "Migre seus flashcards do Pleco para o Anki",
+        "2": "Migre seus salvos do Language Reactor para o Anki",
+        "3": "Converta páginas do Notion para o Anki",
+        "4": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Japonês::JLPT N5",
         "noteType": "Basic (and reversed card)",
@@ -298,7 +345,7 @@
         },
         "3": {
           "q": "E se o meu arquivo tiver milhares de marcadores?",
-          "a": "Convertemos todos. Arquivos grandes demoram mais, geralmente menos de um minuto para 1.000 cartões. O limite de envio gratuito é de 100 MB; acima disso, divida o arquivo ou envie um zip com arquivos menores."
+          "a": "Convertemos todos. Arquivos grandes demoram mais, geralmente menos de um minuto para 1000 cartões. O limite de envio gratuito é de 100 MB; acima disso, divida o arquivo ou envie um zip com arquivos menores."
         }
       },
       "relatedLinks": {
@@ -355,7 +402,7 @@
         },
         "3": {
           "q": "Devo converter toda a revisão de conteúdo de uma vez?",
-          "a": "Envie uma matéria por vez (um capítulo de bioquímica, um tema de química orgânica) em vez de todo o MCAT em um só arquivo. O Anki agenda baralhos de 500 cartões muito melhor do que de 5.000."
+          "a": "Envie uma matéria por vez (um capítulo de bioquímica, um tema de química orgânica) em vez de todo o MCAT em um só arquivo. O Anki agenda baralhos de 500 cartões muito melhor do que de 5000."
         }
       },
       "relatedLinks": {
@@ -374,7 +421,50 @@
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Transforme slides de aula em cartões do Anki",
-      "subhead": "Envie um PDF dos seus slides — cada slide com texto vira um cartão, com o título do slide na frente e os marcadores no verso.",
+      "subhead": "Envie um PDF dos seus slides. Cada slide com texto vira um cartão, com o título do slide na frente e os marcadores no verso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagramas",
+          "body": "Os diagramas dos seus slides chegam como imagens dentro do cartão, então as ilustrações clínicas continuam ligadas ao conceito certo."
+        },
+        "1": {
+          "title": "Cartões de oclusão de imagem",
+          "body": "A oclusão de imagem é um recurso nativo do Anki. Depois de importar, use o editor de oclusão de imagem do Anki para cobrir os rótulos de qualquer diagrama que veio junto."
+        },
+        "2": {
+          "title": "Números dos slides",
+          "body": "Números de slide soltos, como \"12\" ou \"3 de 40\", ficam fora dos seus cartões, então o verso traz só o que o slide ensina."
+        },
+        "3": {
+          "title": "Listas aninhadas",
+          "body": "Os marcadores aninhados ficam no verso do cartão do slide, na ordem em que você os escreveu, então um processo clínico de várias etapas ou um sistema de classificação se lê como uma única resposta."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "PDFs escaneados funcionam?",
+          "a": "Só se o escaneamento tiver uma camada de texto de OCR. PDFs exportados do PowerPoint ou do Keynote sempre têm uma camada de texto. Se você fotografou apostilas em papel, passe-as antes por uma ferramenta de OCR. A Pré-Visualização do macOS e o Adobe Acrobat fazem isso."
+        },
+        "1": {
+          "q": "Ele cria cartões de oclusão de imagem?",
+          "a": "A oclusão de imagem é um recurso nativo do editor de cartões do Anki, e o 2anki não cria as máscaras durante a conversão. O 2anki traz seus diagramas como imagens. Abra o baralho gerado no Anki e use a ferramenta de oclusão de imagem do Anki para adicionar máscaras sobre os rótulos de qualquer diagrama."
+        },
+        "2": {
+          "q": "Ele dá conta dos slides de um curso inteiro?",
+          "a": "Sim. Envie uma aula ou um bloco de temas por vez em vez de um curso inteiro em um só arquivo. Baralhos menores são mais fáceis de agendar e de revisar, e o Anki funciona melhor com baralhos focados de 200 a 500 cartões do que com um único baralho enorme."
+        },
+        "3": {
+          "q": "Qual a diferença para o Quizlet?",
+          "a": "O Anki usa um algoritmo de repetição espaçada que agenda cada cartão de acordo com o quanto você lembrou dele, então os cartões em que você tem mais dificuldade voltam mais cedo. O Quizlet oferece prática com flashcards, mas usa outro modelo de agendamento. Se o seu curso ou grupo de estudo usa Anki, o 2anki mantém suas anotações de aula no mesmo ecossistema."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta slides do PowerPoint para o Anki",
+        "1": "Crie baralhos do USMLE no Anki a partir das suas anotações",
+        "2": "Crie flashcards de enfermagem a partir de slides de aula",
+        "3": "Converta um PDF para o Anki",
+        "4": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Fisiologia::Aula 3 Rim",
         "noteType": "Cloze",
@@ -385,7 +475,53 @@
     },
     "nclex-anki": {
       "h1": "Transforme suas anotações de revisão do NCLEX em cartões do Anki que você controla",
-      "subhead": "Solte um PDF ou exportação do Notion das suas anotações do Saunders, UWorld ou ATI — valores laboratoriais, sufixos de medicamentos, prioridade e delegação. Cada toggle do Notion vira um cartão, e uma página do Notion que é uma tabela de duas colunas com valores laboratoriais vira um cartão para cada linha.",
+      "subhead": "Solte um PDF ou exportação do Notion das suas anotações do Saunders, UWorld ou ATI: valores laboratoriais, sufixos de medicamentos, prioridade e delegação. Cada toggle do Notion vira um cartão, e uma página do Notion que é uma tabela de duas colunas com valores laboratoriais vira um cartão para cada linha.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "As tags são mantidas",
+          "body": "Texto tachado no Notion ou uma coluna de tags em um CSV é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Ele dá conta dos meus valores laboratoriais e listas de medicamentos?",
+          "a": "Sim. Uma tabela de valores laboratoriais ou uma lista de medicamentos no seu PDF, página do Notion ou CSV vira um cartão por linha, com o valor na frente e a faixa ou o cuidado de enfermagem no verso. Você controla a divisão, e todo cartão pode ser editado no Anki depois da importação."
+        },
+        "1": {
+          "q": "Ele escreve questões SATA sozinho?",
+          "a": "Não, e essa é a ideia. O 2anki lê o que você escreveu. Ele não inventa questões no estilo do NCLEX nem fatos. Suas anotações viram cartões em que você pode confiar; a justificativa que você escreveu para um item do tipo \"selecione todas as alternativas corretas\" aparece no cartão."
+        },
+        "2": {
+          "q": "O que posso enviar?",
+          "a": "Um PDF com camada de texto, uma exportação do Notion, PowerPoint, Markdown ou CSV. As anotações que você digitou enquanto estudava pelo Saunders, UWorld ou ATI são exportadas sem problemas; apostilas escaneadas precisam de OCR antes. A Pré-Visualização do macOS e o Adobe Acrobat adicionam uma camada de texto."
+        },
+        "3": {
+          "q": "Qual a diferença para um baralho pronto do NCLEX?",
+          "a": "Um baralho pronto segue o roteiro de outra pessoa. Cartões feitos das suas próprias anotações de revisão miram o que você marcou: os valores laboratoriais que você sempre erra, os medicamentos que você confunde. Importe-os ao lado de qualquer baralho compartilhado do NCLEX; nada é sobrescrito."
+        }
+      },
+      "relatedLinks": {
+        "0": "Crie flashcards de enfermagem a partir de slides de aula",
+        "1": "Transforme suas anotações do First Aid em cartões do Step 1",
+        "2": "Converta um PDF para o Anki",
+        "3": "Veja todos os conversores"
+      },
       "example": {
         "deck": "NCLEX::Líquidos e eletrólitos",
         "noteType": "Basic",
@@ -395,7 +531,7 @@
       }
     },
     "notion-to-anki": {
-      "h1": "Notion para Anki — páginas, toggles e tabelas viram cartões",
+      "h1": "Notion para Anki: páginas, toggles e tabelas viram cartões",
       "subhead": "Conecte o Notion e cole o link de uma página, ou envie uma exportação. Os toggles viram cartões de frente e verso. Baixe um .apkg.",
       "whatComesAcross": {
         "0": {
@@ -470,6 +606,49 @@
     "nursing-flashcards": {
       "h1": "Flashcards do Anki a partir de slides e anotações de enfermagem",
       "subhead": "Solte um PDF ou exportação do Notion. O 2anki extrai os termos, medicamentos e procedimentos.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagramas",
+          "body": "Os diagramas clínicos e de anatomia dos seus slides chegam como imagens dentro do cartão."
+        },
+        "1": {
+          "title": "Cartões de oclusão de imagem",
+          "body": "A oclusão de imagem é um recurso nativo do Anki. Depois de importar, use o editor de oclusão de imagem do Anki para cobrir os rótulos dos diagramas de anatomia."
+        },
+        "2": {
+          "title": "Negrito e itálico",
+          "body": "Nomes de medicamentos em negrito, termos em itálico e ênfases clínicas são mantidos, então a formatação que você criou guia a sua revisão."
+        },
+        "3": {
+          "title": "Listas aninhadas",
+          "body": "Em um PDF de slides com texto, os marcadores aninhados ficam no verso do cartão do slide, na ordem em que você os escreveu, então as etapas de um procedimento de enfermagem ou de um plano de cuidados se leem como uma única resposta."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "PDFs escaneados funcionam?",
+          "a": "Só se o escaneamento tiver uma camada de texto de OCR. PDFs exportados diretamente de um aplicativo de slides sempre têm uma camada de texto. Se você escaneou apostilas impressas, passe-as antes por uma ferramenta de OCR. A Pré-Visualização do macOS e o Adobe Acrobat fazem isso."
+        },
+        "1": {
+          "q": "Ele cria cartões de oclusão de imagem?",
+          "a": "A oclusão de imagem é um recurso nativo do Anki, integrado ao editor de cartões. O 2anki traz seus diagramas como imagens; depois você abre o baralho gerado no Anki e usa a ferramenta de oclusão de imagem do Anki para adicionar máscaras sobre os rótulos das ilustrações de anatomia."
+        },
+        "2": {
+          "q": "Ele dá conta dos slides de enfermagem de um semestre inteiro?",
+          "a": "Sim. Envie um módulo ou um tema por vez em vez do semestre inteiro em um só arquivo. Baralhos menores são mais fáceis de agendar e de revisar, e o Anki lida melhor com baralhos de 500 cartões do que de 5000."
+        },
+        "3": {
+          "q": "Qual a diferença para o Quizlet?",
+          "a": "O Anki usa repetição espaçada para agendar cada cartão de acordo com o quanto você lembrou dele, então os cartões em que você tem mais dificuldade voltam mais cedo. O Quizlet oferece prática com flashcards, mas agenda de outro jeito. Muitos cursos de enfermagem e grupos de estudo se organizam em torno de baralhos do Anki, então o 2anki mantém seus cartões no mesmo ecossistema."
+        }
+      },
+      "relatedLinks": {
+        "0": "Crie baralhos do USMLE no Anki a partir das suas anotações",
+        "1": "Transforme slides de aulas de medicina em cartões do Anki",
+        "2": "Crie cartões do NCLEX no Anki a partir das suas anotações de revisão",
+        "3": "Converta um PDF para o Anki",
+        "4": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Enfermagem::Farmacologia",
         "noteType": "Basic",
@@ -552,6 +731,40 @@
           "title": "Abra no Anki",
           "body": "Dê dois cliques no arquivo .apkg. Seus cartões estão prontos para estudar."
         }
+      },
+      "formats": {
+        "0": "PowerPoint",
+        "1": "Notion",
+        "2": "PDF",
+        "3": "Markdown",
+        "4": "HTML",
+        "5": "CSV",
+        "6": "Word",
+        "7": "Quizlet"
+      },
+      "faqs": {
+        "0": {
+          "q": "Qual conteúdo dos slides vira cartão?",
+          "a": "O texto de cada slide: títulos, marcadores e corpo do texto. O 2anki o lê e cria cartões que você pode editar e reorganizar no Anki depois."
+        },
+        "1": {
+          "q": "As notas do apresentador vêm junto?",
+          "a": "O 2anki lê o texto dos próprios slides, então as anotações que ficam só no painel de notas do apresentador não são lidas. Coloque no slide tudo o que você quer em um cartão antes de enviar."
+        },
+        "2": {
+          "q": "Funciona com slides do Google Slides?",
+          "a": "Sim. No Google Slides, escolha Arquivo, depois Fazer download, depois Microsoft PowerPoint (.pptx). Solte esse arquivo aqui e ele é convertido do mesmo jeito que um PowerPoint nativo."
+        },
+        "3": {
+          "q": "O que acontece com slides que só têm imagem?",
+          "a": "Slides sem texto, como um diagrama ou uma foto que ocupa o slide inteiro, não têm nada para lermos, então não geram cartão. Adicione um título ou uma linha de anotação a esse slide se quiser que ele vire um cartão."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta um PDF para o Anki",
+        "1": "Transforme slides de aulas de medicina em cartões do Anki",
+        "2": "Converta cadernos do GoodNotes para o Anki",
+        "3": "Veja todos os conversores"
       },
       "example": {
         "deck": "Farmacologia::Aula 12 Antibióticos",
@@ -658,7 +871,7 @@
         },
         "3": {
           "q": "Devo converter um sistema inteiro de uma vez?",
-          "a": "Envie um bloco por vez (um sistema do corpo, um capítulo do Pathoma) em vez de todo o Step 1 em um só arquivo. O Anki agenda e compartilha baralhos de 500 cartões com muito mais facilidade do que de 5.000."
+          "a": "Envie um bloco por vez (um sistema do corpo, um capítulo do Pathoma) em vez de todo o Step 1 em um só arquivo. O Anki agenda e compartilha baralhos de 500 cartões com muito mais facilidade do que de 5000."
         }
       },
       "relatedLinks": {
@@ -708,7 +921,7 @@
         },
         "2": {
           "q": "Ele dá conta dos slides de um curso inteiro?",
-          "a": "Sim. Envie um bloco por vez (um módulo, uma semana, um sistema do corpo) em vez dos slides de um ano inteiro em um só arquivo. O Anki lida muito melhor com baralhos de 500 cartões do que de 5.000, e baralhos menores são mais fáceis de agendar e compartilhar."
+          "a": "Sim. Envie um bloco por vez (um módulo, uma semana, um sistema do corpo) em vez dos slides de um ano inteiro em um só arquivo. O Anki lida muito melhor com baralhos de 500 cartões do que de 5000, e baralhos menores são mais fáceis de agendar e compartilhar."
         },
         "3": {
           "q": "Qual a diferença para o Quizlet?",
@@ -731,7 +944,7 @@
       }
     },
     "convert-notion-to-anki": {
-      "h1": "Notion para Anki — transforme suas anotações em flashcards",
+      "h1": "Notion para Anki: transforme suas anotações em flashcards",
       "subhead": "Conecte o Notion uma vez, cole o link de qualquer página, receba um baralho .apkg. Toggles viram cartões. Sem add-on, sem copiar e colar.",
       "example": {
         "deck": "História::Primeira Guerra Mundial",
@@ -742,8 +955,60 @@
       }
     },
     "convert-pdf-to-anki": {
-      "h1": "Converter PDF para Anki — flashcards de slides de aula e capítulos de livros",
+      "h1": "Converter PDF para Anki: flashcards de slides de aula e capítulos de livros",
       "subhead": "Solte um PDF de aula, exportação de slides ou capítulo de livro e baixe um baralho .apkg. O 2anki lê o texto em cartões de pergunta e resposta, pergunta o que fazer quando um PDF não tem texto aproveitável, e pode escrever cartões com IA quando o PDF é denso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "As tags são mantidas",
+          "body": "Texto tachado no Notion ou uma coluna de tags em um CSV é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Como os PDFs de texto viram cartões?",
+          "a": "Quando um PDF é quase todo texto, o 2anki o lê e cria um cartão por título. O título vira a frente e o texto abaixo dele vira o verso. Você recebe cartões de texto editáveis que dá para corrigir no Anki em segundos, não imagens achatadas."
+        },
+        "1": {
+          "q": "E os PDFs escaneados e as apresentações de slides?",
+          "a": "Um escaneamento em foto, sem camada de texto, não dá ao 2anki nada para ler, então o 2anki pergunta como os cartões devem ser: \"Duas páginas por carta\" (a página 1 é a frente, a página 2 o verso), \"Uma carta por página\" (você adiciona as respostas no Anki) ou, para um arquivo em um plano pago, \"Criar cartões com IA\". Slides com pouco texto ou uma imagem em cada página recebem a mesma pergunta; ative \"Extrair texto de PDFs\" nas opções de cartão para criar cartões de texto a partir do texto deles. Para cartões de texto a partir de um escaneamento em foto, adicione uma camada de texto com OCR na Pré-Visualização do macOS ou no Adobe Acrobat e depois ative \"Extrair texto de PDFs\"."
+        },
+        "2": {
+          "q": "Existe um modo com IA para capítulos densos?",
+          "a": "Sim. Quando um capítulo é só prosa, do início ao fim, sem uma divisão clara entre frente e verso, o modo de flashcards com IA lê o conteúdo e escreve cartões de pergunta e resposta para você. Eles chegam como notas básicas que você pode editar, marcar com tags e mover para um subbaralho."
+        },
+        "3": {
+          "q": "Posso enviar um livro didático inteiro?",
+          "a": "Sim. PDFs grandes funcionam, mas arquivos grandes demoram mais e geram baralhos grandes. Contas gratuitas aceitam PDFs de até 100 MB e PDFs escaneados de até 100 páginas; os planos pagos permitem envios de até cerca de 10 GB e PDFs escaneados mais longos. Enviar um capítulo por vez deixa os baralhos mais fáceis de revisar."
+        },
+        "4": {
+          "q": "O que acontece com as equações e os diagramas?",
+          "a": "Equações salvas como imagens continuam sendo imagens. Equações salvas como texto precisam do MathJax ativado no modelo de cartão do Anki para aparecer. No modo de imagem, a página inteira chega como imagem, então os diagramas ficam intactos."
+        }
+      },
+      "relatedLinks": {
+        "0": "Gerador de flashcards com IA",
+        "1": "Converta slides do PowerPoint para o Anki",
+        "2": "Converta um arquivo HTML para o Anki",
+        "3": "Converta anotações do Markdown e do Obsidian para o Anki",
+        "4": "Converta páginas do Notion para o Anki",
+        "5": "Veja todos os conversores"
+      },
       "example": {
         "deck": "Psicologia::Capítulo 6 Memória",
         "noteType": "Basic",
@@ -753,8 +1018,8 @@
       }
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown para Anki — converta arquivos .md e anotações do Obsidian",
-      "subhead": "Solte um arquivo .md e baixe um baralho — marcadores, pares de P/R e blocos de código vêm todos junto.",
+      "h1": "Markdown para Anki: converta arquivos .md e anotações do Obsidian",
+      "subhead": "Solte um arquivo .md e baixe um baralho. Marcadores, pares de P/R e blocos de código vêm todos junto.",
       "example": {
         "deck": "Obsidian::Estatística",
         "noteType": "Cloze",
@@ -764,7 +1029,7 @@
       }
     },
     "convert-csv-to-anki": {
-      "h1": "CSV para Anki — importe planilhas como baralhos de flashcards",
+      "h1": "CSV para Anki: importe planilhas como baralhos de flashcards",
       "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, tudo depois de A se junta no verso. Funciona com exportações do Excel também.",
       "example": {
         "deck": "Química::Elementos",
@@ -775,7 +1040,7 @@
       }
     },
     "convert-html-to-anki": {
-      "h1": "HTML para Anki — transforme páginas web em baralhos de flashcards",
+      "h1": "HTML para Anki: transforme páginas web em baralhos de flashcards",
       "subhead": "Solte um arquivo .html e baixe um baralho .apkg. Títulos, marcadores e tabelas vêm todos junto.",
       "example": {
         "deck": "Biologia::Fotossíntese",
@@ -786,11 +1051,11 @@
       }
     },
     "convert-apkg-to-csv": {
-      "h1": "Baralho do Anki para CSV — exporte cartões para uma planilha",
+      "h1": "Baralho do Anki para CSV: exporte cartões para uma planilha",
       "subhead": "Solte um arquivo .apkg e baixe um CSV. A frente, o verso e a tag de cada cartão em uma planilha que você pode editar."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Tabelas do Notion para Anki — uma linha, um cartão",
+      "h1": "Tabelas do Notion para Anki: uma linha, um cartão",
       "subhead": "Cole uma página do Notion com uma tabela. A coluna 1 vira a frente, a coluna 2 vira o verso.",
       "example": {
         "deck": "Geografia::Capitais europeias",
@@ -1013,7 +1278,7 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Migre seus salvos do Language Reactor para o Anki",
-      "subhead": "Solte o zip de exportação do Language Reactor — suas frases salvas, imagens e áudio vêm como um .apkg limpo que você estuda em qualquer dispositivo.",
+      "subhead": "Solte o zip de exportação do Language Reactor. Suas frases salvas, imagens e áudio vêm como um .apkg limpo que você estuda em qualquer dispositivo.",
       "example": {
         "deck": "Language Reactor::Espanhol",
         "noteType": "Basic",
@@ -1023,7 +1288,7 @@
       }
     },
     "convert-epub-to-anki": {
-      "h1": "Destaques de EPUB para Anki — de destaques de ebook a cartões",
+      "h1": "Destaques de EPUB para Anki: de destaques de ebook a cartões",
       "subhead": "Solte um .epub sem DRM e baixe um .apkg. Cada trecho que você destacou vira um cartão, com o título e o autor do livro no verso.",
       "example": {
         "deck": "Livros::A Origem das Espécies",
@@ -1034,8 +1299,8 @@
       }
     },
     "convert-kindle-to-anki": {
-      "h1": "Destaques do Kindle para Anki — de My Clippings.txt a um baralho",
-      "subhead": "Copie o My Clippings.txt do seu Kindle, solte aqui e baixe um .apkg. Cada trecho que você destacou — e qualquer nota que você digitou — vira um cartão.",
+      "h1": "Destaques do Kindle para Anki: de My Clippings.txt a um baralho",
+      "subhead": "Copie o My Clippings.txt do seu Kindle, solte aqui e baixe um .apkg. Cada trecho que você destacou, e qualquer nota que você digitou, vira um cartão.",
       "example": {
         "deck": "Kindle::A Riqueza das Nações",
         "noteType": "Cloze",
