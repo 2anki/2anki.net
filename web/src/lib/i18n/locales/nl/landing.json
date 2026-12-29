@@ -342,7 +342,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, kolom B de achterkant en andere kolommen vallen weg. Werkt ook met Excel-exports.",
       "whatComesAcross": {
         "0": {
-          "title": "Clozes blijven klikbaar",
-          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
         },
         "2": {
-          "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+          "title": "Celtekst, geen media",
+          "body": "Kaarten bevatten de tekst van elke cel. Voeg afbeeldingen of audio na het importeren toe in Anki."
         },
         "3": {
-          "title": "De juiste notitietypen",
-          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
-        },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Exporteer je Brainscape-deck als CSV, sleep het hierheen, krijg een .apkg-deck dat netjes in Anki opent.",
       "whatComesAcross": {
         "0": {
-          "title": "Clozes blijven klikbaar",
-          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
         },
         "2": {
-          "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+          "title": "Celtekst, geen media",
+          "body": "Kaarten bevatten de tekst van elke cel. Voeg afbeeldingen of audio na het importeren toe in Anki."
         },
         "3": {
-          "title": "De juiste notitietypen",
-          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
-        },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Exporteer je Lingvist-woordenschat als CSV, sleep het hierheen en krijg een .apkg-deck. Je woorden en vertalingen komen mee als Basic-kaarten.",
       "whatComesAcross": {
         "0": {
-          "title": "Clozes blijven klikbaar",
-          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
         },
         "2": {
-          "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+          "title": "Celtekst, geen media",
+          "body": "Kaarten bevatten de tekst van elke cel. Voeg afbeeldingen of audio na het importeren toe in Anki."
         },
         "3": {
-          "title": "De juiste notitietypen",
-          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
-        },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Exporteer je StudyStack als CSV, sleep het hierheen en krijg een .apkg-deck. Termen en definities worden Basic-kaarten, klaar om in Anki te herhalen.",
       "whatComesAcross": {
         "0": {
-          "title": "Clozes blijven klikbaar",
-          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
         },
         "2": {
-          "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+          "title": "Celtekst, geen media",
+          "body": "Kaarten bevatten de tekst van elke cel. Voeg afbeeldingen of audio na het importeren toe in Anki."
         },
         "3": {
-          "title": "De juiste notitietypen",
-          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
-        },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Exporteer je Pleco-userdict als .txt-bestand, sleep het hierheen en krijg een .apkg-deck. Hanzi, pinyin en definities komen mee als Basic-kaarten.",
       "whatComesAcross": {
         "0": {
-          "title": "Clozes blijven klikbaar",
-          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+          "title": "Eén regel, één kaart",
+          "body": "De eerste kolom wordt de voorkant. De andere kolommen komen op de achterkant."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Alleen tekst",
+          "body": "Kaarten bevatten de tekst van de export. Voeg audio of afbeeldingen na het importeren toe in Anki."
         },
         "2": {
-          "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
-        },
-        "3": {
-          "title": "De juiste notitietypen",
-          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
-        },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+          "title": "Voeg tags toe in Anki",
+          "body": "Pleco-categorieën worden niet als tags gelezen. Tag de kaarten na het importeren in Anki."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Exporteer je Zorbi-deck als CSV, sleep het hierheen en krijg een .apkg-deck. Vragen en antwoorden worden Basic Anki-kaarten.",
       "whatComesAcross": {
         "0": {
-          "title": "Clozes blijven klikbaar",
-          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
         },
         "2": {
-          "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+          "title": "Celtekst, geen media",
+          "body": "Kaarten bevatten de tekst van elke cel. Voeg afbeeldingen of audio na het importeren toe in Anki."
         },
         "3": {
-          "title": "De juiste notitietypen",
-          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
-        },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "Komen clozes mee?",
-          "a": "Als je Zorbi-kaarten gaten in cloze-stijl gebruiken en de export de volledige tekst met opmaak bevat, worden die kaarten cloze-notities in Anki. Gewone vraag-antwoordkaarten worden Basic-notities."
+          "a": "Niet als clozekaarten. 2anki leest de CSV als gewone kaarten met voor- en achterkant, dus {{c1::...}}-opmaak verschijnt als gewone tekst. Zet die notities na het importeren in Anki om naar het notitietype Cloze."
         },
         "2": {
           "q": "Gaat mijn herhalingsgeschiedenis mee?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Verplaats je Language Reactor-opslag naar Anki",
-      "subhead": "Sleep de export-zip van Language Reactor hierheen. Je opgeslagen zinnen, afbeeldingen en audio komen mee als een nette .apkg die je op elk apparaat leert.",
+      "subhead": "Sleep de export-zip van Language Reactor hierheen. Elke opgeslagen zin wordt een tekstkaart in een nette .apkg die je op elk apparaat leert.",
       "whatComesAcross": {
         "0": {
-          "title": "Clozes blijven klikbaar",
-          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
         },
         "1": {
-          "title": "Afbeeldingen staan op de kaart",
-          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
         },
         "2": {
-          "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+          "title": "Afbeeldingen en audio blijven buiten",
+          "body": "De afbeeldings- en audiobestanden in de ZIP komen niet in het deck. Kaarten bevatten alleen tekst."
         },
         "3": {
-          "title": "De juiste notitietypen",
-          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
-        },
-        "4": {
-          "title": "Geen rommel op je kaarten",
-          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Open de Language Reactor-extensie, ga naar je opgeslagen zinnen en download met de optie Export een ZIP. De ZIP bevat een CSV van je zinnen, samen met de afbeeldingen en audio uit de bronvideo en de ondertitels."
         },
         "1": {
-          "q": "Wat zit er in de export?",
-          "a": "Je opgeslagen zinnen worden kaarten, met de zin op de voorkant en de vertaling en context op de achterkant. Afbeeldingen en audio uit de bronvideo komen ingesloten mee, zodat elke kaart zijn zinsaudio en screenshot houdt."
+          "q": "Wat komt er op de kaarten?",
+          "a": "Elke rij van de CSV in de ZIP wordt één kaart. Kolom A is de voorkant en kolom B de achterkant. Andere kolommen, zoals een contextzin, komen niet op de kaart."
         },
         "2": {
-          "q": "Waarom zijn de miniaturen leeg in Anki op mijn telefoon?",
-          "a": "Language Reactor slaat miniaturen van kaarten op als CSS-URL's in background-image. Anki op de desktop toont die; Anki mobiel op iOS en Android niet. De zin, vertaling en audio werken nog steeds. Alleen de miniatuur ontbreekt op mobiel. Oplossing: leer deze kaarten op de desktop, of wacht op de automatische omzetting die background-image herschrijft naar een gewone img-tag (gepland)."
+          "q": "Komen de afbeeldingen en audio mee?",
+          "a": "Nee. 2anki leest de CSV in de ZIP en laat de afbeeldings- en audiobestanden weg, dus de kaarten bevatten alleen tekst. Voeg audio of afbeeldingen na het importeren toe in Anki als je ze wilt."
         },
         "3": {
-          "q": "Blijft de zinsaudio bij de juiste kaart?",
-          "a": "Ja. Elke audioclip heeft in de export een naam, zodat hij vast blijft aan de zin waar hij vandaan komt. Na het importeren speelt een tik op de afspeelknop van een kaart de originele regel uit de bronvideo af."
+          "q": "Kan ik de contextzin houden?",
+          "a": "Ja. Open de CSV, zet de context in kolom B naast de vertaling en upload de CSV. Alles in kolom B komt op de achterkant van de kaart."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
         },
         "2": {
-          "title": "Tags komen mee",
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
           "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {

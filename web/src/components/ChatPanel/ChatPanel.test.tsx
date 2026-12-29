@@ -1600,6 +1600,101 @@ describe('ChatPanel — file-only send', () => {
     }
   );
 
+  const flag = '\u{1F1F3}\u{1F1F4}';
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  const technologist = '\u{1F9D1}\u{1F3FD}\u200D\u{1F4BB}';
+  const thumbsUpMediumSkin = '\u{1F44D}\u{1F3FD}';
+  const keycapOne = '1\uFE0F\u20E3';
+  const combiningAcute = 'e\u0301';
+
+  it.each([
+    [
+      'flag',
+      `${'x'.repeat(23)}${flag}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'flag that fits',
+      `${'x'.repeat(21)}${flag}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(21)}${flag}….pdf`,
+    ],
+    [
+      'flag without extension',
+      `${'x'.repeat(29)}${flag}zzzz`,
+      `${'x'.repeat(29)}…`,
+    ],
+    [
+      'ZWJ family',
+      `${'x'.repeat(20)}${family}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(20)}….pdf`,
+    ],
+    [
+      'ZWJ profession with skin tone',
+      `${'x'.repeat(21)}${technologist}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(21)}….pdf`,
+    ],
+    [
+      'skin tone modifier',
+      `${'x'.repeat(23)}${thumbsUpMediumSkin}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'keycap',
+      `${'x'.repeat(23)}${keycapOne}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'combining accent',
+      `${'x'.repeat(24)}${combiningAcute}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(24)}….pdf`,
+    ],
+    [
+      'ZWJ family that fits',
+      `${'x'.repeat(17)}${family}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(17)}${family}….pdf`,
+    ],
+    [
+      'combining accent that fits',
+      `${'x'.repeat(23)}${combiningAcute}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}${combiningAcute}….pdf`,
+    ],
+  ])(
+    'keeps a %s whole when the attached name is shortened',
+    async (_kind, name, expected) => {
+      renderChatPanel();
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(expected);
+    }
+  );
+
+  describe('without Intl.Segmenter', () => {
+    const originalSegmenter = Intl.Segmenter;
+
+    beforeEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter = undefined;
+    });
+
+    afterEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter =
+        originalSegmenter;
+    });
+
+    it('still loads the module', async () => {
+      vi.resetModules();
+      const loaded = await import('./ChatPanel');
+      expect(typeof loaded.default).toBe('function');
+    });
+
+    it('shortens a name without splitting a surrogate pair', async () => {
+      renderChatPanel();
+      const name = `${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`;
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(`${'x'.repeat(23)}😀….pdf`);
+    });
+  });
+
   it('sends a file with no text as the default instruction', async () => {
     mockPostMultipart.mockResolvedValueOnce(
       makeSseResponse([
@@ -1762,6 +1857,115 @@ describe('ChatPanel — typed note type requests', () => {
     expect(screen.getAllByRole('button', { name: /Note type/ })).toHaveLength(
       1
     );
+  });
+});
+
+describe('ChatPanel — history sent with a message', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function typeAndSend(text: string) {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: text },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+  }
+
+  it.each([
+    ['the chat page', {}],
+    [
+      'the upload page',
+      { cameFromUpload: true, initialPrompt: 'Make a card for Rome' },
+    ],
+  ])(
+    'leaves the first prompt out of history on a new chat from %s',
+    async (_surface, props) => {
+      mockPost.mockResolvedValueOnce(
+        makeSseResponse([
+          { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+        ])
+      );
+      renderChatPanel(props);
+
+      typeAndSend('Make a card for Rome');
+
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledWith(
+          '/api/chat/message',
+          expect.objectContaining({
+            content: 'Make a card for Rome',
+            history: [],
+          })
+        );
+      });
+    }
+  );
+
+  it('leaves the first prompt out of history when a file is attached', async () => {
+    mockPostMultipart.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+      ])
+    );
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: [new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })],
+      },
+    });
+    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+
+    typeAndSend('Make a card for Rome');
+
+    await waitFor(() => {
+      expect(mockPostMultipart).toHaveBeenCalled();
+    });
+    const formData = mockPostMultipart.mock.calls[0][1] as FormData;
+    expect(formData.get('content')).toBe('Make a card for Rome');
+    expect(JSON.parse(formData.get('history') as string)).toEqual([]);
+  });
+
+  it('sends earlier turns once when the same prompt is repeated', async () => {
+    mockPost
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          {
+            event: 'done',
+            data: { content: 'First reply', conversationId: 1 },
+          },
+        ])
+      )
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          {
+            event: 'done',
+            data: { content: 'Second reply', conversationId: 1 },
+          },
+        ])
+      );
+    renderChatPanel();
+
+    typeAndSend('Make a card for Rome');
+    await screen.findByText('First reply');
+    typeAndSend('Make a card for Rome');
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledTimes(2);
+    });
+    expect(mockPost.mock.calls[1][1]).toMatchObject({
+      content: 'Make a card for Rome',
+      conversationId: 1,
+      history: [
+        { role: 'user', content: 'Make a card for Rome' },
+        { role: 'assistant', content: 'First reply' },
+      ],
+    });
   });
 });
 

@@ -33,7 +33,7 @@
     "returnedConvert": "转换"
   },
   "convert": {
-    "toggle": "用 Claude 优化（消耗积分）",
+    "toggle": "由 Claude 编写卡片（消耗积分）",
     "convert": "制作我的牌组",
     "left_other": "剩余 {{count}} 积分。",
     "estimate_other": "约 {{count}} 积分，剩余 {{left}}。",

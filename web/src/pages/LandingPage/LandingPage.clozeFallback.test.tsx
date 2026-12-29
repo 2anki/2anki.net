@@ -14,8 +14,8 @@ import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfi
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
-// These checks need an untranslated page: translating excel-to-anki in landing.json breaks them.
-const excelCopy = CONVERT_LANDING_PAGES.get('excel-to-anki') as LandingCopy;
+// These checks need an untranslated page: translating word-to-anki in landing.json breaks them.
+const wordCopy = CONVERT_LANDING_PAGES.get('word-to-anki') as LandingCopy;
 
 function renderLanding(copy: LandingCopy) {
   const queryClient = new QueryClient({
@@ -42,7 +42,7 @@ describe('cloze syntax on a landing page under a Japanese app', () => {
   });
 
   it('renders the cloze fidelity note exactly as written', () => {
-    renderLanding(excelCopy);
+    renderLanding(wordCopy);
     expect(screen.getByText(ankiFidelityProof[0].body)).toBeInTheDocument();
   });
 

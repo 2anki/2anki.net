@@ -7,7 +7,7 @@ import { onTestFinished, vi } from 'vitest';
 
 import ConvertLandingPage from './ConvertLandingPage';
 import { CONVERT_LANDING_PAGES } from './convertLandingConfig';
-import { ankiFidelityProof } from '../LandingPage/copy/ankiFidelityProof';
+import { spreadsheetFidelityProof } from './importFidelityProof';
 import enCommon from '../../lib/i18n/locales/en/common.json';
 import enLanding from '../../lib/i18n/locales/en/landing.json';
 
@@ -160,7 +160,7 @@ describe('ConvertLandingPage', () => {
     expect(
       screen.getByText('What you actually get in Anki')
     ).toBeInTheDocument();
-    for (const item of ankiFidelityProof) {
+    for (const item of spreadsheetFidelityProof) {
       expect(screen.getByText(item.title)).toBeInTheDocument();
     }
   });

@@ -342,7 +342,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -399,7 +399,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -510,7 +510,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -567,7 +567,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -694,7 +694,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -811,7 +811,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -868,7 +868,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -991,7 +991,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -1057,24 +1057,20 @@
       "subhead": "Solte um arquivo .csv e receba um baralho .apkg. A coluna A vira a frente, a coluna B vira o verso e as outras colunas ficam de fora. Funciona com exportações do Excel também.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -1123,7 +1119,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -1281,7 +1277,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -1361,7 +1357,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -1411,24 +1407,20 @@
       "subhead": "Exporte seu baralho do Brainscape como CSV, solte aqui, receba um baralho .apkg que abre limpo no Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -1469,24 +1461,20 @@
       "subhead": "Exporte seu vocabulário do Lingvist como CSV, solte aqui e receba um baralho .apkg. Suas palavras e traduções vêm como cartões básicos.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -1527,24 +1515,20 @@
       "subhead": "Exporte seu StudyStack como CSV, solte aqui e receba um baralho .apkg. Termos e definições viram cartões básicos prontos para revisar no Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -1585,24 +1569,16 @@
       "subhead": "Exporte seu userdict do Pleco como arquivo .txt, solte aqui e receba um baralho .apkg. Hanzi, pinyin e definições vêm como cartões básicos.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A primeira coluna vira a frente. As outras colunas vão para o verso."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Só texto",
+          "body": "Os cartões trazem o texto da exportação. Adicione áudio ou imagens no Anki depois de importar."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
-        },
-        "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "As categorias do Pleco não são lidas como tags. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -1643,24 +1619,20 @@
       "subhead": "Exporte seu baralho do Zorbi como CSV, solte aqui e receba um baralho .apkg. Perguntas e respostas viram cartões básicos do Anki.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -1670,7 +1642,7 @@
         },
         "1": {
           "q": "Lacunas (cloze) são transferidas?",
-          "a": "Se seus cartões do Zorbi usam lacunas no estilo cloze e a exportação inclui o texto completo com a marcação, esses cartões viram notas cloze no Anki. Cartões simples de pergunta e resposta viram notas básicas."
+          "a": "Não como cartões cloze. O 2anki lê o CSV como cartões básicos de frente e verso, então a marcação {{c1::...}} aparece como texto simples. Mude essas notas para o tipo de nota Cloze no Anki depois de importar."
         },
         "2": {
           "q": "Meu histórico de revisão é transferido?",
@@ -1697,27 +1669,23 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Migre seus salvos do Language Reactor para o Anki",
-      "subhead": "Solte o zip de exportação do Language Reactor. Suas frases salvas, imagens e áudio vêm como um .apkg limpo que você estuda em qualquer dispositivo.",
+      "subhead": "Solte o zip de exportação do Language Reactor. Cada frase salva vira um cartão de texto em um .apkg limpo que você estuda em qualquer dispositivo.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Imagens e áudio ficam de fora",
+          "body": "Os arquivos de imagem e áudio do ZIP não entram no baralho. Os cartões trazem só texto."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -1726,16 +1694,16 @@
           "a": "Abra a extensão Language Reactor, vá até suas frases salvas e use a opção Export para baixar um ZIP. O ZIP traz um CSV das suas frases junto com as imagens e o áudio capturados do vídeo de origem e das legendas."
         },
         "1": {
-          "q": "O que vem na exportação?",
-          "a": "Suas frases salvas viram cartões, com a frase na frente e a tradução e o contexto no verso. Imagens e áudio capturados do vídeo de origem vêm incorporados, então cada cartão mantém o áudio da frase e a captura de tela."
+          "q": "O que vai para os cartões?",
+          "a": "Cada linha do CSV no ZIP vira um cartão. A coluna A é a frente e a coluna B é o verso. As outras colunas, como uma frase de contexto, ficam fora do cartão."
         },
         "2": {
-          "q": "Por que as miniaturas aparecem em branco no Anki do meu celular?",
-          "a": "O Language Reactor guarda as miniaturas dos cartões como URLs de background-image em CSS. O Anki no computador mostra essas imagens; o Anki no celular, no iOS e no Android, não. A frase, a tradução e o áudio continuam funcionando. Só a miniatura falta no celular. Alternativa: estude esses cartões no computador, ou espere a reescrita automática que transforma background-image em uma tag img comum (planejada)."
+          "q": "As imagens e o áudio vêm junto?",
+          "a": "Não. O 2anki lê o CSV no ZIP e deixa de fora os arquivos de imagem e áudio, então os cartões trazem só texto. Adicione áudio ou imagens no Anki depois de importar, se quiser."
         },
         "3": {
-          "q": "O áudio da frase continua no cartão certo?",
-          "a": "Sim. Cada clipe de áudio tem um nome na exportação, então continua ligado à frase de onde veio. Depois de importar, tocar no botão de reprodução de um cartão toca a fala original do vídeo de origem."
+          "q": "Posso manter a frase de contexto?",
+          "a": "Sim. Abra o CSV, coloque o contexto na coluna B ao lado da tradução e envie o CSV. Tudo o que estiver na coluna B vai para o verso do cartão."
         }
       },
       "relatedLinks": {
@@ -1833,7 +1801,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -1908,7 +1876,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -1962,7 +1930,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {

@@ -134,6 +134,33 @@ describe('DeckParser.tryExperimental card options', () => {
     ]);
   });
 
+  it('ships a CSV cloze row as a basic note with its markup as text', async () => {
+    const cards = await fallbackCards(
+      'cloze.csv',
+      'front,back\n{{c1::Paris}} is the capital of France,Geography',
+      CardOption.LoadDefaultOptions()
+    );
+
+    expect(cards.map((card) => [card.name, card.back, card.cloze])).toEqual([
+      ['{{c1::Paris}} is the capital of France', 'Geography', false],
+    ]);
+  });
+
+  it('puts every column after the first on the back of a tab-separated .txt', async () => {
+    const cards = await fallbackCards(
+      'userdict.txt',
+      '谢谢\txièxie\tthank you\n你好\tnǐhǎo\thello',
+      { cloze: 'false' }
+    );
+
+    expect(
+      cards.map((card) => [card.name, card.back, card.tags.length])
+    ).toEqual([
+      ['谢谢', 'xièxie\tthank you', 0],
+      ['你好', 'nǐhǎo\thello', 0],
+    ]);
+  });
+
   it('honours basic-reversed on a plain-text fallback upload too', async () => {
     const cards = await fallbackCards(
       'notes.txt',

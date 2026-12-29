@@ -33,7 +33,7 @@
     "returnedConvert": "変換"
   },
   "convert": {
-    "toggle": "Claude で改善する（クレジットを使います）",
+    "toggle": "Claude がカードを書きます（クレジットを使います）",
     "convert": "デッキを作成",
     "left_other": "残り {{count}} クレジット。",
     "estimate_other": "約 {{count}} クレジット、残り {{left}}。",

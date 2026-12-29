@@ -488,6 +488,12 @@
     "cancel": "取消",
     "myDeck": "我的牌组",
     "removeConnection": "移除连接",
+    "keyBackspace": "Backspace",
+    "keyEnter": "Enter",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Shift",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "在此添加节点"
   },
   "deckUpload": {

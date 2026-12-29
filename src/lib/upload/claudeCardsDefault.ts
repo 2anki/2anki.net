@@ -129,9 +129,10 @@ export async function accountHasClaudeCardsByDefault(
   return defaultMayApply(reader, userId, stored);
 }
 
-// Where the upload card's switch starts: on unless the person deliberately
-// turned AI off, meaning the choice marker without Claude on, or a latest
-// "turned off" toggle event. A failed history read keeps it off. It never
+// Where the upload card's switch starts for a file that came in through the
+// With Claude mode (one chosen As written always starts off): on unless the
+// person deliberately turned AI off, meaning the choice marker without Claude
+// on, or a latest "turned off" toggle event. A failed history read keeps it off. It never
 // decides an upload, which only the switch's sent value does.
 export async function accountChoiceAllowsClaude(
   userId: number,

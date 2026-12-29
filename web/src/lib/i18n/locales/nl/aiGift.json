@@ -38,7 +38,7 @@
     "returnedConvert": "Omzetten"
   },
   "convert": {
-    "toggle": "Verbeteren met Claude (kost credits)",
+    "toggle": "Claude schrijft de kaarten (kost credits)",
     "convert": "Maak mijn deck",
     "left_one": "Nog {{count}} credit.",
     "left_other": "Nog {{count}} credits.",

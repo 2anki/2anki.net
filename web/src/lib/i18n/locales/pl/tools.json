@@ -545,6 +545,12 @@
     "cancel": "Anuluj",
     "myDeck": "Moja talia",
     "removeConnection": "Usuń połączenie",
+    "keyBackspace": "Backspace",
+    "keyEnter": "Enter",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Shift",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Dodaj węzeł tutaj"
   },
   "deckUpload": {
