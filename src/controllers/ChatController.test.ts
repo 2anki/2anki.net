@@ -742,6 +742,23 @@ describe('ChatController.regenerateMessage — attachments not replayable', () =
       data: { type: 'attachments_not_replayable' },
     });
   });
+
+  it('says the text was too long when a long text file was cut for history', async () => {
+    const { regenerate, controller, res } = buildMocks();
+    regenerate.mockRejectedValueOnce(
+      new ChatAttachmentsNotReplayableError('text_too_long')
+    );
+
+    await controller.regenerateMessage(
+      buildReqWithParams({}, { id: '7' }),
+      res
+    );
+
+    expect(writtenEvents(res)).toContainEqual({
+      event: 'error',
+      data: { type: 'attachments_not_replayable', reason: 'text_too_long' },
+    });
+  });
 });
 
 describe('ChatController.regenerateMessage — unanswered latest turn', () => {

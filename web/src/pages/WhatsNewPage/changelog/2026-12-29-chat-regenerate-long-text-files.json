@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-regenerate-long-text-files",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Chat asks you to re-attach long attached files before regenerating"
+}

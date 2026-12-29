@@ -72,6 +72,7 @@ interface ApiErrorPayload {
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
     | 'ai_credits_exhausted';
+  reason?: string;
 }
 
 export interface ChatPanelProps {
@@ -85,6 +86,7 @@ export interface ChatPanelProps {
   onConversationCreated?: (id: number, title: string) => void;
   onConversationNotFound?: () => void;
   onTemplateChange?: (slug: ChatCardTemplate) => void;
+  onMessageSent?: () => void;
 }
 
 const DRAFT_DEBOUNCE_MS = 500;
@@ -685,6 +687,7 @@ export default function ChatPanel({
   onConversationCreated,
   onConversationNotFound,
   onTemplateChange,
+  onMessageSent,
 }: ChatPanelProps) {
   const { t, i18n } = useTranslation('chat');
   const { data: userLocals, refetch: refetchUserLocals } = useUserLocals();
@@ -858,6 +861,7 @@ export default function ChatPanel({
 
   async function sendMessage(rawContent: string) {
     if (!rawContent.trim() && readyChips.length === 0) return;
+    onMessageSent?.();
     track('chat_message_sent', {
       is_new_conversation: activeConversationId == null,
     });
@@ -1238,7 +1242,13 @@ export default function ChatPanel({
         return;
       }
       if (err.type === 'attachments_not_replayable') {
-        setNetworkError(t('errors.regenerateAttachments'));
+        setNetworkError(
+          t(
+            err.reason === 'text_too_long'
+              ? 'errors.regenerateLongText'
+              : 'errors.regenerateAttachments'
+          )
+        );
         return;
       }
       if (err.type === 'regenerate_unanswered_turn') {

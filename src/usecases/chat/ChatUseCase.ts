@@ -233,6 +233,13 @@ function capAttachmentTextForHistory(block: string): string {
   return `${block.slice(0, MAX_ATTACHMENT_TEXT_IN_HISTORY)}\n[…truncated]`;
 }
 
+function wasCappedForHistory(attachmentText: string | null): boolean {
+  return (
+    attachmentText != null &&
+    attachmentText.length > MAX_ATTACHMENT_TEXT_IN_HISTORY
+  );
+}
+
 function foldAttachmentIntoContent(
   content: string,
   attachmentText: string | null
@@ -489,10 +496,15 @@ export class McqExtractionFailedError extends Error {
   }
 }
 
+export type AttachmentsNotReplayableReason = 'unavailable' | 'text_too_long';
+
 export class ChatAttachmentsNotReplayableError extends Error {
-  constructor() {
+  readonly reason: AttachmentsNotReplayableReason;
+
+  constructor(reason: AttachmentsNotReplayableReason = 'unavailable') {
     super('Attached files cannot be replayed');
     this.name = 'ChatAttachmentsNotReplayableError';
+    this.reason = reason;
   }
 }
 
@@ -813,6 +825,12 @@ export class ChatUseCase {
         conversation.messages,
         latestAssistant?.id
       );
+
+      // Only the history copy of a long text file is kept, so a regenerated
+      // deck would be built from less than the original turn saw.
+      if (lastTurn != null && wasCappedForHistory(lastTurn.attachmentText)) {
+        throw new ChatAttachmentsNotReplayableError('text_too_long');
+      }
 
       const replayTurns = lastTurn != null ? [...historyHead, lastTurn] : [];
       const contents = foldRetainedAttachmentsIntoContents(
