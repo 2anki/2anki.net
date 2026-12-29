@@ -33,7 +33,7 @@ describe('card options segmented control styles', () => {
     );
   });
 
-  it('gives every segment a 44px tap target on a phone', () => {
+  it('gives body segments a 44px tap target on a phone', () => {
     const phoneRules = fieldCss
       .split('@media')
       .filter((block) => block.trimStart().startsWith('(max-width: 600px)'));
