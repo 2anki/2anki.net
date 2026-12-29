@@ -122,6 +122,7 @@
     "subtitle": "Transforme une photo de tes notes, diapos ou manuel en paquet Anki.",
     "freePlanSuffix": " Offre gratuite : 5 photos par mois.",
     "deckFallback": "Paquet photo",
+    "deckNamePlaceholder": "Nommé d'après la photo",
     "modeGroupLabel": "Mode de conversion",
     "generateLabel": "Générer des cartes",
     "generateHelper": "Fonctionne sur n'importe quelles notes, pages de manuel ou diapos. L'IA écrit les questions.",

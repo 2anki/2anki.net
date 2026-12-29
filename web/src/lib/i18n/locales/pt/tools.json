@@ -122,6 +122,7 @@
     "subtitle": "Transforme uma foto das suas anotações, slides ou livro em um baralho do Anki.",
     "freePlanSuffix": " Plano grátis: 5 fotos por mês.",
     "deckFallback": "Baralho de fotos",
+    "deckNamePlaceholder": "Com o nome da foto",
     "modeGroupLabel": "Modo de conversão",
     "generateLabel": "Gerar cartões",
     "generateHelper": "Funciona com qualquer anotação, página de livro ou slide. A IA escreve as perguntas.",

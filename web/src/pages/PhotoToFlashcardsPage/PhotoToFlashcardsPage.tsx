@@ -721,7 +721,7 @@ export function PhotoToFlashcardsPage() {
               onChange={(e) => setDeckName(e.target.value)}
               className={pageStyles.deckNameInput}
               data-hj-suppress
-              placeholder={t('photo.deckFallback')}
+              placeholder={t('photo.deckNamePlaceholder')}
             />
           </div>
 

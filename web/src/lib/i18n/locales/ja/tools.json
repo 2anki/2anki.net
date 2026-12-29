@@ -120,6 +120,7 @@
     "subtitle": "ノート、スライド、教科書の写真を Anki デッキに変えましょう。",
     "freePlanSuffix": " 無料プラン: 月に 5 枚の写真。",
     "deckFallback": "写真デッキ",
+    "deckNamePlaceholder": "写真の名前を使用",
     "modeGroupLabel": "変換モード",
     "generateLabel": "カードを生成",
     "generateHelper": "あらゆるノート、教科書のページ、スライドで機能します。AI が質問を作成します。",

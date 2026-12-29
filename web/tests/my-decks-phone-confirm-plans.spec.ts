@@ -94,9 +94,7 @@ for (const width of [320, 375, 414]) {
         page,
       }) => {
         await openMyDecks(page, plan);
-        await page
-          .getByRole('button', { name: `Delete ${LONG_DECK_NAME}` })
-          .click();
+        await page.getByRole('button', { name: 'Delete', exact: true }).click();
 
         const confirm = page.getByRole('button', { name: 'Delete?' });
         await expect(confirm).toBeFocused();

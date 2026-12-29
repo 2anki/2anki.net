@@ -126,6 +126,7 @@
     "subtitle": "Zamień zdjęcie swoich notatek, slajdów lub podręcznika w talię Anki.",
     "freePlanSuffix": " Plan darmowy: 5 zdjęć miesięcznie.",
     "deckFallback": "Talia ze zdjęć",
+    "deckNamePlaceholder": "Nazwa od zdjęcia",
     "modeGroupLabel": "Tryb konwersji",
     "generateLabel": "Generuj karty",
     "generateHelper": "Działa na dowolnych notatkach, stronach podręczników lub slajdach. AI pisze pytania.",

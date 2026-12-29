@@ -1213,5 +1213,20 @@ describe('PhotoToFlashcardsPage', () => {
         'data-hj-suppress'
       );
     });
+
+    it('says a blank deck name takes the photo name, without naming the photo', () => {
+      renderPage();
+      const input = document.getElementById(
+        'photo-file-input'
+      ) as HTMLInputElement;
+      fireEvent.change(input, {
+        target: { files: [makePhoto('synthetic-notes.jpg')] },
+      });
+
+      expect(screen.getByLabelText('Deck name')).toHaveAttribute(
+        'placeholder',
+        'Named after the photo'
+      );
+    });
   });
 });

@@ -122,6 +122,7 @@
     "subtitle": "Turn a photo of your notes, slides, or textbook into an Anki deck.",
     "freePlanSuffix": " Free plan: 5 photos per month.",
     "deckFallback": "Photo deck",
+    "deckNamePlaceholder": "Named after the photo",
     "modeGroupLabel": "Conversion mode",
     "generateLabel": "Generate cards",
     "generateHelper": "Works on any notes, textbook pages, or slides. AI writes the questions.",

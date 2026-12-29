@@ -122,6 +122,7 @@
     "subtitle": "Verwandle ein Foto deiner Notizen, Folien oder Lehrbuchseiten in einen Anki-Stapel.",
     "freePlanSuffix": " Kostenloser Tarif: 5 Fotos pro Monat.",
     "deckFallback": "Foto-Stapel",
+    "deckNamePlaceholder": "Nach dem Foto benannt",
     "modeGroupLabel": "Konvertierungsmodus",
     "generateLabel": "Karten erstellen",
     "generateHelper": "Funktioniert bei allen Notizen, Lehrbuchseiten oder Folien. Die KI schreibt die Fragen.",

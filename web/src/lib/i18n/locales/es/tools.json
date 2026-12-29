@@ -122,6 +122,7 @@
     "subtitle": "Convierte una foto de tus notas, diapositivas o libro de texto en un mazo de Anki.",
     "freePlanSuffix": " Plan gratis: 5 fotos al mes.",
     "deckFallback": "Mazo de fotos",
+    "deckNamePlaceholder": "Con el nombre de la foto",
     "modeGroupLabel": "Modo de conversión",
     "generateLabel": "Generar tarjetas",
     "generateHelper": "Funciona con cualquier apunte, página de libro o diapositiva. La IA escribe las preguntas.",

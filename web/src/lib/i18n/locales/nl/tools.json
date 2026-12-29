@@ -122,6 +122,7 @@
     "subtitle": "Zet een foto van je notities, slides of studieboek om in een Anki-deck.",
     "freePlanSuffix": " Gratis abonnement: 5 foto's per maand.",
     "deckFallback": "Fotodeck",
+    "deckNamePlaceholder": "Vernoemd naar de foto",
     "modeGroupLabel": "Conversiemodus",
     "generateLabel": "Kaarten genereren",
     "generateHelper": "Werkt op alle notities, studieboekpagina's of slides. AI schrijft de vragen.",
