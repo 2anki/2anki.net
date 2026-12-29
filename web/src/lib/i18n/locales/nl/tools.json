@@ -410,6 +410,7 @@
     "noMapsYet": "Nog geen mindmaps.",
     "untitled": "Naamloos",
     "deleteAria": "Map verwijderen",
+    "deleteFailed": "Die map kon niet worden verwijderd. Hij staat er nog. Probeer het zo opnieuw.",
     "limitHeading_one": "Je hebt je limiet van {{count}} mindmap bereikt",
     "limitHeading_other": "Je hebt je limiet van {{count}} mindmaps bereikt",
     "limitSubheading_one": "Je abonnement bevat {{count}} mindmap tegelijk. Verwijder er een om ruimte te maken.",

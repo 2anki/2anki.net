@@ -154,7 +154,14 @@ export function useUpdateMindmap(id: string) {
 export function useDeleteMindmap() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => del(`/api/mindmaps/${id}`),
+    mutationFn: async (id: string) => {
+      const response = await del(`/api/mindmaps/${id}`);
+      if (response?.ok !== true) {
+        throw new Error(
+          `Deleting the mind map failed (${response?.status ?? 'redirected'})`
+        );
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
     },
