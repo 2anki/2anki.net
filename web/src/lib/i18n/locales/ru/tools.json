@@ -331,7 +331,7 @@
     "templateNotFound": "Шаблон не найден",
     "couldNotLoadTemplate": "Не удалось загрузить шаблон",
     "backToNoteTypes": "Назад к типам заметок",
-    "editTitle": "Редактировать {{name}}",
+    "editTitle": "Редактировать тип заметки",
     "noteTypesBack": "Типы заметок",
     "templateNamePlaceholder": "Название шаблона",
     "templateNameAria": "Название шаблона",

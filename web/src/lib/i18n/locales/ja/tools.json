@@ -301,7 +301,7 @@
     "templateNotFound": "テンプレートが見つかりません",
     "couldNotLoadTemplate": "テンプレートを読み込めませんでした",
     "backToNoteTypes": "ノートタイプに戻る",
-    "editTitle": "{{name}} を編集",
+    "editTitle": "ノートタイプを編集",
     "noteTypesBack": "ノートタイプ",
     "templateNamePlaceholder": "テンプレート名",
     "templateNameAria": "テンプレート名",

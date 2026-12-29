@@ -301,7 +301,7 @@
     "templateNotFound": "此笔记类型已不存在。",
     "couldNotLoadTemplate": "无法加载模板",
     "backToNoteTypes": "返回“笔记类型”",
-    "editTitle": "编辑 {{name}}",
+    "editTitle": "编辑笔记类型",
     "noteTypesBack": "笔记类型",
     "templateNamePlaceholder": "模板名称",
     "templateNameAria": "模板名称",

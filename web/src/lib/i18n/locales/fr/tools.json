@@ -311,7 +311,7 @@
     "templateNotFound": "Modèle introuvable",
     "couldNotLoadTemplate": "Impossible de charger le modèle",
     "backToNoteTypes": "Retour aux types de notes",
-    "editTitle": "Modifier {{name}}",
+    "editTitle": "Modifier le type de note",
     "noteTypesBack": "Types de notes",
     "templateNamePlaceholder": "Nom du modèle",
     "templateNameAria": "Nom du modèle",

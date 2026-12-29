@@ -331,7 +331,7 @@
     "templateNotFound": "Nie znaleziono szablonu",
     "couldNotLoadTemplate": "Nie udało się wczytać szablonu",
     "backToNoteTypes": "Wróć do Typów notatek",
-    "editTitle": "Edytuj {{name}}",
+    "editTitle": "Edytuj typ notatki",
     "noteTypesBack": "Typy notatek",
     "templateNamePlaceholder": "Nazwa szablonu",
     "templateNameAria": "Nazwa szablonu",

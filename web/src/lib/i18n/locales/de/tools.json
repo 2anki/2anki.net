@@ -311,7 +311,7 @@
     "templateNotFound": "Vorlage nicht gefunden",
     "couldNotLoadTemplate": "Vorlage konnte nicht geladen werden",
     "backToNoteTypes": "Zurück zu Notiztypen",
-    "editTitle": "{{name}} bearbeiten",
+    "editTitle": "Notiztyp bearbeiten",
     "noteTypesBack": "Notiztypen",
     "templateNamePlaceholder": "Vorlagenname",
     "templateNameAria": "Vorlagenname",

@@ -532,6 +532,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       <div className={editorStyles.descriptionRow}>
         <input
           className={editorStyles.descriptionInput}
+          data-hj-suppress
           value={draft.description}
           onChange={(event) => handleDescriptionChange(event.target.value)}
           placeholder={t('templates.oneLineDesc')}
@@ -835,7 +836,7 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
         <title>
           {mode === 'new'
             ? t('templates.newPageTitle')
-            : t('templates.editTitle', { name: initial.name })}{' '}
+            : t('templates.editTitle')}{' '}
           | 2anki
         </title>
       </Helmet>

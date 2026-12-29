@@ -311,7 +311,7 @@
     "templateNotFound": "Sjabloon niet gevonden",
     "couldNotLoadTemplate": "Kon sjabloon niet laden",
     "backToNoteTypes": "Terug naar Notitietypen",
-    "editTitle": "{{name}} bewerken",
+    "editTitle": "Notitietype bewerken",
     "noteTypesBack": "Notitietypen",
     "templateNamePlaceholder": "Sjabloonnaam",
     "templateNameAria": "Sjabloonnaam",

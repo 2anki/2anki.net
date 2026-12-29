@@ -311,7 +311,7 @@
     "templateNotFound": "Plantilla no encontrada",
     "couldNotLoadTemplate": "No se pudo cargar la plantilla",
     "backToNoteTypes": "Volver a los tipos de nota",
-    "editTitle": "Editar {{name}}",
+    "editTitle": "Editar tipo de nota",
     "noteTypesBack": "Tipos de nota",
     "templateNamePlaceholder": "Nombre de la plantilla",
     "templateNameAria": "Nombre de la plantilla",
