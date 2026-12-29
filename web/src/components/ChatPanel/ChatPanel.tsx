@@ -27,7 +27,11 @@ import { compressImageForUpload } from '../../lib/image/compressImageForUpload';
 import AssistantMarkdown from '../../pages/Chat/AssistantMarkdown';
 import CardPreview from '../../pages/Chat/CardPreview';
 import ConsentModal from '../ConsentModal/ConsentModal';
-import { ALLOWED_ATTACHMENT_TYPES, ATTACHMENT_ACCEPT } from './attachmentTypes';
+import {
+  ALLOWED_ATTACHMENT_TYPES,
+  ATTACHMENT_ACCEPT,
+  withAttachmentType,
+} from './attachmentTypes';
 import styles from './ChatPanel.module.css';
 import { TemplateSelector } from './TemplateSelector';
 import { isImeComposing } from '../../lib/keyboard/isImeComposing';
@@ -774,9 +778,10 @@ export default function ChatPanel({
   const canSend =
     (inputValue.trim().length > 0 || readyChips.length > 0) && !isLoading;
 
-  async function addFiles(incoming: File[]) {
+  async function addFiles(picked: File[]) {
     setNetworkError(null);
 
+    const incoming = picked.map(withAttachmentType);
     const disallowed = incoming.filter(
       (f) => !ALLOWED_ATTACHMENT_TYPES.has(f.type)
     );
@@ -790,6 +795,18 @@ export default function ChatPanel({
           t('errors.cantAttachMany', { count: disallowed.length })
         );
       }
+      return;
+    }
+
+    const room = Math.max(0, MAX_FILE_COUNT - chips.length);
+    if (incoming.length > room) {
+      setNetworkError(
+        t(room === 0 ? 'errors.tooManyFilesFull' : 'errors.tooManyFiles', {
+          count: incoming.length,
+          limit: MAX_FILE_COUNT,
+          room,
+        })
+      );
       return;
     }
 
@@ -815,13 +832,9 @@ export default function ChatPanel({
       return;
     }
 
-    const currentCount = chips.length;
-    const allowedCount = Math.max(0, MAX_FILE_COUNT - currentCount);
-    const toAdd = files.slice(0, allowedCount);
-
     setChips((prev) => [
       ...prev,
-      ...toAdd.map<AttachmentChip>((f) => ({
+      ...files.map<AttachmentChip>((f) => ({
         id: crypto.randomUUID(),
         file: f,
         state: 'idle',
@@ -1231,10 +1244,14 @@ export default function ChatPanel({
     }
   }
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
+  const handleDragOver = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      if (isLoading) return;
+      setIsDragging(true);
+    },
+    [isLoading]
+  );
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     if (e.currentTarget.contains(e.relatedTarget as Node)) return;
@@ -1245,12 +1262,13 @@ export default function ChatPanel({
     (e: React.DragEvent) => {
       e.preventDefault();
       setIsDragging(false);
+      if (isLoading) return;
       const files = Array.from(e.dataTransfer.files);
       if (files.length > 0) {
         void addFiles(files);
       }
     },
-    [chips] // eslint-disable-line react-hooks/exhaustive-deps
+    [chips, isLoading] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const isCardStreaming =

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-attachment-types-and-count",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Chat attaches ZIP, Markdown, and text files from any browser and says when you go past the 5-file limit"
+}

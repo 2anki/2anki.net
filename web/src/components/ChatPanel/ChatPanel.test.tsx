@@ -623,7 +623,7 @@ describe('ChatPanel — error announcements', () => {
     fireEvent.change(input);
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Only PDF and image files work here.'
+        'Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file.'
       );
     });
   });
@@ -2134,6 +2134,72 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     ).toBeInTheDocument();
     expect(messageInput().value).toBe('Cards please');
   });
+
+  it('does not show the drop overlay while a send is pending', async () => {
+    mockPostMultipart.mockReturnValueOnce(new Promise<Response>(() => {}));
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(['notes'], 'sent.txt', { type: '' })] },
+    });
+    await screen.findByRole('button', { name: 'Remove sent.txt' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
+
+    fireEvent.dragOver(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' })
+    );
+
+    expect(screen.queryByText('Drop to attach')).toBeNull();
+  });
+
+  it('ignores files dropped while a reply streams, so a failed send keeps at most 5', async () => {
+    let failSend: () => void = () => {};
+    mockPostMultipart.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        failSend = () =>
+          resolve({
+            ok: false,
+            status: 500,
+            json: () => Promise.resolve({}),
+          } as Response);
+      })
+    );
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    const sentFiles = Array.from(
+      { length: 3 },
+      (_, i) => new File(['notes'], `sent${i + 1}.txt`, { type: '' })
+    );
+    fireEvent.change(input, { target: { files: sentFiles } });
+    await screen.findByRole('button', { name: 'Remove sent3.txt' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
+
+    const droppedFiles = Array.from(
+      { length: 5 },
+      (_, i) => new File(['notes'], `dropped${i + 1}.txt`, { type: '' })
+    );
+    fireEvent.drop(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' }),
+      { dataTransfer: { files: droppedFiles } }
+    );
+    failSend();
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3);
+    expect(
+      screen.queryByRole('button', { name: /^Remove dropped/ })
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('ChatPanel — a follow-up typed while a reply streams', () => {
@@ -2208,5 +2274,172 @@ describe('ChatPanel — a follow-up typed while a reply streams', () => {
       },
       { timeout: 2000 }
     );
+  });
+});
+
+describe('ChatPanel — attachment type and count checks', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function pick(files: File[]) {
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { files } });
+  }
+
+  function drop(files: File[]) {
+    fireEvent.drop(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' }),
+      { dataTransfer: { files } }
+    );
+  }
+
+  function textFiles(count: number, prefix = 'notes') {
+    return Array.from(
+      { length: count },
+      (_, i) => new File(['notes'], `${prefix}${i + 1}.txt`, { type: '' })
+    );
+  }
+
+  it.each([
+    ['notes.md', '', 'text/markdown'],
+    ['NOTES.MD', '', 'text/markdown'],
+    ['notes.txt', '', 'text/plain'],
+    [
+      'notes.docx',
+      '',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ],
+    ['notes.zip', '', 'application/zip'],
+    ['notes.zip', 'application/x-zip-compressed', 'application/zip'],
+    ['notes.md', 'text/x-markdown', 'text/markdown'],
+    ['notes.pdf', 'application/pdf', 'application/pdf'],
+  ])(
+    'attaches %s with browser type "%s" and sends it as %s',
+    async (name, browserType, expectedType) => {
+      mockPostMultipart.mockResolvedValueOnce(
+        makeSseResponse([
+          { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+        ])
+      );
+      renderChatPanel();
+      pick([new File(['notes'], name, { type: browserType })]);
+      await screen.findByRole('button', { name: `Remove ${name}` });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+      await waitFor(() => {
+        expect(mockPostMultipart).toHaveBeenCalled();
+      });
+      const formData = mockPostMultipart.mock.calls[0][1] as FormData;
+      const sent = formData.getAll('files') as File[];
+      expect(sent.map((f) => [f.name, f.type])).toEqual([[name, expectedType]]);
+    }
+  );
+
+  it('attaches a dropped Markdown file with an empty browser type', async () => {
+    renderChatPanel();
+    drop([new File(['notes'], 'notes.md', { type: '' })]);
+    expect(
+      await screen.findByRole('button', { name: 'Remove notes.md' })
+    ).toBeInTheDocument();
+  });
+
+  it('names every supported format when a file type is rejected', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'clip.mp4', { type: 'video/mp4' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach clip.mp4. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
+    );
+  });
+
+  it('refuses a file with no extension and an empty browser type', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'README', { type: '' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach README. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove README' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('refuses a legacy .doc file and names .docx as the Word format', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'report.doc', { type: 'application/msword' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach report.doc. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove report.doc' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('asks to remove some files when several are dropped with no room left', async () => {
+    renderChatPanel();
+    pick(textFiles(5));
+    await screen.findByRole('button', { name: 'Remove notes5.txt' });
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeDisabled();
+
+    drop(textFiles(2, 'extra'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 2 files. A message carries up to 5 files. Remove some files to make room."
+    );
+    expect(
+      screen.queryByRole('button', { name: /^Remove extra/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('refuses six picked files with a count message and attaches none', async () => {
+    renderChatPanel();
+    pick(textFiles(6));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 6 files. A message carries up to 5 files, and there's room for 5 more."
+    );
+    expect(
+      screen.queryByRole('button', { name: /^Remove notes/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the four attached files when two more are picked', async () => {
+    renderChatPanel();
+    pick(textFiles(4));
+    await screen.findByRole('button', { name: 'Remove notes4.txt' });
+
+    pick(textFiles(2, 'extra'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 2 files. A message carries up to 5 files, and there's room for 1 more."
+    );
+    expect(
+      screen.getAllByRole('button', { name: /^Remove notes/ })
+    ).toHaveLength(4);
+    expect(
+      screen.queryByRole('button', { name: /^Remove extra/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('refuses a drop past the limit and accepts one after a file is removed', async () => {
+    renderChatPanel();
+    pick(textFiles(5));
+    await screen.findByRole('button', { name: 'Remove notes5.txt' });
+
+    drop([new File(['notes'], 'extra.md', { type: '' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach 1 file. A message carries up to 5 files. Remove one to attach another."
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove notes1.txt' }));
+    drop([new File(['notes'], 'extra.md', { type: '' })]);
+
+    expect(
+      await screen.findByRole('button', { name: 'Remove extra.md' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
