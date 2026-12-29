@@ -2,5 +2,5 @@
   "id": "2026-12-29-mindmap-saves-before-download",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Mind map downloads include your latest edits, and quick label edits stay put while the map refreshes"
+  "title": "Mind map downloads wait for your last edit to save, and quick label edits stay put while the map refreshes"
 }

@@ -354,10 +354,10 @@ describe('MindmapEditor download right after an edit', () => {
     await waitFor(() => expect(requestLog).toEqual(['save:Revision A']));
     renameFirstNode(canvas, 'Revision B');
     await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+    heldFirstSave.resolve(jsonResponse(500, { message: 'Internal error' }));
     await waitFor(() =>
       expect(requestLog).toEqual(['save:Revision A', 'save:Revision B'])
     );
-    heldFirstSave.resolve(jsonResponse(500, { message: 'Internal error' }));
     await vi.advanceTimersByTimeAsync(50);
 
     confirmDownload();

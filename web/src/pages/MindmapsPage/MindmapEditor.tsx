@@ -567,8 +567,11 @@ export function MindmapEditor() {
       return inFlightSave.current ?? Promise.resolve<SaveOutcome>('saved');
     }
     startedRevision.current = Math.max(startedRevision.current, next.revision);
-    const save = saveGraph(next.nodes, next.edges, next.revision).then(
-      (outcome) => {
+    const olderSave = inFlightSave.current ?? Promise.resolve();
+    const save = olderSave
+      .catch(() => undefined)
+      .then(() => saveGraph(next.nodes, next.edges, next.revision))
+      .then((outcome) => {
         const isNewestStarted = next.revision === startedRevision.current;
         const isNewerThanSaved = next.revision > savedRevision.current;
         if (
@@ -581,8 +584,7 @@ export function MindmapEditor() {
         }
         if (inFlightSave.current === save) inFlightSave.current = null;
         return outcome;
-      }
-    );
+      });
     inFlightSave.current = save;
     return save;
   }, [saveGraph]);
