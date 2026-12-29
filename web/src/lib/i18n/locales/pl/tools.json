@@ -432,6 +432,7 @@
     "noMapsYet": "Brak map myśli.",
     "untitled": "Bez tytułu",
     "deleteAria": "Usuń mapę",
+    "deleteFailed": "Nie udało się usunąć tej mapy. Nadal tu jest. Spróbuj ponownie za chwilę.",
     "limitHeading_one": "Osiągnąłeś swój limit {{count}} mapy myśli",
     "limitHeading_few": "Osiągnąłeś swój limit {{count}} map myśli",
     "limitHeading_many": "Osiągnąłeś swój limit {{count}} map myśli",

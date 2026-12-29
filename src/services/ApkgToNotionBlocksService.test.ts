@@ -1020,3 +1020,157 @@ describe('ApkgToNotionBlocksService sound tag shapes', () => {
     ).toBe(expected);
   });
 });
+
+type ToggleChild = ReturnType<
+  typeof getToggle
+>['heading_3']['children'][number];
+
+function paragraphTexts(
+  blocks: ReadonlyArray<{ type: string; paragraph?: unknown }>
+): string[] {
+  return blocks
+    .filter((b) => b.type === 'paragraph')
+    .map((b) =>
+      (b.paragraph as { rich_text: Array<{ plain_text: string }> }).rich_text
+        .map((s) => s.plain_text)
+        .join('')
+    );
+}
+
+function clozeType(fieldNames: string[]): NoteType {
+  return {
+    id: 2,
+    name: 'Cloze',
+    type: 1,
+    css: '',
+    fields: fieldNames.map((name, ord) => ({ name, ord })),
+    templates: [
+      { name: 'Cloze', ord: 0, qfmt: '{{cloze:Text}}', afmt: '{{cloze:Text}}' },
+    ],
+  };
+}
+
+function clozeChildren(fieldNames: string[], fields: string[]): ToggleChild[] {
+  const collection = buildCollection({
+    noteTypes: new Map([[2, clozeType(fieldNames)]]),
+    notes: new Map([[100, { id: 100, mid: 2, tags: '', fields }]]),
+  });
+  const result = service.transform(
+    collection,
+    new Map([['hint.png', 'https://cdn.example.com/hint.png']]),
+    10000
+  );
+  return getToggle(result.deckPages[0].children).heading_3.children;
+}
+
+describe('ApkgToNotionBlocksService cloze notes with extra fields', () => {
+  it('renders the cloze sentence once and keeps Extra and Source in order', () => {
+    const children = clozeChildren(
+      ['Text', 'Extra', 'Source'],
+      ['Paris is in {{c1::France}}.', 'My extra hint', 'My source']
+    );
+
+    expect(paragraphTexts(children)).toEqual([
+      'Paris is in France.',
+      'My extra hint',
+      'My source',
+    ]);
+  });
+
+  it('renders a cloze note with no extra field once', () => {
+    const children = clozeChildren(['Text'], ['Paris is in {{c1::France}}.']);
+
+    expect(paragraphTexts(children)).toEqual(['Paris is in France.']);
+  });
+
+  it('renders a standard Text and Extra note with its hint', () => {
+    const children = clozeChildren(
+      ['Text', 'Extra'],
+      ['Paris is in {{c1::France}}.', 'My extra hint']
+    );
+
+    expect(paragraphTexts(children)).toEqual([
+      'Paris is in France.',
+      'My extra hint',
+    ]);
+  });
+
+  it('skips empty extra fields and keeps an image from the Extra field', () => {
+    const children = clozeChildren(
+      ['Text', 'Extra', 'Source'],
+      ['Paris is in {{c1::France}}.', '<img src="hint.png">', '']
+    );
+
+    expect(children.map((c) => c.type)).toEqual(['paragraph', 'image']);
+    expect(paragraphTexts(children)).toEqual(['Paris is in France.']);
+  });
+});
+
+describe('ApkgToNotionBlocksService image-first fronts with a short question', () => {
+  const mapped = new Map([['map.png', 'https://cdn.example.com/map.png']]);
+
+  function transformFront(front: string, mediaUrlMap = mapped) {
+    const collection = buildCollection({
+      notes: new Map([
+        [100, { id: 100, mid: 1, tags: '', fields: [front, 'Nile'] }],
+      ]),
+    });
+    return service.transform(collection, mediaUrlMap, 10000).deckPages[0]
+      .children;
+  }
+
+  it('keeps the question next to the image', () => {
+    const blocks = transformFront('Which river?<br><img src="map.png">');
+
+    expect(blocks.map((b) => b.type)).toEqual([
+      'divider',
+      'image',
+      'paragraph',
+      'heading_3',
+    ]);
+    expect(paragraphTexts(blocks)).toEqual(['Which river?']);
+  });
+
+  it('adds no question paragraph to an image-only front', () => {
+    const blocks = transformFront('<img src="map.png">');
+
+    expect(blocks.map((b) => b.type)).toEqual([
+      'divider',
+      'image',
+      'heading_3',
+    ]);
+  });
+
+  it('keeps a one-character label', () => {
+    const blocks = transformFront('<img src="map.png">A');
+
+    expect(paragraphTexts(blocks)).toEqual(['A']);
+  });
+
+  it('keeps a twenty-character question in the image layout', () => {
+    const question = 'a'.repeat(20);
+    const blocks = transformFront(`${question}<img src="map.png">`);
+
+    expect(blocks[0].type).toBe('divider');
+    expect(paragraphTexts(blocks)).toEqual([question]);
+  });
+
+  it('uses the toggle layout with the question as its title past twenty characters', () => {
+    const question = 'a'.repeat(21);
+    const blocks = transformFront(`${question}<img src="map.png">`);
+
+    expect(blocks).toHaveLength(1);
+    expect(getToggle(blocks).heading_3.rich_text[0].plain_text).toBe(question);
+  });
+
+  it('keeps the question when the image has no uploaded mapping', () => {
+    const blocks = transformFront('Which river?<img src="map.png">', new Map());
+
+    expect(blocks.map((b) => b.type)).toEqual([
+      'divider',
+      'paragraph',
+      'heading_3',
+    ]);
+    expect(paragraphTexts(blocks)).toEqual(['Which river?']);
+  });
+});

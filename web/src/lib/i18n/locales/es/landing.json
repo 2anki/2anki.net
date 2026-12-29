@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "¿Qué contenido de las diapositivas se convierte en tarjeta?",
-          "a": "El texto de cada diapositiva: títulos, viñetas y texto del cuerpo. 2anki lo lee y crea tarjetas que puedes editar y reorganizar en Anki después."
+          "a": "Cada diapositiva es una tarjeta. El título de la diapositiva va en el anverso; las viñetas, una imagen de la diapositiva y tus notas del orador van en el reverso. Una diapositiva sin título usa su primera línea de texto como anverso. Si ninguna diapositiva tiene texto, las diapositivas se agrupan en pares: una en el anverso y la siguiente en el reverso."
         },
         "1": {
           "q": "¿Se conservan las notas del orador?",
-          "a": "2anki lee el texto de las propias diapositivas, así que las notas que solo están en el panel de notas del orador no se recogen. Pon en la diapositiva todo lo que quieras en una tarjeta antes de subirla."
+          "a": "Sí. Las notas del orador van en el reverso de la tarjeta de su diapositiva, debajo de las viñetas y de la imagen de la diapositiva. No hace falta copiarlas antes a la diapositiva."
         },
         "2": {
           "q": "¿Funciona con diapositivas de Google Slides?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "¿Qué pasa con las diapositivas que solo tienen imágenes?",
-          "a": "Las diapositivas sin texto, como un diagrama o una foto a página completa, no tienen nada que podamos leer, así que no generan ninguna tarjeta. Añade un título o una línea de notas a esa diapositiva si quieres que se convierta en tarjeta."
+          "a": "Si otras diapositivas de la presentación tienen texto, una diapositiva que solo tiene una imagen se convierte en su propia tarjeta, con esa imagen en el anverso. Añádele notas del orador si quieres una respuesta en el reverso. Si todas las diapositivas son imágenes, se agrupan en pares: una en el anverso y la siguiente en el reverso."
         }
       },
       "relatedLinks": {
@@ -1759,12 +1759,36 @@
     "convert-kindle-to-anki": {
       "h1": "Subrayados de Kindle a Anki: de My Clippings.txt a un mazo",
       "subhead": "Copia My Clippings.txt de tu Kindle, suéltalo aquí y descarga un .apkg. Cada pasaje que subrayaste, y cualquier nota que escribiste, se convierte en una tarjeta.",
+      "faqs": {
+        "0": {
+          "q": "¿Dónde encuentro My Clippings.txt?",
+          "a": "Conecta tu Kindle al ordenador por USB. Abre el dispositivo en el explorador de archivos, entra en la carpeta documents y copia My Clippings.txt. Ese único archivo guarda todos los subrayados, notas y marcadores de todos tus libros."
+        },
+        "1": {
+          "q": "¿Qué se convierte en una tarjeta?",
+          "a": "Cada subrayado y cada nota se convierte en una tarjeta, con el pasaje en el anverso y el título y el autor del libro en el reverso. Los marcadores se omiten. Repasas exactamente lo que marcaste mientras leías."
+        },
+        "2": {
+          "q": "¿Qué idiomas del Kindle se reconocen?",
+          "a": "Kindles configurados en inglés, alemán, español o francés. 2anki lee las marcas de subrayado y de nota en esos cuatro idiomas; puede que no se reconozca un Kindle configurado en otro idioma."
+        },
+        "3": {
+          "q": "¿Puedo subir subrayados de varios libros a la vez?",
+          "a": "Sí. My Clippings.txt abarca todos los libros del dispositivo, así que una sola subida convierte todos tus subrayados en un mazo, con un submazo para cada libro."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte subrayados de EPUB a Anki",
+        "1": "Convierte un PDF a Anki",
+        "2": "Convierte notas de Markdown y Obsidian a Anki",
+        "3": "Ver todos los convertidores"
+      },
       "example": {
-        "deck": "Kindle::La riqueza de las naciones",
-        "noteType": "Cloze",
-        "front": "Smith atribuye a la [...] del trabajo la mayor mejora de su capacidad productiva.",
-        "back": "división",
-        "extra": "Libro I, capítulo 1."
+        "deck": "My Clippings::La riqueza de las naciones",
+        "noteType": "Basic",
+        "front": "La mayor mejora en las fuerzas productivas del trabajo parece haber sido efecto de la división del trabajo.",
+        "back": "La riqueza de las naciones",
+        "extra": "Adam Smith"
       }
     },
     "convert-photo-to-anki": {
@@ -1972,6 +1996,268 @@
         "0": "Convierte notas de Markdown y Obsidian a Anki",
         "1": "Convierte una hoja CSV o de Excel a Anki",
         "2": "Apuntes de clase en Anki: una guía",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-excel-to-anki": {
+      "h1": "Excel a Anki: convierte una hoja de cálculo en tarjetas",
+      "subhead": "Suelta un archivo .xlsx y descarga un mazo .apkg. Cada fila se convierte en una tarjeta: primera columna en el anverso, segunda columna en el reverso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
+        },
+        "1": {
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
+        },
+        "2": {
+          "title": "Texto de las celdas, sin multimedia",
+          "body": "Las tarjetas llevan el texto de cada celda. Añade imágenes o audio en Anki después de importar."
+        },
+        "3": {
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo convierto una hoja de cálculo de Excel en tarjetas de Anki?",
+          "a": "Guarda la hoja como archivo .xlsx con una columna para el anverso de la tarjeta y otra para el reverso, súbela aquí y descarga el mazo .apkg. Abre el mazo en Anki para repasar. Sin complementos ni copiar y pegar."
+        },
+        "1": {
+          "q": "¿Qué columna se convierte en el anverso de la tarjeta?",
+          "a": "La primera columna es el anverso y la segunda, el reverso. Llama a las celdas de encabezado anverso y reverso, o pregunta y respuesta, y 2anki omite esa fila y asigna las columnas por su nombre. Cualquier otra primera fila se convierte en una tarjeta que puedes borrar en Anki."
+        },
+        "2": {
+          "q": "¿Se conservan las imágenes o el formato de las celdas de Excel?",
+          "a": "No. El texto se convierte bien, incluidos los saltos de línea dentro de una celda, pero las imágenes incrustadas, los gráficos, los colores, las fuentes y las fórmulas se descartan. Una celda con fórmula se exporta como su resultado en texto. Para tarjetas con imágenes, usa la subida de HTML o de Notion."
+        },
+        "3": {
+          "q": "Mi libro tiene varias pestañas: ¿se convertirán todas?",
+          "a": "Sí. Cada hoja visible va al mismo mazo, así que puedes tener todas las pestañas en un archivo. Las pestañas ocultas, como tablas de consulta y hojas auxiliares, se omiten."
+        },
+        "4": {
+          "q": "¿Y si mi archivo es un .csv en lugar de un .xlsx?",
+          "a": "Usa la ruta de CSV a Anki. Sigue el mismo diseño de dos columnas, primera columna en el anverso y segunda en el reverso. Puedes subir tanto .csv como .xlsx."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte una hoja CSV o de Excel a Anki",
+        "1": "Convierte tablas de Notion a Anki",
+        "2": "Word a Anki: una guía paso a paso",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-word-to-anki": {
+      "h1": "Word a Anki: convierte un documento de Word en tarjetas",
+      "subhead": "Sube un .docx y descarga un mazo .apkg. Los encabezados se convierten en el anverso de las tarjetas y el texto de debajo, en el reverso. Sin complementos.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "El tachado de Notion se convierte en etiquetas",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Necesito un complemento de Anki para convertir un documento de Word?",
+          "a": "No. La conversión se hace en 2anki, no en Anki. Subes el .docx, descargas un archivo .apkg y lo importas en Anki de la forma habitual. No hay nada que instalar en Anki."
+        },
+        "1": {
+          "q": "¿Qué parte de mi documento se convierte en el anverso de la tarjeta?",
+          "a": "Los encabezados. Cada encabezado (de H1 a H6) empieza una tarjeta nueva y se convierte en su anverso; los párrafos y las imágenes que hay debajo, hasta el siguiente encabezado, forman el reverso. Una lista bajo un encabezado, o 4 o más párrafos cortos, se convierte en una tarjeta por elemento, con el encabezado en cada anverso. Un elemento de lista con su propia lista anidada debajo pasa a ser el anverso, y la lista anidada es el reverso. Si tus apuntes no tienen encabezados, añádelos donde debería empezar cada tarjeta."
+        },
+        "2": {
+          "q": "¿Puedo convertir un documento de Google Docs a Anki así?",
+          "a": "Sí. En Google Docs elige Archivo → Descargar → Microsoft Word (.docx) y sube ese archivo. Docs exporta bien a .docx, así que se aplica la misma regla de encabezado a tarjeta."
+        },
+        "3": {
+          "q": "¿Por qué no se sube mi .docx?",
+          "a": "La causa más habitual es un archivo renombrado desde otro formato en lugar de exportado como un .docx de verdad, por ejemplo un archivo .pages o un .doc antiguo con la extensión .docx. Ábrelo en Word o en Google Docs, vuelve a guardarlo o a descargarlo como .docx y súbelo de nuevo."
+        },
+        "4": {
+          "q": "¿Se conservan las imágenes y el formato en la conversión?",
+          "a": "La negrita, la cursiva, las listas con viñetas y numeradas y las imágenes incrustadas se conservan. Las imágenes se empaquetan en el mazo para que se vean en la tarjeta en lugar de enlazar fuera. Las ecuaciones guardadas como texto necesitan MathJax activado en tu plantilla de Anki para mostrarse."
+        }
+      },
+      "relatedLinks": {
+        "0": "Word a Anki: una guía paso a paso",
+        "1": "Convierte un PDF a Anki",
+        "2": "Convierte notas de Markdown y Obsidian a Anki",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-google-slides-to-anki": {
+      "h1": "Google Slides a Anki: convierte las diapositivas de una clase en tarjetas",
+      "subhead": "Descarga tu presentación de Slides como .pptx, súbela aquí y descarga un .apkg. Cada diapositiva se convierte en una tarjeta, con su título en el anverso y sus viñetas y notas del orador en el reverso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "El tachado de Notion se convierte en etiquetas",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Puedo convertir Google Slides a Anki directamente, sin exportar?",
+          "a": "Directamente, no. En Google Slides elige Archivo, luego Descargar y luego Microsoft PowerPoint (.pptx), y sube ese archivo. 2anki convierte cada diapositiva en una tarjeta. Exportar a PDF también funciona, pero deja fuera tus notas del orador."
+        },
+        "1": {
+          "q": "¿Cómo decide 2anki el anverso y el reverso de cada tarjeta?",
+          "a": "Cada diapositiva es una tarjeta. El título de la diapositiva es el anverso; las viñetas, una imagen de la diapositiva y las notas del orador, si las hay, son el reverso. Una diapositiva sin título usa su primera línea de texto como anverso, y una diapositiva que es solo una imagen muestra esa imagen en el anverso."
+        },
+        "2": {
+          "q": "¿Se conservan las imágenes y los diagramas de mis diapositivas?",
+          "a": "Sí. Cada tarjeta lleva una imagen de su diapositiva, así que los gráficos, los diagramas y las imágenes se ven como en Slides."
+        },
+        "3": {
+          "q": "¿Qué archivo recibo y cómo lo abro?",
+          "a": "Descargas un archivo .apkg de Anki. Haz doble clic en él para importarlo en Anki para ordenador, o ábrelo en AnkiMobile o AnkiDroid. Toda la clase llega como un mazo de tarjetas."
+        },
+        "4": {
+          "q": "Mis diapositivas están en PowerPoint, no en Google Slides. ¿Funciona?",
+          "a": "Sí. Usa la página de PowerPoint a Anki para archivos .pptx. El resultado es el mismo: una tarjeta por diapositiva, lista para descargar como mazo de Anki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte diapositivas de PowerPoint a Anki",
+        "1": "Convierte un PDF a Anki",
+        "2": "Anki a partir de diapositivas de clases de medicina",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-google-sheets-to-anki": {
+      "h1": "Google Sheets a Anki: convierte las filas de una hoja en tarjetas",
+      "subhead": "Descarga tu hoja como .csv o .xlsx, súbela aquí y descarga un mazo .apkg. Cada fila se convierte en una tarjeta, con las columnas que elijas.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Una fila, una tarjeta",
+          "body": "La columna A pasa a ser el anverso y la columna B, el reverso. Las demás columnas no pasan a la tarjeta."
+        },
+        "1": {
+          "title": "Se omiten las filas de encabezado",
+          "body": "Una primera fila que nombra sus columnas front y back, o question y answer, no se convierte en tarjeta."
+        },
+        "2": {
+          "title": "Texto de las celdas, sin multimedia",
+          "body": "Las tarjetas llevan el texto de cada celda. Añade imágenes o audio en Anki después de importar."
+        },
+        "3": {
+          "title": "Añade etiquetas en Anki",
+          "body": "Una columna de etiquetas en el archivo no se lee. Etiqueta las tarjetas en Anki después de importar."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Necesito un complemento o plugin de Google Sheets?",
+          "a": "No. Exportas la hoja como .csv o .xlsx desde el menú Archivo → Descargar, que ya viene en Sheets, y subes ese archivo. No hay nada que instalar en Sheets ni en Anki."
+        },
+        "1": {
+          "q": "¿Qué formato de exportación elijo, .csv o .xlsx?",
+          "a": "Cualquiera de los dos. El .csv es el más sencillo: texto plano, una fila por tarjeta. Elige .xlsx si tu hoja ya tiene las columnas como quieres y prefieres mantener la estructura de la hoja de cálculo. Los dos dan el mismo mazo."
+        },
+        "2": {
+          "q": "¿Puedo elegir qué columnas van al anverso y al reverso?",
+          "a": "Sí. Llama a las celdas de encabezado anverso y reverso, o pregunta y respuesta, y 2anki las asigna por su nombre, en cualquier orden. Si no, la columna A es el anverso y la columna B, el reverso. Las demás columnas se quedan fuera de la tarjeta."
+        },
+        "3": {
+          "q": "¿De verdad cada fila se convierte en una tarjeta?",
+          "a": "Sí. Entra una fila, sale una tarjeta, así que una hoja de vocabulario de 200 filas da 200 tarjetas. El plan gratis incluye 100 tarjetas al mes; una suscripción quita el límite."
+        },
+        "4": {
+          "q": "¿Puedo convertir un archivo de Excel de la misma forma?",
+          "a": "Sí. La ruta del .xlsx es la misma, venga el archivo de Google Sheets o de Excel."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte una hoja de cálculo de Excel a Anki",
+        "1": "Convierte una hoja CSV o de Excel a Anki",
+        "2": "Convierte tablas de Notion a Anki",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-google-docs-to-anki": {
+      "h1": "Google Docs a Anki: convierte documentos en tarjetas",
+      "subhead": "Descarga tu documento como Word o Markdown, súbelo aquí y descarga un mazo .apkg. Los encabezados pasan al anverso de las tarjetas, las imágenes se incrustan y las tablas se convierten en tarjetas.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "El tachado de Notion se convierte en etiquetas",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Puedo conectar Google Docs directamente con 2anki?",
+          "a": "No. Primero descarga el documento como Word (.docx) o Markdown (Archivo → Descargar en Google Docs) y luego sube el archivo. Se convierte igual que cualquier subida de Word o Markdown."
+        },
+        "1": {
+          "q": "¿Se conservan las imágenes de mi documento de Google Docs?",
+          "a": "Sí, cuando exportas como Word (.docx). Las imágenes se incrustan directamente en las tarjetas."
+        },
+        "2": {
+          "q": "¿Una tabla de dos columnas se convierte en tarjetas?",
+          "a": "Sí. Una tabla de término y definición da una tarjeta por fila, con el término en el anverso y la definición en el reverso. Exporta como Word para mantener la estructura de la tabla."
+        },
+        "3": {
+          "q": "¿Tengo que instalar un complemento en Anki?",
+          "a": "No. 2anki genera un archivo .apkg estándar. Haz doble clic en él y Anki importa el mazo. No hace falta ningún complemento."
+        },
+        "4": {
+          "q": "¿Es gratis Google Docs a Anki?",
+          "a": "El plan gratis cubre tus primeras 100 tarjetas al mes. Los mazos más grandes y las tarjetas ilimitadas al mes están en el plan de pago."
+        }
+      },
+      "relatedLinks": {
+        "0": "Google Docs a Anki: una guía paso a paso",
+        "1": "Convierte un documento de Word a Anki",
+        "2": "Convierte notas de Markdown y Obsidian a Anki",
         "3": "Ver todos los convertidores"
       }
     }

@@ -341,6 +341,7 @@ describe('MindmapEditor', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /download/i }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(/Deck downloaded/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -369,7 +370,7 @@ describe('MindmapEditor', () => {
         within(dialog).getByRole('button', { name: /download/i })
       );
 
-      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(await screen.findByRole('status')).toHaveTextContent(message);
     }
   );
 

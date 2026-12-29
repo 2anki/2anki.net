@@ -43,16 +43,10 @@ const SAME_IN_LOCALE = new Map([
 
 const PAGES_STILL_IN_ENGLISH = [
   'convert-evernote-to-anki',
-  'convert-excel-to-anki',
-  'convert-google-docs-to-anki',
-  'convert-google-sheets-to-anki',
-  'convert-google-slides-to-anki',
-  'convert-kindle-to-anki',
   'convert-markdown-to-anki',
   'convert-notion-to-anki',
   'convert-obsidian-to-anki',
   'convert-onenote-to-anki',
-  'convert-word-to-anki',
 ];
 
 const landingResources = import.meta.glob<Tree>(
@@ -183,7 +177,7 @@ describe('landing page translations', () => {
   });
 
   it('only lets the list of pages still in English shrink', () => {
-    expect(PAGES_STILL_IN_ENGLISH.length).toBeLessThanOrEqual(11);
+    expect(PAGES_STILL_IN_ENGLISH.length).toBeLessThanOrEqual(5);
   });
 
   it.each(NON_ENGLISH_LOCALES)(

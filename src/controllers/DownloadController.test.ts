@@ -81,6 +81,7 @@ function mockResponse(delayMs = 0): StreamingMockResponse {
     setHeader: vi.fn((name: string, value: string) => {
       headers[name] = value;
     }),
+    setTimeout: vi.fn(),
     send: vi.fn(),
     json: vi.fn().mockReturnThis(),
     status: vi.fn().mockReturnThis(),

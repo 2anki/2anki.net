@@ -88,6 +88,7 @@ type NoteBlock =
 export interface DeckPage {
   title: string;
   children: NoteBlock[];
+  notesFinishedByBlock: number[];
   subDecks: DeckPage[];
 }
 
@@ -521,6 +522,11 @@ function noteToImageLayout(
     }
   }
 
+  const question = parseHtmlToRichText(note.fields[0] ?? '');
+  if (question.length > 0) {
+    blocks.push(makeParagraph(question));
+  }
+
   const backFields = note.fields.slice(1);
   const answerChildren: ToggleChildBlock[] = [];
 
@@ -583,29 +589,16 @@ function noteToToggle(
     }
   }
 
-  const backFields = note.fields.slice(1);
-
-  for (const field of backFields) {
-    if (isCloze) {
-      const clozeText = stripMediaRefs(note.fields[0] ?? '');
-      const segments = parseClozeToRichText(clozeText);
-      if (segments.length > 0) {
-        children.push(makeParagraph(segments));
-      }
-    } else {
-      const fieldBlocks = fieldToBlocks(field, mediaUrlMap);
-      children.push(...fieldBlocks);
+  if (isCloze) {
+    const clozeText = stripMediaRefs(note.fields[0] ?? '');
+    const segments = parseClozeToRichText(clozeText);
+    if (segments.length > 0) {
+      children.push(makeParagraph(segments));
     }
   }
 
-  if (children.length === 0 && backFields.length === 0) {
-    if (isCloze) {
-      const clozeText = stripMediaRefs(note.fields[0] ?? '');
-      const segments = parseClozeToRichText(clozeText);
-      if (segments.length > 0) {
-        children.push(makeParagraph(segments));
-      }
-    }
+  for (const field of note.fields.slice(1)) {
+    children.push(...fieldToBlocks(field, mediaUrlMap));
   }
 
   if (children.length === 0) {
@@ -740,12 +733,14 @@ function deckNodeToDeckPage(
   mediaUrlMap: Map<string, string>
 ): DeckPage {
   const children: NoteBlock[] = [];
+  const notesFinishedByBlock: number[] = [];
   for (const { note, noteType } of node.notes) {
-    if (isImageFirstNote(note, noteType)) {
-      children.push(...noteToImageLayout(note, noteType, mediaUrlMap));
-    } else {
-      children.push(noteToToggle(note, noteType, mediaUrlMap));
-    }
+    const noteBlocks = isImageFirstNote(note, noteType)
+      ? noteToImageLayout(note, noteType, mediaUrlMap)
+      : [noteToToggle(note, noteType, mediaUrlMap)];
+    children.push(...noteBlocks);
+    notesFinishedByBlock.push(...noteBlocks.map(() => 0));
+    notesFinishedByBlock[notesFinishedByBlock.length - 1] = 1;
   }
 
   const subDecks: DeckPage[] = [];
@@ -758,7 +753,22 @@ function deckNodeToDeckPage(
   return {
     title: node.name,
     children,
+    notesFinishedByBlock,
     subDecks,
+  };
+}
+
+export function withLeadingBlocks(
+  deckPage: DeckPage,
+  blocks: NoteBlock[]
+): DeckPage {
+  return {
+    ...deckPage,
+    children: [...blocks, ...deckPage.children],
+    notesFinishedByBlock: [
+      ...blocks.map(() => 0),
+      ...deckPage.notesFinishedByBlock,
+    ],
   };
 }
 

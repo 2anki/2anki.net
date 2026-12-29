@@ -769,7 +769,7 @@ const kindleToAnki: LandingCopy = {
     },
     {
       q: 'Can I upload highlights from several books at once?',
-      a: 'Yes. My Clippings.txt spans every book on the device, so one upload turns all your recent highlights into a single deck. Split it into subdecks inside Anki after import if you want one deck per book.',
+      a: 'Yes. My Clippings.txt spans every book on the device, so one upload turns all your highlights into one deck, with a subdeck for each book.',
     },
   ],
 };
@@ -846,7 +846,7 @@ const wordToAnki: LandingCopy = {
   faqs: [
     {
       q: 'Do I need an Anki add-on to convert a Word document?',
-      a: 'No. The conversion runs in your browser on 2anki. You upload the .docx and download a .apkg file. Import that into Anki the normal way. Nothing to install in Anki itself.',
+      a: 'No. The conversion runs on 2anki, not in Anki. You upload the .docx and download a .apkg file, then import that into Anki the normal way. Nothing to install in Anki itself.',
     },
     {
       q: 'What in my document becomes the front of the card?',
@@ -998,27 +998,27 @@ const googleSlidesToAnki: LandingCopy = {
   pathname: '/convert/google-slides-to-anki',
   title: 'Google Slides to Anki: slides into cards | 2anki',
   description:
-    'Export Google Slides to PDF, upload it, and download an Anki deck. Each slide becomes a card front, speaker notes or the next slide the back.',
+    'Download Google Slides as a .pptx, upload it, and get an Anki deck. Each slide becomes a card: the title on the front, the bullets and speaker notes on the back.',
   h1: 'Google Slides to Anki: turn a lecture deck into flashcards',
   subhead:
-    'Export your Slides deck to PDF, upload it, and download a .apkg. Each slide becomes a card you can edit before download.',
+    'Download your Slides deck as a .pptx, upload it, and download a .apkg. Each slide becomes a card, with its title on the front and its bullets and speaker notes on the back.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'Can I convert Google Slides to Anki directly, without exporting?',
-      a: 'Not directly. Export the deck to PDF first (File, Download, PDF Document). 2anki reads the PDF and turns each slide into a card. The export takes a few seconds and keeps images and diagrams intact.',
+      a: 'Not directly. In Google Slides choose File, then Download, then Microsoft PowerPoint (.pptx), and upload that file. 2anki turns each slide into a card. A PDF export also works, but it leaves out your speaker notes.',
     },
     {
       q: 'How does 2anki decide the front and back of each card?',
-      a: 'By default the slide is the front and the following slide is the back, so a question-then-answer sequence lines up for review. If your deck has speaker notes, those can go on the back instead. You can change the front and back before downloading.',
+      a: 'Each slide is one card. The slide title is the front; the bullets, a picture of the slide, and any speaker notes are the back. A slide without a title uses its first line of text as the front, and a slide that is only a picture shows that picture on the front.',
     },
     {
       q: 'Will images and diagrams from my slides come through?',
-      a: 'Yes. Anything visible on the slide when you export to PDF, such as charts, diagrams, and images, comes through on the card. Staged animations flatten to their final state in the export.',
+      a: 'Yes. Every card carries a picture of its slide, so charts, diagrams, and images look the way they do in Slides.',
     },
     {
       q: 'What file do I get back, and how do I open it?',
-      a: 'You download an Anki .apkg file. Double-click it to import into Anki desktop, or import it through AnkiWeb. The whole lecture lands as a deck of cards.',
+      a: 'You download an Anki .apkg file. Double-click it to import into Anki desktop, or open it in AnkiMobile or AnkiDroid. The whole lecture lands as a deck of cards.',
     },
     {
       q: 'My slides are in PowerPoint, not Google Slides. Does that work?',
@@ -1113,7 +1113,7 @@ const googleSheetsToAnki: LandingCopy = {
     },
     {
       q: 'Does each row really become one card?',
-      a: 'Yes. One row in, one card out. A 200-row vocabulary sheet gives you a 200-card deck.',
+      a: 'Yes. One row in, one card out, so a 200-row vocabulary sheet makes 200 cards. The free plan includes 100 cards a month; a subscription removes the cap.',
     },
     {
       q: 'Can I convert an Excel file the same way?',
@@ -1280,10 +1280,10 @@ const googleDocsToAnki: LandingCopy = {
   pathname: '/convert/google-docs-to-anki',
   title: 'Google Docs to Anki: docs to a deck | 2anki',
   description:
-    'Turn a Google Doc into an Anki deck. Download as Word or Markdown, upload, and get a .apkg. Headings name decks, images embed, and tables become cards.',
+    'Turn a Google Doc into an Anki deck. Download as Word or Markdown, upload, and get a .apkg. Headings become card fronts, images embed, and tables become cards.',
   h1: 'Google Docs to Anki: convert docs to flashcards',
   subhead:
-    'Download your doc as Word or Markdown, upload it, and download a .apkg deck. Headings name decks, images embed, tables become cards.',
+    'Download your doc as Word or Markdown, upload it, and download a .apkg deck. Headings become card fronts, images embed, tables become cards.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
@@ -1292,7 +1292,7 @@ const googleDocsToAnki: LandingCopy = {
     },
     {
       q: 'Do images from my Google Doc come across?',
-      a: 'Yes, when you export as Word (.docx). Images embed directly in the cards. For an image-heavy doc, use the Word export rather than Markdown, which drops images.',
+      a: 'Yes, when you export as Word (.docx). Images embed directly in the cards.',
     },
     {
       q: 'Will a two-column table become flashcards?',
