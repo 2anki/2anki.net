@@ -72,6 +72,11 @@ import { ConversionReportModal } from './components/ConversionReportModal/Conver
 import { getThinDeckSignal } from './helpers/getThinDeckSignal';
 import { parseMonthlyLimitPayload } from './components/ConversionResult/parseMonthlyLimitPayload';
 import { notionLinkWithoutTitle } from '../../lib/notion/notionLinkWithoutTitle';
+import { UserNotice } from '../../lib/errors/UserNotice';
+import {
+  isOneAtATimeRefusalResponse,
+  ONE_AT_A_TIME_NOTICE_KEY,
+} from '../../lib/limits/oneAtATimeRefusal';
 import styles from './DownloadsPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 
@@ -526,16 +531,19 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
     async (mapping: FieldMapping) => {
       if (mappingModalJob == null) return;
       setMappingModalJob(null);
-      await backend.convert(
+      const response = await backend.convert(
         mappingModalJob.object_id,
         mappingModalJob.type,
         mappingModalJob.title,
         mapping
       );
       track('notion_column_mapping_submitted');
+      if (await isOneAtATimeRefusalResponse(response)) {
+        setError(new UserNotice(t(ONE_AT_A_TIME_NOTICE_KEY)));
+      }
       await refreshJobs();
     },
-    [mappingModalJob, backend, refreshJobs]
+    [mappingModalJob, backend, refreshJobs, setError, t]
   );
 
   const handleRescueChoice = async (
