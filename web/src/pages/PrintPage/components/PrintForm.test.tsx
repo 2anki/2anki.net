@@ -903,6 +903,11 @@ describe('PrintForm download failures', () => {
     expect(
       screen.getByRole('button', { name: /Get a day pass/i })
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Previewing is free. Your free PDF for this month is used. Get a day pass or a plan to print the whole deck.'
+      )
+    ).toBeInTheDocument();
   });
 
   test.each([
