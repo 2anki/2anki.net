@@ -801,7 +801,7 @@ export default function ChatPanel({
     const room = Math.max(0, MAX_FILE_COUNT - chips.length);
     if (incoming.length > room) {
       setNetworkError(
-        t('errors.tooManyFiles', {
+        t(room === 0 ? 'errors.tooManyFilesFull' : 'errors.tooManyFiles', {
           count: incoming.length,
           limit: MAX_FILE_COUNT,
           room,

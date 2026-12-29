@@ -623,7 +623,7 @@ describe('ChatPanel — error announcements', () => {
     fireEvent.change(input);
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Attach a PDF, image, Word document, ZIP, Markdown or text file.'
+        'Attach a PDF, image, Word document, ZIP, Markdown, or text file.'
       );
     });
   });
@@ -2240,23 +2240,27 @@ describe('ChatPanel — attachment type and count checks', () => {
   }
 
   it.each([
-    ['notes.md', 'text/markdown'],
-    ['notes.txt', 'text/plain'],
+    ['notes.md', '', 'text/markdown'],
+    ['NOTES.MD', '', 'text/markdown'],
+    ['notes.txt', '', 'text/plain'],
     [
       'notes.docx',
+      '',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ],
-    ['notes.zip', 'application/zip'],
+    ['notes.zip', '', 'application/zip'],
+    ['notes.zip', 'application/x-zip-compressed', 'application/zip'],
+    ['notes.md', 'text/x-markdown', 'text/markdown'],
   ])(
-    'attaches %s with an empty browser type and sends it as %s',
-    async (name, expectedType) => {
+    'attaches %s with browser type "%s" and sends it as %s',
+    async (name, browserType, expectedType) => {
       mockPostMultipart.mockResolvedValueOnce(
         makeSseResponse([
           { event: 'done', data: { content: 'Cards', conversationId: 1 } },
         ])
       );
       renderChatPanel();
-      pick([new File(['notes'], name, { type: '' })]);
+      pick([new File(['notes'], name, { type: browserType })]);
       await screen.findByRole('button', { name: `Remove ${name}` });
 
       fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
@@ -2282,8 +2286,19 @@ describe('ChatPanel — attachment type and count checks', () => {
     renderChatPanel();
     pick([new File(['x'], 'clip.mp4', { type: 'video/mp4' })]);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Can't attach clip.mp4. Attach a PDF, image, Word document, ZIP, Markdown or text file."
+      "Can't attach clip.mp4. Attach a PDF, image, Word document, ZIP, Markdown, or text file."
     );
+  });
+
+  it('refuses a file with no extension and an empty browser type', async () => {
+    renderChatPanel();
+    pick([new File(['x'], 'README', { type: '' })]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't attach README. Attach a PDF, image, Word document, ZIP, Markdown, or text file."
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove README' })
+    ).not.toBeInTheDocument();
   });
 
   it('refuses six picked files with a count message and attaches none', async () => {
@@ -2322,7 +2337,7 @@ describe('ChatPanel — attachment type and count checks', () => {
 
     drop([new File(['notes'], 'extra.md', { type: '' })]);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Can't attach 1 file. A message carries up to 5 files, and there's room for 0 more."
+      "Can't attach 1 file. A message carries up to 5 files. Remove one to attach another."
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove notes1.txt' }));

@@ -36,16 +36,27 @@ export const ATTACHMENT_ACCEPT = [
   ...TYPE_BY_EXTENSION.keys(),
 ].join(',');
 
+const CANONICAL_TYPE_BY_ALIAS = new Map([
+  ['application/x-zip-compressed', 'application/zip'],
+  ['text/x-markdown', 'text/markdown'],
+]);
+
+function inferTypeFromName(name: string): string | undefined {
+  const dot = name.lastIndexOf('.');
+  if (dot === -1) return undefined;
+  return TYPE_BY_EXTENSION.get(name.slice(dot).toLowerCase());
+}
+
+function resolveAttachmentType(file: File): string | undefined {
+  if (file.type === '') return inferTypeFromName(file.name);
+  return CANONICAL_TYPE_BY_ALIAS.get(file.type);
+}
+
 export function withAttachmentType(file: File): File {
-  if (file.type !== '') return file;
-  const dot = file.name.lastIndexOf('.');
-  const inferred =
-    dot === -1
-      ? undefined
-      : TYPE_BY_EXTENSION.get(file.name.slice(dot).toLowerCase());
-  if (inferred == null) return file;
+  const resolved = resolveAttachmentType(file);
+  if (resolved == null) return file;
   return new File([file], file.name, {
-    type: inferred,
+    type: resolved,
     lastModified: file.lastModified,
   });
 }
