@@ -507,6 +507,12 @@
     "cancel": "Abbrechen",
     "myDeck": "Mein Stapel",
     "removeConnection": "Verbindung entfernen",
+    "keyBackspace": "Rücktaste",
+    "keyEnter": "Eingabe",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Umschalt",
+    "keyCtrlCmd": "Strg/Cmd",
     "addNodeHere": "Hier Knoten hinzufügen"
   },
   "deckUpload": {
