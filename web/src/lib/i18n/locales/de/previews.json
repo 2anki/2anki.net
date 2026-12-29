@@ -96,6 +96,9 @@
     "position": "{{position}} von {{total}}",
     "leftOutNotice": "Diese Karte fehlt im Download.",
     "editsNote": "Änderungen und weggelassene Karten gelten nur für diesen Download. Eine Karte, die schon in deiner Anki-Sammlung ist, bleibt dort.",
+    "editsRefusedSaved_one": "Heruntergeladen, aber {{count}} deiner Änderungen ließ sich nicht in die Datei übernehmen. Deine Änderungen sind noch hier zum Prüfen.",
+    "editsRefusedSaved_other": "Heruntergeladen, aber {{count}} deiner Änderungen ließen sich nicht in die Datei übernehmen. Deine Änderungen sind noch hier zum Prüfen.",
+    "editsRefusedNothingSaved": "Nichts heruntergeladen: Keine deiner Änderungen ließ sich in dieses Deck übernehmen. Deine Änderungen sind noch hier zum Prüfen.",
     "noFrontText": "Kein Text auf der Vorderseite"
   },
   "share": {

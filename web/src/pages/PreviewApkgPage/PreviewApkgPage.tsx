@@ -19,7 +19,11 @@ import {
   toEditPayloads,
   withEditMapEntry,
 } from './cardEditTypes';
-import { downloadEditedApkg } from './downloadEditedApkg';
+import {
+  downloadEditedApkg,
+  EditedDownloadOutcome,
+} from './downloadEditedApkg';
+import { keepEditDraft, savedEditDraft } from './editDrafts';
 import { cardListText, sharedDeckName } from './deckSummary';
 import { isFinalRefusal } from '../../lib/shouldRetryQuery';
 import { matchesMediaQuery, useMediaQuery } from './useMediaQuery';
@@ -131,8 +135,17 @@ export default function PreviewApkgPage({
   const detailRef = useRef<HTMLElement>(null);
   const [deckId, setDeckId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [editMap, setEditMap] = useState<Map<number, CardEditState>>(new Map());
+  const [editMap, setEditMap] = useState<Map<number, CardEditState>>(() =>
+    savedEditDraft(key)
+  );
+  const [editsKey, setEditsKey] = useState(key);
+  if (editsKey !== key) {
+    setEditsKey(key);
+    setEditMap(savedEditDraft(key));
+  }
   const [downloading, setDownloading] = useState(false);
+  const [refusedDownload, setRefusedDownload] =
+    useState<EditedDownloadOutcome | null>(null);
 
   const sideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY);
   const meta = useApkgPreviewMeta(key);
@@ -179,6 +192,10 @@ export default function PreviewApkgPage({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [editMap]);
 
+  useEffect(() => {
+    if (editsKey === key) keepEditDraft(key, editMap);
+  }, [key, editsKey, editMap]);
+
   const cards = useMemo(
     () => stream.data?.pages.flatMap((page) => page.cards) ?? [],
     [stream.data]
@@ -214,13 +231,16 @@ export default function PreviewApkgPage({
 
   const handleRestoreAll = useCallback(() => {
     setEditMap(new Map());
+    setRefusedDownload(null);
   }, []);
 
   async function handleDownload() {
     if (!key) return;
     setDownloading(true);
+    setRefusedDownload(null);
     try {
-      await downloadEditedApkg(key, toEditPayloads(editMap));
+      const outcome = await downloadEditedApkg(key, toEditPayloads(editMap));
+      if (outcome.refused > 0) setRefusedDownload(outcome);
     } catch (err) {
       setError(err as Error);
     } finally {
@@ -340,6 +360,14 @@ export default function PreviewApkgPage({
           )}
         </div>
       </header>
+
+      {refusedDownload != null && (
+        <p className={styles.refusedNotice} role="alert">
+          {refusedDownload.saved
+            ? t('apkg.editsRefusedSaved', { count: refusedDownload.refused })
+            : t('apkg.editsRefusedNothingSaved')}
+        </p>
+      )}
 
       <div className={styles.workspace}>
         <div className={styles.listColumn}>

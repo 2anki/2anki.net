@@ -31,6 +31,7 @@ import {
 import { FREE_MONTHLY_CARDS } from '../../pages/LimitPage/LimitWall';
 import styles from '../../styles/auth.module.css';
 import pageStyles from '../AuthPageBackground/authForm.module.css';
+import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 interface Props {
   readonly setErrorMessage: ErrorHandlerType;
@@ -166,7 +167,11 @@ function RegisterForm({
     password.length < 256;
 
   const submitOnEnter = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) {
+    if (
+      event.key !== 'Enter' ||
+      isImeComposing(event) ||
+      !(event.target instanceof HTMLInputElement)
+    ) {
       return;
     }
     event.preventDefault();

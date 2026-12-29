@@ -216,6 +216,16 @@ describe('CardPreview', () => {
       expect(onSave).toHaveBeenCalledWith('Chemistry');
     });
 
+    it('does not submit on Enter that confirms an IME candidate', () => {
+      const onSave = vi.fn();
+      render(<CardPreview cards={makeCards(3)} onSave={onSave} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Download deck' }));
+      const input = screen.getByRole('textbox', { name: 'Deck name' });
+      fireEvent.change(input, { target: { value: 'かがく' } });
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
     it('cancels on Escape key press', () => {
       render(<CardPreview cards={makeCards(3)} onSave={vi.fn()} />);
       fireEvent.click(screen.getByRole('button', { name: 'Download deck' }));

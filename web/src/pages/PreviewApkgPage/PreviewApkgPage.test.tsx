@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { shouldRetryQuery } from '../../lib/shouldRetryQuery';
 import PreviewApkgPage from './PreviewApkgPage';
+import { forgetEditDrafts } from './editDrafts';
 import styles from './PreviewApkgPage.module.css';
 
 class NoopIntersectionObserver {
@@ -42,6 +43,8 @@ function callsTo(fetchMock: ReturnType<typeof vi.fn>, route: string): number {
   return fetchMock.mock.calls.filter(([url]) => String(url).includes(route))
     .length;
 }
+
+afterEach(forgetEditDrafts);
 
 describe('PreviewApkgPage', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
