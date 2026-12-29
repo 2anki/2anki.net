@@ -140,7 +140,7 @@
     },
     "anki-to-notion": {
       "h1": "Importa mazos de Anki a Notion",
-      "subhead": "Sube un archivo .apkg. Consigue cada tarjeta como una alternancia en una página de Notion que puedes estudiar, buscar y editar.",
+      "subhead": "Sube un archivo .apkg. Consigue cada tarjeta como un toggle en una página de Notion que puedes estudiar, buscar y editar.",
       "steps": {
         "0": {
           "title": "Sube tu .apkg",
@@ -152,22 +152,22 @@
         },
         "2": {
           "title": "Estudia en Notion",
-          "body": "Cada tarjeta se convierte en una alternancia que puedes buscar y editar."
+          "body": "Cada tarjeta se convierte en un toggle que puedes buscar y editar."
         }
       },
       "formats": {
         "0": ".apkg de entrada",
-        "1": "alternancias de Notion de salida"
+        "1": "toggles de Notion de salida"
       },
       "whatComesAcrossHeading": "Lo que obtienes en Notion",
       "whatComesAcross": {
         "0": {
           "title": "Anverso y reverso",
-          "body": "Cada tarjeta se convierte en un encabezado de alternancia (anverso) con el reverso dentro."
+          "body": "Cada tarjeta se convierte en un encabezado de toggle (anverso) con el reverso dentro."
         },
         "1": {
           "title": "Imágenes",
-          "body": "Las imágenes aparecen dentro de la alternancia."
+          "body": "Las imágenes aparecen dentro del toggle."
         },
         "2": {
           "title": "Huecos (cloze)",
@@ -175,7 +175,7 @@
         },
         "3": {
           "title": "Etiquetas",
-          "body": "Las etiquetas de la tarjeta aparecen en cursiva al final de cada alternancia."
+          "body": "Las etiquetas de la tarjeta aparecen en cursiva al final de cada toggle."
         },
         "4": {
           "title": "Submazos",

@@ -189,7 +189,7 @@
         },
         "1": {
           "q": "What survives the import?",
-          "a": "Card fronts, backs, images, cloze deletions, tags, and subdeck structure. Card styling (custom CSS) does not come across — Notion pages do not support it."
+          "a": "Card fronts, backs, images, cloze deletions, tags, and subdeck structure. Card styling (custom CSS) does not come across, because Notion pages do not support it."
         },
         "2": {
           "q": "Will edits in Notion sync back to Anki?",
