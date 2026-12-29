@@ -1,7 +1,24 @@
 import { AnkifyExportSchedule } from '../../entities/ankify';
 import { AnkifyExportSchedulesRepositoryInterface } from '../../data_layer/ankify/AnkifyExportSchedulesRepository';
+import {
+  ADVISORY_LOCK_NAMESPACES,
+  ExclusiveRun,
+} from '../../data_layer/JobLockRepository';
 import { ExportReviewDataToNotionUseCase } from '../../usecases/ankify/ExportReviewDataToNotionUseCase';
 import { nextDailyRunAt } from '../../lib/ankify/nextDailyRunAt';
+
+export interface ExportLock {
+  runExclusivelyForId<T>(
+    namespace: number,
+    id: number,
+    fn: () => Promise<T>
+  ): Promise<ExclusiveRun<T>>;
+}
+
+export const RUN_WINDOW_MS = 15 * 60_000;
+
+const hasRun = (schedule: AnkifyExportSchedule, runAt: Date): boolean =>
+  schedule.last_run_at != null && schedule.last_run_at >= runAt;
 
 export class AnkifyExportScheduler {
   private readonly timers = new Map<number, NodeJS.Timeout>();
@@ -9,13 +26,18 @@ export class AnkifyExportScheduler {
   constructor(
     private readonly repo: AnkifyExportSchedulesRepositoryInterface,
     private readonly useCase: ExportReviewDataToNotionUseCase,
-    private readonly now: () => Date = () => new Date()
+    private readonly lock: ExportLock,
+    private readonly now: () => Date = () => new Date(),
+    private readonly lockRetryMs: number = 5_000
   ) {}
 
   async recoverAll(): Promise<number> {
     const schedules = await this.repo.listEnabled();
     for (const schedule of schedules) {
-      this.armSchedule(schedule);
+      this.armSchedule(
+        schedule,
+        this.missedRunAt(schedule) ?? this.nextRunAt(schedule)
+      );
     }
     return schedules.length;
   }
@@ -23,7 +45,7 @@ export class AnkifyExportScheduler {
   async configure(schedule: AnkifyExportSchedule): Promise<void> {
     this.cancel(schedule.owner);
     if (schedule.enabled) {
-      this.armSchedule(schedule);
+      this.armSchedule(schedule, this.nextRunAt(schedule));
     }
   }
 
@@ -46,37 +68,101 @@ export class AnkifyExportScheduler {
     return this.timers.has(owner);
   }
 
-  private armSchedule(schedule: AnkifyExportSchedule): void {
-    const target = nextDailyRunAt(
+  private missedRunAt(schedule: AnkifyExportSchedule): Date | null {
+    const now = this.now().getTime();
+    const runAt = nextDailyRunAt(
       schedule.time_of_day,
       schedule.timezone,
-      this.now()
+      new Date(now - RUN_WINDOW_MS)
     );
-    const delayMs = Math.max(target.getTime() - this.now().getTime(), 1000);
+    const isDue = runAt.getTime() <= now;
+    const configuredBeforeRun = schedule.updated_at < runAt;
+    return isDue && configuredBeforeRun && !hasRun(schedule, runAt)
+      ? runAt
+      : null;
+  }
+
+  private nextRunAt(schedule: AnkifyExportSchedule): Date {
+    return nextDailyRunAt(schedule.time_of_day, schedule.timezone, this.now());
+  }
+
+  private armSchedule(schedule: AnkifyExportSchedule, runAt: Date): void {
+    this.cancel(schedule.owner);
+    const delayMs = Math.max(runAt.getTime() - this.now().getTime(), 1000);
 
     const timer = setTimeout(async () => {
       try {
-        await this.useCase.execute({
-          owner: schedule.owner,
-          databaseId: schedule.database_id,
-          dateRangeDays: schedule.date_range_days ?? undefined,
-        });
-        await this.repo.markRun(schedule.id);
+        await this.runOnceAcrossProcesses(schedule, runAt);
       } catch (error) {
         console.error(
           `[ankify-scheduler] schedule ${schedule.id} for owner ${schedule.owner} failed`,
           error
         );
       } finally {
-        const refreshed = await this.repo.findByOwner(schedule.owner);
-        if (refreshed?.enabled) {
-          this.armSchedule(refreshed);
-        } else {
-          this.timers.delete(schedule.owner);
-        }
+        await this.rearm(schedule);
       }
     }, delayMs);
 
     this.timers.set(schedule.owner, timer);
+  }
+
+  private async rearm(schedule: AnkifyExportSchedule): Promise<void> {
+    try {
+      const refreshed = await this.repo.findByOwner(schedule.owner);
+      if (refreshed?.enabled) {
+        this.armSchedule(refreshed, this.nextRunAt(refreshed));
+      } else {
+        this.cancel(schedule.owner);
+      }
+    } catch (error) {
+      console.error(
+        `[ankify-scheduler] could not reload schedule ${schedule.id}; keeping its last known time`,
+        error
+      );
+      this.armSchedule(schedule, this.nextRunAt(schedule));
+    }
+  }
+
+  private async runOnceAcrossProcesses(
+    schedule: AnkifyExportSchedule,
+    runAt: Date
+  ): Promise<void> {
+    const giveUpAt = runAt.getTime() + RUN_WINDOW_MS;
+    for (;;) {
+      const run = await this.lock.runExclusivelyForId(
+        ADVISORY_LOCK_NAMESPACES.ankifyReviewExport,
+        schedule.owner,
+        () => this.exportUnlessDone(schedule.owner, runAt)
+      );
+      if (run.acquired) {
+        return;
+      }
+      if (this.now().getTime() >= giveUpAt) {
+        console.warn(
+          `[ankify-scheduler] schedule ${schedule.id} for owner ${schedule.owner} gave up waiting to export (${run.reason})`
+        );
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, this.lockRetryMs));
+    }
+  }
+
+  private async exportUnlessDone(owner: number, runAt: Date): Promise<void> {
+    const schedule = await this.repo.findByOwner(owner);
+    if (!schedule?.enabled) {
+      return;
+    }
+    if (hasRun(schedule, runAt)) {
+      console.info(
+        `[ankify-scheduler] schedule ${schedule.id} for owner ${owner} was already exported for this run`
+      );
+      return;
+    }
+    await this.useCase.execute({
+      owner,
+      databaseId: schedule.database_id,
+      dateRangeDays: schedule.date_range_days ?? undefined,
+    });
+    await this.repo.markRun(schedule.id, runAt);
   }
 }

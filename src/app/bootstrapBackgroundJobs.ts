@@ -36,7 +36,11 @@ import UsersRepository from '../data_layer/UsersRepository';
 import { getDefaultEmailService } from '../services/EmailService/EmailService';
 import { MarkNotionTokenInvalidUseCase } from '../usecases/notion/MarkNotionTokenInvalidUseCase';
 import { RestartStoppedAnkifyClientUseCase } from '../usecases/ankify/RestartStoppedAnkifyClientUseCase';
-import { JobLockRepository } from '../data_layer/JobLockRepository';
+import {
+  JobLockRepository,
+  MAX_HELD_EXPORT_LOCKS,
+  SessionLockSlots,
+} from '../data_layer/JobLockRepository';
 import SubscriptionService from '../services/SubscriptionService';
 
 export const bootstrapBackgroundJobs = async (database: Knex) => {
@@ -130,7 +134,11 @@ export const bootstrapBackgroundJobs = async (database: Knex) => {
       };
     }
   );
-  const scheduler = new AnkifyExportScheduler(schedulesRepo, exportUseCase);
+  const scheduler = new AnkifyExportScheduler(
+    schedulesRepo,
+    exportUseCase,
+    new JobLockRepository(database, new SessionLockSlots(MAX_HELD_EXPORT_LOCKS))
+  );
   setAnkifyExportScheduler(scheduler);
   const recovered = await scheduler.recoverAll();
   console.info(`Ankify scheduler recovered ${recovered} schedule(s)`);
