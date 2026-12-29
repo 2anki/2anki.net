@@ -1874,26 +1874,35 @@ describe('ChatPanel — history sent with a message', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
   }
 
-  it('leaves the first prompt out of history on a new chat', async () => {
-    mockPost.mockResolvedValueOnce(
-      makeSseResponse([
-        { event: 'done', data: { content: 'Cards', conversationId: 1 } },
-      ])
-    );
-    renderChatPanel();
-
-    typeAndSend('Make a card for Rome');
-
-    await waitFor(() => {
-      expect(mockPost).toHaveBeenCalledWith(
-        '/api/chat/message',
-        expect.objectContaining({
-          content: 'Make a card for Rome',
-          history: [],
-        })
+  it.each([
+    ['the chat page', {}],
+    [
+      'the upload page',
+      { cameFromUpload: true, initialPrompt: 'Make a card for Rome' },
+    ],
+  ])(
+    'leaves the first prompt out of history on a new chat from %s',
+    async (_surface, props) => {
+      mockPost.mockResolvedValueOnce(
+        makeSseResponse([
+          { event: 'done', data: { content: 'Cards', conversationId: 1 } },
+        ])
       );
-    });
-  });
+      renderChatPanel(props);
+
+      typeAndSend('Make a card for Rome');
+
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledWith(
+          '/api/chat/message',
+          expect.objectContaining({
+            content: 'Make a card for Rome',
+            history: [],
+          })
+        );
+      });
+    }
+  );
 
   it('leaves the first prompt out of history when a file is attached', async () => {
     mockPostMultipart.mockResolvedValueOnce(
