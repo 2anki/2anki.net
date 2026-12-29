@@ -63,4 +63,34 @@ describe('opening an old link with a page title or search while signed out', () 
       { timeout: 15000 }
     );
   }, 20000);
+
+  it('opens the page for a signed-in user and drops the title there', async () => {
+    vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
+      const body = String(input).includes('users/debug/locals')
+        ? {
+            locals: { owner: 7, patreon: false, subscriber: false },
+            linked_email: '',
+            user: { id: 7, name: 'Walk', email: 'walk@example.com' },
+          }
+        : {};
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.history.replaceState(
+      null,
+      '',
+      '/rules/page-123?title=Organic%20Chemistry'
+    );
+
+    render(<App />);
+
+    await waitFor(
+      () => {
+        expect(currentAddress()).toBe('/rules/page-123');
+      },
+      { timeout: 15000 }
+    );
+  }, 20000);
 });
