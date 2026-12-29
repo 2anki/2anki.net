@@ -122,6 +122,14 @@ const allowedIdentical = new Set<string>([
   'landing:pages.convert-screenshot-to-anki.formats.2',
   'landing:pages.convert-screenshot-to-anki.formats.3',
   'landing:pages.convert-screenshot-to-anki.formats.4',
+  'landing:pages.powerpoint-to-anki.formats.0',
+  'landing:pages.powerpoint-to-anki.formats.1',
+  'landing:pages.powerpoint-to-anki.formats.2',
+  'landing:pages.powerpoint-to-anki.formats.3',
+  'landing:pages.powerpoint-to-anki.formats.4',
+  'landing:pages.powerpoint-to-anki.formats.5',
+  'landing:pages.powerpoint-to-anki.formats.6',
+  'landing:pages.powerpoint-to-anki.formats.7',
 ]);
 
 const ankiNoteTypeName = /^pages\.[^.]+\.example\.noteType$/;

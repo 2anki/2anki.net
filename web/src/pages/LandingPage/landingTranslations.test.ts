@@ -41,8 +41,6 @@ const SAME_IN_LOCALE = new Map([
 ]);
 
 const PAGES_STILL_IN_ENGLISH = [
-  'anki-for-japanese',
-  'anki-from-medical-lecture-slides',
   'convert-apkg-to-csv',
   'convert-brainscape-to-anki',
   'convert-csv-to-anki',
@@ -61,15 +59,11 @@ const PAGES_STILL_IN_ENGLISH = [
   'convert-notion-to-anki',
   'convert-obsidian-to-anki',
   'convert-onenote-to-anki',
-  'convert-pdf-to-anki',
   'convert-pleco-to-anki',
   'convert-studystack-to-anki',
   'convert-word-to-anki',
   'convert-zorbi-to-anki',
   'goodnotes-to-anki',
-  'nclex-anki',
-  'nursing-flashcards',
-  'powerpoint-to-anki',
 ];
 
 const landingResources = import.meta.glob<Tree>(
@@ -200,17 +194,17 @@ describe('landing page translations', () => {
   });
 
   it('only lets the list of pages still in English shrink', () => {
-    expect(PAGES_STILL_IN_ENGLISH.length).toBeLessThanOrEqual(29);
+    expect(PAGES_STILL_IN_ENGLISH.length).toBeLessThanOrEqual(23);
   });
 
   it.each(NON_ENGLISH_LOCALES)(
-    'keeps the same placeholders as English on every landing page key in %s',
+    'keeps the same placeholders as English on every landing key in %s',
     (locale) => {
       const localized = flatten(landingIn(locale));
       const placeholders = (text: string) =>
         (text.match(/\{\{[^}]*\}\}/g) ?? []).sort();
       const mismatched = [...english]
-        .filter(([key]) => key.startsWith('pages.') && localized.has(key))
+        .filter(([key]) => localized.has(key))
         .filter(
           ([key, text]) =>
             placeholders(localized.get(key) ?? '').join('|') !==

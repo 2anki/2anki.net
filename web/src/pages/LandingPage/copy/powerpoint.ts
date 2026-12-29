@@ -52,19 +52,19 @@ const powerpointCopy: LandingCopy = {
   faqs: [
     {
       q: 'Which slide content becomes a card?',
-      a: 'The text on each slide — titles, bullets, and body text. 2anki reads it and builds cards you can edit and rearrange in Anki afterward.',
+      a: 'The text on each slide: titles, bullets, and body text. 2anki reads it and builds cards you can edit and rearrange in Anki afterward.',
     },
     {
       q: 'Do speaker notes come across?',
       a: '2anki reads the text on the slides themselves, so notes that live only in the speaker-notes pane are not picked up. Put anything you want on a card onto the slide before you upload.',
     },
     {
-      q: 'I made my slides in Google Slides — does that work?',
+      q: 'Does it work with slides from Google Slides?',
       a: 'Yes. In Google Slides choose File, then Download, then Microsoft PowerPoint (.pptx). Drop that file here and it converts the same way as a native PowerPoint.',
     },
     {
       q: 'What happens to image-only slides?',
-      a: 'Slides with no text — a full-bleed diagram or photo — have nothing for us to read, so they produce no card. Add a title or a line of notes to that slide if you want it to become a card.',
+      a: 'Slides with no text, like a full-bleed diagram or photo, have nothing for us to read, so they produce no card. Add a title or a line of notes to that slide if you want it to become a card.',
     },
   ],
 };

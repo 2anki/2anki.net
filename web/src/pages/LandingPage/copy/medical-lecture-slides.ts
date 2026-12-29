@@ -15,12 +15,12 @@ const medicalLectureSlidesCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/anki-from-medical-lecture-slides',
-  title: 'Turn medical lecture slides into Anki cards — 2anki',
+  title: 'Turn medical lecture slides into Anki cards | 2anki',
   description:
     'Upload a PDF of your medical lecture slides. Each text slide becomes an Anki card, with the title on the front and its bullets on the back. | 2anki',
   h1: 'Turn lecture slides into Anki cards',
   subhead:
-    'Upload a PDF of your slides — each text slide becomes a card, with the slide title on the front and its bullets on the back.',
+    'Upload a PDF of your slides. Each text slide becomes a card, with the slide title on the front and its bullets on the back.',
   whatComesAcross: [
     {
       title: 'Diagrams',
@@ -28,7 +28,7 @@ const medicalLectureSlidesCopy: LandingCopy = {
     },
     {
       title: 'Image occlusion cards',
-      body: 'Image occlusion is a native Anki feature — after import, use the Anki image occlusion editor to mask labels on any diagram that came across.',
+      body: 'Image occlusion is a native Anki feature. After import, use the Anki image occlusion editor to mask labels on any diagram that came across.',
     },
     {
       title: 'Slide numbers',
@@ -42,11 +42,11 @@ const medicalLectureSlidesCopy: LandingCopy = {
   faqs: [
     {
       q: 'Do scanned PDFs work?',
-      a: 'Only if the scan has a text layer from OCR. PDFs exported from PowerPoint or Keynote always have a text layer. If you photographed paper handouts, run them through an OCR tool first — macOS Preview and Adobe Acrobat both do this.',
+      a: 'Only if the scan has a text layer from OCR. PDFs exported from PowerPoint or Keynote always have a text layer. If you photographed paper handouts, run them through an OCR tool first. macOS Preview and Adobe Acrobat both do this.',
     },
     {
       q: 'Can it produce image occlusion cards?',
-      a: "Image occlusion is a native Anki feature built into the card editor — 2anki doesn't build the masks during conversion. 2anki brings your diagrams across as images. Open the resulting deck in Anki and use Anki's image occlusion tool to add label masks to any diagram.",
+      a: "Image occlusion is a native Anki feature built into the card editor, and 2anki doesn't build the masks during conversion. 2anki brings your diagrams across as images. Open the resulting deck in Anki and use Anki's image occlusion tool to add label masks to any diagram.",
     },
     {
       q: 'Can it handle a full course of slides?',

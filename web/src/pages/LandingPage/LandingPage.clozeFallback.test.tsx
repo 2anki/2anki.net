@@ -7,12 +7,14 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from '../../lib/i18n';
 import LandingPage from './LandingPage';
 import notionCopy from './copy/notion';
-import nclexCopy from './copy/nclex';
 import ja from '../../lib/i18n/locales/ja/landing.json';
 import type { LandingCopy } from './types';
 import { ankiFidelityProof } from './copy/ankiFidelityProof';
+import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
+
+const excelCopy = CONVERT_LANDING_PAGES.get('excel-to-anki') as LandingCopy;
 
 function renderLanding(copy: LandingCopy) {
   const queryClient = new QueryClient({
@@ -39,7 +41,7 @@ describe('cloze syntax on a landing page under a Japanese app', () => {
   });
 
   it('renders the cloze fidelity note exactly as written', () => {
-    renderLanding(nclexCopy);
+    renderLanding(excelCopy);
     expect(screen.getByText(ankiFidelityProof[0].body)).toBeInTheDocument();
   });
 
