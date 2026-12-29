@@ -685,18 +685,13 @@
     },
     "actions": {
       "download": "Downloaden",
-      "downloadNamed": "{{name}} downloaden",
       "preview": "Voorbeeld",
-      "previewNamed": "Voorbeeld van {{name}}",
       "delete": "Verwijderen",
-      "deleteNamed": "{{name}} verwijderen",
       "cancel": "Annuleren",
-      "cancelNamed": "{{name}} annuleren",
       "confirmDelete": "Verwijderen?",
       "cancelDelete": "Annuleren",
       "cannotStop": "Kan niet worden gestopt na de start. Meestal binnen een paar minuten klaar.",
       "remove": "Verwijderen",
-      "removeNamed": "{{name}} verwijderen",
       "restart": "Opnieuw starten",
       "restartJob": "Taak opnieuw starten",
       "restarting": "Opnieuw starten"

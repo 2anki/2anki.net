@@ -741,18 +741,13 @@
     },
     "actions": {
       "download": "Скачать",
-      "downloadNamed": "Скачать {{name}}",
       "preview": "Предпросмотр",
-      "previewNamed": "Предпросмотр {{name}}",
       "delete": "Удалить",
-      "deleteNamed": "Удалить {{name}}",
       "cancel": "Отмена",
-      "cancelNamed": "Отменить {{name}}",
       "confirmDelete": "Удалить?",
       "cancelDelete": "Отмена",
       "cannotStop": "После запуска остановить нельзя. Обычно завершается за пару минут.",
       "remove": "Убрать",
-      "removeNamed": "Убрать {{name}}",
       "restart": "Перезапустить",
       "restartJob": "Перезапустить задачу",
       "restarting": "Перезапуск"

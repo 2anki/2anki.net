@@ -469,7 +469,7 @@ export function NotionImportDrawer({
 
                     {visible.length > 0 && (
                       <div className={styles.galleryGrid}>
-                        {visible.map((item) => {
+                        {visible.map((item, index) => {
                           const isSelected = selected.has(item.blockId);
                           const atLimit =
                             !isPaying &&
@@ -488,7 +488,9 @@ export function NotionImportDrawer({
                             >
                               <img
                                 src={item.imageUrl}
-                                alt={t('occlusion.notionImageAlt')}
+                                alt={t('occlusion.notionImageAlt', {
+                                  index: index + 1,
+                                })}
                                 className={styles.galleryTileImg}
                                 loading="lazy"
                                 decoding="async"

@@ -5659,6 +5659,29 @@ describe('UploadForm multi-deck batch', () => {
     const deckName = await screen.findByText('Biology 101');
     expect(deckName).toHaveAttribute('data-hj-suppress');
   });
+
+  it('tells the batch Download links apart by their deck name, with ids free of names', async () => {
+    stubBatchFetch();
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
+    await screen.findByText('Biology 101');
+    expect(
+      screen
+        .getByRole('link', { name: 'Download', description: 'Biology 101' })
+        .getAttribute('aria-describedby')
+    ).toBe('upload-batch-deck-name-0');
+    expect(
+      screen.getByRole('link', { name: 'Download', description: 'Chemistry' })
+    ).toHaveAttribute('aria-describedby', 'upload-batch-deck-name-1');
+  });
 });
 
 describe('signed-out card-cap hint on the idle drop zone', () => {

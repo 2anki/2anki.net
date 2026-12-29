@@ -250,9 +250,13 @@ describe('LeechesPanel Hotjar suppression', () => {
       })
     );
 
-    expect(
-      await screen.findByRole('button', { name: /^card actions$/i })
-    ).toBeInTheDocument();
+    const cardActions = await screen.findByRole('button', {
+      name: /^card actions$/i,
+      description: 'synthetic front',
+    });
+    expect(cardActions.getAttribute('aria-describedby')).toMatch(
+      /^ankify-leech-name-\d+$/
+    );
     expect(
       document.querySelector(
         '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'

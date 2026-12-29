@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -30,6 +30,7 @@ export default function NotionPagePicker({
   subscribedLabel,
 }: Props) {
   const { t } = useTranslation('ankify');
+  const pageNameIdPrefix = useId();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<NotionObject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,11 +112,14 @@ export default function NotionPagePicker({
               } else if (isBusy) {
                 buttonLabel = busyLabel;
               }
+              const pageNameId = `${pageNameIdPrefix}-page-name-${page.id}`;
               return (
                 <li key={page.id} className={styles.pickerItem}>
                   <div className={styles.pickerEntry}>
                     <BlockIcon icon={page.icon} />
-                    <span className={styles.pickerTitle}>{page.title}</span>
+                    <span id={pageNameId} className={styles.pickerTitle}>
+                      {page.title}
+                    </span>
                     <span className={styles.pickerType}>{page.object}</span>
                   </div>
                   {page.url && (
@@ -125,6 +129,7 @@ export default function NotionPagePicker({
                       rel="noreferrer"
                       className={styles.pickerNotionLink}
                       aria-label={t('pagePicker.openInNotion')}
+                      aria-describedby={pageNameId}
                       title={t('pagePicker.openInNotion')}
                     >
                       <img
@@ -139,6 +144,7 @@ export default function NotionPagePicker({
                     to={`/rules/${page.id}`}
                     className={`${sharedStyles.btnSmall} ${styles.inlineButton}`}
                     title={t('pagePicker.setRulesTitle')}
+                    aria-describedby={pageNameId}
                   >
                     {t('pagePicker.setRules')}
                   </Link>
@@ -147,6 +153,7 @@ export default function NotionPagePicker({
                     className={`${sharedStyles.btnSmall} ${styles.inlineButton}`}
                     onClick={() => onSelect(page.id, page)}
                     disabled={isBusy || alreadySubscribed}
+                    aria-describedby={pageNameId}
                   >
                     {buttonLabel}
                   </button>

@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SendToAnkifyButton from './SendToAnkifyButton';
@@ -41,14 +42,15 @@ vi.mock('../../../lib/hooks/useUserLocals', () => ({
   useUserLocals: () => ({ data: mockLocalsData }),
 }));
 
-const renderButton = () => {
+const renderButton = (rowName?: ReactNode) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <SendToAnkifyButton uploadId={42} filename="Pharmacology.apkg" />
+        {rowName}
+        <SendToAnkifyButton uploadId={42} describedBy="synthetic-row-name" />
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -77,6 +79,21 @@ describe('SendToAnkifyButton', () => {
     const { container } = renderButton();
     expect(container.firstChild).toBeNull();
     expect(listClientsMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the deck name out of the tooltip and describes the button with the row name', async () => {
+    mockLocalsData = { locals: { patreon: true }, autoSyncActive: false };
+    renderButton(<span id="synthetic-row-name">Synthetic deck.apkg</span>);
+    const button = await screen.findByRole('button', {
+      name: /send to anki/i,
+      description: 'Synthetic deck.apkg',
+    });
+    await waitFor(() =>
+      expect(button).toHaveAttribute(
+        'title',
+        "You're sending this deck to your hosted Anki and AnkiWeb. Takes a moment."
+      )
+    );
   });
 
   it('dispatches the upload for lifetime (patreon) users', async () => {

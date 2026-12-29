@@ -685,18 +685,13 @@
     },
     "actions": {
       "download": "Herunterladen",
-      "downloadNamed": "{{name}} herunterladen",
       "preview": "Vorschau",
-      "previewNamed": "Vorschau von {{name}}",
       "delete": "Löschen",
-      "deleteNamed": "{{name}} löschen",
       "cancel": "Abbrechen",
-      "cancelNamed": "{{name}} abbrechen",
       "confirmDelete": "Löschen?",
       "cancelDelete": "Abbrechen",
       "cannotStop": "Lässt sich nach dem Start nicht stoppen. Meist in ein paar Minuten fertig.",
       "remove": "Entfernen",
-      "removeNamed": "{{name}} entfernen",
       "restart": "Neu starten",
       "restartJob": "Auftrag neu starten",
       "restarting": "Neustart läuft"

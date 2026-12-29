@@ -203,6 +203,10 @@ interface RenderJobStatusOptions {
   onToggle: () => void;
 }
 
+export function rowNameId(kind: string, id: string | number): string {
+  return `downloads-row-name-${kind}-${String(id).replaceAll(/[^A-Za-z0-9_-]/g, '_')}`;
+}
+
 export function renderJobStatusCell(
   j: JobResponse,
   t: TFunction,
@@ -235,9 +239,8 @@ export function renderJobStatusCell(
         <a
           href={`/api/download/u/${j.download_key}`}
           className={styles.downloadAction}
-          aria-label={t('downloads.actions.downloadNamed', {
-            name: j.title ?? 'deck',
-          })}
+          aria-label={t('downloads.actions.download')}
+          aria-describedby={rowNameId('job', j.id)}
           title={t('downloads.actions.download')}
           onClick={() => {
             onDownload?.();
@@ -771,6 +774,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                               >
                                 <td role="cell">
                                   <span
+                                    id={rowNameId('job', row.job.id)}
                                     data-hj-suppress
                                     className={styles.fileName}
                                   >
@@ -849,8 +853,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                             to={`/preview/apkg/${encodeURIComponent(row.job.download_key)}`}
                                             className={styles.iconButton}
                                             aria-label={t(
-                                              'downloads.actions.previewNamed',
-                                              { name: row.job.title ?? 'deck' }
+                                              'downloads.actions.preview'
+                                            )}
+                                            aria-describedby={rowNameId(
+                                              'job',
+                                              row.job.id
                                             )}
                                             title={t(
                                               'downloads.actions.preview'
@@ -865,7 +872,10 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                         row.job.upload_id != null && (
                                           <SendToAnkifyButton
                                             uploadId={row.job.upload_id}
-                                            filename={row.job.title}
+                                            describedBy={rowNameId(
+                                              'job',
+                                              row.job.id
+                                            )}
                                           />
                                         )}
                                       {isFailed &&
@@ -916,8 +926,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                               handleDeleteJob(row.job.id)
                                             }
                                             label={t(
-                                              'downloads.actions.deleteNamed',
-                                              { name: row.job.title }
+                                              'downloads.actions.delete'
+                                            )}
+                                            describedBy={rowNameId(
+                                              'job',
+                                              row.job.id
                                             )}
                                             title={t(
                                               'downloads.actions.delete'
@@ -934,8 +947,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                             }
                                             className={`${styles.iconButton} ${styles.iconButtonDanger}`}
                                             aria-label={t(
-                                              'downloads.actions.cancelNamed',
-                                              { name: row.job.title }
+                                              'downloads.actions.cancel'
+                                            )}
+                                            aria-describedby={rowNameId(
+                                              'job',
+                                              row.job.id
                                             )}
                                             title={t(
                                               'downloads.actions.cancel'
@@ -1168,6 +1184,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                               <tr role="row">
                                 <td role="cell">
                                   <span
+                                    id={rowNameId('upload', u.id)}
                                     data-hj-suppress
                                     className={styles.fileName}
                                   >
@@ -1214,8 +1231,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       href={`/api/download/u/${u.key}`}
                                       className={styles.downloadAction}
                                       aria-label={t(
-                                        'downloads.actions.downloadNamed',
-                                        { name: u.filename }
+                                        'downloads.actions.download'
+                                      )}
+                                      aria-describedby={rowNameId(
+                                        'upload',
+                                        u.id
                                       )}
                                       title={t('downloads.actions.download')}
                                       onClick={() => {
@@ -1232,8 +1252,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                           to={`/preview/apkg/${encodeURIComponent(u.key)}`}
                                           className={styles.iconButton}
                                           aria-label={t(
-                                            'downloads.actions.previewNamed',
-                                            { name: u.filename }
+                                            'downloads.actions.preview'
+                                          )}
+                                          aria-describedby={rowNameId(
+                                            'upload',
+                                            u.id
                                           )}
                                           title={t('downloads.actions.preview')}
                                         >
@@ -1243,17 +1266,18 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       {APKG_PATTERN.test(u.key) && (
                                         <SendToAnkifyButton
                                           uploadId={u.id}
-                                          filename={u.filename}
+                                          describedBy={rowNameId(
+                                            'upload',
+                                            u.id
+                                          )}
                                         />
                                       )}
                                       <ConfirmDeleteButton
                                         onConfirm={() =>
                                           handleDeleteUpload(u.key)
                                         }
-                                        label={t(
-                                          'downloads.actions.deleteNamed',
-                                          { name: u.filename }
-                                        )}
+                                        label={t('downloads.actions.delete')}
+                                        describedBy={rowNameId('upload', u.id)}
                                         title={t('downloads.actions.delete')}
                                       />
                                     </div>
@@ -1329,9 +1353,9 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                             <tr role="row" key={`dropbox-${d.id}`}>
                               <td role="cell">
                                 <span
+                                  id={rowNameId('dropbox', d.id)}
                                   data-hj-suppress
                                   className={styles.fileName}
-                                  title={d.name}
                                 >
                                   {d.name.length > 40
                                     ? `${d.name.slice(0, 40)}…`
@@ -1357,9 +1381,10 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       type="button"
                                       className={`${styles.iconButton} ${styles.iconButtonDanger}`}
                                       onClick={() => deleteDropboxUpload(d.id)}
-                                      aria-label={t(
-                                        'downloads.actions.removeNamed',
-                                        { name: d.name }
+                                      aria-label={t('downloads.actions.remove')}
+                                      aria-describedby={rowNameId(
+                                        'dropbox',
+                                        d.id
                                       )}
                                       title={t('downloads.actions.remove')}
                                     >
@@ -1378,9 +1403,9 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                             <tr role="row" key={`drive-${g.id}`}>
                               <td role="cell">
                                 <span
+                                  id={rowNameId('drive', g.id)}
                                   data-hj-suppress
                                   className={styles.fileName}
-                                  title={g.name}
                                 >
                                   {g.name.length > 40
                                     ? `${g.name.slice(0, 40)}…`
@@ -1408,9 +1433,10 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       onClick={() =>
                                         deleteGoogleDriveUpload(g.id)
                                       }
-                                      aria-label={t(
-                                        'downloads.actions.removeNamed',
-                                        { name: g.name }
+                                      aria-label={t('downloads.actions.remove')}
+                                      aria-describedby={rowNameId(
+                                        'drive',
+                                        g.id
                                       )}
                                       title={t('downloads.actions.remove')}
                                     >

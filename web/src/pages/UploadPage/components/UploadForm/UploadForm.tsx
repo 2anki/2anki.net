@@ -3969,14 +3969,19 @@ function UploadForm({
           </div>
         )}
         <ul className={formStyles.deckList}>
-          {decks.map((deck) => (
+          {decks.map((deck, index) => (
             <li key={deck.filename} className={formStyles.deckRow}>
-              <span className={formStyles.deckRowName} data-hj-suppress>
+              <span
+                id={`upload-batch-deck-name-${index}`}
+                className={formStyles.deckRowName}
+                data-hj-suppress
+              >
                 {deck.name}
               </span>
               <a
                 href={deck.downloadUrl}
                 download
+                aria-describedby={`upload-batch-deck-name-${index}`}
                 className={formStyles.deckRowDownload}
                 onClick={onDeckDownload}
               >

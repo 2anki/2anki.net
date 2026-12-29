@@ -121,7 +121,10 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
 
     expect(backend.deleteUpload).not.toHaveBeenCalled();
@@ -134,7 +137,10 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
 
     const confirmControls = [
@@ -156,7 +162,10 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
 
@@ -169,7 +178,10 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
     await clickAndSettle(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -178,7 +190,10 @@ describe('My decks delete confirmation', () => {
       screen.queryByRole('button', { name: 'Delete?' })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     ).toHaveFocus();
   });
 
@@ -186,7 +201,10 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
     await act(async () => {
       fireEvent.keyDown(screen.getByRole('button', { name: 'Delete?' }), {
@@ -199,7 +217,10 @@ describe('My decks delete confirmation', () => {
       screen.queryByRole('button', { name: 'Delete?' })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     ).toHaveFocus();
   });
 
@@ -207,7 +228,10 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
     await act(async () => {
       fireEvent.pointerDown(screen.getByRole('heading', { level: 1 }));
@@ -218,7 +242,10 @@ describe('My decks delete confirmation', () => {
       screen.queryByRole('button', { name: 'Delete?' })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     ).toBeInTheDocument();
   });
 
@@ -235,12 +262,18 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
 
     expect(screen.getAllByRole('button', { name: 'Delete?' })).toHaveLength(1);
     expect(
-      screen.getByRole('button', { name: 'Delete Second synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'Second synthetic deck',
+      })
     ).toBeInTheDocument();
 
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
@@ -250,7 +283,10 @@ describe('My decks delete confirmation', () => {
     expect(screen.queryByText('First synthetic deck')).not.toBeInTheDocument();
     expect(screen.getByText('Second synthetic deck')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Delete Second synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'Second synthetic deck',
+      })
     ).toBeInTheDocument();
   });
 
@@ -267,10 +303,14 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
     const secondDelete = screen.getByRole('button', {
-      name: 'Delete Second synthetic deck',
+      name: 'Delete',
+      description: 'Second synthetic deck',
     });
     await act(async () => {
       fireEvent.pointerDown(secondDelete);
@@ -279,7 +319,10 @@ describe('My decks delete confirmation', () => {
 
     expect(screen.getAllByRole('button', { name: 'Delete?' })).toHaveLength(1);
     expect(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     ).toBeInTheDocument();
     expect(backend.deleteUpload).not.toHaveBeenCalled();
   });
@@ -295,7 +338,10 @@ describe('My decks delete confirmation', () => {
       await renderDownloads();
 
       await clickAndSettle(
-        screen.getByRole('button', { name: 'Delete Synthetic Notion deck' })
+        screen.getByRole('button', {
+          name: 'Delete',
+          description: 'Synthetic Notion deck',
+        })
       );
       expect(backend.deleteJob).not.toHaveBeenCalled();
 
@@ -313,7 +359,10 @@ describe('My decks delete confirmation', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Cancel Synthetic Notion deck' })
+      screen.getByRole('button', {
+        name: 'Cancel',
+        description: 'Synthetic Notion deck',
+      })
     );
 
     expect(backend.deleteJob).toHaveBeenCalledTimes(1);
@@ -332,7 +381,8 @@ describe('My decks delete confirmation', () => {
 
     await clickAndSettle(
       await screen.findByRole('button', {
-        name: 'Remove Synthetic Dropbox file',
+        name: 'Remove',
+        description: 'Synthetic Dropbox file',
       })
     );
 
@@ -356,7 +406,8 @@ describe('My decks delete confirmation', () => {
 
     await clickAndSettle(
       await screen.findByRole('button', {
-        name: 'Remove Synthetic Drive file',
+        name: 'Remove',
+        description: 'Synthetic Drive file',
       })
     );
 

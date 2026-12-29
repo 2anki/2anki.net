@@ -1190,7 +1190,7 @@ describe('PhotoToFlashcardsPage', () => {
       ).toBeInTheDocument();
       expect(
         document.querySelector(
-          '[alt*="synthetic-notes"], [aria-label*="synthetic-notes"]'
+          '[alt*="synthetic-notes"], [aria-label*="synthetic-notes"], [placeholder*="synthetic-notes"], [title*="synthetic-notes"]'
         )
       ).toBeNull();
     });

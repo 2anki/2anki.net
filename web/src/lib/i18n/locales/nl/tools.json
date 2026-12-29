@@ -244,7 +244,7 @@
     "drawerFreeTier": "Gratis abonnement: 3 afbeeldingen al toegevoegd.",
     "notSharedError": "Niet gedeeld met 2anki. Deel deze pagina vanuit Notion.",
     "couldntLoadImages": "Kon afbeeldingen niet laden.",
-    "notionImageAlt": "Notion-afbeelding",
+    "notionImageAlt": "Notion-afbeelding {{index}}",
     "showMore_one": "Toon {{count}} afbeelding meer",
     "showMore_other": "Toon {{count}} afbeeldingen meer",
     "loadingMorePages": "Meer pagina's laden",

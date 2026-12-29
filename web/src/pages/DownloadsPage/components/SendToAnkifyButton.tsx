@@ -6,10 +6,10 @@ import { useUserLocals } from '../../../lib/hooks/useUserLocals';
 
 interface Props {
   readonly uploadId: number | string;
-  readonly filename: string | null;
+  readonly describedBy: string;
 }
 
-export default function SendToAnkifyButton({ uploadId, filename }: Props) {
+export default function SendToAnkifyButton({ uploadId, describedBy }: Props) {
   const { t } = useTranslation('downloadsx');
   const { data } = useUserLocals();
   const hasAccess =
@@ -61,9 +61,7 @@ export default function SendToAnkifyButton({ uploadId, filename }: Props) {
     if (dispatch.isSuccess && dispatch.data.anki_web_sync === 'failed') {
       return t('ankify.syncFailedTitle');
     }
-    return t('ankify.sendingTitle', {
-      deck: filename ?? t('ankify.thisDeck'),
-    });
+    return t('ankify.sendingTitle', { deck: t('ankify.thisDeck') });
   })();
 
   return (
@@ -71,6 +69,7 @@ export default function SendToAnkifyButton({ uploadId, filename }: Props) {
       type="button"
       onClick={() => dispatch.mutate()}
       disabled={disabled}
+      aria-describedby={describedBy}
       title={title}
       style={{
         background: 'var(--color-bg-primary)',

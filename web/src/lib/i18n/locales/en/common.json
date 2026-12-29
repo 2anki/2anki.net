@@ -685,18 +685,13 @@
     },
     "actions": {
       "download": "Download",
-      "downloadNamed": "Download {{name}}",
       "preview": "Preview",
-      "previewNamed": "Preview {{name}}",
       "delete": "Delete",
-      "deleteNamed": "Delete {{name}}",
       "cancel": "Cancel",
-      "cancelNamed": "Cancel {{name}}",
       "confirmDelete": "Delete?",
       "cancelDelete": "Cancel",
       "cannotStop": "Can't be stopped once started. Usually done within a couple of minutes.",
       "remove": "Remove",
-      "removeNamed": "Remove {{name}}",
       "restart": "Restart",
       "restartJob": "Restart job",
       "restarting": "Restarting"

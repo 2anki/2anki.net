@@ -741,18 +741,13 @@
     },
     "actions": {
       "download": "Pobierz",
-      "downloadNamed": "Pobierz {{name}}",
       "preview": "Podgląd",
-      "previewNamed": "Podgląd {{name}}",
       "delete": "Usuń",
-      "deleteNamed": "Usuń {{name}}",
       "cancel": "Anuluj",
-      "cancelNamed": "Anuluj {{name}}",
       "confirmDelete": "Usunąć?",
       "cancelDelete": "Anuluj",
       "cannotStop": "Nie można zatrzymać po uruchomieniu. Zwykle kończy się w ciągu kilku minut.",
       "remove": "Usuń",
-      "removeNamed": "Usuń {{name}}",
       "restart": "Uruchom ponownie",
       "restartJob": "Uruchom zadanie ponownie",
       "restarting": "Ponowne uruchamianie"

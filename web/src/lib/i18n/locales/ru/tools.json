@@ -260,7 +260,7 @@
     "drawerFreeTier": "Бесплатный план: 3 изображения уже добавлены.",
     "notSharedError": "Не открыто для 2anki. Открой доступ к этой странице в Notion.",
     "couldntLoadImages": "Не удалось загрузить изображения.",
-    "notionImageAlt": "Изображение Notion",
+    "notionImageAlt": "Изображение Notion {{index}}",
     "showMore_one": "Показать ещё {{count}} изображение",
     "showMore_few": "Показать ещё {{count}} изображения",
     "showMore_many": "Показать ещё {{count}} изображений",

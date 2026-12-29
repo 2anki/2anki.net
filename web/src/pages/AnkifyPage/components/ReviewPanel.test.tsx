@@ -518,7 +518,10 @@ describe('ReviewPanel', () => {
 
     expect(await screen.findAllByRole('listitem')).toHaveLength(2);
 
-    const collapse = screen.getByRole('button', { name: 'Collapse deck' });
+    const collapse = screen.getByRole('button', {
+      name: 'Collapse deck',
+      description: 'Spanish',
+    });
     expect(collapse).toHaveAttribute('aria-expanded', 'true');
     expect(collapse.textContent).not.toMatch(/[▸▾]/);
     expect(collapse.querySelector('svg')).toHaveAttribute(
@@ -528,8 +531,12 @@ describe('ReviewPanel', () => {
     fireEvent.click(collapse);
 
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    const expand = screen.getByRole('button', { name: 'Expand deck' });
+    const expand = screen.getByRole('button', {
+      name: 'Expand deck',
+      description: 'Spanish',
+    });
     expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(expand.getAttribute('aria-describedby')).not.toContain('Spanish');
 
     fireEvent.click(expand);
     expect(screen.getAllByRole('listitem')).toHaveLength(2);

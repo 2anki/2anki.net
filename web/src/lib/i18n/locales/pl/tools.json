@@ -260,7 +260,7 @@
     "drawerFreeTier": "Plan darmowy: 3 obrazy już dodane.",
     "notSharedError": "Nie udostępniono 2anki. Udostępnij tę stronę z Notion.",
     "couldntLoadImages": "Nie udało się wczytać obrazów.",
-    "notionImageAlt": "Obraz z Notion",
+    "notionImageAlt": "Obraz z Notion {{index}}",
     "showMore_one": "Pokaż {{count}} więcej obraz",
     "showMore_few": "Pokaż {{count}} więcej obrazy",
     "showMore_many": "Pokaż {{count}} więcej obrazów",

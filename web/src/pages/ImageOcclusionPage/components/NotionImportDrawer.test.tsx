@@ -30,6 +30,15 @@ describe('NotionImportDrawer Hotjar suppression', () => {
                     caption: [{ plain_text: 'synthetic-caption' }],
                   },
                 },
+                {
+                  id: 'image-2',
+                  type: 'image',
+                  image: {
+                    type: 'external',
+                    external: { url: 'https://example.com/b.png' },
+                    caption: [{ plain_text: 'synthetic-caption-two' }],
+                  },
+                },
               ],
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -55,12 +64,29 @@ describe('NotionImportDrawer Hotjar suppression', () => {
 
     const title = await screen.findByText('synthetic-page');
     expect(title.closest('[data-hj-suppress]')).not.toBeNull();
-    const image = screen.getByRole('img', { name: 'Notion image' });
+    const image = screen.getByRole('img', { name: 'Notion image 1' });
     expect(image.closest('[data-hj-suppress]')).not.toBeNull();
     expect(
       document.querySelector(
         '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
       )
     ).toBeNull();
+  });
+
+  it('numbers each image so the toggles read apart without their captions', async () => {
+    render(
+      <NotionImportDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        onImport={vi.fn()}
+        isPaying={true}
+        currentCount={0}
+      />
+    );
+
+    await screen.findByText('synthetic-page');
+    expect(
+      screen.getAllByRole('img').map((image) => image.getAttribute('alt'))
+    ).toEqual(['Notion image 1', 'Notion image 2']);
   });
 });

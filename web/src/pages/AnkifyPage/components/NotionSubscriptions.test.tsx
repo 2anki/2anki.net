@@ -1559,9 +1559,15 @@ describe('NotionSubscriptions Hotjar suppression', () => {
 
     renderSubs(backend);
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: /^page actions$/i })
+    const pageActions = await screen.findByRole('button', {
+      name: /^page actions$/i,
+      description: 'synthetic-notes',
+    });
+    expect(pageActions).toHaveAttribute(
+      'aria-describedby',
+      'ankify-subscription-name-32'
     );
+    fireEvent.click(pageActions);
     expect(
       screen.getByRole('menuitem', { name: /^update now$/i })
     ).toBeInTheDocument();

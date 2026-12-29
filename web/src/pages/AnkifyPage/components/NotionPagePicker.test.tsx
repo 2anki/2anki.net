@@ -112,7 +112,16 @@ describe('NotionPagePicker Hotjar suppression', () => {
     renderPicker(makeBackend([samplePage({ title: 'synthetic-notes' })]));
 
     expect(
-      await screen.findByRole('link', { name: 'Open in Notion (new tab)' })
+      await screen.findByRole('link', {
+        name: 'Open in Notion (new tab)',
+        description: 'synthetic-notes',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'Set rules',
+        description: 'synthetic-notes',
+      })
     ).toBeInTheDocument();
     expect(
       document.querySelector(

@@ -3,6 +3,7 @@ import {
   ReactNode,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -78,6 +79,7 @@ export function DeckPicker({
   readonly onReview: (deckName: string) => void;
 }) {
   const { t } = useTranslation('ankify');
+  const deckNameIdPrefix = useId();
   const tree = useMemo(() => buildDeckTree(decks), [decks]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() =>
     getStoredCollapsedDecks()
@@ -100,7 +102,8 @@ export function DeckPicker({
     <ul className={styles.decksList} data-hj-suppress>
       {tree
         .filter((node) => !hasCollapsedAncestor(node.deck.fullName, collapsed))
-        .map((node) => {
+        .map((node, index) => {
+          const deckNameId = `${deckNameIdPrefix}-deck-name-${index}`;
           const due = node.aggregateDue;
           const reviewable =
             due + node.aggregateLearning + node.aggregateNew > 0;
@@ -138,6 +141,7 @@ export function DeckPicker({
                         ? t('reviewer.expand')
                         : t('reviewer.collapse')
                     }
+                    aria-describedby={deckNameId}
                     onClick={() => toggle(node.deck.fullName)}
                   >
                     <ChevronRightIcon
@@ -156,7 +160,7 @@ export function DeckPicker({
                     aria-hidden="true"
                   />
                 )}
-                {leaf}
+                <span id={deckNameId}>{leaf}</span>
               </span>
               <span className={reviewStyles.deckCounts}>
                 <span className={reviewStyles.deckDue}>
@@ -172,6 +176,7 @@ export function DeckPicker({
                 type="button"
                 className={reviewStyles.deckReview}
                 disabled={muted}
+                aria-describedby={deckNameId}
                 onClick={() => onReview(node.deck.fullName)}
               >
                 {t('reviewer.review')}

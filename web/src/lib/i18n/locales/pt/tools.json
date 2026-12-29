@@ -244,7 +244,7 @@
     "drawerFreeTier": "Plano grátis: 3 imagens já adicionadas.",
     "notSharedError": "Não compartilhada com o 2anki. Compartilhe esta página no Notion.",
     "couldntLoadImages": "Não foi possível carregar as imagens.",
-    "notionImageAlt": "Imagem do Notion",
+    "notionImageAlt": "Imagem do Notion {{index}}",
     "showMore_one": "Mostrar mais {{count}} imagem",
     "showMore_other": "Mostrar mais {{count}} imagens",
     "loadingMorePages": "Carregando mais páginas",

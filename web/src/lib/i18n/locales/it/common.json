@@ -685,18 +685,13 @@
     },
     "actions": {
       "download": "Scarica",
-      "downloadNamed": "Scarica {{name}}",
       "preview": "Anteprima",
-      "previewNamed": "Anteprima di {{name}}",
       "delete": "Elimina",
-      "deleteNamed": "Elimina {{name}}",
       "cancel": "Annulla",
-      "cancelNamed": "Annulla {{name}}",
       "confirmDelete": "Eliminare?",
       "cancelDelete": "Annulla",
       "cannotStop": "Non si può fermare dopo l'avvio. Di solito finisce in un paio di minuti.",
       "remove": "Rimuovi",
-      "removeNamed": "Rimuovi {{name}}",
       "restart": "Riavvia",
       "restartJob": "Riavvia il processo",
       "restarting": "Riavvio in corso"

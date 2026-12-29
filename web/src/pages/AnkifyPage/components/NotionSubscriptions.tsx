@@ -918,18 +918,20 @@ export default function NotionSubscriptions({
                         </span>
                       )}
                       <span className={styles.decksItemTitle}>
-                        {sub.notion_page_url != null &&
-                        sub.notion_page_url.length > 0 ? (
-                          <a
-                            href={sub.notion_page_url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {displayTitle}
-                          </a>
-                        ) : (
-                          displayTitle
-                        )}
+                        <span id={`ankify-subscription-name-${sub.id}`}>
+                          {sub.notion_page_url != null &&
+                          sub.notion_page_url.length > 0 ? (
+                            <a
+                              href={sub.notion_page_url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {displayTitle}
+                            </a>
+                          ) : (
+                            displayTitle
+                          )}
+                        </span>
                         {secondLine}
                       </span>
                       <span className={styles.decksItemData} aria-live="polite">
@@ -977,6 +979,7 @@ export default function NotionSubscriptions({
                           type="button"
                           className={sharedStyles.btnIcon}
                           aria-label={t('subscriptions.options')}
+                          aria-describedby={`ankify-subscription-name-${sub.id}`}
                           aria-haspopup="menu"
                           aria-expanded={openMenuId === sub.id}
                           onClick={() =>

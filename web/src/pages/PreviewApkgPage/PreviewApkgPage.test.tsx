@@ -377,7 +377,7 @@ describe('PreviewApkgPage', () => {
         await waitFor(() =>
           expect(
             within(panel)
-              .getByTitle(/Pharmacology/)
+              .getByTitle(/^Card preview/)
               .getAttribute('srcdoc')
           ).toContain('<div>Question 28</div>')
         );
@@ -468,7 +468,7 @@ describe('PreviewApkgPage', () => {
         await waitFor(() =>
           expect(
             within(panel)
-              .getByTitle(/Pharmacology/)
+              .getByTitle(/^Card preview/)
               .getAttribute('srcdoc')
           ).toContain('<div>Question 28</div>')
         );

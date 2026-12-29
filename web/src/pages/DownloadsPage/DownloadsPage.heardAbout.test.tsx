@@ -77,7 +77,7 @@ import { DownloadsPage } from './DownloadsPage';
 
 const QUESTION = 'Where did you hear about 2anki?';
 const FEEDBACK = 'Did this deck come out right?';
-const DOWNLOAD = 'Download Pharmacology Ch. 4';
+const DECK_NAME = 'Pharmacology Ch. 4';
 
 const signedIn = {
   data: {
@@ -141,7 +141,9 @@ describe('DownloadsPage where-did-you-hear question', () => {
     renderPage();
     await waitFor(() => expect(mockGetHeardAboutAsk).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByLabelText(DOWNLOAD));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: DECK_NAME })
+    );
 
     expect(await screen.findByText(QUESTION)).toBeInTheDocument();
     expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
@@ -159,7 +161,9 @@ describe('DownloadsPage where-did-you-hear question', () => {
     renderPage();
     await waitFor(() => expect(mockGetHeardAboutAsk).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByLabelText(DOWNLOAD));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: DECK_NAME })
+    );
 
     expect(await screen.findByText(FEEDBACK)).toBeInTheDocument();
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
@@ -170,7 +174,9 @@ describe('DownloadsPage where-did-you-hear question', () => {
     renderPage();
     await waitFor(() => expect(mockGetHeardAboutAsk).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByLabelText(DOWNLOAD));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: DECK_NAME })
+    );
 
     expect(await screen.findByText(FEEDBACK)).toBeInTheDocument();
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
@@ -180,7 +186,9 @@ describe('DownloadsPage where-did-you-hear question', () => {
     mockUseUserLocals.mockReturnValue(signedOut);
     renderPage();
 
-    fireEvent.click(screen.getByLabelText(DOWNLOAD));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: DECK_NAME })
+    );
 
     expect(screen.getByText(FEEDBACK)).toBeInTheDocument();
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
@@ -191,7 +199,9 @@ describe('DownloadsPage where-did-you-hear question', () => {
     mockUseUserLocals.mockReturnValue({ data: undefined, isLoading: true });
     renderPage();
 
-    fireEvent.click(screen.getByLabelText(DOWNLOAD));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: DECK_NAME })
+    );
 
     expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
@@ -211,7 +221,9 @@ describe('DownloadsPage where-did-you-hear question', () => {
     renderPage();
     await waitFor(() => expect(mockGetHeardAboutAsk).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByLabelText(DOWNLOAD));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: DECK_NAME })
+    );
 
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
   });
@@ -237,7 +249,12 @@ describe('DownloadsPage where-did-you-hear question', () => {
       mockJobs = [];
       renderPage();
       await waitFor(() => expect(mockGetHeardAboutAsk).toHaveBeenCalled());
-      fireEvent.click(screen.getByLabelText('Download Anatomy Notes'));
+      fireEvent.click(
+        screen.getByRole('link', {
+          name: 'Download',
+          description: 'Anatomy Notes',
+        })
+      );
     };
 
     it('does not ask after an upload that was cut at the card limit', async () => {

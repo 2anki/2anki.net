@@ -685,18 +685,13 @@
     },
     "actions": {
       "download": "Baixar",
-      "downloadNamed": "Baixar {{name}}",
       "preview": "Prévia",
-      "previewNamed": "Prévia de {{name}}",
       "delete": "Excluir",
-      "deleteNamed": "Excluir {{name}}",
       "cancel": "Cancelar",
-      "cancelNamed": "Cancelar {{name}}",
       "confirmDelete": "Excluir?",
       "cancelDelete": "Cancelar",
       "cannotStop": "Não pode ser interrompida depois de iniciada. Normalmente termina em poucos minutos.",
       "remove": "Remover",
-      "removeNamed": "Remover {{name}}",
       "restart": "Reiniciar",
       "restartJob": "Reiniciar tarefa",
       "restarting": "Reiniciando"

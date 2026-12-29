@@ -244,7 +244,7 @@
     "drawerFreeTier": "Kostenloser Tarif: 3 Bilder bereits hinzugefügt.",
     "notSharedError": "Nicht mit 2anki geteilt. Teile diese Seite aus Notion.",
     "couldntLoadImages": "Bilder konnten nicht geladen werden.",
-    "notionImageAlt": "Notion-Bild",
+    "notionImageAlt": "Notion-Bild {{index}}",
     "showMore_one": "{{count}} weiteres Bild zeigen",
     "showMore_other": "{{count}} weitere Bilder zeigen",
     "loadingMorePages": "Weitere Seiten werden geladen",

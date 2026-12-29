@@ -150,9 +150,9 @@ const jobArm: DeckArm = {
     ];
     mockUploads = [];
   },
-  deckA: 'Download Pharmacology Ch. 4',
-  deckB: 'Download Renal Physiology',
-  cutDeck: 'Download Endocrinology',
+  deckA: 'Pharmacology Ch. 4',
+  deckB: 'Renal Physiology',
+  cutDeck: 'Endocrinology',
   askForA: { job_id: 1, upload_id: null },
   askForB: { job_id: 2, upload_id: null },
 };
@@ -167,9 +167,9 @@ const uploadArm: DeckArm = {
       { ...buildUpload(13, 'Endocrinology.apkg'), cards_held_back: 40 },
     ];
   },
-  deckA: 'Download Cardiology.apkg',
-  deckB: 'Download Neurology.apkg',
-  cutDeck: 'Download Endocrinology.apkg',
+  deckA: 'Cardiology.apkg',
+  deckB: 'Neurology.apkg',
+  cutDeck: 'Endocrinology.apkg',
   askForA: { job_id: null, upload_id: 11 },
   askForB: { job_id: null, upload_id: 12 },
 };
@@ -259,7 +259,9 @@ describe.each([
   it('keeps the follow-up and the thanks open through page re-renders after the tap is saved', async () => {
     const client = queryClient();
     const { rerender } = render(pageTree(client));
-    fireEvent.click(screen.getByLabelText(jobArm.deckA));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: jobArm.deckA })
+    );
     fireEvent.click(
       await screen.findByRole('button', { name: 'Yes, it worked' })
     );
@@ -286,11 +288,18 @@ describe.each([
     localStorage.setItem(SUPPRESSED_UNTIL_KEY, FAR_FUTURE);
     const client = queryClient();
     const { rerender } = render(pageTree(client));
-    fireEvent.click(screen.getByLabelText(jobArm.deckA));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: jobArm.deckA })
+    );
     rerender(pageTree(client));
 
     await waitFor(() =>
-      expect(screen.getByLabelText(jobArm.deckA)).toBeInTheDocument()
+      expect(
+        screen.getByRole('link', {
+          name: 'Download',
+          description: jobArm.deckA,
+        })
+      ).toBeInTheDocument()
     );
     expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
     expect(requestsTo('POST', '/api/emoji-feedback')).toHaveLength(0);
@@ -300,7 +309,9 @@ describe.each([
   it('keeps the draft and records one ask when another deck is downloaded mid-answer', async () => {
     const client = queryClient();
     const { rerender } = render(pageTree(client));
-    fireEvent.click(screen.getByLabelText(jobArm.deckA));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: jobArm.deckA })
+    );
     fireEvent.click(
       await screen.findByRole('button', { name: 'Yes, it worked' })
     );
@@ -311,7 +322,9 @@ describe.each([
       expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
     );
 
-    fireEvent.click(screen.getByLabelText(jobArm.deckB));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: jobArm.deckB })
+    );
     rerender(pageTree(client));
 
     expect(screen.getByLabelText(FOLLOW_UP)).toHaveValue(DRAFT);
@@ -321,7 +334,9 @@ describe.each([
   it('hides the rating at once when it is dismissed', async () => {
     const client = queryClient();
     const { rerender } = render(pageTree(client));
-    fireEvent.click(screen.getByLabelText(jobArm.deckA));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Download', description: jobArm.deckA })
+    );
     fireEvent.click(await screen.findByLabelText('Dismiss'));
 
     expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
@@ -341,7 +356,9 @@ describe.each([jobArm, uploadArm])(
     it('keeps the follow-up open when the page re-renders for the same deck', async () => {
       const client = queryClient();
       const { rerender } = render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Yes, it worked' })
       );
@@ -350,7 +367,9 @@ describe.each([jobArm, uploadArm])(
       );
 
       rerender(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       rerender(pageTree(client));
 
       expect(screen.getByLabelText(FOLLOW_UP)).toBeInTheDocument();
@@ -360,12 +379,18 @@ describe.each([jobArm, uploadArm])(
     it('records one ask, for the first deck, when a second deck is downloaded after a dismiss', async () => {
       const client = queryClient();
       render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(await screen.findByLabelText('Dismiss'));
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
 
       await waitFor(() =>
-        expect(screen.getByLabelText(arm.deckB)).toBeInTheDocument()
+        expect(
+          screen.getByRole('link', { name: 'Download', description: arm.deckB })
+        ).toBeInTheDocument()
       );
       expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
       expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, arm.askForA]]);
@@ -374,7 +399,9 @@ describe.each([jobArm, uploadArm])(
     it('neither asks nor thanks for the second deck after the first tap is saved', async () => {
       const client = queryClient();
       render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Yes, it worked' })
       );
@@ -384,7 +411,9 @@ describe.each([jobArm, uploadArm])(
       fireEvent.click(screen.getByRole('button', { name: 'Send' }));
       expect(await screen.findByText(THANKS)).toBeInTheDocument();
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
 
       await waitFor(() =>
         expect(screen.queryByText(THANKS)).not.toBeInTheDocument()
@@ -398,13 +427,17 @@ describe.each([jobArm, uploadArm])(
       tapSaveGate = tapSave.gate;
       const client = queryClient();
       const { rerender } = render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Yes, it worked' })
       );
       expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).toBeNull();
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
       rerender(pageTree(client));
 
       expect(screen.getByLabelText(FOLLOW_UP)).toBeInTheDocument();
@@ -415,7 +448,9 @@ describe.each([jobArm, uploadArm])(
       await waitFor(() =>
         expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
       );
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
 
       expect(screen.getByLabelText(FOLLOW_UP)).toBeInTheDocument();
       expect(requestsTo('POST', '/api/emoji-feedback')).toHaveLength(1);
@@ -432,7 +467,9 @@ describe.each([jobArm, uploadArm])(
       async (_label, nextDeck) => {
         const client = queryClient();
         const { rerender } = render(pageTree(client));
-        fireEvent.click(screen.getByLabelText(arm.deckA));
+        fireEvent.click(
+          screen.getByRole('link', { name: 'Download', description: arm.deckA })
+        );
         fireEvent.click(
           await screen.findByRole('button', { name: 'Yes, it worked' })
         );
@@ -443,7 +480,12 @@ describe.each([jobArm, uploadArm])(
           target: { value: DRAFT },
         });
 
-        fireEvent.click(screen.getByLabelText(nextDeck(arm)));
+        fireEvent.click(
+          screen.getByRole('link', {
+            name: 'Download',
+            description: nextDeck(arm),
+          })
+        );
         rerender(pageTree(client));
 
         expect(screen.getByLabelText(FOLLOW_UP)).toHaveValue(DRAFT);
@@ -458,10 +500,14 @@ describe.each([jobArm, uploadArm])(
 
     it('asks again for the newer deck when it is downloaded before any tap', async () => {
       render(pageTree(queryClient()));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       expect(await screen.findByText(FEEDBACK)).toBeInTheDocument();
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
 
       await waitFor(() =>
         expect(askEvents()).toEqual([
@@ -476,7 +522,9 @@ describe.each([jobArm, uploadArm])(
       failedTapSaves = 1;
       const client = queryClient();
       const { rerender } = render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Yes, it worked' })
       );
@@ -487,7 +535,9 @@ describe.each([jobArm, uploadArm])(
         target: { value: DRAFT },
       });
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
       rerender(pageTree(client));
 
       expect(screen.getByLabelText(FOLLOW_UP)).toHaveValue(DRAFT);
@@ -505,7 +555,9 @@ describe.each([jobArm, uploadArm])(
     it('keeps the picked reason and the draft of a negative rating when another deck is downloaded', async () => {
       const client = queryClient();
       const { rerender } = render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Something was off' })
       );
@@ -517,7 +569,9 @@ describe.each([jobArm, uploadArm])(
         target: { value: DRAFT },
       });
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
       rerender(pageTree(client));
 
       expect(
@@ -539,7 +593,9 @@ describe.each([jobArm, uploadArm])(
       followUpGate = followUp.gate;
       const client = queryClient();
       render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Yes, it worked' })
       );
@@ -552,7 +608,9 @@ describe.each([jobArm, uploadArm])(
       fireEvent.click(screen.getByRole('button', { name: 'Send' }));
       expect(await screen.findByText(SENDING)).toBeInTheDocument();
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
       followUp.release();
 
       expect(await screen.findByText(THANKS)).toBeInTheDocument();
@@ -563,7 +621,9 @@ describe.each([jobArm, uploadArm])(
       followUpStatus = 500;
       const client = queryClient();
       render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Yes, it worked' })
       );
@@ -574,7 +634,9 @@ describe.each([jobArm, uploadArm])(
       const retry = await screen.findByRole('button', { name: 'Try again' });
       expect(retry).toBeInTheDocument();
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
 
       expect(
         screen.getByRole('button', { name: 'Try again' })
@@ -585,7 +647,9 @@ describe.each([jobArm, uploadArm])(
     it('asks nothing for the next deck after the follow-up is dismissed', async () => {
       const client = queryClient();
       render(pageTree(client));
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       fireEvent.click(
         await screen.findByRole('button', { name: 'Yes, it worked' })
       );
@@ -594,7 +658,9 @@ describe.each([jobArm, uploadArm])(
       );
       fireEvent.click(screen.getByLabelText('Dismiss'));
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
 
       expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
       expect(screen.queryByLabelText(FOLLOW_UP)).not.toBeInTheDocument();

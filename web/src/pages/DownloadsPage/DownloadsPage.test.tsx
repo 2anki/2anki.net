@@ -475,7 +475,10 @@ describe('DownloadsPage preview button on done job rows', () => {
       }),
     ];
     renderAt('/downloads');
-    const previewLink = screen.getByLabelText('Preview Pharmacology Ch. 4');
+    const previewLink = screen.getByRole('link', {
+      name: 'Preview',
+      description: 'Pharmacology Ch. 4',
+    });
     expect(previewLink).toBeInTheDocument();
     expect(previewLink.getAttribute('href')).toBe(
       '/preview/apkg/deck-abc123.apkg'
@@ -493,7 +496,7 @@ describe('DownloadsPage preview button on done job rows', () => {
     ];
     renderAt('/downloads');
     expect(
-      screen.queryByLabelText('Preview Some deck')
+      screen.queryByRole('link', { name: 'Preview', description: 'Some deck' })
     ).not.toBeInTheDocument();
   });
 });
@@ -570,7 +573,12 @@ describe('DownloadsPage deck feedback prompt', () => {
 
   it('shows the feedback prompt after clicking a download link', () => {
     renderAt('/downloads');
-    fireEvent.click(screen.getByLabelText('Download Pharmacology Ch. 4'));
+    fireEvent.click(
+      screen.getByRole('link', {
+        name: 'Download',
+        description: 'Pharmacology Ch. 4',
+      })
+    );
     expect(
       screen.getByText('Did this deck come out right?')
     ).toBeInTheDocument();
@@ -592,7 +600,12 @@ describe('DownloadsPage deck feedback prompt', () => {
       }),
     ];
     renderAt('/downloads');
-    fireEvent.click(screen.getByLabelText('Download Pharmacology Ch. 4'));
+    fireEvent.click(
+      screen.getByRole('link', {
+        name: 'Download',
+        description: 'Pharmacology Ch. 4',
+      })
+    );
     expect(
       screen.queryByText('Did this deck come out right?')
     ).not.toBeInTheDocument();
@@ -604,7 +617,12 @@ describe('DownloadsPage deck feedback prompt', () => {
       String(Date.now() + 60_000)
     );
     renderAt('/downloads');
-    fireEvent.click(screen.getByLabelText('Download Pharmacology Ch. 4'));
+    fireEvent.click(
+      screen.getByRole('link', {
+        name: 'Download',
+        description: 'Pharmacology Ch. 4',
+      })
+    );
     expect(
       screen.queryByText('Did this deck come out right?')
     ).not.toBeInTheDocument();
@@ -1231,7 +1249,10 @@ describe('DownloadsPage cancel_during_generating telemetry', () => {
     renderAt('/downloads');
 
     expect(
-      screen.queryByRole('button', { name: /Cancel PDF notes/i })
+      screen.queryByRole('button', {
+        name: 'Cancel',
+        description: /PDF notes/i,
+      })
     ).toBeNull();
     expect(screen.getByText(/Can't be stopped once started/i)).toBeDefined();
   });
@@ -1247,7 +1268,8 @@ describe('DownloadsPage cancel_during_generating telemetry', () => {
     renderAt('/downloads');
 
     const cancelButton = screen.getByRole('button', {
-      name: /Cancel PDF notes/i,
+      name: 'Cancel',
+      description: /PDF notes/i,
     });
     fireEvent.click(cancelButton);
 
@@ -1271,7 +1293,8 @@ describe('DownloadsPage cancel_during_generating telemetry', () => {
     renderAt('/downloads');
 
     const deleteButton = screen.getByRole('button', {
-      name: /Delete Done deck/i,
+      name: 'Delete',
+      description: /Done deck/i,
     });
     fireEvent.click(deleteButton);
 
@@ -1401,7 +1424,12 @@ describe('DownloadsPage make another deck CTA', () => {
 
   it('shows the CTA after a deck download fires', () => {
     renderWithLocation();
-    fireEvent.click(screen.getByLabelText('Download Pharmacology Ch. 4'));
+    fireEvent.click(
+      screen.getByRole('link', {
+        name: 'Download',
+        description: 'Pharmacology Ch. 4',
+      })
+    );
     expect(
       screen.getByRole('button', { name: 'Make another deck' })
     ).toBeInTheDocument();
@@ -1410,7 +1438,12 @@ describe('DownloadsPage make another deck CTA', () => {
   it('fires make_another_deck_clicked and navigates to /upload on click', () => {
     const gtag = (globalThis as AnalyticsGlobals).gtag!;
     renderWithLocation();
-    fireEvent.click(screen.getByLabelText('Download Pharmacology Ch. 4'));
+    fireEvent.click(
+      screen.getByRole('link', {
+        name: 'Download',
+        description: 'Pharmacology Ch. 4',
+      })
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Make another deck' }));
 
     expect(gtag).toHaveBeenCalledWith('event', 'make_another_deck_clicked');

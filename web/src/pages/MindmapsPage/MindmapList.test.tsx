@@ -121,8 +121,11 @@ describe('MindmapList Hotjar suppression', () => {
     render(<MindmapList />);
 
     expect(
-      screen.getByRole('button', { name: 'Delete map' })
-    ).toBeInTheDocument();
+      screen.getByRole('button', {
+        name: 'Delete map',
+        description: 'synthetic-map',
+      })
+    ).toHaveAttribute('aria-describedby', 'mindmap-name-m1');
     expect(
       document.querySelector(
         '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'

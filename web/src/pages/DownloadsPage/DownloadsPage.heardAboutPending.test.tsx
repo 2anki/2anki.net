@@ -69,7 +69,7 @@ import { DownloadsPage } from './DownloadsPage';
 
 const QUESTION = 'Where did you hear about 2anki?';
 const FEEDBACK = 'Did this deck come out right?';
-const DOWNLOAD = 'Download Pharmacology Ch. 4';
+const DECK_NAME = 'Pharmacology Ch. 4';
 
 const signedIn = {
   data: {
@@ -129,11 +129,16 @@ describe('DownloadsPage while the where-did-you-hear lookup hangs', () => {
     renderPage();
     await waitFor(() => expect(mockGetHeardAboutAsk).toHaveBeenCalled());
 
-    const link = screen.getByLabelText(DOWNLOAD);
+    const link = screen.getByRole('link', {
+      name: 'Download',
+      description: DECK_NAME,
+    });
     expect(link.getAttribute('href')).toContain('deck-abc123.apkg');
     fireEvent.click(link);
 
-    expect(screen.getByLabelText(DOWNLOAD)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Download', description: DECK_NAME })
+    ).toBeInTheDocument();
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
     expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
   });

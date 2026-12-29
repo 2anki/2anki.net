@@ -280,7 +280,7 @@ export default function LeechesPanel({ backend }: Props) {
                   aria-hidden="true"
                 />
                 <span className={styles.decksItemTitle}>
-                  {title}
+                  <span id={`ankify-leech-name-${leech.noteId}`}>{title}</span>
                   {back.length > 0 && (
                     <span className={styles.leechBack}>{truncate(back)}</span>
                   )}
@@ -314,6 +314,7 @@ export default function LeechesPanel({ backend }: Props) {
                     type="button"
                     className={sharedStyles.btnIcon}
                     aria-label={t('leeches.options')}
+                    aria-describedby={`ankify-leech-name-${leech.noteId}`}
                     aria-haspopup="menu"
                     aria-expanded={openMenuId === leech.noteId}
                     onClick={() =>
