@@ -1759,12 +1759,36 @@
     "convert-kindle-to-anki": {
       "h1": "Destaques do Kindle para Anki: de My Clippings.txt a um baralho",
       "subhead": "Copie o My Clippings.txt do seu Kindle, solte aqui e baixe um .apkg. Cada trecho que você destacou, e qualquer nota que você digitou, vira um cartão.",
+      "faqs": {
+        "0": {
+          "q": "Onde encontro o My Clippings.txt?",
+          "a": "Conecte o Kindle ao computador por USB. Abra o aparelho no gerenciador de arquivos, entre na pasta documents e copie o My Clippings.txt. Esse único arquivo guarda todos os destaques, notas e marcadores de todos os seus livros."
+        },
+        "1": {
+          "q": "O que vira um cartão?",
+          "a": "Cada destaque e cada nota vira um cartão, com o trecho na frente e o título e o autor do livro no verso. Os marcadores são ignorados. Você revisa exatamente o que marcou durante a leitura."
+        },
+        "2": {
+          "q": "Quais idiomas do Kindle são reconhecidos?",
+          "a": "Kindles configurados em inglês, alemão, espanhol ou francês. O 2anki lê as marcações de destaque e de nota nesses quatro idiomas; um Kindle configurado em outro idioma pode não ser reconhecido."
+        },
+        "3": {
+          "q": "Posso enviar destaques de vários livros de uma vez?",
+          "a": "Sim. O My Clippings.txt reúne todos os livros do aparelho, então um único envio transforma todos os seus destaques em um baralho, com um subbaralho para cada livro."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta destaques de EPUB para o Anki",
+        "1": "Converta um PDF para o Anki",
+        "2": "Converta anotações do Markdown e do Obsidian para o Anki",
+        "3": "Veja todos os conversores"
+      },
       "example": {
-        "deck": "Kindle::A Riqueza das Nações",
-        "noteType": "Cloze",
-        "front": "Smith aponta a [...] do trabalho como a causa do maior avanço da sua força produtiva.",
-        "back": "divisão",
-        "extra": "Livro I, capítulo 1."
+        "deck": "My Clippings::A Riqueza das Nações",
+        "noteType": "Basic",
+        "front": "O maior aprimoramento das forças produtivas do trabalho parece ter sido resultado da divisão do trabalho.",
+        "back": "A Riqueza das Nações",
+        "extra": "Adam Smith"
       }
     },
     "convert-photo-to-anki": {
@@ -1972,6 +1996,268 @@
         "0": "Converta anotações do Markdown e do Obsidian para o Anki",
         "1": "Converta uma planilha CSV ou Excel para o Anki",
         "2": "Anotações de aula para o Anki: um guia",
+        "3": "Veja todos os conversores"
+      }
+    },
+    "convert-excel-to-anki": {
+      "h1": "Excel para Anki: transforme uma planilha em flashcards",
+      "subhead": "Solte um arquivo .xlsx e baixe um baralho .apkg. Cada linha vira um cartão: primeira coluna na frente, segunda coluna no verso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
+        },
+        "1": {
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
+        },
+        "2": {
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
+        },
+        "3": {
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Como transformo uma planilha do Excel em cartões do Anki?",
+          "a": "Salve a planilha como arquivo .xlsx, com uma coluna para a frente do cartão e outra para o verso, envie aqui e baixe o baralho .apkg. Abra o baralho no Anki para revisar. Sem add-on e sem copiar e colar."
+        },
+        "1": {
+          "q": "Qual coluna vira a frente do cartão?",
+          "a": "A primeira coluna é a frente, a segunda é o verso. Dê às células do cabeçalho os nomes frente e verso, ou pergunta e resposta, e o 2anki ignora essa linha e associa as colunas pelo nome. Qualquer outra primeira linha vira um cartão que você pode excluir no Anki."
+        },
+        "2": {
+          "q": "Imagens ou formatação das células vêm do Excel?",
+          "a": "Não. O texto é convertido sem problemas, inclusive as quebras de linha dentro de uma célula, mas imagens incorporadas, gráficos, cores, fontes e fórmulas ficam de fora. Uma célula com fórmula é exportada como o resultado em texto. Para cartões com imagens, use o envio de HTML ou do Notion."
+        },
+        "3": {
+          "q": "Minha pasta de trabalho tem várias abas: todas serão convertidas?",
+          "a": "Sim. Cada planilha visível vai para o mesmo baralho, então você pode manter todas as abas em um arquivo. Abas ocultas, como tabelas de consulta e planilhas auxiliares, são ignoradas."
+        },
+        "4": {
+          "q": "E se meu arquivo for .csv em vez de .xlsx?",
+          "a": "Use o caminho de CSV para Anki. Ele segue o mesmo layout de duas colunas, primeira coluna na frente e segunda no verso. Você pode enviar tanto .csv quanto .xlsx."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta uma planilha CSV ou Excel para o Anki",
+        "1": "Converta tabelas do Notion para o Anki",
+        "2": "Word para Anki: um guia passo a passo",
+        "3": "Veja todos os conversores"
+      }
+    },
+    "convert-word-to-anki": {
+      "h1": "Word para Anki: converta um documento do Word em flashcards",
+      "subhead": "Envie um .docx e baixe um baralho .apkg. Os títulos viram a frente dos cartões e o texto abaixo deles vira o verso. Sem add-on.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "O texto riscado no Notion vira tag",
+          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Preciso de um add-on do Anki para converter um documento do Word?",
+          "a": "Não. A conversão acontece no 2anki, não no Anki. Você envia o .docx, baixa um arquivo .apkg e importa esse arquivo no Anki do jeito normal. Não há nada para instalar no próprio Anki."
+        },
+        "1": {
+          "q": "O que no meu documento vira a frente do cartão?",
+          "a": "Os títulos. Cada título (H1 a H6) começa um novo cartão e vira a frente dele; os parágrafos e as imagens abaixo, até o próximo título, viram o verso. Uma lista abaixo de um título, ou 4 ou mais parágrafos curtos, vira um cartão por item, com o título na frente de cada um. Um item de lista com uma lista própria aninhada abaixo dele vira a frente, e a lista aninhada vira o verso. Se as suas anotações não têm títulos, adicione-os onde cada cartão deve começar."
+        },
+        "2": {
+          "q": "Posso converter um documento do Google Docs para o Anki desse jeito?",
+          "a": "Sim. No Google Docs, escolha Arquivo → Fazer download → Microsoft Word (.docx) e envie esse arquivo. O Docs exporta bem para .docx, então vale a mesma regra de título para cartão."
+        },
+        "3": {
+          "q": "Por que meu .docx não é enviado?",
+          "a": "A causa mais comum é um arquivo renomeado de outro formato em vez de exportado como um .docx de verdade, por exemplo um arquivo .pages ou um .doc antigo com a extensão .docx. Abra no Word ou no Google Docs, salve de novo ou baixe outra vez como .docx e envie novamente."
+        },
+        "4": {
+          "q": "Imagens e formatação sobrevivem à conversão?",
+          "a": "Negrito, itálico, listas com marcadores e numeradas e imagens incorporadas vêm todos junto. As imagens são empacotadas no baralho para aparecerem no cartão em vez de apontar para um link externo. Equações salvas como texto precisam do MathJax ativado no seu modelo do Anki para aparecer."
+        }
+      },
+      "relatedLinks": {
+        "0": "Word para Anki: um guia passo a passo",
+        "1": "Converta um PDF para o Anki",
+        "2": "Converta anotações do Markdown e do Obsidian para o Anki",
+        "3": "Veja todos os conversores"
+      }
+    },
+    "convert-google-slides-to-anki": {
+      "h1": "Google Slides para Anki: transforme os slides de uma aula em flashcards",
+      "subhead": "Baixe sua apresentação do Slides como .pptx, envie aqui e baixe um .apkg. Cada slide vira um cartão, com o título na frente e os tópicos e as anotações do apresentador no verso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "O texto riscado no Notion vira tag",
+          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Posso converter o Google Slides para o Anki diretamente, sem exportar?",
+          "a": "Diretamente, não. No Google Slides, escolha Arquivo, depois Fazer download, depois Microsoft PowerPoint (.pptx), e envie esse arquivo. O 2anki transforma cada slide em um cartão. Exportar em PDF também funciona, mas deixa de fora as anotações do apresentador."
+        },
+        "1": {
+          "q": "Como o 2anki decide a frente e o verso de cada cartão?",
+          "a": "Cada slide é um cartão. O título do slide é a frente; os tópicos, uma imagem do slide e as anotações do apresentador, se houver, são o verso. Um slide sem título usa a primeira linha de texto como frente, e um slide que é só uma imagem mostra essa imagem na frente."
+        },
+        "2": {
+          "q": "As imagens e os diagramas dos meus slides vêm junto?",
+          "a": "Sim. Cada cartão traz uma imagem do seu slide, então gráficos, diagramas e imagens aparecem como no Slides."
+        },
+        "3": {
+          "q": "Que arquivo eu recebo e como abro?",
+          "a": "Você baixa um arquivo .apkg do Anki. Clique duas vezes nele para importar no Anki do computador, ou abra no AnkiMobile ou no AnkiDroid. A aula inteira chega como um baralho de cartões."
+        },
+        "4": {
+          "q": "Meus slides estão no PowerPoint, não no Google Slides. Funciona?",
+          "a": "Sim. Use a página de PowerPoint para Anki para arquivos .pptx. O resultado é o mesmo: um cartão por slide, para baixar como baralho do Anki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta slides do PowerPoint para o Anki",
+        "1": "Converta um PDF para o Anki",
+        "2": "Anki a partir de slides de aulas de medicina",
+        "3": "Veja todos os conversores"
+      }
+    },
+    "convert-google-sheets-to-anki": {
+      "h1": "Google Sheets para Anki: transforme linhas de planilha em flashcards",
+      "subhead": "Baixe sua planilha como .csv ou .xlsx, envie aqui e baixe um baralho .apkg. Cada linha vira um cartão, com as colunas que você escolher.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
+        },
+        "1": {
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
+        },
+        "2": {
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
+        },
+        "3": {
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Preciso de um complemento ou plugin do Google Sheets?",
+          "a": "Não. Você exporta a planilha como .csv ou .xlsx pelo menu Arquivo → Fazer download, que já vem no Sheets, e envia esse arquivo. Não há nada para instalar no Sheets nem no Anki."
+        },
+        "1": {
+          "q": "Qual formato de exportação escolho, .csv ou .xlsx?",
+          "a": "Os dois funcionam. O .csv é o mais simples: texto puro, uma linha por cartão. Escolha .xlsx se as colunas da planilha já estão do jeito que você quer e você prefere manter a estrutura da planilha. Os dois geram o mesmo baralho."
+        },
+        "2": {
+          "q": "Posso escolher quais colunas viram a frente e o verso?",
+          "a": "Sim. Dê às células do cabeçalho os nomes frente e verso, ou pergunta e resposta, e o 2anki associa as colunas pelo nome, em qualquer ordem. Caso contrário, a coluna A é a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
+        },
+        "3": {
+          "q": "Cada linha vira mesmo um cartão?",
+          "a": "Sim. Uma linha entra, um cartão sai, então uma planilha de vocabulário com 200 linhas gera 200 cartões. O plano grátis inclui 100 cartões por mês; uma assinatura remove o limite."
+        },
+        "4": {
+          "q": "Posso converter um arquivo do Excel do mesmo jeito?",
+          "a": "Sim. O caminho do .xlsx é o mesmo, venha o arquivo do Google Sheets ou do Excel."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converta uma planilha do Excel para o Anki",
+        "1": "Converta uma planilha CSV ou Excel para o Anki",
+        "2": "Converta tabelas do Notion para o Anki",
+        "3": "Veja todos os conversores"
+      }
+    },
+    "convert-google-docs-to-anki": {
+      "h1": "Google Docs para Anki: converta documentos em flashcards",
+      "subhead": "Baixe seu documento como Word ou Markdown, envie aqui e baixe um baralho .apkg. Os títulos viram a frente dos cartões, as imagens são incorporadas e as tabelas viram cartões.",
+      "whatComesAcross": {
+        "0": {
+          "title": "As omissões cloze continuam clicáveis",
+          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+        },
+        "1": {
+          "title": "As imagens aparecem no cartão",
+          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+        },
+        "2": {
+          "title": "O texto riscado no Notion vira tag",
+          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+        },
+        "3": {
+          "title": "Os tipos de nota certos",
+          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
+        },
+        "4": {
+          "title": "Nada de lixo nos seus cartões",
+          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Posso conectar o Google Docs diretamente ao 2anki?",
+          "a": "Não. Primeiro baixe o documento como Word (.docx) ou Markdown (Arquivo → Fazer download no Google Docs) e depois envie o arquivo. Ele é convertido do mesmo jeito que qualquer envio de Word ou Markdown."
+        },
+        "1": {
+          "q": "As imagens do meu documento do Google Docs vêm junto?",
+          "a": "Sim, quando você exporta como Word (.docx). As imagens são incorporadas diretamente nos cartões."
+        },
+        "2": {
+          "q": "Uma tabela de duas colunas vira flashcards?",
+          "a": "Sim. Uma tabela de termo e definição vira um cartão por linha, com o termo na frente e a definição no verso. Exporte como Word para manter a estrutura da tabela."
+        },
+        "3": {
+          "q": "Preciso instalar um add-on no Anki?",
+          "a": "Não. O 2anki gera um arquivo .apkg padrão. Clique duas vezes nele e o Anki importa o baralho. Nenhum add-on é necessário."
+        },
+        "4": {
+          "q": "O Google Docs para Anki é gratuito?",
+          "a": "O plano grátis cobre seus primeiros 100 cartões por mês. Baralhos maiores e cartões ilimitados por mês ficam no plano pago."
+        }
+      },
+      "relatedLinks": {
+        "0": "Google Docs para Anki: um guia passo a passo",
+        "1": "Converta um documento do Word para o Anki",
+        "2": "Converta anotações do Markdown e do Obsidian para o Anki",
         "3": "Veja todos os conversores"
       }
     }

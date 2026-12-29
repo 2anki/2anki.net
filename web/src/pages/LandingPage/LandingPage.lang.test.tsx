@@ -14,8 +14,10 @@ import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfi
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
-// These checks need an untranslated page: translating excel-to-anki in landing.json breaks them.
-const excelCopy = CONVERT_LANDING_PAGES.get('excel-to-anki') as LandingCopy;
+// These checks need an untranslated page: translating evernote-to-anki in landing.json breaks them.
+const evernoteCopy = CONVERT_LANDING_PAGES.get(
+  'evernote-to-anki'
+) as LandingCopy;
 
 function renderLanding(copy: LandingCopy) {
   const queryClient = new QueryClient({
@@ -51,18 +53,18 @@ describe('LandingPage block languages under a Japanese app', () => {
   });
 
   it('marks the English questions, related links and Anki notes as English', () => {
-    renderLanding(excelCopy);
-    expect(langOf(screen.getByText(excelCopy.faqs[0].q))).toBe('en');
-    const related = excelCopy.relatedLinks?.[0];
+    renderLanding(evernoteCopy);
+    expect(langOf(screen.getByText(evernoteCopy.faqs[0].q))).toBe('en');
+    const related = evernoteCopy.relatedLinks?.[0];
     expect(langOf(screen.getByText(related?.label ?? ''))).toBe('en');
-    const note = excelCopy.whatComesAcross?.[0];
+    const note = evernoteCopy.whatComesAcross?.[0];
     expect(langOf(screen.getByText(note?.title ?? ''))).toBe('en');
   });
 
   it('marks an untranslated hero heading as English', () => {
-    renderLanding(excelCopy);
+    renderLanding(evernoteCopy);
     expect(
-      langOf(screen.getByRole('heading', { level: 1, name: excelCopy.h1 }))
+      langOf(screen.getByRole('heading', { level: 1, name: evernoteCopy.h1 }))
     ).toBe('en');
   });
 
