@@ -1,10 +1,28 @@
 import { ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
 import styles from './PrintForm.module.css';
 import sharedStyles from '../../../styles/shared.module.css';
 
 export type PrintPreviewState = 'rendering' | 'ready' | 'empty' | 'error';
+
+// Mirrors MAX_CARDS in src/usecases/apkg/ExportApkgToPdfUseCase.ts, which refuses a larger free PDF.
+const FREE_PDF_MAX_CARDS = 1000;
+
+function freePrintLedeFor(
+  freePrintUsed: boolean,
+  totalCards: number,
+  t: TFunction
+): string {
+  if (freePrintUsed) {
+    return t('print.previewFreePdfUsed');
+  }
+  if (totalCards > FREE_PDF_MAX_CARDS) {
+    return t('print.previewFreePdfOverLimit', { limit: FREE_PDF_MAX_CARDS });
+  }
+  return t('print.previewFreePdfLeft');
+}
 
 interface PrintPreviewProps {
   state: PrintPreviewState;
@@ -112,9 +130,7 @@ export default function PrintPreview({
       ? t('print.previewAll', { count: previewedCards })
       : t('print.previewOfTotal', { count: previewedCards, total: totalCards });
   const freePrintUsed = !paying && freePrintAvailable === false;
-  const freePrintLede = freePrintUsed
-    ? t('print.previewFreePdfUsed')
-    : t('print.previewFreePdfLeft');
+  const freePrintLede = freePrintLedeFor(freePrintUsed, totalCards, t);
 
   return (
     <div className={styles.previewPanel}>

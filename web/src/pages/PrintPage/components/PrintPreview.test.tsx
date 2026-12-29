@@ -100,11 +100,57 @@ describe('PrintPreview', () => {
     expect(screen.queryByText(/only pay/i)).not.toBeInTheDocument();
   });
 
+  it.each([true, null])(
+    'does not promise the whole deck to a free user over the free PDF card cap (free print %s)',
+    (freePrintAvailable) => {
+      renderPreview({ paying: false, freePrintAvailable, totalCards: 1500 });
+      expect(
+        screen.getByText(
+          'Previewing is free. Free PDFs cover up to 1000 cards, so get a day pass or a plan to print the whole deck.'
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/covers the whole deck/i)
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it('keeps the whole-deck lede for a free deck exactly at the free PDF card cap', () => {
+    renderPreview({
+      paying: false,
+      freePrintAvailable: true,
+      totalCards: 1000,
+    });
+    expect(
+      screen.getByText(
+        'Previewing is free, and your free PDF this month covers the whole deck.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the used lede for a free user over the cap whose free PDF is used', () => {
+    renderPreview({
+      paying: false,
+      freePrintAvailable: false,
+      totalCards: 1500,
+    });
+    expect(
+      screen.getByText(
+        'Previewing is free. Your free PDF for this month is used. Get a day pass or a plan to print the whole deck.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('shows a paying user over the cap no payment lede', () => {
+    renderPreview({ paying: true, freePrintAvailable: true, totalCards: 1500 });
+    expect(screen.queryByText(/Previewing is free/i)).not.toBeInTheDocument();
+  });
+
   it('tells a free user whose free PDF is used what prints the whole deck', () => {
     renderPreview({ paying: false, freePrintAvailable: false });
     expect(
       screen.getByText(
-        'Previewing is free. Your free PDF for this month has been used, so a day pass or a plan prints the whole deck.'
+        'Previewing is free. Your free PDF for this month is used. Get a day pass or a plan to print the whole deck.'
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/only pay/i)).not.toBeInTheDocument();

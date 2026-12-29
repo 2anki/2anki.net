@@ -905,7 +905,7 @@ describe('PrintForm download failures', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Previewing is free. Your free PDF for this month has been used, so a day pass or a plan prints the whole deck.'
+        'Previewing is free. Your free PDF for this month is used. Get a day pass or a plan to print the whole deck.'
       )
     ).toBeInTheDocument();
   });
