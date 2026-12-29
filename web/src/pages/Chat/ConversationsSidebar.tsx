@@ -188,7 +188,7 @@ export default function ConversationsSidebar({
         {conversations.length === 0 ? (
           <p className={styles.empty}>{t('sidebar.empty')}</p>
         ) : (
-          <ul className={styles.list}>
+          <ul className={styles.list} data-hj-suppress>
             {conversations.map((c) => {
               const isActive = c.id === activeId;
               const isRenaming = c.id === renamingId;

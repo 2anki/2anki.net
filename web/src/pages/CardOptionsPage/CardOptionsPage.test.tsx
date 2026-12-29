@@ -636,6 +636,29 @@ describe('CardOptionsPage keeps Notion page titles out of Hotjar-recorded attrib
     }
   );
 
+  it('keeps each visible page title in the list inside a Hotjar-suppressed element', async () => {
+    renderPage();
+
+    expect(
+      (await screen.findByText('Qzx synthetic page one')).closest(
+        '[data-hj-suppress]'
+      )
+    ).not.toBeNull();
+    expect(
+      screen.getByText('Qzx synthetic page two').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
+  it('keeps the page title in the one-page subtitle inside a Hotjar-suppressed element', async () => {
+    renderPage('?pageId=page-a', { pageTitle: 'Qzx synthetic page one' });
+
+    expect(
+      (
+        await screen.findByText(/Custom options for Qzx synthetic page one/)
+      ).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
   it('builds the description id from the page id, never the title', async () => {
     renderPage();
     await screen.findByText('Qzx synthetic page one');

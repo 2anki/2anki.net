@@ -107,6 +107,17 @@ describe('ChatPanel keeps attached file names out of Hotjar-recorded attributes'
     }
   );
 
+  it.each([FIRST_FILE, SECOND_FILE])(
+    'keeps the visible file name %s inside a Hotjar-suppressed element',
+    async (name) => {
+      await attachFiles(<ChatPanel />, FIRST_FILE, SECOND_FILE);
+
+      expect(
+        screen.getByText(name).closest('[data-hj-suppress]')
+      ).not.toBeNull();
+    }
+  );
+
   it('builds the description id from the attachment id, never the name', async () => {
     await attachFiles(<ChatPanel />, FIRST_FILE);
 

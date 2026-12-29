@@ -248,6 +248,35 @@ describe('EditorPage (edit)', () => {
     ).toHaveLength(0);
   });
 
+  it('keeps the note type name, field names and template code inside Hotjar-suppressed elements', async () => {
+    vi.spyOn(templatesApi, 'getUserTemplates').mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          name: 'Qzx synthetic note type',
+          noteType: {
+            ...sampleStarter.noteType,
+            name: 'Qzx synthetic note type',
+            flds: [{ name: 'Qzx synthetic prompt', ord: 0 }],
+          },
+          previewData: { 'Qzx synthetic prompt': 'Qzx synthetic value' },
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+
+    const suppressed = [
+      await screen.findByDisplayValue('Qzx synthetic note type'),
+      screen.getByDisplayValue('Qzx synthetic prompt'),
+      screen.getByDisplayValue('Qzx synthetic value'),
+      screen.getByTitle('Live preview: front'),
+    ];
+    for (const element of suppressed) {
+      expect(element.closest('[data-hj-suppress]')).not.toBeNull();
+    }
+  });
+
   it.each([1, 2])(
     'labels field row %i by its number',
     async (fieldNumber: number) => {

@@ -115,6 +115,25 @@ describe('ChangeEmail', () => {
     });
   });
 
+  it('keeps the pending new email address inside a Hotjar-suppressed element', () => {
+    mockUseUserLocals.mockReturnValue({
+      data: {
+        pending_email_change: {
+          new_email: 'qzx-synthetic@example.com',
+          requested_at: new Date().toISOString(),
+        },
+      },
+      refetch,
+    });
+    render(<ChangeEmail />);
+
+    expect(
+      screen
+        .getByText(/qzx-synthetic@example.com/)
+        .closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
   it('renders the pending panel and cancels on request', async () => {
     mockPost.mockResolvedValue({ ok: true });
     mockUseUserLocals.mockReturnValue({

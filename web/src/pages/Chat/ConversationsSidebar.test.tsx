@@ -115,6 +115,17 @@ describe('ConversationsSidebar keeps chat titles out of Hotjar-recorded attribut
     }
   );
 
+  it.each(['Qzx synthetic chat one', 'Qzx synthetic chat two'])(
+    'keeps the visible chat title %s inside a Hotjar-suppressed element',
+    (title) => {
+      renderSidebar({ conversations: syntheticChats });
+
+      expect(
+        screen.getByText(title).closest('[data-hj-suppress]')
+      ).not.toBeNull();
+    }
+  );
+
   it('builds the description id from the chat id, never the title', () => {
     renderSidebar({ conversations: syntheticChats });
 

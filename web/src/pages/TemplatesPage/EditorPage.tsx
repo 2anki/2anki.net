@@ -493,6 +493,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
           </Link>
           <input
             className={editorStyles.nameInput}
+            data-hj-suppress
             value={draft.name}
             onChange={(event) => handleNameChange(event.target.value)}
             placeholder={t('templates.templateNamePlaceholder')}
@@ -551,7 +552,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
             {t('templates.addField')}
           </button>
         </div>
-        <div className={editorStyles.fieldsList}>
+        <div className={editorStyles.fieldsList} data-hj-suppress>
           {draft.noteType.flds.map((field, index) => (
             <div
               key={`${field.ord}-${field.name}`}
@@ -598,7 +599,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         </div>
       </div>
 
-      <div className={editorStyles.workspace}>
+      <div className={editorStyles.workspace} data-hj-suppress>
         <div className={editorStyles.editorPane}>
           <div
             className={editorStyles.tabs}

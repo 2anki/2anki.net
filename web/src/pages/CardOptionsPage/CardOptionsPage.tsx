@@ -211,7 +211,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
             />
           )}
           {pageId != null && (
-            <p className={sharedStyles.subtitle}>
+            <p className={sharedStyles.subtitle} data-hj-suppress>
               {t('cardOptions.perPageSubtitle', {
                 title: pageTitle ?? t('cardOptions.thisPage'),
               })}
@@ -265,7 +265,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
               </p>
             ) : (
               <>
-                <ul className={styles.list}>
+                <ul className={styles.list} data-hj-suppress>
                   {perPageItems.map((item) => {
                     const displayTitle = item.title ?? null;
                     const rulesHref = `/rules/${encodeURIComponent(item.pageId)}?returnTo=/card-options`;
