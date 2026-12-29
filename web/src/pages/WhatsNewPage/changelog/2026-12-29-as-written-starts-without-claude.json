@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-as-written-starts-without-claude",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "A file you convert As written keeps your own words: the Claude switch now starts off there, and says that Claude writes the cards"
+}
