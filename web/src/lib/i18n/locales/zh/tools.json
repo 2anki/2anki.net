@@ -399,6 +399,7 @@
     "noMapsYet": "还没有思维导图。",
     "untitled": "无标题",
     "deleteAria": "删除导图",
+    "deleteFailed": "无法删除这张导图。它仍然保留着。请稍后再试。",
     "limitHeading_other": "你已达到 {{count}} 个思维导图的上限",
     "limitSubheading_other": "你的方案同时最多包含 {{count}} 个思维导图。请删除一个来腾出位置。",
     "upgrade": "升级",

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,7 +31,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('./useMindmap', () => ({
   useMindmapList: () => mockUseMindmapList(),
   useCreateMindmap: () => ({ mutateAsync: mockCreate }),
-  useDeleteMindmap: () => ({ mutate: mockDelete }),
+  useDeleteMindmap: () => ({ mutateAsync: mockDelete }),
 }));
 
 import { MindmapList } from './MindmapList';
@@ -40,7 +46,8 @@ const access = {
 describe('MindmapList', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
-    mockDelete.mockClear();
+    mockDelete.mockReset();
+    mockDelete.mockResolvedValue(undefined);
     mockCreate.mockReset();
     mockTrack.mockClear();
     mockUseMindmapList.mockReturnValue({
@@ -63,11 +70,53 @@ describe('MindmapList', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/mindmaps/m1');
   });
 
-  it('deletes the map without navigating when the delete button is activated', () => {
+  it('asks for confirmation instead of deleting on the first click', () => {
     render(<MindmapList />);
     fireEvent.click(screen.getByRole('button', { name: 'Delete map' }));
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete?' })).toHaveFocus();
+  });
+
+  it('deletes the map without navigating once the delete is confirmed', async () => {
+    render(<MindmapList />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete map' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete?' }));
+    });
+    expect(mockDelete).toHaveBeenCalledTimes(1);
     expect(mockDelete).toHaveBeenCalledWith('m1');
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('makes no removal request and returns focus when cancelled', () => {
+    render(<MindmapList />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete map' })).toHaveFocus();
+  });
+
+  it('makes no removal request when dismissed with Escape', () => {
+    render(<MindmapList />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete map' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Delete?' }), {
+      key: 'Escape',
+    });
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete map' })).toHaveFocus();
+  });
+
+  it('keeps the map and says so when the delete fails', async () => {
+    mockDelete.mockRejectedValue(new Error('Deleting the mind map failed'));
+    render(<MindmapList />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete map' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete?' }));
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't delete that map. It's still here. Try again in a moment."
+    );
+    expect(screen.getByRole('button', { name: 'Delete map' })).toBeVisible();
   });
 
   it('records mindmap_created once a new map exists', async () => {

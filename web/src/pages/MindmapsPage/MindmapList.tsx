@@ -10,7 +10,7 @@ import {
 } from './useMindmap';
 import shared from '../../styles/shared.module.css';
 import styles from './MindmapList.module.css';
-import TrashIcon from '../../components/icons/TrashIcon';
+import { ConfirmDeleteButton } from '../DownloadsPage/components/ConfirmDeleteButton';
 import { track } from '../../lib/analytics/track';
 
 export function MindmapList() {
@@ -23,6 +23,7 @@ export function MindmapList() {
   const [refusedMapLimit, setRefusedMapLimit] = useState<number | null>(null);
   const [createFailed, setCreateFailed] = useState(false);
   const creating = useRef(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
 
   const atCap =
     data?.access != null &&
@@ -33,6 +34,15 @@ export function MindmapList() {
     data?.access != null &&
     !data.access.hasUnlimited &&
     data.access.currentCount >= data.access.freeMapLimit - 1;
+
+  async function handleDeleteMap(id: string) {
+    try {
+      await deleteMindmap.mutateAsync(id);
+      setDeleteFailed(false);
+    } catch {
+      setDeleteFailed(true);
+    }
+  }
 
   async function handleNewMap() {
     if (atCap) {
@@ -145,6 +155,16 @@ export function MindmapList() {
         </div>
       )}
 
+      {deleteFailed && (
+        <div
+          role="alert"
+          className={shared.alertDanger}
+          style={{ marginBottom: '1rem' }}
+        >
+          {t('mindmaps.deleteFailed')}
+        </div>
+      )}
+
       {data?.maps.length === 0 && (
         <div className={shared.emptyState}>
           <p
@@ -185,15 +205,14 @@ export function MindmapList() {
                 {displayTitle}
               </span>
             </button>
-            <button
-              type="button"
-              aria-label={t('mindmaps.deleteAria')}
-              aria-describedby={`mindmap-name-${map.id}`}
-              onClick={() => deleteMindmap.mutate(map.id)}
-              className={styles.deleteBtn}
-            >
-              <TrashIcon width={16} height={16} />
-            </button>
+            <span className={styles.deleteSlot}>
+              <ConfirmDeleteButton
+                label={t('mindmaps.deleteAria')}
+                title={t('mindmaps.deleteAria')}
+                describedBy={`mindmap-name-${map.id}`}
+                onConfirm={() => handleDeleteMap(map.id)}
+              />
+            </span>
           </div>
         );
       })}
