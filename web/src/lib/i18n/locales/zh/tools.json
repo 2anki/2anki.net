@@ -62,7 +62,7 @@
     "connectCta": "连接到 Notion",
     "connectPrivacy": "2anki 只会在你选择的位置创建页面，不会读取或更改你现有的 Notion 内容。",
     "subtitle": "把 Anki 牌组变成 Notion 折叠列表页面。",
-    "freePlanNotice": "免费方案 · 每次导入最多 1000 张卡片。",
+    "freePlanNotice": "免费方案 · 每次导入最多 1000 条笔记。",
     "upgradeUnlimitedImports": "升级以导入更大的牌组",
     "step1": "选择你的 Anki 牌组",
     "step2": "选择目标位置",

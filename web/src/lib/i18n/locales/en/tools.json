@@ -63,7 +63,7 @@
     "connectCta": "Connect to Notion",
     "connectPrivacy": "2anki only creates pages where you choose. It does not read or change your existing Notion content.",
     "subtitle": "Turn an Anki deck into Notion toggle pages.",
-    "freePlanNotice": "Free plan · up to 1 000 cards per import.",
+    "freePlanNotice": "Free plan · up to 1000 notes per import.",
     "upgradeUnlimitedImports": "Upgrade for larger imports",
     "step1": "Choose your Anki deck",
     "step2": "Pick a destination",
