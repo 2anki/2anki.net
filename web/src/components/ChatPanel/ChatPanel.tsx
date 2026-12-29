@@ -72,6 +72,7 @@ interface ApiErrorPayload {
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
     | 'ai_credits_exhausted';
+  reason?: string;
 }
 
 export interface ChatPanelProps {
@@ -85,6 +86,7 @@ export interface ChatPanelProps {
   onConversationCreated?: (id: number, title: string) => void;
   onConversationNotFound?: () => void;
   onTemplateChange?: (slug: ChatCardTemplate) => void;
+  onMessageSent?: () => void;
 }
 
 const DRAFT_DEBOUNCE_MS = 500;
@@ -274,6 +276,10 @@ function truncateName(name: string, max: number): string {
   const end = hasExtension ? max - 3 - (name.length - ext) : max - 1;
   const truncated = sliceWholeGraphemes(name, end);
   return hasExtension ? `${truncated}…${name.slice(ext)}` : `${truncated}…`;
+}
+
+function attachmentNameId(chipId: string): string {
+  return `chat-attachment-name-${chipId}`;
 }
 
 function UserMessage({
@@ -502,7 +508,7 @@ function ComposerPill({
               <span className={styles.chipIcon} aria-hidden="true">
                 <ChipIcon mimeType={chip.file.type} />
               </span>
-              <span className={styles.chipName} title={chip.file.name}>
+              <span className={styles.chipName} id={attachmentNameId(chip.id)}>
                 {truncateName(chip.file.name, 32)}
               </span>
               <span className={styles.chipSeparator}> · </span>
@@ -544,7 +550,8 @@ function ComposerPill({
               <button
                 type="button"
                 className={styles.chipRemove}
-                aria-label={t('composer.remove', { name: chip.file.name })}
+                aria-label={t('composer.remove')}
+                aria-describedby={attachmentNameId(chip.id)}
                 onClick={() => onRemoveFile(chip.id)}
               >
                 ×
@@ -685,6 +692,7 @@ export default function ChatPanel({
   onConversationCreated,
   onConversationNotFound,
   onTemplateChange,
+  onMessageSent,
 }: ChatPanelProps) {
   const { t, i18n } = useTranslation('chat');
   const { data: userLocals, refetch: refetchUserLocals } = useUserLocals();
@@ -858,6 +866,7 @@ export default function ChatPanel({
 
   async function sendMessage(rawContent: string) {
     if (!rawContent.trim() && readyChips.length === 0) return;
+    onMessageSent?.();
     track('chat_message_sent', {
       is_new_conversation: activeConversationId == null,
     });
@@ -1238,7 +1247,13 @@ export default function ChatPanel({
         return;
       }
       if (err.type === 'attachments_not_replayable') {
-        setNetworkError(t('errors.regenerateAttachments'));
+        setNetworkError(
+          t(
+            err.reason === 'text_too_long'
+              ? 'errors.regenerateLongText'
+              : 'errors.regenerateAttachments'
+          )
+        );
         return;
       }
       if (err.type === 'regenerate_unanswered_turn') {

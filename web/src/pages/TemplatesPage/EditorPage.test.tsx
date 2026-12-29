@@ -162,6 +162,29 @@ describe('EditorPage (new)', () => {
     });
     expect(save.mock.calls[0][0].name).toBe('My Basic');
   });
+
+  it('labels a picked preset field rows by number and suppresses their names', async () => {
+    renderEditor('new', '/templates/new');
+    fireEvent.click(
+      await screen.findByRole('button', { name: /blank basic/i })
+    );
+    const firstFieldName = await screen.findByRole('textbox', {
+      name: 'Field 1 name',
+    });
+
+    expect(firstFieldName).toHaveValue('Front');
+    expect(firstFieldName.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove field 1' })
+    ).toBeInTheDocument();
+    expect(
+      document.querySelectorAll(
+        ['aria-label', 'placeholder']
+          .map((attribute) => `[${attribute}*="Front"], [${attribute}*="Back"]`)
+          .join(', ')
+      )
+    ).toHaveLength(0);
+  });
 });
 
 describe('EditorPage (edit)', () => {
@@ -218,6 +241,81 @@ describe('EditorPage (edit)', () => {
     expect(screen.getByTitle('Live preview: front')).toBeInTheDocument();
     expect(document.querySelector('[title*="Qzx synthetic"]')).toBeNull();
   });
+
+  it('keeps field names out of the field row labels and placeholders', async () => {
+    vi.spyOn(templatesApi, 'getUserTemplates').mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          noteType: {
+            ...sampleStarter.noteType,
+            flds: [
+              { name: 'Qzx synthetic prompt', ord: 0 },
+              { name: 'Qzx synthetic answer', ord: 1 },
+            ],
+          },
+          previewData: {},
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+    await screen.findByDisplayValue('Qzx synthetic prompt');
+
+    expect(
+      document.querySelectorAll(
+        ['aria-label', 'title', 'alt', 'placeholder']
+          .map((attribute) => `[${attribute}*="Qzx synthetic"]`)
+          .join(', ')
+      )
+    ).toHaveLength(0);
+  });
+
+  it('keeps the note type name, field names and template code inside Hotjar-suppressed elements', async () => {
+    vi.spyOn(templatesApi, 'getUserTemplates').mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          name: 'Qzx synthetic note type',
+          noteType: {
+            ...sampleStarter.noteType,
+            name: 'Qzx synthetic note type',
+            flds: [{ name: 'Qzx synthetic prompt', ord: 0 }],
+          },
+          previewData: { 'Qzx synthetic prompt': 'Qzx synthetic value' },
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+
+    const suppressed = [
+      await screen.findByDisplayValue('Qzx synthetic note type'),
+      screen.getByDisplayValue('Qzx synthetic prompt'),
+      screen.getByDisplayValue('Qzx synthetic value'),
+      screen.getByTitle('Live preview: front'),
+    ];
+    for (const element of suppressed) {
+      expect(element.closest('[data-hj-suppress]')).not.toBeNull();
+    }
+  });
+
+  it.each([1, 2])(
+    'labels field row %i by its number',
+    async (fieldNumber: number) => {
+      renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+      await screen.findByDisplayValue('Front');
+
+      expect(
+        screen.getByRole('textbox', {
+          name: `Field ${fieldNumber} preview value`,
+        })
+      ).toHaveAttribute('placeholder', 'Preview value');
+      expect(
+        screen.getByRole('button', { name: `Remove field ${fieldNumber}` })
+      ).toBeInTheDocument();
+    }
+  );
 
   it('shows a not-found message when the id is missing', async () => {
     vi.spyOn(templatesApi, 'getDefaultNoteTypes').mockResolvedValue([]);

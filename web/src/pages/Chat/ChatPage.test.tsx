@@ -272,7 +272,12 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('lecture.pdf')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'lecture.pdf',
+        })
+      ).toBeInTheDocument();
     });
   });
 
@@ -291,7 +296,12 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('lecture.docx')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'lecture.docx',
+        })
+      ).toBeInTheDocument();
     });
   });
 
@@ -327,14 +337,27 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('notes.pdf')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'notes.pdf',
+        })
+      ).toBeInTheDocument();
     });
 
-    const removeBtn = screen.getByRole('button', { name: 'Remove notes.pdf' });
+    const removeBtn = screen.getByRole('button', {
+      name: 'Remove file',
+      description: 'notes.pdf',
+    });
     fireEvent.click(removeBtn);
 
     await waitFor(() => {
-      expect(screen.queryByTitle('notes.pdf')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', {
+          name: 'Remove file',
+          description: 'notes.pdf',
+        })
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -359,7 +382,12 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('slides.pdf')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'slides.pdf',
+        })
+      ).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
@@ -586,5 +614,353 @@ describe('ChatPage — delete all conversations', () => {
     await screen.findByText("Couldn't delete your chats. Try again.");
     expect(screen.getByText('Alpha')).toBeInTheDocument();
     expect(mockTrack).not.toHaveBeenCalled();
+  });
+});
+
+describe('ChatPage — conversation selection', () => {
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  function detail(id: number, title: string, text: string) {
+    return {
+      id,
+      title,
+      draft: null,
+      templateSlug: null,
+      createdAt: '2026-06-10T00:00:00.000Z',
+      updatedAt: '2026-06-10T00:00:00.000Z',
+      messages: [
+        {
+          id: id * 10,
+          role: 'user',
+          content: text,
+          createdAt: '2026-06-10T00:00:00.000Z',
+        },
+      ],
+    };
+  }
+
+  function mockConversations(
+    details: Record<string, () => Promise<unknown>>
+  ): void {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/api/chat/conversations') {
+        return Promise.resolve({
+          conversations: [
+            { id: 1, title: 'Alpha', updatedAt: '2026-06-10T00:00:00.000Z' },
+            { id: 2, title: 'Beta', updatedAt: '2026-06-09T00:00:00.000Z' },
+          ],
+        });
+      }
+      const load = details[url];
+      if (load != null) return load();
+      return Promise.resolve({ used: 0, limit: 20 });
+    });
+  }
+
+  function rowFor(title: string): HTMLElement {
+    const sidebar = screen.getByRole('complementary', { hidden: true });
+    return within(sidebar).getByText(title).closest('li') as HTMLElement;
+  }
+
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
+
+  it('ignores a late response for an earlier selection', async () => {
+    const alpha = deferred<unknown>();
+    const beta = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () => beta.promise,
+    });
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(screen.getByText('Beta'));
+    beta.resolve(detail(2, 'Beta', 'Beta question'));
+    await screen.findByText('Beta question');
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.getByText('Beta question')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(rowFor('Beta').className).toMatch(/itemActive/);
+    expect(rowFor('Alpha').className).not.toMatch(/itemActive/);
+
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Reply', conversationId: 2 } },
+      ])
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Next' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockPost.mock.calls[0][1]).toMatchObject({ conversationId: 2 });
+  });
+
+  it('keeps a new chat when an earlier selection returns late', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({ '/api/chat/conversations/1': () => alpha.promise });
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(screen.getAllByText('New chat')[0]);
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'What are you studying?' })
+    ).toBeInTheDocument();
+    expect(rowFor('Alpha').className).not.toMatch(/itemActive/);
+  });
+
+  it('lets the user retry a selection that failed to load', async () => {
+    let attempts = 0;
+    mockConversations({
+      '/api/chat/conversations/1': () => {
+        attempts++;
+        return attempts === 1
+          ? Promise.reject(new Error('offline'))
+          : Promise.resolve(detail(1, 'Alpha', 'Alpha question'));
+      },
+    });
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    await waitFor(() => expect(attempts).toBe(1));
+    await waitFor(() =>
+      expect(rowFor('Alpha').className).not.toMatch(/itemActive/)
+    );
+
+    fireEvent.click(screen.getByText('Alpha'));
+    await screen.findByText('Alpha question');
+    expect(attempts).toBe(2);
+    expect(rowFor('Alpha').className).toMatch(/itemActive/);
+  });
+
+  it('stays on the open chat when it is clicked again while another loads', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(within(rowFor('Beta')).getByText('Beta'));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.getByText('Beta question')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(rowFor('Beta').className).toMatch(/itemActive/);
+  });
+
+  it('drops a pending load for a conversation the user deleted', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({ '/api/chat/conversations/1': () => alpha.promise });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Alpha',
+      })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(mockDel).toHaveBeenCalledWith('/api/chat/conversations/1', {
+      redirect: false,
+    });
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'What are you studying?' })
+    ).toBeInTheDocument();
+  });
+
+  it('opens the pending chat when the open chat is deleted while it loads', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Beta',
+      })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+
+    await screen.findByText('Alpha question');
+    expect(screen.queryByText('Beta question')).not.toBeInTheDocument();
+    expect(rowFor('Alpha').className).toMatch(/itemActive/);
+  });
+
+  it('keeps the new chat the user sent in when a pending load lands', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    mockPost.mockReturnValueOnce(new Promise(() => {}));
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Beta',
+      })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Fresh question' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByText('Fresh question');
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.getByText('Fresh question')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+  });
+
+  it('stays on the open chat the user sent in while another loads', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({
+      '/api/chat/conversations/1': () => alpha.promise,
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    mockPost.mockReturnValueOnce(new Promise(() => {}));
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Beta follow-up' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByText('Beta follow-up');
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+    await alpha.promise;
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.getByText('Beta question')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha question')).not.toBeInTheDocument();
+    expect(rowFor('Beta').className).toMatch(/itemActive/);
+  });
+
+  it('keeps a pending load when a different conversation is deleted', async () => {
+    const alpha = deferred<unknown>();
+    mockConversations({ '/api/chat/conversations/1': () => alpha.promise });
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    fireEvent.click(screen.getByText('Alpha'));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Beta',
+      })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
+
+    await screen.findByText('Alpha question');
+    expect(rowFor('Alpha').className).toMatch(/itemActive/);
+  });
+
+  it('keeps the existing title after a follow-up reply', async () => {
+    mockConversations({
+      '/api/chat/conversations/1': () =>
+        Promise.resolve(detail(1, 'Alpha', 'Alpha question')),
+    });
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByText('Alpha'));
+    await screen.findByText('Alpha question');
+
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Reply', conversationId: 1 } },
+      ])
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Give me three more' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByText('Reply');
+
+    expect(rowFor('Alpha')).toBeInTheDocument();
+    const sidebar = screen.getByRole('complementary', { hidden: true });
+    expect(
+      within(sidebar).queryByText('Give me three more')
+    ).not.toBeInTheDocument();
+  });
+
+  it('titles a new chat from its first prompt', async () => {
+    mockConversations({});
+    renderChatPage();
+    await screen.findByText('Alpha');
+
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Reply', conversationId: 3 } },
+      ])
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Krebs cycle basics' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByText('Reply');
+
+    expect(rowFor('Krebs cycle basics').className).toMatch(/itemActive/);
   });
 });

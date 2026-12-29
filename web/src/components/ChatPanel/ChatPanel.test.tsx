@@ -1721,6 +1721,15 @@ describe('ChatPanel — file-only send', () => {
     mockGet.mockResolvedValue({ used: 0, limit: 20 });
   });
 
+  async function findAttachedName() {
+    const removeButton = await screen.findByRole('button', {
+      name: 'Remove file',
+    });
+    return document.getElementById(
+      removeButton.getAttribute('aria-describedby') ?? ''
+    );
+  }
+
   function attachPdf(name: string) {
     const input = document.querySelector(
       'input[type="file"]'
@@ -1744,8 +1753,8 @@ describe('ChatPanel — file-only send', () => {
     async (name, expected) => {
       renderChatPanel();
       attachPdf(name);
-      const chipName = await screen.findByTitle(name);
-      expect(chipName.textContent).toBe(expected);
+      const chipName = await findAttachedName();
+      expect(chipName?.textContent).toBe(expected);
     }
   );
 
@@ -1812,8 +1821,8 @@ describe('ChatPanel — file-only send', () => {
     async (_kind, name, expected) => {
       renderChatPanel();
       attachPdf(name);
-      const chipName = await screen.findByTitle(name);
-      expect(chipName.textContent).toBe(expected);
+      const chipName = await findAttachedName();
+      expect(chipName?.textContent).toBe(expected);
     }
   );
 
@@ -1839,8 +1848,8 @@ describe('ChatPanel — file-only send', () => {
       renderChatPanel();
       const name = `${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`;
       attachPdf(name);
-      const chipName = await screen.findByTitle(name);
-      expect(chipName.textContent).toBe(`${'x'.repeat(23)}😀….pdf`);
+      const chipName = await findAttachedName();
+      expect(chipName?.textContent).toBe(`${'x'.repeat(23)}😀….pdf`);
     });
   });
 
@@ -1852,7 +1861,10 @@ describe('ChatPanel — file-only send', () => {
     );
     renderChatPanel();
     attachPdf('notes.pdf');
-    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes.pdf',
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
@@ -1869,7 +1881,8 @@ describe('ChatPanel — file-only send', () => {
     renderChatPanel();
     attachPdf('notes.pdf');
     const remove = await screen.findByRole('button', {
-      name: 'Remove notes.pdf',
+      name: 'Remove file',
+      description: 'notes.pdf',
     });
     const chip = remove.closest('li, div') as HTMLElement;
     const icon = chip.querySelector('svg');
@@ -1886,7 +1899,10 @@ describe('ChatPanel — file-only send', () => {
     ).not.toBeInTheDocument();
 
     attachPdf('notes.pdf');
-    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes.pdf',
+    });
 
     expect(
       screen.getByText('Attachments are kept for 90 days')
@@ -1901,7 +1917,10 @@ describe('ChatPanel — file-only send', () => {
     );
     renderChatPanel();
     attachPdf('notes.pdf');
-    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes.pdf',
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
@@ -1948,6 +1967,39 @@ describe('ChatPanel — regenerate with attachments', () => {
         )
       ).toBeInTheDocument();
     });
+  });
+
+  it('says the text file was too long when regenerate refuses for that reason', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        {
+          event: 'error',
+          data: { type: 'attachments_not_replayable', reason: 'text_too_long' },
+        },
+      ])
+    );
+    renderChatPanel({
+      initialMessages: [
+        { role: 'user', content: 'Make cards from my long notes.' },
+        {
+          role: 'assistant',
+          content: 'Reply',
+          cards: [{ front: 'Capital?', back: 'Oslo' }],
+        },
+      ],
+      initialTemplateSlug: 'basic',
+      initialConversationId: 7,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Note type: Basic' }));
+    fireEvent.click(
+      screen.getByRole('option', { name: /Cloze/ }).querySelector('button')!
+    );
+    expect(
+      await screen.findByText(
+        "Regenerate can't reuse the text from your attached files: it is too long to keep in full. Re-attach the files and send a new message."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Capital?')).toBeInTheDocument();
   });
 });
 
@@ -2107,7 +2159,10 @@ describe('ChatPanel — history sent with a message', () => {
         files: [new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' })],
       },
     });
-    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes.pdf',
+    });
 
     typeAndSend('Make a card for Rome');
 
@@ -2268,7 +2323,10 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     const pdf = new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' });
     Object.defineProperty(input, 'files', { value: [pdf] });
     fireEvent.change(input);
-    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes.pdf',
+    });
     fireEvent.change(messageInput(), { target: { value: 'Cards please' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
@@ -2278,7 +2336,10 @@ describe('ChatPanel — a failed send keeps the submission', () => {
       );
     });
     expect(
-      screen.getByRole('button', { name: 'Remove notes.pdf' })
+      screen.getByRole('button', {
+        name: 'Remove file',
+        description: 'notes.pdf',
+      })
     ).toBeInTheDocument();
     expect(messageInput().value).toBe('Cards please');
   });
@@ -2292,7 +2353,10 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     fireEvent.change(input, {
       target: { files: [new File(['notes'], 'sent.txt', { type: '' })] },
     });
-    await screen.findByRole('button', { name: 'Remove sent.txt' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'sent.txt',
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
 
@@ -2324,7 +2388,10 @@ describe('ChatPanel — a failed send keeps the submission', () => {
       (_, i) => new File(['notes'], `sent${i + 1}.txt`, { type: '' })
     );
     fireEvent.change(input, { target: { files: sentFiles } });
-    await screen.findByRole('button', { name: 'Remove sent3.txt' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'sent3.txt',
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
 
@@ -2345,7 +2412,10 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     });
     expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3);
     expect(
-      screen.queryByRole('button', { name: /^Remove dropped/ })
+      screen.queryByRole('button', {
+        name: 'Remove file',
+        description: /^dropped/,
+      })
     ).not.toBeInTheDocument();
   });
 });
@@ -2476,7 +2546,10 @@ describe('ChatPanel — attachment type and count checks', () => {
       );
       renderChatPanel();
       pick([new File(['notes'], name, { type: browserType })]);
-      await screen.findByRole('button', { name: `Remove ${name}` });
+      await screen.findByRole('button', {
+        name: 'Remove file',
+        description: name,
+      });
 
       fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
@@ -2493,7 +2566,10 @@ describe('ChatPanel — attachment type and count checks', () => {
     renderChatPanel();
     drop([new File(['notes'], 'notes.md', { type: '' })]);
     expect(
-      await screen.findByRole('button', { name: 'Remove notes.md' })
+      await screen.findByRole('button', {
+        name: 'Remove file',
+        description: 'notes.md',
+      })
     ).toBeInTheDocument();
   });
 
@@ -2512,7 +2588,10 @@ describe('ChatPanel — attachment type and count checks', () => {
       "Can't attach README. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
     );
     expect(
-      screen.queryByRole('button', { name: 'Remove README' })
+      screen.queryByRole('button', {
+        name: 'Remove file',
+        description: 'README',
+      })
     ).not.toBeInTheDocument();
   });
 
@@ -2523,14 +2602,20 @@ describe('ChatPanel — attachment type and count checks', () => {
       "Can't attach report.doc. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file."
     );
     expect(
-      screen.queryByRole('button', { name: 'Remove report.doc' })
+      screen.queryByRole('button', {
+        name: 'Remove file',
+        description: 'report.doc',
+      })
     ).not.toBeInTheDocument();
   });
 
   it('asks to remove some files when several are dropped with no room left', async () => {
     renderChatPanel();
     pick(textFiles(5));
-    await screen.findByRole('button', { name: 'Remove notes5.txt' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes5.txt',
+    });
     expect(screen.getByRole('button', { name: 'Attach files' })).toBeDisabled();
 
     drop(textFiles(2, 'extra'));
@@ -2539,7 +2624,10 @@ describe('ChatPanel — attachment type and count checks', () => {
       "Can't attach 2 files. A message carries up to 5 files. Remove some files to make room."
     );
     expect(
-      screen.queryByRole('button', { name: /^Remove extra/ })
+      screen.queryByRole('button', {
+        name: 'Remove file',
+        description: /^extra/,
+      })
     ).not.toBeInTheDocument();
   });
 
@@ -2550,14 +2638,20 @@ describe('ChatPanel — attachment type and count checks', () => {
       "Can't attach 6 files. A message carries up to 5 files, and there's room for 5 more."
     );
     expect(
-      screen.queryByRole('button', { name: /^Remove notes/ })
+      screen.queryByRole('button', {
+        name: 'Remove file',
+        description: /^notes/,
+      })
     ).not.toBeInTheDocument();
   });
 
   it('keeps the four attached files when two more are picked', async () => {
     renderChatPanel();
     pick(textFiles(4));
-    await screen.findByRole('button', { name: 'Remove notes4.txt' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes4.txt',
+    });
 
     pick(textFiles(2, 'extra'));
 
@@ -2565,28 +2659,45 @@ describe('ChatPanel — attachment type and count checks', () => {
       "Can't attach 2 files. A message carries up to 5 files, and there's room for 1 more."
     );
     expect(
-      screen.getAllByRole('button', { name: /^Remove notes/ })
+      screen.getAllByRole('button', {
+        name: 'Remove file',
+        description: /^notes/,
+      })
     ).toHaveLength(4);
     expect(
-      screen.queryByRole('button', { name: /^Remove extra/ })
+      screen.queryByRole('button', {
+        name: 'Remove file',
+        description: /^extra/,
+      })
     ).not.toBeInTheDocument();
   });
 
   it('refuses a drop past the limit and accepts one after a file is removed', async () => {
     renderChatPanel();
     pick(textFiles(5));
-    await screen.findByRole('button', { name: 'Remove notes5.txt' });
+    await screen.findByRole('button', {
+      name: 'Remove file',
+      description: 'notes5.txt',
+    });
 
     drop([new File(['notes'], 'extra.md', { type: '' })]);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Can't attach 1 file. A message carries up to 5 files. Remove one to attach another."
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove notes1.txt' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Remove file',
+        description: 'notes1.txt',
+      })
+    );
     drop([new File(['notes'], 'extra.md', { type: '' })]);
 
     expect(
-      await screen.findByRole('button', { name: 'Remove extra.md' })
+      await screen.findByRole('button', {
+        name: 'Remove file',
+        description: 'extra.md',
+      })
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

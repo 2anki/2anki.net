@@ -190,7 +190,10 @@ function emitChatError(res: Response, err: unknown): void {
   } else if (err instanceof McqExtractionFailedError) {
     sseWrite(res, 'error', { type: 'mcq_extraction_failed' });
   } else if (err instanceof ChatAttachmentsNotReplayableError) {
-    sseWrite(res, 'error', { type: 'attachments_not_replayable' });
+    sseWrite(res, 'error', {
+      type: 'attachments_not_replayable',
+      ...(err.reason === 'text_too_long' ? { reason: err.reason } : {}),
+    });
   } else if (err instanceof ChatRegenerateUnansweredTurnError) {
     sseWrite(res, 'error', { type: 'regenerate_unanswered_turn' });
   } else if (err instanceof ChatAttachmentUnreadableError) {

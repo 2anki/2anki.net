@@ -81,6 +81,7 @@ export function ChangeEmail() {
             fontSize: 'var(--text-sm)',
             color: 'var(--color-text-secondary)',
           }}
+          data-hj-suppress
         >
           {t('emailChange.pendingBody', { email: pending.new_email })}
         </p>

@@ -1133,6 +1133,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
               name="deck-name"
               className={fieldStyles.deckInput}
               placeholder={t('cardOptions.deck.namePlaceholder')}
+              data-hj-suppress
               value={deckName}
               onChange={(e) => {
                 const newName = e.target.value;
