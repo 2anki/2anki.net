@@ -484,7 +484,7 @@
     "cardType": "卡片类型",
     "cardCount_other": "{{count}} 张卡片",
     "basicOption": "基础：每条连线一张卡片（从父节点到子节点）",
-    "clozeOption": "填空：每条路径一张卡片，依次对每个节点做填空",
+    "clozeOption": "填空：每条路径一条笔记，最后一个节点之前的每个节点一张卡片",
     "wholeMapOption": "整张导图：把整棵树做成一张交互式卡片",
     "cancel": "取消",
     "myDeck": "我的牌组",

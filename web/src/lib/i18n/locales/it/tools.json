@@ -504,7 +504,7 @@
     "cardCount_one": "{{count}} carta",
     "cardCount_other": "{{count}} carte",
     "basicOption": "Basic: una carta per collegamento (genitore → figlio)",
-    "clozeOption": "Cloze: una carta per percorso, ogni nodo in cloze in sequenza",
+    "clozeOption": "Cloze: una nota per percorso, una carta per ogni nodo prima dell'ultimo",
     "wholeMapOption": "Mappa intera: l'intero albero come un'unica carta interattiva",
     "cancel": "Annulla",
     "myDeck": "Il mio mazzo",

@@ -544,7 +544,7 @@
     "cardCount_many": "{{count}} kart",
     "cardCount_other": "{{count}} karty",
     "basicOption": "Basic: jedna karta na krawędź (rodzic → dziecko)",
-    "clozeOption": "Cloze: jedna karta na ścieżkę, każdy węzeł clozowany po kolei",
+    "clozeOption": "Cloze: jedna notatka na ścieżkę, karta dla każdego węzła przed ostatnim",
     "wholeMapOption": "Cała mapa: całe drzewo jako jedna interaktywna karta",
     "cancel": "Anuluj",
     "myDeck": "Moja talia",

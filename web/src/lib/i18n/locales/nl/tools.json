@@ -504,7 +504,7 @@
     "cardCount_one": "{{count}} kaart",
     "cardCount_other": "{{count}} kaarten",
     "basicOption": "Basic: één kaart per verbinding (ouder → kind)",
-    "clozeOption": "Cloze: één kaart per pad, elke node op volgorde geclozed",
+    "clozeOption": "Cloze: één notitie per pad, een kaart voor elke node vóór de laatste",
     "wholeMapOption": "Hele map: de complete boom als één interactieve kaart",
     "cancel": "Annuleren",
     "myDeck": "Mijn deck",

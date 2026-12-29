@@ -504,7 +504,7 @@
     "cardCount_one": "{{count}} tarjeta",
     "cardCount_other": "{{count}} tarjetas",
     "basicOption": "Básica: una tarjeta por conexión (padre → hijo)",
-    "clozeOption": "Cloze: una tarjeta por ruta, cada nodo se oculta en secuencia",
+    "clozeOption": "Cloze: una nota por ruta, una tarjeta por cada nodo antes del último",
     "wholeMapOption": "Mapa completo: todo el árbol como una tarjeta interactiva",
     "cancel": "Cancelar",
     "myDeck": "Mi mazo",

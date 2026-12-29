@@ -504,7 +504,7 @@
     "cardCount_one": "{{count}} Karte",
     "cardCount_other": "{{count}} Karten",
     "basicOption": "Basic: eine Karte pro Kante (Elternknoten → Kindknoten)",
-    "clozeOption": "Cloze: eine Karte pro Pfad, jeder Knoten der Reihe nach als Cloze",
+    "clozeOption": "Cloze: eine Notiz pro Pfad, eine Karte für jeden Knoten vor dem letzten",
     "wholeMapOption": "Ganze Map: der gesamte Baum als eine interaktive Karte",
     "cancel": "Abbrechen",
     "myDeck": "Mein Stapel",

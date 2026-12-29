@@ -504,7 +504,7 @@
     "cardCount_one": "{{count}} card",
     "cardCount_other": "{{count}} cards",
     "basicOption": "Basic: one card per edge (parent to child)",
-    "clozeOption": "Cloze: one card per path, each node clozed in sequence",
+    "clozeOption": "Cloze: one note per path, a card for each node before the last",
     "wholeMapOption": "Whole map: entire tree as one interactive card",
     "cancel": "Cancel",
     "myDeck": "My deck",

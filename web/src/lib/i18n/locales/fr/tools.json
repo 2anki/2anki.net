@@ -504,7 +504,7 @@
     "cardCount_one": "{{count}} carte",
     "cardCount_other": "{{count}} cartes",
     "basicOption": "Basic : une carte par arête (parent → enfant)",
-    "clozeOption": "Cloze : une carte par chemin, chaque nœud en trou dans l'ordre",
+    "clozeOption": "Cloze : une note par chemin, une carte pour chaque nœud avant le dernier",
     "wholeMapOption": "Carte entière : tout l'arbre comme une seule carte interactive",
     "cancel": "Annuler",
     "myDeck": "Mon paquet",

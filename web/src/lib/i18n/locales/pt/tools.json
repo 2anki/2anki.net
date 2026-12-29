@@ -504,7 +504,7 @@
     "cardCount_one": "{{count}} cartão",
     "cardCount_other": "{{count}} cartões",
     "basicOption": "Basic: um cartão por conexão (pai → filho)",
-    "clozeOption": "Cloze: um cartão por caminho, cada nó em cloze em sequência",
+    "clozeOption": "Cloze: uma nota por caminho, um cartão para cada nó antes do último",
     "wholeMapOption": "Mapa inteiro: a árvore toda como um cartão interativo",
     "cancel": "Cancelar",
     "myDeck": "Meu baralho",
