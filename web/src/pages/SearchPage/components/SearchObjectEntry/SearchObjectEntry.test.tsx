@@ -56,7 +56,8 @@ describe('SearchObjectEntry rules link', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Configure rules for Organic Chemistry',
+        name: 'Configure rules',
+        description: 'Organic Chemistry',
       })
     );
 
@@ -70,7 +71,10 @@ describe('SearchObjectEntry rules link', () => {
     renderEntry({ title: 'Med & Law 101', id: 'page-xyz' });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Configure rules for Med & Law 101' })
+      screen.getByRole('button', {
+        name: 'Configure rules',
+        description: 'Med & Law 101',
+      })
     );
 
     const [destination, options] = mockNavigate.mock.calls[0];
@@ -291,5 +295,50 @@ describe('SearchObjectEntry convert button', () => {
         screen.getByText("Couldn't queue this page. Try again.")
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe('SearchObjectEntry keeps the page title out of Hotjar recordings', () => {
+  const title = 'Qzx synthetic page';
+  const pageId = '1'.repeat(32);
+
+  it('labels the Notion, preview and rules actions without the title', () => {
+    renderEntry({
+      title,
+      id: pageId,
+      url: 'https://www.notion.com/Qzx-synthetic-page',
+    });
+
+    expect(
+      document.querySelector(
+        ['aria-label', 'title', 'href']
+          .map((attribute) => `[${attribute}*="Qzx"]`)
+          .join(', ')
+      )
+    ).toBeNull();
+  });
+
+  it('describes each action by the suppressed page title', () => {
+    renderEntry({
+      title,
+      id: pageId,
+      url: 'https://www.notion.com/Qzx-synthetic-page',
+    });
+
+    expect(
+      screen.getByText(title).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Open in Notion', description: title })
+    ).toHaveAttribute('href', `https://www.notion.so/${pageId}`);
+    expect(
+      screen.getByRole('link', { name: 'Preview', description: title })
+    ).toHaveAttribute('href', `/preview/${pageId}`);
+    expect(
+      screen.getByRole('button', {
+        name: 'Configure rules',
+        description: title,
+      })
+    ).toBeInTheDocument();
   });
 });

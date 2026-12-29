@@ -45,9 +45,9 @@
     "inProgress": "処理中",
     "convertToAnki": "Anki に変換",
     "convert": "変換",
-    "openInNotion": "{{title}} を Notion で開く",
-    "preview": "{{title}} をプレビュー",
-    "configureRules": "{{title}} のルールを設定"
+    "openInNotion": "Notion で開く",
+    "preview": "プレビュー",
+    "configureRules": "ルールを設定"
   },
   "flashcardType": {
     "new": "新規"

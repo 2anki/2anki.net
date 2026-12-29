@@ -7,6 +7,7 @@ import { ErrorPresenter } from '../../components/errors/ErrorPresenter';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { UserNotice } from '../../lib/errors/UserNotice';
+import { notionPageLink } from '../../lib/notion/notionLinkWithoutTitle';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './PreviewPage.module.css';
 import { usePreviewStream } from './usePreviewStream';
@@ -213,10 +214,10 @@ export default function PreviewPage({ setError }: Readonly<PreviewPageProps>) {
               >
                 {converting ? t('page.converting') : t('page.convertToAnki')}
               </button>
-              {pageUrl && (
+              {pageUrl && id && (
                 <a
                   className={styles.pageLink}
-                  href={pageUrl}
+                  href={notionPageLink(id)}
                   target="_blank"
                   rel="noreferrer"
                 >

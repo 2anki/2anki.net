@@ -39,6 +39,7 @@ import {
   writeStoredDeckSort,
 } from '../lib/deckSort';
 import { track } from '../../../lib/analytics/track';
+import { notionPageLink } from '../../../lib/notion/notionLinkWithoutTitle';
 
 const formatRelativeTime = (iso: string | null | undefined): string | null => {
   if (iso == null || iso.length === 0) return null;
@@ -922,7 +923,7 @@ export default function NotionSubscriptions({
                           {sub.notion_page_url != null &&
                           sub.notion_page_url.length > 0 ? (
                             <a
-                              href={sub.notion_page_url}
+                              href={notionPageLink(sub.notion_page_id)}
                               target="_blank"
                               rel="noreferrer"
                             >
@@ -1006,7 +1007,7 @@ export default function NotionSubscriptions({
                                 <a
                                   role="menuitem"
                                   className={styles.decksItemMenuItem}
-                                  href={sub.notion_page_url}
+                                  href={notionPageLink(sub.notion_page_id)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={() => setOpenMenuId(null)}

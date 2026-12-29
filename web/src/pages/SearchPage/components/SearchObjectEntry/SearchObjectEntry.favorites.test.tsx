@@ -46,7 +46,8 @@ describe('SearchObjectEntry rules link from favorites', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Configure rules for Organic Chemistry',
+        name: 'Configure rules',
+        description: 'Organic Chemistry',
       })
     );
 

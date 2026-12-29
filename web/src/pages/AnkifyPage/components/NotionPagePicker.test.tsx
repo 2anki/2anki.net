@@ -46,12 +46,29 @@ describe('NotionPagePicker — link to source Notion page', () => {
     const link = await screen.findByRole('link', {
       name: /^open in notion \(new tab\)$/i,
     });
-    expect(link).toHaveAttribute(
-      'href',
-      'https://www.notion.so/Slash-commands-abc123'
-    );
+    expect(link).toHaveAttribute('href', 'https://www.notion.so/page1');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+
+  test('links to the page without its title slug', async () => {
+    const backend = makeBackend([
+      samplePage({
+        id: 'd'.repeat(32),
+        title: 'Qzx synthetic page',
+        url: 'https://www.notion.com/Qzx-synthetic-page',
+      }),
+    ]);
+    renderPicker(backend);
+
+    const link = await screen.findByRole('link', {
+      name: /^open in notion \(new tab\)$/i,
+    });
+    expect(link).toHaveAttribute(
+      'href',
+      `https://www.notion.so/${'d'.repeat(32)}`
+    );
+    expect(document.querySelector('[href*="Qzx"]')).toBeNull();
   });
 
   test('renders a "Set rules" link to /rules/<page id> using the same id as make-deck', async () => {

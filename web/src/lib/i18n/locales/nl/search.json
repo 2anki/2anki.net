@@ -45,9 +45,9 @@
     "inProgress": "Bezig",
     "convertToAnki": "Converteren naar Anki",
     "convert": "Converteren",
-    "openInNotion": "{{title}} openen in Notion",
-    "preview": "Voorbeeld van {{title}}",
-    "configureRules": "Regels instellen voor {{title}}"
+    "openInNotion": "Openen in Notion",
+    "preview": "Voorbeeld",
+    "configureRules": "Regels instellen"
   },
   "flashcardType": {
     "new": "Nieuw"

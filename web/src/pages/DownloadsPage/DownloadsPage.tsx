@@ -71,6 +71,7 @@ import { ProducerPrompt } from './components/ProducerPrompt';
 import { ConversionReportModal } from './components/ConversionReportModal/ConversionReportModal';
 import { getThinDeckSignal } from './helpers/getThinDeckSignal';
 import { parseMonthlyLimitPayload } from './components/ConversionResult/parseMonthlyLimitPayload';
+import { notionLinkWithoutTitle } from '../../lib/notion/notionLinkWithoutTitle';
 import styles from './DownloadsPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 
@@ -225,7 +226,8 @@ export function renderJobStatusCell(
         <span>{t('downloads.done')}</span>
       ) : (
         <a
-          href={notionUrl}
+          href={notionLinkWithoutTitle(notionUrl) ?? notionUrl}
+          data-hj-suppress
           target="_blank"
           rel="noopener noreferrer"
           className={styles.downloadButton}

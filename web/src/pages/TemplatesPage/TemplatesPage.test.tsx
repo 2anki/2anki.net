@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TemplatesPage from './TemplatesPage';
+import { PREVIEW_READY_TYPE } from './components/PreviewFrame';
 import i18n from '../../lib/i18n';
 import * as templatesApi from '../../lib/backend/templates';
 import { NoteTypeStarter } from '../../lib/backend/templates';
@@ -230,7 +231,7 @@ describe('TemplatesPage', () => {
     expect(screen.getByText('Back')).toBeInTheDocument();
   });
 
-  it('renders the modal preview iframes with the field content in srcDoc', async () => {
+  it('hands the field content to the modal preview frames once they say ready', async () => {
     getDefaults.mockResolvedValue([sampleStarter]);
     renderPage();
 
@@ -238,14 +239,30 @@ describe('TemplatesPage', () => {
     fireEvent.click(name);
     await screen.findByRole('dialog');
 
-    const frontFrame = screen.getByTitle(
-      'Clean Basic front preview'
-    ) as HTMLIFrameElement;
-    const backFrame = screen.getByTitle(
-      'Clean Basic back preview'
-    ) as HTMLIFrameElement;
-    expect(frontFrame.srcdoc).toContain('Capital of France?');
-    expect(backFrame.srcdoc).toContain('Paris');
+    const delivered = (title: string) => {
+      const frame = screen.getByTitle(title) as HTMLIFrameElement;
+      const target = frame.contentWindow;
+      if (target == null) throw new Error('frame has no window');
+      const postMessage = vi.spyOn(target, 'postMessage');
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PREVIEW_READY_TYPE },
+          source: target,
+        })
+      );
+      return postMessage.mock.calls.at(-1)?.[0];
+    };
+    expect(delivered('Front')).toEqual(
+      expect.objectContaining({
+        html: expect.stringContaining('Capital of France?'),
+      })
+    );
+    expect(delivered('Back')).toEqual(
+      expect.objectContaining({ html: expect.stringContaining('Paris') })
+    );
+    expect(
+      (screen.getByTitle('Front') as HTMLIFrameElement).srcdoc
+    ).not.toContain('Capital of France?');
   });
 
   it('opens a preview dialog when the Preview button is clicked', async () => {
@@ -253,7 +270,8 @@ describe('TemplatesPage', () => {
     renderPage();
 
     const previewButton = await screen.findByRole('button', {
-      name: /preview clean basic/i,
+      name: 'Preview',
+      description: 'Clean Basic',
     });
     fireEvent.click(previewButton);
 

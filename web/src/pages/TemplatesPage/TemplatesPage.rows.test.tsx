@@ -64,10 +64,16 @@ describe('TemplatesPage rows for saved note types', () => {
     const row = within(section).getByRole('listitem');
     expect(within(row).getByText('Word · Meaning')).toBeInTheDocument();
     expect(
-      within(row).getByRole('link', { name: 'Edit My vocabulary' })
+      within(row).getByRole('link', {
+        name: 'Edit',
+        description: 'My vocabulary',
+      })
     ).toHaveAttribute('href', '/templates/edit/mine');
     expect(
-      within(row).getByRole('button', { name: 'Delete My vocabulary' })
+      within(row).getByRole('button', {
+        name: 'Delete',
+        description: 'My vocabulary',
+      })
     ).toBeInTheDocument();
   });
 
@@ -77,7 +83,10 @@ describe('TemplatesPage rows for saved note types', () => {
 
     const row = await screen.findByRole('listitem');
     expect(
-      within(row).getByRole('button', { name: 'Vorschau von My vocabulary' })
+      within(row).getByRole('button', {
+        name: 'Vorschau',
+        description: 'My vocabulary',
+      })
     ).toHaveTextContent('Vorschau');
     expect(within(row).getByText('Herunterladen')).toBeInTheDocument();
   });

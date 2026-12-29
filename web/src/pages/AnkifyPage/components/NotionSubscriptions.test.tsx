@@ -356,12 +356,39 @@ describe('NotionSubscriptions sync copy', () => {
     const openInNotion = await screen.findByRole('menuitem', {
       name: /^open in notion$/i,
     });
-    expect(openInNotion).toHaveAttribute('href', 'https://notion.so/My-deck');
+    expect(openInNotion).toHaveAttribute(
+      'href',
+      `https://www.notion.so/${'a'.repeat(32)}`
+    );
 
     const editSettings = screen.getByRole('menuitem', {
       name: /^edit settings$/i,
     });
     expect(editSettings).toHaveAttribute('href', `/rules/${'a'.repeat(32)}`);
+  });
+
+  test('links the page title and "Open in Notion" without the title slug', async () => {
+    const backend = makeBackend({
+      listAnkifySubscriptions: vi.fn(async () => [
+        sampleSubscription({
+          id: 12,
+          notion_page_id: 'c'.repeat(32),
+          notion_page_title: 'Qzx synthetic deck',
+          notion_page_url: 'https://www.notion.com/Qzx-synthetic-deck',
+        }),
+      ]),
+    });
+
+    renderSubs(backend);
+
+    expect(
+      await screen.findByRole('link', { name: 'Qzx synthetic deck' })
+    ).toHaveAttribute('href', `https://www.notion.so/${'c'.repeat(32)}`);
+    fireEvent.click(screen.getByRole('button', { name: /^page actions$/i }));
+    expect(
+      await screen.findByRole('menuitem', { name: /^open in notion$/i })
+    ).toHaveAttribute('href', `https://www.notion.so/${'c'.repeat(32)}`);
+    expect(document.querySelector('[href*="Qzx"]')).toBeNull();
   });
 
   test('clicking "Update now" calls refreshAnkifySubscription with the row id and shows a success flash', async () => {
