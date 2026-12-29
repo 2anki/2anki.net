@@ -24,6 +24,7 @@ import UsersRepository from '../../data_layer/UsersRepository';
 import UploadController from './UploadController';
 import { GetDropboxUploadsUseCase } from '../../usecases/uploads/GetDropboxUploadsUseCase';
 import { DeleteDropboxUploadUseCase } from '../../usecases/uploads/DeleteDropboxUploadUseCase';
+import { ConnectorUploadNotFoundError } from '../../usecases/uploads/ConnectorUploadNotFoundError';
 import { fakeUploadServiceDeps } from '../../test/fakes/uploadServiceDeps';
 
 function makeController(
@@ -187,12 +188,12 @@ describe('UploadController.deleteDropboxUpload', () => {
     );
   });
 
-  it('returns 404 when use case throws', async () => {
+  it('returns 404 when the use case finds no upload for the owner', async () => {
     const getUseCase = {
       execute: vi.fn(),
     } as unknown as GetDropboxUploadsUseCase;
     const deleteUseCase = {
-      execute: vi.fn().mockRejectedValue(new Error('Not found')),
+      execute: vi.fn().mockRejectedValue(new ConnectorUploadNotFoundError()),
     } as unknown as DeleteDropboxUploadUseCase;
     const controller = makeController(getUseCase, deleteUseCase);
     const { res, status, json } = makeRes(42);
