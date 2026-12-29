@@ -89,7 +89,7 @@ describe('Notion page pickers when Notion is down', () => {
     expect(screen.queryByText(RAW_OUTAGE_MESSAGE)).toBeNull();
   });
 
-  it('keeps the server text out of the import page picker', async () => {
+  it('leaves the import page picker with no rows and no message, not the server text', async () => {
     render(
       <ImportPagePicker
         selectedPageId={null}
@@ -108,5 +108,9 @@ describe('Notion page pickers when Notion is down', () => {
       expect(screen.getByRole('button', { name: /search/i })).toBeEnabled()
     );
     expect(screen.queryByText(RAW_OUTAGE_MESSAGE)).toBeNull();
+    expect(screen.queryByText(/no pages found/i)).toBeNull();
+    expect(
+      screen.getAllByRole('button').map((button) => button.textContent)
+    ).toEqual(['Search']);
   });
 });

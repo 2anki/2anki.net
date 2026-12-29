@@ -126,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion nous limite en débit pour le moment.",
-      "detail": "Attends une minute et convertis à nouveau."
+      "detail": "Attends une minute et réessaie."
     },
     "notion_object_not_found": {
       "title": "Nous n'avons pas pu ouvrir cette page Notion.",

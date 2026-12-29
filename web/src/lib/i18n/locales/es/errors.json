@@ -126,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion nos está limitando las solicitudes ahora mismo.",
-      "detail": "Espera un minuto y convierte de nuevo."
+      "detail": "Espera un minuto y vuelve a intentarlo."
     },
     "notion_object_not_found": {
       "title": "No pudimos abrir esa página de Notion.",

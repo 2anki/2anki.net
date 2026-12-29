@@ -202,6 +202,13 @@ export type DeleteAccountProof = { password: string } | { code: string };
 
 export type DeleteAccountProofMethod = 'password' | 'email_code';
 
+async function readSearchBody(response: Response) {
+  if (response.ok) {
+    return response.json();
+  }
+  return response.json().catch(() => ({}));
+}
+
 function deleteFailed(
   what: string,
   status: number
@@ -379,7 +386,7 @@ export class Backend {
     const favorites = await this.getFavorites();
     const url = `${this.baseURL}notion/top-level-pages`;
     const response = await post(url, { query });
-    const data = await response.json();
+    const data = await readSearchBody(response);
     if (!response.ok) {
       throw this.searchFailure(response.status, data, url);
     }
@@ -483,7 +490,7 @@ export class Backend {
     } else {
       const url = `${this.baseURL}notion/pages`;
       const response = await post(url, { query });
-      data = await response.json();
+      data = await readSearchBody(response);
       if (!response.ok) {
         throw this.searchFailure(response.status, data, url);
       }

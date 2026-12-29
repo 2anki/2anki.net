@@ -385,7 +385,7 @@ const UPLOAD_CODE_DEFAULTS: Partial<
   },
   notion_rate_limit: {
     title: 'Notion is rate-limiting us right now.',
-    detail: 'Wait a minute and convert again.',
+    detail: 'Wait a minute and try again.',
   },
   notion_unavailable: {
     title: 'Notion is having trouble right now.',

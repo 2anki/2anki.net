@@ -123,7 +123,7 @@
     },
     "notion_rate_limit": {
       "title": "現在 Notion からレート制限を受けています。",
-      "detail": "1 分ほど待ってから、もう一度変換してください。"
+      "detail": "1 分ほど待ってから、もう一度お試しください。"
     },
     "notion_object_not_found": {
       "title": "その Notion ページを開けませんでした。",

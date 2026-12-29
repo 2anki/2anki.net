@@ -469,7 +469,7 @@ describe('classifyUploadError — new error codes', () => {
     const body: UploadErrorBody = { code: 'notion_rate_limit', message: 'raw' };
     const result = classifyUploadError(body);
     expect(result.title).toBe('Notion is rate-limiting us right now.');
-    expect(result.detail).toContain('Wait a minute');
+    expect(result.detail).toBe('Wait a minute and try again.');
   });
 
   it('notion_object_not_found returns the page-not-found copy', () => {

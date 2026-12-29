@@ -132,7 +132,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion teraz nas ogranicza.",
-      "detail": "Odczekaj minutę i przekonwertuj ponownie."
+      "detail": "Odczekaj minutę i spróbuj ponownie."
     },
     "notion_object_not_found": {
       "title": "Nie udało się otworzyć tej strony Notion.",

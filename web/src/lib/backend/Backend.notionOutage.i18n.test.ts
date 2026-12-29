@@ -76,7 +76,7 @@ describe('Notion outage and error screens in Russian', () => {
 
       expect(await failureOf(call)).toEqual({
         title: ruErrors.upload.notion_rate_limit.title,
-        detail: ruErrors.upload.notion_rate_limit.detail,
+        detail: 'Подожди минуту и попробуй снова.',
       });
     }
   );

@@ -126,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion beperkt onze verzoeken op dit moment.",
-      "detail": "Wacht een minuut en converteer opnieuw."
+      "detail": "Wacht een minuut en probeer het opnieuw."
     },
     "notion_object_not_found": {
       "title": "We konden die Notion-pagina niet openen.",

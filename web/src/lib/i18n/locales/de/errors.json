@@ -126,7 +126,7 @@
     },
     "notion_rate_limit": {
       "title": "Notion drosselt uns gerade.",
-      "detail": "Warte eine Minute und konvertiere erneut."
+      "detail": "Warte eine Minute und versuch es erneut."
     },
     "notion_object_not_found": {
       "title": "Wir konnten diese Notion-Seite nicht öffnen.",
