@@ -144,7 +144,7 @@
       "downloadDeck": "下载牌组",
       "makeAnother": "再做一个牌组",
       "feedbackLabel": "你的体验如何？",
-      "multipleChoice": "{{count}} 道多选题",
+      "multipleChoice": "{{count}} 道选择题",
       "decksReady_other": "{{count}} 个牌组已准备好",
       "download": "下载",
       "downloadAll": "全部下载（zip）",
@@ -209,9 +209,9 @@
       "uploadFileAria": "上传文件",
       "mcqPreviewHeading": "预览",
       "mcqAnswerNote": "在 Anki 中打开你下载的牌组，即可看到完整的题目，并高亮显示正确答案。",
-      "mcqSummary_other": "你的牌组包含 {{count}} 张多选题卡片。每张卡片显示一个题干和带标签的选项。在 Anki 中点选正确选项即可显示答案。",
+      "mcqSummary_other": "你的牌组包含 {{count}} 张选择题卡片。每张卡片显示一个题干和带标签的选项。在 Anki 中点选正确选项即可显示答案。",
       "mcqSkipped": "已跳过 {{count}} 道，未标记答案",
-      "mcqSkippedHint": "在 Notion 中标记正确选项，即可将它们呈现为多选题。可以使用 Notion 复选框，或将正确的项目符号加粗。",
+      "mcqSkippedHint": "在 Notion 中标记正确选项，即可将它们呈现为选择题。可以使用 Notion 复选框，或将正确的项目符号加粗。",
       "emptyMarkdownLossy": "Notion 的 Markdown 导出会把折叠列表展平。请将此页面重新导出为 HTML，折叠列表就会变成闪卡。",
       "emptyGoogleDoc": "你的文档已转换，但我们没有看到可以转成卡片的项目符号结构。请调整文档，让每个问题成为顶层项目符号，答案缩进在其下方，然后重试。<exampleLink>查看可用的示例</exampleLink>",
       "emptySheet": "表格需要一列问题和一列答案。请确认你的表格至少有两列，然后重试。",
@@ -239,7 +239,7 @@
       "emptyFileTitle": "此文件是空的",
       "emptyFileBody": "它是 0 字节，没有可转换的内容。如果它在 OneDrive、iCloud Drive 或 Google Drive 中，请先打开一次，让它下载到你的电脑，然后再次选择。",
       "sampleSuccessNote": "这是一个示例牌组。接下来转换你自己的文件吧。",
-      "sampleOptionsNote": "此示例开启了 3 个卡片选项：将粗体文字视为输入、多选题（MCQ）和重叠填空。处理你自己的文件时，请在卡片选项中开启它们。",
+      "sampleOptionsNote": "此示例开启了 3 个卡片选项：将粗体文字视为输入、选择题（MCQ）和重叠填空。处理你自己的文件时，请在卡片选项中开启它们。",
       "convertYourOwn": "转换你自己的文件",
       "emptyAllFiltered": "卡片筛选条件过滤掉了所有卡片。如果你开启了精选（🍒）或跳过（🥑），请标记你想要的折叠列表，或关闭筛选，然后重新转换。",
       "readingNext": "请把每个问题放在一个折叠列表中，或写成标题并在下方给出答案，然后重新转换。",
@@ -291,7 +291,7 @@
       "reattachPrefix": "重新附加",
       "reattachSuffix": "以转换",
       "aiOn": "AI 已开启",
-      "aiOnBody": "Claude 为你编写卡片。告诉它重点关注什么：高频考点、更多多选题，或每个列表一个填空。",
+      "aiOnBody": "Claude 为你编写卡片。告诉它重点关注什么：高频考点、更多选择题，或每个列表一个填空。",
       "aiOff": "AI 已关闭",
       "aiOffBody": "你会得到基于文件结构、按规则生成的卡片。",
       "aiOffIncluded": "你的方案已包含 Claude 卡片。",
@@ -325,8 +325,8 @@
     "explore": {
       "heading": "制作更好的牌组",
       "sub": "三个值得了解的设置。",
-      "mcqBody": "把你标记的问题变成多选题卡片：勾选一个选项，或在 Notion 导出文件中将一个项目符号加粗。它不会编写新的问题。",
-      "mcqCta": "开启多选题",
+      "mcqBody": "把你标记的问题变成选择题卡片：勾选一个选项，或在 Notion 导出文件中将一个项目符号加粗。它不会编写新的问题。",
+      "mcqCta": "开启选择题",
       "photoBody": "拍下教科书页面、课堂幻灯片或手写笔记。2anki 会根据图片制作卡片。",
       "freePhotoHint": "免费方案：每月 5 张照片",
       "deckDefaults": "牌组默认设置",
@@ -586,7 +586,7 @@
       "aiChatDesc": "与 Claude 一起起草和完善卡片",
       "photoTitle": "照片转牌组",
       "photoDesc": "拍下一页或一张幻灯片，AI 会把它变成卡片",
-      "mcqTitle": "多选题",
+      "mcqTitle": "选择题",
       "mcqDesc": "测验式卡片，最多 7 个选项",
       "occlusionTitle": "图片遮挡",
       "occlusionDesc": "根据任何图表制作遮挡再揭示的卡片",
@@ -797,7 +797,7 @@
       "presetsHint": "添加一个起点，然后在下方的输入框中编辑。",
       "presets": {
         "mcqOnFront": {
-          "label": "正面显示多选题"
+          "label": "正面显示选择题"
         },
         "oneCardPerItem": {
           "label": "每项一张卡片"
@@ -860,8 +860,8 @@
     "pagePairsAiNote": "“每两页一张卡片”已开启，因此仅含 PDF 的上传会跳过 AI 转换。每两页会变成一张图片卡片。",
     "cherryDefaultsWarning": "精选已对每个使用这些默认设置的上传和 Notion 页面开启。只有标有 🍒 的折叠列表会变成卡片，所以没有任何 🍒 的页面不会生成卡片。请标记你想要的折叠列表，或关闭精选。",
     "mcq": {
-      "heading": "多选题（MCQ）",
-      "aria": "启用多选题",
+      "heading": "选择题（MCQ）",
+      "aria": "启用选择题",
       "off": "关闭",
       "on": "开启",
       "introPrefix": "开启后，照片转牌组和 AI 聊天会生成 MCQ。你也可以用 MCQ 语法自己编写。请参阅",

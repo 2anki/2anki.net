@@ -28,7 +28,7 @@
     "aiCredits": "AI 积分",
     "aiFlashcards": "由 PDF 和文档生成 AI 闪卡",
     "photoToDeck": "照片转牌组（Claude Vision）",
-    "aiMcq": "AI 多选题（MCQ）",
+    "aiMcq": "AI 选择题（MCQ）",
     "aiCardTemplate": "AI 卡片模板草拟",
     "imageOcclusion": "图片遮挡",
     "mindMaps": "思维导图",

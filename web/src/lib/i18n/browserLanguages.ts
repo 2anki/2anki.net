@@ -17,6 +17,10 @@ export function isTraditionalChinese(code: string): boolean {
   return subtags.some((subtag) => TRADITIONAL_CHINESE_REGIONS.has(subtag));
 }
 
+function isBareChinese(code: string): boolean {
+  return code.toLowerCase() === 'zh';
+}
+
 function navigatorLanguages(): string[] {
   const browser = globalThis.navigator;
   if (browser == null) return [];
@@ -29,8 +33,16 @@ function navigatorLanguages(): string[] {
 export const browserLanguagesDetector: CustomDetector = {
   name: BROWSER_LANGUAGES_DETECTOR,
   lookup() {
-    const languages = navigatorLanguages().filter(
-      (language) => !isTraditionalChinese(language)
+    const browserLanguages = navigatorLanguages();
+    const firstTraditional = browserLanguages.findIndex(isTraditionalChinese);
+    const languages = browserLanguages.filter(
+      (language, index) =>
+        !isTraditionalChinese(language) &&
+        !(
+          isBareChinese(language) &&
+          firstTraditional !== -1 &&
+          firstTraditional < index
+        )
     );
     return languages.length > 0 ? languages : undefined;
   },

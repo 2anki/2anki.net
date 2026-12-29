@@ -112,6 +112,18 @@ describe('i18n language detection', () => {
     expect(await detectLanguage()).toBe('ja');
   });
 
+  it.each([
+    [['zh-TW', 'zh', 'en-US', 'en'], 'en'],
+    [['zh-HK', 'zh', 'ja-JP'], 'ja'],
+  ])(
+    'skips the bare zh a Traditional Chinese browser %j reports after its region',
+    async (browserLanguages, expected) => {
+      localStorage.clear();
+      setNavigatorLanguages(browserLanguages);
+      expect(await detectLanguage()).toBe(expected);
+    }
+  );
+
   it('keeps Simplified Chinese for a Traditional Chinese browser that chose it', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'zh');
     setNavigatorLanguage('zh-TW');

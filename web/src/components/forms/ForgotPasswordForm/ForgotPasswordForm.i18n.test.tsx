@@ -78,6 +78,10 @@ describe('ForgotPasswordForm sent state in every locale', () => {
       'ru',
       'Если у reader@example.com есть аккаунт 2anki, ссылка для сброса пароля уже в пути. Нажми на неё, чтобы сбросить пароль. Она истекает через 15 минут.',
     ],
+    [
+      'zh',
+      '如果 reader@example.com 有 2anki 账户，密码重置链接正在发送途中。点击它即可重置密码。链接将在 15 分钟后过期。',
+    ],
   ])(
     'claims no more than the server knows in %s',
     async (language, expected) => {
@@ -141,6 +145,7 @@ describe('ForgotPasswordForm failed send in every locale', () => {
       'ru',
       'Не удалось отправить ссылку сейчас. Попробуй ещё раз через минуту.',
     ],
+    ['zh', '暂时无法发送链接。请稍后重试。'],
   ])('reports the failed send in %s', async (language, expected) => {
     await i18n.changeLanguage(language);
     mockRequestMagicLink.mockResolvedValue({

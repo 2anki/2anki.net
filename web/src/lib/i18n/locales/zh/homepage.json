@@ -30,12 +30,12 @@
     "hideAnswer": "隐藏答案",
     "noteTypes": {
       "label": "笔记类型",
-      "basic": "Basic",
+      "basic": "基础",
       "reversed": "基础及反向",
       "cloze": "填空",
       "overlappingCloze": "重叠填空",
       "input": "输入答案",
-      "mcq": "多选题",
+      "mcq": "选择题",
       "occlusion": "图片遮挡"
     },
     "hints": {
@@ -43,7 +43,7 @@
       "cloze": "开启“填空”后，行内代码会变成空白。",
       "overlappingCloze": "开启“重叠填空”后，每个列表项都会有一张卡片。",
       "input": "开启“将粗体文字视为输入”后，你需要输入粗体词。",
-      "mcq": "开启“多选题（MCQ）”后，勾选的选项就是答案。",
+      "mcq": "开启“选择题（MCQ）”后，勾选的选项就是答案。",
       "occlusion": "在图片遮挡工具中，给每个标签画一个框。"
     },
     "samples": {
@@ -124,8 +124,8 @@
     "notesAnswer": "在 Notion 中，把问题写在折叠列表的标题里，答案放在折叠列表内。在其他文件中，写成问题和答案成对的形式，或使用标题，把答案放在标题下面。",
     "claudeQuestion": "我的笔记没有折叠列表或标题，也能用吗？",
     "claudeAnswer": "勾选“{{choice}}”。Claude（Anthropic）会读取文件中的文字并编写卡片，你可以先免费查看示例。它使用 AI 积分，每个通行证和 Pro 都附带积分。",
-    "typesQuestion": "能制作填空和多选题卡片吗？",
-    "typesAnswer": "可以。2anki 可以制作基础、填空、输入答案和多选题卡片，你还可以在<page>卡片选项</page>中选择正面和背面的外观。",
+    "typesQuestion": "能制作填空和选择题卡片吗？",
+    "typesAnswer": "可以。2anki 可以制作基础、填空、输入答案和选择题卡片，你还可以在<page>卡片选项</page>中选择正面和背面的外观。",
     "cancelAnswer": "可以，在账户中一键取消。通行证是一次性付款，无需取消。"
   },
   "hero": {
