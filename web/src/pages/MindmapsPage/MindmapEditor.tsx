@@ -52,6 +52,8 @@ import {
 
 const FREE_NODE_LIMIT = 50;
 
+const KEYS_A_FOCUSED_CONTROL_OWNS = new Set(['Tab', 'Enter', 'Backspace']);
+
 function enforcedNodeLimitFor(
   access: MindmapAccessInfo | undefined
 ): number | null {
@@ -998,11 +1000,17 @@ export function MindmapEditor() {
       );
     }
 
+    function isKeyOwnedByFocusedControl(e: KeyboardEvent): boolean {
+      return (
+        KEYS_A_FOCUSED_CONTROL_OWNS.has(e.key) && isInteractiveControl(e.target)
+      );
+    }
+
     function handleKeyDown(e: KeyboardEvent) {
       if (
         isEditableTarget(e.target) ||
         isInsideDialog(e.target) ||
-        isInteractiveControl(e.target)
+        isKeyOwnedByFocusedControl(e)
       ) {
         return;
       }

@@ -192,6 +192,33 @@ describe('MindmapEditor keyboard shortcuts outside the graph', () => {
     }
   );
 
+  it('leaves Tab to a focused node toolbar button', async () => {
+    const { nodeCount } = await renderEditor();
+    const rename = within(screen.getByTestId('react-flow')).getByRole(
+      'button',
+      { name: 'Rename' }
+    );
+    rename.focus();
+
+    const notPrevented = fireEvent.keyDown(rename, { key: 'Tab' });
+
+    expect(notPrevented).toBe(true);
+    expect(nodeCount()).toBe(1);
+  });
+
+  it('still runs the Ctrl+L tidy shortcut while a button has focus', async () => {
+    await renderEditor();
+    const download = screen.getByRole('button', { name: /Download deck/ });
+    download.focus();
+
+    const notPrevented = fireEvent.keyDown(download, {
+      key: 'l',
+      ctrlKey: true,
+    });
+
+    expect(notPrevented).toBe(false);
+  });
+
   it('still adds a child node when Tab is pressed on the graph', async () => {
     const { nodeCount } = await renderEditor();
     expect(nodeCount()).toBe(1);

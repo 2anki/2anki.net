@@ -174,6 +174,17 @@ describe('useDeleteMindmap', () => {
     );
   });
 
+  it('rejects when the session expired and the delete was redirected', async () => {
+    mockDel.mockResolvedValue(null);
+    const { result } = renderHook(() => useDeleteMindmap(), {
+      wrapper: createWrapper(),
+    });
+
+    await expect(result.current.mutateAsync('uuid-1')).rejects.toThrow(
+      'Deleting the mind map failed (redirected)'
+    );
+  });
+
   it('resolves when the server deletes the map', async () => {
     mockDel.mockResolvedValue(new Response(null, { status: 204 }));
     const { result } = renderHook(() => useDeleteMindmap(), {
