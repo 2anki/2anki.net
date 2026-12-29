@@ -292,7 +292,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV hängt an jeder Karte im Stapel."
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -376,7 +376,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV hängt an jeder Karte im Stapel."
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -390,7 +390,7 @@
       "faqs": {
         "0": {
           "q": "Liest es eingescannte PDFs?",
-          "a": "Nur wenn der Scan eine Textebene (OCR) hat. Die meisten aktuellen Lehrbücher und Folienexporte haben eine. Auch das Foto einer Seite ohne Textebene kann zu Bildkarten werden: 2anki fragt, ob zwei Seiten eine Karte ergeben oder jede Seite eine eigene. Für Textkarten schickst du die Datei zuerst durch ein OCR-Tool, das können macOS Vorschau und Adobe Acrobat. Schalte danach „Text aus PDFs extrahieren“ in den Kartenoptionen ein."
+          "a": "Nur wenn der Scan eine Textebene (OCR) hat. Die meisten aktuellen Lehrbücher und Folienexporte haben eine. Auch das Foto einer Seite ohne Textebene kann zu Bildkarten werden: 2anki fragt, ob zwei Seiten eine Karte ergeben oder jede Seite eine eigene. Für Textkarten schickst du die Datei zuerst durch ein OCR-Tool, etwa Vorschau unter macOS oder Adobe Acrobat. Schalte danach „Text aus PDFs extrahieren“ in den Kartenoptionen ein."
         },
         "1": {
           "q": "Wie entscheidet es, was zur Karte wird?",
