@@ -477,6 +477,7 @@
     "deleteNodeConfirm": "Questo nodo ha dei figli. Eliminarlo insieme a tutti i collegamenti connessi?",
     "layoutUpdated": "Layout aggiornato",
     "exportNodeUnreadable": "Un nodo di questa mappa è troppo grande o ha troppa formattazione annidata per essere esportato. Accorcia o semplifica il testo, poi scarica di nuovo il mazzo.",
+    "exportUnsavedChanges": "Le tue ultime modifiche non sono salvate, quindi il mazzo non è stato scaricato. Riprova tra un momento.",
     "deckDownloaded": "Mazzo scaricato. Aprilo in Anki per iniziare a studiare.",
     "deckSaved": "Mazzo scaricato e salvato tra I miei mazzi.",
     "nodesExcluded_one": "Mazzo scaricato. {{count}} nodo non collegato è stato escluso. Collegalo o esporta l'intera mappa.",

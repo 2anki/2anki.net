@@ -477,6 +477,7 @@
     "deleteNodeConfirm": "This node has children. Delete it and all connected edges?",
     "layoutUpdated": "Layout updated",
     "exportNodeUnreadable": "A node in this map is too large or has too much nested formatting to export. Shorten or simplify its text, then download the deck again.",
+    "exportUnsavedChanges": "Your latest changes aren't saved, so the deck wasn't downloaded. Try again in a moment.",
     "deckDownloaded": "Deck downloaded. Open it in Anki to start studying.",
     "deckSaved": "Deck downloaded and saved to My decks.",
     "nodesExcluded_one": "Deck downloaded. {{count}} unconnected node was left out. Connect it or export the whole map.",

@@ -414,11 +414,20 @@ export function MindmapEditor() {
   }
 
   const seededMapId = useRef<string | null>(null);
+  const localRevision = useRef(0);
+  const savedRevision = useRef(0);
+  const pendingSave = useRef<{
+    nodes: Node[];
+    edges: Edge[];
+    revision: number;
+  } | null>(null);
+  const inFlightSave = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     if (map == null) return;
 
     if (seededMapId.current === map.id) {
+      if (savedRevision.current !== localRevision.current) return;
       setNodes((current) =>
         current.map((n) => {
           const serverNode = map.data.nodes.find((sn) => sn.id === n.id);
@@ -490,57 +499,85 @@ export function MindmapEditor() {
     }
   }, [map, setNodes, setEdges, rfInstance]);
 
-  const persistData = useCallback(
-    (ns: Node[], es: Edge[]) => {
-      if (saveTimer.current != null) clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => {
-        const data: MindmapData = {
-          nodes: ns.map((n) => {
-            const sizePinnedForEdit =
-              (n.data as { sizePinnedForEdit?: boolean }).sizePinnedForEdit ===
-              true;
-            return {
-              id: n.id,
-              label: String(n.data.label ?? ''),
-              position: { x: n.position.x, y: n.position.y },
-              width: sizePinnedForEdit ? undefined : n.width,
-              height: sizePinnedForEdit ? undefined : n.height,
-              color: (n.data as { color?: string | null }).color ?? null,
-              image:
-                (n.data as { image?: MindmapData['nodes'][number]['image'] })
-                  .image ?? undefined,
-            };
-          }),
-          edges: es.map((e) => ({ source: e.source, target: e.target })),
-        };
-        if (
-          savesBlockedByNodeLimitRef.current &&
-          enforcedNodeLimit != null &&
-          data.nodes.length > enforcedNodeLimit
-        ) {
-          return;
-        }
-        updateMindmap.mutate(
-          { data },
-          {
-            onSuccess: () => {
-              blockSavesByNodeLimit(false);
-              setSavesRefusedForLinks(false);
-            },
-            onError: (error) => {
-              setSavesRefusedForLinks(
-                error instanceof MindmapTooManyLinksError
-              );
-              const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
-              if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
-              blockSavesByNodeLimit(refusedByNodeLimit);
-            },
-          }
-        );
-      }, 800);
+  const saveGraph = useCallback(
+    async (ns: Node[], es: Edge[], revision: number) => {
+      const data: MindmapData = {
+        nodes: ns.map((n) => {
+          const sizePinnedForEdit =
+            (n.data as { sizePinnedForEdit?: boolean }).sizePinnedForEdit ===
+            true;
+          return {
+            id: n.id,
+            label: String(n.data.label ?? ''),
+            position: { x: n.position.x, y: n.position.y },
+            width: sizePinnedForEdit ? undefined : n.width,
+            height: sizePinnedForEdit ? undefined : n.height,
+            color: (n.data as { color?: string | null }).color ?? null,
+            image:
+              (n.data as { image?: MindmapData['nodes'][number]['image'] })
+                .image ?? undefined,
+          };
+        }),
+        edges: es.map((e) => ({ source: e.source, target: e.target })),
+      };
+      if (
+        savesBlockedByNodeLimitRef.current &&
+        enforcedNodeLimit != null &&
+        data.nodes.length > enforcedNodeLimit
+      ) {
+        return;
+      }
+      try {
+        await updateMindmap.mutateAsync({ data });
+        savedRevision.current = Math.max(savedRevision.current, revision);
+        blockSavesByNodeLimit(false);
+        setSavesRefusedForLinks(false);
+      } catch (error) {
+        setSavesRefusedForLinks(error instanceof MindmapTooManyLinksError);
+        const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
+        if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
+        blockSavesByNodeLimit(refusedByNodeLimit);
+      }
     },
     [updateMindmap, enforcedNodeLimit, blockSavesByNodeLimit]
   );
+
+  const savePendingNow = useCallback((): Promise<void> => {
+    if (saveTimer.current != null) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    const next = pendingSave.current;
+    pendingSave.current = null;
+    if (next == null) return inFlightSave.current ?? Promise.resolve();
+    const save = saveGraph(next.nodes, next.edges, next.revision);
+    inFlightSave.current = save;
+    save.finally(() => {
+      if (inFlightSave.current === save) inFlightSave.current = null;
+    });
+    return save;
+  }, [saveGraph]);
+
+  const persistData = useCallback(
+    (ns: Node[], es: Edge[]) => {
+      localRevision.current += 1;
+      pendingSave.current = {
+        nodes: ns,
+        edges: es,
+        revision: localRevision.current,
+      };
+      if (saveTimer.current != null) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => {
+        savePendingNow();
+      }, 800);
+    },
+    [savePendingNow]
+  );
+
+  const saveEverythingShown = useCallback(async (): Promise<boolean> => {
+    while (pendingSave.current != null || inFlightSave.current != null) {
+      await savePendingNow();
+    }
+    return savedRevision.current === localRevision.current;
+  }, [savePendingNow]);
 
   const commitLabel = useCallback(
     (nodeId: string, label: string) => {
@@ -1076,6 +1113,10 @@ export function MindmapEditor() {
     if (id == null) return;
     setExporting(true);
     try {
+      if (!(await saveEverythingShown())) {
+        showToast(t('mindmaps.exportUnsavedChanges'));
+        return;
+      }
       const { blob, excludedNodeCount, savedToMyDecks } = await exportMindmap(
         id,
         deckName,

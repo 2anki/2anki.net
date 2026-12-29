@@ -135,7 +135,10 @@ describe('MindmapEditor', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseMindmapById.mockReturnValue({ data: baseMap, isLoading: false });
-    mockUseUpdateMindmap.mockReturnValue({ mutate: vi.fn() });
+    mockUseUpdateMindmap.mockReturnValue({
+      mutate: vi.fn(),
+      mutateAsync: vi.fn(),
+    });
     setInnerWidth(1024);
   });
 

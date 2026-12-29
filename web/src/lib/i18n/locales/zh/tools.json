@@ -462,6 +462,7 @@
     "deleteNodeConfirm": "此节点有子节点。要删除它和所有相连的连线吗？",
     "layoutUpdated": "布局已更新",
     "exportNodeUnreadable": "此导图中有一个节点太大，或嵌套格式太多，无法导出。请缩短或简化它的文字，然后重新下载牌组。",
+    "exportUnsavedChanges": "你最近的更改尚未保存，因此没有下载卡组。请稍后再试。",
     "deckDownloaded": "牌组已下载。在 Anki 中打开它即可开始学习。",
     "deckSaved": "牌组已下载，并已保存到“我的牌组”。",
     "nodesExcluded_other": "牌组已下载。有 {{count}} 个未连接的节点被排除在外。请连接它们，或导出整个导图。",
