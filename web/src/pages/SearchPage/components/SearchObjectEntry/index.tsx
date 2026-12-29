@@ -35,6 +35,7 @@ type ConvertStatus =
   | 'queued'
   | 'in_progress'
   | 'paywall'
+  | 'oneAtATime'
   | 'conflict'
   | 'error';
 
@@ -102,9 +103,13 @@ function SearchObjectEntry(props: Readonly<Props>) {
           setStatus('conflict');
         } else if (response.status === 402) {
           const body: unknown = await response.json().catch(() => null);
-          setMonthlyLimit(monthlyLimitRefusalFromBody(body));
-          setStatus('paywall');
-          if (isOneAtATimeRefusal(body)) onConversionRunning?.();
+          if (isOneAtATimeRefusal(body)) {
+            setStatus('oneAtATime');
+            onConversionRunning?.();
+          } else {
+            setMonthlyLimit(monthlyLimitRefusalFromBody(body));
+            setStatus('paywall');
+          }
         } else if (response.status === 401) {
           setStatus('idle');
           redirectToLogin();
@@ -120,7 +125,9 @@ function SearchObjectEntry(props: Readonly<Props>) {
 
   const isConverting = status === 'in_progress';
   const isQueued = status === 'queued';
-  const showsOneAtATimeCue = status === 'idle' && conversionRunningElsewhere;
+  const showsOneAtATimeCue =
+    status === 'oneAtATime' ||
+    (status === 'idle' && conversionRunningElsewhere);
 
   return (
     <div

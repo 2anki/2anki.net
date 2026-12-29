@@ -28,7 +28,10 @@ export function SearchPage({ setError }: Readonly<SearchPageProps>) {
   const { data: userLocals } = useUserLocals();
   const isAuthenticated = userLocals?.user?.id != null;
   const cardUsage = useCardUsage(isAuthenticated);
-  const freePlan = isAuthenticated && !isPayingUser(userLocals?.locals);
+  const freePlan =
+    isAuthenticated &&
+    !isPayingUser(userLocals?.locals) &&
+    userLocals?.autoSyncActive !== true;
   const overLimit =
     freePlan &&
     cardUsage != null &&

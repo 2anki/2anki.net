@@ -284,6 +284,15 @@ describe('SearchPage tells the page list which plan converts', () => {
       { user: { id: 1 }, locals: { patreon: true, subscriber: false } },
       false,
     ],
+    [
+      'an Auto Sync comp user',
+      {
+        user: { id: 1 },
+        locals: { patreon: false, subscriber: false },
+        autoSyncActive: true,
+      },
+      false,
+    ],
     ['a session still loading', undefined, false],
   ])('marks %s as free plan: %s', (_who, data, freePlan) => {
     mockUseUserLocals.mockReturnValue({ data } as unknown);

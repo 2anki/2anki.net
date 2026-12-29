@@ -156,7 +156,7 @@ describe('SearchObjectEntry convert button', () => {
     );
   });
 
-  it('on 402: shows paywall copy with Upgrade link to /pricing', async () => {
+  it('on a one-at-a-time 402: shows the one-at-a-time cue with Upgrade link to /pricing', async () => {
     mockConvert.mockResolvedValue({
       status: 402,
       json: async () => ({ reason: 'free_plan_one_at_a_time' }),
@@ -165,11 +165,11 @@ describe('SearchObjectEntry convert button', () => {
     renderEntry();
     fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Free plan — one conversion at a time\./)
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(
+        'Free plan: 1 conversion at a time. Convert this page once your current deck is ready.'
+      )
+    ).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
       'href',
@@ -230,7 +230,7 @@ describe('SearchObjectEntry convert button', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
 
       expect(
-        await screen.findByText(/Free plan — one conversion at a time\./)
+        await screen.findByText(/Free plan: 1 conversion at a time\./)
       ).toBeInTheDocument();
       expect(document.body.textContent).not.toMatch(/undefined|NaN/);
     });
@@ -261,7 +261,7 @@ describe('SearchObjectEntry convert button', () => {
         );
 
         expect(
-          await screen.findByText(/Free plan — one conversion at a time\./)
+          await screen.findByText(/Free plan: 1 conversion at a time\./)
         ).toBeInTheDocument();
         expect(document.body.textContent).not.toMatch(
           /undefined|NaN|Invalid Date|e\+/
@@ -394,10 +394,31 @@ describe('SearchObjectEntry on a phone', () => {
     expect(localClassNames(cue).filter((name) => hidden.has(name))).toEqual([]);
   });
 
-  it('still hides the paywall text below 600px', async () => {
+  it('keeps the one-at-a-time cue with its Upgrade link on the refused page below 600px', async () => {
     mockConvert.mockResolvedValue({
       status: 402,
-      json: async () => ({ reason: 'free_plan_one_at_a_time' }),
+      json: async () => ({
+        reason: 'free_plan_one_at_a_time',
+        code: 'free_plan_one_at_a_time',
+      }),
+    });
+    renderEntry();
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+    const cue = await screen.findByText(/Free plan: 1 conversion at a time\./);
+    const hidden = classesHiddenOnPhones();
+
+    expect(localClassNames(cue).filter((name) => hidden.has(name))).toEqual([]);
+    expect(cue.parentElement).toContainElement(
+      screen.getByRole('link', { name: 'Upgrade' })
+    );
+    expect(document.querySelector('[class*="convertStatus"]')).toBeNull();
+  });
+
+  it('still hides the other paywall text below 600px', async () => {
+    mockConvert.mockResolvedValue({
+      status: 402,
+      json: async () => ({ reason: 'monthly_limit', code: 'monthly_limit' }),
     });
     renderEntry();
     fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));

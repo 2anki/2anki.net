@@ -108,7 +108,7 @@ describe('ListSearchResults one conversion at a time on the free plan', () => {
     expect(screen.queryByText(CUE)).not.toBeInTheDocument();
   });
 
-  it('shows the cue on the other pages after a page is refused for one at a time', async () => {
+  it('shows the cue on every page, the refused one too, after a page is refused for one at a time', async () => {
     mockConvert.mockResolvedValue({
       status: 402,
       json: async () => ({
@@ -123,7 +123,7 @@ describe('ListSearchResults one conversion at a time on the free plan', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(CUE)).toBeInTheDocument();
+      expect(screen.getAllByText(CUE)).toHaveLength(pages.length);
     });
   });
 });
