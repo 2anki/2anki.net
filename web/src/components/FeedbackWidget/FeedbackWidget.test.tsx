@@ -73,7 +73,37 @@ describe('FeedbackWidget email prefill', () => {
         expect.any(Number),
         '/upload',
         undefined,
-        'typed@x.com'
+        'typed@x.com',
+        undefined
+      )
+    );
+  });
+});
+
+describe('FeedbackWidget conversion context', () => {
+  beforeEach(() => {
+    submitEmojiFeedback.mockClear();
+    mockUseUserLocals.mockReturnValue(userLocalsWith(undefined));
+  });
+
+  it('sends the file format and outcome of the deck it rates', async () => {
+    render(
+      <FeedbackWidget
+        page="/upload"
+        context={{ fileFormat: 'pdf', outcome: 'success' }}
+      />
+    );
+
+    pickRating();
+    fireEvent.click(screen.getByRole('button', { name: /send/i }));
+
+    await waitFor(() =>
+      expect(submitEmojiFeedback).toHaveBeenCalledWith(
+        1,
+        '/upload',
+        undefined,
+        undefined,
+        { fileFormat: 'pdf', outcome: 'success' }
       )
     );
   });

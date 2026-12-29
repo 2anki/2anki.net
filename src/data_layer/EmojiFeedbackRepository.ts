@@ -1,6 +1,7 @@
 import type { Knex } from 'knex';
 
 import { LOW_RATING_MAX } from '../lib/feedback/lowRating';
+import type { ConversionOutcome } from '../lib/feedback/ratedConversion';
 import type {
   EmojiFeedbackCommentEntry,
   EmojiFeedbackRatingCount,
@@ -22,6 +23,8 @@ interface EmojiFeedbackEntry {
   jobId?: number | null;
   uploadId?: number | null;
   inputFormat?: string | null;
+  fileFormat?: string | null;
+  outcome?: ConversionOutcome | null;
 }
 
 export interface EmojiFeedbackFollowUp {
@@ -58,6 +61,8 @@ interface CommentRow {
   rating: number;
   comment: string;
   page: string;
+  file_format: string | null;
+  outcome: string | null;
   created_at: Date | string;
 }
 
@@ -79,6 +84,8 @@ export class EmojiFeedbackRepository implements IEmojiFeedbackRepository {
       job_id: entry.jobId ?? null,
       upload_id: entry.uploadId ?? null,
       input_format: entry.inputFormat ?? null,
+      file_format: entry.fileFormat ?? null,
+      outcome: entry.outcome ?? null,
     });
   }
 
@@ -125,17 +132,30 @@ export class EmojiFeedbackRepository implements IEmojiFeedbackRepository {
     }));
   }
 
-  async recentComments(limit: number): Promise<EmojiFeedbackCommentEntry[]> {
-    const rows = await this.database<CommentRow>(this.table)
-      .select('rating', 'comment', 'page', 'created_at')
+  buildRecentCommentsQuery(limit: number): Knex.QueryBuilder<CommentRow> {
+    return this.database<CommentRow>(this.table)
+      .select(
+        'rating',
+        'comment',
+        'page',
+        'file_format',
+        'outcome',
+        'created_at'
+      )
       .whereNotNull('comment')
       .andWhere('comment', '!=', '')
       .orderBy('created_at', 'desc')
       .limit(limit);
+  }
+
+  async recentComments(limit: number): Promise<EmojiFeedbackCommentEntry[]> {
+    const rows: CommentRow[] = await this.buildRecentCommentsQuery(limit);
     return rows.map((row) => ({
       rating: row.rating,
       comment: row.comment,
       page: row.page,
+      file_format: row.file_format,
+      outcome: row.outcome,
       created_at: toIso(row.created_at),
     }));
   }
@@ -214,6 +234,8 @@ export class InMemoryEmojiFeedbackRepository implements IEmojiFeedbackRepository
         rating: r.rating,
         comment: r.comment,
         page: r.page,
+        file_format: r.fileFormat ?? null,
+        outcome: r.outcome ?? null,
         created_at: r.created_at.toISOString(),
       }));
   }

@@ -18,6 +18,8 @@ export interface EmojiFeedbackCommentEntry {
   rating: number;
   comment: string;
   page: string;
+  file_format: string | null;
+  outcome: string | null;
   created_at: string;
 }
 

@@ -668,3 +668,46 @@ describe.each([jobArm, uploadArm])(
     });
   }
 );
+
+const jobArmOfType = (type: string, label: string): DeckArm => ({
+  ...jobArm,
+  label,
+  install: () => {
+    mockJobs = [{ ...buildJob(1, jobArm.deckA), type }];
+    mockUploads = [];
+  },
+});
+
+describe.each([
+  [jobArm, 'notion'],
+  [jobArmOfType('upload', 'uploaded file job row'), null],
+  [jobArmOfType('mcp', 'MCP job row'), null],
+  [uploadArm, null],
+])('DownloadsPage negative rating on a $label', (arm, fileFormat) => {
+  it.each([
+    ['signed-in', signedIn],
+    ['signed-out', signedOut],
+  ])(
+    'sends what the deck was made from and that it converted, %s',
+    async (_label, locals) => {
+      mockUseUserLocals.mockReturnValue(locals);
+      arm.install();
+      render(pageTree(queryClient()));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Something was off' })
+      );
+
+      await waitFor(() =>
+        expect(requestsTo('POST', '/api/emoji-feedback')).toHaveLength(1)
+      );
+      expect(sentBody('POST', '/api/emoji-feedback')).toMatchObject({
+        rating: 1,
+        file_format: fileFormat,
+        outcome: 'success',
+      });
+    }
+  );
+});

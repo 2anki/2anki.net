@@ -127,6 +127,7 @@ import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import { fireAnalyticsEvent } from '../../../../lib/analytics/fireAnalyticsEvent';
 import { track } from '../../../../lib/analytics/track';
 import {
+  uploadFileFormat,
   uploadSubmittedProps,
   type UploadTrigger,
 } from '../../../../lib/analytics/uploadSubmitted';
@@ -3902,7 +3903,14 @@ function UploadForm({
           <p className={formStyles.feedbackLabel}>
             {t('upload.form.feedbackLabel')}
           </p>
-          <FeedbackWidget page="/upload" compact />
+          <FeedbackWidget
+            page="/upload"
+            compact
+            context={{
+              fileFormat: sampleRun ? null : uploadFileFormat(rescueFiles),
+              outcome: 'success',
+            }}
+          />
         </div>
       )}
     </div>

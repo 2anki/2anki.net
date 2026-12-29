@@ -10,6 +10,10 @@ import {
 import { getOwnerId } from '../lib/User/getOwner';
 import hmacToken from '../lib/misc/hmacToken';
 import { resolveClientIp } from '../lib/rateLimit/ipHelpers';
+import {
+  parseConversionOutcome,
+  parseFeedbackFileFormat,
+} from '../lib/feedback/ratedConversion';
 
 const EMAIL_MAX_LENGTH = 254;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -85,6 +89,8 @@ class EmojiFeedbackController {
     const sanitizedEmail = parseEmail(email);
     const owner = getOwnerId(res);
     const inputFormat = parseInputFormat(req.body.input_format);
+    const fileFormat = parseFeedbackFileFormat(req.body.file_format);
+    const outcome = parseConversionOutcome(req.body.outcome);
     const conversion = await this.resolveConversion(
       owner,
       parseId(req.body.job_id),
@@ -102,6 +108,8 @@ class EmojiFeedbackController {
         jobId: conversion.jobId,
         uploadId: conversion.uploadId,
         inputFormat,
+        fileFormat,
+        outcome,
       });
     } catch (error) {
       res.status(500).json({ message: 'Failed to save feedback.' });

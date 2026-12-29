@@ -25,6 +25,10 @@ export default interface EmojiFeedback {
   owner: number | null;
 
   input_format: string | null;
+
+  file_format: string | null;
+
+  outcome: string | null;
 }
 
 /** Represents the initializer for the table public.emoji_feedback */
@@ -52,6 +56,10 @@ export interface EmojiFeedbackInitializer {
 
   /** Default value: NULL::character varying */
   input_format?: string | null;
+
+  file_format?: string | null;
+
+  outcome?: string | null;
 }
 
 /** Represents the mutator for the table public.emoji_feedback */
@@ -75,4 +83,8 @@ export interface EmojiFeedbackMutator {
   owner?: number | null;
 
   input_format?: string | null;
+
+  file_format?: string | null;
+
+  outcome?: string | null;
 }

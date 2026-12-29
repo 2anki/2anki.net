@@ -4,7 +4,7 @@
 // Allowlisted rather than passed through: the value is a cohort key, and an
 // unbounded one lets any upload mint a cohort of size one. Anything unrecognised
 // buckets into 'other' so the cardinality stays fixed.
-const KNOWN_INPUT_FORMATS = new Set([
+export const KNOWN_INPUT_FORMATS: ReadonlySet<string> = new Set([
   'zip',
   'html',
   'htm',

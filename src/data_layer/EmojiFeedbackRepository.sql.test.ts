@@ -50,6 +50,56 @@ describe('EmojiFeedbackRepository insert generated SQL', () => {
   });
 });
 
+describe('EmojiFeedbackRepository file format and outcome generated SQL', () => {
+  it('writes the file format and outcome to their columns', () => {
+    const repo = new EmojiFeedbackRepository(pg);
+
+    const sql = repo
+      .buildInsertQuery({
+        rating: 1,
+        comment: null,
+        page: '/upload',
+        email: null,
+        fileFormat: 'pdf',
+        outcome: 'failure',
+      })
+      .toString();
+
+    expect(sql).toMatch(
+      /insert into "emoji_feedback" \(.*"file_format".*"outcome".*\) values/
+    );
+    expect(sql).toContain("'pdf'");
+    expect(sql).toContain("'failure'");
+  });
+
+  it('writes null to both columns when they are omitted', () => {
+    const repo = new EmojiFeedbackRepository(pg);
+
+    const sql = repo
+      .buildInsertQuery({
+        rating: 5,
+        comment: null,
+        page: '/upload',
+        email: null,
+      })
+      .toString();
+
+    expect(sql).toContain('"file_format"');
+    expect(sql).toContain('"outcome"');
+    expect(sql).not.toContain("'pdf'");
+  });
+
+  it('reads the file format and outcome with the recent comments', () => {
+    const repo = new EmojiFeedbackRepository(pg);
+
+    expect(repo.buildRecentCommentsQuery(20).toString()).toBe(
+      'select "rating", "comment", "page", "file_format", "outcome", "created_at" ' +
+        'from "emoji_feedback" where "comment" is not null and "comment" != \'\' ' +
+        'order by "created_at" desc limit 20'
+    );
+  });
+});
+
 describe('EmojiFeedbackRepository dedupe-count generated SQL', () => {
   it('filters by email, low rating and a day range with bound params', () => {
     const repo = new EmojiFeedbackRepository(pg);
