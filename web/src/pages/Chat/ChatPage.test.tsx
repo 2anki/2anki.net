@@ -785,7 +785,12 @@ describe('ChatPage — conversation selection', () => {
     await screen.findByText('Alpha');
 
     fireEvent.click(screen.getByText('Alpha'));
-    fireEvent.click(screen.getByRole('button', { name: 'Options for Alpha' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Alpha',
+      })
+    );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
     await alpha.promise;
@@ -814,7 +819,12 @@ describe('ChatPage — conversation selection', () => {
     await screen.findByText('Beta question');
 
     fireEvent.click(screen.getByText('Alpha'));
-    fireEvent.click(screen.getByRole('button', { name: 'Options for Beta' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Beta',
+      })
+    );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
 
@@ -838,7 +848,12 @@ describe('ChatPage — conversation selection', () => {
     await screen.findByText('Beta question');
 
     fireEvent.click(screen.getByText('Alpha'));
-    fireEvent.click(screen.getByRole('button', { name: 'Options for Beta' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Beta',
+      })
+    );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
       target: { value: 'Fresh question' },
@@ -889,7 +904,12 @@ describe('ChatPage — conversation selection', () => {
     await screen.findByText('Alpha');
 
     fireEvent.click(screen.getByText('Alpha'));
-    fireEvent.click(screen.getByRole('button', { name: 'Options for Beta' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Beta',
+      })
+    );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     alpha.resolve(detail(1, 'Alpha', 'Alpha question'));
 
