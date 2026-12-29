@@ -432,6 +432,7 @@ class NotionController {
     }
 
     const paying = isPaying(res.locals);
+    const runsJobsInParallel = paying || res.locals.ankify_access === true;
     const owner = res.locals.owner as string;
     const database = getDatabase();
 
@@ -487,7 +488,12 @@ class NotionController {
 
       const jobRepository = new JobRepository(database);
 
-      await this.refuseWithoutRoom(jobRepository, id, owner, paying);
+      await this.refuseWithoutRoom(
+        jobRepository,
+        id,
+        owner,
+        runsJobsInParallel
+      );
 
       const findOrCreate = new FindOrCreateJobUseCase(jobRepository);
       const { job, created } = await findOrCreate.execute({
@@ -504,7 +510,13 @@ class NotionController {
         await this.claimExistingJob(jobRepository, id, owner, job.id);
       }
 
-      await this.enforceJobLimit(jobRepository, id, owner, paying, job.id);
+      await this.enforceJobLimit(
+        jobRepository,
+        id,
+        owner,
+        runsJobsInParallel,
+        job.id
+      );
 
       const correlation = {
         requestId: safeString(res.locals.requestId),
@@ -648,9 +660,9 @@ class NotionController {
     jobRepository: JobRepository,
     id: string,
     owner: string,
-    paying: boolean
+    runsJobsInParallel: boolean
   ): Promise<void> {
-    if (paying) {
+    if (runsJobsInParallel) {
       return;
     }
     const checkRoom = new CheckRoomForNewJobUseCase(jobRepository);
@@ -669,11 +681,11 @@ class NotionController {
     jobRepository: JobRepository,
     id: string,
     owner: string,
-    paying: boolean,
+    runsJobsInParallel: boolean,
     jobId: number
   ): Promise<void> {
     const checkLimit = new CheckJobLimitUseCase(jobRepository);
-    const maxJobs = paying ? Infinity : 1;
+    const maxJobs = runsJobsInParallel ? Infinity : 1;
     const withinLimit = await checkLimit.execute({ owner, maxJobs });
     if (!withinLimit) {
       const cancelJob = new CancelJobUseCase(jobRepository);

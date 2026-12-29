@@ -16,6 +16,7 @@ vi.mock('../services/events/track', () => ({ track: vi.fn() }));
 import NotionController from './NotionController';
 import type NotionService from '../services/NotionService';
 import { runConversion } from '../lib/conversionPool';
+import JobRepository from '../data_layer/JobRepository';
 
 const OWNER = '42';
 const RUNNING_PAGE = 'page-running';
@@ -205,6 +206,8 @@ describe('POST /api/notion/convert while another conversion runs', () => {
   it.each([
     ['subscriber', { subscriber: true }],
     ['lifetime', { patreon: true }],
+    ['pass holder', { subscriber: true, passKind: 'semester' }],
+    ['Auto Sync comp', { ankify_access: true }],
   ])(
     'starts a second conversion for a %s, as before',
     async (_plan, locals) => {
@@ -221,4 +224,21 @@ describe('POST /api/notion/convert while another conversion runs', () => {
       );
     }
   );
+
+  it('answers 500 and starts nothing when the room check fails', async () => {
+    vi.spyOn(
+      JobRepository.prototype,
+      'countOtherActiveJobsByOwner'
+    ).mockRejectedValue(new Error('connection reset'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const response = respond({});
+
+    await controller.convert(convertRequest(SECOND_PAGE), response.res);
+
+    expect(response.status()).toBe(500);
+    expect(await jobRows()).toEqual([
+      { object_id: RUNNING_PAGE, status: 'started' },
+    ]);
+    expect(runConversion).not.toHaveBeenCalled();
+  });
 });
