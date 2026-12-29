@@ -164,7 +164,10 @@ describe('My decks delete confirmation edge cases', () => {
         "Couldn't delete that deck. It's still here. Try again in a moment."
       );
       expect(
-        screen.getByRole('button', { name: 'Delete First synthetic deck' })
+        screen.getByRole('button', {
+          name: 'Delete',
+          description: 'First synthetic deck',
+        })
       ).toBeEnabled();
     }
   );
