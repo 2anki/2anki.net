@@ -322,7 +322,7 @@ describe('CardOptionsPage per-page list', () => {
     );
   });
 
-  it('falls back to "this page" when a reload or deep link has no state', async () => {
+  it('falls back to "this page" on a deep link or new tab with no state', async () => {
     renderPage('?pageId=abc-123&title=Organic%20Chemistry');
 
     expect(
@@ -330,6 +330,23 @@ describe('CardOptionsPage per-page list', () => {
     ).toBeInTheDocument();
     expect(cardOptionsFormProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ pageTitle: null })
+    );
+  });
+
+  it('removes a title left in the URL and keeps pageId, returnTo and the state', async () => {
+    renderPage('?pageId=p&title=Organic%20Chemistry&returnTo=%2Fnotion', {
+      pageTitle: 'Kept title',
+    });
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        {
+          pathname: '/card-options',
+          search: '?pageId=p&returnTo=%2Fnotion',
+          hash: '',
+        },
+        { replace: true, state: { pageTitle: 'Kept title' } }
+      )
     );
   });
 

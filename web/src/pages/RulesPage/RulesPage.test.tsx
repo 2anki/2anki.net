@@ -181,7 +181,7 @@ describe('RulesPage page title handoff', () => {
     ).toBeInTheDocument();
   });
 
-  it('falls back to the generic heading when a reload or deep link has no state', async () => {
+  it('falls back to the generic heading on a deep link or new tab with no state', async () => {
     renderPage('page-abc');
 
     expect(
@@ -197,7 +197,52 @@ describe('RulesPage page title handoff', () => {
     ).toBeInTheDocument();
     expect(lastFormPageTitle() ?? null).toBeNull();
   });
+
+  it('removes a title left in the URL and keeps the other params and the state', async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/rules/page-abc',
+              search: '?title=HTML%20test&returnTo=%2Fnotion',
+              state: { pageTitle: 'Kept title' },
+            },
+          ]}
+        >
+          <Routes>
+            <Route
+              path="/rules/:id"
+              element={<RulesPage setErrorMessage={vi.fn()} />}
+            />
+          </Routes>
+          <LocationProbe />
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+
+    await waitFor(() =>
+      expect(
+        JSON.parse(screen.getByTestId('location-probe').textContent ?? '')
+      ).toEqual({
+        url: '/rules/page-abc?returnTo=%2Fnotion',
+        state: { pageTitle: 'Kept title' },
+      })
+    );
+  });
 });
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <div data-testid="location-probe">
+      {JSON.stringify({
+        url: `${location.pathname}${location.search}`,
+        state: location.state,
+      })}
+    </div>
+  );
+}
 
 describe('RulesPage reset', () => {
   beforeEach(() => {

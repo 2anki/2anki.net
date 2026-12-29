@@ -21,6 +21,7 @@ import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { sanitizeRelativeRedirect } from '../../lib/auth/sanitizeRelativeRedirect';
 import { pageTitleFromState } from '../../lib/navigation/pageTitleState';
+import { useDropSearchParam } from '../../lib/navigation/useDropSearchParam';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import sharedStyles from '../../styles/shared.module.css';
 import RuleDefinition from '../SearchPage/components/RuleDefinition';
@@ -150,6 +151,7 @@ export default function RulesPage({ setErrorMessage }: Readonly<Props>) {
   const isPaying = isPayingUser(userLocals?.locals);
 
   const titleParam = pageTitleFromState(location.state);
+  useDropSearchParam('title');
   const headingTitle = titleParam
     ? t('rules.headingWithTitle', { title: titleParam })
     : t('rules.heading');

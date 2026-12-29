@@ -18,6 +18,7 @@ import {
   pageTitleFromState,
   pageTitleState,
 } from '../../lib/navigation/pageTitleState';
+import { useDropSearchParam } from '../../lib/navigation/useDropSearchParam';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './CardOptionsPage.module.css';
 
@@ -87,6 +88,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
 
   const pageId = params.get('pageId');
   const pageTitle = pageTitleFromState(location.state);
+  useDropSearchParam('title');
   const rawReturnTo = params.get('returnTo');
   const returnToParam = sanitizeRelativeRedirect(rawReturnTo);
   const returnTo = returnToParam ?? '/upload/';
