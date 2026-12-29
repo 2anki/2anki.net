@@ -35,6 +35,7 @@
       "cardsUnlimited": "Unlimited cards",
       "upgrade": "Upgrade",
       "manageSubscription": "Manage subscription",
+      "yourPass": "Your pass",
       "cardSettings": "Card settings",
       "cardsLeft": "{{remaining}} / {{limit}} cards left this month"
     }

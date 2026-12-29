@@ -35,6 +35,7 @@
       "cardsUnlimited": "Karty bez limitu",
       "upgrade": "Ulepsz plan",
       "manageSubscription": "Zarządzaj subskrypcją",
+      "yourPass": "Twój karnet",
       "cardSettings": "Ustawienia kart",
       "cardsLeft": "{{remaining}} / {{limit}} kart pozostało w tym miesiącu"
     }

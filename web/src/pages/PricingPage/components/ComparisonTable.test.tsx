@@ -7,7 +7,7 @@ import { ComparisonTable } from './ComparisonTable';
 describe('ComparisonTable', () => {
   it('renders a column for every plan', () => {
     render(<ComparisonTable unlimitedMonthlyPrice="$7.99" />);
-    for (const plan of ['Free', 'Day / Week pass', 'Pro']) {
+    for (const plan of ['Free', 'Day / Week / Semester Pass', 'Pro']) {
       expect(
         screen.getByRole('columnheader', { name: new RegExp(plan) })
       ).toBeInTheDocument();
@@ -16,9 +16,25 @@ describe('ComparisonTable', () => {
 
   it('marks the English plan names as English', () => {
     render(<ComparisonTable unlimitedMonthlyPrice="$7.99" />);
-    for (const plan of ['Free', 'Day / Week pass', 'Pro']) {
+    for (const plan of ['Free', 'Day / Week / Semester Pass', 'Pro']) {
       expect(screen.getByText(plan)).toHaveAttribute('lang', 'en');
     }
+  });
+
+  it('prices every pass in the pass column header', () => {
+    render(
+      <ComparisonTable
+        unlimitedMonthlyPrice="$7.99"
+        passPrices={{ '24h': '$1', '7d': '$2', '120d': '$3' }}
+      />
+    );
+    expect(screen.getByText('$1 / $2 / $3')).toBeInTheDocument();
+  });
+
+  it('lists the AI credits of every pass', () => {
+    render(<ComparisonTable unlimitedMonthlyPrice="$7.99" />);
+    const row = screen.getByRole('row', { name: /AI credits/ });
+    expect(within(row).getByText('300 / 500 / 1500')).toBeInTheDocument();
   });
 
   it('no longer offers a Lifetime column', () => {
