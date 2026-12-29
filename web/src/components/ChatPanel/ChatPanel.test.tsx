@@ -2135,6 +2135,26 @@ describe('ChatPanel — a failed send keeps the submission', () => {
     expect(messageInput().value).toBe('Cards please');
   });
 
+  it('does not show the drop overlay while a send is pending', async () => {
+    mockPostMultipart.mockReturnValueOnce(new Promise<Response>(() => {}));
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(['notes'], 'sent.txt', { type: '' })] },
+    });
+    await screen.findByRole('button', { name: 'Remove sent.txt' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPostMultipart).toHaveBeenCalledTimes(1));
+
+    fireEvent.dragOver(
+      screen.getByRole('region', { name: 'Chat composer with file drop zone' })
+    );
+
+    expect(screen.queryByText('Drop to attach')).toBeNull();
+  });
+
   it('ignores files dropped while a reply streams, so a failed send keeps at most 5', async () => {
     let failSend: () => void = () => {};
     mockPostMultipart.mockReturnValueOnce(
