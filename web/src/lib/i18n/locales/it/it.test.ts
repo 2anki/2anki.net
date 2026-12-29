@@ -115,6 +115,7 @@ const allowedIdentical = new Set<string>([
   'landing:pages.convert-pleco-to-anki.example.deck',
   'landing:pages.convert-pleco-to-anki.example.front',
   'landing:pages.convert-language-reactor-to-anki.example.front',
+  'landing:pages.convert-kindle-to-anki.example.extra',
   'landing:pages.convert-notion-export-to-anki.formats.1',
   'landing:pages.convert-photo-to-anki.formats.0',
   'landing:pages.convert-photo-to-anki.formats.1',
