@@ -522,7 +522,7 @@
     "chooseFile": ".apkg-Datei auswählen",
     "exporting": "CSV wird exportiert",
     "exportToCsv": "Als CSV exportieren",
-    "helper": "Exportiere jetzt bis zu 21 Notizen, ohne Konto. Mit einem kostenlosen Konto sind es 100 pro Datei — unbegrenzt mit einem kostenpflichtigen Plan.",
+    "helper": "Exportiere jetzt bis zu 21 Notizen, ohne Konto. Mit einem kostenlosen Konto sind es 100 pro Datei. Mit einem kostenpflichtigen Plan gibt es kein Limit.",
     "capHas_one": "Dieser Stapel hat {{count}} Notiz.",
     "capHas_other": "Dieser Stapel hat {{count}} Notizen.",
     "capNoAccount": "Ohne Konto kannst du {{limit}} exportieren.",

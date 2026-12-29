@@ -343,7 +343,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -400,7 +400,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -511,7 +511,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -568,7 +568,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -695,7 +695,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -812,7 +812,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -869,7 +869,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -992,7 +992,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1066,7 +1066,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1092,7 +1092,7 @@
         },
         "3": {
           "q": "Woher kommen die Tags?",
-          "a": "Version 1 übernimmt keine Tags aus CSV-Spalten. Um Karten zu taggen, bearbeite sie nach dem Import in Anki, oder bring den Stapel über Notion herein, wo durchgestrichener Text zu einem Tag auf jeder Karte wird."
+          "a": "Eine Tag-Spalte in der CSV wird nicht gelesen. Um Karten zu taggen, bearbeite sie nach dem Import in Anki, oder bring den Stapel über Notion herein, wo durchgestrichener Text zu einem Tag wird."
         }
       },
       "relatedLinks": {
@@ -1124,7 +1124,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1282,7 +1282,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1362,7 +1362,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1409,6 +1409,53 @@
     "convert-brainscape-to-anki": {
       "h1": "Übertrage deine Brainscape-Karteikarten zu Anki",
       "subhead": "Exportiere deinen Brainscape-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel, der sauber in Anki öffnet.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie bekomme ich eine CSV aus Brainscape?",
+          "a": "Öffne den Stapel, der dir gehört, klicke auf das Optionsmenü des Stapels und wähle Export. Brainscape hat den Export bisher nur im Pro-Plan angeboten, prüfe das also in deinem Konto, bevor du dich darauf verlässt."
+        },
+        "1": {
+          "q": "Funktioniert das auch mit Stapeln, die ich nicht selbst erstellt habe?",
+          "a": "Nein. Brainscape lässt dich nur Stapel exportieren, die dir gehören. Kopiere die Karten zuerst in einen Stapel in deinem eigenen Konto und exportiere dann diesen."
+        },
+        "2": {
+          "q": "Was wird übernommen?",
+          "a": "Alles, was in den CSV-Spalten steht. Brainscape exportiert standardmäßig den Text von Frage und Antwort. Daraus werden Vorder- und Rückseite der Karte. Zusätzliche Spalten werden zu zusätzlichen Feldern, wenn deine CSV welche hat."
+        },
+        "3": {
+          "q": "Werden Bilder übernommen?",
+          "a": "Nein. Der CSV-Export von Brainscape enthält nur Text. Bilder und Audio bleiben in Brainscape. Füge Bilder nach dem Import in Anki wieder hinzu, oder füge den Bildlink ein, falls die CSV ihn enthält."
+        }
+      },
+      "relatedLinks": {
+        "0": "StudyStack-Karteikarten zu Anki übertragen",
+        "1": "Zorbi-Karteikarten zu Anki übertragen",
+        "2": "Quizlet-Sets in Anki umwandeln",
+        "3": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Brainscape::Astronomie",
         "noteType": "Basic",
@@ -1431,7 +1478,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1478,6 +1525,53 @@
     "convert-studystack-to-anki": {
       "h1": "Übertrage deine StudyStack-Karteikarten zu Anki",
       "subhead": "Exportiere deinen StudyStack als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Begriffe und Definitionen werden zu Basic-Karten, bereit zum Wiederholen in Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie exportiere ich aus StudyStack?",
+          "a": "Öffne deinen Stack auf studystack.com und such im Menü des Stacks nach der Export- oder Download-Option. Die exportierte Datei sollte deine Begriffe und Definitionen enthalten und ist bereit zum Hochladen."
+        },
+        "1": {
+          "q": "Welches Format hat die exportierte Datei?",
+          "a": "StudyStack exportiert eine Datei mit zwei Spalten: der Begriff in der ersten, die Definition in der zweiten. Das entspricht direkt Vorder- und Rückseite der Karte."
+        },
+        "2": {
+          "q": "Werden Bilder und Audio übernommen?",
+          "a": "Reiner Text und einfaches HTML in deinen Karten werden übertragen. Bilder, die in StudyStack-Karten eingebettet sind, sind im CSV-Export nicht enthalten."
+        },
+        "3": {
+          "q": "Wie viele Karten kann ich importieren?",
+          "a": "Kostenlose 2anki-Konten wandeln bis zu 100 Karten pro Monat um. Das ist das Limit von 2anki, keine Einschränkung von StudyStack. Pro hebt die Grenze auf; siehe die Preisseite."
+        }
+      },
+      "relatedLinks": {
+        "0": "Brainscape-Karteikarten zu Anki übertragen",
+        "1": "Zorbi-Karteikarten zu Anki übertragen",
+        "2": "Quizlet-Sets in Anki umwandeln",
+        "3": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "StudyStack::US-Geschichte",
         "noteType": "Basic",
@@ -1489,6 +1583,53 @@
     "convert-pleco-to-anki": {
       "h1": "Übertrage deine Pleco-Karteikarten zu Anki",
       "subhead": "Exportiere dein Pleco-userdict als .txt-Datei, leg sie hier ab und erhalte einen .apkg-Stapel. Hanzi, Pinyin und Definitionen kommen als Basic-Karten mit.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Welches Pleco-Exportformat funktioniert?",
+          "a": "Der tabulatorgetrennte .txt-Export des userdict funktioniert über unsere CSV-Verarbeitung. Der XML-Export des userdict nicht. Er enthält Pleco-eigene Planungs- und Kategoriedaten, die wir nicht auslesen. Exportiere als .txt, dann passt alles."
+        },
+        "1": {
+          "q": "Wie exportiere ich die .txt-Datei aus Pleco?",
+          "a": "Öffne in der Pleco-App das Karteikartenmodul, geh zu Import/Export, wähle Export Cards und das Textdateiformat. Speichere die Datei auf deinem Gerät und lade sie dann hier hoch."
+        },
+        "2": {
+          "q": "Kommen Hanzi, Pinyin und Definitionen alle mit?",
+          "a": "Ja. Jede Zeile im .txt-Export wird zu einer Karte: Hanzi auf der Vorderseite, Pinyin und die englische Definition auf der Rückseite. Tonzeichen und traditionelle oder vereinfachte Schriftzeichen bleiben erhalten."
+        },
+        "3": {
+          "q": "Werden mein SRS-Fortschritt und eigene Kategorien übertragen?",
+          "a": "Übertragen wird der Inhalt der Karten: die Wörter und Definitionen. Wiederholungsverlauf, Planung und eigene Kategorien bleiben in Pleco; Anki plant die importierten Karten mit seinem eigenen Algorithmus von Grund auf neu."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lingvist-Karteikarten zu Anki übertragen",
+        "1": "Language-Reactor-Speicherungen zu Anki übertragen",
+        "2": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "3": "Japanische Anki-Karten aus Notion erstellen",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Pleco::HSK 1",
         "noteType": "Basic",
@@ -1500,6 +1641,52 @@
     "convert-zorbi-to-anki": {
       "h1": "Übertrage deine Zorbi-Karteikarten zu Anki",
       "subhead": "Exportiere deinen Zorbi-Stapel als CSV, leg ihn hier ab und erhalte einen .apkg-Stapel. Fragen und Antworten werden zu Basic-Anki-Karten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie exportiere ich aus Zorbi?",
+          "a": "Öffne deinen Stapel auf zorbi.com und such im Stapelmenü nach der Export-Option. Lade die CSV herunter und hier hoch. Wenn du die Export-Option nicht findest, schau in der Hilfe von Zorbi nach dem aktuellen Weg."
+        },
+        "1": {
+          "q": "Werden Lückentexte übertragen?",
+          "a": "Wenn deine Zorbi-Karten Lücken im Cloze-Stil nutzen und der Export den vollständigen Text mit Markup enthält, werden diese Karten in Anki zu Cloze-Notizen. Einfache Frage-Antwort-Karten werden zu Basic-Notizen."
+        },
+        "2": {
+          "q": "Wird mein Wiederholungsverlauf übernommen?",
+          "a": "Übertragen wird der Inhalt der Karten: Frage und Antwort. Wiederholungsverlauf und Planungsdaten bleiben in Zorbi. Anki plant importierte Karten von Anfang an neu."
+        },
+        "3": {
+          "q": "Kann ich einen Zorbi-Stapel importieren, den jemand anderes geteilt hat?",
+          "a": "Ja, wenn du den geteilten Stapel exportieren darfst. Lade die CSV aus Zorbi herunter und hier hoch. Der Stapelname kommt aus dem Dateinamen, benenne die Datei also vor dem Hochladen um, wenn du einen anderen Namen möchtest."
+        }
+      },
+      "relatedLinks": {
+        "0": "Brainscape-Karteikarten zu Anki übertragen",
+        "1": "StudyStack-Karteikarten zu Anki übertragen",
+        "2": "Quizlet-Sets in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Zorbi::Pharmakologie",
         "noteType": "Basic",
@@ -1511,6 +1698,53 @@
     "convert-language-reactor-to-anki": {
       "h1": "Übertrage deine Language-Reactor-Speicherungen zu Anki",
       "subhead": "Leg die Export-ZIP von Language Reactor ab. Deine gespeicherten Sätze, Bilder und Audios kommen als sauberer .apkg-Stapel mit, den du auf jedem Gerät lernen kannst.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie exportiere ich aus Language Reactor?",
+          "a": "Öffne die Language-Reactor-Erweiterung, geh zu deinen gespeicherten Phrasen und lade über die Export-Option ein ZIP herunter. Das ZIP enthält eine CSV deiner Phrasen sowie die Bilder und das Audio aus dem Quellvideo und den Untertiteln."
+        },
+        "1": {
+          "q": "Was steckt im Export?",
+          "a": "Deine gespeicherten Phrasen werden zu Karten, mit der Phrase auf der Vorderseite und Übersetzung und Kontext auf der Rückseite. Bilder und Audio aus dem Quellvideo kommen eingebettet mit, sodass jede Karte ihr Satz-Audio und ihren Screenshot behält."
+        },
+        "2": {
+          "q": "Warum sehen die Vorschaubilder in Anki auf meinem Handy leer aus?",
+          "a": "Language Reactor speichert Vorschaubilder als CSS-URLs in background-image. Anki am Desktop zeigt sie an; Anki mobil auf iOS und Android nicht. Phrase, Übersetzung und Audio funktionieren weiterhin. Nur das Vorschaubild fehlt auf dem Handy. Abhilfe: Lerne diese Karten am Desktop oder warte auf die automatische Umwandlung, die background-image in ein normales img-Tag umschreibt (geplant)."
+        },
+        "3": {
+          "q": "Bleibt das Satz-Audio bei der richtigen Karte?",
+          "a": "Ja. Jeder Audioclip ist im Export benannt, sodass er an der Phrase hängen bleibt, aus der er stammt. Nach dem Import spielt ein Tipp auf die Wiedergabetaste einer Karte die Originalzeile aus dem Quellvideo ab."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lingvist-Karteikarten zu Anki übertragen",
+        "1": "Pleco-Karteikarten zu Anki übertragen",
+        "2": "EPUB-Markierungen in Anki umwandeln",
+        "3": "Anki für Japanisch: JLPT, Kanji, Vokabeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Language Reactor::Spanisch",
         "noteType": "Basic",
@@ -1522,6 +1756,30 @@
     "convert-epub-to-anki": {
       "h1": "EPUB-Markierungen zu Anki: von E-Book-Markierungen zu Karten",
       "subhead": "Leg eine DRM-freie .epub-Datei ab und lade eine .apkg herunter. Jede markierte Passage wird zu einer Karte, mit Buchtitel und Autor auf der Rückseite.",
+      "faqs": {
+        "0": {
+          "q": "Welche EPUB-Dateien funktionieren?",
+          "a": "EPUBs ohne DRM, etwa von Project Gutenberg, Standard Ebooks oder einem Verlag, der Dateien ohne Kopierschutz verkauft. Dateien mit DRM lassen sich nicht öffnen; nimm stattdessen eine Kopie ohne DRM."
+        },
+        "1": {
+          "q": "Wie wird aus einem E-Book ein Kartenstapel?",
+          "a": "Jede Passage, die du im E-Book markiert hast, wird zu einer Karte, mit der Markierung auf der Vorderseite und Buchtitel und Autor auf der Rückseite, damit du weißt, woher sie stammt."
+        },
+        "2": {
+          "q": "Woher kommt der Stapelname?",
+          "a": "Aus dem Buchtitel, wenn das EPUB einen enthält, sonst aus dem Dateinamen. Benenne die Datei vor dem Hochladen um, wenn du in Anki einen saubereren Ersatznamen möchtest."
+        },
+        "3": {
+          "q": "Kann ich EPUB- und Kindle-Markierungen zusammen nutzen?",
+          "a": "Ja. Wandle ein EPUB für die Passagen um, die du in einem Buch ohne DRM markiert hast, und lade eine My Clippings.txt vom Kindle für die Markierungen hoch, die du auf einem Kindle gesetzt hast. Beides ergibt einen Stapel, den du in Anki lernst."
+        }
+      },
+      "relatedLinks": {
+        "0": "Kindle-Markierungen in Anki umwandeln",
+        "1": "Language-Reactor-Speicherungen zu Anki übertragen",
+        "2": "Ein PDF in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Bücher::Über die Entstehung der Arten",
         "noteType": "Basic",
@@ -1576,7 +1834,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1651,7 +1909,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",
@@ -1705,7 +1963,7 @@
         },
         "2": {
           "title": "Tags werden übernommen",
-          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
         },
         "3": {
           "title": "Die richtigen Notiztypen",

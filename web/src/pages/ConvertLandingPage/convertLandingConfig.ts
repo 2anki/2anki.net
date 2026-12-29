@@ -161,7 +161,7 @@ const csvToAnki: LandingCopy = {
     },
     {
       q: 'Where do tags come from?',
-      a: "v1 doesn't add tags from CSV columns. To tag cards, edit them in Anki after import, or paste the deck through Notion where strikethrough text becomes a tag on every card.",
+      a: 'A tag column in the CSV is not read. To tag cards, edit them in Anki after import, or paste the deck through Notion, where strikethrough text becomes a tag.',
     },
   ],
 };

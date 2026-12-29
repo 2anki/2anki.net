@@ -22,6 +22,8 @@ const RU_CARD_EXEMPTIONS = [
   '«Создавать карты с Claude AI»',
   'географические карты',
 ];
+const RU_E_FOR_YO =
+  /(?<![а-яё])(ее|еще|дает|берется|распознает(ся)?|зачеркнут[а-я]*|подойдет|обновленн[а-я]*)(?![а-яё])/i;
 
 function stringValues(node: unknown, path: string[] = []): [string, string][] {
   if (typeof node === 'string') return [[path.join('.'), node]];
@@ -38,6 +40,11 @@ function landingValues(locale: string): [string, string][] {
   return stringValues(JSON.parse(raw));
 }
 
+function apkgCsvToolValues(locale: string): [string, string][] {
+  const raw = readFileSync(join(__dirname, locale, 'tools.json'), 'utf8');
+  return stringValues(JSON.parse(raw).apkgCsv);
+}
+
 function separatedNumbersBelowTenThousand(text: string): string[] {
   return [...text.matchAll(SEPARATED_NUMBER)]
     .map((match) => match[1])
@@ -47,6 +54,13 @@ function separatedNumbersBelowTenThousand(text: string): string[] {
 describe.each(LOCALES)('landing copy typography in %s', (locale) => {
   it('uses no em dash', () => {
     const offenders = landingValues(locale)
+      .filter(([, value]) => value.includes('\u2014'))
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+
+  it('uses no em dash on the Anki to CSV tool', () => {
+    const offenders = apkgCsvToolValues(locale)
       .filter(([, value]) => value.includes('\u2014'))
       .map(([key]) => key);
     expect(offenders).toEqual([]);
@@ -90,6 +104,22 @@ describe('Russian card word detection', () => {
   });
 });
 
+describe('Russian ё detection', () => {
+  it.each(['еще', 'Ее', 'дает', 'распознается', 'зачеркнутый', 'Подойдет'])(
+    'flags %s',
+    (word) => {
+      expect(RU_E_FOR_YO.test(`это ${word} в Anki`)).toBe(true);
+    }
+  );
+
+  it.each(['ещё', 'её', 'даёт', 'зачёркнутый', 'нее', 'распознаем'])(
+    'leaves %s alone',
+    (word) => {
+      expect(RU_E_FOR_YO.test(`это ${word} в Anki`)).toBe(false);
+    }
+  );
+});
+
 describe('Russian landing copy', () => {
   it('calls a flashcard карточка, not карта', () => {
     const offenders = landingValues('ru')
@@ -100,6 +130,13 @@ describe('Russian landing copy', () => {
         );
         return RU_CARD_AS_MAP.test(rest);
       })
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+
+  it('writes ё where these words need it', () => {
+    const offenders = landingValues('ru')
+      .filter(([, value]) => RU_E_FOR_YO.test(value))
       .map(([key]) => key);
     expect(offenders).toEqual([]);
   });

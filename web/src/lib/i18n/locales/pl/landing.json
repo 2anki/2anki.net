@@ -343,7 +343,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -400,7 +400,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -511,7 +511,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -568,7 +568,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -695,7 +695,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -812,7 +812,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -869,7 +869,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -992,7 +992,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1066,7 +1066,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1092,7 +1092,7 @@
         },
         "3": {
           "q": "Skąd biorą się tagi?",
-          "a": "Wersja 1 nie dodaje tagów z kolumn CSV. Aby otagować karty, edytuj je w Anki po imporcie albo przepuść talię przez Notion, gdzie przekreślony tekst staje się tagiem na każdej karcie."
+          "a": "Kolumna tagów w pliku CSV nie jest odczytywana. Aby otagować karty, edytuj je w Anki po imporcie albo przepuść talię przez Notion, gdzie przekreślony tekst staje się tagiem."
         }
       },
       "relatedLinks": {
@@ -1124,7 +1124,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1282,7 +1282,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1362,7 +1362,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1409,6 +1409,53 @@
     "convert-brainscape-to-anki": {
       "h1": "Przenieś swoje fiszki Brainscape do Anki",
       "subhead": "Wyeksportuj talię Brainscape jako CSV, upuść ją tutaj i odbierz talię .apkg, która otwiera się czysto w Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak wyciągnąć plik CSV z Brainscape?",
+          "a": "Otwórz talię, która należy do ciebie, kliknij menu opcji talii i wybierz Export. Brainscape dotąd udostępniał eksport tylko w planie Pro, więc sprawdź to na swoim koncie, zanim na tym polegasz."
+        },
+        "1": {
+          "q": "Czy to działa z cudzymi taliami?",
+          "a": "Nie. Brainscape pozwala eksportować tylko talie, które należą do ciebie. Najpierw skopiuj karty do talii na swoim koncie, a potem wyeksportuj tę talię."
+        },
+        "2": {
+          "q": "Co zostaje przeniesione?",
+          "a": "Wszystko, co jest w kolumnach CSV. Brainscape domyślnie eksportuje tekst pytania i odpowiedzi. Stają się one przodem i tyłem karty. Dodatkowe kolumny trafiają do dodatkowych pól, jeśli twój CSV je ma."
+        },
+        "3": {
+          "q": "Czy obrazy są przenoszone?",
+          "a": "Nie. Eksport CSV z Brainscape zawiera tylko tekst. Obrazy i dźwięk zostają w Brainscape. Dodaj grafiki ponownie w Anki po imporcie albo wklej link do obrazu, jeśli CSV go zawiera."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przenieś fiszki StudyStack do Anki",
+        "1": "Przenieś fiszki Zorbi do Anki",
+        "2": "Przekonwertuj zestawy Quizlet do Anki",
+        "3": "Zamień arkusz CSV lub Excel na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Brainscape::Astronomia",
         "noteType": "Basic",
@@ -1431,7 +1478,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1478,6 +1525,53 @@
     "convert-studystack-to-anki": {
       "h1": "Przenieś swoje fiszki StudyStack do Anki",
       "subhead": "Wyeksportuj StudyStack jako CSV, upuść go tutaj i odbierz talię .apkg. Terminy i definicje stają się podstawowymi kartami gotowymi do powtórek w Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak wyeksportować dane ze StudyStack?",
+          "a": "Otwórz swój stack na studystack.com i poszukaj opcji eksportu lub pobierania w menu stacka. Wyeksportowany plik powinien zawierać twoje terminy i definicje, gotowe do wgrania tutaj."
+        },
+        "1": {
+          "q": "Jakiego formatu używa wyeksportowany plik?",
+          "a": "StudyStack eksportuje plik z dwiema kolumnami: termin w pierwszej, definicja w drugiej. To przekłada się wprost na przód i tył karty."
+        },
+        "2": {
+          "q": "Czy obrazy i dźwięk są przenoszone?",
+          "a": "Zwykły tekst i prosty HTML w twoich kartach są przenoszone. Obrazy dołączone do kart StudyStack nie trafiają do eksportu CSV."
+        },
+        "3": {
+          "q": "Ile kart mogę zaimportować?",
+          "a": "Darmowe konta 2anki konwertują do 100 kart miesięcznie. To limit 2anki, a nie ograniczenie StudyStack. Pro znosi limit; zobacz stronę z cenami."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przenieś fiszki Brainscape do Anki",
+        "1": "Przenieś fiszki Zorbi do Anki",
+        "2": "Przekonwertuj zestawy Quizlet do Anki",
+        "3": "Zamień arkusz CSV lub Excel na Anki",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "StudyStack::Historia USA",
         "noteType": "Basic",
@@ -1489,6 +1583,53 @@
     "convert-pleco-to-anki": {
       "h1": "Przenieś swoje fiszki Pleco do Anki",
       "subhead": "Wyeksportuj słownik użytkownika Pleco jako plik .txt, upuść go tutaj i odbierz talię .apkg. Hanzi, pinyin i definicje przechodzą jako podstawowe karty.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Który format eksportu z Pleco działa?",
+          "a": "Eksport userdict do pliku .txt rozdzielanego tabulatorami działa w naszym przetwarzaniu CSV. Eksport userdict do XML nie działa. Zawiera on dane o harmonogramie i kategoriach specyficzne dla Pleco, których nie odczytujemy. Wyeksportuj do .txt i gotowe."
+        },
+        "1": {
+          "q": "Jak wyeksportować plik .txt z Pleco?",
+          "a": "W aplikacji Pleco otwórz moduł fiszek, przejdź do Import/Export, wybierz Export Cards i zaznacz format pliku tekstowego. Zapisz plik na urządzeniu, a potem wgraj go tutaj."
+        },
+        "2": {
+          "q": "Czy hanzi, pinyin i definicje zostaną przeniesione?",
+          "a": "Tak. Każdy wiersz eksportu .txt staje się jedną kartą: hanzi na przodzie, pinyin i angielska definicja na tyle. Znaki tonów oraz znaki tradycyjne lub uproszczone zostają zachowane."
+        },
+        "3": {
+          "q": "Czy moje postępy SRS i własne kategorie zostaną przeniesione?",
+          "a": "Przenoszona jest treść kart: słowa i definicje. Historia powtórek, harmonogram i własne kategorie z Pleco zostają w Pleco; Anki zaplanuje zaimportowane karty od zera według własnego algorytmu."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przenieś fiszki Lingvist do Anki",
+        "1": "Przenieś zapisy z Language Reactor do Anki",
+        "2": "Zamień arkusz CSV lub Excel na Anki",
+        "3": "Twórz japońskie karty Anki z Notion",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Pleco::HSK 1",
         "noteType": "Basic",
@@ -1500,6 +1641,52 @@
     "convert-zorbi-to-anki": {
       "h1": "Przenieś swoje fiszki Zorbi do Anki",
       "subhead": "Wyeksportuj talię Zorbi jako CSV, upuść ją tutaj i odbierz talię .apkg. Pytania i odpowiedzi stają się podstawowymi kartami Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak wyeksportować dane z Zorbi?",
+          "a": "Otwórz swoją talię na zorbi.com i poszukaj opcji eksportu w menu talii. Pobierz plik CSV i wgraj go tutaj. Jeśli nie widzisz opcji eksportu, sprawdź aktualną ścieżkę w pomocy Zorbi."
+        },
+        "1": {
+          "q": "Czy luki typu cloze są przenoszone?",
+          "a": "Jeśli twoje karty w Zorbi używają luk w stylu cloze, a eksport zawiera pełny tekst ze znacznikami, te karty staną się w Anki notatkami cloze. Zwykłe karty pytanie-odpowiedź staną się notatkami podstawowymi."
+        },
+        "2": {
+          "q": "Czy moja historia powtórek zostanie przeniesiona?",
+          "a": "Przenoszona jest treść kart: pytanie i odpowiedź. Historia powtórek i dane harmonogramu zostają w Zorbi. Anki zaplanuje zaimportowane karty od początku."
+        },
+        "3": {
+          "q": "Czy mogę zaimportować talię Zorbi udostępnioną przez kogoś innego?",
+          "a": "Tak, jeśli możesz wyeksportować udostępnioną talię. Pobierz plik CSV z Zorbi, a potem wgraj go tutaj. Nazwa talii pochodzi z nazwy pliku, więc zmień ją przed wgraniem, jeśli chcesz inną."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przenieś fiszki Brainscape do Anki",
+        "1": "Przenieś fiszki StudyStack do Anki",
+        "2": "Przekonwertuj zestawy Quizlet do Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Zorbi::Farmakologia",
         "noteType": "Basic",
@@ -1511,6 +1698,53 @@
     "convert-language-reactor-to-anki": {
       "h1": "Przenieś swoje zapisy z Language Reactor do Anki",
       "subhead": "Upuść eksport zip z Language Reactor. Twoje zapisane frazy, obrazy i dźwięk przechodzą jako czysty .apkg, który uczysz się na dowolnym urządzeniu.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Luki cloze pozostają klikalne",
+          "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
+        },
+        "1": {
+          "title": "Obrazy pojawiają się na karcie",
+          "body": "Osadzone obrazy zostają przeniesione i wyświetlają się z przodu lub z tyłu karty."
+        },
+        "2": {
+          "title": "Tagi zostają przeniesione",
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
+        },
+        "3": {
+          "title": "Właściwe typy notatek",
+          "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
+        },
+        "4": {
+          "title": "Żadnych śmieci na kartach",
+          "body": "Żadnych pustych tyłów ani zabłąkanych znaków #, * czy $ pozostałych po notatkach."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Jak wyeksportować dane z Language Reactor?",
+          "a": "Otwórz rozszerzenie Language Reactor, przejdź do zapisanych fraz i użyj opcji Export, aby pobrać plik ZIP. ZIP zawiera plik CSV z twoimi frazami oraz obrazy i dźwięk z filmu źródłowego i napisów."
+        },
+        "1": {
+          "q": "Co jest w eksporcie?",
+          "a": "Twoje zapisane frazy stają się kartami: fraza na przodzie, tłumaczenie i kontekst na tyle. Obrazy i dźwięk z filmu źródłowego są osadzone, więc każda karta zachowuje nagranie zdania i zrzut ekranu."
+        },
+        "2": {
+          "q": "Dlaczego miniatury w Anki na telefonie są puste?",
+          "a": "Language Reactor zapisuje miniatury kart jako adresy URL w CSS background-image. Anki na komputerze je wyświetla; Anki mobilne na iOS i Androidzie nie. Fraza, tłumaczenie i dźwięk nadal działają. Na telefonie brakuje tylko miniatury. Obejście: ucz się tych kart na komputerze albo poczekaj na automatyczną zamianę background-image na zwykły tag img (planowaną)."
+        },
+        "3": {
+          "q": "Czy nagranie zdania zostaje przy właściwej karcie?",
+          "a": "Tak. Każdy klip dźwiękowy ma w eksporcie swoją nazwę, więc zostaje przypisany do frazy, z której pochodzi. Po imporcie dotknięcie przycisku odtwarzania na karcie odtwarza oryginalną kwestię z filmu źródłowego."
+        }
+      },
+      "relatedLinks": {
+        "0": "Przenieś fiszki Lingvist do Anki",
+        "1": "Przenieś fiszki Pleco do Anki",
+        "2": "Zamień zaznaczenia EPUB na Anki",
+        "3": "Anki do japońskiego: JLPT, kanji, słownictwo",
+        "4": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Language Reactor::Hiszpański",
         "noteType": "Basic",
@@ -1522,6 +1756,30 @@
     "convert-epub-to-anki": {
       "h1": "Zaznaczenia EPUB do Anki: od zaznaczeń w e-booku do kart",
       "subhead": "Upuść plik .epub bez DRM i pobierz .apkg. Każdy zaznaczony fragment staje się kartą, z tytułem i autorem książki na tyle.",
+      "faqs": {
+        "0": {
+          "q": "Które pliki EPUB działają?",
+          "a": "EPUB-y bez DRM, na przykład z Project Gutenberg, Standard Ebooks albo od wydawcy, który sprzedaje niezabezpieczone pliki. Plików z DRM nie da się otworzyć; użyj kopii bez DRM."
+        },
+        "1": {
+          "q": "Jak e-book zamienia się w fiszki?",
+          "a": "Każdy fragment zaznaczony w e-booku staje się jedną kartą: zaznaczenie na przodzie, a tytuł i autor książki na tyle, żeby było wiadomo, skąd pochodzi."
+        },
+        "2": {
+          "q": "Skąd bierze się nazwa talii?",
+          "a": "Z tytułu książki, jeśli EPUB go zawiera, a w przeciwnym razie z nazwy pliku. Zmień nazwę pliku przed wgraniem, jeśli chcesz mieć w Anki ładniejszą nazwę zastępczą."
+        },
+        "3": {
+          "q": "Czy mogę używać zaznaczeń z EPUB i Kindle razem?",
+          "a": "Tak. Przekonwertuj EPUB dla fragmentów zaznaczonych w książce bez DRM, a dla zaznaczeń zrobionych na Kindle wgraj plik My Clippings.txt. Oba dają talię, której uczysz się w Anki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Zamień zaznaczenia Kindle na Anki",
+        "1": "Przenieś zapisy z Language Reactor do Anki",
+        "2": "Zamień PDF na Anki",
+        "3": "Zobacz wszystkie konwertery"
+      },
       "example": {
         "deck": "Książki::O powstawaniu gatunków",
         "noteType": "Basic",
@@ -1576,7 +1834,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1651,7 +1909,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",
@@ -1705,7 +1963,7 @@
         },
         "2": {
           "title": "Tagi zostają przeniesione",
-          "body": "Przekreślony tekst w Notion albo kolumna tagów w pliku CSV trafia na każdą kartę w talii."
+          "body": "Przekreślony tekst na karcie w Notion staje się tagiem tej karty. Umieszczony na samej stronie trafia na każdą kartę w talii."
         },
         "3": {
           "title": "Właściwe typy notatek",

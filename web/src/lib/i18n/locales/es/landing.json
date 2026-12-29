@@ -343,7 +343,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -400,7 +400,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -511,7 +511,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -568,7 +568,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -695,7 +695,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -812,7 +812,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -869,7 +869,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -992,7 +992,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1066,7 +1066,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1092,7 +1092,7 @@
         },
         "3": {
           "q": "¿De dónde salen las etiquetas?",
-          "a": "La versión 1 no añade etiquetas desde columnas del CSV. Para etiquetar tarjetas, edítalas en Anki después de importarlas, o pasa el mazo por Notion, donde el texto tachado se convierte en una etiqueta en cada tarjeta."
+          "a": "Una columna de etiquetas en el CSV no se lee. Para etiquetar tarjetas, edítalas en Anki después de importarlas, o pasa el mazo por Notion, donde el texto tachado se convierte en una etiqueta."
         }
       },
       "relatedLinks": {
@@ -1124,7 +1124,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1282,7 +1282,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1362,7 +1362,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1409,6 +1409,53 @@
     "convert-brainscape-to-anki": {
       "h1": "Lleva tus tarjetas de Brainscape a Anki",
       "subhead": "Exporta tu mazo de Brainscape como CSV, suéltalo aquí y obtén un mazo .apkg que se abre limpio en Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo saco un CSV de Brainscape?",
+          "a": "Abre el mazo que te pertenece, haz clic en el menú de opciones del mazo y elige Export. Brainscape ha reservado históricamente la exportación al plan Pro, así que compruébalo en tu cuenta antes de contar con ello."
+        },
+        "1": {
+          "q": "¿Funciona con mazos que no creé yo?",
+          "a": "No. Brainscape solo te deja exportar los mazos que te pertenecen. Primero copia las tarjetas a un mazo de tu propia cuenta y luego exporta ese."
+        },
+        "2": {
+          "q": "¿Qué se traspasa?",
+          "a": "Lo que haya en las columnas del CSV. Por defecto, Brainscape exporta el texto de la pregunta y la respuesta. Esos pasan a ser el anverso y el reverso de la tarjeta. Las columnas adicionales pasan a campos adicionales si tu CSV las tiene."
+        },
+        "3": {
+          "q": "¿Se traspasan las imágenes?",
+          "a": "No. La exportación CSV de Brainscape es solo texto. Las imágenes y el audio se quedan en Brainscape. Vuelve a añadir los elementos visuales en Anki después de importar, o pega el enlace de la imagen si el CSV lo incluyó."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lleva tus tarjetas de StudyStack a Anki",
+        "1": "Lleva tus tarjetas de Zorbi a Anki",
+        "2": "Convierte conjuntos de Quizlet a Anki",
+        "3": "Convierte una hoja CSV o de Excel a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Brainscape::Astronomía",
         "noteType": "Basic",
@@ -1431,7 +1478,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1478,6 +1525,53 @@
     "convert-studystack-to-anki": {
       "h1": "Lleva tus tarjetas de StudyStack a Anki",
       "subhead": "Exporta tu StudyStack como CSV, suéltalo aquí y obtén un mazo .apkg. Los términos y las definiciones se convierten en tarjetas básicas listas para repasar en Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo exporto desde StudyStack?",
+          "a": "Abre tu stack en studystack.com y busca la opción de exportar o descargar en el menú del stack. El archivo exportado debería contener tus términos y definiciones, listo para subirlo aquí."
+        },
+        "1": {
+          "q": "¿Qué formato tiene el archivo exportado?",
+          "a": "StudyStack exporta un archivo de dos columnas, con el término en la primera y la definición en la segunda. Eso corresponde directamente al anverso y el reverso de la tarjeta."
+        },
+        "2": {
+          "q": "¿Se traspasan las imágenes y el audio?",
+          "a": "El texto plano y el HTML sencillo de tus tarjetas se traspasan. Las imágenes adjuntas dentro de las tarjetas de StudyStack no se incluyen en la exportación CSV."
+        },
+        "3": {
+          "q": "¿Cuántas tarjetas puedo importar?",
+          "a": "Las cuentas gratuitas de 2anki convierten hasta 100 tarjetas al mes. Es el límite de 2anki, no una restricción de StudyStack. Pro elimina el límite; consulta la página de precios."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lleva tus tarjetas de Brainscape a Anki",
+        "1": "Lleva tus tarjetas de Zorbi a Anki",
+        "2": "Convierte conjuntos de Quizlet a Anki",
+        "3": "Convierte una hoja CSV o de Excel a Anki",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "StudyStack::Historia de EE. UU.",
         "noteType": "Basic",
@@ -1489,6 +1583,53 @@
     "convert-pleco-to-anki": {
       "h1": "Lleva tus tarjetas de Pleco a Anki",
       "subhead": "Exporta tu userdict de Pleco como archivo .txt, suéltalo aquí y obtén un mazo .apkg. Los hanzi, el pinyin y las definiciones se conservan como tarjetas básicas.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Qué formato de exportación de Pleco funciona?",
+          "a": "La exportación del userdict en .txt separado por tabulaciones funciona con nuestro proceso para CSV. La exportación del userdict en XML no. Lleva metadatos de programación y categorías propios de Pleco que no leemos. Exporta como .txt y listo."
+        },
+        "1": {
+          "q": "¿Cómo exporto el archivo .txt desde Pleco?",
+          "a": "En la app de Pleco, abre el módulo de tarjetas, ve a Import/Export, elige Export Cards y selecciona el formato de archivo de texto. Guarda el archivo en tu dispositivo y luego súbelo aquí."
+        },
+        "2": {
+          "q": "¿Se traspasan los hanzi, el pinyin y las definiciones?",
+          "a": "Sí. Cada fila de la exportación .txt se convierte en una tarjeta: los hanzi en el anverso, y el pinyin y la definición en inglés en el reverso. Se conservan las marcas de tono y los caracteres tradicionales o simplificados."
+        },
+        "3": {
+          "q": "¿Se traspasan mi progreso SRS y mis categorías personalizadas?",
+          "a": "Se traspasa el contenido de las tarjetas: las palabras y las definiciones. El historial de repaso, la programación y las categorías personalizadas de Pleco se quedan en Pleco; Anki programa las tarjetas importadas desde cero con su propio algoritmo."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lleva tus tarjetas de Lingvist a Anki",
+        "1": "Lleva tus guardados de Language Reactor a Anki",
+        "2": "Convierte una hoja CSV o de Excel a Anki",
+        "3": "Crea tarjetas de Anki de japonés desde Notion",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Pleco::HSK 1",
         "noteType": "Basic",
@@ -1500,6 +1641,52 @@
     "convert-zorbi-to-anki": {
       "h1": "Lleva tus tarjetas de Zorbi a Anki",
       "subhead": "Exporta tu mazo de Zorbi como CSV, suéltalo aquí y obtén un mazo .apkg. Las preguntas y respuestas se convierten en tarjetas básicas de Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo exporto desde Zorbi?",
+          "a": "Abre tu mazo en zorbi.com y busca la opción de exportar en el menú del mazo. Descarga el CSV y súbelo aquí. Si no encuentras la opción de exportar, consulta la ayuda de Zorbi para ver dónde está ahora."
+        },
+        "1": {
+          "q": "¿Se traspasan los huecos (cloze)?",
+          "a": "Si tus tarjetas de Zorbi usan huecos de tipo cloze y la exportación incluye el texto completo con su marcado, esas tarjetas se convierten en notas cloze en Anki. Las tarjetas simples de pregunta y respuesta se convierten en notas básicas."
+        },
+        "2": {
+          "q": "¿Se conserva mi historial de repaso?",
+          "a": "Se traspasa el contenido de las tarjetas: la pregunta y la respuesta. El historial de repaso y los datos de programación se quedan en Zorbi. Anki vuelve a programar las tarjetas importadas desde el principio."
+        },
+        "3": {
+          "q": "¿Puedo importar un mazo de Zorbi que compartió otra persona?",
+          "a": "Sí, si tienes acceso para exportar el mazo compartido. Descarga el CSV de Zorbi y súbelo aquí. El nombre del mazo sale del nombre del archivo, así que cámbialo antes de subirlo si quieres otro nombre."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lleva tus tarjetas de Brainscape a Anki",
+        "1": "Lleva tus tarjetas de StudyStack a Anki",
+        "2": "Convierte conjuntos de Quizlet a Anki",
+        "3": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Zorbi::Farmacología",
         "noteType": "Basic",
@@ -1511,6 +1698,53 @@
     "convert-language-reactor-to-anki": {
       "h1": "Lleva tus guardados de Language Reactor a Anki",
       "subhead": "Suelta el zip de exportación de Language Reactor. Tus frases guardadas, imágenes y audio se conservan como un .apkg limpio que puedes estudiar en cualquier dispositivo.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Las etiquetas se conservan",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo exporto desde Language Reactor?",
+          "a": "Abre la extensión de Language Reactor, ve a tus frases guardadas y usa la opción Export para descargar un ZIP. El ZIP contiene un CSV con tus frases junto con las imágenes y el audio tomados del vídeo original y los subtítulos."
+        },
+        "1": {
+          "q": "¿Qué hay en la exportación?",
+          "a": "Tus frases guardadas se convierten en tarjetas, con la frase en el anverso y la traducción y el contexto en el reverso. Las imágenes y el audio del vídeo original llegan incrustados, así que cada tarjeta conserva el audio de su frase y su captura."
+        },
+        "2": {
+          "q": "¿Por qué las miniaturas se ven en blanco en Anki en mi móvil?",
+          "a": "Language Reactor guarda las miniaturas de las tarjetas como URLs de background-image en CSS. Anki de escritorio las muestra; Anki móvil en iOS y Android no. La frase, la traducción y el audio siguen funcionando. Solo falta la miniatura en el móvil. Solución: estudia estas tarjetas en el escritorio, o espera a la conversión automática que cambia background-image por una etiqueta img normal (prevista)."
+        },
+        "3": {
+          "q": "¿El audio de la frase se queda con la tarjeta correcta?",
+          "a": "Sí. Cada clip de audio lleva un nombre en la exportación, así que sigue unido a la frase de la que salió. Después de importar, al tocar el botón de reproducción de una tarjeta se oye la línea original del vídeo."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lleva tus tarjetas de Lingvist a Anki",
+        "1": "Lleva tus tarjetas de Pleco a Anki",
+        "2": "Convierte subrayados de EPUB a Anki",
+        "3": "Anki para japonés: JLPT, kanji, vocabulario",
+        "4": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Language Reactor::Inglés",
         "noteType": "Basic",
@@ -1522,6 +1756,30 @@
     "convert-epub-to-anki": {
       "h1": "Subrayados de EPUB a Anki: de los subrayados de un ebook a tarjetas",
       "subhead": "Suelta un .epub sin DRM y descarga un .apkg. Cada pasaje que subrayaste se convierte en una tarjeta, con el título del libro y el autor en el reverso.",
+      "faqs": {
+        "0": {
+          "q": "¿Qué archivos EPUB funcionan?",
+          "a": "Los EPUB sin DRM, como los de Project Gutenberg, Standard Ebooks o una editorial que venda archivos sin bloqueo. Los archivos con DRM no se pueden abrir; usa una copia sin DRM."
+        },
+        "1": {
+          "q": "¿Cómo se convierte un ebook en tarjetas?",
+          "a": "Cada pasaje que subrayaste en el ebook se convierte en una tarjeta, con el subrayado en el anverso y el título y el autor del libro en el reverso, para que recuerdes de dónde salió."
+        },
+        "2": {
+          "q": "¿De dónde sale el nombre del mazo?",
+          "a": "Del título del libro si el EPUB lo incluye; si no, del nombre del archivo. Cambia el nombre del archivo antes de subirlo si quieres un nombre de reserva más limpio en Anki."
+        },
+        "3": {
+          "q": "¿Puedo usar subrayados de EPUB y de Kindle a la vez?",
+          "a": "Sí. Convierte un EPUB para los pasajes que subrayaste en un libro sin DRM, y sube un My Clippings.txt de Kindle para los subrayados que marcaste en un Kindle. Los dos producen un mazo que estudias en Anki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte subrayados de Kindle a Anki",
+        "1": "Lleva tus guardados de Language Reactor a Anki",
+        "2": "Convierte un PDF a Anki",
+        "3": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Libros::El origen de las especies",
         "noteType": "Basic",
@@ -1576,7 +1834,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1651,7 +1909,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",
@@ -1705,7 +1963,7 @@
         },
         "2": {
           "title": "Las etiquetas se conservan",
-          "body": "El texto tachado en Notion o una columna de etiquetas en un CSV se añade a cada tarjeta del mazo."
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
         },
         "3": {
           "title": "Los tipos de nota correctos",

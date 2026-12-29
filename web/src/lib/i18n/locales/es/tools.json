@@ -522,7 +522,7 @@
     "chooseFile": "Elegir archivo .apkg",
     "exporting": "Exportando tu CSV",
     "exportToCsv": "Exportar a CSV",
-    "helper": "Exporta hasta 21 notas ahora, sin cuenta. Una cuenta gratuita lo sube a 100 por archivo — ilimitado con un plan de pago.",
+    "helper": "Exporta hasta 21 notas ahora, sin cuenta. Una cuenta gratuita lo sube a 100 por archivo. Los planes de pago no tienen límite.",
     "capHas_one": "Este mazo tiene {{count}} nota.",
     "capHas_other": "Este mazo tiene {{count}} notas.",
     "capNoAccount": "Sin cuenta puedes exportar {{limit}}.",

@@ -343,7 +343,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -400,7 +400,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -511,7 +511,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -568,7 +568,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -695,7 +695,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -812,7 +812,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -869,7 +869,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -992,7 +992,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1066,7 +1066,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1092,7 +1092,7 @@
         },
         "3": {
           "q": "Da dove vengono i tag?",
-          "a": "La versione 1 non aggiunge tag dalle colonne del CSV. Per assegnare tag alle carte, modificale in Anki dopo l'importazione, oppure fai passare il mazzo da Notion, dove il testo barrato diventa un tag su ogni carta."
+          "a": "Una colonna di tag nel CSV non viene letta. Per assegnare tag alle carte, modificale in Anki dopo l'importazione, oppure fai passare il mazzo da Notion, dove il testo barrato diventa un tag."
         }
       },
       "relatedLinks": {
@@ -1124,7 +1124,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1282,7 +1282,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1362,7 +1362,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1409,6 +1409,53 @@
     "convert-brainscape-to-anki": {
       "h1": "Sposta le tue flashcard Brainscape su Anki",
       "subhead": "Esporta il tuo mazzo Brainscape come CSV, trascinalo qui e ottieni un mazzo .apkg che si apre pulito in Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come ottengo un CSV da Brainscape?",
+          "a": "Apri il mazzo di tua proprietà, fai clic sul menu delle opzioni del mazzo e scegli Export. In passato Brainscape ha riservato l'esportazione al piano Pro, quindi verifica nel tuo account prima di contarci."
+        },
+        "1": {
+          "q": "Funziona con mazzi che non ho creato io?",
+          "a": "No. Brainscape ti permette di esportare solo i mazzi di tua proprietà. Copia prima le carte in un mazzo del tuo account, poi esporta quello."
+        },
+        "2": {
+          "q": "Cosa viene trasferito?",
+          "a": "Tutto ciò che si trova nelle colonne del CSV. Di default Brainscape esporta il testo di domanda e risposta. Diventano il fronte e il retro della carta. Le colonne in più diventano campi in più, se il tuo CSV ne ha."
+        },
+        "3": {
+          "q": "Le immagini vengono trasferite?",
+          "a": "No. L'esportazione CSV di Brainscape contiene solo testo. Immagini e audio restano in Brainscape. Aggiungi di nuovo le immagini in Anki dopo l'importazione, oppure incolla il link dell'immagine se il CSV lo ha incluso."
+        }
+      },
+      "relatedLinks": {
+        "0": "Sposta le flashcard StudyStack su Anki",
+        "1": "Sposta le flashcard Zorbi su Anki",
+        "2": "Converti i set Quizlet in Anki",
+        "3": "Converti un foglio CSV o Excel in Anki",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Brainscape::Astronomia",
         "noteType": "Basic",
@@ -1431,7 +1478,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1478,6 +1525,53 @@
     "convert-studystack-to-anki": {
       "h1": "Sposta le tue flashcard StudyStack su Anki",
       "subhead": "Esporta il tuo StudyStack come CSV, trascinalo qui e ottieni un mazzo .apkg. Termini e definizioni diventano carte base pronte da ripassare in Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come esporto da StudyStack?",
+          "a": "Apri il tuo stack su studystack.com e cerca l'opzione di esportazione o download nel menu dello stack. Il file esportato dovrebbe contenere i tuoi termini e le definizioni, pronto da caricare qui."
+        },
+        "1": {
+          "q": "Che formato usa il file esportato?",
+          "a": "StudyStack esporta un file a due colonne, con il termine nella prima e la definizione nella seconda. Corrispondono direttamente al fronte e al retro della carta."
+        },
+        "2": {
+          "q": "Immagini e audio vengono trasferiti?",
+          "a": "Il testo semplice e l'HTML di base delle tue carte vengono trasferiti. Le immagini allegate alle carte di StudyStack non sono incluse nell'esportazione CSV."
+        },
+        "3": {
+          "q": "Quante carte posso importare?",
+          "a": "Gli account 2anki gratuiti convertono fino a 100 carte al mese. È il limite di 2anki, non una restrizione di StudyStack. Pro toglie il limite; vedi la pagina dei prezzi."
+        }
+      },
+      "relatedLinks": {
+        "0": "Sposta le flashcard Brainscape su Anki",
+        "1": "Sposta le flashcard Zorbi su Anki",
+        "2": "Converti i set Quizlet in Anki",
+        "3": "Converti un foglio CSV o Excel in Anki",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "StudyStack::Storia degli Stati Uniti",
         "noteType": "Basic",
@@ -1489,6 +1583,53 @@
     "convert-pleco-to-anki": {
       "h1": "Sposta le tue flashcard Pleco su Anki",
       "subhead": "Esporta il tuo dizionario utente Pleco come file .txt, trascinalo qui e ottieni un mazzo .apkg. Hanzi, pinyin e definizioni vengono mantenuti come carte base.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Quale formato di esportazione di Pleco funziona?",
+          "a": "L'esportazione dello userdict in .txt separato da tabulazioni passa dalla nostra elaborazione CSV. L'esportazione dello userdict in XML no. Contiene metadati di pianificazione e categorie specifici di Pleco che non leggiamo. Esporta in .txt e sei a posto."
+        },
+        "1": {
+          "q": "Come esporto il file .txt da Pleco?",
+          "a": "Nell'app Pleco apri il modulo flashcard, vai su Import/Export, scegli Export Cards e seleziona il formato file di testo. Salva il file sul dispositivo, poi caricalo qui."
+        },
+        "2": {
+          "q": "Hanzi, pinyin e definizioni vengono trasferiti tutti?",
+          "a": "Sì. Ogni riga dell'esportazione .txt diventa una carta: hanzi sul fronte, pinyin e definizione inglese sul retro. I segni dei toni e i caratteri tradizionali o semplificati vengono mantenuti."
+        },
+        "3": {
+          "q": "I miei progressi SRS e le categorie personalizzate vengono trasferiti?",
+          "a": "Viene trasferito il contenuto delle carte: parole e definizioni. La cronologia dei ripassi, la pianificazione e le categorie personalizzate di Pleco restano in Pleco; Anki pianifica le carte importate da zero con il proprio algoritmo."
+        }
+      },
+      "relatedLinks": {
+        "0": "Sposta le flashcard Lingvist su Anki",
+        "1": "Sposta i salvataggi di Language Reactor su Anki",
+        "2": "Converti un foglio CSV o Excel in Anki",
+        "3": "Crea carte Anki di giapponese da Notion",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Pleco::HSK 1",
         "noteType": "Basic",
@@ -1500,6 +1641,52 @@
     "convert-zorbi-to-anki": {
       "h1": "Sposta le tue flashcard Zorbi su Anki",
       "subhead": "Esporta il tuo mazzo Zorbi come CSV, trascinalo qui e ottieni un mazzo .apkg. Domande e risposte diventano carte base Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come esporto da Zorbi?",
+          "a": "Apri il tuo mazzo su zorbi.com e cerca l'opzione di esportazione nel menu del mazzo. Scarica il CSV e caricalo qui. Se non trovi l'opzione di esportazione, controlla la guida di Zorbi per il percorso attuale."
+        },
+        "1": {
+          "q": "Le cloze vengono trasferite?",
+          "a": "Se le tue carte Zorbi usano spazi vuoti in stile cloze e l'esportazione include il testo completo con il markup, quelle carte diventano note cloze in Anki. Le semplici carte domanda e risposta diventano note base."
+        },
+        "2": {
+          "q": "La cronologia dei ripassi viene mantenuta?",
+          "a": "Viene trasferito il contenuto delle carte: domanda e risposta. La cronologia dei ripassi e i dati di pianificazione restano in Zorbi. Anki ripianifica le carte importate dall'inizio."
+        },
+        "3": {
+          "q": "Posso importare un mazzo Zorbi condiviso da qualcun altro?",
+          "a": "Sì, se puoi esportare il mazzo condiviso. Scarica il CSV da Zorbi, poi caricalo qui. Il nome del mazzo viene dal nome del file, quindi rinominalo prima di caricarlo se vuoi un nome diverso."
+        }
+      },
+      "relatedLinks": {
+        "0": "Sposta le flashcard Brainscape su Anki",
+        "1": "Sposta le flashcard StudyStack su Anki",
+        "2": "Converti i set Quizlet in Anki",
+        "3": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Zorbi::Farmacologia",
         "noteType": "Basic",
@@ -1511,6 +1698,53 @@
     "convert-language-reactor-to-anki": {
       "h1": "Sposta i tuoi salvataggi di Language Reactor su Anki",
       "subhead": "Trascina lo zip di export da Language Reactor. Le tue frasi salvate, immagini e audio vengono mantenute come un .apkg pulito da studiare su qualsiasi dispositivo.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Le cloze restano cliccabili",
+          "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
+        },
+        "1": {
+          "title": "Le immagini compaiono nella carta",
+          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+        },
+        "2": {
+          "title": "I tag vengono mantenuti",
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
+        },
+        "3": {
+          "title": "I tipi di nota giusti",
+          "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
+        },
+        "4": {
+          "title": "Niente spazzatura nelle tue carte",
+          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Come esporto da Language Reactor?",
+          "a": "Apri l'estensione Language Reactor, vai alle frasi salvate e usa l'opzione Export per scaricare uno ZIP. Lo ZIP contiene un CSV delle tue frasi insieme alle immagini e all'audio presi dal video originale e dai sottotitoli."
+        },
+        "1": {
+          "q": "Cosa c'è nell'esportazione?",
+          "a": "Le frasi salvate diventano carte, con la frase sul fronte e traduzione e contesto sul retro. Immagini e audio presi dal video originale arrivano incorporati, così ogni carta mantiene l'audio della frase e lo screenshot."
+        },
+        "2": {
+          "q": "Perché le miniature appaiono vuote in Anki sul mio telefono?",
+          "a": "Language Reactor salva le miniature delle carte come URL CSS in background-image. Anki per desktop le mostra; Anki mobile su iOS e Android no. Frase, traduzione e audio funzionano comunque. Manca solo la miniatura sul telefono. Soluzione: studia queste carte su desktop, oppure aspetta la riscrittura automatica che trasforma background-image in un normale tag img (in programma)."
+        },
+        "3": {
+          "q": "L'audio della frase resta abbinato alla carta giusta?",
+          "a": "Sì. Ogni clip audio ha un nome nell'esportazione, quindi resta legata alla frase da cui viene. Dopo l'importazione, toccando il pulsante di riproduzione di una carta si sente la battuta originale del video."
+        }
+      },
+      "relatedLinks": {
+        "0": "Sposta le flashcard Lingvist su Anki",
+        "1": "Sposta le flashcard Pleco su Anki",
+        "2": "Converti le evidenziazioni EPUB in Anki",
+        "3": "Anki per il giapponese: JLPT, kanji, vocaboli",
+        "4": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Language Reactor::Spagnolo",
         "noteType": "Basic",
@@ -1522,6 +1756,30 @@
     "convert-epub-to-anki": {
       "h1": "Da evidenziazioni EPUB ad Anki: dalle evidenziazioni degli ebook alle carte",
       "subhead": "Trascina un .epub senza DRM e scarica un .apkg. Ogni passaggio che hai evidenziato diventa una carta, con il titolo del libro e l'autore sul retro.",
+      "faqs": {
+        "0": {
+          "q": "Quali file EPUB funzionano?",
+          "a": "Gli EPUB senza DRM, come quelli di Project Gutenberg, Standard Ebooks o di un editore che vende file non protetti. I file con DRM non si possono aprire; usa una copia senza DRM."
+        },
+        "1": {
+          "q": "Come si trasforma un ebook in carte?",
+          "a": "Ogni passaggio che hai evidenziato nell'ebook diventa una carta, con l'evidenziazione sul fronte e titolo e autore del libro sul retro, così ricordi da dove viene."
+        },
+        "2": {
+          "q": "Da dove viene il nome del mazzo?",
+          "a": "Dal titolo del libro se l'EPUB ne ha uno, altrimenti dal nome del file. Rinomina il file prima di caricarlo se vuoi un nome di riserva più pulito in Anki."
+        },
+        "3": {
+          "q": "Posso usare insieme le evidenziazioni EPUB e Kindle?",
+          "a": "Sì. Converti un EPUB per i passaggi evidenziati in un libro senza DRM, e carica un My Clippings.txt del Kindle per le evidenziazioni fatte su un Kindle. Entrambi producono un mazzo da studiare in Anki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Converti le evidenziazioni Kindle in Anki",
+        "1": "Sposta i salvataggi di Language Reactor su Anki",
+        "2": "Converti un PDF in Anki",
+        "3": "Vedi tutti i convertitori"
+      },
       "example": {
         "deck": "Libri::L'origine delle specie",
         "noteType": "Basic",
@@ -1576,7 +1834,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1651,7 +1909,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",
@@ -1705,7 +1963,7 @@
         },
         "2": {
           "title": "I tag vengono mantenuti",
-          "body": "Il testo barrato in Notion o una colonna di tag in un CSV si aggiunge a ogni carta del mazzo."
+          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
         },
         "3": {
           "title": "I tipi di nota giusti",

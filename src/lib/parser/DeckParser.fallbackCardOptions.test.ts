@@ -119,6 +119,21 @@ describe('DeckParser.tryExperimental card options', () => {
     }
   });
 
+  it('reads no tags from a CSV tag column and keeps it off the card', async () => {
+    const cards = await fallbackCards(
+      'tagged.csv',
+      'front,back,tags\nBonjour,Hello,french\nMerci,Thank you,french',
+      { cloze: 'false' }
+    );
+
+    expect(
+      cards.map((card) => [card.name, card.back, card.tags.length])
+    ).toEqual([
+      ['Bonjour', 'Hello', 0],
+      ['Merci', 'Thank you', 0],
+    ]);
+  });
+
   it('honours basic-reversed on a plain-text fallback upload too', async () => {
     const cards = await fallbackCards(
       'notes.txt',

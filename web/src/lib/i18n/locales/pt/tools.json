@@ -522,7 +522,7 @@
     "chooseFile": "Escolher arquivo .apkg",
     "exporting": "Exportando seu CSV",
     "exportToCsv": "Exportar para CSV",
-    "helper": "Exporte até 21 notas agora, sem conta. Uma conta gratuita aumenta esse limite para 100 por arquivo — ilimitado com um plano pago.",
+    "helper": "Exporte até 21 notas agora, sem conta. Uma conta gratuita aumenta esse limite para 100 por arquivo. Planos pagos não têm limite.",
     "capHas_one": "Este baralho tem {{count}} nota.",
     "capHas_other": "Este baralho tem {{count}} notas.",
     "capNoAccount": "Sem conta você pode exportar {{limit}}.",

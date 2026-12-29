@@ -560,7 +560,7 @@
     "chooseFile": "Wybierz plik .apkg",
     "exporting": "Eksportowanie CSV",
     "exportToCsv": "Eksportuj do CSV",
-    "helper": "Wyeksportuj teraz do 21 notatek, bez konta. Darmowe konto zwiększa limit do 100 na plik — bez limitu w planie płatnym.",
+    "helper": "Wyeksportuj teraz do 21 notatek, bez konta. Darmowe konto zwiększa limit do 100 na plik. Plany płatne nie mają limitu.",
     "capHas_one": "Ta talia ma {{count}} notatkę.",
     "capHas_few": "Ta talia ma {{count}} notatki.",
     "capHas_many": "Ta talia ma {{count}} notatek.",
