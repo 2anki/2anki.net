@@ -549,6 +549,12 @@
     "cancel": "Отмена",
     "myDeck": "Моя колода",
     "removeConnection": "Убрать соединение",
+    "keyBackspace": "Backspace",
+    "keyEnter": "Enter",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Shift",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Добавить узел здесь"
   },
   "deckUpload": {

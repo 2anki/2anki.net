@@ -492,6 +492,12 @@
     "cancel": "キャンセル",
     "myDeck": "私のデッキ",
     "removeConnection": "接続を削除",
+    "keyBackspace": "BackSpace",
+    "keyEnter": "Enter",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Shift",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "ここにノードを追加"
   },
   "deckUpload": {

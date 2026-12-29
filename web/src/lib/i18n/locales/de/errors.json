@@ -46,6 +46,10 @@
       "title": "Wir konnten das nicht aus Notion laden.",
       "detail": "Versuch es in einer Minute erneut. Wenn das Problem bestehen bleibt, prüfe, ob die Seite in Notion mit der 2anki-Integration geteilt ist, oder schreib an support@2anki.net."
     },
+    "notionConnectionLookupFailed": {
+      "title": "Wir konnten deine Notion-Verbindung nicht prüfen.",
+      "detail": "Versuch es in einer Minute erneut. Wenn das Problem bestehen bleibt, schreib an support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Du hast dein monatliches Limit erreicht.",
       "detail": "Führe ein Upgrade durch, um diesen Monat mehr Stapel zu konvertieren.",

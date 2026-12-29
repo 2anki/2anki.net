@@ -129,7 +129,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "AI-flashcards voor Anki, geschreven uit je eigen aantekeningen",
-      "subhead": "Upload een pdf of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand.",
+      "subhead": "Upload een PDF of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand.",
       "faqs": {
         "0": {
           "q": "Wat doet de AI?",
@@ -1759,12 +1759,36 @@
     "convert-kindle-to-anki": {
       "h1": "Kindle-markeringen naar Anki: van My Clippings.txt naar een deck",
       "subhead": "Kopieer My Clippings.txt van je Kindle, sleep het hierheen en download een .apkg. Elke passage die je markeerde, en elke notitie die je typte, wordt een kaart.",
+      "faqs": {
+        "0": {
+          "q": "Waar vind ik My Clippings.txt?",
+          "a": "Sluit je Kindle met USB aan op je computer. Open het apparaat in je bestandsbeheer, ga naar de map documents en kopieer My Clippings.txt. Dat ene bestand bevat elke markering, notitie en bladwijzer uit al je boeken."
+        },
+        "1": {
+          "q": "Wat wordt een kaart?",
+          "a": "Elke markering en notitie wordt één kaart, met de passage op de voorkant en de titel en auteur van het boek op de achterkant. Bladwijzers worden overgeslagen. Je herhaalt precies wat je tijdens het lezen markeerde."
+        },
+        "2": {
+          "q": "Welke Kindle-talen worden herkend?",
+          "a": "Kindles die op Engels, Duits, Spaans of Frans staan. 2anki leest de aanduidingen voor markeringen en notities in die vier talen; een Kindle in een andere taal wordt mogelijk niet herkend."
+        },
+        "3": {
+          "q": "Kan ik markeringen uit meerdere boeken tegelijk uploaden?",
+          "a": "Ja. My Clippings.txt bevat elk boek op het apparaat, dus één upload maakt van al je markeringen één deck, met een subdeck voor elk boek."
+        }
+      },
+      "relatedLinks": {
+        "0": "EPUB-markeringen omzetten naar Anki",
+        "1": "Een PDF omzetten naar Anki",
+        "2": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
-        "deck": "Kindle::The Wealth of Nations",
-        "noteType": "Cloze",
-        "front": "Smith ziet in de [...] de oorzaak van de grootste verbetering van de productiviteit van arbeid.",
-        "back": "arbeidsverdeling",
-        "extra": "Boek I, hoofdstuk 1."
+        "deck": "My Clippings::De rijkdom der naties",
+        "noteType": "Basic",
+        "front": "De grootste verbetering in de productieve krachten van de arbeid lijkt het gevolg te zijn geweest van de arbeidsdeling.",
+        "back": "De rijkdom der naties",
+        "extra": "Adam Smith"
       }
     },
     "convert-photo-to-anki": {
@@ -1972,6 +1996,268 @@
         "0": "Markdown- en Obsidian-notities omzetten naar Anki",
         "1": "Een CSV- of Excel-bestand omzetten naar Anki",
         "2": "Collegeaantekeningen naar Anki: een handleiding",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-excel-to-anki": {
+      "h1": "Excel naar Anki: maak flashcards van een spreadsheet",
+      "subhead": "Sleep een .xlsx-bestand hierheen en download een .apkg-deck. Elke rij wordt een kaart: eerste kolom voorkant, tweede kolom achterkant.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
+        },
+        "1": {
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
+        },
+        "2": {
+          "title": "Celtekst, geen media",
+          "body": "Kaarten bevatten de tekst van elke cel. Voeg afbeeldingen of audio na het importeren toe in Anki."
+        },
+        "3": {
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe maak ik Anki-kaarten van een Excel-spreadsheet?",
+          "a": "Sla je blad op als .xlsx-bestand met één kolom voor de voorkant van de kaart en één voor de achterkant, upload het hier en download het .apkg-deck. Open het deck in Anki om te herhalen. Geen add-on en geen kopiëren en plakken nodig."
+        },
+        "1": {
+          "q": "Welke kolom wordt de voorkant van de kaart?",
+          "a": "De eerste kolom is de voorkant, de tweede de achterkant. Noem de kopcellen \"front\" en \"back\", of \"question\" en \"answer\", dan slaat 2anki die rij over en koppelt de kolommen op naam. Elke andere eerste rij wordt een kaart die je in Anki kunt verwijderen."
+        },
+        "2": {
+          "q": "Komen afbeeldingen of celopmaak mee uit Excel?",
+          "a": "Nee. Tekst wordt netjes omgezet, ook regeleinden binnen een cel, maar ingesloten afbeeldingen, grafieken, kleuren, lettertypen en formules vallen weg. Een cel met een formule wordt geëxporteerd als het resultaat in tekst. Voor kaarten met afbeeldingen gebruik je de upload van HTML of Notion."
+        },
+        "3": {
+          "q": "Mijn werkmap heeft meerdere tabbladen: worden ze allemaal omgezet?",
+          "a": "Ja. Elk zichtbaar blad komt in hetzelfde deck, dus je kunt al je tabbladen in één bestand houden. Verborgen tabbladen, zoals opzoektabellen en hulpbladen, worden overgeslagen."
+        },
+        "4": {
+          "q": "En als mijn bestand een .csv is in plaats van een .xlsx?",
+          "a": "Gebruik de route CSV naar Anki. Die volgt dezelfde indeling met twee kolommen, eerste kolom voorkant en tweede kolom achterkant. Je kunt zowel .csv als .xlsx uploaden."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "1": "Notion-tabellen omzetten naar Anki",
+        "2": "Word naar Anki: een stapsgewijze handleiding",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-word-to-anki": {
+      "h1": "Word naar Anki: zet een Word-document om in flashcards",
+      "subhead": "Upload een .docx en download een .apkg-deck. Koppen worden voorkanten van kaarten, de tekst eronder wordt de achterkant. Geen add-on.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Heb ik een Anki-add-on nodig om een Word-document om te zetten?",
+          "a": "Nee. De omzetting gebeurt op 2anki, niet in Anki. Je uploadt de .docx, downloadt een .apkg-bestand en importeert dat op de gewone manier in Anki. Je hoeft niets in Anki zelf te installeren."
+        },
+        "1": {
+          "q": "Wat in mijn document wordt de voorkant van de kaart?",
+          "a": "Koppen. Elke kop (H1 tot en met H6) begint een nieuwe kaart en wordt de voorkant; de alinea's en afbeeldingen eronder, tot de volgende kop, worden de achterkant. Een lijst onder een kop, of 4 of meer korte alinea's, wordt in plaats daarvan één kaart per item, met de kop op elke voorkant. Een lijstitem met een eigen geneste lijst eronder wordt dan de voorkant, en de geneste lijst de achterkant. Hebben je aantekeningen geen koppen, voeg ze dan toe waar elke kaart moet beginnen."
+        },
+        "2": {
+          "q": "Kan ik op deze manier een Google-document omzetten naar Anki?",
+          "a": "Ja. Kies in Google Docs Bestand → Downloaden → Microsoft Word (.docx) en upload dat bestand. Docs exporteert netjes naar .docx, dus dezelfde regel van kop naar kaart geldt."
+        },
+        "3": {
+          "q": "Waarom wordt mijn .docx niet geüpload?",
+          "a": "Meestal is het een bestand dat vanuit een ander formaat is hernoemd in plaats van als echte .docx geëxporteerd, bijvoorbeeld een .pages-bestand of een oud .doc-bestand met de extensie .docx. Open het in Word of Google Docs, sla het opnieuw op of download het opnieuw als .docx en upload het dan nog eens."
+        },
+        "4": {
+          "q": "Blijven afbeeldingen en opmaak behouden bij de omzetting?",
+          "a": "Vet, cursief, opsommingen, genummerde lijsten en ingesloten afbeeldingen komen allemaal mee. Afbeeldingen worden in het deck verpakt, zodat ze op de kaart verschijnen in plaats van naar buiten te linken. Vergelijkingen die als tekst zijn opgeslagen, hebben MathJax nodig in je Anki-sjabloon om te worden weergegeven."
+        }
+      },
+      "relatedLinks": {
+        "0": "Word naar Anki: een stapsgewijze handleiding",
+        "1": "Een PDF omzetten naar Anki",
+        "2": "Markdown- en Obsidian-notities omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-google-slides-to-anki": {
+      "h1": "Google Slides naar Anki: maak flashcards van de dia's van een college",
+      "subhead": "Download je Slides-presentatie als .pptx, upload hem hier en download een .apkg. Elke dia wordt een kaart, met de titel op de voorkant en de opsommingstekens en notities voor de spreker op de achterkant.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kan ik Google Slides direct omzetten naar Anki, zonder te exporteren?",
+          "a": "Niet direct. Kies in Google Slides Bestand, dan Downloaden, dan Microsoft PowerPoint (.pptx), en upload dat bestand. 2anki maakt van elke dia een kaart. Een export als PDF werkt ook, maar laat je notities voor de spreker weg."
+        },
+        "1": {
+          "q": "Hoe bepaalt 2anki de voorkant en achterkant van elke kaart?",
+          "a": "Elke dia is één kaart. De titel van de dia is de voorkant; de opsommingstekens, een afbeelding van de dia en eventuele notities voor de spreker zijn de achterkant. Een dia zonder titel gebruikt de eerste regel tekst als voorkant, en een dia die alleen uit een afbeelding bestaat, toont die afbeelding op de voorkant."
+        },
+        "2": {
+          "q": "Komen afbeeldingen en diagrammen uit mijn dia's mee?",
+          "a": "Ja. Elke kaart bevat een afbeelding van zijn dia, dus grafieken, diagrammen en afbeeldingen zien eruit zoals in Slides."
+        },
+        "3": {
+          "q": "Welk bestand krijg ik terug en hoe open ik het?",
+          "a": "Je downloadt een Anki-bestand (.apkg). Dubbelklik erop om het in Anki op je computer te importeren, of open het in AnkiMobile of AnkiDroid. Het hele college komt binnen als een deck met kaarten."
+        },
+        "4": {
+          "q": "Mijn dia's staan in PowerPoint, niet in Google Slides. Werkt dat?",
+          "a": "Ja. Gebruik de pagina PowerPoint naar Anki voor .pptx-bestanden. Het resultaat is hetzelfde: één kaart per dia, te downloaden als Anki-deck."
+        }
+      },
+      "relatedLinks": {
+        "0": "PowerPoint-dia's omzetten naar Anki",
+        "1": "Een PDF omzetten naar Anki",
+        "2": "Anki uit dia's van geneeskundecolleges",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-google-sheets-to-anki": {
+      "h1": "Google Sheets naar Anki: maak flashcards van spreadsheetrijen",
+      "subhead": "Download je blad als .csv of .xlsx, upload het hier en download een .apkg-deck. Elke rij wordt een kaart, met de kolommen die jij kiest.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Eén rij, één kaart",
+          "body": "Kolom A wordt de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
+        },
+        "1": {
+          "title": "Kopregels worden overgeslagen",
+          "body": "Een eerste regel die de kolommen front en back, of question en answer, noemt, wordt geen kaart."
+        },
+        "2": {
+          "title": "Celtekst, geen media",
+          "body": "Kaarten bevatten de tekst van elke cel. Voeg afbeeldingen of audio na het importeren toe in Anki."
+        },
+        "3": {
+          "title": "Voeg tags toe in Anki",
+          "body": "Een tagkolom in het bestand wordt niet gelezen. Tag de kaarten na het importeren in Anki."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Heb ik een add-on of plug-in voor Google Sheets nodig?",
+          "a": "Nee. Je exporteert het blad als .csv of .xlsx via het ingebouwde menu Bestand → Downloaden en uploadt dat bestand. Je hoeft niets te installeren in Sheets of in Anki."
+        },
+        "1": {
+          "q": "Welk exportformaat kies ik, .csv of .xlsx?",
+          "a": "Allebei werkt. .csv is het eenvoudigst: platte tekst, één rij per kaart. Kies .xlsx als de kolommen in je blad al staan zoals je wilt en je de spreadsheetstructuur liever houdt. Beide leveren hetzelfde deck op."
+        },
+        "2": {
+          "q": "Kan ik kiezen welke kolommen de voorkant en achterkant worden?",
+          "a": "Ja. Noem de kopcellen \"front\" en \"back\", of \"question\" en \"answer\", dan koppelt 2anki ze op naam, in elke volgorde. Anders is kolom A de voorkant en kolom B de achterkant. Andere kolommen komen niet op de kaart."
+        },
+        "3": {
+          "q": "Wordt elke rij echt één kaart?",
+          "a": "Ja. Eén rij erin, één kaart eruit, dus een woordenlijst van 200 rijen levert 200 kaarten op. Het gratis abonnement bevat 100 kaarten per maand; met een abonnement vervalt die grens."
+        },
+        "4": {
+          "q": "Kan ik een Excel-bestand op dezelfde manier omzetten?",
+          "a": "Ja. De route via .xlsx is dezelfde, of het bestand nu uit Google Sheets of uit Excel komt."
+        }
+      },
+      "relatedLinks": {
+        "0": "Een Excel-spreadsheet omzetten naar Anki",
+        "1": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "2": "Notion-tabellen omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      }
+    },
+    "convert-google-docs-to-anki": {
+      "h1": "Google Docs naar Anki: zet documenten om in flashcards",
+      "subhead": "Download je document als Word of Markdown, upload het hier en download een .apkg-deck. Koppen worden voorkanten van kaarten, afbeeldingen worden ingesloten, tabellen worden kaarten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Doorgehaalde tekst in Notion wordt een tag",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kan ik Google Docs direct aan 2anki koppelen?",
+          "a": "Nee. Download het document eerst als Word (.docx) of Markdown (Bestand → Downloaden in Google Docs) en upload dan het bestand. Het wordt op dezelfde manier omgezet als elke andere upload van Word of Markdown."
+        },
+        "1": {
+          "q": "Komen afbeeldingen uit mijn Google-document mee?",
+          "a": "Ja, als je exporteert als Word (.docx). Afbeeldingen worden direct in de kaarten ingesloten."
+        },
+        "2": {
+          "q": "Wordt een tabel met twee kolommen flashcards?",
+          "a": "Ja. Een tabel met term en definitie wordt één kaart per rij, met de term op de voorkant en de definitie op de achterkant. Exporteer als Word om de tabelstructuur te behouden."
+        },
+        "3": {
+          "q": "Moet ik een add-on installeren in Anki?",
+          "a": "Nee. 2anki maakt een standaard .apkg-bestand. Dubbelklik erop en Anki importeert het deck. Er is geen add-on nodig."
+        },
+        "4": {
+          "q": "Is Google Docs naar Anki gratis?",
+          "a": "Het gratis abonnement dekt je eerste 100 kaarten per maand. Grotere decks en onbeperkt kaarten per maand vallen onder het betaalde abonnement."
+        }
+      },
+      "relatedLinks": {
+        "0": "Google Docs naar Anki: een stapsgewijze handleiding",
+        "1": "Een Word-document omzetten naar Anki",
+        "2": "Markdown- en Obsidian-notities omzetten naar Anki",
         "3": "Alle converters bekijken"
       }
     }

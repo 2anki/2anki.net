@@ -511,6 +511,12 @@
     "cancel": "Annuler",
     "myDeck": "Mon paquet",
     "removeConnection": "Retirer la connexion",
+    "keyBackspace": "Retour arrière",
+    "keyEnter": "Entrée",
+    "keyTab": "Tab",
+    "keyEscape": "Échap",
+    "keyShift": "Maj",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Ajouter un nœud ici"
   },
   "deckUpload": {

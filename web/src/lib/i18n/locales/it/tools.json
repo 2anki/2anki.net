@@ -511,6 +511,12 @@
     "cancel": "Annulla",
     "myDeck": "Il mio mazzo",
     "removeConnection": "Rimuovi il collegamento",
+    "keyBackspace": "Backspace",
+    "keyEnter": "Invio",
+    "keyTab": "Tab",
+    "keyEscape": "Esc",
+    "keyShift": "Maiusc",
+    "keyCtrlCmd": "Ctrl/Cmd",
     "addNodeHere": "Aggiungi un nodo qui"
   },
   "deckUpload": {

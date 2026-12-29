@@ -64,6 +64,17 @@ describe('landing page example cards', () => {
     expect(EN_EXAMPLES.has('convert-kindle-to-anki')).toBe(true);
   });
 
+  it('shows the Kindle example as a Basic card with the book and author', () => {
+    expect(EN_EXAMPLES.get('convert-kindle-to-anki')).toEqual({
+      deck: 'My Clippings::The Wealth of Nations',
+      noteType: 'Basic',
+      front:
+        'The greatest improvement in the productive powers of labour seems to have been the effects of the division of labour.',
+      back: 'The Wealth of Nations',
+      extra: 'Adam Smith',
+    });
+  });
+
   it('keys every example to a landing page that exists', () => {
     const orphans = [...EN_EXAMPLES.keys()].filter(
       (slug) => !LANDING_PAGE_KEYS.has(slug)

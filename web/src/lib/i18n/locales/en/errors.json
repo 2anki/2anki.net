@@ -46,6 +46,10 @@
       "title": "We couldn't load this from Notion.",
       "detail": "Try again in a minute. If it keeps happening, check that the page is shared with the 2anki integration in Notion, or email support@2anki.net."
     },
+    "notionConnectionLookupFailed": {
+      "title": "We couldn't check your Notion connection.",
+      "detail": "Try again in a minute. If it keeps happening, email support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "You've reached your monthly limit.",
       "detail": "Upgrade your plan to convert more decks this month.",

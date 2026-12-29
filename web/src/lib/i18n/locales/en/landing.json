@@ -1760,11 +1760,35 @@
       "h1": "Kindle highlights to Anki: from My Clippings.txt to a deck",
       "subhead": "Copy My Clippings.txt off your Kindle, drop it here, and download a .apkg. Each passage you highlighted, and any note you typed, becomes a card.",
       "example": {
-        "deck": "Kindle::The Wealth of Nations",
-        "noteType": "Cloze",
-        "front": "Smith credits the [...] of labour with the greatest improvement in its productive powers.",
-        "back": "division",
-        "extra": "Book I, Chapter 1."
+        "deck": "My Clippings::The Wealth of Nations",
+        "noteType": "Basic",
+        "front": "The greatest improvement in the productive powers of labour seems to have been the effects of the division of labour.",
+        "back": "The Wealth of Nations",
+        "extra": "Adam Smith"
+      },
+      "faqs": {
+        "0": {
+          "q": "Where do I find My Clippings.txt?",
+          "a": "Connect your Kindle to your computer by USB. Open the device in your file browser, go to the documents folder, and copy My Clippings.txt. That single file holds every highlight, note, and bookmark across all your books."
+        },
+        "1": {
+          "q": "What becomes a card?",
+          "a": "Every highlight and note becomes one card, with the passage on the front and the book title and author on the back. Bookmarks are skipped. You review exactly what you marked while reading."
+        },
+        "2": {
+          "q": "Which Kindle languages are recognized?",
+          "a": "Kindles set to English, German, Spanish, or French. 2anki reads the highlight and note markers in those four languages; a Kindle set to another language may not be picked up."
+        },
+        "3": {
+          "q": "Can I upload highlights from several books at once?",
+          "a": "Yes. My Clippings.txt spans every book on the device, so one upload turns all your highlights into one deck, with a subdeck for each book."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert EPUB highlights to Anki",
+        "1": "Convert a PDF to Anki",
+        "2": "Convert Markdown and Obsidian notes to Anki",
+        "3": "Browse every converter"
       }
     },
     "convert-photo-to-anki": {
@@ -1972,6 +1996,268 @@
         "0": "Convert Markdown and Obsidian notes to Anki",
         "1": "Convert a CSV or Excel sheet to Anki",
         "2": "Lecture notes to Anki: a guide",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-excel-to-anki": {
+      "h1": "Excel to Anki: turn a spreadsheet into flashcards",
+      "subhead": "Drop an .xlsx file and download a .apkg deck. Each row becomes a card: first column front, second column back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
+        },
+        "1": {
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
+        },
+        "2": {
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
+        },
+        "3": {
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I turn an Excel spreadsheet into Anki cards?",
+          "a": "Save your sheet as an .xlsx file with one column for the front of the card and one for the back, upload it here, and download the .apkg deck. Open the deck in Anki to review. No add-on or copy-paste needed."
+        },
+        "1": {
+          "q": "Which column becomes the front of the card?",
+          "a": "The first column is the front, the second column is the back. Name the header cells front and back, or question and answer, and 2anki skips that row and maps the columns by name. Any other first row becomes a card you can delete in Anki."
+        },
+        "2": {
+          "q": "Do images or cell formatting carry over from Excel?",
+          "a": "No. Text converts cleanly, including line breaks inside a cell, but embedded images, charts, colors, fonts, and formulas are dropped. A formula cell exports as its text result. For cards with images, use the HTML or Notion upload path."
+        },
+        "3": {
+          "q": "My workbook has several tabs: will all of them convert?",
+          "a": "Yes. Every visible sheet converts into the same deck, so you can keep all your tabs in one file. Hidden tabs, like lookup tables and helper sheets, are skipped."
+        },
+        "4": {
+          "q": "What if my file is a .csv instead of an .xlsx?",
+          "a": "Use the CSV to Anki path. It follows the same two-column layout, first column front and second column back. Both .csv and .xlsx are supported upload formats."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert a CSV or Excel sheet to Anki",
+        "1": "Convert Notion tables to Anki",
+        "2": "Word to Anki: a step-by-step guide",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-word-to-anki": {
+      "h1": "Word to Anki: convert a Word document into flashcards",
+      "subhead": "Upload a .docx and download a .apkg deck. Headings become card fronts, the text beneath becomes the back. No add-on.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Notion strikethrough becomes tags",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do I need an Anki add-on to convert a Word document?",
+          "a": "No. The conversion runs on 2anki, not in Anki. You upload the .docx and download a .apkg file, then import that into Anki the normal way. Nothing to install in Anki itself."
+        },
+        "1": {
+          "q": "What in my document becomes the front of the card?",
+          "a": "Headings. Each heading (H1 through H6) starts a new card and becomes its front; the paragraphs and images beneath it, up to the next heading, become the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front. A list item with its own list nested under it is the front instead, and the nested list is the back. If your notes have no headings, add them where each card should begin."
+        },
+        "2": {
+          "q": "Can I convert a Google Doc to Anki this way?",
+          "a": "Yes. In Google Docs choose File → Download → Microsoft Word (.docx), then upload that file. Docs export cleanly to .docx, so the same heading-to-card behaviour applies."
+        },
+        "3": {
+          "q": "Why won't my .docx upload?",
+          "a": "The most common cause is a file renamed from another format rather than exported as a real .docx, for example a .pages or old .doc file given a .docx extension. Open it in Word or Google Docs and re-save or re-download as .docx, then upload again."
+        },
+        "4": {
+          "q": "Do images and formatting survive the conversion?",
+          "a": "Bold, italic, bullet and numbered lists, and embedded images all come across. Images are bundled into the deck so they render on the card rather than linking out. Equations stored as text need MathJax enabled in your Anki template to display."
+        }
+      },
+      "relatedLinks": {
+        "0": "Word to Anki: a step-by-step guide",
+        "1": "Convert a PDF to Anki",
+        "2": "Convert Markdown and Obsidian notes to Anki",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-google-slides-to-anki": {
+      "h1": "Google Slides to Anki: turn a lecture deck into flashcards",
+      "subhead": "Download your Slides deck as a .pptx, upload it, and download a .apkg. Each slide becomes a card, with its title on the front and its bullets and speaker notes on the back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Notion strikethrough becomes tags",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I convert Google Slides to Anki directly, without exporting?",
+          "a": "Not directly. In Google Slides choose File, then Download, then Microsoft PowerPoint (.pptx), and upload that file. 2anki turns each slide into a card. A PDF export also works, but it leaves out your speaker notes."
+        },
+        "1": {
+          "q": "How does 2anki decide the front and back of each card?",
+          "a": "Each slide is one card. The slide title is the front; the bullets, a picture of the slide, and any speaker notes are the back. A slide without a title uses its first line of text as the front, and a slide that is only a picture shows that picture on the front."
+        },
+        "2": {
+          "q": "Will images and diagrams from my slides come through?",
+          "a": "Yes. Every card carries a picture of its slide, so charts, diagrams, and images look the way they do in Slides."
+        },
+        "3": {
+          "q": "What file do I get back, and how do I open it?",
+          "a": "You download an Anki .apkg file. Double-click it to import into Anki desktop, or open it in AnkiMobile or AnkiDroid. The whole lecture lands as a deck of cards."
+        },
+        "4": {
+          "q": "My slides are in PowerPoint, not Google Slides. Does that work?",
+          "a": "Yes. Use the PowerPoint to Anki page for .pptx files. The result is the same: one card per slide, downloadable as an Anki deck."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert PowerPoint slides to Anki",
+        "1": "Convert a PDF to Anki",
+        "2": "Anki from medical lecture slides",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-google-sheets-to-anki": {
+      "h1": "Google Sheets to Anki: turn spreadsheet rows into flashcards",
+      "subhead": "Download your sheet as .csv or .xlsx, upload it, and download a .apkg deck. Each row becomes a card, columns you pick.",
+      "whatComesAcross": {
+        "0": {
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
+        },
+        "1": {
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
+        },
+        "2": {
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
+        },
+        "3": {
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do I need a Google Sheets add-on or plugin?",
+          "a": "No. You export the sheet as a .csv or .xlsx from the built-in File → Download menu and upload that file. There's nothing to install in Sheets or in Anki."
+        },
+        "1": {
+          "q": "Which export format should I choose, .csv or .xlsx?",
+          "a": "Either works. .csv is the simplest: plain text, one row per card. Choose .xlsx if your sheet already has the columns arranged the way you want and you'd rather keep the spreadsheet structure. Both land as the same deck."
+        },
+        "2": {
+          "q": "Can I pick which columns become the front and back?",
+          "a": "Yes. Name the header cells front and back, or question and answer, and 2anki maps them by name in any order. Otherwise column A is the front and column B the back. Other columns are left off the card."
+        },
+        "3": {
+          "q": "Does each row really become one card?",
+          "a": "Yes. One row in, one card out, so a 200-row vocabulary sheet makes 200 cards. The free plan includes 100 cards a month; a subscription removes the cap."
+        },
+        "4": {
+          "q": "Can I convert an Excel file the same way?",
+          "a": "Yes. The .xlsx path is identical whether the file came from Google Sheets or Excel."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert an Excel spreadsheet to Anki",
+        "1": "Convert a CSV or Excel sheet to Anki",
+        "2": "Convert Notion tables to Anki",
+        "3": "Browse every converter"
+      }
+    },
+    "convert-google-docs-to-anki": {
+      "h1": "Google Docs to Anki: convert docs to flashcards",
+      "subhead": "Download your doc as Word or Markdown, upload it, and download a .apkg deck. Headings become card fronts, images embed, tables become cards.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Notion strikethrough becomes tags",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I connect Google Docs to 2anki directly?",
+          "a": "No. Download the doc as Word (.docx) or Markdown first (File → Download in Google Docs), then upload the file. It converts the same way as any Word or Markdown upload."
+        },
+        "1": {
+          "q": "Do images from my Google Doc come across?",
+          "a": "Yes, when you export as Word (.docx). Images embed directly in the cards."
+        },
+        "2": {
+          "q": "Will a two-column table become flashcards?",
+          "a": "Yes. A term-and-definition table converts one card per row, with the term on the front and the definition on the back. Export as Word to keep the table structure intact."
+        },
+        "3": {
+          "q": "Do I need to install an add-on in Anki?",
+          "a": "No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports. No add-on is required."
+        },
+        "4": {
+          "q": "Is Google Docs to Anki free?",
+          "a": "The free plan covers your first 100 cards a month. Larger decks and unlimited monthly cards are on the paid plan."
+        }
+      },
+      "relatedLinks": {
+        "0": "Google Docs to Anki: a step-by-step guide",
+        "1": "Convert a Word document to Anki",
+        "2": "Convert Markdown and Obsidian notes to Anki",
         "3": "Browse every converter"
       }
     }
