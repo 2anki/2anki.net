@@ -969,7 +969,53 @@
     },
     "convert-notion-to-anki": {
       "h1": "Notion a Anki: convierte tus notas en tarjetas",
-      "subhead": "Conecta Notion una vez, pega el enlace de cualquier página y obtén un mazo .apkg. Las alternancias se convierten en tarjetas. Sin complementos ni copiar y pegar.",
+      "subhead": "Conecta Notion una vez, busca tu página y obtén un mazo .apkg. Las alternancias se convierten en tarjetas. Sin complementos ni copiar y pegar.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "El tachado de Notion se convierte en etiquetas",
+          "body": "El texto tachado en una tarjeta de Notion se convierte en etiqueta de esa tarjeta. Si está en la propia página, etiqueta todas las tarjetas del mazo."
+        },
+        "3": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "4": {
+          "title": "Nada de basura en tus tarjetas",
+          "body": "Ni reversos vacíos ni caracteres #, * o $ sueltos que queden de tus notas."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo conecto mi espacio de trabajo de Notion?",
+          "a": "Inicia sesión en 2anki, abre la sección de Notion y haz clic en «Conectar con Notion». Tú eliges qué páginas compartir con 2anki, y solo leemos esas."
+        },
+        "1": {
+          "q": "¿Qué bloques de Notion se convierten en tarjetas?",
+          "a": "Los bloques de alternancia son la fuente principal de tarjetas: el título de la alternancia se convierte en el anverso y el contenido en el reverso. El texto tachado se convierte en una etiqueta: tacha una línea en la propia página para etiquetar todas las tarjetas, o dentro de una alternancia para etiquetar solo esa tarjeta."
+        },
+        "2": {
+          "q": "¿Sobreviven las imágenes y los bloques de código a la conversión?",
+          "a": "Ambos se conservan. Las imágenes se incrustan en la tarjeta y los bloques de código mantienen su formato. Si una imagen no se puede descargar, la tarjeta llega igual sin ella, y la página de descargas te dice cuántas quedaron fuera."
+        },
+        "3": {
+          "q": "¿Puedo volver a convertir una página después de editarla en Notion?",
+          "a": "Sí. Convierte la página otra vez en 2anki para obtener un mazo nuevo con tus cambios."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte tablas de Notion a Anki",
+        "1": "Convierte notas de Markdown y Obsidian a Anki",
+        "2": "Convierte un PDF a Anki",
+        "3": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Historia::Primera Guerra Mundial",
         "noteType": "Basic",
@@ -1044,6 +1090,48 @@
     "convert-markdown-to-anki": {
       "h1": "Markdown a Anki: convierte archivos .md y notas de Obsidian",
       "subhead": "Suelta un archivo .md y descarga un mazo. Las viñetas, los pares P/R y los bloques de código se conservan.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes llegan en un .zip",
+          "body": "Sube la nota y sus imágenes juntas en un .zip, y las imágenes escritas como ![](image.png) se ven en la tarjeta. Las inserciones ![[image]] de Obsidian se quedan como texto."
+        },
+        "2": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo convierte Markdown en tarjetas?",
+          "a": "Cada viñeta de primer nivel se convierte en el anverso de una tarjeta, y todo lo que está sangrado debajo se convierte en la respuesta. La primera línea del archivo da nombre al mazo, así que empieza el archivo con un título #."
+        },
+        "1": {
+          "q": "¿Puedo escribir pares de pregunta y respuesta en lugar de anidar viñetas?",
+          "a": "Sí. Escribe 'Q: pregunta' y 'A: respuesta' en la línea siguiente, y 2anki encuentra los pares. Usa un estilo por archivo: cuando un archivo tiene tarjetas de viñetas, sus líneas Q: y A: no se leen."
+        },
+        "2": {
+          "q": "¿Funciona el Markdown al estilo de Obsidian?",
+          "a": "El formato estándar de Obsidian se convierte: viñetas, títulos, negrita, cursiva y bloques de código. Los enlaces e incrustaciones como [[note]] y ![[note]] llegan como texto plano, con corchetes incluidos."
+        },
+        "3": {
+          "q": "¿Y LaTeX y los bloques de código?",
+          "a": "Los bloques de código con triple acento grave llegan como código dentro de la tarjeta. LaTeX no se convierte, así que las fórmulas escritas como $...$ o $$...$$ se ven como texto plano en Anki, no como ecuaciones."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte páginas de Notion a Anki",
+        "1": "Convierte un archivo HTML a Anki",
+        "2": "Convierte un PDF a Anki",
+        "3": "Ver todos los convertidores"
+      },
       "example": {
         "deck": "Obsidian::Estadística",
         "noteType": "Cloze",
@@ -2258,6 +2346,156 @@
         "0": "Google Docs a Anki: una guía paso a paso",
         "1": "Convierte un documento de Word a Anki",
         "2": "Convierte notas de Markdown y Obsidian a Anki",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-evernote-to-anki": {
+      "h1": "Evernote a Anki: convierte tus notas exportadas en tarjetas",
+      "subhead": "Exporta tus notas de Evernote a HTML, sube el archivo y descarga un mazo .apkg. Las listas anidadas y los títulos con texto debajo se convierten en tarjetas.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Cómo paso mis notas de Evernote a Anki?",
+          "a": "Exporta la nota desde la app de escritorio de Evernote como HTML (selecciona la nota, haz clic derecho, Exportar y elige HTML). Sube el archivo .html a 2anki y descarga un mazo .apkg que importas en Anki."
+        },
+        "1": {
+          "q": "¿2anki lee la exportación .enex de Evernote?",
+          "a": "No directamente. El formato .enex no es compatible. Exporta tus notas como HTML. Si tu versión de Evernote solo ofrece ENEX, abre la nota en la vista web, guárdala como HTML desde tu navegador y sube ese archivo."
+        },
+        "2": {
+          "q": "¿Se conservan las imágenes de mis notas de Evernote?",
+          "a": "Sí, si las subes junto con el HTML. Al exportar una nota con imágenes obtienes un archivo .html y una carpeta de imágenes. Comprímelos juntos en un zip, súbelo y las imágenes se incrustan en las tarjetas."
+        },
+        "3": {
+          "q": "¿Por qué mi nota se convirtió en una sola tarjeta en lugar de muchas?",
+          "a": "Las tarjetas salen de la estructura. Una nota que es un solo bloque largo de texto no tiene una división entre anverso y reverso. Usa listas anidadas, donde la sublista de cada elemento se convierte en el reverso, o títulos con texto debajo, o escribe líneas Q: y A:. Con un plan de pago, el modo IA también puede escribir tarjetas de pregunta y respuesta a partir del texto."
+        },
+        "4": {
+          "q": "¿Necesito un complemento de Anki para importar el mazo?",
+          "a": "No. 2anki te da un archivo .apkg estándar. Ábrelo en Anki con Archivo → Importar, o haz doble clic, y las tarjetas se cargan en un mazo nuevo. Funciona en Anki de escritorio y se sincroniza con AnkiWeb."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte un archivo HTML a Anki",
+        "1": "Convierte páginas de Notion a Anki",
+        "2": "Convierte un documento de Word a Anki",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-obsidian-to-anki": {
+      "h1": "Obsidian a Anki: convierte las notas de tu bóveda en tarjetas",
+      "subhead": "Sube una nota en Markdown o una carpeta de tu bóveda en zip y descarga un mazo .apkg. Sin plugin y sin pegar código en tus notas.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes llegan en un .zip",
+          "body": "Sube la nota y sus imágenes juntas en un .zip, y las imágenes escritas como ![](image.png) se ven en la tarjeta. Las inserciones ![[image]] de Obsidian se quedan como texto."
+        },
+        "2": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "3": {
+          "title": "Formato, no símbolos",
+          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Puedo convertir notas de Obsidian a Anki sin un plugin?",
+          "a": "Sí. Las notas de Obsidian son Markdown simple, así que subes el archivo .md o una carpeta en zip a 2anki y descargas un mazo .apkg. No se instala nada en Obsidian ni se pega código en tus notas."
+        },
+        "1": {
+          "q": "¿Cómo decide 2anki qué se convierte en tarjeta?",
+          "a": "Dos patrones. Una viñeta de primer nivel se convierte en el anverso y todo lo que está sangrado debajo en el reverso. O escribe 'Q: pregunta' y 'A: respuesta' en la línea siguiente. Usa un patrón por nota: cuando una nota tiene tarjetas de viñetas, sus líneas Q: y A: no se leen."
+        },
+        "2": {
+          "q": "¿Puedo convertir toda mi bóveda de una vez?",
+          "a": "Comprime en zip una carpeta de tu bóveda y sube el .zip. Cada nota se convierte en su propio mazo, con el nombre de su primera línea, así que empieza cada nota con un título #. Subir una carpeta cada vez hace que los mazos sean más fáciles de repasar que una exportación gigante."
+        },
+        "3": {
+          "q": "¿Qué pasa con los wikilinks y las incrustaciones de bloques?",
+          "a": "Llegan como texto plano, con corchetes incluidos: los [[wikilinks]] y las ![[block embeds]] no se siguen ni se convierten en enlaces. Las viñetas, títulos, negrita, cursiva y bloques de código se convierten con normalidad."
+        },
+        "4": {
+          "q": "¿Se ve el LaTeX de mis notas en Anki?",
+          "a": "No. LaTeX no se convierte, así que las fórmulas escritas como $...$ o $$...$$ se ven como texto plano en Anki, no como ecuaciones."
+        }
+      },
+      "relatedLinks": {
+        "0": "Obsidian a Anki: una guía paso a paso",
+        "1": "Convierte notas de Markdown y Obsidian a Anki",
+        "2": "Convierte páginas de Notion a Anki",
+        "3": "Ver todos los convertidores"
+      }
+    },
+    "convert-onenote-to-anki": {
+      "h1": "OneNote a Anki: convierte una página del bloc de notas en tarjetas",
+      "subhead": "Exporta una página de OneNote a Word o PDF, súbela y descarga un mazo .apkg. En las notas escritas con el teclado, cada título se convierte en un anverso y el texto debajo en el reverso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Los huecos cloze siguen siendo clicables",
+          "body": "{{c1::...}} se convierte en una tarjeta cloze real de Anki, no en texto plano."
+        },
+        "1": {
+          "title": "Las imágenes se muestran en la tarjeta",
+          "body": "Las imágenes incrustadas se conservan y se muestran en el anverso o el reverso."
+        },
+        "2": {
+          "title": "Los tipos de nota correctos",
+          "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
+        },
+        "3": {
+          "title": "Word conserva el formato",
+          "body": "Desde una exportación a Word, la negrita, la cursiva y las listas se ven con formato real en la tarjeta. Una exportación a PDF llega como texto sin formato."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "¿Puedo exportar directamente de OneNote a Anki?",
+          "a": "No directamente. OneNote no tiene exportación a Anki. Exporta primero la página a PDF o Word y luego sube ese archivo a 2anki para obtener un mazo de Anki. Es un paso extra y tarda unos segundos en el menú Archivo de OneNote."
+        },
+        "1": {
+          "q": "¿Exporto como PDF o como Word?",
+          "a": "Los dos funcionan. Word (.docx) suele conservar mejor los títulos y las listas, lo que da tarjetas más limpias. PDF está bien cuando la exportación a Word no está disponible. Prueba primero con Word si tu página tiene títulos claros."
+        },
+        "2": {
+          "q": "¿Cómo se convierten mis títulos de OneNote en tarjetas?",
+          "a": "En las notas escritas con el teclado, cada título se convierte en el anverso de una tarjeta y el texto debajo en el reverso. En un PDF, una línea corta seguida de un texto más largo cuenta como título. Las páginas estructuradas con títulos y secciones cortas dan los mazos más útiles; las páginas sin estructura le dan al conversor menos con qué trabajar."
+        },
+        "3": {
+          "q": "¿Se convierten mis notas manuscritas de OneNote?",
+          "a": "No en tarjetas de texto. La tinta y la escritura a mano se exportan como imágenes, no como texto, así que 2anki no puede leer las palabras. Un PDF de páginas manuscritas sí puede convertirse en tarjetas de imagen: 2anki te pregunta si quieres dos páginas por tarjeta o una tarjeta por página. El texto escrito a máquina te da tarjetas de texto que puedes editar."
+        },
+        "4": {
+          "q": "¿Qué archivo recibo?",
+          "a": "Un archivo .apkg. Impórtalo en Anki en el escritorio o el móvil y luego sincroniza con AnkiWeb si lo usas. Sin escribir tarjetas a mano. El mazo está listo para estudiar."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convierte un documento de Word a Anki",
+        "1": "Convierte un PDF a Anki",
+        "2": "Apuntes a mano en Anki: una guía",
         "3": "Ver todos los convertidores"
       }
     }

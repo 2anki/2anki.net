@@ -17,11 +17,7 @@ const LOCALES = [
   'zh',
 ] as const;
 
-const ENGLISH_DEFAULT_CONVERT_SLUGS = new Set<string>([
-  'obsidian-to-anki',
-  'onenote-to-anki',
-  'evernote-to-anki',
-]);
+const ENGLISH_DEFAULT_CONVERT_SLUGS = new Set<string>([]);
 
 interface PageEntry {
   h1?: string;
