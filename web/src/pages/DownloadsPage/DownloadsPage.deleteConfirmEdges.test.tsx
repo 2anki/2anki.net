@@ -8,6 +8,13 @@ import { DownloadsPage } from './DownloadsPage';
 import type JobResponse from '@server/types/JobResponse';
 import type { JobsId } from '@server/data_layer/public/Jobs';
 import type UserUpload from '../../lib/interfaces/UserUpload';
+import { UserNotice } from '../../lib/errors/UserNotice';
+
+const redirectOnError = vi.hoisted(() => vi.fn());
+
+vi.mock('../../components/shared/redirectOnError', () => ({
+  redirectOnError,
+}));
 
 const backend = {
   getUploads: vi.fn(),
@@ -74,6 +81,8 @@ const buildJob = (overrides: Partial<JobResponse> = {}): JobResponse => ({
   ...overrides,
 });
 
+const setError = vi.fn();
+
 const renderDownloads = async () => {
   render(
     <QueryClientProvider
@@ -82,7 +91,7 @@ const renderDownloads = async () => {
       }
     >
       <MemoryRouter initialEntries={['/downloads']}>
-        <DownloadsPage setError={vi.fn()} />
+        <DownloadsPage setError={setError} />
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -117,8 +126,9 @@ describe('My decks delete confirmation edge cases', () => {
     delete (globalThis as AnalyticsGlobals).gtag;
   });
 
-  it('sends one request and leaves no Delete? behind when an upload delete fails', async () => {
-    backend.deleteUpload.mockRejectedValueOnce(new Error('synthetic failure'));
+  it('hands a failed upload delete to the login redirect, as before', async () => {
+    const failure = new Error('synthetic failure');
+    backend.deleteUpload.mockRejectedValueOnce(failure);
     await renderDownloads();
 
     await clickAndSettle(
@@ -126,10 +136,9 @@ describe('My decks delete confirmation edge cases', () => {
     );
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
 
-    expect(backend.deleteUpload).toHaveBeenCalledTimes(1);
-    expect(
-      screen.queryByRole('button', { name: 'Delete?' })
-    ).not.toBeInTheDocument();
+    expect(backend.deleteUpload).toHaveBeenCalledWith('first-deck.apkg');
+    expect(redirectOnError).toHaveBeenCalledWith(failure);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('keeps the Notion deck and an enabled Delete button when the job delete fails', async () => {
@@ -146,6 +155,7 @@ describe('My decks delete confirmation edge cases', () => {
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
 
     expect(backend.deleteJob).toHaveBeenCalledTimes(1);
+    expect(setError).toHaveBeenCalledWith(expect.any(UserNotice));
     expect(screen.getByText('Synthetic Notion deck')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Delete Synthetic Notion deck' })
