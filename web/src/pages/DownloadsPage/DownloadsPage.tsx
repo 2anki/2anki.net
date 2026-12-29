@@ -30,6 +30,7 @@ import { StatusTag, JobStatus } from './components/ListJobs/StatusTag';
 import { StepIndicator } from '../../components/StepIndicator/StepIndicator';
 import { jobStepFromStatus } from '../../components/StepIndicator/jobStepFromStatus';
 import SendToAnkifyButton from './components/SendToAnkifyButton';
+import { ConfirmDeleteButton } from './components/ConfirmDeleteButton';
 import { parseMonthlyLimitPartialPayload } from './helpers/parseMonthlyLimitPartialPayload';
 import {
   DeckFeedbackPrompt,
@@ -907,38 +908,43 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                             ↺
                                           </button>
                                         )}
-                                      {isStoppableStatus(row.job.status) ? (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            handleDeleteJob(row.job.id)
-                                          }
-                                          className={`${styles.iconButton} ${styles.iconButtonDanger}`}
-                                          aria-label={
-                                            isFailed ||
-                                            isDoneJob(row.job.status)
-                                              ? t(
-                                                  'downloads.actions.deleteNamed',
-                                                  {
-                                                    name: row.job.title,
-                                                  }
-                                                )
-                                              : t(
-                                                  'downloads.actions.cancelNamed',
-                                                  {
-                                                    name: row.job.title,
-                                                  }
-                                                )
-                                          }
-                                          title={
-                                            isFailed
-                                              ? t('downloads.actions.delete')
-                                              : t('downloads.actions.cancel')
-                                          }
-                                        >
-                                          <TrashIcon width={16} height={16} />
-                                        </button>
-                                      ) : (
+                                      {isStoppableStatus(row.job.status) &&
+                                        (isFailed ||
+                                          isDoneJob(row.job.status)) && (
+                                          <ConfirmDeleteButton
+                                            onConfirm={() =>
+                                              handleDeleteJob(row.job.id)
+                                            }
+                                            label={t(
+                                              'downloads.actions.deleteNamed',
+                                              { name: row.job.title }
+                                            )}
+                                            title={t(
+                                              'downloads.actions.delete'
+                                            )}
+                                          />
+                                        )}
+                                      {isStoppableStatus(row.job.status) &&
+                                        !isFailed &&
+                                        !isDoneJob(row.job.status) && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              handleDeleteJob(row.job.id)
+                                            }
+                                            className={`${styles.iconButton} ${styles.iconButtonDanger}`}
+                                            aria-label={t(
+                                              'downloads.actions.cancelNamed',
+                                              { name: row.job.title }
+                                            )}
+                                            title={t(
+                                              'downloads.actions.cancel'
+                                            )}
+                                          >
+                                            <TrashIcon width={16} height={16} />
+                                          </button>
+                                        )}
+                                      {!isStoppableStatus(row.job.status) && (
                                         <span className={styles.stopNote}>
                                           {t('downloads.actions.cannotStop')}
                                         </span>
@@ -1240,20 +1246,16 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                           filename={u.filename}
                                         />
                                       )}
-                                      <button
-                                        type="button"
-                                        onClick={() =>
+                                      <ConfirmDeleteButton
+                                        onConfirm={() =>
                                           handleDeleteUpload(u.key)
                                         }
-                                        className={`${styles.iconButton} ${styles.iconButtonDanger}`}
-                                        aria-label={t(
+                                        label={t(
                                           'downloads.actions.deleteNamed',
                                           { name: u.filename }
                                         )}
                                         title={t('downloads.actions.delete')}
-                                      >
-                                        <TrashIcon width={16} height={16} />
-                                      </button>
+                                      />
                                     </div>
                                   </div>
                                 </td>

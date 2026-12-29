@@ -665,6 +665,8 @@
       "deleteNamed": "{{name}} を削除",
       "cancel": "キャンセル",
       "cancelNamed": "{{name}} をキャンセル",
+      "confirmDelete": "削除しますか？",
+      "cancelDelete": "キャンセル",
       "cannotStop": "開始後は停止できません。通常は数分で完了します。",
       "remove": "取り除く",
       "removeNamed": "{{name}} を取り除く",

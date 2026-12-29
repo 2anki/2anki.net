@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-28-my-decks-delete-confirm",
+  "date": "2026-12-28",
+  "type": "fix",
+  "title": "My decks asks Delete? before removing a deck, and the row buttons show at full contrast"
+}

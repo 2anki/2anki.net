@@ -693,6 +693,8 @@
       "deleteNamed": "Delete {{name}}",
       "cancel": "Cancel",
       "cancelNamed": "Cancel {{name}}",
+      "confirmDelete": "Delete?",
+      "cancelDelete": "Cancel",
       "cannotStop": "Can't be stopped once started. Usually done within a couple of minutes.",
       "remove": "Remove",
       "removeNamed": "Remove {{name}}",

@@ -693,6 +693,8 @@
       "deleteNamed": "{{name}} verwijderen",
       "cancel": "Annuleren",
       "cancelNamed": "{{name}} annuleren",
+      "confirmDelete": "Verwijderen?",
+      "cancelDelete": "Annuleren",
       "cannotStop": "Kan niet worden gestopt na de start. Meestal binnen een paar minuten klaar.",
       "remove": "Verwijderen",
       "removeNamed": "{{name}} verwijderen",

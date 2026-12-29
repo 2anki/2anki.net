@@ -226,7 +226,9 @@ for (const width of [320, 375, 414]) {
       });
     }
 
-    test('keeps the monthly-limit row and panel on screen', async ({ page }) => {
+    test('keeps the monthly-limit row and panel on screen', async ({
+      page,
+    }) => {
       await mockMyDecks(page, { jobs: [MONTHLY_LIMIT_JOB, ...JOBS] });
 
       const toggle = page.getByRole('button', {
@@ -268,6 +270,24 @@ for (const width of [320, 375, 414]) {
       await expect(failure.first()).toBeVisible();
       await expectInsideWidth(
         page.locator('table tbody td[colspan="4"]').last(),
+        width
+      );
+      expect(await scrollOffsets(page)).toEqual({ document: 0, table: 0 });
+    });
+
+    test('keeps Delete? and Cancel on screen once a deck asks to delete', async ({
+      page,
+    }) => {
+      await openMyDecks(page);
+      await page
+        .getByRole('button', { name: `Delete ${LONG_DECK_NAME}` })
+        .click();
+
+      const confirm = page.getByRole('button', { name: 'Delete?' });
+      await expect(confirm).toBeFocused();
+      await expectInsideWidth(confirm, width);
+      await expectInsideWidth(
+        page.getByRole('button', { name: 'Cancel' }),
         width
       );
       expect(await scrollOffsets(page)).toEqual({ document: 0, table: 0 });
