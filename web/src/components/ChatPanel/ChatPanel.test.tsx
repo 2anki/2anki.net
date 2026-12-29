@@ -2008,3 +2008,205 @@ describe('ChatPanel — history sent with a message', () => {
     });
   });
 });
+
+describe('ChatPanel — a failed send keeps the submission', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPostMultipart.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+    mockPatch.mockResolvedValue({ ok: true, status: 204 });
+  });
+
+  function messageInput() {
+    return screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+  }
+
+  it('puts the prompt back and drops the unsent bubble after an HTTP 500', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('puts the prompt back and drops the unsent bubble after an HTTP 402', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 402,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(messageInput().value).toBe('Explain osmosis');
+    });
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('puts the prompt back and drops the unsent bubble when a 200 response has no body', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: null,
+    } as Response);
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('leaves the composer empty after an SSE error from a 200 stream', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([{ event: 'error', data: { type: 'unknown_failure' } }])
+    );
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('');
+  });
+
+  it('puts the prompt back after a network rejection', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderChatPanel();
+    fireEvent.change(messageInput(), { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(messageInput().value).toBe('Explain osmosis');
+  });
+
+  it('keeps the attached files after a failed multipart send', async () => {
+    mockPostMultipart.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({}),
+    } as Response);
+    renderChatPanel();
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    const pdf = new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' });
+    Object.defineProperty(input, 'files', { value: [pdf] });
+    fireEvent.change(input);
+    await screen.findByRole('button', { name: 'Remove notes.pdf' });
+    fireEvent.change(messageInput(), { target: { value: 'Cards please' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Couldn't send this message. Try again."
+      );
+    });
+    expect(
+      screen.getByRole('button', { name: 'Remove notes.pdf' })
+    ).toBeInTheDocument();
+    expect(messageInput().value).toBe('Cards please');
+  });
+});
+
+describe('ChatPanel — a follow-up typed while a reply streams', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPatch.mockReset();
+    mockPatch.mockResolvedValue({ ok: true, status: 204 });
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  function messageInput() {
+    return screen.getByRole('textbox', {
+      name: 'Message input',
+    }) as HTMLTextAreaElement;
+  }
+
+  function draftPatches() {
+    return mockPatch.mock.calls.filter(
+      ([url]) => url === '/api/chat/conversations/7/draft'
+    );
+  }
+
+  it('sends a null draft when the follow-up is cleared after the reply', async () => {
+    const encoder = new TextEncoder();
+    let finishStream: () => void = () => {};
+    const body = new ReadableStream({
+      start(controller) {
+        finishStream = () => {
+          controller.enqueue(
+            encoder.encode(
+              `event: done\ndata: ${JSON.stringify({ content: 'Reply to A', conversationId: 7 })}\n\n`
+            )
+          );
+          controller.close();
+        };
+      },
+    });
+    mockPost.mockResolvedValueOnce({ ok: true, status: 200, body });
+    renderChatPanel({
+      initialConversationId: 7,
+      initialMessages: [
+        { role: 'user', content: 'Earlier question' },
+        { role: 'assistant', content: 'Earlier answer' },
+      ],
+    });
+
+    fireEvent.change(messageInput(), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(messageInput(), { target: { value: 'B' } });
+    await waitFor(
+      () => {
+        expect(draftPatches().at(-1)).toEqual([
+          '/api/chat/conversations/7/draft',
+          { content: 'B' },
+        ]);
+      },
+      { timeout: 2000 }
+    );
+
+    finishStream();
+    await screen.findByText('Reply to A');
+    const patchesBeforeClear = draftPatches().length;
+
+    fireEvent.change(messageInput(), { target: { value: '' } });
+    await waitFor(
+      () => {
+        expect(draftPatches().slice(patchesBeforeClear)).toEqual([
+          ['/api/chat/conversations/7/draft', { content: null }],
+        ]);
+      },
+      { timeout: 2000 }
+    );
+  });
+});
