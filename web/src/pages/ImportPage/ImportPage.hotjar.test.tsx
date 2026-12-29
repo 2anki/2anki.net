@@ -29,11 +29,15 @@ vi.mock('../../lib/hooks/useUserLocals', () => ({
   useUserLocals: () => ({ data: { locals: {} } }),
 }));
 
+const importedPage = vi.hoisted(() => ({
+  url: `https://www.notion.so/Qzx-synthetic-import-${'a'.repeat(32)}`,
+}));
+
 vi.mock('./hooks/useImportJob', () => ({
   default: () => ({
     phase: 'completed',
     progress: { total_notes: 3, imported: 3 },
-    notionPageUrl: `https://www.notion.so/Qzx-synthetic-import-${'a'.repeat(32)}`,
+    notionPageUrl: importedPage.url,
     truncated: false,
     submit: vi.fn(),
     reset: vi.fn(),
@@ -109,5 +113,25 @@ describe('Anki to Notion import Hotjar suppression', () => {
       screen.getByRole('link', { name: 'Open in Notion' })
     ).toHaveAttribute('href', `https://www.notion.so/${'a'.repeat(32)}`);
     expect(document.querySelector('[href*="Qzx"]')).toBeNull();
+  });
+
+  it('masks the link when the page URL carries no page id', () => {
+    importedPage.url = 'https://www.notion.com/Qzx-synthetic-import';
+    try {
+      render(
+        <MemoryRouter>
+          <ImportPage setError={vi.fn()} />
+        </MemoryRouter>
+      );
+
+      const link = screen.getByRole('link', { name: 'Open in Notion' });
+      expect(link).toHaveAttribute(
+        'href',
+        'https://www.notion.com/Qzx-synthetic-import'
+      );
+      expect(link.closest('[data-hj-suppress]')).not.toBeNull();
+    } finally {
+      importedPage.url = `https://www.notion.so/Qzx-synthetic-import-${'a'.repeat(32)}`;
+    }
   });
 });

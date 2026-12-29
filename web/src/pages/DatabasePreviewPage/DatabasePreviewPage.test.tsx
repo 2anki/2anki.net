@@ -252,9 +252,9 @@ describe('DatabasePreviewPage Hotjar suppression', () => {
     mockGetDatabasePreview.mockResolvedValue({
       ...baseResponse,
       title: 'Qzx synthetic database',
-      url: `https://www.notion.so/Qzx-synthetic-database-${'f'.repeat(32)}`,
+      url: 'https://www.notion.com/Qzx-synthetic-database',
     });
-    renderPage();
+    renderPage('f'.repeat(32));
 
     expect(
       await screen.findByRole('link', { name: 'Open in Notion' })

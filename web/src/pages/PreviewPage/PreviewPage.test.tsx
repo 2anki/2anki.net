@@ -430,12 +430,12 @@ describe('PreviewPage Hotjar suppression', () => {
           {
             ...stream.data.pages[0],
             pageTitle: 'Qzx synthetic page',
-            pageUrl: `https://www.notion.so/Qzx-synthetic-page-${'e'.repeat(32)}`,
+            pageUrl: 'https://app.notion.com/p/Qzx-synthetic-page',
           },
         ],
       },
     });
-    renderPreview();
+    renderPreview('e'.repeat(32));
 
     expect(
       screen.getByRole('link', { name: 'Open in Notion' })

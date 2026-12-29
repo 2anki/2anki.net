@@ -46,10 +46,7 @@ describe('NotionPagePicker — link to source Notion page', () => {
     const link = await screen.findByRole('link', {
       name: /^open in notion \(new tab\)$/i,
     });
-    expect(link).toHaveAttribute(
-      'href',
-      'https://www.notion.so/Slash-commands-abc123'
-    );
+    expect(link).toHaveAttribute('href', 'https://www.notion.so/page1');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noreferrer');
   });
@@ -57,8 +54,9 @@ describe('NotionPagePicker — link to source Notion page', () => {
   test('links to the page without its title slug', async () => {
     const backend = makeBackend([
       samplePage({
+        id: 'd'.repeat(32),
         title: 'Qzx synthetic page',
-        url: `https://www.notion.so/Qzx-synthetic-page-${'d'.repeat(32)}`,
+        url: 'https://www.notion.com/Qzx-synthetic-page',
       }),
     ]);
     renderPicker(backend);

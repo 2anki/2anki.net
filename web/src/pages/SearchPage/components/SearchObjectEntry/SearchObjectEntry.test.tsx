@@ -306,7 +306,7 @@ describe('SearchObjectEntry keeps the page title out of Hotjar recordings', () =
     renderEntry({
       title,
       id: pageId,
-      url: `https://www.notion.so/Qzx-synthetic-page-${pageId}`,
+      url: 'https://www.notion.com/Qzx-synthetic-page',
     });
 
     expect(
@@ -322,7 +322,7 @@ describe('SearchObjectEntry keeps the page title out of Hotjar recordings', () =
     renderEntry({
       title,
       id: pageId,
-      url: `https://www.notion.so/Qzx-synthetic-page-${pageId}`,
+      url: 'https://www.notion.com/Qzx-synthetic-page',
     });
 
     expect(

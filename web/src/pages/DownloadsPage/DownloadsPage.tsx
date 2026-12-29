@@ -226,7 +226,8 @@ export function renderJobStatusCell(
         <span>{t('downloads.done')}</span>
       ) : (
         <a
-          href={notionLinkWithoutTitle(notionUrl)}
+          href={notionLinkWithoutTitle(notionUrl) ?? notionUrl}
+          data-hj-suppress
           target="_blank"
           rel="noopener noreferrer"
           className={styles.downloadButton}

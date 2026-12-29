@@ -13,7 +13,7 @@ import {
   monthlyLimitRefusalFromBody,
   type MonthlyLimitRefusal,
 } from '../../../../lib/limits/monthlyLimitRefusal';
-import { notionLinkWithoutTitle } from '../../../../lib/notion/notionLinkWithoutTitle';
+import { notionPageLink } from '../../../../lib/notion/notionLinkWithoutTitle';
 import { BlockIcon } from '../BlockIcon';
 import styles from './SearchObjectEntry.module.css';
 
@@ -152,7 +152,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
         </button>
         <div className={styles.secondaryActions}>
           <a
-            href={notionLinkWithoutTitle(url)}
+            href={notionPageLink(id)}
             target="_blank"
             rel="noreferrer"
             className={styles.iconLink}

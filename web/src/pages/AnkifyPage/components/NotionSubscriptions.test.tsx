@@ -356,7 +356,10 @@ describe('NotionSubscriptions sync copy', () => {
     const openInNotion = await screen.findByRole('menuitem', {
       name: /^open in notion$/i,
     });
-    expect(openInNotion).toHaveAttribute('href', 'https://notion.so/My-deck');
+    expect(openInNotion).toHaveAttribute(
+      'href',
+      `https://www.notion.so/${'a'.repeat(32)}`
+    );
 
     const editSettings = screen.getByRole('menuitem', {
       name: /^edit settings$/i,
@@ -371,7 +374,7 @@ describe('NotionSubscriptions sync copy', () => {
           id: 12,
           notion_page_id: 'c'.repeat(32),
           notion_page_title: 'Qzx synthetic deck',
-          notion_page_url: `https://www.notion.so/Qzx-synthetic-deck-${'c'.repeat(32)}`,
+          notion_page_url: 'https://www.notion.com/Qzx-synthetic-deck',
         }),
       ]),
     });

@@ -14,7 +14,7 @@ import ConflictsModal from './components/ConflictsModal';
 import StudyStatsSection from './stats/StudyStatsSection';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { isForbidden } from '../../lib/backend/isForbidden';
-import { notionLinkWithoutTitle } from '../../lib/notion/notionLinkWithoutTitle';
+import { notionPageLink } from '../../lib/notion/notionLinkWithoutTitle';
 
 const QUERY_KEY = ['ankify-clients'];
 const ANKI_WEB_ACK_KEY = 'ankify_anki_web_acknowledged';
@@ -168,11 +168,11 @@ export default function AnkifyPage({ backend }: Readonly<AnkifyPageProps>) {
                     ? trackerTitle
                     : t('page.reviewTrackerFallback')}
                 </span>
-                {trackerUrl.length > 0 && (
+                {trackerUrl.length > 0 && hasTracker && (
                   <>
                     <span aria-hidden="true">·</span>
                     <a
-                      href={notionLinkWithoutTitle(trackerUrl)}
+                      href={notionPageLink(trackerId)}
                       target="_blank"
                       rel="noreferrer"
                     >

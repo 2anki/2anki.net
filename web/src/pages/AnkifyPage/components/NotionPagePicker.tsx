@@ -6,7 +6,7 @@ import sharedStyles from '../../../styles/shared.module.css';
 import styles from '../AnkifyPage.module.css';
 import { Backend } from '../../../lib/backend/Backend';
 import NotionObject from '../../../lib/interfaces/NotionObject';
-import { notionLinkWithoutTitle } from '../../../lib/notion/notionLinkWithoutTitle';
+import { notionPageLink } from '../../../lib/notion/notionLinkWithoutTitle';
 import { BlockIcon } from '../../SearchPage/components/BlockIcon';
 
 interface Props {
@@ -125,7 +125,7 @@ export default function NotionPagePicker({
                   </div>
                   {page.url && (
                     <a
-                      href={notionLinkWithoutTitle(page.url)}
+                      href={notionPageLink(page.id)}
                       target="_blank"
                       rel="noreferrer"
                       className={styles.pickerNotionLink}

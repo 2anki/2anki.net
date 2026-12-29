@@ -11,7 +11,7 @@ import ExternalLinkIcon from '../../components/icons/ExternalLinkIcon';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { DatabasePreviewResponse } from '../../lib/backend/Backend';
 import { track } from '../../lib/analytics/track';
-import { notionLinkWithoutTitle } from '../../lib/notion/notionLinkWithoutTitle';
+import { notionPageLink } from '../../lib/notion/notionLinkWithoutTitle';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './DatabasePreviewPage.module.css';
 
@@ -258,10 +258,10 @@ export default function DatabasePreviewPage({
                 ? t('database.converting')
                 : t('database.convertToAnki')}
             </button>
-            {data.url && (
+            {data.url && id && (
               <a
                 className={styles.pageLink}
-                href={notionLinkWithoutTitle(data.url)}
+                href={notionPageLink(id)}
                 target="_blank"
                 rel="noreferrer"
               >

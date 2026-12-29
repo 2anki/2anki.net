@@ -300,7 +300,7 @@ describe('AnkifyPage workspace home', () => {
     );
     globalThis.localStorage?.setItem(
       'ankify-export-database-url',
-      `https://www.notion.so/Qzx-synthetic-tracker-${trackerId}`
+      'https://app.notion.com/p/Qzx-synthetic-tracker'
     );
     const backend = makeBackend({
       listAnkifyClients: vi.fn(async () => [sampleClient()]),
@@ -313,7 +313,7 @@ describe('AnkifyPage workspace home', () => {
           id: 1,
           notion_page_id: 'b'.repeat(32),
           notion_page_title: 'Qzx synthetic deck',
-          notion_page_url: `https://www.notion.so/Qzx-synthetic-deck-${'b'.repeat(32)}`,
+          notion_page_url: 'https://www.notion.com/Qzx-synthetic-deck',
           notion_page_icon: null,
           target_deck: null,
           enabled: true,

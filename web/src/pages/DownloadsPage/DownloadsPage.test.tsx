@@ -542,6 +542,24 @@ describe('renderJobStatusCell — URL construction', () => {
     );
   });
 
+  it('masks a finished Anki import link whose URL carries no page id', () => {
+    const job = buildJob({
+      status: 'done',
+      type: 'apkg_import',
+      download_key: null,
+      upload_id: null,
+      job_reason_failure: JSON.stringify({
+        notion_page_url: 'https://www.notion.com/Qzx-synthetic-import',
+      }),
+    });
+    const { container } = render(<>{renderJobStatusCell(job, i18n.t)}</>);
+    const link = container.querySelector('a');
+    expect(link?.getAttribute('href')).toBe(
+      'https://www.notion.com/Qzx-synthetic-import'
+    );
+    expect(link?.closest('[data-hj-suppress]')).not.toBeNull();
+  });
+
   it('renders in-progress indicator for non-terminal status', () => {
     const job = buildJob({
       status: 'started',

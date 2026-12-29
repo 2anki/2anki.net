@@ -149,7 +149,10 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
         <div className={styles.completeActions}>
           {job.notionPageUrl && (
             <a
-              href={notionLinkWithoutTitle(job.notionPageUrl)}
+              href={
+                notionLinkWithoutTitle(job.notionPageUrl) ?? job.notionPageUrl
+              }
+              data-hj-suppress
               target="_blank"
               rel="noopener noreferrer"
               className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}

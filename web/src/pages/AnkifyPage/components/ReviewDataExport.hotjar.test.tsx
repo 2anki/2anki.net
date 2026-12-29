@@ -54,7 +54,7 @@ describe('ReviewDataExport keeps the tracker out of Hotjar recordings', () => {
     );
     globalThis.localStorage?.setItem(
       'ankify-export-database-url',
-      `https://www.notion.so/Qzx-synthetic-tracker-${PAGE_ID}`
+      'https://app.notion.com/p/Qzx-synthetic-tracker'
     );
     renderExport();
 

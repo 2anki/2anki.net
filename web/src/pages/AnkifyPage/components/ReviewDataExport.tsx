@@ -15,7 +15,7 @@ import NotionDatabasePicker, {
 } from './NotionDatabasePicker';
 import TrackerParentPicker from './TrackerParentPicker';
 import NotionObject from '../../../lib/interfaces/NotionObject';
-import { notionLinkWithoutTitle } from '../../../lib/notion/notionLinkWithoutTitle';
+import { notionPageLink } from '../../../lib/notion/notionLinkWithoutTitle';
 
 interface Props {
   readonly backend?: Backend;
@@ -141,10 +141,10 @@ export default function ReviewDataExport({ backend }: Props) {
   };
 
   const renderTrackerSummaryName = () => {
-    if (trackerUrl.length > 0) {
+    if (trackerUrl.length > 0 && databaseId.length > 0) {
       return (
         <a
-          href={notionLinkWithoutTitle(trackerUrl)}
+          href={notionPageLink(databaseId)}
           target="_blank"
           rel="noreferrer"
           className={styles.trackerSummaryLink}
