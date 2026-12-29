@@ -66,6 +66,10 @@ function formatUpdatedAt(
   );
 }
 
+function pageTitleId(pageId: string): string {
+  return `card-options-page-title-${pageId.replaceAll(/[^A-Za-z0-9_-]/g, '_')}`;
+}
+
 export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
   const { t, i18n } = useTranslation('accountx');
   const [params] = useSearchParams();
@@ -266,6 +270,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
                     const displayTitle = item.title ?? null;
                     const rulesHref = `/rules/${encodeURIComponent(item.pageId)}?returnTo=/card-options`;
                     const isResetting = pendingResetIds.has(item.pageId);
+                    const titleId = pageTitleId(item.pageId);
                     return (
                       <li key={item.pageId}>
                         <div className={styles.entry}>
@@ -273,12 +278,11 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
                             to={rulesHref}
                             state={pageTitleState(item.title)}
                             className={styles.entryMeta}
-                            aria-label={t('cardOptions.editSettingsFor', {
-                              name: displayTitle ?? item.pageId,
-                            })}
+                            aria-label={t('cardOptions.editSettings')}
+                            aria-describedby={titleId}
                           >
                             <div className={styles.entryText}>
-                              <span className={styles.entryTitle}>
+                              <span className={styles.entryTitle} id={titleId}>
                                 {displayTitle ?? t('cardOptions.untitledPage')}
                               </span>
                               {(() => {
@@ -303,9 +307,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
                               className={styles.resetButton}
                               onClick={() => handleRowReset(item)}
                               disabled={isResetting || bulkPending}
-                              aria-label={t('cardOptions.resetNameToDefaults', {
-                                name: displayTitle ?? item.pageId,
-                              })}
+                              aria-describedby={titleId}
                             >
                               {t('cardOptions.resetToDefaults')}
                             </button>
@@ -314,10 +316,8 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
                               target="_blank"
                               rel="noopener noreferrer"
                               className={styles.actionButton}
-                              aria-label={t('cardOptions.openNameInNotion', {
-                                name:
-                                  displayTitle ?? t('cardOptions.pageFallback'),
-                              })}
+                              aria-label={t('cardOptions.openInNotion')}
+                              aria-describedby={titleId}
                               title={t('cardOptions.openInNotion')}
                             >
                               <img

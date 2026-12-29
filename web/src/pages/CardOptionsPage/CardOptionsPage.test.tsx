@@ -263,14 +263,17 @@ describe('CardOptionsPage per-page list', () => {
     });
     renderPage();
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /abc-123/i })).toHaveAttribute(
-        'href',
-        '/rules/abc-123?returnTo=/card-options'
-      );
-      expect(screen.getByRole('link', { name: /def-456/i })).toHaveAttribute(
-        'href',
-        '/rules/def-456?returnTo=/card-options'
-      );
+      expect(
+        screen
+          .getAllByRole('link', {
+            name: 'Edit settings',
+            description: /Untitled page/,
+          })
+          .map((link) => link.getAttribute('href'))
+      ).toEqual([
+        '/rules/abc-123?returnTo=/card-options',
+        '/rules/def-456?returnTo=/card-options',
+      ]);
     });
   });
 
@@ -284,7 +287,8 @@ describe('CardOptionsPage per-page list', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'Edit settings for Organic Chemistry',
+        name: 'Edit settings',
+        description: 'Organic Chemistry',
       })
     ).toHaveAttribute('href', '/rules/abc-123?returnTo=/card-options');
   });
@@ -299,7 +303,8 @@ describe('CardOptionsPage per-page list', () => {
 
     fireEvent.click(
       await screen.findByRole('link', {
-        name: 'Edit settings for Organic Chemistry',
+        name: 'Edit settings',
+        description: 'Organic Chemistry',
       })
     );
 
@@ -376,7 +381,8 @@ describe('CardOptionsPage per-page list', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('button', {
-          name: /Reset Organic Chemistry to defaults/i,
+          name: 'Reset to defaults',
+          description: 'Organic Chemistry',
         })
       ).toBeInTheDocument();
     });
@@ -394,7 +400,8 @@ describe('CardOptionsPage per-page list', () => {
     });
     renderPage();
     const resetButton = await screen.findByRole('button', {
-      name: /Reset Organic Chemistry to defaults/i,
+      name: 'Reset to defaults',
+      description: 'Organic Chemistry',
     });
     fireEvent.click(resetButton);
     await waitFor(() => {
@@ -409,7 +416,8 @@ describe('CardOptionsPage per-page list', () => {
     });
     renderPage();
     const resetButton = await screen.findByRole('button', {
-      name: /Reset Page A to defaults/i,
+      name: 'Reset to defaults',
+      description: 'Page A',
     });
     fireEvent.click(resetButton);
     await waitFor(() => {
@@ -574,5 +582,62 @@ describe('CardOptionsPage per-page list', () => {
         )
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe('CardOptionsPage keeps Notion page titles out of Hotjar-recorded attributes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setLoggedIn(true);
+    mockApi.listSettings.mockResolvedValue({
+      items: [
+        { pageId: 'page-a', title: 'Qzx synthetic page one', updatedAt: null },
+        { pageId: 'page-b', title: 'Qzx synthetic page two', updatedAt: null },
+      ],
+    });
+  });
+
+  it('puts no page title in an aria-label, title, alt or placeholder', async () => {
+    renderPage();
+    await screen.findByText('Qzx synthetic page one');
+
+    expect(
+      document.querySelectorAll(
+        ['aria-label', 'title', 'alt', 'placeholder']
+          .map((attribute) => `[${attribute}*="Qzx synthetic"]`)
+          .join(', ')
+      )
+    ).toHaveLength(0);
+  });
+
+  it.each([
+    ['link', 'Edit settings', 'Qzx synthetic page one'],
+    ['button', 'Reset to defaults', 'Qzx synthetic page one'],
+    ['link', 'Open in Notion', 'Qzx synthetic page one'],
+    ['link', 'Edit settings', 'Qzx synthetic page two'],
+    ['button', 'Reset to defaults', 'Qzx synthetic page two'],
+    ['link', 'Open in Notion', 'Qzx synthetic page two'],
+  ])(
+    'describes the %s "%s" with its page title, %s',
+    async (role: string, name: string, title: string) => {
+      renderPage();
+      await screen.findByText(title);
+
+      expect(
+        screen.getByRole(role, { name, description: title })
+      ).toBeInTheDocument();
+    }
+  );
+
+  it('builds the description id from the page id, never the title', async () => {
+    renderPage();
+    await screen.findByText('Qzx synthetic page one');
+
+    const descriptionIds = Array.from(
+      document.querySelectorAll('[aria-describedby]'),
+      (element) => element.getAttribute('aria-describedby') ?? ''
+    );
+    expect(descriptionIds).toContain('card-options-page-title-page-a');
+    expect(descriptionIds.some((id) => id.includes('synthetic'))).toBe(false);
   });
 });

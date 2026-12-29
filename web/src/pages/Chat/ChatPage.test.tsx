@@ -272,7 +272,12 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('lecture.pdf')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'lecture.pdf',
+        })
+      ).toBeInTheDocument();
     });
   });
 
@@ -291,7 +296,12 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('lecture.docx')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'lecture.docx',
+        })
+      ).toBeInTheDocument();
     });
   });
 
@@ -327,14 +337,27 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('notes.pdf')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'notes.pdf',
+        })
+      ).toBeInTheDocument();
     });
 
-    const removeBtn = screen.getByRole('button', { name: 'Remove notes.pdf' });
+    const removeBtn = screen.getByRole('button', {
+      name: 'Remove file',
+      description: 'notes.pdf',
+    });
     fireEvent.click(removeBtn);
 
     await waitFor(() => {
-      expect(screen.queryByTitle('notes.pdf')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', {
+          name: 'Remove file',
+          description: 'notes.pdf',
+        })
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -359,7 +382,12 @@ describe('ChatPage', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(screen.getByTitle('slides.pdf')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Remove file',
+          description: 'slides.pdf',
+        })
+      ).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {

@@ -219,6 +219,52 @@ describe('EditorPage (edit)', () => {
     expect(document.querySelector('[title*="Qzx synthetic"]')).toBeNull();
   });
 
+  it('keeps field names out of the field row labels and placeholders', async () => {
+    vi.spyOn(templatesApi, 'getUserTemplates').mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          noteType: {
+            ...sampleStarter.noteType,
+            flds: [
+              { name: 'Qzx synthetic prompt', ord: 0 },
+              { name: 'Qzx synthetic answer', ord: 1 },
+            ],
+          },
+          previewData: {},
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+    await screen.findByDisplayValue('Qzx synthetic prompt');
+
+    expect(
+      document.querySelectorAll(
+        ['aria-label', 'title', 'alt', 'placeholder']
+          .map((attribute) => `[${attribute}*="Qzx synthetic"]`)
+          .join(', ')
+      )
+    ).toHaveLength(0);
+  });
+
+  it.each([1, 2])(
+    'labels field row %i by its number',
+    async (fieldNumber: number) => {
+      renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+      await screen.findByDisplayValue('Front');
+
+      expect(
+        screen.getByRole('textbox', {
+          name: `Field ${fieldNumber} preview value`,
+        })
+      ).toHaveAttribute('placeholder', 'Preview value');
+      expect(
+        screen.getByRole('button', { name: `Remove field ${fieldNumber}` })
+      ).toBeInTheDocument();
+    }
+  );
+
   it('shows a not-found message when the id is missing', async () => {
     vi.spyOn(templatesApi, 'getDefaultNoteTypes').mockResolvedValue([]);
     renderEditor('edit', '/templates/edit/missing-id');

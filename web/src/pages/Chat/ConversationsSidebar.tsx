@@ -24,6 +24,10 @@ interface Props {
   onClose: () => void;
 }
 
+function conversationTitleId(conversationId: number): string {
+  return `chat-conversation-title-${conversationId}`;
+}
+
 function focusableElements(root: HTMLElement): HTMLElement[] {
   return Array.from(
     root.querySelectorAll<HTMLElement>(
@@ -217,9 +221,13 @@ export default function ConversationsSidebar({
                       type="button"
                       className={styles.itemMain}
                       onClick={() => onSelect(c.id)}
-                      title={c.title}
                     >
-                      <span className={styles.itemTitle}>{c.title}</span>
+                      <span
+                        className={styles.itemTitle}
+                        id={conversationTitleId(c.id)}
+                      >
+                        {c.title}
+                      </span>
                       <span className={styles.itemMeta}>
                         {formatRelativeTime(c.updatedAt, t)}
                       </span>
@@ -240,7 +248,8 @@ export default function ConversationsSidebar({
                             prev === c.id ? null : c.id
                           );
                         }}
-                        aria-label={t('sidebar.optionsFor', { title: c.title })}
+                        aria-label={t('sidebar.actions')}
+                        aria-describedby={conversationTitleId(c.id)}
                         aria-haspopup="menu"
                         aria-expanded={menuOpenFor === c.id}
                       >

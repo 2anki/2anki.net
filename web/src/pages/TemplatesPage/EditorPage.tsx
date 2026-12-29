@@ -575,11 +575,9 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
                     setPreviewValueOp(current, field.name, event.target.value)
                   )
                 }
-                placeholder={t('templates.fieldPreviewPlaceholder', {
-                  name: field.name,
-                })}
+                placeholder={t('templates.fieldPreviewPlaceholder')}
                 aria-label={t('templates.fieldPreviewAria', {
-                  name: field.name,
+                  index: index + 1,
                 })}
               />
               <button
@@ -590,7 +588,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
                 }
                 disabled={draft.noteType.flds.length <= 1}
                 aria-label={t('templates.removeFieldAria', {
-                  name: field.name,
+                  index: index + 1,
                 })}
               >
                 {t('templates.remove')}
