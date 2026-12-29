@@ -85,6 +85,10 @@
       "title": "Diese Datei ist zu groß, um sie auf einmal zu konvertieren.",
       "detail": "Teile sie in kleinere Dateien auf und konvertiere jede einzeln."
     },
+    "too_many_files": {
+      "title": "Das sind mehr Dateien, als ein Upload aufnimmt.",
+      "detail": "Pack sie in ein ZIP und lade es hoch, oder schick sie in kleineren Gruppen."
+    },
     "too_large_notion": {
       "title": "Dieser Export ist zu groß, um ihn auf einmal zu konvertieren.",
       "detail": "Teile ihn in kleinere Notion-Unterseiten auf und konvertiere jede einzeln."

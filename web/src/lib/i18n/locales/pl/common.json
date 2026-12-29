@@ -81,8 +81,8 @@
       "fileTooBig": "Ten plik przekracza limit {{limit}}",
       "allCardsUsed": "Wykorzystałeś wszystkie {{limit}} kart w tym miesiącu",
       "overFreeLimit": "Ta konwersja przekracza twój darmowy limit {{limit}} kart miesięcznie",
-      "descFileAnon": "Pliki większe niż 100 MB wymagają płatnego planu. Podziel plik i spróbuj ponownie albo utwórz konto i przejdź na wyższy plan, aby przesyłać pliki do około 10 GB.",
-      "descFileUser": "Podziel plik albo przejdź na wyższy plan, aby przesyłać pliki do około 10 GB.",
+      "upgradeFileAnon": "Albo utwórz konto i przejdź na wyższy plan, aby przesyłać pliki do około 10 GB.",
+      "upgradeFileUser": "Albo przejdź na wyższy plan, aby przesyłać pliki do około 10 GB.",
       "descCardsAnon": "Utwórz darmowe konto, aby zacząć konwertować, albo przejdź na wyższy plan bez miesięcznego limitu.",
       "descCardsUser": "Przejdź na wyższy plan bez miesięcznego limitu albo poczekaj do następnego miesiąca.",
       "usage": "{{used}} / {{limit}} kart · resetuje się {{resetsOn}}, gdy wracają twoje darmowe karty",
@@ -91,6 +91,11 @@
       "seePlans": "Zobacz plany",
       "checkoutError": "Nie udało się rozpocząć płatności. Spróbuj ponownie albo napisz na support@2anki.net.",
       "checkoutOffline": "Nie udało się rozpocząć płatności. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "oversizedStep": {
+      "pdf": "Podziel PDF na mniejsze części i prześlij każdą osobno.",
+      "zip": "Eksportuj z Notion mniej stron naraz albo rozdziel pliki na mniejsze archiwa ZIP.",
+      "office": "Skompresuj obrazy w pliku, zapisz kopię i prześlij ją."
     },
     "dropzone": {
       "dropActive": "Upuść tutaj",

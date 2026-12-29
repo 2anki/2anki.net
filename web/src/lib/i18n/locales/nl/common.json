@@ -81,8 +81,8 @@
       "fileTooBig": "Dit bestand is groter dan de limiet van {{limit}}",
       "allCardsUsed": "Je hebt deze maand al je {{limit}} kaarten gebruikt",
       "overFreeLimit": "Deze conversie gaat over je gratis limiet van {{limit}} kaarten per maand",
-      "descFileAnon": "Bestanden groter dan 100 MB hebben een betaald abonnement nodig. Splits het bestand en probeer het opnieuw, of maak een account en upgrade voor uploads tot ongeveer 10 GB.",
-      "descFileUser": "Splits het bestand of upgrade voor uploads tot ongeveer 10 GB.",
+      "upgradeFileAnon": "Of maak een account en upgrade voor uploads tot ongeveer 10 GB.",
+      "upgradeFileUser": "Of upgrade voor uploads tot ongeveer 10 GB.",
       "descCardsAnon": "Maak een gratis account om te beginnen met converteren, of upgrade voor geen maandlimiet.",
       "descCardsUser": "Upgrade voor geen maandlimiet, of wacht tot volgende maand.",
       "usage": "{{used}} / {{limit}} kaarten · reset op {{resetsOn}}, wanneer je gratis kaarten terugkomen",
@@ -91,6 +91,11 @@
       "seePlans": "Bekijk abonnementen",
       "checkoutError": "Kon het afrekenen niet starten. Probeer het opnieuw, of mail support@2anki.net.",
       "checkoutOffline": "Kon het afrekenen niet starten. Controleer je verbinding en probeer het opnieuw."
+    },
+    "oversizedStep": {
+      "pdf": "Splits de PDF in kleinere delen en upload ze één voor één.",
+      "zip": "Exporteer minder pagina's tegelijk uit Notion, of verdeel de bestanden over kleinere ZIP's.",
+      "office": "Comprimeer de afbeeldingen erin, sla een kopie op en upload die."
     },
     "dropzone": {
       "dropActive": "Zet het hier neer",

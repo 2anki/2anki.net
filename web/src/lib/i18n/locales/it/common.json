@@ -81,8 +81,8 @@
       "fileTooBig": "Questo file supera il limite di {{limit}}",
       "allCardsUsed": "Hai usato tutte le tue {{limit}} carte questo mese",
       "overFreeLimit": "Questa conversione supera il tuo limite gratuito di {{limit}} carte al mese",
-      "descFileAnon": "I file oltre 100 MB richiedono un piano a pagamento. Dividi il file e riprova, oppure crea un account e passa a un piano superiore per caricamenti fino a circa 10 GB.",
-      "descFileUser": "Dividi il file, oppure passa a un piano superiore per caricamenti fino a circa 10 GB.",
+      "upgradeFileAnon": "Oppure crea un account e passa a un piano superiore per caricamenti fino a circa 10 GB.",
+      "upgradeFileUser": "Oppure passa a un piano superiore per caricamenti fino a circa 10 GB.",
       "descCardsAnon": "Crea un account gratuito per iniziare a convertire, oppure passa a un piano superiore per non avere limiti mensili.",
       "descCardsUser": "Passa a un piano superiore per non avere limiti mensili, oppure aspetta il mese prossimo.",
       "usage": "{{used}} / {{limit}} carte · si azzera il {{resetsOn}}, quando tornano le tue carte gratuite",
@@ -91,6 +91,11 @@
       "seePlans": "Vedi i piani",
       "checkoutError": "Non siamo riusciti ad avviare il pagamento. Riprova, oppure scrivi a support@2anki.net.",
       "checkoutOffline": "Non siamo riusciti ad avviare il pagamento. Controlla la connessione e riprova."
+    },
+    "oversizedStep": {
+      "pdf": "Dividi il PDF in parti più piccole e caricale una alla volta.",
+      "zip": "Esporta meno pagine alla volta da Notion, oppure dividi i file in ZIP più piccoli.",
+      "office": "Comprimi le immagini al suo interno, salva una copia e carica quella."
     },
     "dropzone": {
       "dropActive": "Trascinalo proprio qui",

@@ -327,6 +327,11 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     title: 'This file is too large to convert in one go.',
     detail: 'Split it into smaller files and convert each one separately.',
   },
+  too_many_files: {
+    title: "That's more files than one upload takes.",
+    detail:
+      'Put them in one ZIP and upload that, or send them in smaller batches.',
+  },
   password_protected_pdf: {
     title: 'This PDF is password-protected.',
     detail:

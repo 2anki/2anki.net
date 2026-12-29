@@ -210,6 +210,10 @@ import {
 } from './helpers/findRecoveredUpload';
 import { joinLiveSentences } from './helpers/joinLiveSentences';
 import {
+  largestFileName,
+  oversizedUploadStepKey,
+} from './helpers/oversizedUploadStep';
+import {
   HANDOFF_FILE_STATE_KEY,
   readHandoffFile,
 } from '../../../../lib/deckUpload/deckUploadAnswer';
@@ -306,16 +310,16 @@ function monthlyLimitOnRedirect(
     : null;
 }
 
-function getLimitDescriptionKey(
-  kind: 'file_size' | 'card_count',
+function getCardLimitDescriptionKey(
   context: 'anonymous' | 'logged_in'
 ): string {
-  if (kind === 'file_size') {
-    if (context === 'anonymous') return 'upload.limit.descFileAnon';
-    return 'upload.limit.descFileUser';
-  }
   if (context === 'anonymous') return 'upload.limit.descCardsAnon';
   return 'upload.limit.descCardsUser';
+}
+
+function getFileLimitUpgradeKey(context: 'anonymous' | 'logged_in'): string {
+  if (context === 'anonymous') return 'upload.limit.upgradeFileAnon';
+  return 'upload.limit.upgradeFileUser';
 }
 
 function decodeFilename(filename: string | null): string | null {
@@ -922,6 +926,7 @@ function UploadForm({
   // The resend button whose account check is running: it reads "Checking
   // who's signed in" while every resend button waits.
   const [resendTapped, setResendTapped] = useState<string | null>(null);
+  const [tooLargeFileName, setTooLargeFileName] = useState<string | null>(null);
   const resendPending = resendTapped != null;
   const lastFormDataRef = useRef<FormData | null>(null);
   const [waitingForDeck, setWaitingForDeck] = useState(false);
@@ -2071,6 +2076,7 @@ function UploadForm({
     }
     if (request.status !== 200) {
       const message = await extractErrorMessage(request);
+      setTooLargeFileName(null);
       setLocalError(message);
       setZoneState(zoneStateForUploadError(message));
       return;
@@ -2287,6 +2293,7 @@ function UploadForm({
       // non-JSON response — fall through to error
     }
     const message = await extractErrorMessage(request);
+    setTooLargeFileName(largestFileName(uploadedFiles));
     setLocalError(message);
     setZoneState(zoneStateForUploadError(message));
     // The server refused a resend under a session other than the one that
@@ -2530,10 +2537,13 @@ function UploadForm({
   const refuseOversizedUpload = async (
     uploadedFiles: File[]
   ): Promise<boolean> => {
-    if (
-      findOversizedFile(uploadedFiles, UPLOAD_FILE_PAYING_MAX_BYTES) != null
-    ) {
+    const overPaid = findOversizedFile(
+      uploadedFiles,
+      UPLOAD_FILE_PAYING_MAX_BYTES
+    );
+    if (overPaid != null) {
       setNetworkRetryFiles(null);
+      setTooLargeFileName(overPaid.name);
       setLocalError(FILE_TOO_LARGE);
       setZoneState('error');
       return true;
@@ -4321,16 +4331,15 @@ function UploadForm({
   const renderLimitState = () => {
     const { isFileSize, monthlyCopy, title } = limitWallCopy();
     const limitContext = showSignInPrompt ? 'anonymous' : 'logged_in';
-    const description =
-      monthlyCopy == null
-        ? t(
-            getLimitDescriptionKey(
-              isFileSize ? 'file_size' : 'card_count',
-              limitContext
-            )
-          )
-        : `${monthlyCopy.usage} ${monthlyCopy.plan}`;
     const displayedFilename = decodeFilename(limitInfo?.filename ?? null);
+    let description: string;
+    if (monthlyCopy != null) {
+      description = `${monthlyCopy.usage} ${monthlyCopy.plan}`;
+    } else if (isFileSize) {
+      description = `${t(oversizedUploadStepKey(displayedFilename))} ${t(getFileLimitUpgradeKey(limitContext))}`;
+    } else {
+      description = t(getCardLimitDescriptionKey(limitContext));
+    }
 
     return (
       <div className={formStyles.limitContent}>
@@ -4627,6 +4636,9 @@ function UploadForm({
           title: t('upload.form.readErrorTitle'),
           detail: t('upload.form.readErrorDetail'),
         };
+    if (localError?.code === 'too_large') {
+      classified.detail = t(oversizedUploadStepKey(tooLargeFileName));
+    }
     const errorText = classified.detail
       ? `${classified.title} ${classified.detail}`
       : classified.title;
@@ -4749,6 +4761,7 @@ function UploadForm({
     }
     if (lockedPdfInfo.file.size > PDF_UNLOCK_MAX_BYTES) {
       setLockedPdfInfo(null);
+      setTooLargeFileName(lockedPdfInfo.file.name);
       setLocalError(FILE_TOO_LARGE);
       setZoneState('error');
       return;
