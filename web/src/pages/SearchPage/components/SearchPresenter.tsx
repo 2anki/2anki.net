@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMessage';
 import Backend from '../../../lib/backend';
 import NotionObject from '../../../lib/interfaces/NotionObject';
@@ -22,6 +22,7 @@ interface SearchPresenterProps {
 
 export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation('tools');
   const {
     inProgress,
@@ -43,13 +44,9 @@ export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
           value={searchQuery}
           inProgress={inProgress}
           onSearchQueryChanged={(s) => {
-            navigate(
-              {
-                pathname: '/notion',
-                search: s ? `?q=${encodeURIComponent(s)}` : '',
-              },
-              { replace: true }
-            );
+            if (location.search !== '') {
+              navigate({ pathname: '/notion', search: '' }, { replace: true });
+            }
             setSearchQuery(s);
           }}
           onSearchClicked={() => triggerSearch(false)}

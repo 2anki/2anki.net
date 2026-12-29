@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import type NotionObject from '../../../lib/interfaces/NotionObject';
@@ -57,5 +57,55 @@ describe('SearchPresenter sharing note', () => {
     renderPresenter({ searchQuery: '', myPages: [] });
 
     expect(screen.queryByText(SHARING_HELP)).not.toBeInTheDocument();
+  });
+});
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <div data-testid="location">{`${location.pathname}${location.search}`}</div>
+  );
+}
+
+function renderTypingPresenter(initialEntry: string) {
+  const setSearchQuery = vi.fn();
+  render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <SearchPresenter
+        inProgress={false}
+        myPages={[]}
+        setSearchQuery={setSearchQuery}
+        searchQuery=""
+        triggerSearch={vi.fn()}
+        setError={vi.fn()}
+        workSpace={null}
+        isLoggedIn
+      />
+      <LocationProbe />
+    </MemoryRouter>
+  );
+  return { setSearchQuery };
+}
+
+describe('SearchPresenter search query and the URL', () => {
+  it('keeps what the user types out of the URL', () => {
+    const { setSearchQuery } = renderTypingPresenter('/notion');
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Organic Chemistry' },
+    });
+
+    expect(setSearchQuery).toHaveBeenCalledWith('Organic Chemistry');
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/notion$/);
+  });
+
+  it('drops a query an old link left in the URL once the user types', () => {
+    renderTypingPresenter('/notion?q=Organic+Chemistry');
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Pharmacology' },
+    });
+
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/notion$/);
   });
 });

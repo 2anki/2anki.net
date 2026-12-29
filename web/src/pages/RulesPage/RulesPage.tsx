@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import {
   Link,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -19,6 +20,8 @@ import TemplateSelect from '../../components/TemplateSelect';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { sanitizeRelativeRedirect } from '../../lib/auth/sanitizeRelativeRedirect';
+import { pageTitleFromState } from '../../lib/navigation/pageTitleState';
+import { useDropSearchParam } from '../../lib/navigation/useDropSearchParam';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import sharedStyles from '../../styles/shared.module.css';
 import RuleDefinition from '../SearchPage/components/RuleDefinition';
@@ -141,12 +144,14 @@ export default function RulesPage({ setErrorMessage }: Readonly<Props>) {
   const { t } = useTranslation('tools');
   const { id = '' } = useParams<{ id: string }>();
   const [params] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { data: userLocals } = useUserLocals();
   const localsLoaded = userLocals != null;
   const isPaying = isPayingUser(userLocals?.locals);
 
-  const titleParam = params.get('title');
+  const titleParam = pageTitleFromState(location.state);
+  useDropSearchParam('title');
   const headingTitle = titleParam
     ? t('rules.headingWithTitle', { title: titleParam })
     : t('rules.heading');

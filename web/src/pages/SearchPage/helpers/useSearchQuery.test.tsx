@@ -1,8 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 
-import useSearchQuery, { QUERY_KEY } from './useSearchQuery';
+import useSearchQuery, {
+  QUERY_KEY,
+  SESSION_STORAGE_KEY,
+} from './useSearchQuery';
 import type Backend from '../../../lib/backend';
 import type NotionObject from '../../../lib/interfaces/NotionObject';
 
@@ -12,6 +17,25 @@ const mockBackend = {
 } as unknown as Backend;
 
 const mockSetError = vi.fn();
+
+function renderSearchHook(search = '') {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter
+      initialEntries={[
+        { pathname: '/notion', search, state: { pageTitle: 'Kept title' } },
+      ]}
+    >
+      {children}
+    </MemoryRouter>
+  );
+  return renderHook(
+    () => ({
+      ...useSearchQuery(mockBackend, mockSetError),
+      location: useLocation(),
+    }),
+    { wrapper }
+  );
+}
 
 const notionPage = (id: string, title: string): NotionObject => ({
   id,
@@ -29,38 +53,46 @@ describe('useSearchQuery ?q= mount behaviour', () => {
 
   afterEach(() => {
     sessionStorage.clear();
-    vi.unstubAllGlobals();
   });
 
   it('seeds searchQuery from ?q= when present in the URL on mount', () => {
-    vi.stubGlobal('location', {
-      search: `?${QUERY_KEY}=Organic%20Chemistry`,
-    });
-
-    const { result } = renderHook(() =>
-      useSearchQuery(mockBackend, mockSetError)
-    );
+    const { result } = renderSearchHook(`?${QUERY_KEY}=Organic%20Chemistry`);
 
     expect(result.current.searchQuery).toBe('Organic Chemistry');
   });
 
-  it('falls back to sessionStorage when ?q= is absent', () => {
-    vi.stubGlobal('location', { search: '' });
-    sessionStorage.setItem('search-query', 'Pharmacology');
-
-    const { result } = renderHook(() =>
-      useSearchQuery(mockBackend, mockSetError)
+  it('removes ?q= from the URL before any typing and keeps the other params and the state', async () => {
+    const { result } = renderSearchHook(
+      `?${QUERY_KEY}=Organic%20Chemistry&ref=nav`
     );
+
+    await waitFor(() =>
+      expect(result.current.location.search).toBe('?ref=nav')
+    );
+    expect(result.current.location.state).toEqual({ pageTitle: 'Kept title' });
+    expect(result.current.searchQuery).toBe('Organic Chemistry');
+  });
+
+  it('saves a search seeded from ?q= so coming back restores it', () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'Pharmacology');
+
+    renderSearchHook(`?${QUERY_KEY}=Organic%20Chemistry`);
+
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe(
+      'Organic Chemistry'
+    );
+  });
+
+  it('falls back to sessionStorage when ?q= is absent', () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'Pharmacology');
+
+    const { result } = renderSearchHook();
 
     expect(result.current.searchQuery).toBe('Pharmacology');
   });
 
   it('starts with an empty search box when ?q= and sessionStorage are absent', () => {
-    vi.stubGlobal('location', { search: '' });
-
-    const { result } = renderHook(() =>
-      useSearchQuery(mockBackend, mockSetError)
-    );
+    const { result } = renderSearchHook();
 
     expect(result.current.searchQuery).toBe('');
   });
@@ -76,18 +108,14 @@ describe('useSearchQuery which endpoint answers', () => {
     mockBackend.search = vi.fn().mockResolvedValue([]);
     mockBackend.searchTopLevelPages = vi.fn().mockResolvedValue(topLevelPages);
     mockSetError.mockClear();
-    vi.stubGlobal('location', { search: '' });
   });
 
   afterEach(() => {
     sessionStorage.clear();
-    vi.unstubAllGlobals();
   });
 
   it('lists the top-level pages while the box is empty', async () => {
-    const { result } = renderHook(() =>
-      useSearchQuery(mockBackend, mockSetError)
-    );
+    const { result } = renderSearchHook();
 
     await waitFor(() => expect(result.current.myPages).toEqual(topLevelPages));
 
@@ -98,9 +126,7 @@ describe('useSearchQuery which endpoint answers', () => {
   it('runs the full title search once the user types', async () => {
     const typedMatch = [notionPage('typed-1', 'Pharmacology notes')];
     mockBackend.search = vi.fn().mockResolvedValue(typedMatch);
-    const { result } = renderHook(() =>
-      useSearchQuery(mockBackend, mockSetError)
-    );
+    const { result } = renderSearchHook();
 
     act(() => result.current.setSearchQuery('Pharmacology'));
 
@@ -111,9 +137,7 @@ describe('useSearchQuery which endpoint answers', () => {
   });
 
   it('treats a box holding only spaces as empty', async () => {
-    const { result } = renderHook(() =>
-      useSearchQuery(mockBackend, mockSetError)
-    );
+    const { result } = renderSearchHook();
 
     act(() => result.current.setSearchQuery('   '));
 
@@ -125,16 +149,13 @@ describe('useSearchQuery which endpoint answers', () => {
   });
 
   it('ignores a typed search that finishes after the box was cleared', async () => {
-    vi.stubGlobal('location', { search: '?q=Pharmacology' });
     let finishTypedSearch: (pages: NotionObject[]) => void = () => {};
     mockBackend.search = vi.fn().mockReturnValue(
       new Promise<NotionObject[]>((resolve) => {
         finishTypedSearch = resolve;
       })
     );
-    const { result } = renderHook(() =>
-      useSearchQuery(mockBackend, mockSetError)
-    );
+    const { result } = renderSearchHook('?q=Pharmacology');
 
     act(() => result.current.setSearchQuery(''));
     await waitFor(() => expect(result.current.myPages).toEqual(topLevelPages), {
@@ -145,5 +166,26 @@ describe('useSearchQuery which endpoint answers', () => {
     });
 
     expect(result.current.myPages).toEqual(topLevelPages);
+  });
+});
+
+describe('useSearchQuery coming back to /notion', () => {
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('restores the last search and its results after visiting a rules page', async () => {
+    const matches = [notionPage('typed-1', 'Pharmacology notes')];
+    mockBackend.search = vi.fn().mockResolvedValue(matches);
+    mockBackend.searchTopLevelPages = vi.fn().mockResolvedValue([]);
+    const first = renderSearchHook();
+    act(() => first.result.current.setSearchQuery('Pharmacology'));
+    first.unmount();
+
+    const back = renderSearchHook();
+
+    expect(back.result.current.searchQuery).toBe('Pharmacology');
+    await waitFor(() => expect(back.result.current.myPages).toEqual(matches));
+    expect(mockBackend.search).toHaveBeenCalledWith('Pharmacology');
   });
 });

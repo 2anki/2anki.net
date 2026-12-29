@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMessage';
 
 import Backend from '../../../lib/backend';
-import useQuery from '../../../lib/hooks/useQuery';
+import { useDropSearchParam } from '../../../lib/navigation/useDropSearchParam';
 import NotionObject from '../../../lib/interfaces/NotionObject';
 
 export const QUERY_KEY = 'q';
@@ -22,11 +23,17 @@ export default function useSearchQuery(
   backend: Backend,
   setError: ErrorHandlerType
 ): SearchQuery {
-  const query = useQuery();
+  const location = useLocation();
 
-  const [searchQuery, setSearchQuery] = useState<string>(
-    query.get(QUERY_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY) || ''
-  );
+  const [searchQuery, setSearchQuery] = useState<string>(() => {
+    const queryFromUrl = new URLSearchParams(location.search).get(QUERY_KEY);
+    if (queryFromUrl != null && queryFromUrl !== '') {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, queryFromUrl);
+      return queryFromUrl;
+    }
+    return sessionStorage.getItem(SESSION_STORAGE_KEY) || '';
+  });
+  useDropSearchParam(QUERY_KEY);
   const currentQuery = useRef(searchQuery);
 
   const updateSearchQuery = useCallback((value: string) => {

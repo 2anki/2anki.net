@@ -44,10 +44,12 @@ const mockApi = {
   saveRules: vi.fn(),
 };
 
-function renderPage(id = 'page-abc', search = '') {
+function renderPage(id = 'page-abc', search = '', state: unknown = null) {
   return render(
     <HelmetProvider>
-      <MemoryRouter initialEntries={[`/rules/${id}${search}`]}>
+      <MemoryRouter
+        initialEntries={[{ pathname: `/rules/${id}`, search, state }]}
+      >
         <Routes>
           <Route
             path="/rules/:id"
@@ -159,15 +161,88 @@ describe('RulesPage page title handoff', () => {
     expect(lastFormPageTitle() ?? null).toBeNull();
   });
 
-  it('hands the card options form the title from the URL', async () => {
-    renderPage('page-abc', '?title=HTML%20test');
+  it('hands the card options form the title from navigation state', async () => {
+    renderPage('page-abc', '', { pageTitle: 'HTML test' });
     await waitFor(() =>
       expect(screen.getByTestId('card-options-form')).toBeInTheDocument()
     );
 
     expect(lastFormPageTitle()).toBe('HTML test');
   });
+
+  it('shows the title from navigation state in the heading', async () => {
+    renderPage('page-abc', '', { pageTitle: 'HTML test' });
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Rules for HTML test',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('falls back to the generic heading on a deep link or new tab with no state', async () => {
+    renderPage('page-abc');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Rules' })
+    ).toBeInTheDocument();
+  });
+
+  it('ignores a title left in the URL by an old link', async () => {
+    renderPage('page-abc', '?title=HTML%20test');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Rules' })
+    ).toBeInTheDocument();
+    expect(lastFormPageTitle() ?? null).toBeNull();
+  });
+
+  it('removes a title left in the URL and keeps the other params and the state', async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/rules/page-abc',
+              search: '?title=HTML%20test&returnTo=%2Fnotion',
+              state: { pageTitle: 'Kept title' },
+            },
+          ]}
+        >
+          <Routes>
+            <Route
+              path="/rules/:id"
+              element={<RulesPage setErrorMessage={vi.fn()} />}
+            />
+          </Routes>
+          <LocationProbe />
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+
+    await waitFor(() =>
+      expect(
+        JSON.parse(screen.getByTestId('location-probe').textContent ?? '')
+      ).toEqual({
+        url: '/rules/page-abc?returnTo=%2Fnotion',
+        state: { pageTitle: 'Kept title' },
+      })
+    );
+  });
 });
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <div data-testid="location-probe">
+      {JSON.stringify({
+        url: `${location.pathname}${location.search}`,
+        state: location.state,
+      })}
+    </div>
+  );
+}
 
 describe('RulesPage reset', () => {
   beforeEach(() => {

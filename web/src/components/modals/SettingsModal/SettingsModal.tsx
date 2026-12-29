@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ErrorHandlerType } from '../../errors/helpers/getErrorMessage';
 import { getVisibleText } from '../../../lib/text/getVisibleText';
 import { useDialog } from '../../../lib/hooks/useDialog';
+import { pageTitleState } from '../../../lib/navigation/pageTitleState';
 import { CardOptionsForm } from '../../CardOptionsForm/CardOptionsForm';
 import sharedStyles from '../../../styles/shared.module.css';
 import styles from './SettingsModal.module.css';
@@ -29,7 +30,6 @@ function SettingsModal({
 
   const params = new URLSearchParams();
   if (pageId) params.set('pageId', pageId);
-  if (pageTitle) params.set('title', pageTitle);
   params.set('returnTo', returnTo);
   const fullPageHref = `/card-options?${params.toString()}`;
 
@@ -50,7 +50,11 @@ function SettingsModal({
             {getVisibleText('card.options')}
           </div>
           <div className={styles.headerActions}>
-            <Link to={fullPageHref} className={styles.openFullPage}>
+            <Link
+              to={fullPageHref}
+              state={pageTitleState(pageTitle)}
+              className={styles.openFullPage}
+            >
               {t('settings.openFullPage')}
             </Link>
             <button

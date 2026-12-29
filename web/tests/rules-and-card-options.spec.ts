@@ -114,13 +114,20 @@ test.describe('RulesPage', () => {
   test('renders heading, back, favorite, and action buttons', async ({
     page,
   }) => {
-    await page.goto(
-      '/rules/page-1?title=My%20Notion%20Page&type=page&returnTo=/search'
-    );
+    await page.goto('/rules/page-1?type=page&returnTo=/search');
+    await page.evaluate(() => {
+      window.history.replaceState(
+        { usr: { pageTitle: 'My Notion Page' }, key: 'e2e', idx: 0 },
+        '',
+        window.location.href
+      );
+    });
+    await page.reload();
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Rules for My Notion Page'
     );
+    expect(page.url()).not.toContain('My');
     await expect(page.getByRole('button', { name: /Back( |$)/ })).toBeVisible();
     await expect(
       page.getByRole('button', { name: /Save changes/ })
@@ -139,7 +146,7 @@ test.describe('RulesPage', () => {
   });
 
   test('renders the grouped option cards', async ({ page }) => {
-    await page.goto('/rules/page-1?title=My%20Page');
+    await page.goto('/rules/page-1');
 
     await expect(
       page.getByRole('heading', { name: 'Decks and sub-decks' })
@@ -155,7 +162,7 @@ test.describe('RulesPage', () => {
   test('Save changes posts to both rules and settings endpoints', async ({
     page,
   }) => {
-    await page.goto('/rules/page-1?title=My%20Page&type=page');
+    await page.goto('/rules/page-1?type=page');
     await page.getByRole('button', { name: /Save changes/ }).waitFor();
 
     const rulesSave = page.waitForRequest(
@@ -182,7 +189,7 @@ test.describe('RulesPage', () => {
 
   test('Save changes navigates back to returnTo', async ({ page }) => {
     await page.goto(
-      '/rules/page-1?title=My%20Page&type=page&returnTo=/notion?q=hello'
+      '/rules/page-1?type=page&returnTo=/notion?q=hello'
     );
     await page.getByRole('button', { name: /Save changes/ }).waitFor();
 
@@ -195,7 +202,7 @@ test.describe('RulesPage', () => {
   test('Back navigates to returnTo when there are no unsaved changes', async ({
     page,
   }) => {
-    await page.goto('/rules/page-1?title=My%20Page&returnTo=/notion?q=notion');
+    await page.goto('/rules/page-1?returnTo=/notion?q=notion');
     await page.getByRole('button', { name: /Back( |$)/ }).waitFor();
 
     await page.getByRole('button', { name: /Back( |$)/ }).click();
@@ -207,7 +214,7 @@ test.describe('RulesPage', () => {
   test('Back prompts confirm when rules are dirty; cancelling stays on page', async ({
     page,
   }) => {
-    await page.goto('/rules/page-1?title=My%20Page&returnTo=/notion');
+    await page.goto('/rules/page-1?returnTo=/notion');
     await page.getByRole('button', { name: /Save changes/ }).waitFor();
 
     // Toggle a chip to make the page dirty. `toggle` appears in both the
@@ -235,7 +242,7 @@ test.describe('RulesPage', () => {
   test('favorite toggle posts to favorite/create when not favorited', async ({
     page,
   }) => {
-    await page.goto('/rules/page-1?title=My%20Page&type=page');
+    await page.goto('/rules/page-1?type=page');
     await page.getByRole('button', { name: 'Favorite this page' }).waitFor();
 
     const favoriteCreate = page.waitForRequest(
@@ -266,9 +273,7 @@ test.describe('CardOptionsPage', () => {
   test('Back returns to the provided returnTo when supplied', async ({
     page,
   }) => {
-    await page.goto(
-      '/card-options?pageId=page-1&title=Any&returnTo=/rules/page-1'
-    );
+    await page.goto('/card-options?pageId=page-1&returnTo=/rules/page-1');
     await page.getByRole('button', { name: /Back( |$)/ }).waitFor();
 
     await page.getByRole('button', { name: /Back( |$)/ }).click();

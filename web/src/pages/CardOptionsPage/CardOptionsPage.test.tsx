@@ -1,7 +1,7 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import CardOptionsPage from './CardOptionsPage';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
@@ -62,10 +62,38 @@ const mockApi = {
   deleteAllUserSettings: vi.fn(),
 };
 
-function renderPage(search = '') {
+function renderPage(search = '', state: unknown = null) {
   return render(
-    <MemoryRouter initialEntries={[`/card-options${search}`]}>
+    <MemoryRouter
+      initialEntries={[{ pathname: '/card-options', search, state }]}
+    >
       <CardOptionsPage setErrorMessage={vi.fn()} />
+    </MemoryRouter>
+  );
+}
+
+function RulesProbe() {
+  const location = useLocation();
+  return (
+    <div data-testid="rules-probe">
+      {JSON.stringify({
+        path: `${location.pathname}${location.search}`,
+        state: location.state,
+      })}
+    </div>
+  );
+}
+
+function renderPageWithRulesRoute() {
+  return render(
+    <MemoryRouter initialEntries={['/card-options']}>
+      <Routes>
+        <Route
+          path="/card-options"
+          element={<CardOptionsPage setErrorMessage={vi.fn()} />}
+        />
+        <Route path="/rules/:id" element={<RulesProbe />} />
+      </Routes>
     </MemoryRouter>
   );
 }
@@ -244,6 +272,82 @@ describe('CardOptionsPage per-page list', () => {
         '/rules/def-456?returnTo=/card-options'
       );
     });
+  });
+
+  it('links a titled row to its rules page without the title in the URL', async () => {
+    mockApi.listSettings.mockResolvedValue({
+      items: [
+        { pageId: 'abc-123', title: 'Organic Chemistry', updatedAt: null },
+      ],
+    });
+    renderPage();
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Edit settings for Organic Chemistry',
+      })
+    ).toHaveAttribute('href', '/rules/abc-123?returnTo=/card-options');
+  });
+
+  it('hands the row title to the rules page through navigation state', async () => {
+    mockApi.listSettings.mockResolvedValue({
+      items: [
+        { pageId: 'abc-123', title: 'Organic Chemistry', updatedAt: null },
+      ],
+    });
+    renderPageWithRulesRoute();
+
+    fireEvent.click(
+      await screen.findByRole('link', {
+        name: 'Edit settings for Organic Chemistry',
+      })
+    );
+
+    expect(
+      JSON.parse(screen.getByTestId('rules-probe').textContent ?? '')
+    ).toEqual({
+      path: '/rules/abc-123?returnTo=/card-options',
+      state: { pageTitle: 'Organic Chemistry' },
+    });
+  });
+
+  it('shows the page title from navigation state when editing one page', async () => {
+    renderPage('?pageId=abc-123', { pageTitle: 'Organic Chemistry' });
+
+    expect(
+      await screen.findByText(/Custom options for Organic Chemistry\./)
+    ).toBeInTheDocument();
+    expect(cardOptionsFormProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageTitle: 'Organic Chemistry' })
+    );
+  });
+
+  it('falls back to "this page" on a deep link or new tab with no state', async () => {
+    renderPage('?pageId=abc-123&title=Organic%20Chemistry');
+
+    expect(
+      await screen.findByText(/Custom options for this page\./)
+    ).toBeInTheDocument();
+    expect(cardOptionsFormProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageTitle: null })
+    );
+  });
+
+  it('removes a title left in the URL and keeps pageId, returnTo and the state', async () => {
+    renderPage('?pageId=p&title=Organic%20Chemistry&returnTo=%2Fnotion', {
+      pageTitle: 'Kept title',
+    });
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        {
+          pathname: '/card-options',
+          search: '?pageId=p&returnTo=%2Fnotion',
+          hash: '',
+        },
+        { replace: true, state: { pageTitle: 'Kept title' } }
+      )
+    );
   });
 
   it('does not render the pages section when viewing a specific page', async () => {
