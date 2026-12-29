@@ -470,6 +470,8 @@
     "imageUploadError": "No se pudo subir esa imagen. Inténtalo de nuevo.",
     "nodeLimitReached_one": "Has alcanzado {{count}} nodo. Mejora para añadir más.",
     "nodeLimitReached_other": "Has alcanzado los {{count}} nodos. Mejora para añadir más.",
+    "nodeLimitReachedNoUpgrade_one": "Has alcanzado el límite de {{count}} nodo. Elimina un nodo o empieza otro mapa.",
+    "nodeLimitReachedNoUpgrade_other": "Has alcanzado los {{count}} nodos. Elimina un nodo o empieza otro mapa.",
     "unsavedOverNodeLimit_one": "Este mapa tiene más de {{count}} nodo, así que tus cambios no se guardan. Borra nodos para volver a guardar.",
     "unsavedOverNodeLimit_other": "Este mapa tiene más de {{count}} nodos, así que tus cambios no se guardan. Borra nodos para volver a guardar.",
     "unsavedTooManyLinks": "Este mapa tiene más conexiones de las que permiten sus nodos (4 por nodo), así que tus cambios no se guardan. Borra conexiones para volver a guardar.",

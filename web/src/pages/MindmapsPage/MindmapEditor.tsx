@@ -17,6 +17,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -31,6 +32,7 @@ import type { Theme } from '../../lib/theme';
 import shared from '../../styles/shared.module.css';
 import { layoutGraph, NODE_HEIGHT } from './layoutGraph';
 import styles from './MindmapEditor.module.css';
+import { mindmapClozeCardCount } from './mindmapClozeCardCount';
 import { MindmapMarkdownModal } from './MindmapMarkdownModal';
 import {
   type MindmapNodeActions,
@@ -192,7 +194,8 @@ function ChevronRightIcon() {
 interface ExportModalProps {
   defaultName: string;
   basicCardCount: number;
-  clozeCardCount: number;
+  nodes: readonly Node[];
+  edges: readonly Edge[];
   onExport: (deckName: string, cardType: MindmapCardType) => void;
   onClose: () => void;
   exporting: boolean;
@@ -201,7 +204,8 @@ interface ExportModalProps {
 function ExportModal({
   defaultName,
   basicCardCount,
-  clozeCardCount,
+  nodes,
+  edges,
   onExport,
   onClose,
   exporting,
@@ -211,6 +215,10 @@ function ExportModal({
   const [cardType, setCardType] = useState<MindmapCardType>('basic');
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, onClose);
+  const clozeCardCount = useMemo(
+    () => mindmapClozeCardCount(nodes, edges),
+    [nodes, edges]
+  );
 
   function cardCountLabel(): string {
     let count = clozeCardCount;
@@ -349,11 +357,14 @@ export function MindmapEditor() {
       if (enforcedNodeLimit == null || nodeCount < enforcedNodeLimit) {
         return false;
       }
-      setToast(t('mindmaps.nodeLimitReached', { count: enforcedNodeLimit }));
+      const limitKey = canUpgrade
+        ? 'mindmaps.nodeLimitReached'
+        : 'mindmaps.nodeLimitReachedNoUpgrade';
+      setToast(t(limitKey, { count: enforcedNodeLimit }));
       setTimeout(() => setToast(null), 4000);
       return true;
     },
-    [enforcedNodeLimit, t]
+    [canUpgrade, enforcedNodeLimit, t]
   );
 
   const setRfInstance = useCallback((instance: ReactFlowInstance) => {
@@ -1010,11 +1021,6 @@ export function MindmapEditor() {
   });
 
   const basicCardCount = edges.length;
-  const leafNodeIds = new Set(nodes.map((n) => n.id));
-  for (const edge of edges) {
-    leafNodeIds.delete(edge.source);
-  }
-  const clozeCardCount = leafNodeIds.size;
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
@@ -1423,7 +1429,8 @@ export function MindmapEditor() {
         <ExportModal
           defaultName={map?.title ?? t('mindmaps.myDeck')}
           basicCardCount={basicCardCount}
-          clozeCardCount={clozeCardCount}
+          nodes={nodes}
+          edges={edges}
           onExport={handleExport}
           onClose={() => setShowExport(false)}
           exporting={exporting}

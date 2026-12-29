@@ -110,7 +110,8 @@ const unlimitedAccess = {
 };
 
 const SUBSCRIBER_NODE_LIMIT = 250;
-const SUBSCRIBER_LIMIT_TOAST = '250 nodes reached. Upgrade to add more.';
+const SUBSCRIBER_LIMIT_TOAST =
+  '250 nodes reached. Remove a node or start another map.';
 
 const subscriberAccess = {
   hasUnlimited: false,
@@ -350,6 +351,20 @@ describe('MindmapEditor node limit on add and paste', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       SUBSCRIBER_LIMIT_TOAST
     );
+    expect(nodeCount()).toBe(SUBSCRIBER_NODE_LIMIT);
+  });
+
+  it('refuses a node added past the subscriber cap without offering an upgrade', async () => {
+    access = subscriberAccess;
+    storedMap = mapWithNodes(SUBSCRIBER_NODE_LIMIT);
+    await renderLoadedEditor();
+
+    addChildToFirstNode();
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      SUBSCRIBER_LIMIT_TOAST
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent('Upgrade');
     expect(nodeCount()).toBe(SUBSCRIBER_NODE_LIMIT);
   });
 

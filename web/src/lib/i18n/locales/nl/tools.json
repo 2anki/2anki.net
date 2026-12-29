@@ -470,6 +470,8 @@
     "imageUploadError": "Kon die afbeelding niet uploaden. Probeer het opnieuw.",
     "nodeLimitReached_one": "{{count}} node bereikt. Upgrade om er meer toe te voegen.",
     "nodeLimitReached_other": "{{count}} nodes bereikt. Upgrade om er meer toe te voegen.",
+    "nodeLimitReachedNoUpgrade_one": "{{count}} node bereikt. Verwijder een node of begin een nieuwe map.",
+    "nodeLimitReachedNoUpgrade_other": "{{count}} nodes bereikt. Verwijder een node of begin een nieuwe map.",
     "unsavedOverNodeLimit_one": "Deze map heeft meer dan {{count}} node, dus je wijzigingen worden niet opgeslagen. Verwijder nodes om weer op te slaan.",
     "unsavedOverNodeLimit_other": "Deze map heeft meer dan {{count}} nodes, dus je wijzigingen worden niet opgeslagen. Verwijder nodes om weer op te slaan.",
     "unsavedTooManyLinks": "Deze map heeft meer verbindingen dan de nodes toestaan (4 per node), dus je wijzigingen worden niet opgeslagen. Verwijder verbindingen om weer op te slaan.",

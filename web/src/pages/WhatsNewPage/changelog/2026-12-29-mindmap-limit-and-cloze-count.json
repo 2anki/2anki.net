@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-mindmap-limit-and-cloze-count",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Mind map downloads show the real cloze card count, and the node limit message only offers upgrades that raise it"
+}

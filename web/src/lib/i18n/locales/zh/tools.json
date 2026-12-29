@@ -456,6 +456,7 @@
     "actionEdgeMenu": "连线菜单",
     "imageUploadError": "无法上传该图片。请重试。",
     "nodeLimitReached_other": "已达到 {{count}} 个节点。升级可添加更多。",
+    "nodeLimitReachedNoUpgrade_other": "已达到 {{count}} 个节点。删除一个节点或新建一张导图。",
     "unsavedOverNodeLimit_other": "此导图的节点超过 {{count}} 个，所以你的更改没有保存。请删除一些节点后再保存。",
     "unsavedTooManyLinks": "此导图的连线数超过了节点数允许的上限（每个节点 4 条），所以你的更改没有保存。请删除一些连线后再保存。",
     "deleteNodeConfirm": "此节点有子节点。要删除它和所有相连的连线吗？",

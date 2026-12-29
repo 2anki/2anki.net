@@ -94,6 +94,14 @@ describe('Polish mind-map limit plurals', () => {
       expect(resolve('nodeLimitReached', count)).toContain(nounForm);
     }
   );
+
+  it.each(PL_NODE_CASES)(
+    'nodeLimitReachedNoUpgrade agrees for count %i',
+    async (count, nounForm) => {
+      await i18n.changeLanguage('pl');
+      expect(resolve('nodeLimitReachedNoUpgrade', count)).toContain(nounForm);
+    }
+  );
 });
 
 describe('Russian mind-map limit plurals', () => {
@@ -126,6 +134,14 @@ describe('Russian mind-map limit plurals', () => {
     async (count, nounForm) => {
       await i18n.changeLanguage('ru');
       expect(resolve('nodeLimitReached', count)).toContain(nounForm);
+    }
+  );
+
+  it.each(RU_NODE_CASES)(
+    'nodeLimitReachedNoUpgrade agrees for count %i',
+    async (count, nounForm) => {
+      await i18n.changeLanguage('ru');
+      expect(resolve('nodeLimitReachedNoUpgrade', count)).toContain(nounForm);
     }
   );
 });
