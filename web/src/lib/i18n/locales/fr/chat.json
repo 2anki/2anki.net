@@ -61,6 +61,7 @@
     "attachmentNestedTooDeeply": "Un fichier joint est trop volumineux ou contient trop de blocs imbriqués les uns dans les autres pour être lu. Joins une version plus petite ou plus simple, ou colle le texte dans le chat.",
     "rebuild": "Impossible de reconstruire tes cartes. Réessaie.",
     "regenerateAttachments": "La régénération ne peut pas réutiliser les fichiers joints : les pièces jointes sont conservées 90 jours. Joins à nouveau le fichier et envoie un nouveau message.",
+    "regenerateLongText": "La régénération ne peut pas réutiliser ce fichier texte : il est trop long pour être conservé en entier. Joins à nouveau le fichier et envoie un nouveau message.",
     "addTags": "Impossible d'ajouter les étiquettes. Réessaie.",
     "deckGenerate": "Impossible de générer le paquet. Réessaie."
   },

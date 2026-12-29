@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ChatPanel, { type Message } from '../../components/ChatPanel/ChatPanel';
@@ -68,6 +68,7 @@ export default function ChatPage() {
     title: '',
   });
   const [loadError, setLoadError] = useState<string | null>(null);
+  const selectionRef = useRef(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
@@ -86,10 +87,7 @@ export default function ChatPage() {
       const updatedAt = new Date().toISOString();
       const existing = prev.find((c) => c.id === id);
       if (existing != null) {
-        return [
-          { ...existing, title, updatedAt },
-          ...prev.filter((c) => c.id !== id),
-        ];
+        return [{ ...existing, updatedAt }, ...prev.filter((c) => c.id !== id)];
       }
       return [{ id, title, updatedAt }, ...prev];
     });
@@ -98,13 +96,14 @@ export default function ChatPage() {
   async function handleSelectConversation(id: number) {
     setSidebarOpen(false);
     if (id === activeConversationId) return;
+    const selection = ++selectionRef.current;
+    const isCurrentSelection = () => selection === selectionRef.current;
     setLoadError(null);
-    setActiveConversationId(id);
     try {
       const data = (await get(`/api/chat/conversations/${id}`, {
         redirect: false,
       })) as ApiConversationDetailResponse | undefined;
-      if (data == null) return;
+      if (data == null || !isCurrentSelection()) return;
       const loaded: Message[] = data.messages.map((m) => ({
         role: m.role,
         content: m.content,
@@ -115,6 +114,7 @@ export default function ChatPage() {
       const validSlug = CHAT_TEMPLATE_OPTIONS.find(
         (o) => o.slug === data.templateSlug
       );
+      setActiveConversationId(id);
       setPanelSeed({
         key: `conv-${id}`,
         conversationId: id,
@@ -125,11 +125,12 @@ export default function ChatPage() {
         title: data.title ?? '',
       });
     } catch {
-      setLoadError(t('page.loadError'));
+      if (isCurrentSelection()) setLoadError(t('page.loadError'));
     }
   }
 
   function handleNewConversation() {
+    selectionRef.current++;
     setSidebarOpen(false);
     setActiveConversationId(null);
     setPanelSeed({

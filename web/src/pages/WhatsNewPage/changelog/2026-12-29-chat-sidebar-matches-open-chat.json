@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-sidebar-matches-open-chat",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Chat sidebar highlights the conversation you are reading and keeps titles you renamed"
+}

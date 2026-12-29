@@ -1705,6 +1705,39 @@ describe('ChatPanel — regenerate with attachments', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('says the text file was too long when regenerate refuses for that reason', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        {
+          event: 'error',
+          data: { type: 'attachments_not_replayable', reason: 'text_too_long' },
+        },
+      ])
+    );
+    renderChatPanel({
+      initialMessages: [
+        { role: 'user', content: 'Make cards from my long notes.' },
+        {
+          role: 'assistant',
+          content: 'Reply',
+          cards: [{ front: 'Capital?', back: 'Oslo' }],
+        },
+      ],
+      initialTemplateSlug: 'basic',
+      initialConversationId: 7,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Note type: Basic' }));
+    fireEvent.click(
+      screen.getByRole('option', { name: /Cloze/ }).querySelector('button')!
+    );
+    expect(
+      await screen.findByText(
+        "Regenerate can't reuse this text file: it is too long to keep in full. Re-attach the file and send a new message."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Capital?')).toBeInTheDocument();
+  });
 });
 
 describe('ChatPanel — typed note type requests', () => {

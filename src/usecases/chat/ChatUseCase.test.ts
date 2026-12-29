@@ -77,6 +77,22 @@ function lastUserText(stream: Mock): string {
   return textBlock?.text ?? '';
 }
 
+function mirrorTurnsIntoConversation(
+  messagesRepo: InMemoryChatMessagesRepository,
+  conversationsRepo: InMemoryConversationsRepository
+): void {
+  for (const row of messagesRepo.getAll()) {
+    conversationsRepo.recordMessage({
+      userId: row.user_id,
+      conversationId: row.conversation_id,
+      role: row.role,
+      content: row.content,
+      attachmentText: row.attachment_text,
+      hadBinaryAttachments: row.had_binary_attachments,
+    });
+  }
+}
+
 const FREE_USER = { owner: 1 } as const;
 const PATREON_USER = { owner: 2 } as const;
 
@@ -1013,6 +1029,78 @@ describe('ChatUseCase', () => {
       expect(text).toContain('[…truncated]');
       expect(text).not.toContain('ENDMARKER_XYZ');
       expect(text.length).toBeLessThan(21_000);
+    });
+
+    it('refuses to regenerate a turn whose long text file was cut for history', async () => {
+      const { anthropic, messagesRepo, conversationsRepo, useCase } =
+        buildUseCase('answer');
+      const big = `${'A'.repeat(25_000)}ENDMARKER_XYZ`;
+
+      const first = await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards from the last paragraph',
+        conversationHistory: [],
+        attachments: [
+          {
+            mimeType: MARKDOWN_MIME,
+            data: Buffer.from(big, 'utf8'),
+            fileName: 'big.md',
+          },
+        ],
+      });
+      expect(lastUserText(anthropic.messages.stream)).toContain(
+        'ENDMARKER_XYZ'
+      );
+      mirrorTurnsIntoConversation(messagesRepo, conversationsRepo);
+
+      await expect(
+        useCase.regenerate({
+          user: FREE_USER,
+          conversationId: first.conversationId,
+          templateSlug: 'cloze',
+        })
+      ).rejects.toMatchObject({
+        name: 'ChatAttachmentsNotReplayableError',
+        reason: 'text_too_long',
+      });
+
+      expect(anthropic.messages.stream).toHaveBeenCalledTimes(1);
+      const assistantTurns = messagesRepo
+        .getAll()
+        .filter((r) => r.role === 'assistant');
+      expect(assistantTurns).toHaveLength(1);
+    });
+
+    it('regenerates a turn whose short text file was kept whole', async () => {
+      const { anthropic, messagesRepo, conversationsRepo, useCase } =
+        buildUseCase('answer');
+
+      const first = await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+        attachments: [
+          {
+            mimeType: MARKDOWN_MIME,
+            data: Buffer.from('Short notes. ENDMARKER_XYZ', 'utf8'),
+            fileName: 'short.md',
+          },
+        ],
+      });
+      mirrorTurnsIntoConversation(messagesRepo, conversationsRepo);
+
+      await useCase.regenerate({
+        user: FREE_USER,
+        conversationId: first.conversationId,
+        templateSlug: 'cloze',
+      });
+
+      const regenerateCall = anthropic.messages.stream.mock.calls[1][0];
+      const finalUser =
+        regenerateCall.messages[regenerateCall.messages.length - 1];
+      expect(finalUser.role).toBe('user');
+      expect(finalUser.content).toContain('ENDMARKER_XYZ');
+      expect(finalUser.content).toContain('Make cards');
     });
   });
 

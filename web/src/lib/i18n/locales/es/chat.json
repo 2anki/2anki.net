@@ -61,6 +61,7 @@
     "attachmentNestedTooDeeply": "Un archivo adjunto es demasiado grande o tiene demasiados bloques anidados unos dentro de otros y no se pudo leer. Adjunta una versión más pequeña o más sencilla, o pega el texto en el chat.",
     "rebuild": "No se pudieron rehacer tus tarjetas. Inténtalo de nuevo.",
     "regenerateAttachments": "Al regenerar no se pueden reutilizar los archivos adjuntos: los adjuntos se conservan 90 días. Adjunta el archivo de nuevo y envía un mensaje nuevo.",
+    "regenerateLongText": "Al regenerar no se puede reutilizar este archivo de texto: es demasiado largo para conservarlo completo. Adjunta el archivo de nuevo y envía un mensaje nuevo.",
     "addTags": "No se pudieron añadir las etiquetas. Inténtalo de nuevo.",
     "deckGenerate": "No se pudo generar el mazo. Inténtalo de nuevo."
   },

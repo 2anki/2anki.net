@@ -61,6 +61,7 @@
     "attachmentNestedTooDeeply": "An attached file is too large or has too many blocks nested inside each other to read. Attach a smaller or simpler version, or paste the text into the chat.",
     "rebuild": "Couldn't rebuild your cards. Try again.",
     "regenerateAttachments": "Regenerate can't reuse attached files: attachments are kept for 90 days. Re-attach the file and send a new message.",
+    "regenerateLongText": "Regenerate can't reuse this text file: it is too long to keep in full. Re-attach the file and send a new message.",
     "addTags": "Couldn't add tags. Try again.",
     "deckGenerate": "Couldn't generate the deck. Try again."
   },

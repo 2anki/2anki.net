@@ -66,6 +66,7 @@ interface ApiErrorPayload {
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
     | 'ai_credits_exhausted';
+  reason?: string;
 }
 
 export interface ChatPanelProps {
@@ -1177,7 +1178,13 @@ export default function ChatPanel({
         return;
       }
       if (err.type === 'attachments_not_replayable') {
-        setNetworkError(t('errors.regenerateAttachments'));
+        setNetworkError(
+          t(
+            err.reason === 'text_too_long'
+              ? 'errors.regenerateLongText'
+              : 'errors.regenerateAttachments'
+          )
+        );
         return;
       }
       setNetworkError(t('errors.rebuild'));
