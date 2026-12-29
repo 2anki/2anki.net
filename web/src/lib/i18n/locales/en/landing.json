@@ -130,6 +130,30 @@
     "ai-flashcard-generator": {
       "h1": "AI flashcards for Anki, written from your notes",
       "subhead": "Drop a PDF or your notes. Any paid plan, from a Day Pass up, lets Claude read the file and write the cards. Free accounts get a deck built from the file's structure, up to 100 cards a month.",
+      "faqs": {
+        "0": {
+          "q": "What does the AI do?",
+          "a": "Claude reads the text in your upload and writes question-and-answer cards from it. It works from your file, not from a topic name, so the cards match what you studied. Turn on \"Generate flashcards with Claude AI\" in the upload options."
+        },
+        "1": {
+          "q": "Is the AI free?",
+          "a": "AI cards from PDFs and notes need a paid plan: a Day Pass, a Week or Semester Pass, or a Pro subscription. Each plan includes AI credits. A free account can turn photos of notes into cards with Photo to Deck, 5 photos a month. Converting a file without AI is free up to 100 cards a month."
+        },
+        "2": {
+          "q": "Can it make a deck from a topic on its own?",
+          "a": "No. Give it your notes, slides or textbook pages and it turns them into cards. With no material there is nothing to check the cards against, so it does not invent them."
+        },
+        "3": {
+          "q": "Can I write cards in a chat instead?",
+          "a": "Yes. On any paid plan, the study chat turns text you paste into cards you can refine before you download the deck."
+        }
+      },
+      "relatedLinks": {
+        "0": "Turn a photo of your notes into cards",
+        "1": "Convert a PDF to Anki",
+        "2": "Convert Notion pages to Anki",
+        "3": "See plans and AI credits"
+      },
       "example": {
         "deck": "Economics::Lecture notes",
         "noteType": "Basic",
@@ -237,6 +261,52 @@
     "markdown-to-anki": {
       "h1": "Turn Markdown notes into Anki cards",
       "subhead": "Drop a .md file and download a deck. Bullets and Q/A pairs come across.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How are cards made from my Markdown?",
+          "a": "Each top-level bullet becomes a card front. A nested bullet underneath becomes the answer. The first heading names the deck. There's a full guide in the docs."
+        },
+        "1": {
+          "q": "Can I write the cards as Q/A pairs instead of bullets?",
+          "a": "Yes. Write them as 'Q: question' followed by 'A: answer' on the next line and we'll detect the pattern. Mix and match with bullet-style cards in the same file."
+        },
+        "2": {
+          "q": "Does it handle code blocks and LaTeX?",
+          "a": "Triple-backtick code blocks come across as plain text inside the card: the content is preserved, the monospace styling is not. LaTeX inside $...$ and $$...$$ renders if you have MathJax enabled in Anki. Turn it on in card template settings."
+        },
+        "3": {
+          "q": "What if my file has thousands of bullets?",
+          "a": "We'll convert all of them. Big files take longer, usually under a minute for 1000 cards. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Notion pages to Anki",
+        "1": "Convert an HTML file to Anki",
+        "2": "Convert a PDF to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "Programming::Git",
         "noteType": "Basic",
@@ -247,7 +317,53 @@
     },
     "mcat-anki": {
       "h1": "Turn your MCAT content review into Anki cards you control",
-      "subhead": "Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and in a text PDF each heading goes on the front with the text under it on the back.",
+      "subhead": "Drop a PDF or Notion export of your content-review notes: amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and in a text PDF each heading goes on the front with the text under it on the back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I use it alongside Milesdown or Jack Sparrow?",
+          "a": "Yes. 2anki builds a separate deck from your own content review; import it next to Milesdown, Jack Sparrow, or any premade MCAT deck. Nothing is overwritten, and the topics those decks miss get their own cards."
+        },
+        "1": {
+          "q": "Does it invent content or read my notes?",
+          "a": "It reads your notes. Upload conversion is deterministic: cards come from the text in your file, not from a topic name. Your amino acid table, your orgo mechanism, your psych term list become cards that match what you actually studied."
+        },
+        "2": {
+          "q": "What about equations and diagrams?",
+          "a": "Diagrams embedded in your slides or Notion page come across as images inside the card. Equations render as the text or image you wrote them as, and every card is editable in Anki after import."
+        },
+        "3": {
+          "q": "Should I convert all of content review at once?",
+          "a": "Upload one subject at a time (one biochem chapter, one orgo topic) rather than the whole MCAT in one file. Anki schedules 500-card decks far better than 5000-card ones."
+        }
+      },
+      "relatedLinks": {
+        "0": "Turn your First Aid notes into Step 1 cards",
+        "1": "Make NCLEX Anki cards from your notes",
+        "2": "Convert a PDF to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "MCAT::Biochemistry",
         "noteType": "Cloze",
@@ -448,6 +564,52 @@
     "quizlet-to-anki": {
       "h1": "Move your Quizlet set to Anki",
       "subhead": "Export from Quizlet, drop the file here, and download an Anki deck.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I get my set out of Quizlet?",
+          "a": "Quizlet's export flow has moved several times. Search help.quizlet.com for \"export your set\" to find the current path. Once you have the text, save it as a .txt file and drop it here."
+        },
+        "1": {
+          "q": "Do my starred or learned cards come across?",
+          "a": "The card content does. Quizlet's study state (starred, mastered, in progress) isn't in the export, so it doesn't transfer. Anki will start each card fresh, which most learners prefer anyway."
+        },
+        "2": {
+          "q": "What about image-only cards?",
+          "a": "Image cards work if the export includes image URLs. Quizlet's plain-text export is text-only, so images are skipped. If you have Quizlet Plus, the richer export keeps them."
+        },
+        "3": {
+          "q": "Is this allowed under Quizlet's terms?",
+          "a": "You're moving your own study material between apps you own accounts on. We don't scrape Quizlet. We only read the file you upload. If you don't have an export, we can't help."
+        }
+      },
+      "relatedLinks": {
+        "0": "Move Brainscape flashcards to Anki",
+        "1": "Move StudyStack flashcards to Anki",
+        "2": "Convert a CSV or Excel sheet to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "Quizlet::Biology terms",
         "noteType": "Basic (and reversed card)",
@@ -459,6 +621,53 @@
     "step1-anki": {
       "h1": "Turn your First Aid annotations and lecture notes into Step 1 cards you control",
       "subhead": "Upload your annotated First Aid pages, Pathoma outlines, or lecture PDFs. 2anki makes each card from the text in your file, and in a text slide PDF the slide title goes on the front with its bullets on the back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Can I keep using AnKing alongside my own cards?",
+          "a": "Yes. 2anki builds a separate deck from your own notes: your annotated First Aid, your Pathoma summary, your lecture slides. Import it next to AnKing, Zanki, or any premade Step 1 deck; nothing is overwritten, and the gaps you flagged get their own cards."
+        },
+        "1": {
+          "q": "Does it invent facts or just read my notes?",
+          "a": "It reads your notes. Upload conversion is deterministic: the cards come from the text in your file, not from a topic name or a model guessing. What you annotated is what you review, so spaced repetition reinforces the real high-yield material instead of plausible filler."
+        },
+        "2": {
+          "q": "Can I upload a First Aid PDF, Notion or slides?",
+          "a": "Any PDF with a text layer (slide exports and annotated First Aid PDFs both have one), a Notion export, PowerPoint, Markdown, or CSV. Scanned pages need OCR first: macOS Preview and Adobe Acrobat both add a text layer."
+        },
+        "3": {
+          "q": "Should I convert a whole system at once?",
+          "a": "Upload one block at a time (one organ system, one Pathoma chapter) rather than all of Step 1 in one file. Anki schedules and shares 500-card decks far more smoothly than 5000-card ones."
+        }
+      },
+      "relatedLinks": {
+        "0": "Build USMLE Anki decks from your notes",
+        "1": "Turn medical lecture slides into Anki cards",
+        "2": "Make NCLEX Anki cards from your notes",
+        "3": "Convert a PDF to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Step 1::Microbiology",
         "noteType": "Basic",
@@ -470,6 +679,49 @@
     "usmle-anki": {
       "h1": "USMLE Step 1 and Step 2 decks from your own notes",
       "subhead": "Upload lecture slides, First Aid exports, or any PDF. In a text slide PDF, each slide becomes a card, with the slide title on the front and its bullets on the back.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagrams",
+          "body": "Diagrams embedded in your slides come across as images inside the card, so you review them in context."
+        },
+        "1": {
+          "title": "Image occlusion cards",
+          "body": "Image occlusion is a native Anki feature. After import, use the Anki image occlusion editor to mask labels directly on your diagrams."
+        },
+        "2": {
+          "title": "Slide titles",
+          "body": "In a text slide PDF, each slide becomes a card, with the slide title on the front and its bullets on the back."
+        },
+        "3": {
+          "title": "Nested lists",
+          "body": "In a text slide PDF, nested bullets stay on the back of their slide's card, in the order you wrote them, so pathophysiology steps and differential diagnosis lists read as one answer."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Do scanned PDFs work?",
+          "a": "Only if the scan has a text layer from OCR. Slide exports from PowerPoint or Keynote always have a text layer. If you scanned paper notes with a phone, run them through an OCR tool first. macOS Preview and Adobe Acrobat both do this."
+        },
+        "1": {
+          "q": "Can it produce image occlusion cards?",
+          "a": "Image occlusion is a native Anki feature built into the card editor, not something 2anki builds during conversion. What 2anki does is bring your diagrams across as images. Open the resulting deck in Anki, select an image card, and use Anki's image occlusion tool to add the masks."
+        },
+        "2": {
+          "q": "Can it handle a full course of slides?",
+          "a": "Yes. Upload one block at a time (one module, one week, one organ system) rather than an entire year's worth of slides in one file. Anki handles 500-card decks far better than 5000-card ones, and smaller decks are easier to schedule and share."
+        },
+        "3": {
+          "q": "How is this different from Quizlet?",
+          "a": "Anki uses a spaced repetition algorithm that schedules each card based on how well you remembered it, so high-yield cards you struggle with come back sooner. Quizlet offers flash-card practice but does not schedule cards the same way. If your program or study group uses Anki, 2anki keeps your decks in the same ecosystem."
+        }
+      },
+      "relatedLinks": {
+        "0": "Make nursing flashcards from lecture slides",
+        "1": "Turn medical lecture slides into Anki cards",
+        "2": "Turn your First Aid notes into Step 1 cards",
+        "3": "Convert a PDF to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "USMLE::Step 2 CK::Cardiology",
         "noteType": "Basic",

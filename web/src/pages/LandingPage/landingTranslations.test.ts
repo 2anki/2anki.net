@@ -41,7 +41,6 @@ const SAME_IN_LOCALE = new Map([
 ]);
 
 const PAGES_STILL_IN_ENGLISH = [
-  'ai-flashcard-generator',
   'anki-for-japanese',
   'anki-from-medical-lecture-slides',
   'convert-apkg-to-csv',
@@ -68,14 +67,9 @@ const PAGES_STILL_IN_ENGLISH = [
   'convert-word-to-anki',
   'convert-zorbi-to-anki',
   'goodnotes-to-anki',
-  'markdown-to-anki',
-  'mcat-anki',
   'nclex-anki',
   'nursing-flashcards',
   'powerpoint-to-anki',
-  'quizlet-to-anki',
-  'step1-anki',
-  'usmle-anki',
 ];
 
 const landingResources = import.meta.glob<Tree>(
@@ -185,6 +179,17 @@ describe('landing page translations', () => {
     }
   );
 
+  it.each(NON_ENGLISH_LOCALES)(
+    'has every landing page key English has in %s',
+    (locale) => {
+      const localized = flatten(landingIn(locale));
+      const missing = [...english.keys()].filter(
+        (key) => key.startsWith('pages.') && !localized.has(key)
+      );
+      expect(missing).toEqual([]);
+    }
+  );
+
   it('lists exactly the pages that still show English sections', () => {
     const pagesWithUntranslatedSections = ENGLISH_LANDING_COPIES.filter(
       (copy) => copyStrings(copy).some(([key]) => !english.has(key))
@@ -193,4 +198,26 @@ describe('landing page translations', () => {
       .sort();
     expect(pagesWithUntranslatedSections).toEqual(PAGES_STILL_IN_ENGLISH);
   });
+
+  it('only lets the list of pages still in English shrink', () => {
+    expect(PAGES_STILL_IN_ENGLISH.length).toBeLessThanOrEqual(29);
+  });
+
+  it.each(NON_ENGLISH_LOCALES)(
+    'keeps the same placeholders as English on every landing page key in %s',
+    (locale) => {
+      const localized = flatten(landingIn(locale));
+      const placeholders = (text: string) =>
+        (text.match(/\{\{[^}]*\}\}/g) ?? []).sort();
+      const mismatched = [...english]
+        .filter(([key]) => key.startsWith('pages.') && localized.has(key))
+        .filter(
+          ([key, text]) =>
+            placeholders(localized.get(key) ?? '').join('|') !==
+            placeholders(text).join('|')
+        )
+        .map(([key]) => key);
+      expect(mismatched).toEqual([]);
+    }
+  );
 });

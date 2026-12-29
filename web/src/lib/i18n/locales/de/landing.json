@@ -130,6 +130,30 @@
     "ai-flashcard-generator": {
       "h1": "KI-Karteikarten für Anki, aus deinen Notizen geschrieben",
       "subhead": "Lade ein PDF oder deine Notizen hoch. Mit jedem bezahlten Plan, schon ab einem Day Pass, liest Claude die Datei und schreibt die Karten. Kostenlose Konten bekommen einen Stapel, der aus dem Aufbau der Datei entsteht, bis zu 100 Karten im Monat.",
+      "faqs": {
+        "0": {
+          "q": "Was macht die KI?",
+          "a": "Claude liest den Text in deinem Upload und schreibt daraus Frage-Antwort-Karten. Es arbeitet mit deiner Datei, nicht mit einem Themennamen, deshalb passen die Karten zu dem, was du gelernt hast. Schalte in den Upload-Optionen „Karteikarten mit Claude AI erstellen“ ein."
+        },
+        "1": {
+          "q": "Ist die KI kostenlos?",
+          "a": "KI-Karten aus PDFs und Notizen brauchen einen bezahlten Plan: einen Day Pass, einen Week oder Semester Pass oder ein Pro-Abo. Jeder Plan enthält KI-Credits. Ein kostenloses Konto kann mit Foto zu Stapel Fotos von Notizen in Karten verwandeln, 5 Fotos im Monat. Eine Datei ohne KI umzuwandeln ist bis zu 100 Karten im Monat kostenlos."
+        },
+        "2": {
+          "q": "Kann sie aus einem Thema allein einen Stapel machen?",
+          "a": "Nein. Gib ihr deine Notizen, Folien oder Lehrbuchseiten, und sie macht daraus Karten. Ohne Material gibt es nichts, woran sich die Karten prüfen lassen, deshalb erfindet sie keine."
+        },
+        "3": {
+          "q": "Kann ich Karten stattdessen in einem Chat schreiben?",
+          "a": "Ja. Mit jedem bezahlten Plan macht der Lern-Chat aus eingefügtem Text Karten, die du verfeinern kannst, bevor du den Stapel herunterlädst."
+        }
+      },
+      "relatedLinks": {
+        "0": "Ein Foto deiner Notizen in Karten verwandeln",
+        "1": "Ein PDF in Anki umwandeln",
+        "2": "Notion-Seiten in Anki umwandeln",
+        "3": "Tarife und KI-Credits ansehen"
+      },
       "example": {
         "deck": "VWL::Vorlesungsnotizen",
         "noteType": "Basic",
@@ -236,7 +260,53 @@
     },
     "markdown-to-anki": {
       "h1": "Verwandle Markdown-Notizen in Anki-Karten",
-      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter — Aufzählungen und Frage-Antwort-Paare kommen mit.",
+      "subhead": "Leg eine .md-Datei ab und lade einen Stapel herunter. Aufzählungen und Frage-Antwort-Paare kommen mit.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie entstehen Karten aus meinem Markdown?",
+          "a": "Jeder Aufzählungspunkt der obersten Ebene wird zur Vorderseite einer Karte. Ein eingerückter Punkt darunter wird zur Antwort. Die erste Überschrift benennt den Stapel. Eine vollständige Anleitung findest du in der Dokumentation."
+        },
+        "1": {
+          "q": "Kann ich die Karten als Frage-Antwort-Paare statt als Aufzählung schreiben?",
+          "a": "Ja. Schreib sie als 'Q: Frage' und in der nächsten Zeile 'A: Antwort', dann erkennen wir das Muster. Du kannst sie in derselben Datei mit Aufzählungskarten mischen."
+        },
+        "2": {
+          "q": "Kommt es mit Codeblöcken und LaTeX zurecht?",
+          "a": "Codeblöcke mit drei Backticks kommen als einfacher Text in der Karte an: Der Inhalt bleibt erhalten, die Monospace-Formatierung nicht. LaTeX in $...$ und $$...$$ wird dargestellt, wenn MathJax in Anki aktiviert ist. Du schaltest es in den Einstellungen der Kartenvorlage ein."
+        },
+        "3": {
+          "q": "Was, wenn meine Datei Tausende Aufzählungspunkte hat?",
+          "a": "Wir wandeln alle um. Große Dateien dauern länger, meist unter einer Minute für 1.000 Karten. Das kostenlose Upload-Limit liegt bei 100 MB. Darüber teilst du die Datei auf oder lädst eine ZIP-Datei mit kleineren Dateien hoch."
+        }
+      },
+      "relatedLinks": {
+        "0": "Notion-Seiten in Anki umwandeln",
+        "1": "Eine HTML-Datei in Anki umwandeln",
+        "2": "Ein PDF in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Programmierung::Git",
         "noteType": "Basic",
@@ -247,7 +317,53 @@
     },
     "mcat-anki": {
       "h1": "Verwandle deine MCAT-Inhaltswiederholung in Anki-Karten, die du steuerst",
-      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab — Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. Jedes Notion-Toggle wird zu einer Karte, und in einem Text-PDF kommt jede Überschrift auf die Vorderseite und der Text darunter auf die Rückseite.",
+      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab: Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. Jedes Notion-Toggle wird zu einer Karte, und in einem Text-PDF kommt jede Überschrift auf die Vorderseite und der Text darunter auf die Rückseite.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kann ich es neben Milesdown oder Jack Sparrow nutzen?",
+          "a": "Ja. 2anki erstellt einen eigenen Stapel aus deiner Inhaltswiederholung. Importiere ihn neben Milesdown, Jack Sparrow oder einem anderen fertigen MCAT-Stapel. Nichts wird überschrieben, und die Themen, die diese Stapel auslassen, bekommen eigene Karten."
+        },
+        "1": {
+          "q": "Erfindet es Inhalte oder liest es meine Notizen?",
+          "a": "Es liest deine Notizen. Die Umwandlung beim Hochladen ist deterministisch: Die Karten kommen aus dem Text deiner Datei, nicht aus einem Themennamen. Deine Aminosäure-Tabelle, dein Orgo-Mechanismus, deine Liste mit Psych-Begriffen werden zu Karten, die zu dem passen, was du wirklich gelernt hast."
+        },
+        "2": {
+          "q": "Was ist mit Formeln und Diagrammen?",
+          "a": "Diagramme aus deinen Folien oder deiner Notion-Seite kommen als Bilder in der Karte an. Formeln erscheinen als der Text oder das Bild, in dem du sie geschrieben hast, und jede Karte lässt sich nach dem Import in Anki bearbeiten."
+        },
+        "3": {
+          "q": "Soll ich die ganze Inhaltswiederholung auf einmal umwandeln?",
+          "a": "Lade ein Fach nach dem anderen hoch (ein Biochemie-Kapitel, ein Orgo-Thema) statt des ganzen MCAT in einer Datei. Anki plant Stapel mit 500 Karten viel besser als mit 5.000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Deine First-Aid-Notizen in Step-1-Karten verwandeln",
+        "1": "NCLEX-Anki-Karten aus deinen Notizen erstellen",
+        "2": "Ein PDF in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "MCAT::Biochemie",
         "noteType": "Cloze",
@@ -448,6 +564,52 @@
     "quizlet-to-anki": {
       "h1": "Übertrage dein Quizlet-Set zu Anki",
       "subhead": "Exportiere aus Quizlet, leg die Datei hier ab und lade einen Anki-Stapel herunter.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Wie bekomme ich mein Set aus Quizlet?",
+          "a": "Der Exportweg in Quizlet hat sich mehrmals geändert. Such auf help.quizlet.com nach „export your set“, um den aktuellen Weg zu finden. Sobald du den Text hast, speichere ihn als .txt-Datei und leg sie hier ab."
+        },
+        "1": {
+          "q": "Kommen meine markierten oder gelernten Karten mit?",
+          "a": "Der Karteninhalt schon. Der Lernstand in Quizlet (markiert, gemeistert, in Bearbeitung) steht nicht im Export und wird deshalb nicht übertragen. Anki beginnt jede Karte neu, was die meisten Lernenden ohnehin bevorzugen."
+        },
+        "2": {
+          "q": "Was ist mit Karten, die nur aus Bildern bestehen?",
+          "a": "Bildkarten funktionieren, wenn der Export Bild-URLs enthält. Der Klartext-Export von Quizlet enthält nur Text, deshalb werden Bilder übersprungen. Mit Quizlet Plus behält der umfangreichere Export sie."
+        },
+        "3": {
+          "q": "Ist das nach den Nutzungsbedingungen von Quizlet erlaubt?",
+          "a": "Du verschiebst dein eigenes Lernmaterial zwischen Apps, bei denen du ein Konto hast. Wir lesen Quizlet nicht automatisch aus. Wir lesen nur die Datei, die du hochlädst. Ohne Export können wir nicht helfen."
+        }
+      },
+      "relatedLinks": {
+        "0": "Brainscape-Karteikarten zu Anki übertragen",
+        "1": "StudyStack-Karteikarten zu Anki übertragen",
+        "2": "Eine CSV- oder Excel-Tabelle in Anki umwandeln",
+        "3": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Quizlet::Biologie-Begriffe",
         "noteType": "Basic (and reversed card)",
@@ -459,6 +621,53 @@
     "step1-anki": {
       "h1": "Verwandle deine First-Aid-Anmerkungen und Vorlesungsnotizen in Step-1-Karten, die du steuerst",
       "subhead": "Lade deine annotierten First-Aid-Seiten, Pathoma-Übersichten oder Vorlesungs-PDFs hoch. 2anki macht jede Karte aus dem Text deiner Datei, und in einem PDF mit Textfolien kommt der Folientitel auf die Vorderseite, die Aufzählungspunkte auf die Rückseite.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze-Lücken bleiben anklickbar",
+          "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
+        },
+        "1": {
+          "title": "Bilder erscheinen auf der Karte",
+          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+        },
+        "2": {
+          "title": "Tags werden übernommen",
+          "body": "Durchgestrichener Text in Notion oder eine Tag-Spalte in einer CSV wird an jede Karte im Stapel angehängt."
+        },
+        "3": {
+          "title": "Die richtigen Notiztypen",
+          "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
+        },
+        "4": {
+          "title": "Kein Müll in deinen Karten",
+          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Kann ich AnKing weiter neben meinen eigenen Karten nutzen?",
+          "a": "Ja. 2anki erstellt einen eigenen Stapel aus deinen Notizen: deinem annotierten First Aid, deiner Pathoma-Zusammenfassung, deinen Vorlesungsfolien. Importiere ihn neben AnKing, Zanki oder einem anderen fertigen Step-1-Stapel. Nichts wird überschrieben, und die Lücken, die du markiert hast, bekommen eigene Karten."
+        },
+        "1": {
+          "q": "Erfindet es Fakten oder liest es nur meine Notizen?",
+          "a": "Es liest deine Notizen. Die Umwandlung beim Hochladen ist deterministisch: Die Karten kommen aus dem Text deiner Datei, nicht aus einem Themennamen oder den Vermutungen eines Modells. Was du annotiert hast, wiederholst du auch, sodass die verteilte Wiederholung den echten High-Yield-Stoff festigt statt plausibler Füllsätze."
+        },
+        "2": {
+          "q": "Kann ich ein First-Aid-PDF, Notion oder Folien hochladen?",
+          "a": "Jedes PDF mit Textebene (Folienexporte und annotierte First-Aid-PDFs haben eine), einen Notion-Export, PowerPoint, Markdown oder CSV. Eingescannte Seiten brauchen zuerst OCR: Vorschau unter macOS und Adobe Acrobat fügen beide eine Textebene hinzu."
+        },
+        "3": {
+          "q": "Soll ich ein ganzes Organsystem auf einmal umwandeln?",
+          "a": "Lade einen Block nach dem anderen hoch (ein Organsystem, ein Pathoma-Kapitel) statt des ganzen Step 1 in einer Datei. Anki plant und teilt Stapel mit 500 Karten viel reibungsloser als mit 5.000."
+        }
+      },
+      "relatedLinks": {
+        "0": "USMLE-Anki-Stapel aus deinen Notizen erstellen",
+        "1": "Medizinische Vorlesungsfolien in Anki-Karten verwandeln",
+        "2": "NCLEX-Anki-Karten aus deinen Notizen erstellen",
+        "3": "Ein PDF in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "Step 1::Mikrobiologie",
         "noteType": "Basic",
@@ -470,6 +679,49 @@
     "usmle-anki": {
       "h1": "USMLE-Step-1- und Step-2-Stapel aus deinen eigenen Notizen",
       "subhead": "Lade Vorlesungsfolien, First-Aid-Exporte oder ein beliebiges PDF hoch. In einem PDF mit Textfolien wird jede Folie zu einer Karte, mit dem Folientitel auf der Vorderseite und den Aufzählungspunkten auf der Rückseite.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Diagramme",
+          "body": "Diagramme aus deinen Folien kommen als Bilder in der Karte an, sodass du sie im Zusammenhang wiederholst."
+        },
+        "1": {
+          "title": "Bildverdeckungskarten",
+          "body": "Bildverdeckung ist eine eingebaute Anki-Funktion. Nach dem Import maskierst du mit dem Bildverdeckungs-Editor von Anki die Beschriftungen direkt auf deinen Diagrammen."
+        },
+        "2": {
+          "title": "Folientitel",
+          "body": "In einem PDF mit Textfolien wird jede Folie zu einer Karte, mit dem Folientitel auf der Vorderseite und den Aufzählungspunkten auf der Rückseite."
+        },
+        "3": {
+          "title": "Verschachtelte Listen",
+          "body": "In einem PDF mit Textfolien bleiben verschachtelte Aufzählungspunkte in deiner Reihenfolge auf der Rückseite der Folienkarte, sodass sich Pathophysiologie-Schritte und Differenzialdiagnosen als eine Antwort lesen."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Funktionieren eingescannte PDFs?",
+          "a": "Nur wenn der Scan per OCR eine Textebene hat. Folienexporte aus PowerPoint oder Keynote haben immer eine. Wenn du Papiernotizen mit dem Handy gescannt hast, lass sie zuerst durch ein OCR-Tool laufen. Vorschau unter macOS und Adobe Acrobat können das beide."
+        },
+        "1": {
+          "q": "Kann es Bildverdeckungskarten erstellen?",
+          "a": "Bildverdeckung ist eine eingebaute Anki-Funktion im Karteneditor, nichts, was 2anki bei der Umwandlung erstellt. 2anki übernimmt deine Diagramme als Bilder. Öffne den fertigen Stapel in Anki, wähle eine Bildkarte und füge die Masken mit dem Bildverdeckungs-Werkzeug von Anki hinzu."
+        },
+        "2": {
+          "q": "Schafft es die Folien eines ganzen Kurses?",
+          "a": "Ja. Lade einen Block nach dem anderen hoch (ein Modul, eine Woche, ein Organsystem) statt der Folien eines ganzen Jahres in einer Datei. Anki kommt mit Stapeln von 500 Karten viel besser zurecht als mit 5.000, und kleinere Stapel lassen sich leichter planen und teilen."
+        },
+        "3": {
+          "q": "Was ist der Unterschied zu Quizlet?",
+          "a": "Anki plant jede Karte mit einem Algorithmus für verteilte Wiederholung danach, wie gut du dich erinnert hast, sodass schwierige High-Yield-Karten früher wiederkommen. Quizlet bietet Übungen mit Karteikarten, plant die Karten aber nicht auf dieselbe Weise. Wenn dein Studiengang oder deine Lerngruppe Anki nutzt, bleiben deine Stapel mit 2anki im selben Ökosystem."
+        }
+      },
+      "relatedLinks": {
+        "0": "Pflege-Karteikarten aus Vorlesungsfolien erstellen",
+        "1": "Medizinische Vorlesungsfolien in Anki-Karten verwandeln",
+        "2": "Deine First-Aid-Notizen in Step-1-Karten verwandeln",
+        "3": "Ein PDF in Anki umwandeln",
+        "4": "Alle Konverter ansehen"
+      },
       "example": {
         "deck": "USMLE::Step 2 CK::Kardiologie",
         "noteType": "Basic",

@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from '../../lib/i18n';
 import LandingPage from './LandingPage';
 import notionCopy from './copy/notion';
-import markdownCopy from './copy/markdown';
+import nclexCopy from './copy/nclex';
 import ja from '../../lib/i18n/locales/ja/landing.json';
 import type { LandingCopy } from './types';
 import { ankiFidelityProof } from './copy/ankiFidelityProof';
@@ -39,7 +39,7 @@ describe('cloze syntax on a landing page under a Japanese app', () => {
   });
 
   it('renders the cloze fidelity note exactly as written', () => {
-    renderLanding(markdownCopy);
+    renderLanding(nclexCopy);
     expect(screen.getByText(ankiFidelityProof[0].body)).toBeInTheDocument();
   });
 

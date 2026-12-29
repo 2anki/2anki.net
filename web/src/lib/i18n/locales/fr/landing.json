@@ -130,6 +130,30 @@
     "ai-flashcard-generator": {
       "h1": "Des cartes Anki écrites par l'IA à partir de tes notes",
       "subhead": "Dépose un PDF ou tes notes. Avec n'importe quelle offre payante, dès le Day Pass, Claude lit le fichier et écrit les cartes. Les comptes gratuits reçoivent un paquet construit à partir de la structure du fichier, jusqu'à 100 cartes par mois.",
+      "faqs": {
+        "0": {
+          "q": "Que fait l'IA ?",
+          "a": "Claude lit le texte de ton fichier téléversé et en tire des cartes question-réponse. Il travaille à partir de ton fichier, pas d'un nom de sujet, donc les cartes correspondent à ce que tu as étudié. Active « Générer des cartes avec Claude AI » dans les options de téléversement."
+        },
+        "1": {
+          "q": "L'IA est-elle gratuite ?",
+          "a": "Les cartes IA à partir de PDF et de notes demandent une offre payante : un Day Pass, un Week ou Semester Pass, ou un abonnement Pro. Chaque offre inclut des crédits IA. Un compte gratuit peut transformer des photos de notes en cartes avec Photo vers paquet, 5 photos par mois. Convertir un fichier sans IA est gratuit jusqu'à 100 cartes par mois."
+        },
+        "2": {
+          "q": "Peut-elle créer un paquet à partir d'un sujet seul ?",
+          "a": "Non. Donne-lui tes notes, tes diapos ou des pages de manuel et elle les transforme en cartes. Sans support, il n'y a rien pour vérifier les cartes, donc elle n'en invente pas."
+        },
+        "3": {
+          "q": "Puis-je plutôt écrire des cartes dans un chat ?",
+          "a": "Oui. Avec n'importe quelle offre payante, le chat d'étude transforme le texte que tu colles en cartes que tu peux peaufiner avant de télécharger le paquet."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transformer une photo de tes notes en cartes",
+        "1": "Convertir un PDF en Anki",
+        "2": "Convertir des pages Notion en Anki",
+        "3": "Voir les offres et les crédits IA"
+      },
       "example": {
         "deck": "Économie::Notes de cours",
         "noteType": "Basic",
@@ -236,7 +260,53 @@
     },
     "markdown-to-anki": {
       "h1": "Transforme des notes Markdown en cartes Anki",
-      "subhead": "Dépose un fichier .md et télécharge un paquet — puces et paires Q/R sont conservées.",
+      "subhead": "Dépose un fichier .md et télécharge un paquet. Puces et paires Q/R sont conservées.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment les cartes sont-elles créées à partir de mon Markdown ?",
+          "a": "Chaque puce de premier niveau devient le recto d'une carte. Une puce imbriquée en dessous devient la réponse. Le premier titre donne son nom au paquet. Un guide complet se trouve dans la documentation."
+        },
+        "1": {
+          "q": "Puis-je écrire les cartes en paires Q/R plutôt qu'en puces ?",
+          "a": "Oui. Écris-les sous la forme 'Q: question' suivi de 'A: réponse' à la ligne suivante, et nous détecterons le motif. Tu peux les mélanger avec des cartes en puces dans le même fichier."
+        },
+        "2": {
+          "q": "Gère-t-il les blocs de code et LaTeX ?",
+          "a": "Les blocs de code entre trois backticks arrivent en texte brut dans la carte : le contenu est conservé, la police à chasse fixe ne l'est pas. Le LaTeX entre $...$ et $$...$$ s'affiche si MathJax est activé dans Anki. Active-le dans les réglages du modèle de carte."
+        },
+        "3": {
+          "q": "Et si mon fichier contient des milliers de puces ?",
+          "a": "Nous les convertissons toutes. Les gros fichiers prennent plus de temps, en général moins d'une minute pour 1 000 cartes. La limite de téléversement gratuite est de 100 Mo ; au-delà, découpe le fichier ou téléverse un zip de fichiers plus petits."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des pages Notion en Anki",
+        "1": "Convertir un fichier HTML en Anki",
+        "2": "Convertir un PDF en Anki",
+        "3": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Programmation::Git",
         "noteType": "Basic",
@@ -247,7 +317,53 @@
     },
     "mcat-anki": {
       "h1": "Transforme ta révision de contenu MCAT en cartes Anki que tu contrôles",
-      "subhead": "Dépose un PDF ou un export Notion de tes notes de révision — acides aminés, réactions de chimie organique, termes de psycho et socio. Chaque liste à bascule Notion devient une carte, et dans un PDF texte, chaque titre va au recto et le texte en dessous au verso.",
+      "subhead": "Dépose un PDF ou un export Notion de tes notes de révision : acides aminés, réactions de chimie organique, termes de psycho et socio. Chaque liste à bascule Notion devient une carte, et dans un PDF texte, chaque titre va au recto et le texte en dessous au verso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Puis-je l'utiliser avec Milesdown ou Jack Sparrow ?",
+          "a": "Oui. 2anki crée un paquet séparé à partir de ta propre révision de contenu. Importe-le à côté de Milesdown, de Jack Sparrow ou de n'importe quel paquet MCAT tout fait. Rien n'est écrasé, et les sujets que ces paquets oublient ont leurs propres cartes."
+        },
+        "1": {
+          "q": "Invente-t-il du contenu ou lit-il mes notes ?",
+          "a": "Il lit tes notes. La conversion d'un fichier téléversé est déterministe : les cartes viennent du texte de ton fichier, pas d'un nom de sujet. Ton tableau d'acides aminés, ton mécanisme de chimie organique, ta liste de termes de psycho deviennent des cartes qui correspondent à ce que tu as vraiment étudié."
+        },
+        "2": {
+          "q": "Et les équations et les schémas ?",
+          "a": "Les schémas intégrés à tes diapos ou à ta page Notion arrivent sous forme d'images dans la carte. Les équations s'affichent comme le texte ou l'image sous lesquels tu les as écrites, et chaque carte reste modifiable dans Anki après l'import."
+        },
+        "3": {
+          "q": "Dois-je convertir toute ma révision de contenu d'un coup ?",
+          "a": "Téléverse une matière à la fois (un chapitre de biochimie, un thème de chimie organique) plutôt que tout le MCAT dans un seul fichier. Anki planifie bien mieux des paquets de 500 cartes que de 5 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transformer tes notes First Aid en cartes Step 1",
+        "1": "Créer des cartes Anki NCLEX à partir de tes notes",
+        "2": "Convertir un PDF en Anki",
+        "3": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "MCAT::Biochimie",
         "noteType": "Cloze",
@@ -322,7 +438,7 @@
         },
         "4": {
           "q": "Puis-je convertir un export Notion sans me connecter ?",
-          "a": "Oui. Exporte la page depuis Notion (le menu …, puis Exporter, puis HTML), puis téléverse le .zip sur la page de téléversement, sans connexion. La page Export Notion vers Anki détaille chaque étape."
+          "a": "Oui. Exporte la page depuis Notion (le menu …, puis Exporter, puis HTML), puis téléverse le .zip sur la page de téléversement, sans connecter Notion. La page Export Notion vers Anki détaille chaque étape."
         },
         "5": {
           "q": "Puis-je convertir une base de données Notion ?",
@@ -448,6 +564,52 @@
     "quizlet-to-anki": {
       "h1": "Transfère ton ensemble Quizlet vers Anki",
       "subhead": "Exporte depuis Quizlet, dépose le fichier ici, et télécharge un paquet Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment sortir mon ensemble de Quizlet ?",
+          "a": "Le parcours d'export de Quizlet a changé plusieurs fois. Cherche « export your set » sur help.quizlet.com pour trouver le chemin actuel. Une fois le texte récupéré, enregistre-le dans un fichier .txt et dépose-le ici."
+        },
+        "1": {
+          "q": "Mes cartes favorites ou apprises sont-elles transférées ?",
+          "a": "Le contenu des cartes, oui. L'état d'étude de Quizlet (favorites, maîtrisées, en cours) ne figure pas dans l'export, donc il n'est pas transféré. Anki reprend chaque carte à zéro, ce que la plupart des apprenants préfèrent de toute façon."
+        },
+        "2": {
+          "q": "Et les cartes qui ne contiennent qu'une image ?",
+          "a": "Les cartes avec image fonctionnent si l'export contient les URL des images. L'export en texte brut de Quizlet ne contient que du texte, donc les images sont ignorées. Si tu as Quizlet Plus, l'export plus complet les garde."
+        },
+        "3": {
+          "q": "Est-ce autorisé par les conditions de Quizlet ?",
+          "a": "Tu déplaces ton propre matériel d'étude entre des applis où tu as un compte. Nous n'aspirons pas Quizlet. Nous lisons seulement le fichier que tu téléverses. Sans export, nous ne pouvons pas t'aider."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transférer des cartes Brainscape vers Anki",
+        "1": "Transférer des cartes StudyStack vers Anki",
+        "2": "Convertir une feuille CSV ou Excel en Anki",
+        "3": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Quizlet::Termes de biologie",
         "noteType": "Basic (and reversed card)",
@@ -459,6 +621,53 @@
     "step1-anki": {
       "h1": "Transforme tes annotations First Aid et notes de cours en cartes Step 1 que tu contrôles",
       "subhead": "Téléverse tes pages First Aid annotées, tes plans Pathoma ou tes PDF de cours. 2anki crée chaque carte à partir du texte de ton fichier, et dans un PDF de diapos avec du texte, le titre va au recto et les puces au verso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Puis-je continuer à utiliser AnKing avec mes propres cartes ?",
+          "a": "Oui. 2anki crée un paquet séparé à partir de tes propres notes : ton First Aid annoté, ton résumé Pathoma, tes diapos de cours. Importe-le à côté d'AnKing, de Zanki ou de n'importe quel paquet Step 1 tout fait. Rien n'est écrasé, et les lacunes que tu as repérées ont leurs propres cartes."
+        },
+        "1": {
+          "q": "Invente-t-il des faits ou lit-il seulement mes notes ?",
+          "a": "Il lit tes notes. La conversion d'un fichier téléversé est déterministe : les cartes viennent du texte de ton fichier, pas d'un nom de sujet ni des suppositions d'un modèle. Ce que tu as annoté est ce que tu révises, donc la répétition espacée renforce le vrai contenu à haut rendement plutôt qu'un remplissage plausible."
+        },
+        "2": {
+          "q": "Puis-je téléverser un PDF First Aid, Notion ou des diapos ?",
+          "a": "N'importe quel PDF avec une couche de texte (les diapos exportées et les PDF First Aid annotés en ont une), un export Notion, PowerPoint, Markdown ou CSV. Les pages scannées ont d'abord besoin d'OCR : Aperçu sur macOS et Adobe Acrobat ajoutent tous deux une couche de texte."
+        },
+        "3": {
+          "q": "Dois-je convertir tout un système d'un coup ?",
+          "a": "Téléverse un bloc à la fois (un système d'organes, un chapitre de Pathoma) plutôt que tout le Step 1 dans un seul fichier. Anki planifie et partage des paquets de 500 cartes bien plus facilement que de 5 000."
+        }
+      },
+      "relatedLinks": {
+        "0": "Créer des paquets Anki USMLE à partir de tes notes",
+        "1": "Transformer des diapositives de cours de médecine en cartes Anki",
+        "2": "Créer des cartes Anki NCLEX à partir de tes notes",
+        "3": "Convertir un PDF en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Step 1::Microbiologie",
         "noteType": "Basic",
@@ -470,6 +679,49 @@
     "usmle-anki": {
       "h1": "Paquets USMLE Step 1 et Step 2 à partir de tes propres notes",
       "subhead": "Téléverse des diapos de cours, des exports First Aid ou n'importe quel PDF. Dans un PDF de diapos avec du texte, chaque diapo devient une carte, avec son titre au recto et ses puces au verso.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Schémas",
+          "body": "Les schémas intégrés à tes diapos arrivent sous forme d'images dans la carte, pour que tu les révises dans leur contexte."
+        },
+        "1": {
+          "title": "Cartes d'occlusion d'image",
+          "body": "L'occlusion d'image est une fonction native d'Anki. Après l'import, utilise l'éditeur d'occlusion d'image d'Anki pour masquer les légendes directement sur tes schémas."
+        },
+        "2": {
+          "title": "Titres des diapos",
+          "body": "Dans un PDF de diapos avec du texte, chaque diapo devient une carte, avec son titre au recto et ses puces au verso."
+        },
+        "3": {
+          "title": "Listes imbriquées",
+          "body": "Dans un PDF de diapos avec du texte, les puces imbriquées restent au verso de la carte de leur diapo, dans l'ordre où tu les as écrites, donc les étapes de physiopathologie et les listes de diagnostics différentiels se lisent comme une seule réponse."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Les PDF scannés fonctionnent-ils ?",
+          "a": "Seulement si le scan a une couche de texte issue de l'OCR. Les diapos exportées depuis PowerPoint ou Keynote en ont toujours une. Si tu as scanné des notes papier avec ton téléphone, passe-les d'abord dans un outil d'OCR. Aperçu sur macOS et Adobe Acrobat le font tous les deux."
+        },
+        "1": {
+          "q": "Peut-il produire des cartes d'occlusion d'image ?",
+          "a": "L'occlusion d'image est une fonction native intégrée à l'éditeur de cartes d'Anki, pas quelque chose que 2anki crée pendant la conversion. 2anki récupère tes schémas sous forme d'images. Ouvre le paquet obtenu dans Anki, sélectionne une carte avec image et utilise l'outil d'occlusion d'image d'Anki pour ajouter les masques."
+        },
+        "2": {
+          "q": "Peut-il gérer les diapos de tout un cours ?",
+          "a": "Oui. Téléverse un bloc à la fois (un module, une semaine, un système d'organes) plutôt que les diapos de toute une année dans un seul fichier. Anki gère bien mieux des paquets de 500 cartes que de 5 000, et des paquets plus petits sont plus faciles à planifier et à partager."
+        },
+        "3": {
+          "q": "Quelle différence avec Quizlet ?",
+          "a": "Anki utilise un algorithme de répétition espacée qui planifie chaque carte selon la façon dont tu t'en es souvenu, donc les cartes à haut rendement qui te posent problème reviennent plus tôt. Quizlet propose des exercices sur des cartes mais ne les planifie pas de la même manière. Si ton cursus ou ton groupe d'étude utilise Anki, 2anki garde tes paquets dans le même écosystème."
+        }
+      },
+      "relatedLinks": {
+        "0": "Créer des cartes de soins infirmiers à partir de diapos de cours",
+        "1": "Transformer des diapositives de cours de médecine en cartes Anki",
+        "2": "Transformer tes notes First Aid en cartes Step 1",
+        "3": "Convertir un PDF en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "USMLE::Step 2 CK::Cardiologie",
         "noteType": "Basic",
@@ -630,7 +882,7 @@
     },
     "convert-notion-export-to-anki": {
       "h1": "Export Notion vers Anki : téléverse un .zip, obtiens un paquet",
-      "subhead": "Déjà exporté ta page Notion ? Dépose le fichier .zip ou HTML et télécharge un .apkg. Sans connexion, sans reformatage.",
+      "subhead": "Déjà exporté ta page Notion ? Dépose le fichier .zip ou HTML et télécharge un .apkg. Sans connecter Notion, sans reformatage.",
       "steps": {
         "0": {
           "title": "Exporte depuis Notion",
