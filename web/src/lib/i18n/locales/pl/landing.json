@@ -2466,8 +2466,8 @@
           "body": "Basic, Cloze i przód/tył trafiają do właściwego typu notatki w Anki, więc import jest czysty."
         },
         "3": {
-          "title": "Formatowanie, nie symbole",
-          "body": "Pogrubienie, kursywa i listy wyglądają na karcie jak prawdziwe formatowanie, a nie jak pozostawione znaki * lub -."
+          "title": "Word zachowuje formatowanie",
+          "body": "Z eksportu do Worda pogrubienie, kursywa i listy wyglądają na karcie jak prawdziwe formatowanie. Eksport do PDF trafia jako zwykły tekst."
         }
       },
       "faqs": {

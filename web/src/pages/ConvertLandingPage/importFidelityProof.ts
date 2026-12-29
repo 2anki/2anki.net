@@ -60,6 +60,11 @@ const correctNoteTypes: WhatComesAcrossItem = {
   body: 'Basic, Cloze, and front/back map to the right Anki note type so import is clean.',
 };
 
+const imagesRenderInCard: WhatComesAcrossItem = {
+  title: 'Images render in the card',
+  body: 'Embedded images come across and display on the front or back.',
+};
+
 const formattingNotSymbols: WhatComesAcrossItem = {
   title: 'Formatting, not symbols',
   body: 'Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters.',
@@ -67,12 +72,19 @@ const formattingNotSymbols: WhatComesAcrossItem = {
 
 export const notesAppFidelityProof: WhatComesAcrossItem[] = [
   clozeStaysClickable,
-  {
-    title: 'Images render in the card',
-    body: 'Embedded images come across and display on the front or back.',
-  },
+  imagesRenderInCard,
   correctNoteTypes,
   formattingNotSymbols,
+];
+
+export const onenoteFidelityProof: WhatComesAcrossItem[] = [
+  clozeStaysClickable,
+  imagesRenderInCard,
+  correctNoteTypes,
+  {
+    title: 'Word keeps the formatting',
+    body: 'From a Word export, bold, italic, and lists show as real formatting on the card. A PDF export comes across as plain text.',
+  },
 ];
 
 export const markdownFidelityProof: WhatComesAcrossItem[] = [

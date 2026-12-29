@@ -2466,8 +2466,8 @@
           "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
         },
         "3": {
-          "title": "Formattazione, non simboli",
-          "body": "Grassetto, corsivo ed elenchi appaiono come vera formattazione sulla carta, non come caratteri * o - rimasti."
+          "title": "Word mantiene la formattazione",
+          "body": "Da un'esportazione in Word, grassetto, corsivo ed elenchi appaiono come vera formattazione sulla carta. Un'esportazione in PDF arriva come testo semplice."
         }
       },
       "faqs": {

@@ -2466,8 +2466,8 @@
           "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
         },
         "3": {
-          "title": "Formatierung statt Zeichen",
-          "body": "Fett, kursiv und Listen erscheinen als echte Formatierung auf der Karte, nicht als übrig gebliebene * oder - Zeichen."
+          "title": "Word behält die Formatierung",
+          "body": "Aus einem Word-Export erscheinen Fett, kursiv und Listen als echte Formatierung auf der Karte. Ein PDF-Export kommt als reiner Text an."
         }
       },
       "faqs": {

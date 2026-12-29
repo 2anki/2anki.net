@@ -128,16 +128,29 @@ describe('prerendered converter claims', () => {
     }
   );
 
-  it.each([
-    'markdown-to-anki',
-    'obsidian-to-anki',
-    'evernote-to-anki',
-    'onenote-to-anki',
-  ])('does not promise %s readers Notion strikethrough tags', (slug) => {
-    const html = prerendered(slug);
-    expect(html).toContain('Formatting, not symbols');
+  it.each(['markdown-to-anki', 'obsidian-to-anki', 'evernote-to-anki'])(
+    'does not promise %s readers Notion strikethrough tags',
+    (slug) => {
+      const html = prerendered(slug);
+      expect(html).toContain('Formatting, not symbols');
+      expect(html).not.toContain('Notion strikethrough becomes tags');
+    }
+  );
+
+  it('limits the OneNote formatting claim to Word exports', () => {
+    const html = prerendered('onenote-to-anki');
+    expect(html).toContain('Word keeps the formatting');
+    expect(html).not.toContain('Formatting, not symbols');
     expect(html).not.toContain('Notion strikethrough becomes tags');
   });
+
+  it.each(['markdown-to-anki', 'obsidian-to-anki'])(
+    'tells %s readers images come across in a .zip',
+    (slug) => {
+      const html = prerendered(slug);
+      expect(html).toContain('Images come across in a .zip');
+    }
+  );
 
   it('limits the OneNote heading claim to typed notes', () => {
     const html = prerendered('onenote-to-anki');

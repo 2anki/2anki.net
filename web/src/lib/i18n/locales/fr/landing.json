@@ -2466,8 +2466,8 @@
           "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
         },
         "3": {
-          "title": "De la mise en forme, pas des symboles",
-          "body": "Le gras, l'italique et les listes s'affichent avec une vraie mise en forme sur la carte, pas sous forme de caractères * ou - restants."
+          "title": "Word garde la mise en forme",
+          "body": "Depuis un export Word, le gras, l'italique et les listes s'affichent avec une vraie mise en forme sur la carte. Un export PDF arrive en texte brut."
         }
       },
       "faqs": {

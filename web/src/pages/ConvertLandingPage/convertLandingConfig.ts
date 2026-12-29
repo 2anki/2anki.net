@@ -4,6 +4,7 @@ import {
   languageReactorFidelityProof,
   markdownFidelityProof,
   notesAppFidelityProof,
+  onenoteFidelityProof,
   plecoFidelityProof,
   spreadsheetFidelityProof,
 } from './importFidelityProof';
@@ -1196,7 +1197,7 @@ const onenoteToAnki: LandingCopy = {
   h1: 'OneNote to Anki: turn a notebook page into flashcards',
   subhead:
     'Export a OneNote page to Word or PDF, upload it, and download a .apkg deck. In typed notes, each heading becomes a card front and the text under it the back.',
-  whatComesAcross: notesAppFidelityProof,
+  whatComesAcross: onenoteFidelityProof,
   faqs: [
     {
       q: 'Can I export directly from OneNote to Anki?',

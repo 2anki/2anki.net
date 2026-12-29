@@ -2466,8 +2466,8 @@
           "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
         },
         "3": {
-          "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "title": "Word behoudt de opmaak",
+          "body": "Vanuit een Word-export verschijnen vet, cursief en lijsten als echte opmaak op de kaart. Een PDF-export komt binnen als platte tekst."
         }
       },
       "faqs": {

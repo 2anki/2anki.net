@@ -2451,7 +2451,7 @@
     },
     "convert-onenote-to-anki": {
       "h1": "OneNote a Anki: convierte una página del bloc de notas en tarjetas",
-      "subhead": "Exporta una página de OneNote a Word o PDF, súbela y descarga un mazo .apkg. En las notas escritas a teclado, cada título se convierte en un anverso y el texto debajo en el reverso.",
+      "subhead": "Exporta una página de OneNote a Word o PDF, súbela y descarga un mazo .apkg. En las notas escritas con el teclado, cada título se convierte en un anverso y el texto debajo en el reverso.",
       "whatComesAcross": {
         "0": {
           "title": "Los huecos cloze siguen siendo clicables",
@@ -2466,8 +2466,8 @@
           "body": "Basic, Cloze y anverso/reverso van al tipo de nota de Anki que corresponde, así la importación queda limpia."
         },
         "3": {
-          "title": "Formato, no símbolos",
-          "body": "La negrita, la cursiva y las listas se ven con formato real en la tarjeta, no como caracteres * o - sueltos."
+          "title": "Word conserva el formato",
+          "body": "Desde una exportación a Word, la negrita, la cursiva y las listas se ven con formato real en la tarjeta. Una exportación a PDF llega como texto sin formato."
         }
       },
       "faqs": {
@@ -2481,7 +2481,7 @@
         },
         "2": {
           "q": "¿Cómo se convierten mis títulos de OneNote en tarjetas?",
-          "a": "En las notas escritas a teclado, cada título se convierte en el anverso de una tarjeta y el texto debajo en el reverso. En un PDF, una línea corta seguida de un texto más largo cuenta como título. Las páginas estructuradas con títulos y secciones cortas dan los mazos más útiles; las páginas sin estructura le dan al conversor menos con qué trabajar."
+          "a": "En las notas escritas con el teclado, cada título se convierte en el anverso de una tarjeta y el texto debajo en el reverso. En un PDF, una línea corta seguida de un texto más largo cuenta como título. Las páginas estructuradas con títulos y secciones cortas dan los mazos más útiles; las páginas sin estructura le dan al conversor menos con qué trabajar."
         },
         "3": {
           "q": "¿Se convierten mis notas manuscritas de OneNote?",

@@ -2466,8 +2466,8 @@
           "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
         },
         "3": {
-          "title": "Formatação, não símbolos",
-          "body": "Negrito, itálico e listas aparecem com formatação de verdade no cartão, não como caracteres * ou - soltos."
+          "title": "O Word mantém a formatação",
+          "body": "Em uma exportação para Word, negrito, itálico e listas aparecem com formatação de verdade no cartão. Uma exportação para PDF chega como texto simples."
         }
       },
       "faqs": {
