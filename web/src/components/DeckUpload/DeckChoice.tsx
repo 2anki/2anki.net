@@ -25,7 +25,7 @@ export default function DeckChoice({
       <legend className={styles.title}>
         {t('deckUpload.chooseTitle', { n: decks.length })}
       </legend>
-      <div className={styles.options}>
+      <div className={styles.options} data-hj-suppress>
         {decks.map((entry) => (
           <label key={entry} className={styles.option}>
             <input

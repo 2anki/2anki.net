@@ -713,8 +713,9 @@ export function OcclusionCanvas({ entry, onRectsChange }: Readonly<Props>) {
           <img
             ref={imgRef}
             src={entry.previewUrl}
-            alt={entry.imageName}
+            alt={t('occlusion.canvasImageAlt')}
             className={styles.canvasImage}
+            data-hj-suppress
             draggable={false}
           />
           <svg

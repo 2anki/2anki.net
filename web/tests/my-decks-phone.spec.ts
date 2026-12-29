@@ -198,7 +198,7 @@ for (const width of [320, 375, 414]) {
       const download = page
         .locator('table tbody tr')
         .first()
-        .getByRole('link', { name: `Download ${LONG_DECK_NAME}` });
+        .getByRole('link', { name: 'Download', exact: true });
       await expectInsideWidth(download, width);
     });
 
@@ -208,7 +208,7 @@ for (const width of [320, 375, 414]) {
       }) => {
         await openMyDecks(page, plan);
         await expect(
-          page.getByRole('cell', { name: DROPBOX_UPLOADS[0].name })
+          page.getByRole('cell', { name: /^Synthetic Dropbox deck/ })
         ).toBeVisible();
         if (plan.patreon || plan.autoSyncActive === true) {
           await expect(
@@ -280,7 +280,9 @@ for (const width of [320, 375, 414]) {
     }) => {
       await openMyDecks(page);
       await page
-        .getByRole('button', { name: `Delete ${LONG_DECK_NAME}` })
+        .locator('table tbody tr')
+        .first()
+        .getByRole('button', { name: 'Delete', exact: true })
         .click();
 
       const confirm = page.getByRole('button', { name: 'Delete?' });

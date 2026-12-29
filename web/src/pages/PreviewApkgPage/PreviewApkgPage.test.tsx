@@ -377,7 +377,7 @@ describe('PreviewApkgPage', () => {
         await waitFor(() =>
           expect(
             within(panel)
-              .getByTitle(/Pharmacology/)
+              .getByTitle(/^Card preview/)
               .getAttribute('srcdoc')
           ).toContain('<div>Question 28</div>')
         );
@@ -468,7 +468,7 @@ describe('PreviewApkgPage', () => {
         await waitFor(() =>
           expect(
             within(panel)
-              .getByTitle(/Pharmacology/)
+              .getByTitle(/^Card preview/)
               .getAttribute('srcdoc')
           ).toContain('<div>Question 28</div>')
         );
@@ -570,5 +570,70 @@ describe('PreviewApkgPage', () => {
       await screen.findByRole('button', { name: 'Try again' })
     ).toBeInTheDocument();
     expect(callsTo(fetchMock, '/cards')).toBe(4);
+  });
+});
+
+describe('PreviewApkgPage Hotjar suppression', () => {
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', NoopIntersectionObserver);
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    const syntheticCard = (id: number, deck: string) => ({
+      id,
+      ord: 0,
+      templateName: 'Synthetic Type',
+      deckName: deck,
+      deckPath: [deck],
+      noteTypeName: 'Basic',
+      css: '',
+      front: `<div>front ${id}</div>`,
+      back: `<div>back ${id}</div>`,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/meta')) {
+          return json({
+            totalCards: 2,
+            decks: [
+              {
+                id: 2,
+                fullName: 'synthetic-deck-a',
+                path: ['synthetic-deck-a'],
+                cardCount: 1,
+              },
+              {
+                id: 3,
+                fullName: 'synthetic-deck-b',
+                path: ['synthetic-deck-b'],
+                cardCount: 1,
+              },
+            ],
+          });
+        }
+        const cards = [
+          syntheticCard(100, 'synthetic-deck-a'),
+          syntheticCard(200, 'synthetic-deck-b'),
+        ];
+        return json({ cards, nextCursor: null, total: cards.length });
+      })
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('suppresses deck names in the deck filter and the card list', async () => {
+    renderPage();
+
+    const deckSelect = await screen.findByRole('combobox');
+    expect(deckSelect).toHaveAttribute('data-hj-suppress');
+    const list = await screen.findByRole('list', { name: 'Cards' });
+    const meta = await within(list).findAllByText(/synthetic-deck-a/);
+    expect(meta[0].closest('[data-hj-suppress]')).not.toBeNull();
   });
 });

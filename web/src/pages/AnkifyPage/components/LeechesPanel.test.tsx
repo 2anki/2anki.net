@@ -108,7 +108,7 @@ describe('LeechesPanel', () => {
     renderPanel(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for/i })
+      await screen.findByRole('button', { name: /^card actions$/i })
     );
     fireEvent.click(screen.getByRole('menuitem', { name: /edit card/i }));
 
@@ -134,7 +134,7 @@ describe('LeechesPanel', () => {
     renderPanel(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for/i })
+      await screen.findByRole('button', { name: /^card actions$/i })
     );
     fireEvent.click(screen.getByRole('menuitem', { name: /delete card/i }));
 
@@ -171,7 +171,7 @@ describe('LeechesPanel', () => {
     renderPanel(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for/i })
+      await screen.findByRole('button', { name: /^card actions$/i })
     );
     fireEvent.click(screen.getByRole('menuitem', { name: /edit card/i }));
 
@@ -195,7 +195,7 @@ describe('LeechesPanel', () => {
     renderPanel(backend);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: /options for/i })
+      await screen.findByRole('button', { name: /^card actions$/i })
     );
     fireEvent.click(screen.getByRole('menuitem', { name: /delete card/i }));
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
@@ -203,5 +203,64 @@ describe('LeechesPanel', () => {
     expect(
       await screen.findByText(/couldn't delete\. try again in a moment/i)
     ).toBeInTheDocument();
+  });
+});
+
+describe('LeechesPanel Hotjar suppression', () => {
+  test('suppresses card text and deck paths from Hotjar recordings', async () => {
+    renderPanel(
+      makeBackend({
+        listAnkifyLeeches: vi.fn(async () => ({
+          connected: true as const,
+          leeches: [
+            basicLeech({
+              deckName: 'Synthetic::Deck',
+              fields: [
+                { name: 'Front', value: 'synthetic front' },
+                { name: 'Back', value: 'synthetic back' },
+              ],
+            }),
+          ],
+        })),
+      })
+    );
+
+    const front = await screen.findByText('synthetic front');
+    expect(front.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      screen.getByText('Synthetic::Deck').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
+  test('keeps card text and deck paths out of labels and tooltips', async () => {
+    renderPanel(
+      makeBackend({
+        listAnkifyLeeches: vi.fn(async () => ({
+          connected: true as const,
+          leeches: [
+            basicLeech({
+              deckName: 'synthetic::deck',
+              fields: [
+                { name: 'Front', value: 'synthetic front' },
+                { name: 'Back', value: 'synthetic back' },
+              ],
+            }),
+          ],
+        })),
+      })
+    );
+
+    const cardActions = await screen.findByRole('button', {
+      name: /^card actions$/i,
+      description: 'synthetic front',
+    });
+    expect(cardActions.getAttribute('aria-describedby')).toMatch(
+      /^ankify-leech-name-\d+$/
+    );
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
   });
 });

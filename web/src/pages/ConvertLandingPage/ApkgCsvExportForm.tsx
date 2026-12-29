@@ -223,7 +223,7 @@ function ApkgCsvExportForm() {
           <label htmlFor="apkg-csv-file" className={styles.fileLabel}>
             {filename ? t('apkgCsv.changeFile') : t('apkgCsv.chooseFile')}
             {filename && (
-              <span className={styles.filenameInline} title={filename}>
+              <span className={styles.filenameInline} data-hj-suppress>
                 {filename}
               </span>
             )}
@@ -296,7 +296,7 @@ function ApkgCsvExportForm() {
       )}
       {state.kind === 'success' && (
         <>
-          <p className={styles.success}>
+          <p className={styles.success} data-hj-suppress>
             {t('apkgCsv.exportSuccess', {
               count: state.noteCount,
               deckName: state.deckName,

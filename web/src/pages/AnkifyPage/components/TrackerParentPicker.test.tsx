@@ -48,3 +48,34 @@ describe('TrackerParentPicker', () => {
     expect(screen.queryByText(/upstream 502/i)).toBeNull();
   });
 });
+
+describe('TrackerParentPicker Hotjar suppression', () => {
+  it('suppresses Notion page titles from Hotjar recordings', async () => {
+    const backend = {
+      searchTopLevelPages: vi.fn(async () => [
+        {
+          id: 'p1',
+          object: 'page',
+          title: 'synthetic-notes',
+          url: 'https://n/p1',
+        },
+      ]),
+    } as unknown as Backend;
+    render(
+      <TrackerParentPicker
+        backend={backend}
+        busy={false}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    const title = await screen.findByText('synthetic-notes');
+    expect(title.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
+  });
+});

@@ -430,7 +430,11 @@ export function NotionImportDrawer({
                 const hiddenCount = section.images.length - PREVIEW_COUNT;
 
                 return (
-                  <div key={section.id} className={styles.gallerySection}>
+                  <div
+                    key={section.id}
+                    className={styles.gallerySection}
+                    data-hj-suppress
+                  >
                     <div className={styles.gallerySectionHeader}>
                       {section.icon != null && (
                         <span className={styles.gallerySectionIcon}>
@@ -465,7 +469,7 @@ export function NotionImportDrawer({
 
                     {visible.length > 0 && (
                       <div className={styles.galleryGrid}>
-                        {visible.map((item) => {
+                        {visible.map((item, index) => {
                           const isSelected = selected.has(item.blockId);
                           const atLimit =
                             !isPaying &&
@@ -481,13 +485,12 @@ export function NotionImportDrawer({
                               }
                               disabled={atLimit && !isSelected}
                               aria-pressed={isSelected}
-                              title={item.caption || undefined}
                             >
                               <img
                                 src={item.imageUrl}
-                                alt={
-                                  item.caption || t('occlusion.notionImageAlt')
-                                }
+                                alt={t('occlusion.notionImageAlt', {
+                                  index: index + 1,
+                                })}
                                 className={styles.galleryTileImg}
                                 loading="lazy"
                                 decoding="async"

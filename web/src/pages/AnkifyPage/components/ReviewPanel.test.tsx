@@ -518,7 +518,10 @@ describe('ReviewPanel', () => {
 
     expect(await screen.findAllByRole('listitem')).toHaveLength(2);
 
-    const collapse = screen.getByRole('button', { name: 'Collapse Spanish' });
+    const collapse = screen.getByRole('button', {
+      name: 'Collapse deck',
+      description: 'Spanish',
+    });
     expect(collapse).toHaveAttribute('aria-expanded', 'true');
     expect(collapse.textContent).not.toMatch(/[▸▾]/);
     expect(collapse.querySelector('svg')).toHaveAttribute(
@@ -528,13 +531,17 @@ describe('ReviewPanel', () => {
     fireEvent.click(collapse);
 
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    const expand = screen.getByRole('button', { name: 'Expand Spanish' });
+    const expand = screen.getByRole('button', {
+      name: 'Expand deck',
+      description: 'Spanish',
+    });
     expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(expand.getAttribute('aria-describedby')).not.toContain('Spanish');
 
     fireEvent.click(expand);
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(
-      screen.getByRole('button', { name: 'Collapse Spanish' })
+      screen.getByRole('button', { name: 'Collapse deck' })
     ).toBeInTheDocument();
   });
 
@@ -612,7 +619,7 @@ describe('DeckPicker collapse persistence', () => {
     );
 
     expect(screen.getByText('Pharmacology')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse MS3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse deck' }));
     expect(screen.queryByText('Pharmacology')).not.toBeInTheDocument();
 
     unmount();
@@ -620,7 +627,7 @@ describe('DeckPicker collapse persistence', () => {
 
     expect(screen.queryByText('Pharmacology')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Expand MS3' })
+      screen.getByRole('button', { name: 'Expand deck' })
     ).toBeInTheDocument();
   });
 });
@@ -672,5 +679,73 @@ describe('CardFrame message handling', () => {
     const { container } = render(<CardFrame srcDoc="<p>card</p>" />);
     sendHeight(container, 10_000_000);
     expect(frameHeight(container)).toBe('4096px');
+  });
+});
+
+describe('ReviewPanel Hotjar suppression', () => {
+  test('suppresses deck names and the card being reviewed', async () => {
+    const backend = makeBackend({
+      getAnkifyStats: vi.fn(async () => ({
+        ...statsWithDeck(2),
+        decks: [
+          {
+            fullName: 'Notion Sync::synthetic-deck',
+            name: 'synthetic-deck',
+            depth: 1,
+            new: 3,
+            learning: 1,
+            review: 2,
+            total: 120,
+          },
+        ],
+      })),
+    });
+    renderPanel(backend);
+
+    expect(
+      (await screen.findByText('synthetic-deck')).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByTitle('Card preview')).toHaveAttribute(
+      'data-hj-suppress'
+    );
+  });
+
+  test('keeps deck names out of labels and tooltips', async () => {
+    const backend = makeBackend({
+      getAnkifyStats: vi.fn(async () => ({
+        ...statsWithDeck(2),
+        decks: [
+          {
+            fullName: 'synthetic-parent',
+            name: 'synthetic-parent',
+            depth: 0,
+            new: 1,
+            learning: 0,
+            review: 2,
+            total: 10,
+          },
+          {
+            fullName: 'synthetic-parent::synthetic-child',
+            name: 'synthetic-child',
+            depth: 1,
+            new: 3,
+            learning: 1,
+            review: 2,
+            total: 120,
+          },
+        ],
+      })),
+    });
+    renderPanel(backend);
+
+    expect(
+      await screen.findByRole('button', { name: 'Collapse deck' })
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
   });
 });

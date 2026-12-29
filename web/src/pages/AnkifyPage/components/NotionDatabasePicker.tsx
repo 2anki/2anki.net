@@ -98,6 +98,7 @@ export default function NotionDatabasePicker({
           onChange(next, picked);
         }}
         disabled={databases.isLoading}
+        data-hj-suppress
       >
         <option value="">
           {databases.isLoading

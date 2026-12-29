@@ -52,7 +52,7 @@ describe('MindmapList', () => {
   it('renders the open and delete controls as separate, non-nested buttons', () => {
     render(<MindmapList />);
     const openBtn = screen.getByRole('button', { name: 'Cardiology' });
-    const deleteBtn = screen.getByRole('button', { name: 'Delete Cardiology' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete map' });
     expect(deleteBtn.tagName).toBe('BUTTON');
     expect(openBtn).not.toContainElement(deleteBtn);
   });
@@ -65,7 +65,7 @@ describe('MindmapList', () => {
 
   it('deletes the map without navigating when the delete button is activated', () => {
     render(<MindmapList />);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Cardiology' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete map' }));
     expect(mockDelete).toHaveBeenCalledWith('m1');
     expect(mockNavigate).not.toHaveBeenCalled();
   });
@@ -97,5 +97,39 @@ describe('MindmapList', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'New map' })[0]);
     expect(mockCreate).not.toHaveBeenCalled();
     expect(mockTrack).not.toHaveBeenCalled();
+  });
+});
+
+describe('MindmapList Hotjar suppression', () => {
+  it('suppresses the map titles', () => {
+    mockUseMindmapList.mockReturnValue({
+      data: { maps: [{ id: 'm1', title: 'synthetic-map' }], access },
+      isLoading: false,
+    });
+    render(<MindmapList />);
+
+    expect(
+      screen.getByText('synthetic-map').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
+  it('keeps map titles out of labels and tooltips', () => {
+    mockUseMindmapList.mockReturnValue({
+      data: { maps: [{ id: 'm1', title: 'synthetic-map' }], access },
+      isLoading: false,
+    });
+    render(<MindmapList />);
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Delete map',
+        description: 'synthetic-map',
+      })
+    ).toHaveAttribute('aria-describedby', 'mindmap-name-m1');
+    expect(
+      document.querySelector(
+        '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+      )
+    ).toBeNull();
   });
 });

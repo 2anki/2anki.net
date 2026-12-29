@@ -132,7 +132,10 @@ describe('My decks delete confirmation edge cases', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete First synthetic deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'First synthetic deck',
+      })
     );
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
 
@@ -150,7 +153,10 @@ describe('My decks delete confirmation edge cases', () => {
     await renderDownloads();
 
     await clickAndSettle(
-      screen.getByRole('button', { name: 'Delete Synthetic Notion deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'Synthetic Notion deck',
+      })
     );
     await clickAndSettle(screen.getByRole('button', { name: 'Delete?' }));
 
@@ -158,7 +164,10 @@ describe('My decks delete confirmation edge cases', () => {
     expect(setError).toHaveBeenCalledWith(expect.any(UserNotice));
     expect(screen.getByText('Synthetic Notion deck')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Delete Synthetic Notion deck' })
+      screen.getByRole('button', {
+        name: 'Delete',
+        description: 'Synthetic Notion deck',
+      })
     ).toBeEnabled();
   });
 
@@ -170,7 +179,10 @@ describe('My decks delete confirmation edge cases', () => {
       await renderDownloads();
 
       await clickAndSettle(
-        screen.getByRole('button', { name: 'Delete Synthetic Notion deck' })
+        screen.getByRole('button', {
+          name: 'Delete',
+          description: 'Synthetic Notion deck',
+        })
       );
       expect(backend.deleteJob).not.toHaveBeenCalled();
 

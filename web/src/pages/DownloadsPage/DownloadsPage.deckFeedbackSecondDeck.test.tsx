@@ -113,8 +113,8 @@ const jobArm = {
     mockJobs = [buildJob(1, 'Deck One'), buildJob(2, 'Deck Two')];
     mockUploads = [];
   },
-  deckA: 'Download Deck One',
-  deckB: 'Download Deck Two',
+  deckA: 'Deck One',
+  deckB: 'Deck Two',
   askForA: { job_id: 1, upload_id: null },
   askForB: { job_id: 2, upload_id: null },
 };
@@ -125,8 +125,8 @@ const uploadArm = {
     mockJobs = [];
     mockUploads = [buildUpload(11, 'one.apkg'), buildUpload(12, 'two.apkg')];
   },
-  deckA: 'Download one.apkg',
-  deckB: 'Download two.apkg',
+  deckA: 'one.apkg',
+  deckB: 'two.apkg',
   askForA: { job_id: null, upload_id: 11 },
   askForB: { job_id: null, upload_id: 12 },
 };
@@ -172,10 +172,14 @@ describe.each([jobArm, uploadArm])(
 
     it('opens a fresh rating for the second deck when the first was not answered', async () => {
       render(pageTree());
-      fireEvent.click(screen.getByLabelText(arm.deckA));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckA })
+      );
       expect(await screen.findByText(FEEDBACK)).toBeInTheDocument();
 
-      fireEvent.click(screen.getByLabelText(arm.deckB));
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Download', description: arm.deckB })
+      );
 
       expect(await screen.findByText(FEEDBACK)).toBeInTheDocument();
       expect(askEvents()).toEqual([

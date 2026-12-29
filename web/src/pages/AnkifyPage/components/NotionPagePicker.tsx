@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -30,6 +30,7 @@ export default function NotionPagePicker({
   subscribedLabel,
 }: Props) {
   const { t } = useTranslation('ankify');
+  const pageNameIdPrefix = useId();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<NotionObject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +86,7 @@ export default function NotionPagePicker({
         if (!loading && error == null && visible.length === 0) {
           if (query.trim().length > 0) {
             return (
-              <p className={styles.pickerStatus}>
+              <p className={styles.pickerStatus} data-hj-suppress>
                 {t('pagePicker.noMatch', { query })}
               </p>
             );
@@ -101,7 +102,7 @@ export default function NotionPagePicker({
         if (visible.length === 0) return null;
 
         return (
-          <ul className={styles.pickerList}>
+          <ul className={styles.pickerList} data-hj-suppress>
             {visible.map((page) => {
               const isBusy = busyId === page.id;
               const alreadySubscribed = disabledIds?.has(page.id) ?? false;
@@ -111,11 +112,12 @@ export default function NotionPagePicker({
               } else if (isBusy) {
                 buttonLabel = busyLabel;
               }
+              const pageNameId = `${pageNameIdPrefix}-page-name-${page.id}`;
               return (
                 <li key={page.id} className={styles.pickerItem}>
                   <div className={styles.pickerEntry}>
                     <BlockIcon icon={page.icon} />
-                    <span className={styles.pickerTitle} title={page.title}>
+                    <span id={pageNameId} className={styles.pickerTitle}>
                       {page.title}
                     </span>
                     <span className={styles.pickerType}>{page.object}</span>
@@ -126,12 +128,9 @@ export default function NotionPagePicker({
                       target="_blank"
                       rel="noreferrer"
                       className={styles.pickerNotionLink}
-                      aria-label={t('pagePicker.openInNotion', {
-                        title: page.title,
-                      })}
-                      title={t('pagePicker.openInNotion', {
-                        title: page.title,
-                      })}
+                      aria-label={t('pagePicker.openInNotion')}
+                      aria-describedby={pageNameId}
+                      title={t('pagePicker.openInNotion')}
                     >
                       <img
                         src="/icons/Notion_app_logo.png"
@@ -144,10 +143,8 @@ export default function NotionPagePicker({
                   <Link
                     to={`/rules/${page.id}`}
                     className={`${sharedStyles.btnSmall} ${styles.inlineButton}`}
-                    aria-label={t('pagePicker.setRulesAria', {
-                      title: page.title,
-                    })}
                     title={t('pagePicker.setRulesTitle')}
+                    aria-describedby={pageNameId}
                   >
                     {t('pagePicker.setRules')}
                   </Link>
@@ -156,6 +153,7 @@ export default function NotionPagePicker({
                     className={`${sharedStyles.btnSmall} ${styles.inlineButton}`}
                     onClick={() => onSelect(page.id, page)}
                     disabled={isBusy || alreadySubscribed}
+                    aria-describedby={pageNameId}
                   >
                     {buttonLabel}
                   </button>

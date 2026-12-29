@@ -66,7 +66,7 @@ export default function NotionPagePicker({
           {t('import.searchButton')}
         </button>
       </form>
-      <div className={styles.pagePickerList}>
+      <div className={styles.pagePickerList} data-hj-suppress>
         {loading && (
           <div className={sharedStyles.flexCenter}>
             <div className={sharedStyles.spinnerSmall} />

@@ -651,10 +651,7 @@ export function PhotoToFlashcardsPage() {
       {pendingChoice != null && (
         <PhotoChoiceView
           key={pendingChoice.photo.id}
-          photo={{
-            previewUrl: pendingChoice.photo.previewUrl,
-            name: pendingChoice.photo.file.name,
-          }}
+          photo={{ previewUrl: pendingChoice.photo.previewUrl }}
           result={pendingChoice.result}
           building={building}
           error={choiceError}
@@ -723,10 +720,8 @@ export function PhotoToFlashcardsPage() {
               value={deckName}
               onChange={(e) => setDeckName(e.target.value)}
               className={pageStyles.deckNameInput}
-              placeholder={
-                photos[0]?.file.name.replace(/\.[^.]+$/, '') ||
-                t('photo.deckFallback')
-              }
+              data-hj-suppress
+              placeholder={t('photo.deckNamePlaceholder')}
             />
           </div>
 
@@ -792,19 +787,20 @@ export function PhotoToFlashcardsPage() {
             <ul
               className={pageStyles.thumbnailStrip}
               aria-label={t('photo.photosSelected', { count: photoCount })}
+              data-hj-suppress
             >
-              {photos.map((photo) => (
+              {photos.map((photo, index) => (
                 <li key={photo.id} className={pageStyles.thumbnail}>
                   <img
                     src={photo.previewUrl}
-                    alt={photo.file.name}
+                    alt={t('photo.photoAlt', { number: index + 1 })}
                     className={pageStyles.thumbnailImage}
                   />
                   <button
                     type="button"
                     className={pageStyles.thumbnailRemove}
                     aria-label={t('photo.removePhoto', {
-                      name: photo.file.name,
+                      number: index + 1,
                     })}
                     onClick={(e) => {
                       e.preventDefault();

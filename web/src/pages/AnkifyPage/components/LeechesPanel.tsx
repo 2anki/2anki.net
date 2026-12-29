@@ -265,7 +265,7 @@ export default function LeechesPanel({ backend }: Props) {
       className={styles.tabPanel}
     >
       <p className={styles.decksHelper}>{t('leeches.helper')}</p>
-      <ul className={styles.decksList} ref={menuContainerRef}>
+      <ul className={styles.decksList} ref={menuContainerRef} data-hj-suppress>
         {rows.map((leech) => {
           const front = previewText(leech);
           const back = backPreviewText(leech);
@@ -279,20 +279,15 @@ export default function LeechesPanel({ backend }: Props) {
                   className={`${styles.decksItemDot} ${styles.decksItemDotSyncing}`}
                   aria-hidden="true"
                 />
-                <span className={styles.decksItemTitle} title={front}>
-                  {title}
+                <span className={styles.decksItemTitle}>
+                  <span id={`ankify-leech-name-${leech.noteId}`}>{title}</span>
                   {back.length > 0 && (
-                    <span className={styles.leechBack} title={back}>
-                      {truncate(back)}
-                    </span>
+                    <span className={styles.leechBack}>{truncate(back)}</span>
                   )}
                 </span>
                 <span className={styles.decksItemData} aria-live="polite">
                   {leech.deckName.length > 0 && (
-                    <span
-                      className={styles.decksItemDeckPath}
-                      title={leech.deckName}
-                    >
+                    <span className={styles.decksItemDeckPath}>
                       {leech.deckName}
                     </span>
                   )}
@@ -318,7 +313,8 @@ export default function LeechesPanel({ backend }: Props) {
                   <button
                     type="button"
                     className={sharedStyles.btnIcon}
-                    aria-label={t('leeches.options', { title })}
+                    aria-label={t('leeches.options')}
+                    aria-describedby={`ankify-leech-name-${leech.noteId}`}
                     aria-haspopup="menu"
                     aria-expanded={openMenuId === leech.noteId}
                     onClick={() =>

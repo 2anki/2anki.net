@@ -3417,6 +3417,81 @@ describe('UploadForm analytics events', () => {
     expect(engagedCalls).toHaveLength(1);
   });
 
+  it.each([
+    {
+      state: 'error',
+      response: new Response('Bad request', {
+        status: 400,
+        headers: { 'Content-Type': 'text/plain' },
+      }),
+      panelId: 'error-state-chat-panel',
+    },
+    {
+      state: 'empty-deck',
+      response: {
+        redirected: false,
+        status: 200,
+        headers: new Headers({
+          'Content-Type': 'application/octet-stream',
+          'X-Card-Count': '0',
+        }),
+        blob: () => Promise.resolve(new Blob(['fake'])),
+      },
+      panelId: 'empty-deck-chat-panel',
+    },
+  ])(
+    'keeps the file name out of the $state chat labels',
+    async ({ response, panelId }) => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} />
+      );
+      const fileInput = container.querySelector(
+        'input[type="file"]'
+      ) as HTMLInputElement;
+      Object.defineProperty(fileInput, 'files', {
+        value: [
+          new File(['<p>x</p>'], 'synthetic-notes.html', { type: 'text/html' }),
+        ],
+        configurable: true,
+      });
+      await act(async () => {
+        container
+          .querySelector('form')!
+          .dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true })
+          );
+      });
+
+      const toggle = await waitFor(() => {
+        const found = container.querySelector(
+          `button[aria-controls="${panelId}"]`
+        );
+        expect(found).not.toBeNull();
+        return found as HTMLButtonElement;
+      });
+      await act(async () => {
+        fireEvent.click(toggle);
+      });
+
+      const panel = container.querySelector(`#${panelId}`);
+      expect(panel?.getAttribute('aria-label')).toBe(
+        'Talk to Claude about this file'
+      );
+      expect(
+        screen
+          .getAllByText('synthetic-notes.html')[0]
+          .closest('[data-hj-suppress]')
+      ).not.toBeNull();
+      expect(
+        container.querySelector(
+          '[title*="synthetic"], [aria-label*="synthetic"], [alt*="synthetic"]'
+        )
+      ).toBeNull();
+    }
+  );
+
   it('shows the inline chat toggle in the empty-deck state', async () => {
     vi.stubGlobal(
       'fetch',
@@ -3539,7 +3614,7 @@ describe('UploadForm analytics events', () => {
     const panel = container.querySelector('#empty-deck-chat-panel');
     expect(
       panel === null ||
-        panel.getAttribute('aria-label')?.startsWith('Ask Claude about')
+        panel.getAttribute('aria-label') === 'Talk to Claude about this file'
     ).toBe(true);
   });
 
@@ -5507,6 +5582,30 @@ describe('UploadForm multi-deck batch', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps deck names out of the batch download labels and tooltips', async () => {
+    vi.stubGlobal('location', {
+      href: '',
+      origin: 'http://localhost',
+    } as Location);
+    stubBatchFetch();
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+    });
+
+    await screen.findAllByText('2 decks ready');
+    expect(
+      container.querySelector('[title*="Biology"], [aria-label*="Biology"]')
+    ).toBeNull();
+  });
+
   it('renders an in-page deck list instead of navigating away on a multi-deck batch', async () => {
     const locationStub = { href: '', origin: 'http://localhost' } as Location;
     vi.stubGlobal('location', locationStub);
@@ -5525,12 +5624,12 @@ describe('UploadForm multi-deck batch', () => {
     await screen.findAllByText('2 decks ready');
     expect(locationStub.href).toBe('');
 
-    const biology = screen.getByLabelText(
-      'Download Biology 101'
-    ) as HTMLAnchorElement;
-    const chemistry = screen.getByLabelText(
-      'Download Chemistry'
-    ) as HTMLAnchorElement;
+    const rowLink = (deckName: string) =>
+      within(screen.getByText(deckName).closest('li')!).getByRole('link', {
+        name: 'Download',
+      }) as HTMLAnchorElement;
+    const biology = rowLink('Biology 101');
+    const chemistry = rowLink('Chemistry');
     expect(biology.getAttribute('href')).toBe(
       '/download/ws-1/Biology%20101.apkg'
     );
@@ -5559,6 +5658,29 @@ describe('UploadForm multi-deck batch', () => {
 
     const deckName = await screen.findByText('Biology 101');
     expect(deckName).toHaveAttribute('data-hj-suppress');
+  });
+
+  it('tells the batch Download links apart by their deck name, with ids free of names', async () => {
+    stubBatchFetch();
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
+    await screen.findByText('Biology 101');
+    expect(
+      screen
+        .getByRole('link', { name: 'Download', description: 'Biology 101' })
+        .getAttribute('aria-describedby')
+    ).toBe('upload-batch-deck-name-0');
+    expect(
+      screen.getByRole('link', { name: 'Download', description: 'Chemistry' })
+    ).toHaveAttribute('aria-describedby', 'upload-batch-deck-name-1');
   });
 });
 
@@ -7355,6 +7477,9 @@ describe('limit state', () => {
       const filename = container.querySelector('[class*="limitFilename"]');
       expect(filename?.textContent).toContain('notes/chapter.pdf');
     });
+    expect(
+      container.querySelector('[class*="limitFilename"]')?.hasAttribute('title')
+    ).toBe(false);
   });
 
   describe('Notion Markdown guardrail', () => {
@@ -8283,6 +8408,22 @@ describe('UploadForm reattach recovery', () => {
     expect(track).toHaveBeenCalledWith('upload_resume_clicked');
   });
 
+  it('keeps the unfinished file name out of session recordings', async () => {
+    await savePending('synthetic-notes.pdf');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => new Promise(() => {}))
+    );
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+
+    expect(
+      (
+        await screen.findByText("synthetic-notes.pdf didn't finish uploading.")
+      ).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
   it('sends nothing when the pending file was cleared in another tab', async () => {
     await savePending('biochem.pdf');
     const fetchMock = vi.fn();
@@ -8371,6 +8512,21 @@ describe('UploadForm reattach recovery', () => {
       'upload_resume_shown',
       expect.anything()
     );
+  });
+
+  it('keeps the re-attach file name out of session recordings', async () => {
+    globalThis.sessionStorage.setItem(
+      'upload_pending_filename',
+      'synthetic-notes.zip'
+    );
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+
+    expect(
+      (await screen.findByText('synthetic-notes.zip')).closest(
+        '[data-hj-suppress]'
+      )
+    ).not.toBeNull();
   });
 });
 

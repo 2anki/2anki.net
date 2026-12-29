@@ -149,6 +149,17 @@ describe('MindmapNode', () => {
     expect(img!.getAttribute('src')).toBe('https://example.com/img.png');
   });
 
+  it('keeps the node label out of the image alt text', () => {
+    const props = makeProps({ label: 'synthetic-label' });
+    (props.data as Record<string, unknown>).image = {
+      url: 'https://example.com/img.png',
+      width: 10,
+      height: 10,
+    };
+    const { container } = render(<MindmapNode {...props} />);
+    expect(container.querySelector('img')?.getAttribute('alt')).toBe('');
+  });
+
   it('renders placeholder when image is missing', () => {
     const props = makeProps({ label: '' });
     (props.data as Record<string, unknown>).image = {

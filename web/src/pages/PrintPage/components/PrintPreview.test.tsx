@@ -220,3 +220,12 @@ describe('PrintPreview', () => {
     expect(screen.getByText(/Making your preview/i)).toBeInTheDocument();
   });
 });
+
+describe('PrintPreview Hotjar suppression', () => {
+  it('suppresses the rendered card sheet', () => {
+    const { container } = renderPreview();
+    expect(
+      container.querySelector('img')?.closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+});

@@ -231,7 +231,7 @@ export default function PreviewPage({ setError }: Readonly<PreviewPageProps>) {
             </span>
           </div>
 
-          <div className={styles.previewBody}>
+          <div className={styles.previewBody} data-hj-suppress>
             {tally && (
               <div className={styles.tally}>
                 <span className={styles.tallyItem}>

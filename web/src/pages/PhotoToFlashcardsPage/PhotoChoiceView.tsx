@@ -23,7 +23,7 @@ export interface PhotoBuildRequest {
 }
 
 interface PhotoChoiceViewProps {
-  photo: { previewUrl: string; name: string };
+  photo: { previewUrl: string };
   result: PhotoNeedsChoice;
   building: boolean;
   error: ReactNode;
@@ -71,7 +71,7 @@ function OptionRow({
         aria-describedby={descriptionId}
         className={css.control}
       />
-      <span className={css.optionText}>
+      <span className={css.optionText} data-hj-suppress>
         <span className={css.optionTitleRow}>
           <span id={titleId} className={css.optionTitle}>
             {option.title}
@@ -195,8 +195,12 @@ export function PhotoChoiceView({
 
   return (
     <section className={css.layout} aria-labelledby={headingId}>
-      <div className={css.photoColumn}>
-        <img src={photo.previewUrl} alt={photo.name} className={css.photo} />
+      <div className={css.photoColumn} data-hj-suppress>
+        <img
+          src={photo.previewUrl}
+          alt={t('photo.choice.photoAlt')}
+          className={css.photo}
+        />
       </div>
 
       <div className={css.choiceColumn}>
@@ -210,7 +214,11 @@ export function PhotoChoiceView({
             ? t('photo.choice.nothingHeading')
             : t('photo.choice.heading')}
         </h2>
-        {result.seen.length > 0 && <p className={css.seen}>{result.seen}</p>}
+        {result.seen.length > 0 && (
+          <p className={css.seen} data-hj-suppress>
+            {result.seen}
+          </p>
+        )}
 
         {result.extractedText.length > 0 && (
           <div className={css.textFound}>
@@ -219,6 +227,7 @@ export function PhotoChoiceView({
             </h3>
             <p
               className={css.extracted}
+              data-hj-suppress
               role="region"
               aria-labelledby={textFoundId}
               tabIndex={0}
@@ -311,7 +320,7 @@ export function PhotoChoiceView({
         {sampleCard != null && (
           <div className={css.sample}>
             <h3 className={css.subheading}>{t('photo.choice.firstCard')}</h3>
-            <dl className={css.sampleCard}>
+            <dl className={css.sampleCard} data-hj-suppress>
               <dt>{t('photo.choice.cardFront')}</dt>
               <dd>{sampleCard.front}</dd>
               <dt>{t('photo.choice.cardBack')}</dt>
@@ -324,7 +333,7 @@ export function PhotoChoiceView({
           <ul className={css.elsewhere}>
             {elsewhere.map((option) => (
               <li key={option.id} className={css.elsewhereRow}>
-                <span className={css.optionText}>
+                <span className={css.optionText} data-hj-suppress>
                   <span className={css.optionTitle}>{option.title}</span>
                   <span className={css.optionDescription}>
                     {option.description}

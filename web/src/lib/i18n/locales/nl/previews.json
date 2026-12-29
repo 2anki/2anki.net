@@ -132,7 +132,7 @@
     "emptyDescription": "Dit deck heeft geen kaarten om te bekijken."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Kaartvoorbeeld ({{side}})",
     "front": "voorkant",
     "back": "achterkant",
     "restoreCard": "Kaart herstellen",

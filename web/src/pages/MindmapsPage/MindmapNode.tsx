@@ -329,7 +329,7 @@ export function MindmapNode({ data, selected }: NodeProps) {
             nodeData.image.url != null && (
               <img
                 src={nodeData.image.url}
-                alt={nodeData.label}
+                alt=""
                 style={{
                   maxWidth: '100%',
                   height: 'auto',

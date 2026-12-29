@@ -7,6 +7,7 @@ import styles from '../DownloadsPage.module.css';
 interface ConfirmDeleteButtonProps {
   label: string;
   title: string;
+  describedBy: string;
   onConfirm: () => Promise<void>;
 }
 
@@ -15,6 +16,7 @@ type Phase = 'idle' | 'confirming' | 'deleting';
 export function ConfirmDeleteButton({
   label,
   title,
+  describedBy,
   onConfirm,
 }: Readonly<ConfirmDeleteButtonProps>) {
   const { t } = useTranslation();
@@ -69,6 +71,7 @@ export function ConfirmDeleteButton({
         onClick={() => setPhase('confirming')}
         className={`${styles.iconButton} ${styles.iconButtonDanger}`}
         aria-label={label}
+        aria-describedby={describedBy}
         title={title}
       >
         <TrashIcon width={16} height={16} />
@@ -82,6 +85,7 @@ export function ConfirmDeleteButton({
         ref={confirmRef}
         type="button"
         className={styles.confirmDelete}
+        aria-describedby={describedBy}
         disabled={phase === 'deleting'}
         onClick={() => void confirm()}
         onKeyDown={cancelOnEscape}

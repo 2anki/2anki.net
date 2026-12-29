@@ -132,7 +132,7 @@
     "emptyDescription": "Este baralho não tem cartões para pré-visualizar."
   },
   "card": {
-    "frameTitle": "{{deck}} / {{template}} ({{side}})",
+    "frameTitle": "Prévia do cartão ({{side}})",
     "front": "frente",
     "back": "verso",
     "restoreCard": "Restaurar cartão",

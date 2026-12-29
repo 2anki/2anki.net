@@ -79,7 +79,7 @@ export function ImageQueue({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className={styles.queueList}>
+      <div className={styles.queueList} data-hj-suppress>
         {entries.map((entry, i) => (
           <div
             key={entry.id}
@@ -93,11 +93,8 @@ export function ImageQueue({
               aria-busy={entry.uploading || undefined}
               aria-label={
                 entry.uploading
-                  ? t('occlusion.importingImage', { name: entry.imageName })
-                  : t('occlusion.selectImage', {
-                      index: i + 1,
-                      name: entry.imageName,
-                    })
+                  ? t('occlusion.importingImage', { index: i + 1 })
+                  : t('occlusion.selectImage', { index: i + 1 })
               }
             >
               {entry.uploading ? (
@@ -105,7 +102,7 @@ export function ImageQueue({
               ) : (
                 <img
                   src={entry.previewUrl}
-                  alt={entry.imageName}
+                  alt={t('occlusion.queueImageAlt', { index: i + 1 })}
                   className={styles.queueThumb}
                 />
               )}

@@ -109,7 +109,7 @@ export default function TrackerParentPicker({
       )}
 
       {!loading && error == null && results.length === 0 && (
-        <p className={styles.pickerStatus}>
+        <p className={styles.pickerStatus} data-hj-suppress>
           {query.trim().length > 0
             ? t('trackerPicker.noMatch', { query })
             : t('trackerPicker.emptyList')}
@@ -120,6 +120,7 @@ export default function TrackerParentPicker({
         <ul
           className={styles.selectableList}
           aria-label={t('trackerPicker.pagesLabel')}
+          data-hj-suppress
         >
           {results.map((page) => {
             const isSelected = page.id === selectedId;
@@ -138,9 +139,7 @@ export default function TrackerParentPicker({
                   <span className={styles.selectableIcon}>
                     <BlockIcon icon={page.icon} />
                   </span>
-                  <span className={styles.selectableTitle} title={page.title}>
-                    {page.title}
-                  </span>
+                  <span className={styles.selectableTitle}>{page.title}</span>
                   {isSelected && (
                     <span className={styles.selectableCheck} aria-hidden="true">
                       <CheckIcon width={14} height={14} />

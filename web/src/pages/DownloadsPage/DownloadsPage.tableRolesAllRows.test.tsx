@@ -197,11 +197,12 @@ describe('DownloadsPage deck table roles with failure, Dropbox and Drive rows', 
     expect(screen.getByRole('cell', { name: DRIVE_NAME })).toBeInTheDocument();
     expect(
       screen.getByRole('button', {
-        name: `Remove ${DROPBOX_NAME}`,
+        name: 'Remove',
+        description: DROPBOX_NAME,
       })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: `Remove ${DRIVE_NAME}` })
+      screen.getByRole('button', { name: 'Remove', description: DRIVE_NAME })
     ).toBeInTheDocument();
   });
 

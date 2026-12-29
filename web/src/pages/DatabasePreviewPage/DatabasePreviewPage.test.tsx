@@ -206,3 +206,45 @@ describe('DatabasePreviewPage', () => {
     });
   });
 });
+
+describe('DatabasePreviewPage Hotjar suppression', () => {
+  it('suppresses the property names in the table head and the mapping line', async () => {
+    mockGetDatabasePreview.mockResolvedValue({
+      ...baseResponse,
+      columns: ['synthetic-front', 'synthetic-back'],
+      mapping: {
+        frontField: 'synthetic-front',
+        backField: 'synthetic-back',
+        ambiguous: false,
+      },
+      samples: [],
+    });
+    renderPage();
+
+    const header = await screen.findByRole('columnheader', {
+      name: /synthetic-front/,
+    });
+    expect(header.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      screen.getByText(/Front: synthetic-front/).closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
+  it('keeps sample values out of cell tooltips', async () => {
+    mockGetDatabasePreview.mockResolvedValue({
+      ...baseResponse,
+      columns: ['Name', 'Answer'],
+      mapping: { frontField: 'Name', backField: 'Answer', ambiguous: false },
+      samples: [
+        {
+          id: 'row-1',
+          values: { Name: 'synthetic-front', Answer: 'synthetic-back' },
+        },
+      ],
+    });
+    renderPage();
+
+    await screen.findByText('synthetic-front');
+    expect(document.querySelector('[title*="synthetic"]')).toBeNull();
+  });
+});
