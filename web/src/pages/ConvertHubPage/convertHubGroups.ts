@@ -30,7 +30,7 @@ const NOTE_APPS: RawEntry[] = [
     slug: 'notion-to-anki',
     anchor: 'Convert Notion pages to Anki',
     blurb:
-      'Connect Notion once, paste a page link, get a .apkg deck. Toggles become cards.',
+      'Connect Notion once, pick a page, get a .apkg deck. Toggles become cards.',
   },
   {
     slug: 'notion-tables-to-anki',

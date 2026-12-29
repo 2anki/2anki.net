@@ -36,27 +36,27 @@ const notionCopy: LandingCopy = {
   pathname: '/notion-to-anki',
   title: 'Notion to Anki: decks that open clean in Anki | 2anki',
   description:
-    'Convert any Notion page to an Anki deck that opens clean. Cloze stays clickable, images render, toggles become cards. Paste a link, get a .apkg.',
+    'Convert any Notion page to an Anki deck that opens clean. Cloze stays clickable, images render, toggles become cards. Pick a page, get a .apkg.',
   h1: 'Notion to Anki: turn pages, toggles, and tables into cards',
   subhead:
-    'Connect Notion and paste a page link, or upload an export. Toggles become front-and-back cards. Download a .apkg.',
+    'Connect Notion and pick a page, or upload an export. Toggles become front-and-back cards. Download a .apkg.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'Does this work with toggles and callouts?',
-      a: "Yes. Toggles become front/back cards. Strikethrough text in the page body becomes a tag on every card in that deck. If a block type isn't handled the way you'd like, send the page to support@2anki.net and we'll take a look.",
+      a: "Yes. Toggles become front/back cards, including toggles inside a callout. A callout inside a toggle shows on the back. Strikethrough text becomes a tag: strike through a line on the page itself to tag every card, or inside a toggle to tag just that card. If a block type isn't handled the way you'd like, send the page to support@2anki.net and we'll take a look.",
     },
     {
       q: 'Do I need a Notion integration token?',
-      a: 'Yes. Connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time.',
+      a: 'No token to copy. Sign in to 2anki, open the Notion section, and click "Connect to Notion". You choose which pages to share with 2anki, we only read those, and you can revoke access from your Notion settings any time.',
     },
     {
       q: 'What happens to images and code blocks?',
-      a: "Both come across. Images embed in the card, code blocks keep their formatting. Anything we can't fetch is replaced with a short note so the card still works.",
+      a: "Both come across. Images embed in the card, code blocks keep their formatting. If an image can't be downloaded, the card still comes through without it, and the downloads page tells you how many were left out.",
     },
     {
       q: 'Will it sync when I edit the Notion page later?',
-      a: 'A one-time conversion is a snapshot. Re-paste the link to make a fresh deck with your edits.',
+      a: 'A one-time conversion is a snapshot. Convert the page again in 2anki to get a fresh deck with your edits.',
     },
     {
       q: 'Can I convert a Notion export without connecting?',

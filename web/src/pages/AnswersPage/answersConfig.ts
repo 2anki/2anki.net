@@ -35,26 +35,26 @@ const convertNotionToAnki: AnswerConfig = {
   uploadPrompt: 'Have a Notion export? Drop the .zip here and get a deck now.',
   title: 'How to convert Notion to Anki flashcards | 2anki',
   description:
-    'Step-by-step guide to converting Notion pages into Anki flashcard decks. Connect Notion once, paste a page link, download a .apkg file.',
+    'Step-by-step guide to converting Notion pages into Anki flashcard decks. Connect Notion once, pick a page, download a .apkg file.',
   h1: 'How to convert Notion to Anki flashcards',
   intro:
     'Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap: you get a .apkg deck from any Notion page in under a minute.',
   sections: [
     {
       heading: 'Format your Notion page for cards',
-      body: 'Toggle blocks are the primary card source. The toggle heading becomes the front of the card; the content inside becomes the back. Nest one level of toggles inside another to create subdecks. Strikethrough text anywhere on the page becomes a tag applied to every card in that deck.',
+      body: 'Toggle blocks are the primary card source. The toggle heading becomes the front of the card; the content inside becomes the back. Put toggles on subpages to split them into subdecks. Strikethrough text becomes a tag: strike through a line on the page itself to tag every card, or inside a toggle to tag just that card.',
     },
     {
       heading: 'Connect Notion and convert',
-      body: 'Sign in to 2anki, go to the upload page, and click "Connect Notion". Authorise read access once. 2anki only reads pages you select. Paste a Notion page URL, click Convert, and download the .apkg file. Open it in Anki with a double-click.',
+      body: 'Sign in to 2anki, open the Notion section, and click "Connect to Notion". You choose which pages to share with 2anki, and it only reads those. Find the page in 2anki, convert it, and download the .apkg file. Open it in Anki with a double-click.',
     },
     {
       heading: 'What comes across',
-      body: 'Images embed directly in cards. Code blocks keep their formatting. Audio files attach to the card. Equations stored as images appear as images; equations stored as LaTeX text render if MathJax is enabled in your Anki card template. Anything that cannot be fetched is replaced with a short note so the card still works.',
+      body: "Images embed directly in cards. Code blocks keep their formatting. Audio files attach to the card. Notion equations come across as math that Anki shows as equations, with no setup. If an image can't be downloaded, the card still comes through without it, and the downloads page tells you how many were left out.",
     },
     {
       heading: 'Re-convert after editing',
-      body: 'Paste the same page URL again to get a fresh deck reflecting your edits.',
+      body: 'Convert the page again in 2anki to get a fresh deck reflecting your edits.',
     },
     {
       heading: 'Use a Notion export instead',

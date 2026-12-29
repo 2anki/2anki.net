@@ -338,38 +338,34 @@
           "body": "{{c1::...}} wird zu einer echten Anki-Cloze-Karte, nicht zu reinem Text."
         },
         "1": {
-          "title": "Bilder erscheinen auf der Karte",
-          "body": "Eingebettete Bilder werden übernommen und auf der Vorder- oder Rückseite angezeigt."
+          "title": "Bilder kommen per .zip mit",
+          "body": "Lade die Notiz und ihre Bilder zusammen als .zip hoch, dann erscheinen Bilder, die als ![](image.png) geschrieben sind, auf der Karte. Obsidian-Einbettungen wie ![[image]] bleiben Text."
         },
         "2": {
-          "title": "Durchgestrichenes in Notion wird zum Tag",
-          "body": "Durchgestrichener Text auf einer Notion-Karte wird zum Tag dieser Karte. Steht er direkt auf der Seite, bekommt jede Karte im Stapel den Tag."
-        },
-        "3": {
           "title": "Die richtigen Notiztypen",
           "body": "Basic, Cloze und Vorder-/Rückseite landen im passenden Anki-Notiztyp, damit der Import sauber ist."
         },
-        "4": {
-          "title": "Kein Müll in deinen Karten",
-          "body": "Keine leeren Rückseiten, keine übrig gebliebenen #, * oder $ aus deinen Notizen."
+        "3": {
+          "title": "Formatierung statt Zeichen",
+          "body": "Fett, kursiv und Listen erscheinen als echte Formatierung auf der Karte, nicht als übrig gebliebene * oder - Zeichen."
         }
       },
       "faqs": {
         "0": {
           "q": "Wie entstehen Karten aus meinem Markdown?",
-          "a": "Jeder Aufzählungspunkt der obersten Ebene wird zur Vorderseite einer Karte. Ein eingerückter Punkt darunter wird zur Antwort. Die erste Überschrift benennt den Stapel. Eine vollständige Anleitung findest du in der Dokumentation."
+          "a": "Jeder Aufzählungspunkt der obersten Ebene wird zur Vorderseite einer Karte, und alles darunter Eingerückte wird zur Antwort. Die erste Zeile der Datei benennt den Stapel, also beginne die Datei mit einer #-Überschrift. Eine vollständige Anleitung findest du in der Dokumentation."
         },
         "1": {
           "q": "Kann ich die Karten als Frage-Antwort-Paare statt als Aufzählung schreiben?",
-          "a": "Ja. Schreib sie als 'Q: Frage' und in der nächsten Zeile 'A: Antwort', dann erkennen wir das Muster. Du kannst sie in derselben Datei mit Aufzählungskarten mischen."
+          "a": "Ja. Schreib sie als 'Q: Frage' und in der nächsten Zeile 'A: Antwort', dann erkennen wir das Muster. Nutze einen Stil pro Datei: Wenn eine Datei Aufzählungskarten hat, werden ihre Q:- und A:-Zeilen nicht gelesen."
         },
         "2": {
           "q": "Kommt es mit Codeblöcken und LaTeX zurecht?",
-          "a": "Codeblöcke mit drei Backticks kommen als einfacher Text in der Karte an: Der Inhalt bleibt erhalten, die Monospace-Formatierung nicht. LaTeX in $...$ und $$...$$ wird dargestellt, wenn MathJax in Anki aktiviert ist. Du schaltest es in den Einstellungen der Kartenvorlage ein."
+          "a": "Codeblöcke mit drei Backticks kommen als Code auf der Karte an. LaTeX wird nicht umgewandelt, daher erscheint Mathematik in der Form $...$ oder $$...$$ in Anki als reiner Text, nicht als Formel."
         },
         "3": {
           "q": "Was, wenn meine Datei Tausende Aufzählungspunkte hat?",
-          "a": "Wir wandeln alle um. Große Dateien dauern länger, meist unter einer Minute für 1000 Karten. Das kostenlose Upload-Limit liegt bei 100 MB. Darüber teilst du die Datei auf oder lädst eine ZIP-Datei mit kleineren Dateien hoch."
+          "a": "Jeder Aufzählungspunkt der obersten Ebene wird zu einer Karte. Der kostenlose Tarif enthält 100 Karten im Monat; ein Abo hebt die Grenze auf. Das kostenlose Upload-Limit liegt bei 100 MB. Darüber teilst du die Datei auf oder lädst eine ZIP-Datei mit kleineren Dateien hoch."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Notion zu Anki: Seiten, Toggles und Tabellen werden zu Karten",
-      "subhead": "Verbinde Notion und füge einen Seitenlink ein oder lade einen Export hoch. Toggles werden zu Vorder- und Rückseitenkarten. Lade eine .apkg herunter.",
+      "subhead": "Verbinde Notion und wähle eine Seite aus oder lade einen Export hoch. Toggles werden zu Vorder- und Rückseitenkarten. Lade eine .apkg herunter.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze-Lücken bleiben anklickbar",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "Funktioniert das mit Toggles und Callouts?",
-          "a": "Ja. Toggles werden zu Karten mit Vorder- und Rückseite. Durchgestrichener Text im Seiteninhalt wird zu einem Tag auf jeder Karte dieses Stapels. Wenn ein Blocktyp nicht so übernommen wird, wie du es dir wünschst, schick die Seite an support@2anki.net und wir schauen sie uns an."
+          "a": "Ja. Toggles werden zu Karten mit Vorder- und Rückseite, auch Toggles in einem Callout. Ein Callout in einem Toggle erscheint auf der Rückseite. Durchgestrichener Text wird zu einem Tag: Streich eine Zeile auf der Seite selbst durch, um jede Karte zu taggen, oder in einem Toggle, um nur diese Karte zu taggen. Wenn ein Blocktyp nicht so übernommen wird, wie du es dir wünschst, schick die Seite an support@2anki.net und wir schauen sie uns an."
         },
         "1": {
           "q": "Brauche ich einen Notion-Integrations-Token?",
-          "a": "Ja. Verbinde Notion einmal auf der Upload-Seite. Wir nutzen den Token nur, um die Seiten zu lesen, die du auswählst, und du kannst ihn jederzeit in deinen Notion-Einstellungen widerrufen."
+          "a": "Du musst keinen Token kopieren. Melde dich bei 2anki an, öffne den Notion-Bereich und klick auf „Mit Notion verbinden“. Du wählst, welche Seiten du mit 2anki teilst, wir lesen nur diese, und du kannst den Zugriff jederzeit in deinen Notion-Einstellungen widerrufen."
         },
         "2": {
           "q": "Was passiert mit Bildern und Codeblöcken?",
-          "a": "Beides wird übernommen. Bilder werden in die Karte eingebettet, Codeblöcke behalten ihre Formatierung. Was wir nicht abrufen können, ersetzen wir durch einen kurzen Hinweis, damit die Karte trotzdem funktioniert."
+          "a": "Beides kommt mit. Bilder werden in die Karte eingebettet, Codeblöcke behalten ihre Formatierung. Wenn ein Bild nicht heruntergeladen werden kann, kommt die Karte trotzdem an, nur ohne das Bild, und die Download-Seite zeigt dir, wie viele fehlen."
         },
         "3": {
           "q": "Wird synchronisiert, wenn ich die Notion-Seite später bearbeite?",
-          "a": "Eine einmalige Konvertierung ist eine Momentaufnahme. Füge den Link erneut ein, um einen frischen Stapel mit deinen Änderungen zu erstellen."
+          "a": "Eine einmalige Konvertierung ist eine Momentaufnahme. Wandle die Seite in 2anki noch einmal um, und du erhältst einen frischen Stapel mit deinen Änderungen."
         },
         "4": {
           "q": "Kann ich einen Notion-Export ohne Verbindung umwandeln?",
@@ -1336,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Notion-Toggles zu Anki: ein Toggle, eine Karte",
-      "subhead": "Schreibe deine Notizen in Notion als Toggles. Die Überschrift wird zur Vorderseite, der eingeklappte Inhalt zur Rückseite. Verbinde Notion, füge einen Link ein, hol dir eine .apkg.",
+      "subhead": "Schreibe deine Notizen in Notion als Toggles. Die Überschrift wird zur Vorderseite, der eingeklappte Inhalt zur Rückseite. Verbinde Notion, wähle eine Seite, hol dir eine .apkg.",
       "steps": {
         "0": {
           "title": "Schreib Toggles in Notion",
           "body": "Jeder Toggle ist eine Karte: Die Überschrift ist die Frage, der Inhalt die Antwort. Gruppiere Toggles in Unterseiten, um sie in Unterstapel aufzuteilen."
         },
         "1": {
-          "title": "Verbinde Notion und füge den Link ein",
-          "body": "Verbinde Notion einmal auf der Upload-Seite, füge die Seiten-URL ein und starte die Umwandlung."
+          "title": "Verbinde Notion und wähle die Seite",
+          "body": "Verbinde Notion einmal, such die Seite in 2anki und wandle sie um."
         },
         "2": {
           "title": "Öffne ihn in Anki",
@@ -1352,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Notion-Seitenlink",
+        "0": "Notion-Seite",
         "1": "Notion-HTML-Export"
       },
       "whatComesAcross": {

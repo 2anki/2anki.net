@@ -338,38 +338,34 @@
           "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Images come across in a .zip",
+          "body": "Upload the note and its images together in a .zip, and images written as ![](image.png) show on the card. Obsidian's ![[image]] embeds stay as text."
         },
         "2": {
-          "title": "Notion strikethrough becomes tags",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
-        },
-        "3": {
           "title": "Correct note types",
           "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
         },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        "3": {
+          "title": "Formatting, not symbols",
+          "body": "Bold, italic, and lists show as real formatting on the card, not as leftover * or - characters."
         }
       },
       "faqs": {
         "0": {
           "q": "How are cards made from my Markdown?",
-          "a": "Each top-level bullet becomes a card front. A nested bullet underneath becomes the answer. The first heading names the deck. There's a full guide in the docs."
+          "a": "Each top-level bullet becomes a card front, and everything indented under it becomes the answer. The first line of the file names the deck, so start the file with a # heading. There's a full guide in the docs."
         },
         "1": {
           "q": "Can I write the cards as Q/A pairs instead of bullets?",
-          "a": "Yes. Write them as 'Q: question' followed by 'A: answer' on the next line and we'll detect the pattern. Mix and match with bullet-style cards in the same file."
+          "a": "Yes. Write them as 'Q: question' followed by 'A: answer' on the next line and we'll detect the pattern. Use one style per file: when a file has bullet cards, its Q: and A: lines are not read."
         },
         "2": {
           "q": "Does it handle code blocks and LaTeX?",
-          "a": "Triple-backtick code blocks come across as plain text inside the card: the content is preserved, the monospace styling is not. LaTeX inside $...$ and $$...$$ renders if you have MathJax enabled in Anki. Turn it on in card template settings."
+          "a": "Triple-backtick code blocks come across as code inside the card. LaTeX is not converted, so math written as $...$ or $$...$$ shows as plain text in Anki, not as an equation."
         },
         "3": {
           "q": "What if my file has thousands of bullets?",
-          "a": "We'll convert all of them. Big files take longer, usually under a minute for 1000 cards. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files."
+          "a": "Every top-level bullet becomes a card. The free plan includes 100 cards a month; a subscription removes the cap. The free upload limit is 100MB; over that, split the file or upload a zip of smaller files."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Notion to Anki: turn pages, toggles, and tables into cards",
-      "subhead": "Connect Notion and paste a page link, or upload an export. Toggles become front-and-back cards. Download a .apkg.",
+      "subhead": "Connect Notion and pick a page, or upload an export. Toggles become front-and-back cards. Download a .apkg.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze deletions stay clickable",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "Does this work with toggles and callouts?",
-          "a": "Yes. Toggles become front/back cards. Strikethrough text in the page body becomes a tag on every card in that deck. If a block type isn't handled the way you'd like, send the page to support@2anki.net and we'll take a look."
+          "a": "Yes. Toggles become front/back cards, including toggles inside a callout. A callout inside a toggle shows on the back. Strikethrough text becomes a tag: strike through a line on the page itself to tag every card, or inside a toggle to tag just that card. If a block type isn't handled the way you'd like, send the page to support@2anki.net and we'll take a look."
         },
         "1": {
           "q": "Do I need a Notion integration token?",
-          "a": "Yes. Connect Notion once on the upload page. We use the token only to read the pages you pick, and you can revoke it from your Notion settings any time."
+          "a": "No token to copy. Sign in to 2anki, open the Notion section, and click \"Connect to Notion\". You choose which pages to share with 2anki, we only read those, and you can revoke access from your Notion settings any time."
         },
         "2": {
           "q": "What happens to images and code blocks?",
-          "a": "Both come across. Images embed in the card, code blocks keep their formatting. Anything we can't fetch is replaced with a short note so the card still works."
+          "a": "Both come across. Images embed in the card, code blocks keep their formatting. If an image can't be downloaded, the card still comes through without it, and the downloads page tells you how many were left out."
         },
         "3": {
           "q": "Will it sync when I edit the Notion page later?",
-          "a": "A one-time conversion is a snapshot. Re-paste the link to make a fresh deck with your edits."
+          "a": "A one-time conversion is a snapshot. Convert the page again in 2anki to get a fresh deck with your edits."
         },
         "4": {
           "q": "Can I convert a Notion export without connecting?",
@@ -1336,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Notion toggles to Anki: one toggle, one card",
-      "subhead": "Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, paste a link, get a .apkg.",
+      "subhead": "Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, pick a page, get a .apkg.",
       "steps": {
         "0": {
           "title": "Write toggles in Notion",
           "body": "Each toggle is a card: the heading is the question, the content inside is the answer. Group toggles under subpages to split them into subdecks."
         },
         "1": {
-          "title": "Connect and paste the link",
-          "body": "Connect Notion once on the upload page, paste the page URL, and convert."
+          "title": "Connect and pick the page",
+          "body": "Connect Notion once, find the page in 2anki, and convert it."
         },
         "2": {
           "title": "Open it in Anki",
@@ -1352,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Notion page link",
+        "0": "Notion page",
         "1": "Notion HTML export"
       },
       "whatComesAcross": {
