@@ -420,6 +420,31 @@ describe('configureUserLocal — planSource', () => {
     expect(res.locals.subscriber).toBe(false);
     expect(res.locals.planSource).toBeNull();
   });
+
+  it.each([
+    ['24h', 1],
+    ['7d', 7],
+    ['120d', 120],
+  ] as const)(
+    'sends the %s kind and no plan source for a dated pass bought in the app',
+    async (kind, days) => {
+      const expiresAt = new Date(now.getTime() + days * DAY_MS);
+      const userPassRepo = new InMemoryUserPassRepository();
+      userPassRepo.seed({
+        user_id: 1,
+        kind,
+        expires_at: expiresAt,
+        stripe_payment_intent_id: 'apple:2000000123456789',
+      });
+
+      expect(await localsFor(userPassRepo)).toMatchObject({
+        subscriber: true,
+        passKind: kind,
+        passExpiresAt: expiresAt.toISOString(),
+        planSource: null,
+      });
+    }
+  );
 });
 
 describe('configureUserLocal — Auto Sync comp grant', () => {
