@@ -142,8 +142,9 @@ and WebSocket) to the new port, `apachectl graceful` once, verifies
 turn over, [waits for the old color's uploads](#waiting-for-uploads), then drains
 and deletes the old color (SIGINT → the graceful-shutdown handler, bounded by
 `kill_timeout`). The new color goes to `~/.deploy_color`, and its sha to
-`~/.deploy_last_good`, as soon as the public check passes, before those waits, so
-a run cut off during them leaves the right state for the next deploy.
+`~/.deploy_last_good`, as soon as the public check passes, and `pm2 save` runs
+then too, before those waits. A run cut off during them leaves the right state
+for the next deploy and for a reboot.
 
 The drain wait closes the only zero-downtime gap in the cutover: `apachectl
 graceful` does not switch every Apache worker at once — pre-reload children keep
@@ -185,9 +186,11 @@ The wait ends `OLD_COLOR_RETIRE_BY_SECONDS` after the new color started, whateve
 is still running. Do not raise it on its own: the new color marks jobs orphaned
 before its boot as interrupted after ten minutes, and the old color must be gone
 by then (`scheduleInterruptedJobSweep.test.ts` holds the two together). Not
-covered: an upload that needs longer than that, a file still being sent when the
-wait ends, and Notion conversions, which the new color resumes. The workflow's
-`command_timeout` has to cover the build plus this wait.
+covered: an upload that needs longer than that; a file still being sent, which is
+not counted until it starts converting; photo conversions and locked-PDF retries,
+which run in the main process and not in the counted pool; and Notion
+conversions, which the new color resumes. The workflow's `command_timeout` has to
+cover the build plus this wait.
 
 ## Smoke check
 

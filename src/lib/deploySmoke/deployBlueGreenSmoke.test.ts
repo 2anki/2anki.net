@@ -326,7 +326,8 @@ function cutover(uploadReads: string[], env: Record<string, string> = {}) {
   stub(
     at('bin', 'pm2'),
     `if [ "$1" = pid ]; then echo 42; exit; fi
-echo "pm2 $1 $2 color=$(cat "${colorFile}")" >> "${steps}"`
+echo "pm2 $1 $2 color=$(cat "${colorFile}") sha=$(cat "${at('.deploy_last_good')}" 2>/dev/null)" >> "${steps}"
+if [ "$1" = save ]; then exit "\${PM2_SAVE_STATUS:-0}"; fi`
   );
   stub(at('bin', 'sudo'), 'if [ "$1" = tee ]; then cat > /dev/null; fi');
   stub(at('bin', 'git'), 'echo deployed-sha');
@@ -364,10 +365,13 @@ echo "$answer"`
       status: run.status,
       log: run.stderr,
       stop: lines[stopAt],
+      stepsBeforeFirstRead: lines.slice(
+        0,
+        lines.findIndex((l) => l.startsWith('read '))
+      ),
       readsBeforeStop: lines
         .slice(0, stopAt)
         .filter((l) => l.startsWith('read ')),
-      lastGood: fs.readFileSync(at('.deploy_last_good'), 'utf8').trim(),
     };
   } finally {
     fs.rmSync(stateDir, { recursive: true, force: true });
@@ -417,8 +421,24 @@ describe('deploy-blue-green.sh waiting for uploads on the old color', () => {
   it('records the live color and sha before it retires the old one', () => {
     const result = cutover([IDLE]);
 
-    expect(result.stop).toBe('pm2 stop server-blue color=green');
-    expect(result.lastGood).toBe('deployed-sha');
+    expect(result.stop).toBe(
+      'pm2 stop server-blue color=green sha=deployed-sha'
+    );
+  });
+
+  it('saves the pm2 list with the new color before it waits for uploads', () => {
+    const result = cutover([IDLE]);
+
+    expect(result.stepsBeforeFirstRead).toContain(
+      'pm2 save  color=green sha=deployed-sha'
+    );
+  });
+
+  it('still retires the old color when that first save fails', () => {
+    const result = cutover([IDLE], { PM2_SAVE_STATUS: '1' });
+
+    expect(result.log).toContain('could not save the pm2 process list');
+    expect(result.stop).toContain('pm2 stop server-blue');
   });
 
   it('is given longer than the default ten minutes by the workflow', () => {

@@ -2,5 +2,5 @@
   "id": "2026-12-29-uploads-finish-during-updates",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Large files that take several minutes to convert are far less likely to fail when we update the site"
+  "title": "Large files that take several minutes to convert get more time to finish when 2anki.net updates"
 }

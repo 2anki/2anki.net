@@ -264,6 +264,10 @@ else
   # restarted safely (see issue #4016 / the 2026-08-06 outage).
   git -C "$SERVER_DIR" rev-parse HEAD > "${DEPLOY_LAST_GOOD_FILE:-$HOME/.deploy_last_good}"
 fi
+# A reboot starts what pm2 saved last. Until the new color is in that list, a
+# run cut off below would bring back only the old color, on the port Apache no
+# longer uses.
+run pm2 save || log "could not save the pm2 process list"
 
 # New color is live and verified, but `apachectl graceful` keeps the pre-reload
 # worker children alive on the OLD config until they finish their current
