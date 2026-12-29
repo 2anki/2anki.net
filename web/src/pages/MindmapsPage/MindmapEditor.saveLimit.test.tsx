@@ -586,6 +586,7 @@ describe('MindmapEditor autosave failure', () => {
       const canvas = await renderLoadedEditor();
       renameFirstNode(canvas, 'Beta blocker');
       await waitFor(() => expect(patchedFirstLabels).toEqual(['Beta blocker']));
+      await screen.findByRole('alert', {}, { timeout: 3000 });
       const fetchesBeforeRename = mapFetchCount();
 
       const title = screen.getAllByTitle('Click to rename')[0];
