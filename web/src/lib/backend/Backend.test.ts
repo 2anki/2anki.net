@@ -176,6 +176,14 @@ describe('Backend', () => {
         });
       }
     );
+
+    it('rejects without a status when the request was redirected', async () => {
+      vi.mocked(api.del).mockResolvedValue(null);
+
+      await expect(deleteConnectorUpload()).rejects.not.toHaveProperty(
+        'status'
+      );
+    });
   });
 
   describe('search', () => {
