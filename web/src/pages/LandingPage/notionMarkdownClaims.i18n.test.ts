@@ -63,6 +63,20 @@ const LINK_WORD: Record<string, string> = {
   zh: '链接',
 };
 
+const PASTE_WORD: Record<string, string> = {
+  en: 'paste',
+  de: 'füge',
+  es: 'pega',
+  fr: 'colle',
+  it: 'incoll',
+  ja: '貼',
+  nl: 'plak',
+  pl: 'wklej',
+  pt: 'cole',
+  ru: 'встав',
+  zh: '粘贴',
+};
+
 const landingIn = (locale: string) =>
   landingResources[`../../lib/i18n/locales/${locale}/landing.json`];
 
@@ -86,6 +100,7 @@ describe.each(LOCALES)('Notion and Markdown landing claims in %s', (locale) => {
     'pages.notion-to-anki.faqs.3.a',
     'pages.convert-notion-toggles-to-anki.steps.1.body',
     'pages.convert-notion-to-anki.faqs.3.a',
+    'pages.convert-notion-export-to-anki.faqs.0.a',
   ])('sends Notion users back to 2anki, not to a link, in %s', (path) => {
     expect(text(landing, path)).toContain('2anki');
   });
@@ -102,6 +117,16 @@ describe.each(LOCALES)('Notion and Markdown landing claims in %s', (locale) => {
     'pages.convert-notion-toggles-to-anki.formats.0',
   ])('promises no page link in %s', (path) => {
     expect(text(landing, path).toLowerCase()).not.toContain(LINK_WORD[locale]);
+  });
+
+  it.each([
+    'pages.convert-notion-tables-to-anki.subhead',
+    'pages.convert-notion-export-to-anki.faqs.0.a',
+  ])('asks no Notion user to paste a page or link in %s', (path) => {
+    const copy = text(landing, path).toLowerCase();
+    expect(copy).not.toContain(LINK_WORD[locale]);
+    expect(copy).not.toContain(PASTE_WORD[locale]);
+    expect(copy).toContain('notion');
   });
 
   it('tells Markdown users to start the file with a # heading', () => {
