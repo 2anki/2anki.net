@@ -13,22 +13,35 @@ const HISTORY = [
   ['2030-03-04', 9],
 ];
 
+const writtenRow = (start: string, end: string | null = null) => ({
+  properties: { Date: { date: { start, end } } },
+});
+
 describe('ExportReviewDataToNotionUseCase with a deadline', () => {
   let server: http.Server;
   let stalledAction: string | null;
   let onStall: () => void;
   let written: string[];
   let onWrite: () => void;
+  let listPages: unknown[][];
+  let onListPage: () => void;
+  let checkedDays: string[];
+  let ankiActions: string[];
 
   beforeEach(async () => {
     stalledAction = null;
     onStall = () => undefined;
     onWrite = () => undefined;
     written = [];
+    listPages = [[]];
+    onListPage = () => undefined;
+    checkedDays = [];
+    ankiActions = [];
     server = http.createServer(async (req, res) => {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk);
       const { action } = JSON.parse(Buffer.concat(chunks).toString());
+      ankiActions.push(action);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       if (action === stalledAction) {
         res.write('{"result": [');
@@ -61,7 +74,20 @@ describe('ExportReviewDataToNotionUseCase with a deadline', () => {
       { getNotionToken: async () => 'tok' } as unknown as INotionRepository,
       ankiConnectFactory,
       () => ({
-        databases: { query: async () => ({ results: [] }) },
+        databases: {
+          query: async ({ filter, start_cursor }) => {
+            if ('equals' in filter.date) {
+              checkedDays.push(filter.date.equals);
+              return { results: [] };
+            }
+            const page = Number(start_cursor ?? 0);
+            onListPage();
+            return {
+              results: listPages[page],
+              next_cursor: page + 1 < listPages.length ? `${page + 1}` : null,
+            };
+          },
+        },
         pages: {
           create: async ({ properties }) => {
             written.push(
@@ -120,5 +146,68 @@ describe('ExportReviewDataToNotionUseCase with a deadline', () => {
     await runExport();
 
     expect(written).toEqual(['2030-03-03', '2030-03-05', '2030-03-04']);
+  });
+
+  it('counts the days found in any page of the list as skipped and writes the rest', async () => {
+    listPages = [[writtenRow('2030-03-05')], [writtenRow('2030-03-03')]];
+
+    const result = await runExport(new AbortController().signal);
+
+    expect(result).toEqual({
+      exported: 1,
+      skipped: 2,
+      errors: [],
+      totalDays: 3,
+    });
+    expect(checkedDays).toEqual(['2030-03-04']);
+    expect(written).toEqual(['2030-03-04']);
+  });
+
+  it('asks Notion about a day whose row holds a time or a range, and ignores rows without a date', async () => {
+    listPages = [
+      [
+        writtenRow('2030-03-05T09:00:00.000+09:00'),
+        writtenRow('2030-03-04', '2030-03-05'),
+        { properties: { Date: { date: null } } },
+        writtenRow('2030-03-03'),
+      ],
+    ];
+
+    await runExport(new AbortController().signal);
+
+    expect(checkedDays).toEqual(['2030-03-05', '2030-03-04']);
+  });
+
+  it('stops between two pages of the list once the deadline passes', async () => {
+    const deadline = new AbortController();
+    listPages = [[], [], []];
+    const onPage = vi.fn(() => deadline.abort());
+    onListPage = onPage;
+
+    await expect(runExport(deadline.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+
+    expect(onPage).toHaveBeenCalledTimes(1);
+    expect(written).toEqual([]);
+  });
+
+  it('does not read study time when no day is missing', async () => {
+    listPages = [HISTORY.map(([day]) => writtenRow(String(day)))];
+
+    const result = await runExport(new AbortController().signal);
+
+    expect(result).toMatchObject({ exported: 0, skipped: 3, totalDays: 3 });
+    expect(ankiActions).toEqual(['getNumCardsReviewedByDay']);
+  });
+
+  it('checks every day and never lists the database for a manual export', async () => {
+    const onPage = vi.fn();
+    onListPage = onPage;
+
+    await runExport();
+
+    expect(checkedDays).toEqual(['2030-03-03', '2030-03-05', '2030-03-04']);
+    expect(onPage).not.toHaveBeenCalled();
   });
 });

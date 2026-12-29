@@ -51,7 +51,17 @@ function fakeNotion(alreadyWritten: string[] = []) {
     }),
     databases: {
       query: async ({ filter }) => {
-        const results = writtenDays.filter((day) => day === filter.date.equals);
+        const { date } = filter;
+        if ('on_or_after' in date) {
+          return {
+            results: writtenDays
+              .filter((day) => day >= date.on_or_after)
+              .map((start) => ({
+                properties: { Date: { date: { start, end: null } } },
+              })),
+          };
+        }
+        const results = writtenDays.filter((day) => day === date.equals);
         readers += 1;
         if (readers >= 2) {
           release();
@@ -183,7 +193,7 @@ function fakeAnki(days: Array<[string, number]>) {
     });
 
     afterEach(async () => {
-      schedulers.forEach((scheduler) => scheduler.shutdown());
+      await Promise.all(schedulers.map((scheduler) => scheduler.shutdown()));
       schedulers.length = 0;
       await newColorDb('notion_tokens').where({ owner }).del();
       await newColorDb('users').where({ id: owner }).del();
@@ -234,6 +244,26 @@ function fakeAnki(days: Array<[string, number]>) {
       await waitForRunRecorded();
 
       expect(notion.writtenDays).toEqual([YESTERDAY, TODAY]);
+    }, 15_000);
+
+    it('hands a running export over to the other process when the first shuts down', async () => {
+      const notion = fakeNotion();
+      const anki = fakeAnki([
+        [YESTERDAY, 9],
+        [TODAY, 12],
+      ]);
+
+      await startProcess(oldColorDb, notion, anki);
+      await vi.waitFor(() => expect(anki.historyReads()).toBe(1), {
+        timeout: 8000,
+        interval: 20,
+      });
+      await startProcess(newColorDb, notion, anki);
+      await schedulers[0].shutdown();
+      expect(await lastRunAt()).toBeNull();
+      await waitForRunRecorded();
+
+      expect([...notion.writtenDays].sort()).toEqual([YESTERDAY, TODAY]);
     }, 15_000);
 
     it('still runs a manual export while a scheduled one holds the lock', async () => {

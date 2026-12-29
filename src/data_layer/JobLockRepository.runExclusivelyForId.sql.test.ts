@@ -4,6 +4,7 @@ import KnexConfig from '../KnexConfig';
 import {
   ADVISORY_LOCK_NAMESPACES,
   JobLockRepository,
+  MAX_HELD_EXPORT_LOCKS,
   MAX_HELD_SESSION_LOCKS,
   SessionLockSlots,
 } from './JobLockRepository';
@@ -195,6 +196,38 @@ describe('JobLockRepository.runExclusivelyForId — session lock SQL', () => {
     expect(third).toEqual({ acquired: true, value: 'third' });
     expect(issued.map(({ bindings }) => bindings[1])).toEqual([55, 55, 57, 57]);
     expect(released).toEqual([1, 2]);
+  });
+
+  it('still lets a sync lock while exports hold every export slot', async () => {
+    const { database } = recordingDatabase(true);
+    const exports = new JobLockRepository(
+      database,
+      new SessionLockSlots(MAX_HELD_EXPORT_LOCKS)
+    );
+    const exportNamespace = ADVISORY_LOCK_NAMESPACES.ankifyReviewExport;
+    let finishExports: () => void = () => undefined;
+    const exporting = new Promise<void>((resolve) => {
+      finishExports = resolve;
+    });
+
+    const running = Array.from({ length: MAX_HELD_EXPORT_LOCKS }, (_, owner) =>
+      exports.runExclusivelyForId(exportNamespace, owner, () => exporting)
+    );
+    const refusedExport = await exports.runExclusivelyForId(
+      exportNamespace,
+      99,
+      async () => 'exported'
+    );
+    const sync = await new JobLockRepository(database).runExclusivelyForId(
+      NAMESPACE,
+      55,
+      async () => 'synced'
+    );
+    finishExports();
+    await Promise.all(running);
+
+    expect(refusedExport).toEqual({ acquired: false, reason: 'at_capacity' });
+    expect(sync).toEqual({ acquired: true, value: 'synced' });
   });
 
   it('frees the slot when the work throws', async () => {

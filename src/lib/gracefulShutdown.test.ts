@@ -40,6 +40,11 @@ import {
   queueMagicLinkDelivery,
   resetMagicLinkDeliveriesForTesting,
 } from '../services/magicLinkDeliveries';
+import {
+  resetAnkifyExportScheduler,
+  setAnkifyExportScheduler,
+} from './ankify/scheduler/instance';
+import { AnkifyExportScheduler } from '../services/ankify/AnkifyExportScheduler';
 
 function fakeServer(): {
   server: http.Server;
@@ -96,6 +101,7 @@ describe('gracefulShutdown', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    resetAnkifyExportScheduler();
     exitSpy.mockRestore();
     infoSpy.mockRestore();
     errorSpy.mockRestore();
@@ -140,6 +146,39 @@ describe('gracefulShutdown', () => {
       pending: 1,
       still_pending: 0,
     });
+  });
+
+  it('stops the Ankify export at once and lets it end before the database pool closes', async () => {
+    vi.useFakeTimers();
+    const order: string[] = [];
+    setAnkifyExportScheduler({
+      shutdown: async () => {
+        order.push('export told to stop');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        order.push('export lock freed');
+      },
+    } as unknown as AnkifyExportScheduler);
+    drainMock.mockImplementation(async () => {
+      order.push('conversion pool draining');
+    });
+    const { server } = fakeServer();
+    const { db } = fakeDatabase({
+      destroy: async () => {
+        order.push('database destroyed');
+      },
+    });
+
+    const done = gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(20);
+    await done;
+
+    expect(order).toEqual([
+      'export told to stop',
+      'conversion pool draining',
+      'export lock freed',
+      'database destroyed',
+    ]);
+    expect(exitSpy).toHaveBeenCalledWith(0);
   });
 
   it('stops waiting on a hung magic-link delivery at its budget and still exits 0', async () => {
@@ -472,6 +511,7 @@ describe('gracefulShutdown', () => {
       expect.stringMatching(/^Magic-link deliveries drained in \d+ms$/),
       expect.stringMatching(/^Events sink drained in \d+ms$/),
       expect.stringMatching(/^In-process jobs drained in \d+ms$/),
+      expect.stringMatching(/^Ankify export drained in \d+ms$/),
       expect.stringMatching(/^Database pool drained in \d+ms$/),
     ]);
   });

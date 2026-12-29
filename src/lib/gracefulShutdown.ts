@@ -6,6 +6,7 @@ import {
   POOL_CLOSE_TIMEOUT_MS,
 } from './conversionPool';
 import { clearSchedulerTimers } from './scheduling/timerRegistry';
+import { shutdownAnkifyExportScheduler } from './ankify/scheduler/instance';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { drainMagicLinkDeliveries } from '../services/magicLinkDeliveries';
 import JobRepository from '../data_layer/JobRepository';
@@ -64,6 +65,7 @@ type DrainPhase =
   | 'Events sink'
   | 'In-process jobs'
   | 'Conversion pool'
+  | 'Ankify export'
   | 'Database pool';
 
 export function describeActiveResources(): Record<string, number> {
@@ -132,6 +134,8 @@ export async function gracefulShutdown(
   if (clearedTimers > 0) {
     console.info(`Cleared ${clearedTimers} scheduler timer(s)`);
   }
+
+  const ankifyExportStopped = shutdownAnkifyExportScheduler();
 
   const startedAt = Date.now();
   let phase: DrainPhase = 'HTTP server and conversion pool';
@@ -233,6 +237,9 @@ export async function gracefulShutdown(
       console.error('Failing in-process jobs failed:', err);
     }
   });
+
+  phase = 'Ankify export';
+  await timedPhase('Ankify export', () => ankifyExportStopped);
 
   phase = 'Database pool';
   await timedPhase('Database pool', async () => {

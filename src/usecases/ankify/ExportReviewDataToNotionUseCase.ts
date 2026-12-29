@@ -1,10 +1,7 @@
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { INotionRepository } from '../../data_layer/NotionRespository';
-import {
-  AnkiConnectClient,
-  AnkiConnectUnreachableError,
-} from '../../services/ankify/AnkiConnectClient';
+import { AnkiConnectClient } from '../../services/ankify/AnkiConnectClient';
 import { NoActiveAnkifyClientError } from './SendUploadToRacUseCase';
 
 export class NotionNotConnectedError extends Error {
@@ -76,8 +73,12 @@ export interface NotionPagesClient {
 export interface NotionDatabasesClient {
   query(params: {
     database_id: string;
-    filter: { property: string; date: { equals: string } };
-  }): Promise<{ results: unknown[] }>;
+    filter: {
+      property: string;
+      date: { equals: string } | { on_or_after: string };
+    };
+    start_cursor?: string;
+  }): Promise<{ results: unknown[]; next_cursor?: string | null }>;
 }
 
 export interface NotionExportClient {
@@ -94,6 +95,25 @@ export type AnkiConnectFactoryForExport = (
   apiKey: string | null,
   deadline?: AbortSignal
 ) => AnkiConnectClient;
+
+type ReviewDay = [date: string, reviewCount: number];
+
+interface TrackerKeys {
+  dateKey: string;
+  reviewsKey: string;
+  timeSpentKey: string | null;
+}
+
+const singleDayOf = (page: unknown, dateKey: string): string | null => {
+  const { properties } = page as {
+    properties?: Record<
+      string,
+      { date?: { start: string; end: string | null } | null }
+    >;
+  };
+  const date = properties?.[dateKey]?.date;
+  return date == null || date.end != null ? null : date.start;
+};
 
 export class ExportReviewDataToNotionUseCase {
   constructor(
@@ -127,28 +147,27 @@ export class ExportReviewDataToNotionUseCase {
       input.deadline
     );
 
-    const { filtered, minutesByDay } = await this.loadHistory(
-      ac,
-      input.dateRangeDays
-    );
-
+    const days = await this.loadReviewDays(ac, input.dateRangeDays);
     const notion = this.notionClient(token);
-    const keys = await this.resolveSchemaKeys(notion, input.databaseId);
+    if (input.deadline != null) {
+      return this.exportUnwrittenDays({
+        ac,
+        notion,
+        databaseId: input.databaseId,
+        days,
+        deadline: input.deadline,
+      });
+    }
 
+    const minutesByDay = await this.loadStudyMinutes(ac);
+    const keys = await this.resolveSchemaKeys(notion, input.databaseId);
     const result: ExportReviewDataResult = {
       exported: 0,
       skipped: 0,
       errors: [],
-      totalDays: filtered.length,
+      totalDays: days.length,
     };
-
-    const days =
-      input.deadline == null
-        ? filtered
-        : [...filtered].sort(([a], [b]) => b.localeCompare(a));
-
     for (const [date, reviewCount] of days) {
-      input.deadline?.throwIfAborted();
       await this.exportDay({
         notion,
         databaseId: input.databaseId,
@@ -159,50 +178,106 @@ export class ExportReviewDataToNotionUseCase {
         result,
       });
     }
-
     return result;
   }
 
-  private async loadHistory(
+  private async exportUnwrittenDays(args: {
+    ac: AnkiConnectClient;
+    notion: NotionExportClient;
+    databaseId: string;
+    days: ReviewDay[];
+    deadline: AbortSignal;
+  }): Promise<ExportReviewDataResult> {
+    const { ac, notion, databaseId, days, deadline } = args;
+    const keys = await this.resolveSchemaKeys(notion, databaseId);
+    const newestFirst = [...days].sort(([a], [b]) => b.localeCompare(a));
+    const written = await this.listWrittenDays({
+      notion,
+      databaseId,
+      dateKey: keys.dateKey,
+      oldestDay: newestFirst[newestFirst.length - 1]?.[0],
+      deadline,
+    });
+    const unwritten = newestFirst.filter(([date]) => !written.has(date));
+    const result: ExportReviewDataResult = {
+      exported: 0,
+      skipped: days.length - unwritten.length,
+      errors: [],
+      totalDays: days.length,
+    };
+    if (unwritten.length === 0) {
+      return result;
+    }
+
+    const minutesByDay = await this.loadStudyMinutes(ac);
+    for (const [date, reviewCount] of unwritten) {
+      deadline.throwIfAborted();
+      await this.exportDay({
+        notion,
+        databaseId,
+        date,
+        reviewCount,
+        keys,
+        minutesByDay,
+        result,
+      });
+    }
+    return result;
+  }
+
+  private async listWrittenDays(args: {
+    notion: NotionExportClient;
+    databaseId: string;
+    dateKey: string;
+    oldestDay: string | undefined;
+    deadline: AbortSignal;
+  }): Promise<Set<string>> {
+    const { notion, databaseId, dateKey, oldestDay, deadline } = args;
+    const written = new Set<string>();
+    if (oldestDay == null) {
+      return written;
+    }
+    let cursor: string | undefined;
+    do {
+      deadline.throwIfAborted();
+      const page = await notion.databases.query({
+        database_id: databaseId,
+        filter: { property: dateKey, date: { on_or_after: oldestDay } },
+        start_cursor: cursor,
+      });
+      for (const row of page.results) {
+        const day = singleDayOf(row, dateKey);
+        if (day != null) written.add(day);
+      }
+      cursor = page.next_cursor ?? undefined;
+    } while (cursor != null);
+    return written;
+  }
+
+  private async loadReviewDays(
     ac: AnkiConnectClient,
     dateRangeDays: number | undefined
-  ): Promise<{
-    filtered: Array<[string, number]>;
-    minutesByDay: Map<string, number>;
-  }> {
-    let raw: Array<[string, number]>;
-    try {
-      raw = await ac.getNumCardsReviewedByDay();
-    } catch (error) {
-      if (error instanceof AnkiConnectUnreachableError) {
-        throw error;
-      }
-      throw error;
-    }
+  ): Promise<ReviewDay[]> {
+    const raw = await ac.getNumCardsReviewedByDay();
+    return dateRangeDays != null && dateRangeDays > 0
+      ? raw.slice(-dateRangeDays)
+      : raw;
+  }
 
-    let minutesByDay: Map<string, number>;
+  private async loadStudyMinutes(
+    ac: AnkiConnectClient
+  ): Promise<Map<string, number>> {
     try {
-      minutesByDay = await ac.getReviewMinutesByDay();
+      return await ac.getReviewMinutesByDay();
     } catch {
-      minutesByDay = new Map();
+      return new Map();
     }
-
-    const filtered =
-      dateRangeDays != null && dateRangeDays > 0
-        ? raw.slice(-dateRangeDays)
-        : raw;
-
-    return { filtered, minutesByDay };
   }
 
   private async resolveSchemaKeys(
     notion: NotionExportClient,
     databaseId: string
-  ): Promise<{
-    dateKey: string;
-    reviewsKey: string;
-    timeSpentKey: string | null;
-  }> {
+  ): Promise<TrackerKeys> {
     const schema = await notion.getSchema(databaseId);
     const dateKey = findTrackerPropertyKey(schema, 'Date', 'date');
     const reviewsKey = findTrackerPropertyKey(schema, 'Reviews', 'number');
@@ -226,7 +301,7 @@ export class ExportReviewDataToNotionUseCase {
     databaseId: string;
     date: string;
     reviewCount: number;
-    keys: { dateKey: string; reviewsKey: string; timeSpentKey: string | null };
+    keys: TrackerKeys;
     minutesByDay: Map<string, number>;
     result: ExportReviewDataResult;
   }): Promise<void> {
