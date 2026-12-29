@@ -46,6 +46,10 @@
       "title": "Impossible de charger ceci depuis Notion.",
       "detail": "Réessaie dans une minute. Si le problème persiste, vérifie que la page est partagée avec l'intégration 2anki dans Notion, ou écris à support@2anki.net."
     },
+    "notionConnectionLookupFailed": {
+      "title": "Impossible de vérifier ta connexion à Notion.",
+      "detail": "Réessaie dans une minute. Si le problème persiste, écris à support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Tu as atteint ta limite mensuelle.",
       "detail": "Passe à une offre supérieure pour convertir plus de paquets ce mois-ci.",

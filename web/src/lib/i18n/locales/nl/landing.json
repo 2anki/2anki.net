@@ -129,7 +129,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "AI-flashcards voor Anki, geschreven uit je eigen aantekeningen",
-      "subhead": "Upload een pdf of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand.",
+      "subhead": "Upload een PDF of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand.",
       "faqs": {
         "0": {
           "q": "Wat doet de AI?",

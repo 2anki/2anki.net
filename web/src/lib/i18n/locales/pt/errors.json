@@ -46,6 +46,10 @@
       "title": "Não conseguimos carregar isso do Notion.",
       "detail": "Tente de novo em um minuto. Se o problema continuar, confira se a página está compartilhada com a integração do 2anki no Notion ou envie um e-mail para support@2anki.net."
     },
+    "notionConnectionLookupFailed": {
+      "title": "Não conseguimos verificar sua conexão com o Notion.",
+      "detail": "Tente de novo em um minuto. Se o problema continuar, envie um e-mail para support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Você atingiu seu limite mensal.",
       "detail": "Faça upgrade do seu plano para converter mais baralhos neste mês.",

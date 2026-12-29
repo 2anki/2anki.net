@@ -46,6 +46,10 @@
       "title": "No pudimos cargar esto desde Notion.",
       "detail": "Vuelve a intentarlo en un minuto. Si el problema persiste, comprueba que la página esté compartida con la integración de 2anki en Notion o escribe a support@2anki.net."
     },
+    "notionConnectionLookupFailed": {
+      "title": "No pudimos comprobar tu conexión con Notion.",
+      "detail": "Vuelve a intentarlo en un minuto. Si el problema persiste, escribe a support@2anki.net."
+    },
     "monthlyLimit": {
       "title": "Has alcanzado tu límite mensual.",
       "detail": "Mejora tu plan para convertir más mazos este mes.",
