@@ -209,6 +209,7 @@ import {
   serverDateMs,
 } from './helpers/findRecoveredUpload';
 import { joinLiveSentences } from './helpers/joinLiveSentences';
+import { unpackedTooLargeStepKey } from '../../../../lib/upload/unpackedTooLargeStep';
 import {
   largestFileName,
   oversizedUploadStepKey,
@@ -2048,7 +2049,11 @@ function UploadForm({
   // for a file's size differs.
   const applyRemoteUploadResponse = async (
     request: Response,
-    picked: { filename: string | null; sizeBytes: number | null }
+    picked: {
+      filename: string | null;
+      sizeBytes: number | null;
+      soleFileName: string | null;
+    }
   ): Promise<void> => {
     if (request.redirected) {
       const redirectUrl = new URL(request.url, globalThis.location.origin);
@@ -2076,7 +2081,7 @@ function UploadForm({
     }
     if (request.status !== 200) {
       const message = await extractErrorMessage(request);
-      setTooLargeFileName(null);
+      setTooLargeFileName(picked.soleFileName);
       setLocalError(message);
       setZoneState(zoneStateForUploadError(message));
       return;
@@ -2111,6 +2116,7 @@ function UploadForm({
       await applyRemoteUploadResponse(request, {
         filename: first?.name ?? null,
         sizeBytes: first?.bytes ?? null,
+        soleFileName: files.length === 1 ? first.name : null,
       });
     } catch (error) {
       setLocalError(toFriendlyThrownError(error));
@@ -2169,6 +2175,7 @@ function UploadForm({
       await applyRemoteUploadResponse(request, {
         filename: first?.name ?? null,
         sizeBytes: first?.sizeBytes ?? null,
+        soleFileName: files.length === 1 ? first.name : null,
       });
     } catch (error) {
       setLocalError(toFriendlyThrownError(error));
@@ -4638,6 +4645,8 @@ function UploadForm({
         };
     if (localError?.code === 'too_large') {
       classified.detail = t(oversizedUploadStepKey(tooLargeFileName));
+    } else if (localError?.code === 'zip_too_large') {
+      classified.detail = t(unpackedTooLargeStepKey(tooLargeFileName));
     }
     const errorText = classified.detail
       ? `${classified.title} ${classified.detail}`

@@ -276,3 +276,53 @@ describe('UploadForm refusal of a page nested too deeply, in German', () => {
     expect(container.textContent).not.toContain('nested inside each other');
   });
 });
+
+describe('UploadForm refusal of a PowerPoint that unpacks past the limit, in German', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('de');
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the German PowerPoint step for zip_too_large, not the English server message', async () => {
+    const jsonBody = {
+      code: 'zip_too_large',
+      message:
+        'This upload is too large to process — it decompresses to over 2.0 GB. Split it into smaller uploads and try again.',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 400,
+        clone: () => ({ json: () => Promise.resolve(jsonBody) }),
+        text: () => Promise.resolve(JSON.stringify(jsonBody)),
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+      })
+    );
+    const { container } = renderUploadForm();
+    const input = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      value: [new File(['x'], 'slides.pptx')],
+    });
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
+    expect(
+      await screen.findByText(
+        'Dieser Upload ist zu groß für die Verarbeitung. Teile die Präsentation in kleinere Dateien mit weniger Folien auf oder komprimiere ihre Bilder und lade sie dann erneut hoch.'
+      )
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toContain('decompresses');
+    expect(container.textContent).not.toContain('too large to process');
+  });
+});

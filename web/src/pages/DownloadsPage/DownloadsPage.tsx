@@ -345,6 +345,7 @@ interface FailurePanelRescue {
 
 function renderFailurePanelContent(
   source: DeckRow['source'],
+  fileName: string | null,
   reason: string,
   onMapColumns: () => void,
   rescue: FailurePanelRescue
@@ -365,7 +366,7 @@ function renderFailurePanelContent(
   return (
     <ConversionResult
       variant="failed"
-      title={null}
+      title={fileName}
       failureReason={reason}
       source={source === 'notion' ? 'notion' : 'upload'}
       onMapColumns={onMapColumns}
@@ -1205,6 +1206,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       >
                                         {renderFailurePanelContent(
                                           row.source,
+                                          row.job.title,
                                           row.job.job_reason_failure,
                                           () => setMappingModalJob(row.job),
                                           {

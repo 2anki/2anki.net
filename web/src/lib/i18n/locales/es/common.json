@@ -97,6 +97,10 @@
       "zip": "Exporta menos páginas de Notion a la vez o reparte los archivos en ZIP más pequeños.",
       "office": "Comprime las imágenes que contiene, guarda una copia y sube esa."
     },
+    "unpackedTooLargeStep": {
+      "pptx": "Divide la presentación en archivos más pequeños con menos diapositivas o comprime sus imágenes, y vuelve a subirla.",
+      "docx": "Divide el documento en archivos más pequeños o comprime sus imágenes, y vuelve a subirlo."
+    },
     "dropzone": {
       "dropActive": "Suéltalo aquí mismo",
       "dropIdle": "Suelta tus archivos aquí",

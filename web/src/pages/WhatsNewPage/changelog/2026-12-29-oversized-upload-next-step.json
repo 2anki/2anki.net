@@ -2,5 +2,5 @@
   "id": "2026-12-29-oversized-upload-next-step",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "An upload over the size limit says what to do next for your file: split the PDF, export fewer Notion pages, or compress pictures"
+  "title": "A file that is too large to convert says what to do next for that file: split the PDF, export fewer Notion pages, or use fewer slides and smaller pictures"
 }

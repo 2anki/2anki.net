@@ -742,6 +742,27 @@ describe('DownloadsPage failure reason panel', () => {
     ).toBeInTheDocument();
   });
 
+  it('gives a PowerPoint job that unpacked past the limit the PowerPoint step', () => {
+    mockJobs = [
+      buildJob({
+        status: 'failed',
+        title: 'slides.pptx',
+        job_reason_failure:
+          'This upload is too large to process — it decompresses to over 2.0 GB. Split it into smaller uploads and try again.',
+      }),
+    ];
+    renderAt('/downloads');
+    fireEvent.click(
+      screen.getByRole('button', { name: /Show failure reason/i })
+    );
+
+    expect(
+      screen.getByText(
+        'This upload is too large to process. Split the presentation into smaller files with fewer slides each, or compress its pictures, then upload again.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('wraps the failure reason in the element the narrow-screen sticky rules select', () => {
     mockJobs = [
       buildJob({

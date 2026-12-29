@@ -30,6 +30,7 @@ import type {
   RescueCandidate,
   RescueRule,
 } from '../../../../lib/upload/isRescueCandidate';
+import { unpackedTooLargeStepKey } from '../../../../lib/upload/unpackedTooLargeStep';
 import type {
   UploadErrorBody,
   UploadErrorCode,
@@ -71,7 +72,7 @@ const TRUNCATED_PRICING_HREF = '/pricing/?source=truncated-conversion';
 // src/lib/zip/damagedZip.parity.test.ts fails if the server copy drifts.
 const DAMAGED_ZIP_MARKER = 'Part of this zip file is damaged';
 const INCOMPLETE_ZIP_MARKER = 'This zip file is incomplete';
-const ZIP_TOO_LARGE_MARKER = 'too large to process. Split';
+const ZIP_TOO_LARGE_MARKER = 'This upload is too large to process';
 const PDF_PAGE_LIMIT_MARKER = 'pages, over the limit without a plan';
 const TIME_BUDGET_MARKER = 'longer than the time budget';
 // src/infrastracture/adapters/fileConversion/notAPowerPoint.parity.test.ts
@@ -378,13 +379,14 @@ function RescueOffer({
 }
 
 function FailedVariant({
+  title,
   failureReason,
   source,
   onMapColumns,
   rescue = [],
   onRescue,
   rescueStatus = null,
-}: Omit<FailedProps, 'variant' | 'title'>) {
+}: Omit<FailedProps, 'variant'>) {
   const { t } = useTranslation();
   if (source === 'notion' && failureReason === NOTION_TOKEN_EXPIRED_REASON) {
     return (
@@ -523,6 +525,9 @@ function FailedVariant({
     errorBody.code === 'too_large' && source === 'notion'
       ? classifyNotionTooLarge()
       : classifyUploadError(errorBody);
+  if (errorBody.code === 'zip_too_large') {
+    friendly.detail = t(unpackedTooLargeStepKey(title));
+  }
   return (
     <>
       <p>
@@ -583,6 +588,7 @@ export function ConversionResult(props: Readonly<ConversionResultProps>) {
 
   return (
     <FailedVariant
+      title={props.title}
       failureReason={props.failureReason}
       source={props.source}
       onMapColumns={props.onMapColumns}

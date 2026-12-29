@@ -1143,78 +1143,84 @@ describe('UploadForm gives a next step that fits the oversized file', () => {
     await settle();
   });
 
-  it('keeps the generic step when the server refuses a Dropbox import after a local PDF failed', async () => {
-    const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
-    process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
-    const dropboxWindow = window as unknown as { Dropbox?: unknown };
-    dropboxWindow.Dropbox = {
-      choose: ({ success }: { success: (files: unknown[]) => void }) => {
-        success([
-          {
-            id: 'id:1',
-            name: 'export.zip',
-            bytes: 200,
-            icon: 'page_white_compressed',
-            isDir: false,
-            link: 'https://dl.dropboxusercontent.com/x/export.zip',
-            linkType: 'direct',
-          },
-        ]);
-      },
-    };
-    try {
-      setLocals(signedInFree, {
-        refetch: vi
-          .fn()
-          .mockResolvedValue({ status: 'error', data: undefined }),
-      });
-      const fetchMock = vi.fn((url: string) =>
-        url === '/api/upload/file' || url === '/api/upload/dropbox'
-          ? Promise.resolve(
-              new Response(
-                JSON.stringify({
-                  code: 'too_large',
-                  message: 'Upload failed.',
-                }),
-                {
-                  status: 413,
-                  headers: { 'Content-Type': 'application/json' },
-                }
+  it.each([
+    ['one picked ZIP', ['export.zip'], ZIP_STEP],
+    ['two picked ZIPs', ['export.zip', 'notes.zip'], GENERIC_STEP],
+  ])(
+    'gives a refused Dropbox import of %s its own step, not the earlier local PDF one',
+    async (_label, names, step) => {
+      const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
+      process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+      const dropboxWindow = window as unknown as { Dropbox?: unknown };
+      dropboxWindow.Dropbox = {
+        choose: ({ success }: { success: (files: unknown[]) => void }) => {
+          success(
+            names.map((name, index) => ({
+              id: `id:${index}`,
+              name,
+              bytes: 200,
+              icon: 'page_white_compressed',
+              isDir: false,
+              link: `https://dl.dropboxusercontent.com/x/${name}`,
+              linkType: 'direct',
+            }))
+          );
+        },
+      };
+      try {
+        setLocals(signedInFree, {
+          refetch: vi
+            .fn()
+            .mockResolvedValue({ status: 'error', data: undefined }),
+        });
+        const fetchMock = vi.fn((url: string) =>
+          url === '/api/upload/file' || url === '/api/upload/dropbox'
+            ? Promise.resolve(
+                new Response(
+                  JSON.stringify({
+                    code: 'too_large',
+                    message: 'Upload failed.',
+                  }),
+                  {
+                    status: 413,
+                    headers: { 'Content-Type': 'application/json' },
+                  }
+                )
               )
-            )
-          : Promise.resolve(new Response(null, { status: 204 }))
-      );
-      vi.stubGlobal('fetch', fetchMock);
-      const { container } = renderForm();
+            : Promise.resolve(new Response(null, { status: 204 }))
+        );
+        vi.stubGlobal('fetch', fetchMock);
+        const { container } = renderForm();
 
-      await pickAndSubmit(container, [
-        fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
-      ]);
-      await screen.findByText(
-        `This file is too large to convert in one go. ${PDF_STEP}`
-      );
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      });
-      await act(async () => {
-        (
-          container.querySelector(
-            'button[aria-label="Choose from Dropbox"]'
-          ) as HTMLButtonElement
-        ).click();
-      });
-
-      expect(
+        await pickAndSubmit(container, [
+          fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+        ]);
         await screen.findByText(
-          `This file is too large to convert in one go. ${GENERIC_STEP}`
-        )
-      ).toBeInTheDocument();
-      await settle();
-    } finally {
-      delete dropboxWindow.Dropbox;
-      process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
+          `This file is too large to convert in one go. ${PDF_STEP}`
+        );
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        });
+        await act(async () => {
+          (
+            container.querySelector(
+              'button[aria-label="Choose from Dropbox"]'
+            ) as HTMLButtonElement
+          ).click();
+        });
+
+        expect(
+          await screen.findByText(
+            `This file is too large to convert in one go. ${step}`
+          )
+        ).toBeInTheDocument();
+        await settle();
+      } finally {
+        delete dropboxWindow.Dropbox;
+        process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
+      }
     }
-  });
+  );
 
   it('tells a user who sent too many files to put them in one ZIP', async () => {
     setLocals(signedInFree);
@@ -1232,4 +1238,33 @@ describe('UploadForm gives a next step that fits the oversized file', () => {
       )
     ).toBeInTheDocument();
   });
+
+  it.each([
+    [
+      'slides.pptx',
+      'Split the presentation into smaller files with fewer slides each, or compress its pictures, then upload again.',
+    ],
+    [
+      'notes.docx',
+      'Split the document into smaller files, or compress its pictures, then upload again.',
+    ],
+    ['Export-1234.zip', 'Split it into smaller uploads and try again.'],
+  ])(
+    'tells a user whose %s unpacks past the limit what to do',
+    async (name, step) => {
+      setLocals(signedInFree);
+      stubServerAnswer(400, {
+        code: 'zip_too_large',
+        message:
+          'This upload is too large to process — it decompresses to over 2.0 GB. Split it into smaller uploads and try again.',
+      });
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [fileOfSize(name, 1024)]);
+
+      expect(
+        await screen.findByText(`This upload is too large to process. ${step}`)
+      ).toBeInTheDocument();
+    }
+  );
 });
