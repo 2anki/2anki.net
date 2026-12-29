@@ -162,6 +162,29 @@ describe('EditorPage (new)', () => {
     });
     expect(save.mock.calls[0][0].name).toBe('My Basic');
   });
+
+  it('labels a picked preset field rows by number and suppresses their names', async () => {
+    renderEditor('new', '/templates/new');
+    fireEvent.click(
+      await screen.findByRole('button', { name: /blank basic/i })
+    );
+    const firstFieldName = await screen.findByRole('textbox', {
+      name: 'Field 1 name',
+    });
+
+    expect(firstFieldName).toHaveValue('Front');
+    expect(firstFieldName.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove field 1' })
+    ).toBeInTheDocument();
+    expect(
+      document.querySelectorAll(
+        ['aria-label', 'placeholder']
+          .map((attribute) => `[${attribute}*="Front"], [${attribute}*="Back"]`)
+          .join(', ')
+      )
+    ).toHaveLength(0);
+  });
 });
 
 describe('EditorPage (edit)', () => {
