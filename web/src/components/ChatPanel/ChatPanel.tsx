@@ -242,15 +242,21 @@ function ChipIcon({ mimeType }: Readonly<{ mimeType: string }>) {
   );
 }
 
-const graphemeSegmenter = new Intl.Segmenter(undefined, {
-  granularity: 'grapheme',
-});
+function splitIntoWholeUnits(text: string): string[] {
+  if (typeof Intl.Segmenter === 'function') {
+    const segmenter = new Intl.Segmenter(undefined, {
+      granularity: 'grapheme',
+    });
+    return Array.from(segmenter.segment(text), ({ segment }) => segment);
+  }
+  return Array.from(text);
+}
 
 function sliceWholeGraphemes(text: string, maxLength: number): string {
   let kept = '';
-  for (const { segment } of graphemeSegmenter.segment(text)) {
-    if (kept.length + segment.length > maxLength) break;
-    kept += segment;
+  for (const unit of splitIntoWholeUnits(text)) {
+    if (kept.length + unit.length > maxLength) break;
+    kept += unit;
   }
   return kept;
 }

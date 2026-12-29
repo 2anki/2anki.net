@@ -1648,6 +1648,16 @@ describe('ChatPanel — file-only send', () => {
       `${'x'.repeat(24)}${combiningAcute}${'z'.repeat(10)}.pdf`,
       `${'x'.repeat(24)}….pdf`,
     ],
+    [
+      'ZWJ family that fits',
+      `${'x'.repeat(17)}${family}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(17)}${family}….pdf`,
+    ],
+    [
+      'combining accent that fits',
+      `${'x'.repeat(23)}${combiningAcute}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}${combiningAcute}….pdf`,
+    ],
   ])(
     'keeps a %s whole when the attached name is shortened',
     async (_kind, name, expected) => {
@@ -1657,6 +1667,33 @@ describe('ChatPanel — file-only send', () => {
       expect(chipName.textContent).toBe(expected);
     }
   );
+
+  describe('without Intl.Segmenter', () => {
+    const originalSegmenter = Intl.Segmenter;
+
+    beforeEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter = undefined;
+    });
+
+    afterEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter =
+        originalSegmenter;
+    });
+
+    it('still loads the module', async () => {
+      vi.resetModules();
+      const loaded = await import('./ChatPanel');
+      expect(typeof loaded.default).toBe('function');
+    });
+
+    it('shortens a name without splitting a surrogate pair', async () => {
+      renderChatPanel();
+      const name = `${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`;
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(`${'x'.repeat(23)}😀….pdf`);
+    });
+  });
 
   it('sends a file with no text as the default instruction', async () => {
     mockPostMultipart.mockResolvedValueOnce(

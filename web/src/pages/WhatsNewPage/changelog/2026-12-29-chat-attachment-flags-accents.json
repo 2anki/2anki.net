@@ -2,5 +2,5 @@
   "id": "2026-12-29-chat-attachment-flags-accents",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Chat attachment names keep flags, skin tones, keycaps and accented letters intact when shortened"
+  "title": "Chat attachment names keep flags, skin tones, and accented letters whole when shortened"
 }
