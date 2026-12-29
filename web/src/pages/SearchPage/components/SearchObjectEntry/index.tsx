@@ -14,6 +14,10 @@ import {
   type MonthlyLimitRefusal,
 } from '../../../../lib/limits/monthlyLimitRefusal';
 import { notionPageLink } from '../../../../lib/notion/notionLinkWithoutTitle';
+import type {
+  ConversionOutcome,
+  FinishedJobStatus,
+} from '../../helpers/useConversionJobs';
 import { BlockIcon } from '../BlockIcon';
 import styles from './SearchObjectEntry.module.css';
 
@@ -27,12 +31,15 @@ interface Props {
   setFavorites: Dispatch<SetStateAction<NotionObject[]>>;
   setError: ErrorHandlerType;
   conversionRunningElsewhere?: boolean;
-  onConversionRunning?: () => void;
+  conversionOutcome?: ConversionOutcome;
+  onConversionQueued?: (jobId: number | null) => void;
+  onOneAtATimeRefused?: () => void;
 }
 
 type ConvertStatus =
   | 'idle'
   | 'queued'
+  | 'finished'
   | 'in_progress'
   | 'paywall'
   | 'oneAtATime'
@@ -45,6 +52,21 @@ const getType = (data: string | { object: string }): string | null => {
   }
   return typeof data === 'string' ? data : null;
 };
+
+const FINISHED_STATUS_KEYS: Readonly<Record<FinishedJobStatus, string>> = {
+  done: 'common:status.done',
+  failed: 'common:status.failed',
+  cancelled: 'common:status.cancelled',
+  interrupted: 'common:status.interrupted',
+};
+
+const queuedJobId = (body: unknown): number | null =>
+  typeof body === 'object' &&
+  body != null &&
+  'jobId' in body &&
+  typeof body.jobId === 'number'
+    ? body.jobId
+    : null;
 
 const isOneAtATimeRefusal = (body: unknown): boolean =>
   typeof body === 'object' &&
@@ -61,7 +83,9 @@ function SearchObjectEntry(props: Readonly<Props>) {
     type,
     setError,
     conversionRunningElsewhere = false,
-    onConversionRunning,
+    conversionOutcome,
+    onConversionQueued,
+    onOneAtATimeRefused,
   } = props;
   const oneAtATimeCueId = useId();
   const { t, i18n } = useTranslation('search');
@@ -79,6 +103,20 @@ function SearchObjectEntry(props: Readonly<Props>) {
       setStatus('idle');
     }
   }
+  const [outcomeSeen, setOutcomeSeen] = useState(conversionOutcome);
+  if (outcomeSeen !== conversionOutcome) {
+    setOutcomeSeen(conversionOutcome);
+    if (conversionOutcome != null && status === 'queued') {
+      setStatus(conversionOutcome === 'removed' ? 'idle' : 'finished');
+    }
+  }
+  const finishedStatusKey =
+    status === 'finished' &&
+    conversionOutcome != null &&
+    conversionOutcome !== 'removed'
+      ? FINISHED_STATUS_KEYS[conversionOutcome]
+      : null;
+  const isReady = status === 'idle' || status === 'finished';
   const [monthlyLimit, setMonthlyLimit] = useState<MonthlyLimitRefusal | null>(
     null
   );
@@ -98,7 +136,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
   };
 
   const handleConvert = () => {
-    if (status !== 'idle') return;
+    if (!isReady) return;
     setStatus('in_progress');
     get2ankiApi()
       .convert(id, getType(type), title)
@@ -107,14 +145,14 @@ function SearchObjectEntry(props: Readonly<Props>) {
           const body = await response.json().catch(() => null);
           setRestarted(body?.restarted === true);
           setStatus('queued');
-          onConversionRunning?.();
+          onConversionQueued?.(queuedJobId(body));
         } else if (response.status === 409) {
           setStatus('conflict');
         } else if (response.status === 402) {
           const body: unknown = await response.json().catch(() => null);
           if (isOneAtATimeRefusal(body)) {
             setStatus('oneAtATime');
-            onConversionRunning?.();
+            onOneAtATimeRefused?.();
           } else {
             setMonthlyLimit(monthlyLimitRefusalFromBody(body));
             setStatus('paywall');
@@ -135,8 +173,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const isConverting = status === 'in_progress';
   const isQueued = status === 'queued';
   const showsOneAtATimeCue =
-    status === 'oneAtATime' ||
-    (status === 'idle' && conversionRunningElsewhere);
+    status === 'oneAtATime' || (isReady && conversionRunningElsewhere);
 
   return (
     <div
@@ -161,6 +198,12 @@ function SearchObjectEntry(props: Readonly<Props>) {
         {status === 'queued' && (
           <span className={styles.convertStatus}>
             {restarted ? t('entry.remaking') : t('entry.added')}
+            <Link to="/downloads">{t('entry.view')}</Link>
+          </span>
+        )}
+        {finishedStatusKey != null && (
+          <span className={styles.convertStatus}>
+            {t(finishedStatusKey)} ·{' '}
             <Link to="/downloads">{t('entry.view')}</Link>
           </span>
         )}

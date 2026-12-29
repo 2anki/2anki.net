@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-notion-page-shows-finished",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "A Notion page you convert now shows when its deck is done or failed, without reloading, and Favorites clears the free plan wait message too"
+}
