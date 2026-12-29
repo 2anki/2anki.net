@@ -7,6 +7,7 @@ import { ErrorPresenter } from '../../components/errors/ErrorPresenter';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { UserNotice } from '../../lib/errors/UserNotice';
+import { notionLinkWithoutTitle } from '../../lib/notion/notionLinkWithoutTitle';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './PreviewPage.module.css';
 import { usePreviewStream } from './usePreviewStream';
@@ -216,7 +217,7 @@ export default function PreviewPage({ setError }: Readonly<PreviewPageProps>) {
               {pageUrl && (
                 <a
                   className={styles.pageLink}
-                  href={pageUrl}
+                  href={notionLinkWithoutTitle(pageUrl)}
                   target="_blank"
                   rel="noreferrer"
                 >

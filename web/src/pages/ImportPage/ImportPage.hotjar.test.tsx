@@ -33,7 +33,7 @@ vi.mock('./hooks/useImportJob', () => ({
   default: () => ({
     phase: 'completed',
     progress: { total_notes: 3, imported: 3 },
-    notionPageUrl: null,
+    notionPageUrl: `https://www.notion.so/Qzx-synthetic-import-${'a'.repeat(32)}`,
     truncated: false,
     submit: vi.fn(),
     reset: vi.fn(),
@@ -96,5 +96,18 @@ describe('Anki to Notion import Hotjar suppression', () => {
     expect(
       screen.getByText(/3 notes added to your/).closest('[data-hj-suppress]')
     ).not.toBeNull();
+  });
+
+  it('links to the imported Notion page without its title slug', () => {
+    render(
+      <MemoryRouter>
+        <ImportPage setError={vi.fn()} />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'Open in Notion' })
+    ).toHaveAttribute('href', `https://www.notion.so/${'a'.repeat(32)}`);
+    expect(document.querySelector('[href*="Qzx"]')).toBeNull();
   });
 });

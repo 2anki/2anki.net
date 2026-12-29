@@ -420,4 +420,26 @@ describe('PreviewPage Hotjar suppression', () => {
       screen.getByText('synthetic-block').closest('[data-hj-suppress]')
     ).not.toBeNull();
   });
+
+  it('links to the Notion page without its title slug', () => {
+    const stream = makeStreamReturn([makeBlock('block-1')]);
+    mockUsePreviewStream.mockReturnValue({
+      ...stream,
+      data: {
+        pages: [
+          {
+            ...stream.data.pages[0],
+            pageTitle: 'Qzx synthetic page',
+            pageUrl: `https://www.notion.so/Qzx-synthetic-page-${'e'.repeat(32)}`,
+          },
+        ],
+      },
+    });
+    renderPreview();
+
+    expect(
+      screen.getByRole('link', { name: 'Open in Notion' })
+    ).toHaveAttribute('href', `https://www.notion.so/${'e'.repeat(32)}`);
+    expect(document.querySelector('[href*="Qzx"]')).toBeNull();
+  });
 });

@@ -54,6 +54,25 @@ describe('NotionPagePicker — link to source Notion page', () => {
     expect(link).toHaveAttribute('rel', 'noreferrer');
   });
 
+  test('links to the page without its title slug', async () => {
+    const backend = makeBackend([
+      samplePage({
+        title: 'Qzx synthetic page',
+        url: `https://www.notion.so/Qzx-synthetic-page-${'d'.repeat(32)}`,
+      }),
+    ]);
+    renderPicker(backend);
+
+    const link = await screen.findByRole('link', {
+      name: /^open in notion \(new tab\)$/i,
+    });
+    expect(link).toHaveAttribute(
+      'href',
+      `https://www.notion.so/${'d'.repeat(32)}`
+    );
+    expect(document.querySelector('[href*="Qzx"]')).toBeNull();
+  });
+
   test('renders a "Set rules" link to /rules/<page id> using the same id as make-deck', async () => {
     const backend = makeBackend([samplePage({ id: 'page-xyz' })]);
     renderPicker(backend);

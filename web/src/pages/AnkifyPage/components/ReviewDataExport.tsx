@@ -15,6 +15,7 @@ import NotionDatabasePicker, {
 } from './NotionDatabasePicker';
 import TrackerParentPicker from './TrackerParentPicker';
 import NotionObject from '../../../lib/interfaces/NotionObject';
+import { notionLinkWithoutTitle } from '../../../lib/notion/notionLinkWithoutTitle';
 
 interface Props {
   readonly backend?: Backend;
@@ -143,7 +144,7 @@ export default function ReviewDataExport({ backend }: Props) {
     if (trackerUrl.length > 0) {
       return (
         <a
-          href={trackerUrl}
+          href={notionLinkWithoutTitle(trackerUrl)}
           target="_blank"
           rel="noreferrer"
           className={styles.trackerSummaryLink}
@@ -272,7 +273,7 @@ export default function ReviewDataExport({ backend }: Props) {
       <div className={styles.trackerSummaryHead}>
         <div>
           <p className={styles.trackerSummaryLabel}>{t('export.sendingTo')}</p>
-          <p className={styles.trackerSummaryName}>
+          <p className={styles.trackerSummaryName} data-hj-suppress>
             {renderTrackerSummaryName()}
           </p>
         </div>
@@ -351,7 +352,7 @@ export default function ReviewDataExport({ backend }: Props) {
     return (
       <div className={styles.trackerStep}>
         <p className={styles.trackerStepLabel}>{t('export.step2Label')}</p>
-        <h4 className={styles.trackerStepTitle}>
+        <h4 className={styles.trackerStepTitle} data-hj-suppress>
           {t('export.confirmTitle', { title: pendingParent.title })}
         </h4>
         <p className={styles.trackerStepHint}>{t('export.confirmHint')}</p>

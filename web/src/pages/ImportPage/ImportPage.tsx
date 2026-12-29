@@ -11,6 +11,7 @@ import useImportJob from './hooks/useImportJob';
 import useNotionData from '../SearchPage/helpers/useNotionData';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { notionLinkWithoutTitle } from '../../lib/notion/notionLinkWithoutTitle';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 
 interface ImportPageProps {
@@ -148,7 +149,7 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
         <div className={styles.completeActions}>
           {job.notionPageUrl && (
             <a
-              href={job.notionPageUrl}
+              href={notionLinkWithoutTitle(job.notionPageUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}

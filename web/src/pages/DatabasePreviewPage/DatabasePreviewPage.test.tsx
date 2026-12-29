@@ -247,4 +247,18 @@ describe('DatabasePreviewPage Hotjar suppression', () => {
     await screen.findByText('synthetic-front');
     expect(document.querySelector('[title*="synthetic"]')).toBeNull();
   });
+
+  it('links to the Notion database without its title slug', async () => {
+    mockGetDatabasePreview.mockResolvedValue({
+      ...baseResponse,
+      title: 'Qzx synthetic database',
+      url: `https://www.notion.so/Qzx-synthetic-database-${'f'.repeat(32)}`,
+    });
+    renderPage();
+
+    expect(
+      await screen.findByRole('link', { name: 'Open in Notion' })
+    ).toHaveAttribute('href', `https://www.notion.so/${'f'.repeat(32)}`);
+    expect(document.querySelector('[href*="Qzx"]')).toBeNull();
+  });
 });

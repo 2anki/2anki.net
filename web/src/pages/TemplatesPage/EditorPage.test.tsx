@@ -207,6 +207,18 @@ describe('EditorPage (edit)', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps a saved note type name out of the preview frame title', async () => {
+    vi.spyOn(templatesApi, 'getUserTemplates').mockResolvedValue({
+      templates: [{ ...sampleStarter, name: 'Qzx synthetic note type' }],
+      hiddenIds: [],
+    });
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+    await screen.findByDisplayValue('Qzx synthetic note type');
+
+    expect(screen.getByTitle('Live preview: front')).toBeInTheDocument();
+    expect(document.querySelector('[title*="Qzx synthetic"]')).toBeNull();
+  });
+
   it('shows a not-found message when the id is missing', async () => {
     vi.spyOn(templatesApi, 'getDefaultNoteTypes').mockResolvedValue([]);
     renderEditor('edit', '/templates/edit/missing-id');

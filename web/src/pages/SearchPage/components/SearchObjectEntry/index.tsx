@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useState } from 'react';
+import { Dispatch, SetStateAction, useId, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../../components/errors/helpers/getErrorMessage';
@@ -13,6 +13,7 @@ import {
   monthlyLimitRefusalFromBody,
   type MonthlyLimitRefusal,
 } from '../../../../lib/limits/monthlyLimitRefusal';
+import { notionLinkWithoutTitle } from '../../../../lib/notion/notionLinkWithoutTitle';
 import { BlockIcon } from '../BlockIcon';
 import styles from './SearchObjectEntry.module.css';
 
@@ -46,6 +47,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const { title, icon, url, id, type, setError } = props;
   const { t, i18n } = useTranslation('search');
   const navigate = useNavigate();
+  const titleId = useId();
   const location = useLocation();
   const [status, setStatus] = useState<ConvertStatus>('idle');
   const [restarted, setRestarted] = useState(false);
@@ -103,7 +105,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
     <div className={styles.entry} data-hj-suppress>
       <div className={styles.objectMeta}>
         <BlockIcon icon={icon} />
-        <span>{title}</span>
+        <span id={titleId}>{title}</span>
       </div>
       <div className={styles.objectActions}>
         {status === 'queued' && (
@@ -150,12 +152,13 @@ function SearchObjectEntry(props: Readonly<Props>) {
         </button>
         <div className={styles.secondaryActions}>
           <a
-            href={url}
+            href={notionLinkWithoutTitle(url)}
             target="_blank"
             rel="noreferrer"
             className={styles.iconLink}
-            aria-label={t('entry.openInNotion', { title })}
-            title={t('entry.openInNotion', { title })}
+            aria-label={t('entry.openInNotion')}
+            aria-describedby={titleId}
+            title={t('entry.openInNotion')}
           >
             <img
               src="/icons/Notion_app_logo.png"
@@ -171,8 +174,9 @@ function SearchObjectEntry(props: Readonly<Props>) {
                 : `/preview/${encodeURIComponent(id)}`
             }
             className={styles.iconLink}
-            aria-label={t('entry.preview', { title })}
-            title={t('entry.preview', { title })}
+            aria-label={t('entry.preview')}
+            aria-describedby={titleId}
+            title={t('entry.preview')}
           >
             <EyeIcon width={20} height={20} />
           </Link>
@@ -180,8 +184,9 @@ function SearchObjectEntry(props: Readonly<Props>) {
             type="button"
             className={styles.iconBtn}
             onClick={openRules}
-            aria-label={t('entry.configureRules', { title })}
-            title={t('entry.configureRules', { title })}
+            aria-label={t('entry.configureRules')}
+            aria-describedby={titleId}
+            title={t('entry.configureRules')}
           >
             <DotsHorizontal width={20} height={20} />
           </button>

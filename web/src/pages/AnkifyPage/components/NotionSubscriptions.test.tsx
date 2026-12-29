@@ -364,6 +364,30 @@ describe('NotionSubscriptions sync copy', () => {
     expect(editSettings).toHaveAttribute('href', `/rules/${'a'.repeat(32)}`);
   });
 
+  test('links the page title and "Open in Notion" without the title slug', async () => {
+    const backend = makeBackend({
+      listAnkifySubscriptions: vi.fn(async () => [
+        sampleSubscription({
+          id: 12,
+          notion_page_id: 'c'.repeat(32),
+          notion_page_title: 'Qzx synthetic deck',
+          notion_page_url: `https://www.notion.so/Qzx-synthetic-deck-${'c'.repeat(32)}`,
+        }),
+      ]),
+    });
+
+    renderSubs(backend);
+
+    expect(
+      await screen.findByRole('link', { name: 'Qzx synthetic deck' })
+    ).toHaveAttribute('href', `https://www.notion.so/${'c'.repeat(32)}`);
+    fireEvent.click(screen.getByRole('button', { name: /^page actions$/i }));
+    expect(
+      await screen.findByRole('menuitem', { name: /^open in notion$/i })
+    ).toHaveAttribute('href', `https://www.notion.so/${'c'.repeat(32)}`);
+    expect(document.querySelector('[href*="Qzx"]')).toBeNull();
+  });
+
   test('clicking "Update now" calls refreshAnkifySubscription with the row id and shows a success flash', async () => {
     const refresh = vi.fn(async (_id: number) => ({
       created: 3,

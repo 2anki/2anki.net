@@ -45,9 +45,9 @@
     "inProgress": "En curso",
     "convertToAnki": "Convertir a Anki",
     "convert": "Convertir",
-    "openInNotion": "Abrir {{title}} en Notion",
-    "preview": "Previsualizar {{title}}",
-    "configureRules": "Configurar reglas para {{title}}"
+    "openInNotion": "Abrir en Notion",
+    "preview": "Previsualizar",
+    "configureRules": "Configurar reglas"
   },
   "flashcardType": {
     "new": "Nueva"

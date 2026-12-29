@@ -635,10 +635,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
           </div>
           <div className={editorStyles.previewFrameWrap}>
             <iframe
-              title={t('templates.previewFrameTitle', {
-                name: draft.name,
-                side: sideLabel,
-              })}
+              title={t('templates.livePreview', { side: sideLabel })}
               className={editorStyles.previewFrame}
               sandbox="allow-scripts"
               srcDoc={previewDoc}

@@ -11,6 +11,7 @@ import ExternalLinkIcon from '../../components/icons/ExternalLinkIcon';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { DatabasePreviewResponse } from '../../lib/backend/Backend';
 import { track } from '../../lib/analytics/track';
+import { notionLinkWithoutTitle } from '../../lib/notion/notionLinkWithoutTitle';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './DatabasePreviewPage.module.css';
 
@@ -260,7 +261,7 @@ export default function DatabasePreviewPage({
             {data.url && (
               <a
                 className={styles.pageLink}
-                href={data.url}
+                href={notionLinkWithoutTitle(data.url)}
                 target="_blank"
                 rel="noreferrer"
               >

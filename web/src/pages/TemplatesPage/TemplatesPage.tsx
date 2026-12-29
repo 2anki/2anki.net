@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -64,19 +64,22 @@ function NoteTypeRow({
     [starter]
   );
   const editHref = `/templates/edit/${encodeURIComponent(starter.id)}`;
+  const nameId = useId();
+  const suppressUserContent = ownedByUser || undefined;
 
   return (
     <li className={styles.row}>
       <div className={styles.previewWrap}>
         <iframe
-          title={t('templates.previewTitle', { name: starter.name })}
+          title={t('templates.preview')}
+          aria-describedby={nameId}
           className={styles.previewFrame}
           sandbox="allow-scripts"
           srcDoc={previewDoc}
         />
       </div>
-      <div className={styles.body}>
-        <h3 className={styles.name} lang="en">
+      <div className={styles.body} data-hj-suppress={suppressUserContent}>
+        <h3 id={nameId} className={styles.name} lang="en">
           <button
             type="button"
             className={styles.nameButton}
@@ -97,7 +100,7 @@ function NoteTypeRow({
           type="button"
           className={styles.textAction}
           onClick={() => onPreview(starter)}
-          aria-label={t('templates.previewAria', { name: starter.name })}
+          aria-describedby={nameId}
         >
           {t('templates.preview')}
         </button>
@@ -107,10 +110,9 @@ function NoteTypeRow({
           onClick={() => onDownload(starter)}
           disabled={busy}
           aria-label={
-            busy
-              ? t('templates.preparingApkg')
-              : t('templates.downloadAsApkg', { name: starter.name })
+            busy ? t('templates.preparingApkg') : t('templates.downloadApkg')
           }
+          aria-describedby={nameId}
         >
           {busy ? t('templates.preparing') : t('templates.download')}
         </button>
@@ -119,10 +121,9 @@ function NoteTypeRow({
             to={editHref}
             className={styles.ghostIconBtn}
             aria-label={
-              ownedByUser
-                ? t('templates.editAria', { name: starter.name })
-                : t('templates.customizeAria', { name: starter.name })
+              ownedByUser ? t('templates.edit') : t('templates.customize')
             }
+            aria-describedby={nameId}
             title={ownedByUser ? t('templates.edit') : t('templates.customize')}
           >
             <PencilIcon width={16} height={16} />
@@ -132,7 +133,8 @@ function NoteTypeRow({
               type="button"
               className={`${styles.ghostIconBtn} ${styles.ghostIconBtnDanger}`}
               onClick={() => onDelete(starter)}
-              aria-label={t('templates.deleteAria', { name: starter.name })}
+              aria-label={t('templates.delete')}
+              aria-describedby={nameId}
               title={t('templates.delete')}
             >
               <TrashIcon width={16} height={16} />
@@ -146,10 +148,15 @@ function NoteTypeRow({
 
 interface PreviewModalProps {
   starter: NoteTypeStarter;
+  ownedByUser: boolean;
   onClose: () => void;
 }
 
-function PreviewModal({ starter, onClose }: Readonly<PreviewModalProps>) {
+function PreviewModal({
+  starter,
+  ownedByUser,
+  onClose,
+}: Readonly<PreviewModalProps>) {
   const { t } = useTranslation('tools');
   const frontDoc = useMemo(
     () => buildPreviewDocument(starter.noteType, starter.previewData, 'front'),
@@ -172,6 +179,7 @@ function PreviewModal({ starter, onClose }: Readonly<PreviewModalProps>) {
           <h2
             id="note-type-preview-title"
             className={sharedStyles.modalHeaderTitle}
+            data-hj-suppress={ownedByUser || undefined}
           >
             {starter.name}
           </h2>
@@ -189,7 +197,7 @@ function PreviewModal({ starter, onClose }: Readonly<PreviewModalProps>) {
             <span className={styles.sideLabel}>{t('templates.front')}</span>
             <div className={styles.modalFrameWrap}>
               <iframe
-                title={t('templates.frontPreview', { name: starter.name })}
+                title={t('templates.front')}
                 className={styles.modalFrame}
                 sandbox="allow-scripts"
                 srcDoc={frontDoc}
@@ -200,7 +208,7 @@ function PreviewModal({ starter, onClose }: Readonly<PreviewModalProps>) {
             <span className={styles.sideLabel}>{t('templates.back')}</span>
             <div className={styles.modalFrameWrap}>
               <iframe
-                title={t('templates.backPreview', { name: starter.name })}
+                title={t('templates.back')}
                 className={styles.modalFrame}
                 sandbox="allow-scripts"
                 srcDoc={backDoc}
@@ -439,7 +447,11 @@ export function TemplatesPage() {
       )}
 
       {previewed && (
-        <PreviewModal starter={previewed} onClose={() => setPreviewed(null)} />
+        <PreviewModal
+          starter={previewed}
+          ownedByUser={userIds.has(previewed.id)}
+          onClose={() => setPreviewed(null)}
+        />
       )}
     </div>
   );

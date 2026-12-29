@@ -238,12 +238,8 @@ describe('TemplatesPage', () => {
     fireEvent.click(name);
     await screen.findByRole('dialog');
 
-    const frontFrame = screen.getByTitle(
-      'Clean Basic front preview'
-    ) as HTMLIFrameElement;
-    const backFrame = screen.getByTitle(
-      'Clean Basic back preview'
-    ) as HTMLIFrameElement;
+    const frontFrame = screen.getByTitle('Front') as HTMLIFrameElement;
+    const backFrame = screen.getByTitle('Back') as HTMLIFrameElement;
     expect(frontFrame.srcdoc).toContain('Capital of France?');
     expect(backFrame.srcdoc).toContain('Paris');
   });
@@ -253,7 +249,8 @@ describe('TemplatesPage', () => {
     renderPage();
 
     const previewButton = await screen.findByRole('button', {
-      name: /preview clean basic/i,
+      name: 'Preview',
+      description: 'Clean Basic',
     });
     fireEvent.click(previewButton);
 

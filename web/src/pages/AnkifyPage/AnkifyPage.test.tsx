@@ -291,6 +291,56 @@ describe('AnkifyPage workspace home', () => {
     expect(screen.queryByText(/^beta$/i)).not.toBeInTheDocument();
   });
 
+  test('keeps the review tracker name and title slug out of Hotjar recordings', async () => {
+    const trackerId = '0123456789abcdef0123456789abcdef';
+    globalThis.localStorage?.setItem('ankify-export-database-id', trackerId);
+    globalThis.localStorage?.setItem(
+      'ankify-export-database-title',
+      'Qzx synthetic tracker'
+    );
+    globalThis.localStorage?.setItem(
+      'ankify-export-database-url',
+      `https://www.notion.so/Qzx-synthetic-tracker-${trackerId}`
+    );
+    const backend = makeBackend({
+      listAnkifyClients: vi.fn(async () => [sampleClient()]),
+      checkAnkifyActiveClientReady: vi.fn(async () => ({ ready: true })),
+      checkAnkifyAnkiWebStatus: vi.fn(async () => ({
+        status: 'linked' as const,
+      })),
+      listAnkifySubscriptions: vi.fn(async () => [
+        {
+          id: 1,
+          notion_page_id: 'b'.repeat(32),
+          notion_page_title: 'Qzx synthetic deck',
+          notion_page_url: `https://www.notion.so/Qzx-synthetic-deck-${'b'.repeat(32)}`,
+          notion_page_icon: null,
+          target_deck: null,
+          enabled: true,
+          last_polled_at: null,
+          last_synced_at: null,
+          last_error: null,
+        },
+      ]),
+    });
+
+    try {
+      renderAt('/ankify', backend);
+
+      const name = await screen.findByText('Qzx synthetic tracker');
+      expect(name.closest('[data-hj-suppress]')).not.toBeNull();
+      expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute(
+        'href',
+        `https://www.notion.so/${trackerId}`
+      );
+      expect(document.querySelector('[href*="Qzx"]')).toBeNull();
+    } finally {
+      globalThis.localStorage?.removeItem('ankify-export-database-id');
+      globalThis.localStorage?.removeItem('ankify-export-database-title');
+      globalThis.localStorage?.removeItem('ankify-export-database-url');
+    }
+  });
+
   test('shows the welcome banner on first arrival and calls the server on dismissal', async () => {
     const markSeen = vi.fn(async () => {});
     const backend = makeBackend({
