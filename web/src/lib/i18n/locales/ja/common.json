@@ -272,8 +272,8 @@
       "readingNoCards": "カードの形になっているものはありません。トグルも、質問と答えのペアもありません。",
       "readingNoText": "このファイルには読み取れるテキストがありません。ノートが入っているファイルをアップロードしてください。",
       "readingZipLead": "この zip には{{parts}}が含まれています。",
-      "readingZipNoPages": "カードにできるものは入っていません。ノートを HTML として書き出し、それをアップロードしてください。",
-      "readingZipEmpty": "この zip は空です。ノートが入っている書き出しファイルをアップロードしてください。",
+      "readingZipNoPages": "カードにできるものは入っていません。ノートを HTML としてエクスポートし、それをアップロードしてください。",
+      "readingZipEmpty": "この zip は空です。ノートが入っているエクスポートファイルをアップロードしてください。",
       "readingWords_other": "{{n}} 語",
       "readingHeadings_other": "{{n}} 個の見出し",
       "readingListItems_other": "{{n}} 個のリスト項目",
@@ -370,7 +370,7 @@
       },
       "readingFormat": {
         "title": "読書フォーマットに対応",
-        "body": "My Clippings.txt の Kindle ハイライトと DRM なしの EPUB に対応しています。Kindle のハイライトを書き出すには、Kindle を USB で接続し、端末の documents フォルダから My Clippings.txt をコピーしてください。",
+        "body": "My Clippings.txt の Kindle ハイライトと DRM なしの EPUB に対応しています。Kindle のハイライトをエクスポートするには、Kindle を USB で接続し、端末の documents フォルダから My Clippings.txt をコピーしてください。",
         "continue": "これらのハイライトからカードを作る"
       },
       "shortcut": {
@@ -392,7 +392,7 @@
       },
       "goodnotes": {
         "title": "GoodNotes のノートは直接読み込めません",
-        "body": "GoodNotes でノートを PDF として書き出し（共有、書き出し、PDF）、その PDF をアップロードしてください。2anki は PDF からカードを作ります。"
+        "body": "GoodNotes でノートを PDF としてエクスポートし（共有、エクスポート、PDF）、その PDF をアップロードしてください。2anki は PDF からカードを作ります。"
       },
       "icon": {
         "title": "これはアイコンで、ノートではありません",

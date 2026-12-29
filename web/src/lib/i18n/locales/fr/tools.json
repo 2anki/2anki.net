@@ -100,7 +100,7 @@
     "overLimit": "La photo dépasse la limite de 10 MB. Essaie une image plus petite.",
     "handoffSkipped": "{{loaded}} photos de ton envoi sont chargées. Non chargées : {{skipped}}. Ajoute-les une fois ces cartes faites.",
     "badFormat": "Utilise un format photo comme JPEG, PNG, WebP, GIF ou HEIC.",
-    "readError": "Impossible de lire l'image",
+    "readError": "Impossible de lire l'image. Essaie une photo plus nette ou plus petite.",
     "notAvailable": "Photo vers paquet n'est pas encore disponible.",
     "signIn": "Connecte-toi pour utiliser photo vers paquet.",
     "tooLarge": "La photo est trop grande. Essaie une image plus petite ou de résolution plus basse.",

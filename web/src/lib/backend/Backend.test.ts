@@ -289,6 +289,62 @@ describe('Backend', () => {
     });
   });
 
+  describe('searchTopLevelPages', () => {
+    beforeEach(() => {
+      vi.mocked(api.get).mockResolvedValue(
+        createMockResponse(200, true, '', [])
+      );
+    });
+
+    it('answers a dead Notion connection as a notice without bouncing to login', async () => {
+      vi.mocked(api.post).mockResolvedValue(
+        createMockResponse(401, false, 'Unauthorized', {
+          code: 'notion_unauthorized',
+          message:
+            'Your Notion connection expired. Reconnect Notion and try again.',
+        })
+      );
+
+      const error = await backend.searchTopLevelPages('').catch((e) => e);
+
+      expect(error).toBeInstanceOf(UserNotice);
+      expect(error.code).toBe('notion_unauthorized');
+      expect(api.redirectToLogin).not.toHaveBeenCalled();
+    });
+
+    it('bounces an expired 2anki session to login like search does', async () => {
+      vi.mocked(api.post).mockResolvedValue(
+        createMockResponse(401, false, 'Unauthorized', {
+          message: 'Authentication required',
+        })
+      );
+
+      const error = await backend.searchTopLevelPages('').catch((e) => e);
+
+      expect(error.status).toBe(401);
+      expect(api.redirectToLogin).toHaveBeenCalled();
+    });
+
+    it('tags a Notion outage with its status, code and path', async () => {
+      vi.mocked(api.post).mockResolvedValue(
+        createMockResponse(503, false, 'Service Unavailable', {
+          code: 'notion_unavailable',
+          message: 'Notion is unavailable',
+        })
+      );
+
+      const error = await backend.searchTopLevelPages('').catch((e) => e);
+
+      expect(error).toMatchObject({
+        status: 503,
+        code: 'notion_unavailable',
+        method: 'POST',
+      });
+      expect(error.url).toMatch(/notion\/top-level-pages$/);
+      expect(api.redirectToLogin).not.toHaveBeenCalled();
+    });
+  });
+
   describe('restartClaudeJob', () => {
     it('should call post with the correct URL and empty payload', async () => {
       const mockResponse = createMockResponse(202, true);

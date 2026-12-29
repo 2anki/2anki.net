@@ -100,7 +100,7 @@
     "overLimit": "A foto passa do limite de 10 MB. Tente uma imagem menor.",
     "handoffSkipped": "Carregamos {{loaded}} fotos do seu envio. Não carregadas: {{skipped}}. Adicione-as depois de fazer estes cartões.",
     "badFormat": "Use um formato de foto como JPEG, PNG, WebP, GIF ou HEIC.",
-    "readError": "Não foi possível ler a imagem",
+    "readError": "Não foi possível ler a imagem. Tente uma foto mais nítida ou menor.",
     "notAvailable": "O foto para baralho ainda não está disponível.",
     "signIn": "Entre para usar o foto para baralho.",
     "tooLarge": "A foto é grande demais. Tente uma imagem menor ou de resolução mais baixa.",

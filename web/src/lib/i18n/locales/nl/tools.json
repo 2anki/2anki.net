@@ -100,7 +100,7 @@
     "overLimit": "Foto is groter dan de 10 MB-limiet. Probeer een kleinere afbeelding.",
     "handoffSkipped": "{{loaded}} foto's uit je upload zijn geladen. Niet geladen: {{skipped}}. Voeg ze toe als deze kaarten klaar zijn.",
     "badFormat": "Gebruik een fotoformaat zoals JPEG, PNG, WebP, GIF of HEIC.",
-    "readError": "Kon de afbeelding niet lezen",
+    "readError": "Kon de afbeelding niet lezen. Probeer een scherpere of kleinere foto.",
     "notAvailable": "Foto naar deck is nog niet beschikbaar.",
     "signIn": "Log in om foto naar deck te gebruiken.",
     "tooLarge": "Foto is te groot. Probeer een kleinere of lager opgeloste afbeelding.",
