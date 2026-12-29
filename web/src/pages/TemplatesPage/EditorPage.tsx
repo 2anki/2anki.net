@@ -24,6 +24,7 @@ import sharedStyles from '../../styles/shared.module.css';
 import editorStyles from './EditorPage.module.css';
 import galleryStyles from './TemplatesPage.module.css';
 import { CodeEditor } from './components/CodeEditor/CodeEditor';
+import { PreviewFrame } from './components/PreviewFrame';
 import {
   BaseType,
   buildEmptyNoteType,
@@ -634,11 +635,10 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
             {t('templates.livePreview', { side: sideLabel })}
           </div>
           <div className={editorStyles.previewFrameWrap}>
-            <iframe
+            <PreviewFrame
+              previewDocument={previewDoc}
               title={t('templates.livePreview', { side: sideLabel })}
               className={editorStyles.previewFrame}
-              sandbox="allow-scripts"
-              srcDoc={previewDoc}
             />
           </div>
           <div className={editorStyles.chatPanel}>

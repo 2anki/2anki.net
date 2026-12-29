@@ -32,7 +32,7 @@ vi.mock('../../lib/backend/templates', () => ({
           ],
           css: '',
         },
-        previewData: { Word: 'hus', Meaning: 'house' },
+        previewData: { Word: 'Qzx preview front', Meaning: 'Qzx preview back' },
         tags: [],
       },
     ],
@@ -51,6 +51,26 @@ function renderPage() {
     </HelmetProvider>
   );
 }
+
+const PREVIEW_TEXT = 'Qzx preview';
+
+const elementsWithPreviewInAnAttribute = () =>
+  [...document.querySelectorAll('*')]
+    .filter((element) =>
+      [...element.attributes].some((attribute) =>
+        attribute.value.includes(PREVIEW_TEXT)
+      )
+    )
+    .map((element) => element.outerHTML.slice(0, 120));
+
+const deliveredDocument = (frame: HTMLIFrameElement) => {
+  const target = frame.contentWindow;
+  if (target == null) throw new Error('frame has no window');
+  const postMessage = vi.spyOn(target, 'postMessage');
+  fireEvent.load(frame);
+  const [message, origin] = postMessage.mock.calls.at(-1) ?? [];
+  return { message, origin };
+};
 
 const attributesHoldingUserText = () =>
   document.querySelectorAll(
@@ -109,5 +129,58 @@ describe('TemplatesPage keeps saved note type names out of Hotjar recordings', (
         .closest('[data-hj-suppress]')
     ).not.toBeNull();
     expect(attributesHoldingUserText()).toHaveLength(0);
+  });
+
+  it('keeps the preview document out of every attribute on the page and in the dialog', async () => {
+    renderPage();
+    await screen.findByRole('region', { name: 'Your note types' });
+    expect(elementsWithPreviewInAnAttribute()).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: TEMPLATE_NAME }));
+    await screen.findByRole('dialog', { name: TEMPLATE_NAME });
+    expect(elementsWithPreviewInAnAttribute()).toEqual([]);
+  });
+
+  it('suppresses the whole saved note type row and the dialog card', async () => {
+    renderPage();
+    const name = await screen.findByRole('button', { name: TEMPLATE_NAME });
+    const row = name.closest('li');
+    expect(row?.closest('[data-hj-suppress]')).not.toBeNull();
+    expect(
+      row?.querySelector('iframe')?.closest('[data-hj-suppress]')
+    ).not.toBeNull();
+
+    fireEvent.click(name);
+    const dialog = await screen.findByRole('dialog', { name: TEMPLATE_NAME });
+    expect(
+      within(dialog).getByTitle('Front').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+    expect(
+      within(dialog).getByTitle('Back').closest('[data-hj-suppress]')
+    ).not.toBeNull();
+  });
+
+  it('hands the preview document to the row and dialog frames once they load', async () => {
+    renderPage();
+    const name = await screen.findByRole('button', { name: TEMPLATE_NAME });
+    const rowFrame = name.closest('li')?.querySelector('iframe');
+    if (rowFrame == null) throw new Error('row has no preview frame');
+    expect(deliveredDocument(rowFrame)).toEqual({
+      message: expect.objectContaining({
+        html: expect.stringContaining('Qzx preview front'),
+      }),
+      origin: '*',
+    });
+
+    fireEvent.click(name);
+    const dialog = await screen.findByRole('dialog', { name: TEMPLATE_NAME });
+    expect(
+      deliveredDocument(within(dialog).getByTitle('Back') as HTMLIFrameElement)
+        .message
+    ).toEqual(
+      expect.objectContaining({
+        html: expect.stringContaining('Qzx preview back'),
+      })
+    );
   });
 });

@@ -19,6 +19,7 @@ import PencilIcon from '../../components/icons/PencilIcon';
 import TrashIcon from '../../components/icons/TrashIcon';
 import styles from './TemplatesPage.module.css';
 import { buildPreviewDocument } from './renderNoteTypePreview';
+import { PreviewFrame } from './components/PreviewFrame';
 
 function safeFilename(name: string): string {
   const trimmed = name.trim();
@@ -68,17 +69,16 @@ function NoteTypeRow({
   const suppressUserContent = ownedByUser || undefined;
 
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-hj-suppress={suppressUserContent}>
       <div className={styles.previewWrap}>
-        <iframe
+        <PreviewFrame
+          previewDocument={previewDoc}
           title={t('templates.preview')}
-          aria-describedby={nameId}
+          describedBy={nameId}
           className={styles.previewFrame}
-          sandbox="allow-scripts"
-          srcDoc={previewDoc}
         />
       </div>
-      <div className={styles.body} data-hj-suppress={suppressUserContent}>
+      <div className={styles.body}>
         <h3 id={nameId} className={styles.name} lang="en">
           <button
             type="button"
@@ -174,12 +174,14 @@ function PreviewModal({
       className={sharedStyles.dialog}
       aria-labelledby="note-type-preview-title"
     >
-      <div className={`${sharedStyles.modalCard} ${styles.dialog}`}>
+      <div
+        className={`${sharedStyles.modalCard} ${styles.dialog}`}
+        data-hj-suppress={ownedByUser || undefined}
+      >
         <div className={sharedStyles.modalHeader}>
           <h2
             id="note-type-preview-title"
             className={sharedStyles.modalHeaderTitle}
-            data-hj-suppress={ownedByUser || undefined}
           >
             {starter.name}
           </h2>
@@ -196,22 +198,20 @@ function PreviewModal({
           <div className={styles.modalSide}>
             <span className={styles.sideLabel}>{t('templates.front')}</span>
             <div className={styles.modalFrameWrap}>
-              <iframe
+              <PreviewFrame
+                previewDocument={frontDoc}
                 title={t('templates.front')}
                 className={styles.modalFrame}
-                sandbox="allow-scripts"
-                srcDoc={frontDoc}
               />
             </div>
           </div>
           <div className={styles.modalSide}>
             <span className={styles.sideLabel}>{t('templates.back')}</span>
             <div className={styles.modalFrameWrap}>
-              <iframe
+              <PreviewFrame
+                previewDocument={backDoc}
                 title={t('templates.back')}
                 className={styles.modalFrame}
-                sandbox="allow-scripts"
-                srcDoc={backDoc}
               />
             </div>
           </div>

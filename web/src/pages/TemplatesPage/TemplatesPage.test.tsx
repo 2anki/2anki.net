@@ -230,7 +230,7 @@ describe('TemplatesPage', () => {
     expect(screen.getByText('Back')).toBeInTheDocument();
   });
 
-  it('renders the modal preview iframes with the field content in srcDoc', async () => {
+  it('hands the field content to the modal preview frames once they load', async () => {
     getDefaults.mockResolvedValue([sampleStarter]);
     renderPage();
 
@@ -238,10 +238,25 @@ describe('TemplatesPage', () => {
     fireEvent.click(name);
     await screen.findByRole('dialog');
 
-    const frontFrame = screen.getByTitle('Front') as HTMLIFrameElement;
-    const backFrame = screen.getByTitle('Back') as HTMLIFrameElement;
-    expect(frontFrame.srcdoc).toContain('Capital of France?');
-    expect(backFrame.srcdoc).toContain('Paris');
+    const delivered = (title: string) => {
+      const frame = screen.getByTitle(title) as HTMLIFrameElement;
+      const target = frame.contentWindow;
+      if (target == null) throw new Error('frame has no window');
+      const postMessage = vi.spyOn(target, 'postMessage');
+      fireEvent.load(frame);
+      return postMessage.mock.calls.at(-1)?.[0];
+    };
+    expect(delivered('Front')).toEqual(
+      expect.objectContaining({
+        html: expect.stringContaining('Capital of France?'),
+      })
+    );
+    expect(delivered('Back')).toEqual(
+      expect.objectContaining({ html: expect.stringContaining('Paris') })
+    );
+    expect(
+      (screen.getByTitle('Front') as HTMLIFrameElement).srcdoc
+    ).not.toContain('Capital of France?');
   });
 
   it('opens a preview dialog when the Preview button is clicked', async () => {
