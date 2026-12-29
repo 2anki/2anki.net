@@ -514,6 +514,8 @@
     "deleteNodeConfirm": "Ten węzeł ma dzieci. Usunąć go i wszystkie połączone krawędzie?",
     "layoutUpdated": "Układ zaktualizowany",
     "exportNodeUnreadable": "Jeden z węzłów tej mapy jest zbyt duży lub ma zbyt wiele zagnieżdżonego formatowania, aby go wyeksportować. Skróć lub uprość jego tekst, a potem pobierz talię ponownie.",
+    "exportUnsavedChanges": "Twoje ostatnie zmiany nie są zapisane, więc talia nie została pobrana. Sprawdź połączenie i pobierz ją ponownie.",
+    "exportUnsavedSignedOut": "Sesja wygasła, więc Twoje ostatnie zmiany nie są zapisane, a talia nie została pobrana. Zaloguj się i pobierz ją ponownie.",
     "deckDownloaded": "Talia pobrana. Otwórz ją w Anki, aby zacząć naukę.",
     "deckSaved": "Talia pobrana i zapisana w sekcji Moje talie.",
     "nodesExcluded_one": "Talia pobrana. Pominięto {{count}} niepołączony węzeł. Połącz go lub wyeksportuj całą mapę.",

@@ -56,6 +56,8 @@ const FREE_NODE_LIMIT = 50;
 
 const KEYS_A_FOCUSED_CONTROL_OWNS = new Set(['Tab', 'Enter', 'Backspace']);
 
+type SaveOutcome = 'saved' | 'failed' | 'refused';
+
 function enforcedNodeLimitFor(
   access: MindmapAccessInfo | undefined
 ): number | null {
@@ -394,9 +396,19 @@ export function MindmapEditor() {
   const [showMobileHint, setShowMobileHint] = useState(true);
   const [savesBlockedByNodeLimit, setSavesBlockedByNodeLimit] = useState(false);
   const savesBlockedByNodeLimitRef = useRef(false);
-  const [savesRefusedForLinks, setSavesRefusedForLinks] = useState(false);
+  const [savesRefusedForLinks, setSavesRefusedForLinksState] = useState(false);
+  const savesRefusedForLinksRef = useRef(false);
+  const setSavesRefusedForLinks = useCallback((refused: boolean) => {
+    savesRefusedForLinksRef.current = refused;
+    setSavesRefusedForLinksState(refused);
+  }, []);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [saveSignedOut, setSaveSignedOut] = useState(false);
+  const [saveSignedOut, setSaveSignedOutState] = useState(false);
+  const saveSignedOutRef = useRef(false);
+  const setSaveSignedOut = useCallback((signedOut: boolean) => {
+    saveSignedOutRef.current = signedOut;
+    setSaveSignedOutState(signedOut);
+  }, []);
   const blockSavesByNodeLimit = useCallback((blocked: boolean) => {
     savesBlockedByNodeLimitRef.current = blocked;
     setSavesBlockedByNodeLimit(blocked);
@@ -447,11 +459,21 @@ export function MindmapEditor() {
   }
 
   const seededMapId = useRef<string | null>(null);
+  const localRevision = useRef(0);
+  const savedRevision = useRef(0);
+  const startedRevision = useRef(0);
+  const pendingSave = useRef<{
+    nodes: Node[];
+    edges: Edge[];
+    revision: number;
+  } | null>(null);
+  const inFlightSave = useRef<Promise<SaveOutcome> | null>(null);
 
   useEffect(() => {
     if (map == null) return;
 
     if (seededMapId.current === map.id) {
+      if (savedRevision.current !== localRevision.current) return;
       setNodes((current) =>
         current.map((n) => {
           const serverNode = map.data.nodes.find((sn) => sn.id === n.id);
@@ -523,52 +545,109 @@ export function MindmapEditor() {
     }
   }, [map, setNodes, setEdges, rfInstance]);
 
-  const saveData = useCallback(
-    (data: MindmapData) => {
+  const saveGraph = useCallback(
+    async (ns: Node[], es: Edge[], revision: number): Promise<SaveOutcome> => {
+      const data = toMindmapData(ns, es);
       if (
         savesBlockedByNodeLimitRef.current &&
         enforcedNodeLimit != null &&
         data.nodes.length > enforcedNodeLimit
       ) {
-        return;
+        return 'refused';
       }
-      updateMindmap.mutate(
-        { data },
-        {
-          onSuccess: () => {
-            blockSavesByNodeLimit(false);
-            setSavesRefusedForLinks(false);
-            setSaveFailed(false);
-            setSaveSignedOut(false);
-          },
-          onError: (error) => {
-            const refusedForLinks = error instanceof MindmapTooManyLinksError;
-            setSavesRefusedForLinks(refusedForLinks);
-            const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
-            if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
-            blockSavesByNodeLimit(refusedByNodeLimit);
-            setSaveFailed(!refusedForLinks && !refusedByNodeLimit);
-            setSaveSignedOut(error instanceof MindmapSessionExpiredError);
-          },
-        }
-      );
+      try {
+        await updateMindmap.mutateAsync({ data });
+        savedRevision.current = Math.max(savedRevision.current, revision);
+        blockSavesByNodeLimit(false);
+        setSavesRefusedForLinks(false);
+        setSaveFailed(false);
+        setSaveSignedOut(false);
+        return 'saved';
+      } catch (error) {
+        const refusedForLinks = error instanceof MindmapTooManyLinksError;
+        setSavesRefusedForLinks(refusedForLinks);
+        const refusedByNodeLimit = error instanceof MindmapNodeLimitError;
+        if (refusedByNodeLimit) setRefusedNodeLimit(error.limit);
+        blockSavesByNodeLimit(refusedByNodeLimit);
+        setSaveFailed(!refusedForLinks && !refusedByNodeLimit);
+        setSaveSignedOut(error instanceof MindmapSessionExpiredError);
+        return refusedForLinks || refusedByNodeLimit ? 'refused' : 'failed';
+      }
     },
-    [updateMindmap, enforcedNodeLimit, blockSavesByNodeLimit]
+    [
+      updateMindmap,
+      enforcedNodeLimit,
+      blockSavesByNodeLimit,
+      setSavesRefusedForLinks,
+      setSaveSignedOut,
+    ]
   );
+
+  const savePendingNow = useCallback((): Promise<SaveOutcome> => {
+    if (saveTimer.current != null) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    const next = pendingSave.current;
+    pendingSave.current = null;
+    if (next == null) {
+      return inFlightSave.current ?? Promise.resolve<SaveOutcome>('saved');
+    }
+    startedRevision.current = Math.max(startedRevision.current, next.revision);
+    const olderSave = inFlightSave.current ?? Promise.resolve();
+    const save = olderSave
+      .catch(() => undefined)
+      .then(() => saveGraph(next.nodes, next.edges, next.revision))
+      .then((outcome) => {
+        const isNewestStarted = next.revision === startedRevision.current;
+        const isNewerThanSaved = next.revision > savedRevision.current;
+        if (
+          outcome === 'failed' &&
+          pendingSave.current == null &&
+          isNewestStarted &&
+          isNewerThanSaved
+        ) {
+          pendingSave.current = next;
+        }
+        if (inFlightSave.current === save) inFlightSave.current = null;
+        return outcome;
+      });
+    inFlightSave.current = save;
+    return save;
+  }, [saveGraph]);
 
   const persistData = useCallback(
     (ns: Node[], es: Edge[]) => {
+      localRevision.current += 1;
+      pendingSave.current = {
+        nodes: ns,
+        edges: es,
+        revision: localRevision.current,
+      };
       if (saveTimer.current != null) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
-        saveData(toMindmapData(ns, es));
+        savePendingNow();
       }, 800);
     },
-    [saveData]
+    [savePendingNow]
   );
 
+  const saveEverythingShown = useCallback(async (): Promise<boolean> => {
+    while (pendingSave.current != null || inFlightSave.current != null) {
+      const outcome = await savePendingNow();
+      if (outcome !== 'saved') break;
+    }
+    return savedRevision.current === localRevision.current;
+  }, [savePendingNow]);
+
   function saveAgain() {
-    if (saveTimer.current != null) clearTimeout(saveTimer.current);
-    saveData(toMindmapData(nodes, edges));
+    if (pendingSave.current == null) {
+      localRevision.current += 1;
+      pendingSave.current = {
+        nodes,
+        edges,
+        revision: localRevision.current,
+      };
+    }
+    void savePendingNow();
   }
 
   const commitLabel = useCallback(
@@ -1108,6 +1187,22 @@ export function MindmapEditor() {
     setExporting(true);
     setExportError(null);
     try {
+      const everythingSaved = await saveEverythingShown();
+      if (attempt !== currentExportAttempt.current) return;
+      const savingRefused =
+        savesBlockedByNodeLimitRef.current || savesRefusedForLinksRef.current;
+      if (!everythingSaved && !savingRefused) {
+        if (attempt === currentExportAttempt.current) {
+          setExportError(
+            t(
+              saveSignedOutRef.current
+                ? 'mindmaps.exportUnsavedSignedOut'
+                : 'mindmaps.exportUnsavedChanges'
+            )
+          );
+        }
+        return;
+      }
       const { blob, excludedNodeCount, savedToMyDecks } = await exportMindmap(
         id,
         deckName,
@@ -1141,7 +1236,7 @@ export function MindmapEditor() {
           : t('apkgCsv.genericError')
       );
     } finally {
-      setExporting(false);
+      if (attempt === currentExportAttempt.current) setExporting(false);
     }
   }
 
@@ -1539,6 +1634,7 @@ export function MindmapEditor() {
           onExport={handleExport}
           onClose={() => {
             currentExportAttempt.current += 1;
+            setExporting(false);
             setShowExport(false);
             setExportError(null);
           }}

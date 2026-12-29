@@ -138,6 +138,7 @@ let patchReply: PatchReply = overLimitIs402;
 let patchedNodeCounts: number[] = [];
 let patchedFirstLabels: string[] = [];
 let patchedTitles: string[] = [];
+let exportRequests = 0;
 
 function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
   const url = String(input);
@@ -155,6 +156,10 @@ function fakeServer(input: RequestInfo | URL, init?: RequestInit) {
     patchedNodeCounts.push(nodeCount);
     patchedFirstLabels.push(body.data.nodes[0].label);
     return Promise.resolve(patchReply(nodeCount));
+  }
+  if (method === 'POST' && url === '/api/mindmaps/map-1/export') {
+    exportRequests += 1;
+    return Promise.resolve(new Response('apkg', { status: 200 }));
   }
   if (url === '/api/mindmaps/map-1') {
     return Promise.resolve(jsonResponse(200, storedMap));
@@ -214,6 +219,17 @@ function renameFirstNode(canvas: HTMLElement, label: string) {
   fireEvent.keyDown(renameBox, { key: 'Enter' });
 }
 
+function confirmDownload() {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Download deck' })[0]);
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: 'Download deck' })
+  );
+}
+
+const UNSAVED_CHANGES_ERROR =
+  "Your latest changes aren't saved, so the deck wasn't downloaded. Check your connection, then download again.";
+
 describe('MindmapEditor autosave over the node limit', () => {
   beforeEach(() => {
     access = accessFor(FREE_NODE_LIMIT, true);
@@ -223,7 +239,10 @@ describe('MindmapEditor autosave over the node limit', () => {
     patchReply = overLimitIs402;
     patchedNodeCounts = [];
     patchedTitles = [];
+    exportRequests = 0;
     vi.stubGlobal('fetch', vi.fn(fakeServer));
+    URL.createObjectURL = vi.fn(() => 'blob:deck');
+    URL.revokeObjectURL = vi.fn();
   });
 
   afterEach(() => {
@@ -312,6 +331,49 @@ describe('MindmapEditor autosave over the node limit', () => {
     fireEvent.blur(title);
 
     await waitFor(() => expect(patchedTitles).toEqual(['Cardiology']));
+  });
+
+  it('keeps an unsaved label on screen when the map is fetched again after a title rename while over the limit', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const mapFetchCount = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(
+          ([url, init]) =>
+            String(url) === '/api/mindmaps/map-1' &&
+            (init?.method ?? 'GET') === 'GET'
+        ).length;
+    const canvas = await renderLoadedEditor();
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    const fetchesBeforeRename = mapFetchCount();
+
+    const title = screen.getAllByTitle('Click to rename')[0];
+    storedMap = { ...storedMap, title: 'Cardiology' };
+    title.innerText = 'Cardiology';
+    fireEvent.blur(title);
+
+    await waitFor(() => expect(patchedTitles).toEqual(['Cardiology']));
+    await waitFor(() =>
+      expect(mapFetchCount()).toBeGreaterThan(fetchesBeforeRename)
+    );
+    await waitPastTheSaveDebounce();
+
+    expect(canvas).toHaveTextContent('Beta blocker');
+  });
+
+  it('downloads the saved map while saves are blocked by the node limit', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const canvas = await renderLoadedEditor();
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+    renameFirstNode(canvas, 'Beta blocker 2');
+
+    confirmDownload();
+
+    await waitFor(() => expect(exportRequests).toBe(1));
+    expect(patchedNodeCounts).toEqual([51]);
+    expect(screen.queryByText(UNSAVED_CHANGES_ERROR)).toBeNull();
   });
 
   it('keeps the unsaved edit in the editor after a 402', async () => {
@@ -470,6 +532,7 @@ describe('MindmapEditor autosave failure', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -506,6 +569,40 @@ describe('MindmapEditor autosave failure', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(patchedFirstLabels).toEqual(['Beta blocker', 'Beta blocker 2']);
   });
+
+  it.each([500, 401])(
+    'keeps an unsaved label on screen when the map is fetched again after a %i save',
+    async (status) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      patchReply = () => jsonResponse(status, { message: 'Save failed' });
+      const mapFetchCount = () =>
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(
+            ([url, init]) =>
+              String(url) === '/api/mindmaps/map-1' &&
+              (init?.method ?? 'GET') === 'GET'
+          ).length;
+      const canvas = await renderLoadedEditor();
+      renameFirstNode(canvas, 'Beta blocker');
+      await waitFor(() => expect(patchedFirstLabels).toEqual(['Beta blocker']));
+      await screen.findByRole('alert', {}, { timeout: 3000 });
+      const fetchesBeforeRename = mapFetchCount();
+
+      const title = screen.getAllByTitle('Click to rename')[0];
+      storedMap = { ...storedMap, title: 'Cardiology' };
+      title.innerText = 'Cardiology';
+      fireEvent.blur(title);
+
+      await waitFor(() => expect(patchedTitles).toEqual(['Cardiology']));
+      await waitFor(() =>
+        expect(mapFetchCount()).toBeGreaterThan(fetchesBeforeRename)
+      );
+      await waitPastTheSaveDebounce();
+
+      expect(canvas).toHaveTextContent('Beta blocker');
+    }
+  );
 });
 
 describe('MindmapEditor autosave over the link limit', () => {
@@ -527,7 +624,10 @@ describe('MindmapEditor autosave over the link limit', () => {
     patchReply = tooManyLinks;
     patchedNodeCounts = [];
     patchedTitles = [];
+    exportRequests = 0;
     vi.stubGlobal('fetch', vi.fn(fakeServer));
+    URL.createObjectURL = vi.fn(() => 'blob:deck');
+    URL.revokeObjectURL = vi.fn();
   });
 
   afterEach(() => {
@@ -543,6 +643,17 @@ describe('MindmapEditor autosave over the link limit', () => {
     expect(notice).toHaveTextContent(TOO_MANY_LINKS_NOTICE);
     expect(within(notice).queryByRole('link')).toBeNull();
     expect(canvas).toHaveTextContent('Beta blocker');
+  });
+
+  it('downloads the saved map after a save is refused for its links', async () => {
+    const canvas = await renderLoadedEditor();
+    renameFirstNode(canvas, 'Beta blocker');
+    await screen.findByRole('alert', {}, { timeout: 3000 });
+
+    confirmDownload();
+
+    await waitFor(() => expect(exportRequests).toBe(1));
+    expect(screen.queryByText(UNSAVED_CHANGES_ERROR)).toBeNull();
   });
 
   it('clears the link notice once a save goes through', async () => {

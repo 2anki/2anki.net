@@ -484,6 +484,8 @@
     "deleteNodeConfirm": "Deze node heeft onderliggende nodes. Hem en alle verbonden verbindingen verwijderen?",
     "layoutUpdated": "Lay-out bijgewerkt",
     "exportNodeUnreadable": "Een knoop in deze mindmap is te groot of heeft te veel geneste opmaak om te exporteren. Maak de tekst korter of eenvoudiger en download het deck opnieuw.",
+    "exportUnsavedChanges": "Je laatste wijzigingen zijn niet opgeslagen, dus het deck is niet gedownload. Controleer je verbinding en download het daarna opnieuw.",
+    "exportUnsavedSignedOut": "Je bent uitgelogd, dus je laatste wijzigingen zijn niet opgeslagen en het deck is niet gedownload. Log in en download het daarna opnieuw.",
     "deckDownloaded": "Deck gedownload. Open het in Anki om te beginnen met leren.",
     "deckSaved": "Deck gedownload en opgeslagen in Mijn decks.",
     "nodesExcluded_one": "Deck gedownload. {{count}} niet-verbonden knoop is weggelaten. Verbind hem of exporteer de hele kaart.",
