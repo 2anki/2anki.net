@@ -3907,7 +3907,7 @@ function UploadForm({
             page="/upload"
             compact
             context={{
-              fileFormat: uploadFileFormat(rescueFiles),
+              fileFormat: sampleRun ? null : uploadFileFormat(rescueFiles),
               outcome: 'success',
             }}
           />

@@ -465,6 +465,119 @@ describe('UploadForm rating the deck it just made', () => {
       );
     }
   );
+
+  it('sends no file format for a sample deck made after a PDF upload', async () => {
+    setLocals(signedOut);
+    submitEmojiFeedback.mockReset().mockResolvedValue(null);
+    const server = holdUploads();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const view = render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <UploadForm setErrorMessage={vi.fn()} aiOn={false} sample />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    const input = view.container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      value: null,
+      writable: true,
+      configurable: true,
+    });
+    input.removeAttribute('required');
+    await dropFile();
+    await waitFor(() =>
+      expect(callsTo(server.fetchMock, '/api/upload/file')).toHaveLength(1)
+    );
+    await server.answer(deckResponse());
+    await screen.findByText('Your deck is ready');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make another deck' }));
+    server.fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/upload/sample') {
+        return Promise.resolve(deckResponse() as unknown as Response);
+      }
+      if (url === '/api/users/usage') return answerUsage();
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Try a sample' })
+    );
+    await screen.findByText('Your deck is ready');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enraged' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+    await waitFor(() =>
+      expect(submitEmojiFeedback).toHaveBeenCalledWith(
+        1,
+        '/upload',
+        undefined,
+        undefined,
+        { fileFormat: null, outcome: 'success' }
+      )
+    );
+  });
+
+  it('sends no file format for a deck made from a Dropbox pick', async () => {
+    setLocals(signedOut);
+    submitEmojiFeedback.mockReset().mockResolvedValue(null);
+    const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
+    process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+    (window as unknown as { Dropbox?: unknown }).Dropbox = {
+      choose: ({ success }: { success: (files: unknown[]) => void }) => {
+        success([
+          {
+            id: 'id:1',
+            name: 'pharm.pdf',
+            bytes: 200,
+            icon: 'page_white_acrobat',
+            isDir: false,
+            link: 'https://dl.dropboxusercontent.com/x/pharm.pdf',
+            linkType: 'direct',
+          },
+        ]);
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url === '/api/upload/dropbox') {
+          return Promise.resolve(deckResponse() as unknown as Response);
+        }
+        if (url === '/api/users/usage') return answerUsage();
+        return Promise.resolve(new Response(null, { status: 204 }));
+      })
+    );
+    const { container } = renderForm();
+    const chooser = Array.from(container.querySelectorAll('button')).find((b) =>
+      /dropbox/i.test(b.textContent ?? '')
+    );
+    expect(chooser).toBeDefined();
+    await act(async () => {
+      chooser!.click();
+    });
+    await screen.findByText('Your deck is ready');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enraged' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+    await waitFor(() =>
+      expect(submitEmojiFeedback).toHaveBeenCalledWith(
+        1,
+        '/upload',
+        undefined,
+        undefined,
+        { fileFormat: null, outcome: 'success' }
+      )
+    );
+    process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
+    delete (window as unknown as { Dropbox?: unknown }).Dropbox;
+  });
 });
 
 describe('UploadForm keeps every offer above Make another deck', () => {
