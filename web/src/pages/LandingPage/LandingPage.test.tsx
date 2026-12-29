@@ -176,7 +176,7 @@ describe('LandingPage', () => {
       <LandingPage copy={ankiToNotionCopy} setErrorMessage={vi.fn()} />
     );
     expect(
-      screen.getByText('Free for up to 1000 cards per import')
+      screen.getByText('Free for up to 1000 notes per import')
     ).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
   });

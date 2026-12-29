@@ -129,7 +129,7 @@ describe('deck-to-Notion landing page in Portuguese', () => {
 
   it('renders the what-you-get list in Portuguese', () => {
     renderLandingPage(ankiToNotionCopy);
-    const item = screen.getByText('Frente e verso dos cartões');
+    const item = screen.getByText('Frente e verso das notas');
     expect(langOf(item)).toBe('pt');
     expect(
       screen.getByText(

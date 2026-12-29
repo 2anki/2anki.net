@@ -37,6 +37,10 @@ export interface IChatMessagesRepository {
     userId: number;
     conversationId: number;
   }): Promise<{ id: number; content: string } | null>;
+  listAssistantInConversation(input: {
+    userId: number;
+    conversationId: number;
+  }): Promise<{ id: number; content: string }[]>;
   updateContent(input: {
     userId: number;
     messageId: number;
@@ -116,6 +120,28 @@ export class ChatMessagesRepository implements IChatMessagesRepository {
       .orderBy('created_at', 'desc')
       .first<{ id: number; content: string } | undefined>('id', 'content');
     return row ?? null;
+  }
+
+  async listAssistantInConversation(input: {
+    userId: number;
+    conversationId: number;
+  }): Promise<{ id: number; content: string }[]> {
+    return this.buildListAssistantInConversationQuery(input);
+  }
+
+  buildListAssistantInConversationQuery(input: {
+    userId: number;
+    conversationId: number;
+  }) {
+    return this.database(this.table)
+      .where({
+        user_id: input.userId,
+        conversation_id: input.conversationId,
+        role: 'assistant',
+      })
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .select<{ id: number; content: string }[]>('id', 'content');
   }
 
   async updateContent(input: {
@@ -226,6 +252,24 @@ export class InMemoryChatMessagesRepository implements IChatMessagesRepository {
     if (matching.length === 0) return null;
     matching.sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
     return { id: matching[0].id, content: matching[0].content };
+  }
+
+  async listAssistantInConversation(input: {
+    userId: number;
+    conversationId: number;
+  }): Promise<{ id: number; content: string }[]> {
+    return this.rows
+      .filter(
+        (r) =>
+          r.user_id === input.userId &&
+          r.conversation_id === input.conversationId &&
+          r.role === 'assistant'
+      )
+      .sort((a, b) => {
+        const t = b.created_at.getTime() - a.created_at.getTime();
+        return t === 0 ? b.id - a.id : t;
+      })
+      .map((r) => ({ id: r.id, content: r.content }));
   }
 
   async updateContent(input: {

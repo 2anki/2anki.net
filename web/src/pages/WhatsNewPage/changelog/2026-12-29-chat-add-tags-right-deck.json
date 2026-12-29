@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-chat-add-tags-right-deck",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Add tags in chat saves to the deck you tagged and only counts cards that got tags"
+}

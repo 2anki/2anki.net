@@ -24,7 +24,7 @@
     "notionGallery": "Presente nella <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Gratis · fino a 1000 carte per importazione",
+    "freeQuota": "Gratis · fino a 1000 note per importazione",
     "orPrefix": "oppure ",
     "signUpFree": "registrati gratis",
     "upsellSeparator": ". ",
@@ -165,7 +165,7 @@
     "anki-to-notion": {
       "ctaLabel": "Inizia l'importazione gratuita",
       "h1": "Importa mazzi Anki in Notion",
-      "subhead": "Carica un file .apkg. Ottieni ogni carta come toggle in una pagina di Notion che puoi studiare, cercare e modificare.",
+      "subhead": "Carica un file .apkg. Ogni nota di Anki diventa un toggle in una pagina di Notion che puoi studiare, cercare e modificare.",
       "steps": {
         "0": {
           "title": "Carica il tuo .apkg",
@@ -173,11 +173,11 @@
         },
         "1": {
           "title": "Scegli una pagina di Notion",
-          "body": "Collega Notion e scegli dove finiscono le carte."
+          "body": "Collega Notion e scegli dove finiscono le note."
         },
         "2": {
           "title": "Studia in Notion",
-          "body": "Ogni carta diventa un toggle che puoi cercare e modificare."
+          "body": "Ogni nota diventa un toggle che puoi cercare e modificare."
         }
       },
       "formats": {
@@ -188,7 +188,7 @@
       "whatComesAcross": {
         "0": {
           "title": "Fronte e retro",
-          "body": "Ogni carta diventa un titolo toggle (fronte) con il retro al suo interno."
+          "body": "Ogni nota diventa un titolo toggle (fronte) con il retro al suo interno. Le carte dirette e inverse della stessa nota condividono un solo toggle."
         },
         "1": {
           "title": "Immagini",
@@ -200,7 +200,7 @@
         },
         "3": {
           "title": "Tag",
-          "body": "I tag della carta compaiono in corsivo in fondo a ogni toggle."
+          "body": "I tag della nota compaiono in corsivo in fondo a ogni toggle."
         },
         "4": {
           "title": "Sottomazzi",
@@ -210,7 +210,7 @@
       "faqs": {
         "0": {
           "q": "Mi serve un componente aggiuntivo per Notion o Anki?",
-          "a": "No. Carichi il tuo file .apkg su 2anki.net e scriviamo le carte in una pagina di Notion che scegli tu. Niente da installare da nessuna parte."
+          "a": "No. Carichi il tuo file .apkg su 2anki.net e scriviamo le note in una pagina di Notion che scegli tu. Niente da installare da nessuna parte."
         },
         "1": {
           "q": "Cosa viene importato?",
@@ -222,11 +222,11 @@
         },
         "3": {
           "q": "È gratis?",
-          "a": "Sì. Il piano gratuito copre fino a 1000 carte per importazione. Per mazzi più grandi, passa a Pro o dividi il mazzo in Anki (File → Export → Selected Deck) e fai due importazioni."
+          "a": "Sì. Il piano gratuito copre fino a 1000 note per importazione. Per mazzi più grandi, passa a Pro o dividi il mazzo in Anki (File → Export → Selected Deck) e fai due importazioni."
         },
         "4": {
           "q": "Quanto può essere grande il mio mazzo?",
-          "a": "Gratis: 1000 carte per importazione. Pro: fino a 10 000 note per importazione. Oltre il limite, importiamo le prime note e indichiamo in cima alla pagina di Notion quante sono rimaste fuori."
+          "a": "Gratis: 1000 note per importazione. Pro: fino a 10 000 note per importazione. Oltre il limite, importiamo le prime note e indichiamo in cima alla pagina di Notion quante sono rimaste fuori."
         }
       },
       "relatedLinks": {
@@ -338,38 +338,34 @@
           "body": "{{c1::...}} diventa una vera carta cloze di Anki, non semplice testo."
         },
         "1": {
-          "title": "Le immagini compaiono nella carta",
-          "body": "Le immagini incorporate vengono mantenute e compaiono sul fronte o sul retro."
+          "title": "Le immagini arrivano in un .zip",
+          "body": "Carica la nota e le sue immagini insieme in un .zip, e le immagini scritte come ![](image.png) compaiono sulla carta. Gli incorporamenti ![[image]] di Obsidian restano testo."
         },
         "2": {
-          "title": "Il barrato in Notion diventa un tag",
-          "body": "Il testo barrato su una carta di Notion diventa un tag di quella carta. Se sta sulla pagina stessa, va su ogni carta del mazzo."
-        },
-        "3": {
           "title": "I tipi di nota giusti",
           "body": "Basic, Cloze e fronte/retro finiscono nel tipo di nota Anki giusto, così l'importazione è pulita."
         },
-        "4": {
-          "title": "Niente spazzatura nelle tue carte",
-          "body": "Niente retri vuoti, niente #, * o $ sparsi rimasti dagli appunti."
+        "3": {
+          "title": "Formattazione, non simboli",
+          "body": "Grassetto, corsivo ed elenchi appaiono come vera formattazione sulla carta, non come caratteri * o - rimasti."
         }
       },
       "faqs": {
         "0": {
           "q": "Come vengono create le carte dal mio Markdown?",
-          "a": "Ogni punto elenco di primo livello diventa il fronte di una carta. Un punto annidato sotto diventa la risposta. Il primo titolo dà il nome al mazzo. Trovi una guida completa nella documentazione."
+          "a": "Ogni elenco puntato di primo livello diventa il fronte di una carta, e tutto ciò che è rientrato sotto diventa la risposta. La prima riga del file dà il nome al mazzo, quindi inizia il file con un titolo #. Trovi una guida completa nella documentazione."
         },
         "1": {
           "q": "Posso scrivere le carte come coppie D/R invece che come elenco puntato?",
-          "a": "Sì. Scrivile come 'Q: domanda' seguito da 'A: risposta' nella riga successiva e riconosceremo lo schema. Puoi mescolarle con carte a elenco puntato nello stesso file."
+          "a": "Sì. Scrivile come 'Q: domanda' seguito da 'A: risposta' nella riga successiva e riconosceremo lo schema. Usa uno stile per file: quando un file ha carte a punti elenco, le sue righe Q: e A: non vengono lette."
         },
         "2": {
           "q": "Gestisce blocchi di codice e LaTeX?",
-          "a": "I blocchi di codice con tre backtick arrivano come testo semplice dentro la carta: il contenuto resta, lo stile a spaziatura fissa no. Il LaTeX tra $...$ e $$...$$ viene visualizzato se hai MathJax attivo in Anki. Attivalo nelle impostazioni del modello di carta."
+          "a": "I blocchi di codice tra tre backtick arrivano come codice nella carta. LaTeX non viene convertito, quindi la matematica scritta come $...$ o $$...$$ appare in Anki come testo semplice, non come equazione."
         },
         "3": {
           "q": "E se il mio file ha migliaia di punti elenco?",
-          "a": "Li convertiamo tutti. I file grandi richiedono più tempo, di solito meno di un minuto per 1000 carte. Il limite di caricamento gratuito è 100 MB; oltre, dividi il file o carica uno zip con file più piccoli."
+          "a": "Ogni punto elenco di primo livello diventa una carta. Il piano gratuito include 100 carte al mese; un abbonamento toglie il limite. Il limite di caricamento gratuito è 100 MB; oltre, dividi il file o carica uno zip con file più piccoli."
         }
       },
       "relatedLinks": {
@@ -556,7 +552,7 @@
     },
     "notion-to-anki": {
       "h1": "Da Notion ad Anki: pagine, toggle e tabelle diventano carte",
-      "subhead": "Collega Notion e incolla il link di una pagina, oppure carica un export. I toggle diventano carte fronte-retro. Scarica un .apkg.",
+      "subhead": "Collega Notion e scegli una pagina, oppure carica un export. I toggle diventano carte fronte-retro. Scarica un .apkg.",
       "whatComesAcross": {
         "0": {
           "title": "Le cloze restano cliccabili",
@@ -582,19 +578,19 @@
       "faqs": {
         "0": {
           "q": "Funziona con toggle e callout?",
-          "a": "Sì. I toggle diventano carte fronte-retro. Il testo barrato nel corpo della pagina diventa un tag su ogni carta di quel mazzo. Se un tipo di blocco non viene convertito come vorresti, manda la pagina a support@2anki.net e ci diamo un'occhiata."
+          "a": "Sì. I toggle diventano carte fronte-retro, anche i toggle dentro un callout. Un callout dentro un toggle compare sul retro. Il testo barrato diventa un tag: barra una riga sulla pagina stessa per taggare ogni carta, o dentro un toggle per taggare solo quella carta. Se un tipo di blocco non viene convertito come vorresti, manda la pagina a support@2anki.net e ci diamo un'occhiata."
         },
         "1": {
           "q": "Mi serve un token di integrazione di Notion?",
-          "a": "Sì. Collega Notion una volta nella pagina di caricamento. Usiamo il token solo per leggere le pagine che scegli, e puoi revocarlo quando vuoi dalle impostazioni di Notion."
+          "a": "Nessun token da copiare. Accedi a 2anki, apri la sezione Notion e fai clic su «Connetti a Notion». Scegli tu quali pagine condividere con 2anki, leggiamo solo quelle, e puoi revocare l'accesso quando vuoi dalle impostazioni di Notion."
         },
         "2": {
           "q": "Cosa succede a immagini e blocchi di codice?",
-          "a": "Vengono mantenuti entrambi. Le immagini sono incorporate nella carta, i blocchi di codice conservano la formattazione. Ciò che non riusciamo a scaricare viene sostituito da una breve nota, così la carta funziona lo stesso."
+          "a": "Entrambi arrivano. Le immagini vengono incorporate nella carta, i blocchi di codice mantengono la formattazione. Se un'immagine non si può scaricare, la carta arriva comunque senza, e la pagina dei download ti dice quante ne sono rimaste fuori."
         },
         "3": {
           "q": "Si sincronizza se modifico la pagina di Notion più tardi?",
-          "a": "Una conversione singola è un'istantanea. Incolla di nuovo il link per creare un mazzo nuovo con le tue modifiche."
+          "a": "Una conversione singola è un'istantanea. Converti di nuovo la pagina in 2anki per avere un mazzo nuovo con le tue modifiche."
         },
         "4": {
           "q": "Posso convertire un export di Notion senza collegarmi?",
@@ -1336,15 +1332,15 @@
     },
     "convert-notion-toggles-to-anki": {
       "h1": "Toggle di Notion ad Anki: un toggle, una carta",
-      "subhead": "Scrivi i tuoi appunti in Notion come toggle. Il titolo diventa il fronte, il contenuto nascosto il retro. Collega, incolla un link, ottieni un .apkg.",
+      "subhead": "Scrivi i tuoi appunti in Notion come toggle. Il titolo diventa il fronte, il contenuto nascosto il retro. Collega, scegli una pagina, ottieni un .apkg.",
       "steps": {
         "0": {
           "title": "Scrivi dei toggle in Notion",
           "body": "Ogni toggle è una carta: il titolo è la domanda, il contenuto all'interno è la risposta. Raggruppa i toggle in sottopagine per dividerli in sottomazzi."
         },
         "1": {
-          "title": "Collega e incolla il link",
-          "body": "Collega Notion una volta nella pagina di caricamento, incolla l'URL della pagina e converti."
+          "title": "Collega e scegli la pagina",
+          "body": "Collega Notion una volta, trova la pagina in 2anki e convertila."
         },
         "2": {
           "title": "Aprilo in Anki",
@@ -1352,7 +1348,7 @@
         }
       },
       "formats": {
-        "0": "Link a una pagina di Notion",
+        "0": "Pagina di Notion",
         "1": "Export HTML di Notion"
       },
       "whatComesAcross": {

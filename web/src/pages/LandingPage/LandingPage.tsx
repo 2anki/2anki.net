@@ -100,7 +100,7 @@ function HeroAction({
         </a>
         <p className={styles.limitsLine}>
           {t('hero.freeQuota', {
-            defaultValue: 'Free for up to 1000 cards per import',
+            defaultValue: 'Free for up to 1000 notes per import',
           })}
         </p>
       </div>

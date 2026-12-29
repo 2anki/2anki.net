@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { MindmapLimitModal } from './MindmapLimitModal';
 import {
+  MindmapMapLimitError,
+  MindmapSessionExpiredError,
   useMindmapList,
   useCreateMindmap,
   useDeleteMindmap,
@@ -19,6 +21,10 @@ export function MindmapList() {
   const createMindmap = useCreateMindmap();
   const deleteMindmap = useDeleteMindmap();
   const [showLimitModal, setShowLimitModal] = useState(false);
+  const [refusedMapLimit, setRefusedMapLimit] = useState<number | null>(null);
+  const [createFailed, setCreateFailed] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+  const creating = useRef(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
 
   const atCap =
@@ -45,17 +51,35 @@ export function MindmapList() {
       setShowLimitModal(true);
       return;
     }
-    const created = await createMindmap.mutateAsync(t('mindmaps.untitled'));
-    if (created?.id != null) {
-      track('mindmap_created');
-      navigate(`/mindmaps/${created.id}`);
+    if (creating.current) return;
+    creating.current = true;
+    setCreateFailed(false);
+    setSignedOut(false);
+    try {
+      const created = await createMindmap.mutateAsync(t('mindmaps.untitled'));
+      if (created?.id != null) {
+        track('mindmap_created');
+        navigate(`/mindmaps/${created.id}`);
+      }
+    } catch (error) {
+      if (error instanceof MindmapMapLimitError) {
+        setRefusedMapLimit(error.limit);
+        setShowLimitModal(true);
+      } else if (error instanceof MindmapSessionExpiredError) {
+        setSignedOut(true);
+        setCreateFailed(true);
+      } else {
+        setCreateFailed(true);
+      }
+    } finally {
+      creating.current = false;
     }
   }
 
   if (showLimitModal) {
     return (
       <MindmapLimitModal
-        limit={data?.access.freeMapLimit ?? 3}
+        limit={refusedMapLimit ?? data?.access.freeMapLimit ?? 3}
         canUpgrade={data?.access.canUpgrade ?? true}
         onClose={() => setShowLimitModal(false)}
       />
@@ -96,11 +120,51 @@ export function MindmapList() {
         <button
           type="button"
           onClick={handleNewMap}
+          disabled={createMindmap.isPending}
           className={`${shared.btnPrimary} ${shared.btnInline}`}
         >
           {t('mindmaps.newMap')}
         </button>
       </div>
+
+      {createFailed && (
+        <div
+          role="alert"
+          className={shared.notificationDanger}
+          style={{
+            marginBottom: '1rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span>
+            {signedOut
+              ? t('mindmaps.createSignedOut')
+              : t('mindmaps.createFailed')}
+          </span>
+          {signedOut && (
+            <a
+              href="/login?redirect=/mindmaps"
+              target="_blank"
+              rel="noreferrer"
+              className={`${shared.btnOutline} ${shared.btnInline}`}
+            >
+              {t('mindmaps.signIn')}
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={handleNewMap}
+            disabled={createMindmap.isPending}
+            className={`${shared.btnOutline} ${shared.btnInline}`}
+          >
+            {t('mindmaps.tryAgain')}
+          </button>
+        </div>
+      )}
 
       {nearCap && !atCap && (
         <div
@@ -137,6 +201,7 @@ export function MindmapList() {
           <button
             type="button"
             onClick={handleNewMap}
+            disabled={createMindmap.isPending}
             className={`${shared.btnOutline} ${shared.btnInline}`}
           >
             {t('mindmaps.newMap')}
