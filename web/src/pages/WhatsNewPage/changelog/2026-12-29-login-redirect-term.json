@@ -2,5 +2,5 @@
   "id": "2026-12-29-login-redirect-term",
   "date": "2026-12-29",
   "type": "fix",
-  "title": "Signing in from an old Notion link keeps your search out of the address bar, and saving rules in a new tab keeps the page name"
+  "title": "Signing in leaves your Notion search and page name out of the address bar"
 }
