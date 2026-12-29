@@ -359,7 +359,7 @@ const notionTogglesToAnki: LandingCopy = {
     },
     {
       q: 'Do toggle headings (H1, H2, H3) work the same?',
-      a: 'A toggle heading with its own content makes one card, heading on the front. A toggle heading that holds other toggles instead makes one card per inner toggle instead of one large card.',
+      a: 'A toggle heading with its own content makes one card, heading on the front. A toggle heading that holds other toggles makes one card per inner toggle instead of one large card.',
     },
     {
       q: 'How do I make a cloze card from a toggle?',

@@ -549,7 +549,7 @@
       }
     },
     "convert-notion-toggles-to-anki": {
-      "h1": "Toggles do Notion para Anki — um toggle, um cartão",
+      "h1": "Toggles do Notion para Anki: um toggle, um cartão",
       "subhead": "Escreva suas notas no Notion como toggles. O título vira a frente, o conteúdo oculto vira o verso. Conecte, cole um link, receba um .apkg.",
       "steps": {
         "0": {
@@ -629,7 +629,7 @@
       }
     },
     "convert-notion-export-to-anki": {
-      "h1": "Exportação do Notion para Anki — envie um .zip, receba um baralho",
+      "h1": "Exportação do Notion para Anki: envie um .zip, receba um baralho",
       "subhead": "Já exportou sua página do Notion? Solte o arquivo .zip ou HTML e baixe um .apkg. Sem conexão, sem reformatação.",
       "steps": {
         "0": {
@@ -674,7 +674,7 @@
       "faqs": {
         "0": {
           "q": "Preciso conectar o Notion para converter uma exportação?",
-          "a": "Não. O caminho da exportação funciona sem conexão: você já tem o arquivo. Conectar o Notion só serve para colar o link de uma página atual, que é lida de novo para você."
+          "a": "Não. O caminho da exportação funciona sem conectar o Notion: você já tem o arquivo. Conectar o Notion só serve para colar o link de uma página atual, que é lida de novo para você."
         },
         "1": {
           "q": "Como exporto uma página do Notion como HTML?",

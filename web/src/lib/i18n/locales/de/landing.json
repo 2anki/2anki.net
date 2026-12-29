@@ -549,7 +549,7 @@
       }
     },
     "convert-notion-toggles-to-anki": {
-      "h1": "Notion-Toggles zu Anki — ein Toggle, eine Karte",
+      "h1": "Notion-Toggles zu Anki: ein Toggle, eine Karte",
       "subhead": "Schreibe deine Notizen in Notion als Toggles. Die Überschrift wird zur Vorderseite, der eingeklappte Inhalt zur Rückseite. Verbinde Notion, füge einen Link ein, hol dir eine .apkg.",
       "steps": {
         "0": {
@@ -629,7 +629,7 @@
       }
     },
     "convert-notion-export-to-anki": {
-      "h1": "Notion-Export zu Anki — lade eine .zip hoch, hol dir einen Stapel",
+      "h1": "Notion-Export zu Anki: lade eine .zip hoch, hol dir einen Stapel",
       "subhead": "Deine Notion-Seite schon exportiert? Lege die .zip- oder HTML-Datei ab und lade eine .apkg herunter. Keine Verbindung, kein Umformatieren.",
       "steps": {
         "0": {

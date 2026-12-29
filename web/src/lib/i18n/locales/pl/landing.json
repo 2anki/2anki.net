@@ -549,7 +549,7 @@
       }
     },
     "convert-notion-toggles-to-anki": {
-      "h1": "Toggle Notion do Anki — jeden toggle, jedna karta",
+      "h1": "Toggle Notion do Anki: jeden toggle, jedna karta",
       "subhead": "Zapisuj notatki w Notion jako toggle. Nagłówek staje się przodem, ukryta treść tyłem. Połącz, wklej link, odbierz plik .apkg.",
       "steps": {
         "0": {
@@ -629,7 +629,7 @@
       }
     },
     "convert-notion-export-to-anki": {
-      "h1": "Eksport Notion do Anki — prześlij .zip, odbierz talię",
+      "h1": "Eksport Notion do Anki: prześlij .zip, odbierz talię",
       "subhead": "Masz już wyeksportowaną stronę Notion? Upuść plik .zip lub HTML i pobierz .apkg. Bez łączenia, bez formatowania od nowa.",
       "steps": {
         "0": {
