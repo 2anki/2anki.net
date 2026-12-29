@@ -109,5 +109,7 @@ describe.each(LOCALES)('Notion and Markdown landing claims in %s', (locale) => {
     const across = texts(landing, 'pages.markdown-to-anki.whatComesAcross');
     expect(across.some((line) => line.includes('![](image.png)'))).toBe(true);
     expect(across.filter((line) => line.includes('$'))).toEqual([]);
+    expect(across.filter((line) => line.includes('Notion'))).toEqual([]);
+    expect(across).toHaveLength(8);
   });
 });
