@@ -1600,6 +1600,101 @@ describe('ChatPanel — file-only send', () => {
     }
   );
 
+  const flag = '\u{1F1F3}\u{1F1F4}';
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  const technologist = '\u{1F9D1}\u{1F3FD}\u200D\u{1F4BB}';
+  const thumbsUpMediumSkin = '\u{1F44D}\u{1F3FD}';
+  const keycapOne = '1\uFE0F\u20E3';
+  const combiningAcute = 'e\u0301';
+
+  it.each([
+    [
+      'flag',
+      `${'x'.repeat(23)}${flag}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'flag that fits',
+      `${'x'.repeat(21)}${flag}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(21)}${flag}….pdf`,
+    ],
+    [
+      'flag without extension',
+      `${'x'.repeat(29)}${flag}zzzz`,
+      `${'x'.repeat(29)}…`,
+    ],
+    [
+      'ZWJ family',
+      `${'x'.repeat(20)}${family}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(20)}….pdf`,
+    ],
+    [
+      'ZWJ profession with skin tone',
+      `${'x'.repeat(21)}${technologist}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(21)}….pdf`,
+    ],
+    [
+      'skin tone modifier',
+      `${'x'.repeat(23)}${thumbsUpMediumSkin}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'keycap',
+      `${'x'.repeat(23)}${keycapOne}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}….pdf`,
+    ],
+    [
+      'combining accent',
+      `${'x'.repeat(24)}${combiningAcute}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(24)}….pdf`,
+    ],
+    [
+      'ZWJ family that fits',
+      `${'x'.repeat(17)}${family}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(17)}${family}….pdf`,
+    ],
+    [
+      'combining accent that fits',
+      `${'x'.repeat(23)}${combiningAcute}${'z'.repeat(10)}.pdf`,
+      `${'x'.repeat(23)}${combiningAcute}….pdf`,
+    ],
+  ])(
+    'keeps a %s whole when the attached name is shortened',
+    async (_kind, name, expected) => {
+      renderChatPanel();
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(expected);
+    }
+  );
+
+  describe('without Intl.Segmenter', () => {
+    const originalSegmenter = Intl.Segmenter;
+
+    beforeEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter = undefined;
+    });
+
+    afterEach(() => {
+      (Intl as unknown as { Segmenter?: unknown }).Segmenter =
+        originalSegmenter;
+    });
+
+    it('still loads the module', async () => {
+      vi.resetModules();
+      const loaded = await import('./ChatPanel');
+      expect(typeof loaded.default).toBe('function');
+    });
+
+    it('shortens a name without splitting a surrogate pair', async () => {
+      renderChatPanel();
+      const name = `${'x'.repeat(23)}😀${'z'.repeat(10)}.pdf`;
+      attachPdf(name);
+      const chipName = await screen.findByTitle(name);
+      expect(chipName.textContent).toBe(`${'x'.repeat(23)}😀….pdf`);
+    });
+  });
+
   it('sends a file with no text as the default instruction', async () => {
     mockPostMultipart.mockResolvedValueOnce(
       makeSseResponse([

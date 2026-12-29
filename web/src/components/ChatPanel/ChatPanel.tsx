@@ -242,13 +242,31 @@ function ChipIcon({ mimeType }: Readonly<{ mimeType: string }>) {
   );
 }
 
+function splitIntoWholeUnits(text: string): string[] {
+  if (typeof Intl.Segmenter === 'function') {
+    const segmenter = new Intl.Segmenter(undefined, {
+      granularity: 'grapheme',
+    });
+    return Array.from(segmenter.segment(text), ({ segment }) => segment);
+  }
+  return Array.from(text);
+}
+
+function sliceWholeGraphemes(text: string, maxLength: number): string {
+  let kept = '';
+  for (const unit of splitIntoWholeUnits(text)) {
+    if (kept.length + unit.length > maxLength) break;
+    kept += unit;
+  }
+  return kept;
+}
+
 function truncateName(name: string, max: number): string {
   if (name.length <= max) return name;
   const ext = name.lastIndexOf('.');
   const hasExtension = ext > 0 && name.length - ext <= 6;
   const end = hasExtension ? max - 3 - (name.length - ext) : max - 1;
-  const safeEnd = (name.codePointAt(end - 1) ?? 0) > 0xffff ? end - 1 : end;
-  const truncated = name.slice(0, safeEnd);
+  const truncated = sliceWholeGraphemes(name, end);
   return hasExtension ? `${truncated}…${name.slice(ext)}` : `${truncated}…`;
 }
 
