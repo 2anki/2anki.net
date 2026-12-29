@@ -2004,24 +2004,20 @@
       "subhead": "Solte um arquivo .xlsx e baixe um baralho .apkg. Cada linha vira um cartão: primeira coluna na frente, segunda coluna no verso.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -2066,7 +2062,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -2120,7 +2116,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {
@@ -2166,24 +2162,20 @@
       "subhead": "Baixe sua planilha como .csv ou .xlsx, envie aqui e baixe um baralho .apkg. Cada linha vira um cartão, com as colunas que você escolher.",
       "whatComesAcross": {
         "0": {
-          "title": "As omissões cloze continuam clicáveis",
-          "body": "{{c1::...}} vira um cartão cloze de verdade no Anki, não texto simples."
+          "title": "Uma linha, um cartão",
+          "body": "A coluna A vira a frente e a coluna B o verso. As outras colunas ficam fora do cartão."
         },
         "1": {
-          "title": "As imagens aparecem no cartão",
-          "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
+          "title": "Linhas de cabeçalho são ignoradas",
+          "body": "Uma primeira linha que nomeia as colunas front e back, ou question e answer, não vira cartão."
         },
         "2": {
-          "title": "As tags são mantidas",
-          "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
+          "title": "Texto das células, sem mídia",
+          "body": "Os cartões trazem o texto de cada célula. Adicione imagens ou áudio no Anki depois de importar."
         },
         "3": {
-          "title": "Os tipos de nota certos",
-          "body": "Basic, Cloze e frente/verso vão para o tipo de nota certo do Anki, então a importação fica limpa."
-        },
-        "4": {
-          "title": "Nada de lixo nos seus cartões",
-          "body": "Nada de versos vazios nem de #, * ou $ soltos que sobraram das suas anotações."
+          "title": "Adicione tags no Anki",
+          "body": "Uma coluna de tags no arquivo não é lida. Marque os cartões com tags no Anki depois de importar."
         }
       },
       "faqs": {
@@ -2228,7 +2220,7 @@
           "body": "As imagens incorporadas são mantidas e aparecem na frente ou no verso."
         },
         "2": {
-          "title": "As tags são mantidas",
+          "title": "O texto riscado no Notion vira tag",
           "body": "Texto tachado em um cartão do Notion vira uma tag desse cartão. Na própria página, ele é adicionado a cada cartão do baralho."
         },
         "3": {

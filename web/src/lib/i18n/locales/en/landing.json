@@ -2004,24 +2004,20 @@
       "subhead": "Drop an .xlsx file and download a .apkg deck. Each row becomes a card: first column front, second column back.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -2066,7 +2062,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -2120,7 +2116,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
@@ -2166,24 +2162,20 @@
       "subhead": "Download your sheet as .csv or .xlsx, upload it, and download a .apkg deck. Each row becomes a card, columns you pick.",
       "whatComesAcross": {
         "0": {
-          "title": "Cloze deletions stay clickable",
-          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+          "title": "One row, one card",
+          "body": "Column A becomes the front and column B the back. Other columns are left off the card."
         },
         "1": {
-          "title": "Images render in the card",
-          "body": "Embedded images come across and display on the front or back."
+          "title": "Header rows are skipped",
+          "body": "A first row that names its columns front and back, or question and answer, does not become a card."
         },
         "2": {
-          "title": "Tags carry over",
-          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+          "title": "Cell text, no media",
+          "body": "Cards hold the text of each cell. Add images or audio in Anki after import."
         },
         "3": {
-          "title": "Correct note types",
-          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
-        },
-        "4": {
-          "title": "No junk in your cards",
-          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+          "title": "Add tags in Anki",
+          "body": "A tag column in the file is not read. Tag the cards in Anki after import."
         }
       },
       "faqs": {
@@ -2228,7 +2220,7 @@
           "body": "Embedded images come across and display on the front or back."
         },
         "2": {
-          "title": "Tags carry over",
+          "title": "Notion strikethrough becomes tags",
           "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
