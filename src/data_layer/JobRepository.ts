@@ -371,6 +371,19 @@ class JobRepository {
       .then((row) => Number((row as { count: string | number })?.count ?? 0));
   }
 
+  countOtherActiveJobsByOwner(
+    owner: string,
+    objectId: string
+  ): Promise<number> {
+    return this.database(this.tableName)
+      .where({ owner })
+      .whereNot('object_id', objectId)
+      .whereNotIn('status', JobRepository.TERMINAL_STATUSES)
+      .count('* as count')
+      .first()
+      .then((row) => Number((row as { count: string | number })?.count ?? 0));
+  }
+
   countJobsByOwner(owner: string): Promise<number> {
     return this.database(this.tableName)
       .where({ owner })

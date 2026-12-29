@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {
   afterEach,
@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DownloadsPage, renderJobStatusCell } from './DownloadsPage';
 import { forgetNoticesShownThisLoad } from '../../lib/analytics/trackNoticeOncePerLoad';
 import i18n from '../../lib/i18n';
+import { UserNotice } from '../../lib/errors/UserNotice';
 import type JobResponse from '@server/types/JobResponse';
 import type { JobsId } from '@server/data_layer/public/Jobs';
 import type { ActiveShare } from '../../lib/backend/getSharedDeck';
@@ -24,7 +25,7 @@ vi.mock('./hooks/useJobs', () => ({
     jobs: mockJobs,
     deleteJob: vi.fn(),
     restartJob: vi.fn(),
-    refreshJobs: vi.fn().mockResolvedValue(undefined),
+    refreshJobs: mockRefreshJobs,
     lastFetchedAt: new Date('2026-05-18T12:00:00Z'),
     restartUi: {},
   }),
@@ -86,6 +87,7 @@ type AnalyticsGlobals = {
 
 const mockGetJobReport = vi.fn().mockResolvedValue(null);
 const mockConvert = vi.fn().mockResolvedValue(new Response(null));
+const mockRefreshJobs = vi.fn().mockResolvedValue(undefined);
 
 let mockActiveShares: ActiveShare[] = [];
 let mockJobs: JobResponse[] = [];
@@ -2564,5 +2566,91 @@ describe('DownloadsPage image-drop, thin-deck and cherry-skipped notice events',
     expect(eventsNamed('thin_deck_notice_shown')).toHaveLength(2);
     expect(eventsNamed('cherry_skipped_notice_shown')).toHaveLength(2);
     expect(eventsNamed('image_drop_notice_shown')).toHaveLength(2);
+  });
+});
+
+describe('DownloadsPage column mapping submit', () => {
+  const ambiguousDatabaseJob = () =>
+    buildJob({
+      status: 'failed',
+      type: 'database',
+      object_id: 'database-id',
+      title: 'Vocabulary',
+      job_reason_failure:
+        'COLUMNS_AMBIGUOUS:{"columns":["Term","Definition","Notes"]}',
+    });
+
+  const renderWithSetError = (setError: (error: unknown) => void) =>
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter initialEntries={['/downloads']}>
+          <DownloadsPage setError={setError} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+  const submitMapping = () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: /Show failure reason/i })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Map columns' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Convert with this mapping' })
+    );
+  };
+
+  beforeEach(() => {
+    mockJobs = [ambiguousDatabaseJob()];
+    mockUploads = [];
+    mockDropboxUploads = [];
+    mockGoogleDriveUploads = [];
+    mockConvert.mockReset();
+    mockRefreshJobs.mockClear();
+  });
+
+  it('shows the one-at-a-time notice when a free column mapping submit is refused with 402', async () => {
+    mockConvert.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          reason: 'free_plan_one_at_a_time',
+          code: 'free_plan_one_at_a_time',
+        }),
+        { status: 402, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    const setError = vi.fn();
+    renderWithSetError(setError);
+
+    submitMapping();
+
+    await waitFor(() => expect(setError).toHaveBeenCalledTimes(1));
+    const notice = setError.mock.calls[0][0] as Error;
+    expect(notice).toBeInstanceOf(UserNotice);
+    expect(notice.message).toBe(
+      'Free plan converts one page at a time. Wait for the current one to finish, then try again.'
+    );
+    expect(mockConvert).toHaveBeenCalledWith(
+      'database-id',
+      'database',
+      'Vocabulary',
+      { frontField: 'Term', backField: 'Definition' }
+    );
+  });
+
+  it('refreshes the list with no notice when a column mapping submit is accepted', async () => {
+    mockConvert.mockResolvedValueOnce(
+      new Response(JSON.stringify({ jobId: 2 }), { status: 202 })
+    );
+    const setError = vi.fn();
+    renderWithSetError(setError);
+
+    submitMapping();
+
+    await waitFor(() => expect(mockRefreshJobs).toHaveBeenCalledTimes(1));
+    expect(setError).not.toHaveBeenCalled();
   });
 });

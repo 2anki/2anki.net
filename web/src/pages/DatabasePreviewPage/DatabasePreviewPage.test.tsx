@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import DatabasePreviewPage from './DatabasePreviewPage';
+import { UserNotice } from '../../lib/errors/UserNotice';
 import type { DatabasePreviewResponse } from '../../lib/backend/Backend';
 
 const mockGetDatabasePreview = vi.fn();
@@ -54,7 +55,7 @@ const baseResponse: DatabasePreviewResponse = {
   hasMore: true,
 };
 
-function renderPage(id = 'db-abc') {
+function renderPage(id = 'db-abc', setError = vi.fn()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -64,7 +65,7 @@ function renderPage(id = 'db-abc') {
         <Routes>
           <Route
             path="/preview/database/:id"
-            element={<DatabasePreviewPage setError={vi.fn()} />}
+            element={<DatabasePreviewPage setError={setError} />}
           />
         </Routes>
       </MemoryRouter>
@@ -204,6 +205,53 @@ describe('DatabasePreviewPage', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/downloads');
     });
+  });
+
+  it('shows the one-at-a-time notice when a free convert is refused with 402', async () => {
+    mockGetDatabasePreview.mockResolvedValue(baseResponse);
+    mockConvert.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          reason: 'free_plan_one_at_a_time',
+          code: 'free_plan_one_at_a_time',
+        }),
+        { status: 402 }
+      )
+    );
+    const setError = vi.fn();
+    renderPage('db-abc', setError);
+
+    await screen.findByRole('heading', { name: 'Vocabulary' });
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+    await waitFor(() => {
+      expect(setError).toHaveBeenCalledTimes(1);
+    });
+    const notice = setError.mock.calls[0][0] as UserNotice;
+    expect(notice).toBeInstanceOf(UserNotice);
+    expect(notice.message).toBe(
+      'Free plan converts one page at a time. Wait for the current one to finish, then try again.'
+    );
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('passes any other refusal body through as before', async () => {
+    mockGetDatabasePreview.mockResolvedValue(baseResponse);
+    mockConvert.mockResolvedValue(
+      new Response('Something went wrong', { status: 500 })
+    );
+    const setError = vi.fn();
+    renderPage('db-abc', setError);
+
+    await screen.findByRole('heading', { name: 'Vocabulary' });
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+    await waitFor(() => {
+      expect(setError).toHaveBeenCalledTimes(1);
+    });
+    const error = setError.mock.calls[0][0] as Error;
+    expect(error).not.toBeInstanceOf(UserNotice);
+    expect(error.message).toBe('Something went wrong');
   });
 });
 

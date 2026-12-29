@@ -34,7 +34,7 @@ describe('a native app Notion conversion sent without a title', () => {
       JobRepository as unknown as { TERMINAL_STATUSES: string[] }
     ).TERMINAL_STATUSES = ['done', 'failed', 'cancelled', 'interrupted'];
     (JobRepository as unknown as Mock).mockImplementation(function () {
-      return {};
+      return { countOtherActiveJobsByOwner: vi.fn().mockResolvedValue(0) };
     });
     (FindOrCreateJobUseCase as Mock).mockImplementation(function () {
       return {

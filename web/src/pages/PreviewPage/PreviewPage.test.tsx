@@ -384,6 +384,62 @@ describe('PreviewPage Convert to Anki CTA', () => {
     expect(passedError).toBeInstanceOf(UserNotice);
   });
 
+  it('shows the one-at-a-time notice when a free convert is refused with 402', async () => {
+    const setError = vi.fn();
+    mockConvert.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          reason: 'free_plan_one_at_a_time',
+          code: 'free_plan_one_at_a_time',
+        }),
+        { status: 402, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    mockUsePreviewStream.mockReturnValue(makeStreamReturn([]));
+
+    renderPreviewWithError(setError);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+    await waitFor(() => {
+      expect(setError).toHaveBeenCalled();
+    });
+
+    const passedError = setError.mock.calls[0][0] as Error;
+    expect(passedError.message).toBe(
+      'Free plan converts one page at a time. Wait for the current one to finish, then try again.'
+    );
+    expect(passedError).toBeInstanceOf(UserNotice);
+    expect(
+      screen.getByRole('button', { name: 'Convert to Anki' })
+    ).not.toBeDisabled();
+  });
+
+  it('keeps the generic failure for a 402 that is not the one-at-a-time limit', async () => {
+    const setError = vi.fn();
+    mockConvert.mockResolvedValue(
+      new Response(
+        JSON.stringify({ reason: 'monthly_limit', code: 'monthly_limit' }),
+        { status: 402, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    mockUsePreviewStream.mockReturnValue(makeStreamReturn([]));
+
+    renderPreviewWithError(setError);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+    await waitFor(() => {
+      expect(setError).toHaveBeenCalled();
+    });
+
+    const passedError = setError.mock.calls[0][0] as Error;
+    expect(passedError.message).toBe(
+      'Could not start the conversion. Try again in a moment.'
+    );
+    expect(passedError).toBeInstanceOf(UserNotice);
+  });
+
   it('reports a genuine 5xx failure as a plain Error', async () => {
     const setError = vi.fn();
     mockConvert.mockResolvedValue({

@@ -59,6 +59,17 @@ describe('rescueStatusFromResponse', () => {
     ).toEqual({ kind: 'oneAtATime' });
   });
 
+  it('maps the one-at-a-time 402 to oneAtATime', async () => {
+    expect(
+      await rescueStatusFromResponse(
+        json(402, {
+          reason: 'free_plan_one_at_a_time',
+          code: 'free_plan_one_at_a_time',
+        })
+      )
+    ).toEqual({ kind: 'oneAtATime' });
+  });
+
   it('reads a conversion already in flight as already running', async () => {
     expect(
       await rescueStatusFromResponse(

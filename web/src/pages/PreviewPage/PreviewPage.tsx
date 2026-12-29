@@ -7,6 +7,10 @@ import { ErrorPresenter } from '../../components/errors/ErrorPresenter';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { UserNotice } from '../../lib/errors/UserNotice';
+import {
+  isOneAtATimeRefusalResponse,
+  ONE_AT_A_TIME_NOTICE_KEY,
+} from '../../lib/limits/oneAtATimeRefusal';
 import { notionPageLink } from '../../lib/notion/notionLinkWithoutTitle';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './PreviewPage.module.css';
@@ -97,13 +101,18 @@ export default function PreviewPage({ setError }: Readonly<PreviewPageProps>) {
     setConverting(true);
     get2ankiApi()
       .convert(id, 'page', pageTitle)
-      .then((response) => {
+      .then(async (response) => {
         if (response.status === 202) {
           navigate('/downloads');
           return;
         }
         if (response.status === 409) {
           setError(new UserNotice(t('page.alreadyConverting')));
+          setConverting(false);
+          return;
+        }
+        if (await isOneAtATimeRefusalResponse(response)) {
+          setError(new UserNotice(t(ONE_AT_A_TIME_NOTICE_KEY)));
           setConverting(false);
           return;
         }

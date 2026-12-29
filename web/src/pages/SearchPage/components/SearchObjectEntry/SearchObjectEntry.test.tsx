@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import SearchObjectEntry from './index';
 
@@ -154,7 +156,7 @@ describe('SearchObjectEntry convert button', () => {
     );
   });
 
-  it('on 402: shows paywall copy with Upgrade link to /pricing', async () => {
+  it('on a one-at-a-time 402: shows the one-at-a-time cue with Upgrade link to /pricing', async () => {
     mockConvert.mockResolvedValue({
       status: 402,
       json: async () => ({ reason: 'free_plan_one_at_a_time' }),
@@ -163,11 +165,11 @@ describe('SearchObjectEntry convert button', () => {
     renderEntry();
     fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Free plan — one conversion at a time\./)
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(
+        'Free plan: 1 conversion at a time. Convert this page once your current deck is ready.'
+      )
+    ).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
       'href',
@@ -228,7 +230,7 @@ describe('SearchObjectEntry convert button', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
 
       expect(
-        await screen.findByText(/Free plan — one conversion at a time\./)
+        await screen.findByText(/Free plan: 1 conversion at a time\./)
       ).toBeInTheDocument();
       expect(document.body.textContent).not.toMatch(/undefined|NaN/);
     });
@@ -259,7 +261,7 @@ describe('SearchObjectEntry convert button', () => {
         );
 
         expect(
-          await screen.findByText(/Free plan — one conversion at a time\./)
+          await screen.findByText(/Free plan: 1 conversion at a time\./)
         ).toBeInTheDocument();
         expect(document.body.textContent).not.toMatch(
           /undefined|NaN|Invalid Date|e\+/
@@ -340,5 +342,92 @@ describe('SearchObjectEntry keeps the page title out of Hotjar recordings', () =
         description: title,
       })
     ).toBeInTheDocument();
+  });
+});
+
+function classesHiddenOnPhones(): Set<string> {
+  const css = readFileSync(
+    join(__dirname, 'SearchObjectEntry.module.css'),
+    'utf8'
+  );
+  const hidden = new Set<string>();
+  const phoneBlocks = css.matchAll(
+    /@media \(max-width: 600px\)\s*\{([\s\S]*?\})\s*\}/g
+  );
+  for (const [, block] of phoneBlocks) {
+    for (const [, selector, body] of block.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+      if (/display:\s*none/.test(body)) {
+        for (const [, name] of selector.matchAll(/\.([A-Za-z]+)/g)) {
+          hidden.add(name);
+        }
+      }
+    }
+  }
+  return hidden;
+}
+
+function localClassNames(element: Element | null): string[] {
+  const names: string[] = [];
+  for (let node = element; node != null; node = node.parentElement) {
+    for (const scoped of Array.from(node.classList)) {
+      const local =
+        /^_([A-Za-z]+)_[A-Za-z0-9]+$/.exec(scoped)?.[1] ??
+        /__([A-Za-z]+)___/.exec(scoped)?.[1] ??
+        scoped;
+      names.push(local);
+    }
+  }
+  return names;
+}
+
+describe('SearchObjectEntry on a phone', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('keeps the one-at-a-time cue visible below 600px', () => {
+    renderEntry({ conversionRunningElsewhere: true });
+
+    const cue = screen.getByText(/Free plan: 1 conversion at a time\./);
+    const hidden = classesHiddenOnPhones();
+
+    expect(localClassNames(cue).filter((name) => hidden.has(name))).toEqual([]);
+  });
+
+  it('keeps the one-at-a-time cue with its Upgrade link on the refused page below 600px', async () => {
+    mockConvert.mockResolvedValue({
+      status: 402,
+      json: async () => ({
+        reason: 'free_plan_one_at_a_time',
+        code: 'free_plan_one_at_a_time',
+      }),
+    });
+    renderEntry();
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+    const cue = await screen.findByText(/Free plan: 1 conversion at a time\./);
+    const hidden = classesHiddenOnPhones();
+
+    expect(localClassNames(cue).filter((name) => hidden.has(name))).toEqual([]);
+    expect(cue.parentElement).toContainElement(
+      screen.getByRole('link', { name: 'Upgrade' })
+    );
+    expect(document.querySelector('[class*="convertStatus"]')).toBeNull();
+  });
+
+  it('still hides the other paywall text below 600px', async () => {
+    mockConvert.mockResolvedValue({
+      status: 402,
+      json: async () => ({ reason: 'monthly_limit', code: 'monthly_limit' }),
+    });
+    renderEntry();
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+
+    const paywall = await screen.findByText(/Upgrade/);
+    const hidden = classesHiddenOnPhones();
+
+    expect(
+      localClassNames(paywall.parentElement).filter((name) => hidden.has(name))
+    ).toEqual(['convertStatus']);
   });
 });

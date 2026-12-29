@@ -18,6 +18,7 @@ interface SearchPresenterProps {
   setError: ErrorHandlerType;
   workSpace: string | null;
   isLoggedIn: boolean;
+  freePlan: boolean;
 }
 
 export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
@@ -33,6 +34,7 @@ export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
     setError,
     workSpace,
     isLoggedIn,
+    freePlan,
   } = props;
   const [, setFavorites] = useFavorites(new Backend(), isLoggedIn);
   const showsTopLevelPages = searchQuery.trim() === '' && myPages.length > 0;
@@ -64,6 +66,7 @@ export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
         handleEmpty={!inProgress}
         searchQuery={searchQuery}
         workSpace={workSpace}
+        freePlan={freePlan}
       />
     </>
   );

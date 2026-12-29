@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,11 @@ import SearchPresenter from './SearchPresenter';
 
 vi.mock('../helpers/useFavorites', () => ({
   default: () => [[], vi.fn()],
+}));
+
+const mockConvert = vi.fn();
+vi.mock('../../../lib/backend/get2ankiApi', () => ({
+  get2ankiApi: () => ({ convert: mockConvert }),
 }));
 
 const SHARING_HELP =
@@ -23,6 +28,7 @@ const sharedPage: NotionObject = {
 function renderPresenter(overrides: {
   searchQuery: string;
   myPages: NotionObject[];
+  freePlan?: boolean;
 }) {
   return render(
     <MemoryRouter>
@@ -35,6 +41,7 @@ function renderPresenter(overrides: {
         setError={vi.fn()}
         workSpace={null}
         isLoggedIn
+        freePlan={overrides.freePlan ?? false}
       />
     </MemoryRouter>
   );
@@ -80,6 +87,7 @@ function renderTypingPresenter(initialEntry: string) {
         setError={vi.fn()}
         workSpace={null}
         isLoggedIn
+        freePlan={false}
       />
       <LocationProbe />
     </MemoryRouter>
@@ -107,5 +115,29 @@ describe('SearchPresenter search query and the URL', () => {
     });
 
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/notion$/);
+  });
+});
+
+describe('SearchPresenter one conversion at a time', () => {
+  it('passes the free plan to the list, so the other pages show the cue', async () => {
+    mockConvert.mockResolvedValue({
+      status: 202,
+      json: async () => ({ jobId: 1, restarted: false }),
+    });
+    renderPresenter({
+      searchQuery: '',
+      myPages: [sharedPage, { ...sharedPage, id: 'page-2', url: 'u-2' }],
+      freePlan: true,
+    });
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Convert to Anki' })[0]
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Free plan: 1 conversion at a time\./)
+      ).toBeInTheDocument();
+    });
   });
 });

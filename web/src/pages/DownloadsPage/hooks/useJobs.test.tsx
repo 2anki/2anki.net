@@ -492,3 +492,94 @@ describe('useJobs polling', () => {
     });
   });
 });
+
+describe('useJobs retry of a Notion deck', () => {
+  function failedNotionJob(): JobResponse {
+    return {
+      id: 21,
+      type: 'page',
+      object_id: 'notion-page-1',
+      status: 'failed',
+      title: 'Biology',
+    } as unknown as JobResponse;
+  }
+
+  function jsonResponse(status: number, body: unknown): Response {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  it('shows the one-at-a-time notice when a free retry is refused with 402', async () => {
+    const backend = makeMockBackend();
+    (backend.convert as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      jsonResponse(402, {
+        reason: 'free_plan_one_at_a_time',
+        code: 'free_plan_one_at_a_time',
+      })
+    );
+    const setError = vi.fn();
+    const { result } = renderHook(() => useJobs(backend, setError));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      await result.current.restartJob(failedNotionJob());
+    });
+
+    expect(setError).toHaveBeenCalledTimes(1);
+    const notice = setError.mock.calls[0][0] as UserNotice;
+    expect(notice).toBeInstanceOf(UserNotice);
+    expect(notice.message).toBe(
+      'Free plan converts one page at a time. Wait for the current one to finish, then try again.'
+    );
+  });
+
+  it('refreshes the list without an error when the retry is accepted', async () => {
+    const backend = makeMockBackend();
+    (backend.convert as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      jsonResponse(202, {})
+    );
+    const setError = vi.fn();
+    const { result } = renderHook(() => useJobs(backend, setError));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const pollsBefore = (backend.getJobs as ReturnType<typeof vi.fn>).mock.calls
+      .length;
+
+    await act(async () => {
+      await result.current.restartJob(failedNotionJob());
+    });
+
+    expect(backend.convert).toHaveBeenCalledWith(
+      'notion-page-1',
+      'page',
+      'Biology'
+    );
+    expect(setError).not.toHaveBeenCalled();
+    expect(
+      (backend.getJobs as ReturnType<typeof vi.fn>).mock.calls.length
+    ).toBe(pollsBefore + 1);
+  });
+
+  it('stays silent on a 402 that is not the one-at-a-time refusal', async () => {
+    const backend = makeMockBackend();
+    (backend.convert as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      jsonResponse(402, { reason: 'monthly_limit', limit: 100 })
+    );
+    const setError = vi.fn();
+    const { result } = renderHook(() => useJobs(backend, setError));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      await result.current.restartJob(failedNotionJob());
+    });
+
+    expect(setError).not.toHaveBeenCalled();
+  });
+});
