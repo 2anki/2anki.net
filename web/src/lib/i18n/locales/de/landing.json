@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "Welche Folieninhalte werden zu Karten?",
-          "a": "Der Text auf jeder Folie: Titel, Aufzählungspunkte und Fließtext. 2anki liest ihn und erstellt Karten, die du danach in Anki bearbeiten und umsortieren kannst."
+          "a": "Jede Folie wird zu einer Karte. Der Folientitel steht auf der Vorderseite, die Aufzählungen, ein Bild der Folie und deine Referentennotizen auf der Rückseite. Eine Folie ohne Titel nimmt ihre erste Textzeile als Vorderseite."
         },
         "1": {
           "q": "Werden Referentennotizen übernommen?",
-          "a": "2anki liest den Text auf den Folien selbst, deshalb werden Notizen, die nur im Bereich für Referentennotizen stehen, nicht übernommen. Setz alles, was auf eine Karte soll, vor dem Hochladen auf die Folie."
+          "a": "Ja. Deine Referentennotizen landen auf der Rückseite der Folienkarte, unter den Aufzählungen und dem Bild der Folie. Du musst sie vorher nicht auf die Folie kopieren."
         },
         "2": {
           "q": "Funktioniert es mit Folien aus Google Slides?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "Was passiert mit Folien, die nur aus Bildern bestehen?",
-          "a": "Folien ohne Text, etwa ein randloses Diagramm oder Foto, enthalten nichts, was wir lesen können, deshalb ergeben sie keine Karte. Füg der Folie einen Titel oder eine Zeile Notizen hinzu, wenn sie zu einer Karte werden soll."
+          "a": "Sie werden trotzdem zu Karten. Eine Folie ohne Text, etwa ein randloses Diagramm oder Foto, zeigt dieses Bild auf der Vorderseite. Füge der Folie Referentennotizen hinzu, wenn auf der Rückseite eine Antwort stehen soll."
         }
       },
       "relatedLinks": {

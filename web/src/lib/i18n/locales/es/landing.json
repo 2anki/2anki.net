@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "¿Qué contenido de las diapositivas se convierte en tarjeta?",
-          "a": "El texto de cada diapositiva: títulos, viñetas y texto del cuerpo. 2anki lo lee y crea tarjetas que puedes editar y reorganizar en Anki después."
+          "a": "Cada diapositiva es una tarjeta. El título de la diapositiva va en el anverso; las viñetas, una imagen de la diapositiva y tus notas del orador van en el reverso. Una diapositiva sin título usa su primera línea de texto como anverso."
         },
         "1": {
           "q": "¿Se conservan las notas del orador?",
-          "a": "2anki lee el texto de las propias diapositivas, así que las notas que solo están en el panel de notas del orador no se recogen. Pon en la diapositiva todo lo que quieras en una tarjeta antes de subirla."
+          "a": "Sí. Las notas del orador van en el reverso de la tarjeta de su diapositiva, debajo de las viñetas y de la imagen de la diapositiva. No hace falta copiarlas antes a la diapositiva."
         },
         "2": {
           "q": "¿Funciona con diapositivas de Google Slides?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "¿Qué pasa con las diapositivas que solo tienen imágenes?",
-          "a": "Las diapositivas sin texto, como un diagrama o una foto a página completa, no tienen nada que podamos leer, así que no generan ninguna tarjeta. Añade un título o una línea de notas a esa diapositiva si quieres que se convierta en tarjeta."
+          "a": "También se convierten en tarjetas. Una diapositiva sin texto, como un diagrama o una foto a página completa, muestra esa imagen en el anverso. Añade notas del orador a esa diapositiva si quieres una respuesta en el reverso."
         }
       },
       "relatedLinks": {

@@ -45,3 +45,30 @@ describe('prerendered /powerpoint-to-anki/', () => {
     expect(firstFormat).toMatch(/^PowerPoint/);
   });
 });
+
+describe('prerendered PowerPoint claims', () => {
+  it('says on /powerpoint-to-anki/ that speaker notes go on the back', () => {
+    const html = emittedBody('/powerpoint-to-anki');
+    expect(html).toContain('Speaker notes go on the back of the slide');
+    expect(html).not.toContain('are not picked up');
+  });
+
+  it('says on /powerpoint-to-anki/ that an image-only slide still becomes a card', () => {
+    const html = emittedBody('/powerpoint-to-anki');
+    expect(html).toContain('shows that picture on the front');
+    expect(html).not.toContain('so they produce no card');
+  });
+
+  it('says on /powerpoint-zu-anki/ that speaker notes go on the back', () => {
+    const html = emittedBody('/powerpoint-zu-anki');
+    expect(html).toContain('Referentennotizen landen auf der Rückseite');
+    expect(html).not.toContain('nicht erfasst');
+  });
+
+  it('says on /powerpoint-zu-anki/ that an image-only slide still becomes a card', () => {
+    const html = emittedBody('/powerpoint-zu-anki');
+    expect(html).toContain('zeigt dieses Bild auf der Vorderseite');
+    expect(html).not.toContain('erzeugen daher keine Karte');
+    expect(html).not.toContain('Keine leeren Rückseiten');
+  });
+});

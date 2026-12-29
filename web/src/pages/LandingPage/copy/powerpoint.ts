@@ -52,11 +52,11 @@ const powerpointCopy: LandingCopy = {
   faqs: [
     {
       q: 'Which slide content becomes a card?',
-      a: 'The text on each slide: titles, bullets, and body text. 2anki reads it and builds cards you can edit and rearrange in Anki afterward.',
+      a: 'Each slide is one card. The slide title is the front; the bullets, a picture of the slide, and any speaker notes are the back. A slide without a title uses its first line of text as the front.',
     },
     {
       q: 'Do speaker notes come across?',
-      a: '2anki reads the text on the slides themselves, so notes that live only in the speaker-notes pane are not picked up. Put anything you want on a card onto the slide before you upload.',
+      a: "Yes. Speaker notes go on the back of the slide's card, below its bullets and the picture of the slide. You don't need to copy them onto the slide first.",
     },
     {
       q: 'Does it work with slides from Google Slides?',
@@ -64,7 +64,7 @@ const powerpointCopy: LandingCopy = {
     },
     {
       q: 'What happens to image-only slides?',
-      a: 'Slides with no text, like a full-bleed diagram or photo, have nothing for us to read, so they produce no card. Add a title or a line of notes to that slide if you want it to become a card.',
+      a: 'They still become cards. A slide with no text, like a full-bleed diagram or photo, shows that picture on the front. Add speaker notes to that slide if you want an answer on the back.',
     },
   ],
 };
