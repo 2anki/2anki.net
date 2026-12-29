@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "Qual conteúdo dos slides vira cartão?",
-          "a": "O texto de cada slide: títulos, marcadores e corpo do texto. O 2anki o lê e cria cartões que você pode editar e reorganizar no Anki depois."
+          "a": "Cada slide vira um cartão. O título do slide fica na frente; os marcadores, uma imagem do slide e suas notas do apresentador ficam no verso. Um slide sem título usa a primeira linha de texto como frente. Se nenhum slide tiver texto, os slides são agrupados em pares: um na frente e o seguinte no verso."
         },
         "1": {
           "q": "As notas do apresentador vêm junto?",
-          "a": "O 2anki lê o texto dos próprios slides, então as anotações que ficam só no painel de notas do apresentador não são lidas. Coloque no slide tudo o que você quer em um cartão antes de enviar."
+          "a": "Sim. As notas do apresentador vão para o verso do cartão do slide, abaixo dos marcadores e da imagem do slide. Você não precisa copiá-las para o slide antes."
         },
         "2": {
           "q": "Funciona com slides do Google Slides?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "O que acontece com slides que só têm imagem?",
-          "a": "Slides sem texto, como um diagrama ou uma foto que ocupa o slide inteiro, não têm nada para lermos, então não geram cartão. Adicione um título ou uma linha de anotação a esse slide se quiser que ele vire um cartão."
+          "a": "Se outros slides da apresentação tiverem texto, um slide só com imagem vira um cartão próprio, com essa imagem na frente. Adicione notas do apresentador a ele se quiser uma resposta no verso. Se todos os slides forem imagens, eles são agrupados em pares: um na frente e o seguinte no verso."
         }
       },
       "relatedLinks": {

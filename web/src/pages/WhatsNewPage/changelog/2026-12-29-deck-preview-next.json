@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-29-deck-preview-next",
+  "date": "2026-12-29",
+  "type": "fix",
+  "title": "Deck preview Next button steps through every card in a large deck, and an empty deck says so plainly"
+}

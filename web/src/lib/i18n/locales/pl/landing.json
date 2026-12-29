@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "Która treść slajdu staje się kartą?",
-          "a": "Tekst na każdym slajdzie: tytuły, punkty i treść. 2anki go odczytuje i buduje karty, które możesz potem edytować i przestawiać w Anki."
+          "a": "Każdy slajd to jedna karta. Tytuł slajdu jest na przodzie; punkty, obraz slajdu i notatki prelegenta są na odwrocie. Slajd bez tytułu używa pierwszej linii tekstu jako przodu. Jeśli żaden slajd nie ma tekstu, slajdy są łączone w pary: jeden na przodzie, następny na odwrocie."
         },
         "1": {
           "q": "Czy notatki prelegenta są przenoszone?",
-          "a": "2anki czyta tekst na samych slajdach, więc notatki, które są tylko w panelu notatek prelegenta, nie są odczytywane. Przed przesłaniem przenieś na slajd wszystko, co chcesz mieć na karcie."
+          "a": "Tak. Notatki prelegenta są na odwrocie karty danego slajdu, pod punktami i obrazem slajdu. Nie musisz ich wcześniej przepisywać na slajd."
         },
         "2": {
           "q": "Czy działa ze slajdami z Google Slides?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "Co dzieje się ze slajdami zawierającymi tylko obraz?",
-          "a": "Slajdy bez tekstu, jak diagram lub zdjęcie na cały slajd, nie mają dla nas nic do odczytania, więc nie dają karty. Dodaj do takiego slajdu tytuł lub linijkę notatek, jeśli chcesz, żeby stał się kartą."
+          "a": "Jeśli inne slajdy w prezentacji mają tekst, slajd z samym obrazem staje się osobną kartą z tym obrazem na przodzie. Dodaj do niego notatki prelegenta, jeśli chcesz mieć odpowiedź na odwrocie. Jeśli wszystkie slajdy są obrazami, są łączone w pary: jeden na przodzie, następny na odwrocie."
         }
       },
       "relatedLinks": {

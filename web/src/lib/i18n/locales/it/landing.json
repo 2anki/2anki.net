@@ -769,11 +769,11 @@
       "faqs": {
         "0": {
           "q": "Quale contenuto delle slide diventa una carta?",
-          "a": "Il testo di ogni slide: titoli, punti elenco e corpo del testo. 2anki lo legge e crea carte che poi puoi modificare e riordinare in Anki."
+          "a": "Ogni slide diventa una carta. Il titolo della slide va sul fronte; i punti elenco, un'immagine della slide e le tue note del relatore vanno sul retro. Una slide senza titolo usa la sua prima riga di testo come fronte. Se nessuna slide contiene testo, le slide vengono abbinate a coppie: una sul fronte, la successiva sul retro."
         },
         "1": {
           "q": "Le note del relatore vengono incluse?",
-          "a": "2anki legge il testo sulle slide stesse, quindi le note che si trovano solo nel riquadro delle note del relatore non vengono lette. Prima di caricare il file, sposta sulla slide tutto quello che vuoi su una carta."
+          "a": "Sì. Le note del relatore finiscono sul retro della carta della slide, sotto i punti elenco e l'immagine della slide. Non serve copiarle prima sulla slide."
         },
         "2": {
           "q": "Funziona con le slide di Google Slides?",
@@ -781,7 +781,7 @@
         },
         "3": {
           "q": "Cosa succede alle slide con sole immagini?",
-          "a": "Le slide senza testo, come un diagramma o una foto a tutta pagina, non ci danno niente da leggere, quindi non producono carte. Aggiungi un titolo o una riga di note a quella slide se vuoi che diventi una carta."
+          "a": "Se altre slide della presentazione contengono testo, una slide con sola immagine diventa comunque una carta a sé, con quell'immagine sul fronte. Aggiungile note del relatore se vuoi una risposta sul retro. Se tutte le slide sono immagini, vengono abbinate a coppie: una sul fronte, la successiva sul retro."
         }
       },
       "relatedLinks": {
