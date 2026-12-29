@@ -11,7 +11,7 @@ export const ankiFidelityProof: WhatComesAcrossItem[] = [
   },
   {
     title: 'Tags carry over',
-    body: 'Strikethrough in Notion or a tag column in CSV attaches to every card in the deck.',
+    body: 'Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck.',
   },
   {
     title: 'Correct note types',

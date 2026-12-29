@@ -343,7 +343,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -400,7 +400,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -511,7 +511,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -568,7 +568,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -695,7 +695,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -812,7 +812,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -869,7 +869,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -992,7 +992,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV vers Anki : importe des tableurs comme paquets de cartes",
-      "subhead": "Dépose un fichier .csv et obtiens un paquet .apkg. La colonne A devient le recto, tout ce qui suit A est réuni dans le verso. Fonctionne aussi avec les exports Excel.",
+      "subhead": "Dépose un fichier .csv et obtiens un paquet .apkg. La colonne A devient le recto, la colonne B le verso, et les autres colonnes sont ignorées. Fonctionne aussi avec les exports Excel.",
       "whatComesAcross": {
         "0": {
           "title": "Les textes à trous restent cliquables",
@@ -1066,7 +1066,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "Quel format doit avoir le CSV ?",
-          "a": "La colonne A est le recto. Tout ce qui suit A est réuni au verso, séparé par des espaces. Un fichier à 2 colonnes donne le résultat le plus propre. Une ligne d'en-tête est détectée et ignorée automatiquement. L'encodage UTF-8 fonctionne le mieux pour les caractères accentués et le texte CJK."
+          "a": "La colonne A est le recto et la colonne B le verso. Si les colonnes s'appellent front et back, ou question et answer, 2anki les associe par leur nom. Les autres colonnes ne vont pas sur la carte. Une ligne d'en-tête avec ces noms est ignorée. Toute autre première ligne devient une carte que tu peux supprimer dans Anki. L'encodage UTF-8 fonctionne le mieux pour les caractères accentués et le texte CJK."
         },
         "1": {
           "q": "Puis-je importer directement un fichier Excel .xlsx ?",
@@ -1092,7 +1092,7 @@
         },
         "3": {
           "q": "D'où viennent les tags ?",
-          "a": "La version 1 n'ajoute pas de tags à partir des colonnes du CSV. Pour taguer des cartes, modifie-les dans Anki après l'import, ou fais passer le paquet par Notion, où le texte barré devient un tag sur chaque carte."
+          "a": "Une colonne de tags dans le CSV n'est pas lue. Pour taguer des cartes, modifie-les dans Anki après l'import, ou fais passer le paquet par Notion, où le texte barré devient un tag."
         }
       },
       "relatedLinks": {
@@ -1124,7 +1124,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1282,7 +1282,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1362,7 +1362,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1409,6 +1409,53 @@
     "convert-brainscape-to-anki": {
       "h1": "Transfère tes cartes Brainscape vers Anki",
       "subhead": "Exporte ton paquet Brainscape en CSV, dépose-le ici, obtiens un paquet .apkg qui s'ouvre proprement dans Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment obtenir un CSV depuis Brainscape ?",
+          "a": "Ouvre le paquet qui t'appartient, clique sur le menu d'options du paquet et choisis Export. Brainscape a longtemps réservé l'export à l'offre Pro, alors vérifie dans ton compte avant de compter dessus."
+        },
+        "1": {
+          "q": "Est-ce que ça marche pour des paquets que je n'ai pas créés ?",
+          "a": "Non. Brainscape ne te laisse exporter que les paquets qui t'appartiennent. Copie d'abord les cartes dans un paquet de ton propre compte, puis exporte celui-là."
+        },
+        "2": {
+          "q": "Qu'est-ce qui est transféré ?",
+          "a": "Tout ce qui se trouve dans les colonnes du CSV. Par défaut, Brainscape exporte le texte de la question et de la réponse. Ils deviennent le recto et le verso de la carte. Les autres colonnes ne vont pas sur la carte."
+        },
+        "3": {
+          "q": "Les images sont-elles transférées ?",
+          "a": "Non. L'export CSV de Brainscape ne contient que du texte. Les images et l'audio restent dans Brainscape. Ajoute de nouveau les visuels dans Anki après l'import, ou colle le lien de l'image si le CSV l'a récupéré."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transférer des cartes StudyStack vers Anki",
+        "1": "Transférer tes cartes Zorbi vers Anki",
+        "2": "Convertir des ensembles Quizlet en Anki",
+        "3": "Convertir une feuille CSV ou Excel en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Brainscape::Astronomie",
         "noteType": "Basic",
@@ -1431,7 +1478,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1478,6 +1525,53 @@
     "convert-studystack-to-anki": {
       "h1": "Transfère tes cartes StudyStack vers Anki",
       "subhead": "Exporte ton StudyStack en CSV, dépose-le ici, et obtiens un paquet .apkg. Termes et définitions deviennent des cartes basiques prêtes à réviser dans Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment exporter depuis StudyStack ?",
+          "a": "Ouvre ton stack sur studystack.com et cherche l'option d'export ou de téléchargement dans le menu du stack. Le fichier exporté devrait contenir tes termes et définitions, prêt à être déposé ici."
+        },
+        "1": {
+          "q": "Quel format utilise le fichier exporté ?",
+          "a": "StudyStack exporte un fichier à deux colonnes, avec le terme dans la première et la définition dans la seconde. Cela correspond directement au recto et au verso de la carte."
+        },
+        "2": {
+          "q": "Les images et l'audio sont-ils transférés ?",
+          "a": "Le texte brut et le HTML simple de tes cartes sont transférés. Les images jointes dans les cartes StudyStack ne font pas partie de l'export CSV."
+        },
+        "3": {
+          "q": "Combien de cartes puis-je importer ?",
+          "a": "Les comptes 2anki gratuits convertissent jusqu'à 100 cartes par mois. C'est la limite de 2anki, pas une restriction de StudyStack. Pro supprime ce plafond ; consulte la page des tarifs."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transférer des cartes Brainscape vers Anki",
+        "1": "Transférer tes cartes Zorbi vers Anki",
+        "2": "Convertir des ensembles Quizlet en Anki",
+        "3": "Convertir une feuille CSV ou Excel en Anki",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "StudyStack::Histoire des États-Unis",
         "noteType": "Basic",
@@ -1489,6 +1583,53 @@
     "convert-pleco-to-anki": {
       "h1": "Transfère tes cartes Pleco vers Anki",
       "subhead": "Exporte ton userdict Pleco en fichier .txt, dépose-le ici, et obtiens un paquet .apkg. Hanzi, pinyin et définitions sont convertis en cartes basiques.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Quel format d'export Pleco fonctionne ?",
+          "a": "L'export userdict en .txt séparé par des tabulations passe par notre traitement CSV. L'export userdict en XML, non. Il contient des métadonnées de planification et de catégories propres à Pleco que nous ne lisons pas. Exporte en .txt et c'est bon."
+        },
+        "1": {
+          "q": "Comment exporter le fichier .txt depuis Pleco ?",
+          "a": "Dans l'app Pleco, ouvre le module de cartes, va dans Import/Export, choisis Export Cards et sélectionne le format fichier texte. Enregistre le fichier sur ton appareil, puis dépose-le ici."
+        },
+        "2": {
+          "q": "Les hanzi, le pinyin et les définitions sont-ils tous transférés ?",
+          "a": "Oui. Chaque ligne de l'export .txt devient une carte : les hanzi au recto, le pinyin et la définition anglaise au verso. Les marques de ton et les caractères traditionnels ou simplifiés sont conservés."
+        },
+        "3": {
+          "q": "Ma progression SRS et mes catégories personnalisées sont-elles transférées ?",
+          "a": "Le contenu des cartes est transféré : les mots et les définitions. L'historique de révision, la planification et les catégories personnalisées de Pleco restent dans Pleco ; Anki planifie les cartes importées de zéro avec son propre algorithme."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transférer tes cartes Lingvist vers Anki",
+        "1": "Transférer tes sauvegardes Language Reactor vers Anki",
+        "2": "Convertir une feuille CSV ou Excel en Anki",
+        "3": "Créer des cartes Anki de japonais depuis Notion",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Pleco::HSK 1",
         "noteType": "Basic",
@@ -1500,6 +1641,52 @@
     "convert-zorbi-to-anki": {
       "h1": "Transfère tes cartes Zorbi vers Anki",
       "subhead": "Exporte ton paquet Zorbi en CSV, dépose-le ici, et obtiens un paquet .apkg. Questions et réponses deviennent des cartes Anki basiques.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment exporter depuis Zorbi ?",
+          "a": "Ouvre ton paquet sur zorbi.com et cherche l'option d'export dans le menu du paquet. Télécharge le CSV et dépose-le ici. Si tu ne trouves pas l'option d'export, consulte l'aide de Zorbi pour le chemin actuel."
+        },
+        "1": {
+          "q": "Les textes à trous sont-ils transférés ?",
+          "a": "Si tes cartes Zorbi utilisent des trous de type cloze et que l'export contient le texte complet avec son balisage, ces cartes deviennent des notes cloze dans Anki. Les cartes question-réponse simples deviennent des notes basiques."
+        },
+        "2": {
+          "q": "Mon historique de révision est-il conservé ?",
+          "a": "Le contenu des cartes est transféré : la question et la réponse. L'historique de révision et les données de planification restent dans Zorbi. Anki replanifie les cartes importées depuis le début."
+        },
+        "3": {
+          "q": "Puis-je importer un paquet Zorbi partagé par quelqu'un d'autre ?",
+          "a": "Oui, si tu as le droit d'exporter le paquet partagé. Télécharge le CSV depuis Zorbi, puis dépose-le ici. Le nom du paquet vient du nom du fichier, alors renomme-le avant l'envoi si tu veux un autre nom."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transférer des cartes Brainscape vers Anki",
+        "1": "Transférer des cartes StudyStack vers Anki",
+        "2": "Convertir des ensembles Quizlet en Anki",
+        "3": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Zorbi::Pharmacologie",
         "noteType": "Basic",
@@ -1511,6 +1698,53 @@
     "convert-language-reactor-to-anki": {
       "h1": "Transfère tes sauvegardes Language Reactor vers Anki",
       "subhead": "Dépose le zip d'export de Language Reactor. Tes phrases enregistrées, images et audio sont convertis en un .apkg propre que tu peux étudier sur n'importe quel appareil.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Les textes à trous restent cliquables",
+          "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
+        },
+        "1": {
+          "title": "Les images s'affichent dans la carte",
+          "body": "Les images intégrées sont conservées et s'affichent au recto ou au verso."
+        },
+        "2": {
+          "title": "Les tags sont conservés",
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
+        },
+        "3": {
+          "title": "Les bons types de note",
+          "body": "Basic, Cloze et recto/verso vont dans le bon type de note Anki, pour un import propre."
+        },
+        "4": {
+          "title": "Rien de parasite dans tes cartes",
+          "body": "Pas de verso vide, pas de #, * ou $ égarés restés de tes notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Comment exporter depuis Language Reactor ?",
+          "a": "Ouvre l'extension Language Reactor, va dans tes phrases enregistrées et utilise l'option Export pour télécharger un ZIP. Le ZIP contient un CSV de tes phrases ainsi que les images et l'audio capturés dans la vidéo source et les sous-titres."
+        },
+        "1": {
+          "q": "Que contient l'export ?",
+          "a": "Tes phrases enregistrées deviennent des cartes, avec la phrase au recto et la traduction et le contexte au verso. Les images et l'audio capturés dans la vidéo source sont intégrés, donc chaque carte garde l'audio de sa phrase et sa capture d'écran."
+        },
+        "2": {
+          "q": "Pourquoi les miniatures sont-elles vides dans Anki sur mon téléphone ?",
+          "a": "Language Reactor stocke les miniatures des cartes sous forme d'URL CSS dans background-image. Anki sur ordinateur les affiche ; Anki mobile sur iOS et Android, non. La phrase, la traduction et l'audio fonctionnent toujours. Seule la miniature manque sur mobile. Solution : révise ces cartes sur ordinateur, ou attends la réécriture automatique qui transforme background-image en balise img normale (prévue)."
+        },
+        "3": {
+          "q": "L'audio de la phrase reste-t-il lié à la bonne carte ?",
+          "a": "Oui. Chaque extrait audio porte un nom dans l'export, il reste donc attaché à la phrase d'où il vient. Après l'import, appuyer sur le bouton de lecture d'une carte joue la réplique d'origine de la vidéo source."
+        }
+      },
+      "relatedLinks": {
+        "0": "Transférer tes cartes Lingvist vers Anki",
+        "1": "Transférer tes cartes Pleco vers Anki",
+        "2": "Convertir des surlignages EPUB en Anki",
+        "3": "Anki pour le japonais : JLPT, kanji, vocabulaire",
+        "4": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Language Reactor::Espagnol",
         "noteType": "Basic",
@@ -1522,6 +1756,30 @@
     "convert-epub-to-anki": {
       "h1": "Surlignages EPUB vers Anki : des surlignages d'ebook aux cartes",
       "subhead": "Dépose un .epub sans DRM et télécharge un .apkg. Chaque passage surligné devient une carte, avec le titre du livre et l'auteur au verso.",
+      "faqs": {
+        "0": {
+          "q": "Quels fichiers EPUB fonctionnent ?",
+          "a": "Les EPUB sans DRM, comme ceux de Project Gutenberg, de Standard Ebooks ou d'un éditeur qui vend des fichiers non verrouillés. Les fichiers protégés par DRM ne peuvent pas être ouverts ; utilise plutôt une copie sans DRM."
+        },
+        "1": {
+          "q": "Comment un ebook devient-il des cartes ?",
+          "a": "Chaque passage surligné dans l'ebook devient une carte, avec le surlignage au recto et le titre et l'auteur du livre au verso, pour te rappeler d'où il vient."
+        },
+        "2": {
+          "q": "D'où vient le nom du paquet ?",
+          "a": "Du titre du livre si l'EPUB en contient un, sinon du nom du fichier. Renomme le fichier avant l'envoi si tu veux un nom de secours plus propre dans Anki."
+        },
+        "3": {
+          "q": "Puis-je utiliser des surlignages EPUB et Kindle ensemble ?",
+          "a": "Oui. Convertis un EPUB pour les passages surlignés dans un livre sans DRM, et dépose un My Clippings.txt de Kindle pour les surlignages faits sur un Kindle. Les deux donnent un paquet que tu révises dans Anki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convertir des surlignages Kindle en Anki",
+        "1": "Transférer tes sauvegardes Language Reactor vers Anki",
+        "2": "Convertir un PDF en Anki",
+        "3": "Voir tous les convertisseurs"
+      },
       "example": {
         "deck": "Livres::L'Origine des espèces",
         "noteType": "Basic",
@@ -1576,7 +1834,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1651,7 +1909,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",
@@ -1705,7 +1963,7 @@
         },
         "2": {
           "title": "Les tags sont conservés",
-          "body": "Le texte barré dans Notion ou une colonne de tags dans un CSV s'ajoute à chaque carte du paquet."
+          "body": "Le texte barré sur une carte Notion devient un tag de cette carte. Placé sur la page elle-même, il s'ajoute à chaque carte du paquet."
         },
         "3": {
           "title": "Les bons types de note",

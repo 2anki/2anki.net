@@ -522,7 +522,7 @@
     "chooseFile": "Choisir un fichier .apkg",
     "exporting": "Export de ton CSV en cours",
     "exportToCsv": "Exporter en CSV",
-    "helper": "Exporte jusqu'à 21 notes maintenant, sans compte. Un compte gratuit passe à 100 par fichier — illimité avec un forfait payant.",
+    "helper": "Exporte jusqu'à 21 notes maintenant, sans compte. Un compte gratuit passe à 100 par fichier. Les forfaits payants n'ont pas de limite.",
     "capHas_one": "Ce paquet contient {{count}} note.",
     "capHas_other": "Ce paquet contient {{count}} notes.",
     "capNoAccount": "Sans compte, tu peux en exporter {{limit}}.",

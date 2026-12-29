@@ -343,7 +343,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -400,7 +400,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -511,7 +511,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -568,7 +568,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -695,7 +695,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -812,7 +812,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -869,7 +869,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -992,7 +992,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV naar Anki: importeer spreadsheets als flashcard-decks",
-      "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, alles na A komt samen in de achterkant. Werkt ook met Excel-exports.",
+      "subhead": "Sleep een .csv-bestand hierheen en krijg een .apkg-deck. Kolom A wordt de voorkant, kolom B de achterkant en andere kolommen vallen weg. Werkt ook met Excel-exports.",
       "whatComesAcross": {
         "0": {
           "title": "Clozes blijven klikbaar",
@@ -1066,7 +1066,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "In welk formaat moet de CSV staan?",
-          "a": "Kolom A is de voorkant. Alles na A wordt met spaties samengevoegd op de achterkant. Een bestand met 2 kolommen geeft het netste resultaat. Een kopregel wordt automatisch herkend en overgeslagen. UTF-8-codering werkt het best voor letters met accenten en CJK-tekst."
+          "a": "Kolom A is de voorkant en kolom B de achterkant. Heten de kolommen front en back, of question en answer, dan koppelt 2anki ze op naam. Andere kolommen komen niet op de kaart. Een kopregel met die namen wordt overgeslagen. Elke andere eerste regel wordt een kaart die je in Anki kunt verwijderen. UTF-8-codering werkt het best voor letters met accenten en CJK-tekst."
         },
         "1": {
           "q": "Kan ik een Excel-bestand (.xlsx) direct importeren?",
@@ -1092,7 +1092,7 @@
         },
         "3": {
           "q": "Waar komen de tags vandaan?",
-          "a": "Versie 1 voegt geen tags toe uit CSV-kolommen. Wil je kaarten taggen, bewerk ze dan na het importeren in Anki, of haal het deck door Notion, waar doorgehaalde tekst een tag op elke kaart wordt."
+          "a": "Een tagkolom in de CSV wordt niet gelezen. Wil je kaarten taggen, bewerk ze dan na het importeren in Anki, of haal het deck door Notion, waar doorgehaalde tekst een tag wordt."
         }
       },
       "relatedLinks": {
@@ -1124,7 +1124,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1282,7 +1282,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1362,7 +1362,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1409,6 +1409,53 @@
     "convert-brainscape-to-anki": {
       "h1": "Verplaats je Brainscape-flashcards naar Anki",
       "subhead": "Exporteer je Brainscape-deck als CSV, sleep het hierheen, krijg een .apkg-deck dat netjes in Anki opent.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe krijg ik een CSV uit Brainscape?",
+          "a": "Open het deck dat van jou is, klik op het optiemenu van het deck en kies Export. Brainscape bood exporteren tot nu toe alleen in het Pro-abonnement aan, dus controleer dat in je account voordat je erop rekent."
+        },
+        "1": {
+          "q": "Werkt dit ook voor decks die ik niet zelf heb gemaakt?",
+          "a": "Nee. Brainscape laat je alleen decks exporteren die van jou zijn. Kopieer de kaarten eerst naar een deck in je eigen account en exporteer dat deck."
+        },
+        "2": {
+          "q": "Wat komt er mee?",
+          "a": "Alles wat in de CSV-kolommen staat. Brainscape exporteert standaard de tekst van vraag en antwoord. Die worden de voor- en achterkant van de kaart. Andere kolommen komen niet op de kaart."
+        },
+        "3": {
+          "q": "Komen afbeeldingen mee?",
+          "a": "Nee. De CSV-export van Brainscape bevat alleen tekst. Afbeeldingen en audio blijven in Brainscape. Voeg beelden na het importeren opnieuw toe in Anki, of plak de link naar de afbeelding als de CSV die bevat."
+        }
+      },
+      "relatedLinks": {
+        "0": "StudyStack-flashcards naar Anki verplaatsen",
+        "1": "Zorbi-flashcards naar Anki overzetten",
+        "2": "Quizlet-sets naar Anki omzetten",
+        "3": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Brainscape::Sterrenkunde",
         "noteType": "Basic",
@@ -1431,7 +1478,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1478,6 +1525,53 @@
     "convert-studystack-to-anki": {
       "h1": "Verplaats je StudyStack-flashcards naar Anki",
       "subhead": "Exporteer je StudyStack als CSV, sleep het hierheen en krijg een .apkg-deck. Termen en definities worden Basic-kaarten, klaar om in Anki te herhalen.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe exporteer ik vanuit StudyStack?",
+          "a": "Open je stack op studystack.com en zoek in het menu van de stack naar de optie om te exporteren of te downloaden. Het geëxporteerde bestand zou je termen en definities moeten bevatten, klaar om hier te uploaden."
+        },
+        "1": {
+          "q": "Welk formaat heeft het geëxporteerde bestand?",
+          "a": "StudyStack exporteert een bestand met twee kolommen: de term in de eerste en de definitie in de tweede. Dat komt direct overeen met de voor- en achterkant van de kaart."
+        },
+        "2": {
+          "q": "Komen afbeeldingen en audio mee?",
+          "a": "Platte tekst en eenvoudige HTML in je kaarten komen mee. Afbeeldingen die in StudyStack-kaarten zijn bijgevoegd, zitten niet in de CSV-export."
+        },
+        "3": {
+          "q": "Hoeveel kaarten kan ik importeren?",
+          "a": "Gratis 2anki-accounts zetten tot 100 kaarten per maand om. Dat is de limiet van 2anki, geen beperking van StudyStack. Pro haalt de limiet weg; zie de prijzenpagina."
+        }
+      },
+      "relatedLinks": {
+        "0": "Brainscape-flashcards naar Anki verplaatsen",
+        "1": "Zorbi-flashcards naar Anki overzetten",
+        "2": "Quizlet-sets naar Anki omzetten",
+        "3": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "StudyStack::Amerikaanse geschiedenis",
         "noteType": "Basic",
@@ -1489,6 +1583,53 @@
     "convert-pleco-to-anki": {
       "h1": "Verplaats je Pleco-flashcards naar Anki",
       "subhead": "Exporteer je Pleco-userdict als .txt-bestand, sleep het hierheen en krijg een .apkg-deck. Hanzi, pinyin en definities komen mee als Basic-kaarten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Welk exportformaat van Pleco werkt?",
+          "a": "De tabgescheiden .txt-export van de userdict werkt via onze CSV-verwerking. De XML-export van de userdict niet. Die bevat Pleco-eigen planning- en categoriegegevens die we niet uitlezen. Exporteer als .txt en je bent klaar."
+        },
+        "1": {
+          "q": "Hoe exporteer ik het .txt-bestand uit Pleco?",
+          "a": "Open in de Pleco-app de flashcardmodule, ga naar Import/Export, kies Export Cards en selecteer het tekstbestandsformaat. Sla het bestand op je apparaat op en upload het daarna hier."
+        },
+        "2": {
+          "q": "Komen hanzi, pinyin en definities allemaal mee?",
+          "a": "Ja. Elke regel in de .txt-export wordt één kaart: hanzi op de voorkant, pinyin en de Engelse definitie op de achterkant. Toontekens en traditionele of vereenvoudigde karakters blijven behouden."
+        },
+        "3": {
+          "q": "Gaan mijn SRS-voortgang en eigen categorieën mee?",
+          "a": "De inhoud van de kaarten gaat mee: de woorden en definities. Herhalingsgeschiedenis, planning en eigen categorieën van Pleco blijven in Pleco; Anki plant de geïmporteerde kaarten opnieuw vanaf nul met zijn eigen algoritme."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lingvist-flashcards naar Anki overzetten",
+        "1": "Opgeslagen items uit Language Reactor naar Anki overzetten",
+        "2": "Een CSV- of Excel-bestand omzetten naar Anki",
+        "3": "Japanse Anki-kaarten maken vanuit Notion",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Pleco::HSK 1",
         "noteType": "Basic",
@@ -1500,6 +1641,52 @@
     "convert-zorbi-to-anki": {
       "h1": "Verplaats je Zorbi-flashcards naar Anki",
       "subhead": "Exporteer je Zorbi-deck als CSV, sleep het hierheen en krijg een .apkg-deck. Vragen en antwoorden worden Basic Anki-kaarten.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe exporteer ik vanuit Zorbi?",
+          "a": "Open je deck op zorbi.com en zoek in het deckmenu naar de exportoptie. Download de CSV en upload die hier. Kun je de exportoptie niet vinden, kijk dan in de hulppagina's van Zorbi voor de huidige route."
+        },
+        "1": {
+          "q": "Komen clozes mee?",
+          "a": "Als je Zorbi-kaarten gaten in cloze-stijl gebruiken en de export de volledige tekst met opmaak bevat, worden die kaarten cloze-notities in Anki. Gewone vraag-antwoordkaarten worden Basic-notities."
+        },
+        "2": {
+          "q": "Gaat mijn herhalingsgeschiedenis mee?",
+          "a": "De inhoud van de kaarten gaat mee: de vraag en het antwoord. Herhalingsgeschiedenis en planningsgegevens blijven in Zorbi. Anki plant geïmporteerde kaarten opnieuw vanaf het begin."
+        },
+        "3": {
+          "q": "Kan ik een Zorbi-deck importeren dat iemand anders heeft gedeeld?",
+          "a": "Ja, als je het gedeelde deck mag exporteren. Download de CSV uit Zorbi en upload die hier. De decknaam komt uit de bestandsnaam, dus geef het bestand voor het uploaden een andere naam als je dat wilt."
+        }
+      },
+      "relatedLinks": {
+        "0": "Brainscape-flashcards naar Anki verplaatsen",
+        "1": "StudyStack-flashcards naar Anki verplaatsen",
+        "2": "Quizlet-sets naar Anki omzetten",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Zorbi::Farmacologie",
         "noteType": "Basic",
@@ -1511,6 +1698,53 @@
     "convert-language-reactor-to-anki": {
       "h1": "Verplaats je Language Reactor-opslag naar Anki",
       "subhead": "Sleep de export-zip van Language Reactor hierheen. Je opgeslagen zinnen, afbeeldingen en audio komen mee als een nette .apkg die je op elk apparaat leert.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Clozes blijven klikbaar",
+          "body": "{{c1::...}} wordt een echte Anki-clozekaart, geen platte tekst."
+        },
+        "1": {
+          "title": "Afbeeldingen staan op de kaart",
+          "body": "Ingesloten afbeeldingen komen mee en staan op de voor- of achterkant."
+        },
+        "2": {
+          "title": "Tags komen mee",
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
+        },
+        "3": {
+          "title": "De juiste notitietypen",
+          "body": "Basic, Cloze en voor-/achterkant komen in het juiste Anki-notitietype terecht, zodat de import netjes is."
+        },
+        "4": {
+          "title": "Geen rommel op je kaarten",
+          "body": "Geen lege achterkanten, geen losse #, * of $ die uit je notities zijn achtergebleven."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Hoe exporteer ik vanuit Language Reactor?",
+          "a": "Open de Language Reactor-extensie, ga naar je opgeslagen zinnen en download met de optie Export een ZIP. De ZIP bevat een CSV van je zinnen, samen met de afbeeldingen en audio uit de bronvideo en de ondertitels."
+        },
+        "1": {
+          "q": "Wat zit er in de export?",
+          "a": "Je opgeslagen zinnen worden kaarten, met de zin op de voorkant en de vertaling en context op de achterkant. Afbeeldingen en audio uit de bronvideo komen ingesloten mee, zodat elke kaart zijn zinsaudio en screenshot houdt."
+        },
+        "2": {
+          "q": "Waarom zijn de miniaturen leeg in Anki op mijn telefoon?",
+          "a": "Language Reactor slaat miniaturen van kaarten op als CSS-URL's in background-image. Anki op de desktop toont die; Anki mobiel op iOS en Android niet. De zin, vertaling en audio werken nog steeds. Alleen de miniatuur ontbreekt op mobiel. Oplossing: leer deze kaarten op de desktop, of wacht op de automatische omzetting die background-image herschrijft naar een gewone img-tag (gepland)."
+        },
+        "3": {
+          "q": "Blijft de zinsaudio bij de juiste kaart?",
+          "a": "Ja. Elke audioclip heeft in de export een naam, zodat hij vast blijft aan de zin waar hij vandaan komt. Na het importeren speelt een tik op de afspeelknop van een kaart de originele regel uit de bronvideo af."
+        }
+      },
+      "relatedLinks": {
+        "0": "Lingvist-flashcards naar Anki overzetten",
+        "1": "Pleco-flashcards naar Anki overzetten",
+        "2": "EPUB-markeringen omzetten naar Anki",
+        "3": "Anki voor Japans: JLPT, kanji, woordenschat",
+        "4": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Language Reactor::Spaans",
         "noteType": "Basic",
@@ -1522,6 +1756,30 @@
     "convert-epub-to-anki": {
       "h1": "EPUB-markeringen naar Anki: van e-bookmarkeringen naar kaarten",
       "subhead": "Sleep een DRM-vrije .epub hierheen en download een .apkg. Elke passage die je markeerde wordt een kaart, met de boektitel en auteur op de achterkant.",
+      "faqs": {
+        "0": {
+          "q": "Welke EPUB-bestanden werken?",
+          "a": "DRM-vrije EPUB's, zoals die van Project Gutenberg, Standard Ebooks of een uitgever die onbeveiligde bestanden verkoopt. Bestanden met DRM kunnen niet worden geopend; gebruik in plaats daarvan een DRM-vrije kopie."
+        },
+        "1": {
+          "q": "Hoe wordt een e-book flashcards?",
+          "a": "Elke passage die je in het e-book markeerde wordt één kaart, met de markering op de voorkant en de boektitel en auteur op de achterkant, zodat je weet waar hij vandaan komt."
+        },
+        "2": {
+          "q": "Waar komt de decknaam vandaan?",
+          "a": "Uit de titel van het boek als de EPUB er een heeft, anders uit de bestandsnaam. Hernoem het bestand voor het uploaden als je in Anki een nettere reservenaam wilt."
+        },
+        "3": {
+          "q": "Kan ik EPUB- en Kindle-markeringen samen gebruiken?",
+          "a": "Ja. Zet een EPUB om voor de passages die je in een DRM-vrij boek markeerde, en upload een My Clippings.txt van je Kindle voor de markeringen die je op een Kindle maakte. Beide leveren een deck op dat je in Anki leert."
+        }
+      },
+      "relatedLinks": {
+        "0": "Kindle-markeringen omzetten naar Anki",
+        "1": "Opgeslagen items uit Language Reactor naar Anki overzetten",
+        "2": "Een PDF omzetten naar Anki",
+        "3": "Alle converters bekijken"
+      },
       "example": {
         "deck": "Boeken::Over het ontstaan van soorten",
         "noteType": "Basic",
@@ -1576,7 +1834,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1651,7 +1909,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",
@@ -1705,7 +1963,7 @@
         },
         "2": {
           "title": "Tags komen mee",
-          "body": "Doorgehaalde tekst in Notion of een tagkolom in een CSV komt op elke kaart in het deck."
+          "body": "Doorgehaalde tekst op een Notion-kaart wordt een tag op die kaart. Staat hij op de pagina zelf, dan krijgt elke kaart in het deck de tag."
         },
         "3": {
           "title": "De juiste notitietypen",

@@ -299,6 +299,12 @@ describe.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
       'apkg-to-csv',
       'notion-tables-to-anki',
       'lingvist-to-anki',
+      'brainscape-to-anki',
+      'studystack-to-anki',
+      'zorbi-to-anki',
+      'pleco-to-anki',
+      'language-reactor-to-anki',
+      'epub-to-anki',
     ])('shows every section of convert/%s in the app language', (slug) => {
       const copy = convertCopy(slug);
       renderLandingPage(copy);

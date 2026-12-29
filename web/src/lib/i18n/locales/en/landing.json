@@ -343,7 +343,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -400,7 +400,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -511,7 +511,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -568,7 +568,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -695,7 +695,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -812,7 +812,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -869,7 +869,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -992,7 +992,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1054,7 +1054,7 @@
     },
     "convert-csv-to-anki": {
       "h1": "CSV to Anki: import spreadsheets as flashcard decks",
-      "subhead": "Drop a .csv file and get a .apkg deck. Column A becomes the front, everything after A joins into the back. Works with Excel exports too.",
+      "subhead": "Drop a .csv file and get a .apkg deck. Column A becomes the front, column B the back, and other columns are left out. Works with Excel exports too.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze deletions stay clickable",
@@ -1066,7 +1066,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1080,7 +1080,7 @@
       "faqs": {
         "0": {
           "q": "What format does the CSV need to be in?",
-          "a": "Column A is the front. Everything after A is joined into the back with spaces. Use a 2-column file for the cleanest result. A header row is detected and skipped automatically. UTF-8 encoding works best for accented characters and CJK text."
+          "a": "Column A is the front and column B is the back. Name the columns front and back, or question and answer, and 2anki maps them by name instead. Other columns are left off the card. A header row with those names is skipped. Any other first row becomes a card you can delete in Anki. UTF-8 encoding works best for accented characters and CJK text."
         },
         "1": {
           "q": "Can I import an Excel .xlsx file directly?",
@@ -1092,7 +1092,7 @@
         },
         "3": {
           "q": "Where do tags come from?",
-          "a": "v1 doesn't add tags from CSV columns. To tag cards, edit them in Anki after import, or paste the deck through Notion where strikethrough text becomes a tag on every card."
+          "a": "A tag column in the CSV is not read. To tag cards, edit them in Anki after import, or paste the deck through Notion, where strikethrough text becomes a tag."
         }
       },
       "relatedLinks": {
@@ -1124,7 +1124,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1282,7 +1282,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1362,7 +1362,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1409,6 +1409,53 @@
     "convert-brainscape-to-anki": {
       "h1": "Move your Brainscape flashcards to Anki",
       "subhead": "Export your Brainscape deck as CSV, drop it here, get a .apkg deck that opens clean in Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I get a CSV out of Brainscape?",
+          "a": "Open the deck you own, click the deck options menu, and pick Export. Brainscape has historically gated export behind a Pro plan, so confirm in your account before you rely on it."
+        },
+        "1": {
+          "q": "Does this work for decks I did not make?",
+          "a": "No. Brainscape only lets you export decks you own. Copy the cards into a deck on your own account first, then export that one."
+        },
+        "2": {
+          "q": "What gets carried across?",
+          "a": "Whatever sits in the CSV columns. Brainscape exports the question and answer text by default. Those become the card front and back. Any other columns are left off the card."
+        },
+        "3": {
+          "q": "Do images come across?",
+          "a": "No. Brainscape's CSV export is text-only. Images and audio stay in Brainscape. Re-add any visuals in Anki after import, or paste the image link if the CSV captured one."
+        }
+      },
+      "relatedLinks": {
+        "0": "Move StudyStack flashcards to Anki",
+        "1": "Move Zorbi flashcards to Anki",
+        "2": "Convert Quizlet sets to Anki",
+        "3": "Convert a CSV or Excel sheet to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Brainscape::Astronomy",
         "noteType": "Basic",
@@ -1431,7 +1478,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1478,6 +1525,53 @@
     "convert-studystack-to-anki": {
       "h1": "Move your StudyStack flashcards to Anki",
       "subhead": "Export your StudyStack as a CSV, drop it here, and get a .apkg deck. Terms and definitions become basic cards ready to review in Anki.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I export from StudyStack?",
+          "a": "Open your stack on studystack.com and look for the export or download option in the stack's menu. The exported file should contain your terms and definitions, ready to upload here."
+        },
+        "1": {
+          "q": "What format does the exported file use?",
+          "a": "StudyStack exports a two-column file with the term in the first column and the definition in the second. That maps directly to card front and back."
+        },
+        "2": {
+          "q": "Do images and audio come across?",
+          "a": "Plain text and simple HTML in your cards transfers. Images attached inside StudyStack cards are not included in the CSV export."
+        },
+        "3": {
+          "q": "How many cards can I import?",
+          "a": "Free 2anki accounts convert up to 100 cards per month. That is the 2anki limit, not a StudyStack restriction. Pro removes the cap; see the pricing page."
+        }
+      },
+      "relatedLinks": {
+        "0": "Move Brainscape flashcards to Anki",
+        "1": "Move Zorbi flashcards to Anki",
+        "2": "Convert Quizlet sets to Anki",
+        "3": "Convert a CSV or Excel sheet to Anki",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "StudyStack::US history",
         "noteType": "Basic",
@@ -1489,6 +1583,53 @@
     "convert-pleco-to-anki": {
       "h1": "Move your Pleco flashcards to Anki",
       "subhead": "Export your Pleco userdict as a .txt file, drop it here, and get a .apkg deck. Hanzi, pinyin, and definitions come across as basic cards.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "Which Pleco export format works?",
+          "a": "The tab-separated .txt userdict export works through our CSV pipeline. The XML userdict export does not. It carries Pleco-specific scheduling and category metadata we do not parse. Export as .txt and you are set."
+        },
+        "1": {
+          "q": "How do I export the .txt file from Pleco?",
+          "a": "In the Pleco app, open the flashcards module, go to Import/Export, choose Export Cards, and select the text file format. Save the file to your device, then upload it here."
+        },
+        "2": {
+          "q": "Will hanzi, pinyin, and definitions all come across?",
+          "a": "Yes. Each row in the .txt export becomes one card: hanzi on the front, pinyin and the English definition on the back. Tone marks and traditional or simplified characters are preserved."
+        },
+        "3": {
+          "q": "Will my SRS progress and custom categories transfer?",
+          "a": "Card content transfers: the words and definitions. Pleco review history, scheduling, and custom categories stay in Pleco; Anki schedules the imported cards from scratch with its own algorithm."
+        }
+      },
+      "relatedLinks": {
+        "0": "Move Lingvist flashcards to Anki",
+        "1": "Move Language Reactor saves to Anki",
+        "2": "Convert a CSV or Excel sheet to Anki",
+        "3": "Build Japanese Anki cards from Notion",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Pleco::HSK 1",
         "noteType": "Basic",
@@ -1500,6 +1641,52 @@
     "convert-zorbi-to-anki": {
       "h1": "Move your Zorbi flashcards to Anki",
       "subhead": "Export your Zorbi deck as a CSV, drop it here, and get a .apkg deck. Questions and answers become basic Anki cards.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I export from Zorbi?",
+          "a": "Open your deck on zorbi.com and look for the export option in the deck menu. Download the CSV and upload it here. If you can't find the export option, check Zorbi's help docs for the current path."
+        },
+        "1": {
+          "q": "Do cloze deletions transfer?",
+          "a": "If your Zorbi cards use cloze-style blanks and the export includes the full text with markup, those cards will convert as cloze notes in Anki. Plain Q/A cards convert as basic notes."
+        },
+        "2": {
+          "q": "Will my review history carry over?",
+          "a": "Card content transfers: the question and answer. Review history and scheduling data stays in Zorbi. Anki reschedules imported cards from the beginning."
+        },
+        "3": {
+          "q": "Can I import a Zorbi deck shared by someone else?",
+          "a": "Yes, if you have access to export the shared deck. Download the CSV from Zorbi, then upload it here. The deck name comes from the filename, so rename it before uploading if you'd like a different name."
+        }
+      },
+      "relatedLinks": {
+        "0": "Move Brainscape flashcards to Anki",
+        "1": "Move StudyStack flashcards to Anki",
+        "2": "Convert Quizlet sets to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "Zorbi::Pharmacology",
         "noteType": "Basic",
@@ -1511,6 +1698,53 @@
     "convert-language-reactor-to-anki": {
       "h1": "Move your Language Reactor saves to Anki",
       "subhead": "Drop the export zip from Language Reactor. Your saved phrases, images, and audio come across as a clean .apkg you can study on any device.",
+      "whatComesAcross": {
+        "0": {
+          "title": "Cloze deletions stay clickable",
+          "body": "{{c1::...}} becomes a real Anki cloze card, not plain text."
+        },
+        "1": {
+          "title": "Images render in the card",
+          "body": "Embedded images come across and display on the front or back."
+        },
+        "2": {
+          "title": "Tags carry over",
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
+        },
+        "3": {
+          "title": "Correct note types",
+          "body": "Basic, Cloze, and front/back map to the right Anki note type so import is clean."
+        },
+        "4": {
+          "title": "No junk in your cards",
+          "body": "No empty backs, no stray #, *, or $ characters left over from your notes."
+        }
+      },
+      "faqs": {
+        "0": {
+          "q": "How do I export from Language Reactor?",
+          "a": "Open the Language Reactor extension, go to your saved phrases, and use the Export option to download a ZIP. The ZIP contains a CSV of your phrases together with the images and audio captured from the source video and subtitles."
+        },
+        "1": {
+          "q": "What's in the export?",
+          "a": "Your saved phrases become cards, with the phrase on the front and the translation and context on the back. Images and audio captured from the source video come across embedded so each card keeps its sentence audio and screenshot."
+        },
+        "2": {
+          "q": "Why do the thumbnails look blank in Anki on my phone?",
+          "a": "Language Reactor stores card thumbnails using CSS background-image URLs. Anki desktop renders these; Anki mobile on iOS and Android does not. The phrase, translation, and audio still work. Only the thumbnail image is missing on mobile. Workaround: study these cards on desktop, or wait for the automatic rewrite that turns background-image into a regular img tag (planned)."
+        },
+        "3": {
+          "q": "Does the sentence audio stay paired with the right card?",
+          "a": "Yes. Each audio clip is named in the export so it stays attached to the phrase it came from. After import, tapping the play button on a card plays the original line from the source video."
+        }
+      },
+      "relatedLinks": {
+        "0": "Move Lingvist flashcards to Anki",
+        "1": "Move Pleco flashcards to Anki",
+        "2": "Convert EPUB highlights to Anki",
+        "3": "Anki for Japanese: JLPT, kanji, vocab",
+        "4": "Browse every converter"
+      },
       "example": {
         "deck": "Language Reactor::Spanish",
         "noteType": "Basic",
@@ -1522,6 +1756,30 @@
     "convert-epub-to-anki": {
       "h1": "EPUB highlights to Anki: from ebook highlights to cards",
       "subhead": "Drop a DRM-free .epub and download a .apkg. Each passage you highlighted becomes a card, with the book title and author on the back.",
+      "faqs": {
+        "0": {
+          "q": "Which EPUB files work?",
+          "a": "DRM-free EPUBs, the kind from Project Gutenberg, Standard Ebooks, or a publisher who sells unlocked files. DRM-locked files can’t be opened; use a DRM-free copy instead."
+        },
+        "1": {
+          "q": "How does an ebook become flashcards?",
+          "a": "Each passage you highlighted in the ebook becomes one card, with the highlight on the front and the book title and author on the back so you remember where it came from."
+        },
+        "2": {
+          "q": "Where does the deck name come from?",
+          "a": "From the book’s title if the EPUB carries one, otherwise the filename. Rename the file before uploading if you want a cleaner fallback name in Anki."
+        },
+        "3": {
+          "q": "Can I keep using EPUB and Kindle highlights together?",
+          "a": "Yes. Convert an EPUB for the passages you highlighted in a DRM-free book, and upload a Kindle My Clippings.txt for the highlights you marked on a Kindle. Both produce a deck you study in Anki."
+        }
+      },
+      "relatedLinks": {
+        "0": "Convert Kindle highlights to Anki",
+        "1": "Move Language Reactor saves to Anki",
+        "2": "Convert a PDF to Anki",
+        "3": "Browse every converter"
+      },
       "example": {
         "deck": "Books::On the Origin of Species",
         "noteType": "Basic",
@@ -1576,7 +1834,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1651,7 +1909,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",
@@ -1705,7 +1963,7 @@
         },
         "2": {
           "title": "Tags carry over",
-          "body": "Strikethrough in Notion or a tag column in CSV attaches to every card in the deck."
+          "body": "Strikethrough text on a Notion card tags that card. On the page itself, it tags every card in the deck."
         },
         "3": {
           "title": "Correct note types",

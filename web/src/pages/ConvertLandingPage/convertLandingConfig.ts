@@ -144,12 +144,12 @@ const csvToAnki: LandingCopy = {
     'Import a CSV or Excel sheet as an Anki deck that opens clean, with correct fields and one row per card.',
   h1: 'CSV to Anki: import spreadsheets as flashcard decks',
   subhead:
-    'Drop a .csv file and get a .apkg deck. Column A becomes the front, everything after A joins into the back. Works with Excel exports too.',
+    'Drop a .csv file and get a .apkg deck. Column A becomes the front, column B the back, and other columns are left out. Works with Excel exports too.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'What format does the CSV need to be in?',
-      a: 'Column A is the front. Everything after A is joined into the back with spaces. Use a 2-column file for the cleanest result. A header row is detected and skipped automatically. UTF-8 encoding works best for accented characters and CJK text.',
+      a: 'Column A is the front and column B is the back. Name the columns front and back, or question and answer, and 2anki maps them by name instead. Other columns are left off the card. A header row with those names is skipped. Any other first row becomes a card you can delete in Anki. UTF-8 encoding works best for accented characters and CJK text.',
     },
     {
       q: 'Can I import an Excel .xlsx file directly?',
@@ -161,7 +161,7 @@ const csvToAnki: LandingCopy = {
     },
     {
       q: 'Where do tags come from?',
-      a: "v1 doesn't add tags from CSV columns. To tag cards, edit them in Anki after import, or paste the deck through Notion where strikethrough text becomes a tag on every card.",
+      a: 'A tag column in the CSV is not read. To tag cards, edit them in Anki after import, or paste the deck through Notion, where strikethrough text becomes a tag.',
     },
   ],
 };
@@ -462,7 +462,7 @@ const brainscapeToAnki: LandingCopy = {
     },
     {
       q: 'What gets carried across?',
-      a: 'Whatever sits in the CSV columns. Brainscape exports the question and answer text by default. Those become the card front and back. Extra columns map to extra fields if your CSV has them.',
+      a: 'Whatever sits in the CSV columns. Brainscape exports the question and answer text by default. Those become the card front and back. Any other columns are left off the card.',
     },
     {
       q: 'Do images come across?',
@@ -800,7 +800,7 @@ const excelToAnki: LandingCopy = {
     },
     {
       q: 'Which column becomes the front of the card?',
-      a: "The first column is the front, the second column is the back. A header row is read as column names and isn't turned into a card, so you can label the columns whatever you like.",
+      a: 'The first column is the front, the second column is the back. Name the header cells front and back, or question and answer, and 2anki skips that row and maps the columns by name. Any other first row becomes a card you can delete in Anki.',
     },
     {
       q: 'Do images or cell formatting carry over from Excel?',
@@ -1104,7 +1104,7 @@ const googleSheetsToAnki: LandingCopy = {
     },
     {
       q: 'Can I pick which columns become the front and back?',
-      a: "Yes. After upload you map columns to the card's front and back, so it doesn't matter which order they sit in your sheet. Extra columns can be left out or kept as notes.",
+      a: 'Yes. Name the header cells front and back, or question and answer, and 2anki maps them by name in any order. Otherwise column A is the front and column B the back. Other columns are left off the card.',
     },
     {
       q: 'Does each row really become one card?',

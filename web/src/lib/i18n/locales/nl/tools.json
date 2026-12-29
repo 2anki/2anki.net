@@ -522,7 +522,7 @@
     "chooseFile": ".apkg-bestand kiezen",
     "exporting": "Je CSV wordt geëxporteerd",
     "exportToCsv": "Naar CSV exporteren",
-    "helper": "Exporteer nu tot 21 notities, zonder account. Met een gratis account worden dat er 100 per bestand — onbeperkt met een betaald abonnement.",
+    "helper": "Exporteer nu tot 21 notities, zonder account. Met een gratis account worden dat er 100 per bestand. Betaalde abonnementen hebben geen limiet.",
     "capHas_one": "Dit deck heeft {{count}} notitie.",
     "capHas_other": "Dit deck heeft {{count}} notities.",
     "capNoAccount": "Zonder account kun je er {{limit}} exporteren.",
