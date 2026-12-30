@@ -688,6 +688,31 @@ describe('photo_to_deck over the connector', () => {
     ]);
   });
 
+  it('declares the attached photo as a ChatGPT file input', async () => {
+    const { client } = await connect({
+      photoToFlashcards: photoUseCaseUnderQuota(),
+    });
+
+    const { tools } = await client.listTools();
+    const tool = tools.find(({ name }) => name === 'photo_to_deck');
+    const photo = tool?.inputSchema.properties?.photo as {
+      type: string;
+      properties: Record<string, { type: string }>;
+      required: string[];
+    };
+
+    expect(tool?._meta).toEqual({ 'openai/fileParams': ['photo'] });
+    expect(tool?.inputSchema.required ?? []).toEqual([]);
+    expect(photo.type).toBe('object');
+    expect(Object.keys(photo.properties).sort()).toEqual([
+      'download_url',
+      'file_id',
+      'file_name',
+      'mime_type',
+    ]);
+    expect(photo.required.sort()).toEqual(['download_url', 'file_id']);
+  });
+
   it('records a successful photo result', async () => {
     const { client, results } = await connect({
       photoToFlashcards: {
