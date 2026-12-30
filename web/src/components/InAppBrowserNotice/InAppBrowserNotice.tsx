@@ -8,7 +8,11 @@ import {
 } from '../../lib/device/inAppBrowserPlatform';
 import styles from './InAppBrowserNotice.module.css';
 
-export type InAppBrowserNoticeSurface = 'login' | 'register' | 'plan_unlock';
+export type InAppBrowserNoticeSurface =
+  | 'login'
+  | 'register'
+  | 'plan_unlock'
+  | 'upload';
 
 interface Props {
   readonly surface: InAppBrowserNoticeSurface;
@@ -19,6 +23,13 @@ type CopyStatus = 'idle' | 'copied' | 'failed';
 const BROWSER_NAME: Record<InAppBrowserPlatform, string> = {
   ios: 'Safari',
   android: 'Chrome',
+};
+
+const BODY_KEY: Record<InAppBrowserNoticeSurface, 'body' | 'uploadBody'> = {
+  login: 'body',
+  register: 'body',
+  plan_unlock: 'body',
+  upload: 'uploadBody',
 };
 
 function PlatformNotice({
@@ -49,7 +60,7 @@ function PlatformNotice({
 
   return (
     <div className={styles.notice}>
-      <p className={styles.body}>{t('body', { browser })}</p>
+      <p className={styles.body}>{t(BODY_KEY[surface], { browser })}</p>
       <label htmlFor={`in-app-link-${surface}`} className={styles.srOnly}>
         {t('linkLabel')}
       </label>

@@ -44,6 +44,18 @@ describe('InAppBrowserNotice', () => {
     ).toHaveValue(globalThis.location.href);
   });
 
+  it('says the deck cannot be saved here on the upload surface', () => {
+    restoreDevice = mockDevice('instagramIphone');
+    render(<InAppBrowserNotice surface="upload" />);
+
+    expect(
+      screen.getByText(
+        "This app's built-in browser can't save your deck to your phone. Open this page in Safari from the app's menu, or copy the link, then choose your file there."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Google sign-in/)).not.toBeInTheDocument();
+  });
+
   it('names Chrome for an Android WebView', () => {
     restoreDevice = mockDevice('androidWebview');
     render(<InAppBrowserNotice surface="register" />);
