@@ -164,9 +164,8 @@ function loadPdfJs(): PdfJsModule | null {
     ) as PdfJsModule;
     const settings: PdfJsGlobalSettings = pdfjs.PDFJS ?? pdfjs;
     settings.disableFontFace = true;
-    // Silence benign per-page warnings ("Unimplemented annotation type
-    // FreeText/Ink", "TT: undefined function") that pdf.js prints for ordinary
-    // PDFs; they aren't actionable and flood the logs during conversion.
+    // The main thread's half of silencing pdf.js warnings; the worker's half,
+    // where nearly all of them are printed, is configureWorkerVerbosity.
     settings.verbosity = PDFJS_VERBOSITY_ERRORS;
     if (pdfjs.getDocument != null) {
       pdfjs.getDocument = withJpegDisplayDecoding(pdfjs.getDocument);
@@ -174,6 +173,49 @@ function loadPdfJs(): PdfJsModule | null {
     return pdfjs;
   } catch {
     return null;
+  }
+}
+
+interface PdfJsWorkerMessageHandler {
+  on(action: string, handler: (data: { verbosity: number }) => void): void;
+}
+
+interface PdfJsWorkerModule {
+  WorkerMessageHandler?: {
+    setup(handler: PdfJsWorkerMessageHandler, port: null): void;
+  };
+}
+
+let workerVerbosityConfigured = false;
+
+// In Node pdf.js runs its worker in-process from a second bundle with its own
+// copy of the verbosity setting, which `settings.verbosity` does not reach: a
+// real worker gets it in a `configure` message, the fake worker never does.
+// Every font, image and annotation warning is printed there, once per glyph
+// for a font that overflows the private use area. Send that bundle the same
+// `configure` message a real worker gets; Node caches the module, so the fake
+// worker pdf-parse starts is the one configured here.
+function configureWorkerVerbosity(): void {
+  if (workerVerbosityConfigured) return;
+  workerVerbosityConfigured = true;
+  try {
+    const worker = require(
+      `pdf-parse/lib/pdf.js/${PDFJS_BUILD}/build/pdf.worker.js`
+    ) as PdfJsWorkerModule;
+    worker.WorkerMessageHandler?.setup(
+      {
+        on(action, handler) {
+          if (action === 'configure') {
+            handler({ verbosity: PDFJS_VERBOSITY_ERRORS });
+          }
+        },
+      },
+      null
+    );
+  } catch (error) {
+    console.warn('[extractPdfText] worker verbosity not configured', {
+      error: error instanceof Error ? error.name : 'unknown',
+    });
   }
 }
 
@@ -483,6 +525,7 @@ export async function extractPdfText(
 ): Promise<PdfExtractionResult> {
   const { credential, maxPages } = opts;
   const t0 = Date.now();
+  configureWorkerVerbosity();
 
   const imageCounts: number[] = [];
   const coloredTextFlags: boolean[] = [];
