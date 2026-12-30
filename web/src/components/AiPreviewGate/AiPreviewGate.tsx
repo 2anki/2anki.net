@@ -76,11 +76,11 @@ export function AiPreviewGate({
               <li key={i} className={styles.row}>
                 <div className={styles.front}>
                   <span className={styles.mobileLabel}>{t('front')}</span>
-                  {card.front}
+                  <span dir="auto">{card.front}</span>
                 </div>
                 <div className={styles.back}>
                   <span className={styles.mobileLabel}>{t('back')}</span>
-                  {card.back}
+                  <span dir="auto">{card.back}</span>
                 </div>
               </li>
             ))}

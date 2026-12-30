@@ -322,9 +322,9 @@ export function PhotoChoiceView({
             <h3 className={css.subheading}>{t('photo.choice.firstCard')}</h3>
             <dl className={css.sampleCard} data-hj-suppress>
               <dt>{t('photo.choice.cardFront')}</dt>
-              <dd>{sampleCard.front}</dd>
+              <dd dir="auto">{sampleCard.front}</dd>
               <dt>{t('photo.choice.cardBack')}</dt>
-              <dd>{sampleCard.back}</dd>
+              <dd dir="auto">{sampleCard.back}</dd>
             </dl>
           </div>
         )}

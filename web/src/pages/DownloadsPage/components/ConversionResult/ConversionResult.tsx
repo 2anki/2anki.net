@@ -360,9 +360,13 @@ function RescueOffer({
             <ul className={styles.rescueSample} role="list">
               {candidate.sample.map((card, index) => (
                 <li key={index} data-hj-suppress>
-                  <span className={styles.rescueSampleFront}>{card.front}</span>
+                  <span className={styles.rescueSampleFront} dir="auto">
+                    {card.front}
+                  </span>
                   {card.back !== card.front && (
-                    <span className={styles.rescueSampleBack}>{card.back}</span>
+                    <span className={styles.rescueSampleBack} dir="auto">
+                      {card.back}
+                    </span>
                   )}
                 </li>
               ))}
