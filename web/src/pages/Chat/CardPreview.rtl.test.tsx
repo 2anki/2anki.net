@@ -35,4 +35,25 @@ describe('CardPreview text direction', () => {
       'auto'
     );
   });
+
+  it('lets the multiple-choice options follow their own script', () => {
+    render(
+      <CardPreview
+        cards={[
+          {
+            front: 'Which is water?',
+            back: '',
+            options: ['H2O (water)', 'CO2 (gas)'],
+            correctIndex: 0,
+          },
+        ]}
+      />
+    );
+    expect(
+      screen.getByText('H2O (water)', { selector: 'span' }).getAttribute('dir')
+    ).toBe('auto');
+    expect(
+      screen.getByText('CO2 (gas)', { selector: 'span' }).getAttribute('dir')
+    ).toBe('auto');
+  });
 });

@@ -84,7 +84,7 @@ function McqRow({ card }: { card: ChatCard }) {
             <span className={styles.cardPreviewMcqOptionLetter}>
               {String.fromCharCode(65 + i)}.
             </span>
-            <span>{opt}</span>
+            <span dir="auto">{opt}</span>
             {i === correctIndex && (
               <span
                 className={styles.cardPreviewMcqOptionCheck}
