@@ -76,7 +76,7 @@
     "heldBackDeckCap_other": "Je deck bevat de eerste {{delivered}} kaarten. Nog {{count}} kaarten staan klaar."
   },
   "truncation": {
-    "converted": "De eerste {{count}} blokken zijn geconverteerd. Het gratis abonnement stopt daar — <pricingLink>upgrade om de hele pagina te converteren</pricingLink>.",
+    "converted": "De eerste {{count}} blokken zijn geconverteerd. Het gratis plan stopt daar — <pricingLink>upgrade om de hele pagina te converteren</pricingLink>.",
     "subDeckSkipped": "Subpakketregels uit schakelaars, koppen en databases gelden bij betaalde abonnementen — dit pakket is zonder deze geconverteerd."
   },
   "partialDeck": {
