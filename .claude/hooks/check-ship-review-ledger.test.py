@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 from unittest import mock
 
@@ -15,6 +16,10 @@ LEDGER_CLI = os.path.join(HOOKS_DIR, "ship_ledger.py")
 sys.path.insert(0, HOOKS_DIR)
 
 import ship_ledger  # noqa: E402
+
+RAILS_PATH = ".claude/hooks/hard_rails.py"
+with open(os.path.join(HOOKS_DIR, "hard_rails.py"), encoding="utf-8") as _rails:
+    REAL_RAILS = _rails.read()
 
 ISOLATED_GIT_ENV = {
     "GIT_CONFIG_GLOBAL": os.devnull,
@@ -38,6 +43,8 @@ class Repo:
     def __init__(self):
         self.path = tempfile.mkdtemp(prefix="ship-ledger-")
         self.git("init", "-q", "-b", "main")
+        self.write(RAILS_PATH, REAL_RAILS)
+        self.git("add", RAILS_PATH)
         self.main = self.commit("base.txt", "base\n", "base")
         self.git("update-ref", "refs/remotes/origin/main", self.main)
         self.git("checkout", "-q", "-b", "feature")
@@ -79,6 +86,14 @@ class Repo:
         self.git("update-ref", "refs/remotes/origin/main", sha)
         return sha
 
+    def remove_on_main(self, name, message):
+        self.git("checkout", "-q", "main")
+        self.git("rm", "-q", name)
+        self.git("commit", "-q", "-m", message)
+        self.main = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", self.main)
+        return self.main
+
     def revert_on_main(self, commit):
         self.git("checkout", "-q", "main")
         self.git("revert", "--no-edit", commit)
@@ -116,6 +131,7 @@ class Repo:
 
     def write(self, name, content):
         path = os.path.join(self.path, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(content)
         return path
@@ -291,6 +307,126 @@ class RequiredScopeTest(LedgerTestCase):
     def test_required_scopes_reads_the_classifier(self):
         self.assertEqual(ship_ledger.required_scopes(self.first, self.repo.path), ("engineering",))
         self.assertEqual(ship_ledger.required_scopes("d" * 40, self.repo.path), ship_ledger.SCOPES)
+
+
+def rails_without(*entries):
+    source = REAL_RAILS
+    for entry in entries:
+        line = f'    "{entry}",\n'
+        assert line in source, entry
+        source = source.replace(line, "", 1)
+    return source
+
+
+def rails_with_glob(source, glob):
+    opening = "NAME_GLOBS = (\n"
+    assert opening in source
+    return source.replace(opening, opening + f'    "{glob}",\n', 1)
+
+
+def rails_module(source):
+    module = types.ModuleType("hard_rails_checked_out")
+    exec(compile(source, "checked-out hard_rails.py", "exec"), module.__dict__)
+    return module
+
+
+def hooks_dir_with_rails(test, source):
+    hooks = tempfile.mkdtemp(prefix="ship-ledger-pr-hooks-")
+    test.addCleanup(shutil.rmtree, hooks, True)
+    for name in os.listdir(HOOKS_DIR):
+        if name.endswith(".py") and not name.endswith(".test.py"):
+            shutil.copy(os.path.join(HOOKS_DIR, name), os.path.join(hooks, name))
+    with open(os.path.join(hooks, "hard_rails.py"), "w", encoding="utf-8") as handle:
+        handle.write(source)
+    return hooks
+
+
+class BaseBranchRailsTest(LedgerTestCase):
+    def narrowing_pr(self):
+        self.repo.branch_from_main("narrow-rails")
+        narrowed = rails_without("auth", ".claude/")
+        self.repo.commit(RAILS_PATH, narrowed, "chore: narrow the rails")
+        head = self.repo.commit("src/services/AuthenticationService.ts", "export {};\n", "chore: auth")
+        return narrowed, head
+
+    def test_a_pr_that_drops_its_own_rail_path_still_needs_that_security_pass(self):
+        narrowed, head = self.narrowing_pr()
+        with mock.patch.object(ship_ledger, "hard_rails", rails_module(narrowed)):
+            self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ("engineering", "security"))
+
+    def test_the_marker_hook_run_from_the_pr_s_own_hooks_still_needs_the_dropped_security_pass(self):
+        narrowed, head = self.narrowing_pr()
+        hook = os.path.join(hooks_dir_with_rails(self, narrowed), "check-ship-review-ledger.py")
+        self.repo.passes(5, head, "engineering")
+        output = self.repo.run_hook(post(5, self.repo.marker_file(head)), hook=hook)
+        self.assertEqual(decision(output), "deny", output)
+        self.assertIn("no `security` pass", reason(output))
+        self.repo.passes(5, head, "security")
+        self.assertEqual(self.repo.run_hook(post(5, self.repo.marker_file(head)), hook=hook), {"continue": True})
+
+    def test_a_rail_on_main_s_copy_counts_when_the_checked_out_copy_lacks_it(self):
+        self.repo.commit_on_main(RAILS_PATH, rails_with_glob(REAL_RAILS, "cards"), "chore: rail the cards")
+        self.repo.branch_from_main("cards")
+        head = self.repo.commit("src/lib/cards.ts", "export const x = 1;\n", "chore: cards")
+        self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ("engineering", "security"))
+
+    def test_a_rail_the_pr_adds_to_its_own_copy_counts_too(self):
+        main_rails = rails_without(".claude/")
+        self.repo.commit_on_main(RAILS_PATH, main_rails, "chore: rails without the harness")
+        self.repo.branch_from_main("widen-rails")
+        self.repo.commit(RAILS_PATH, rails_with_glob(main_rails, "cards"), "chore: rail the cards")
+        head = self.repo.commit("src/lib/cards.ts", "export const x = 1;\n", "chore: cards")
+        with mock.patch.object(ship_ledger, "hard_rails", rails_module(main_rails)):
+            self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ("engineering", "security"))
+
+    def test_a_pr_that_leaves_hard_rails_alone_is_not_widened(self):
+        self.repo.branch_from_main("plain")
+        head = self.repo.commit("docs/notes.txt", "notes\n", "chore: notes")
+        self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ("engineering",))
+
+    def test_main_without_a_hard_rails_copy_needs_every_scope(self):
+        self.repo.remove_on_main(RAILS_PATH, "chore: drop the rails")
+        self.repo.branch_from_main("no-rails")
+        head = self.repo.commit("docs/notes.txt", "notes\n", "chore: notes")
+        self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ship_ledger.SCOPES)
+
+    def test_a_main_copy_that_does_not_load_needs_every_scope(self):
+        for label, source in (
+            ("raises", "raise RuntimeError('broken')\n"),
+            ("syntax error", "NAME_GLOBS = (\n"),
+            ("no classifier", "NAME_GLOBS = ()\n"),
+        ):
+            self.repo.commit_on_main(RAILS_PATH, source, f"chore: broken rails {label}")
+            self.repo.branch_from_main("broken-" + label.replace(" ", "-"))
+            head = self.repo.commit("docs/notes.txt", label + "\n", "chore: notes")
+            self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ship_ledger.SCOPES, label)
+
+    def test_a_pr_copy_that_cannot_be_read_as_plain_lists_needs_every_scope(self):
+        for label, source in (
+            ("built list", REAL_RAILS.replace("NAME_GLOBS = (\n", "NAME_GLOBS = tuple([\"x\"]) + (\n", 1)),
+            ("widened later", REAL_RAILS + "\nNAME_GLOBS += (\"cards\",)\n"),
+            ("assigned twice", REAL_RAILS + "\nCONTENT_TRIGGERS = ()\n"),
+            ("missing list", REAL_RAILS.replace("CONTENT_TRIGGERS = (", "OTHER_TRIGGERS = (", 1)),
+            ("not strings", REAL_RAILS.replace('    "auth",\n', "    1,\n", 1)),
+            ("syntax error", "NAME_GLOBS = (\n"),
+        ):
+            self.repo.branch_from_main("pr-rails-" + label.replace(" ", "-"))
+            head = self.repo.commit(RAILS_PATH, source, "chore: rails")
+            self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ship_ledger.SCOPES, label)
+
+    def test_a_pr_that_deletes_hard_rails_needs_every_scope(self):
+        self.repo.branch_from_main("delete-rails")
+        self.repo.git("rm", "-q", RAILS_PATH)
+        self.repo.git("commit", "-q", "-m", "chore: drop the rails")
+        head = self.repo.git("rev-parse", "HEAD")
+        self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ship_ledger.SCOPES)
+
+    def test_the_pr_copy_is_read_not_run(self):
+        ran = os.path.join(self.repo.path, "pr-rails-ran")
+        self.repo.branch_from_main("runs-code")
+        head = self.repo.commit(RAILS_PATH, REAL_RAILS + f"\nopen({ran!r}, 'w').close()\n", "chore: rails")
+        self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ("engineering", "security"))
+        self.assertFalse(os.path.exists(ran))
 
 
 class PatchIdTest(LedgerTestCase):

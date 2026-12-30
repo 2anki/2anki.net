@@ -50,6 +50,12 @@ when a path starts with `migrations/` or `src/data_layer/public/`, and
 `<merge-base>..<sha>` is feat/fix/perf/refactor (or the subjects cannot be
 read). When the change itself cannot be read, all four are required.
 
+The rail check is the union of origin/main's copy of `hard_rails.py`, the
+copy this checkout imported, and, when the PR changes `hard_rails.py`, the
+PR's own lists (parsed, never run, and applied with origin/main's code), so a
+PR cannot drop a rail from its own review (#6147). When origin/main's copy or
+the PR's lists cannot be read, all four are required.
+
 Exact revert: when the verbatim patch-id of `<merge-base>..<sha>` equals that
 of `git diff M M^` for one of the last 20 first-parent commits M of
 `origin/main`, and no changed path is under `migrations/`, no scope is
@@ -104,6 +110,7 @@ a git error or a timeout answers nothing.
 `head_violation` is the one check, used by `check-ship-review-ledger.py` when
 a marker is posted and by `check-merge-status.py` at merge time.
 """
+import ast
 import contextlib
 import datetime
 import hashlib
@@ -113,6 +120,7 @@ import stat
 import subprocess
 import sys
 import time
+import types
 
 HOOKS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HOOKS_DIR)
@@ -177,6 +185,9 @@ GIT_VERSION = re.compile(r"git version (\d+)\.(\d+)")
 VERBATIM_MIN_GIT = (2, 39)
 NO_PATCH_ID = "-"
 BASE_REF = "origin/main"
+HARD_RAILS_PATH = ".claude/hooks/hard_rails.py"
+RAIL_LISTS = ("NAME_GLOBS", "EXPLICIT_PREFIXES", "EXPLICIT_FILES", "CONTENT_TRIGGERS")
+RAILS_FUNCTIONS = ("rail_paths", "rail_content_hits")
 GIT_TIMEOUT_SECONDS = 30
 NOT_ANCESTOR_EXIT = 1
 CHECK_BUDGET_SECONDS = 15
@@ -411,6 +422,95 @@ def needs_reach(paths, subjects):
     return any(REACH_SUBJECT.match(subject.strip()) for subject in subjects)
 
 
+def rails_source(ref, cwd):
+    output = run_git(["show", "--no-textconv", f"{ref}:{HARD_RAILS_PATH}"], cwd)
+    if output is None:
+        return None
+    try:
+        return output.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def load_rails(source, name, lists=None):
+    """`source` run as a module named `name`, with `lists` replacing its rail lists, or None when it does not load."""
+    module = types.ModuleType(name)
+    try:
+        exec(compile(source, f"{BASE_REF}:{HARD_RAILS_PATH}", "exec"), module.__dict__)
+    except Exception:
+        return None
+    if not all(callable(getattr(module, function, None)) for function in RAILS_FUNCTIONS):
+        return None
+    if lists:
+        vars(module).update(lists)
+    return module
+
+
+def rail_list_assignments(tree):
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+            targets = [node.target]
+        else:
+            continue
+        for target in targets:
+            for name in ast.walk(target):
+                if isinstance(name, ast.Name) and name.id in RAIL_LISTS:
+                    yield name.id, node
+
+
+def rail_lists(source):
+    """The PR copy's rail lists, read without running it, or None unless each is one top-level tuple of strings."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return None
+    found = {}
+    for name, node in rail_list_assignments(tree):
+        if name in found or node not in tree.body or not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            return None
+        if not isinstance(node.targets[0], ast.Name):
+            return None
+        try:
+            value = ast.literal_eval(node.value)
+        except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+            return None
+        if not isinstance(value, tuple) or not all(isinstance(item, str) for item in value):
+            return None
+        found[name] = value
+    return found if set(found) == set(RAIL_LISTS) else None
+
+
+def rail_classifiers(sha, paths, cwd):
+    """The classifiers whose union decides `security`, or None when one cannot be read (every scope is then required).
+
+    origin/main's copy always counts, and so does the copy this checkout imported. When the PR changes
+    `hard_rails.py`, its own lists count too, applied with origin/main's code: the PR's file is parsed, never run.
+    """
+    base_source = rails_source(BASE_REF, cwd)
+    base = None if base_source is None else load_rails(base_source, "hard_rails_base")
+    if base is None:
+        return None
+    classifiers = [hard_rails, base]
+    if HARD_RAILS_PATH in paths:
+        head_source = rails_source(sha, cwd)
+        lists = None if head_source is None else rail_lists(head_source)
+        head = None if lists is None else load_rails(base_source, "hard_rails_head", lists)
+        if head is None:
+            return None
+        classifiers.append(head)
+    return classifiers
+
+
+def touches_a_rail(classifiers, paths, diff):
+    """Whether any classifier hits, or None when one of them fails."""
+    try:
+        return any(bool(rails.rail_paths(paths)) or bool(rails.rail_content_hits(diff)) for rails in classifiers)
+    except Exception:
+        return None
+
+
 def required_scopes(sha, cwd, extra_subjects=(), extra_paths=()):
     change = read_change(sha, cwd)
     if change is None:
@@ -419,8 +519,12 @@ def required_scopes(sha, cwd, extra_subjects=(), extra_paths=()):
     paths = local_paths + [path for path in extra_paths if isinstance(path, str) and path not in local_paths]
     if subjects is not None:
         subjects = subjects + [subject for subject in extra_subjects if isinstance(subject, str)]
+    classifiers = rail_classifiers(sha, paths, cwd)
+    rail = None if classifiers is None else touches_a_rail(classifiers, paths, diff)
+    if rail is None:
+        return SCOPES
     scopes = list(BASE_SCOPES)
-    if hard_rails.rail_paths(paths) or hard_rails.rail_content_hits(diff):
+    if rail:
         scopes.append("security")
     if any(path.startswith(MIGRATION_ROOTS) for path in paths):
         scopes.append("migration")

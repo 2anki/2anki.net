@@ -754,6 +754,27 @@ class MergeTimeLedgerTest(unittest.TestCase):
         self.repo.passes(1, self.head, "migration")
         self.assertEqual(self.merge(files=files), {"continue": True})
 
+    def test_a_pr_that_drops_its_own_rail_path_still_needs_that_security_pass_at_merge(self):
+        self.repo.branch_from_main("narrow-rails")
+        narrowed = ledger_tests.rails_without("auth", ".claude/")
+        self.repo.commit(ledger_tests.RAILS_PATH, narrowed, "chore: narrow the rails")
+        self.head = self.repo.commit("src/services/AuthenticationService.ts", "export {};\n", "chore: auth")
+        self.repo.passes(1, self.head, "engineering")
+        files = (ledger_tests.RAILS_PATH, "src/services/AuthenticationService.ts")
+        with mock.patch.object(check_merge_status.ship_ledger, "hard_rails", ledger_tests.rails_module(narrowed)):
+            refusal = self.merge(title="chore: auth", files=files)["hookSpecificOutput"]["permissionDecisionReason"]
+            self.assertIn("no `security` pass", refusal)
+            self.repo.passes(1, self.head, "security")
+            self.assertEqual(self.merge(title="chore: auth", files=files), {"continue": True})
+
+    def test_main_without_a_hard_rails_copy_needs_every_scope_at_merge(self):
+        self.repo.remove_on_main(ledger_tests.RAILS_PATH, "chore: drop the rails")
+        self.repo.branch_from_main("no-rails")
+        self.head = self.repo.commit("change.txt", "first\n", "chore: first")
+        self.repo.passes(1, self.head, "engineering")
+        refusal = self.merge()["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("no `security` pass", refusal)
+
 
 class HelperImportFailureTest(unittest.TestCase):
     def run_alone(self, command):
