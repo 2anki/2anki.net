@@ -199,7 +199,7 @@ describe('SharePopover', () => {
     );
     expect((await findShareInput()).value).toBe(activeShare.url);
     const retry = screen.getByRole('button', { name: 'Try again' });
-    expect(retry).toHaveFocus();
+    await waitFor(() => expect(retry).toHaveFocus());
 
     fireEvent.click(retry);
 
@@ -296,7 +296,9 @@ describe('SharePopover', () => {
     expect(
       screen.queryByRole('button', { name: 'Create share link' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+    );
     expect(callsTo(fetchMock, CREATE)).toBe(0);
   });
 
