@@ -347,7 +347,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {
@@ -365,7 +365,7 @@
         },
         "3": {
           "q": "Wat als mijn bestand duizenden bullets heeft?",
-          "a": "Elk opsommingsteken op het hoogste niveau wordt een kaart. Het gratis abonnement bevat 100 kaarten per maand; met een abonnement vervalt die grens. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
+          "a": "Elk opsommingsteken op het hoogste niveau wordt een kaart. Het gratis plan bevat 100 kaarten per maand; met een abonnement vervalt die grens. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
         }
       },
       "relatedLinks": {
@@ -1101,7 +1101,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {
@@ -1936,7 +1936,7 @@
         },
         "3": {
           "q": "Hoeveel foto's kan ik omzetten naar kaarten?",
-          "a": "Voeg meerdere foto's tegelijk toe: één per pagina, of een paar pagina's over hetzelfde onderwerp in één keer. Het gratis abonnement omvat 5 foto's per maand. Betaalde abonnementen bevatten een maandelijks tegoed aan AI-credits voor foto's."
+          "a": "Voeg meerdere foto's tegelijk toe: één per pagina, of een paar pagina's over hetzelfde onderwerp in één keer. Het gratis plan omvat 5 foto's per maand. Betaalde abonnementen bevatten een maandelijks tegoed aan AI-credits voor foto's."
         },
         "4": {
           "q": "Ik heb mijn aantekeningen als PDF, niet als foto. Wat dan?",
@@ -2015,7 +2015,7 @@
         },
         "4": {
           "q": "Is het gratis?",
-          "a": "Met het gratis abonnement kun je omzetten tot de maandelijkse kaartlimiet. Intensiever gebruik en grotere uploads vallen onder een betaald abonnement."
+          "a": "Met het gratis plan kun je omzetten tot de maandelijkse kaartlimiet. Intensiever gebruik en grotere uploads vallen onder een betaald abonnement."
         }
       },
       "relatedLinks": {
@@ -2277,7 +2277,7 @@
         },
         "3": {
           "q": "Wordt elke rij echt één kaart?",
-          "a": "Ja. Eén rij erin, één kaart eruit, dus een woordenlijst van 200 rijen levert 200 kaarten op. Het gratis abonnement bevat 100 kaarten per maand; met een abonnement vervalt die grens."
+          "a": "Ja. Eén rij erin, één kaart eruit, dus een woordenlijst van 200 rijen levert 200 kaarten op. Het gratis plan bevat 100 kaarten per maand; met een abonnement vervalt die grens."
         },
         "4": {
           "q": "Kan ik een Excel-bestand op dezelfde manier omzetten?",
@@ -2335,7 +2335,7 @@
         },
         "4": {
           "q": "Is Google Docs naar Anki gratis?",
-          "a": "Het gratis abonnement dekt je eerste 100 kaarten per maand. Grotere decks en onbeperkt kaarten per maand vallen onder het betaalde abonnement."
+          "a": "Het gratis plan dekt je eerste 100 kaarten per maand. Grotere decks en onbeperkt kaarten per maand vallen onder het betaalde abonnement."
         }
       },
       "relatedLinks": {
@@ -2363,7 +2363,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {
@@ -2413,7 +2413,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {

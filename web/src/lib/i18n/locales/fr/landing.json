@@ -338,7 +338,7 @@
           "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
         },
         "1": {
-          "title": "Les images passent dans un .zip",
+          "title": "Les images passent via un .zip",
           "body": "Envoie la note et ses images ensemble dans un .zip, et les images écrites sous la forme ![](image.png) s'affichent sur la carte. Les intégrations ![[image]] d'Obsidian restent du texte."
         },
         "2": {
@@ -1092,7 +1092,7 @@
           "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
         },
         "1": {
-          "title": "Les images passent dans un .zip",
+          "title": "Les images passent via un .zip",
           "body": "Envoie la note et ses images ensemble dans un .zip, et les images écrites sous la forme ![](image.png) s'affichent sur la carte. Les intégrations ![[image]] d'Obsidian restent du texte."
         },
         "2": {
@@ -2404,7 +2404,7 @@
           "body": "{{c1::...}} devient une vraie carte à trous Anki, pas du texte brut."
         },
         "1": {
-          "title": "Les images passent dans un .zip",
+          "title": "Les images passent via un .zip",
           "body": "Envoie la note et ses images ensemble dans un .zip, et les images écrites sous la forme ![](image.png) s'affichent sur la carte. Les intégrations ![[image]] d'Obsidian restent du texte."
         },
         "2": {
