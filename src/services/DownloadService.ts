@@ -1,7 +1,9 @@
 import StorageHandler, {
   type StoredObjectStream,
 } from '../lib/storage/StorageHandler';
-import DownloadRepository from '../data_layer/DownloadRepository';
+import DownloadRepository, {
+  type OwnedFile,
+} from '../data_layer/DownloadRepository';
 import { anonRecoveryKey } from '../lib/upload/anonymousRecovery';
 import type { DeckSource } from './ApkgPreviewService/ApkgPreviewService';
 import { ApkgTooLargeError } from './ApkgPreviewService/extractApkg';
@@ -138,6 +140,10 @@ class DownloadService {
     storage: StorageHandler
   ): Promise<StoredObjectStream | undefined> {
     return storage.getFileStream(anonRecoveryKey(anonId, token));
+  }
+
+  findOwnedFiles(owner: string, keys: string[]): Promise<OwnedFile[]> {
+    return this.downloadRepository.findOwnedFiles(owner, keys);
   }
 
   async getFilename(owner: string, key: string): Promise<string | null> {

@@ -122,6 +122,33 @@
     display: block;
   }
 
+  .deckTableSelectable tr {
+    grid-template-columns: auto auto minmax(0, 1fr) fit-content(60%);
+    grid-template-areas:
+      'select name name actions'
+      'select source created created';
+  }
+
+  .deckTableSelectable td:nth-child(1) {
+    grid-area: select;
+  }
+
+  .deckTableSelectable td:nth-child(2) {
+    grid-area: name;
+  }
+
+  .deckTableSelectable td:nth-child(3) {
+    grid-area: source;
+  }
+
+  .deckTableSelectable td:nth-child(4) {
+    grid-area: created;
+  }
+
+  .deckTableSelectable td:nth-child(5) {
+    grid-area: actions;
+  }
+
   .deckTable .fileName {
     display: -webkit-box;
     max-width: 100%;

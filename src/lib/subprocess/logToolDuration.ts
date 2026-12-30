@@ -15,6 +15,7 @@ export const TOOL_NAMES = [
   'python_occlusion',
   'python_photo',
   'python_pin',
+  'python_merge',
   'tar',
 ] as const;
 

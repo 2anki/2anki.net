@@ -129,6 +129,17 @@ describe('StorageHandler.getFileStream', () => {
     expect(body.readableEnded).toBe(false);
   });
 
+  it('passes the abort signal to the request', async () => {
+    mockSend.mockResolvedValueOnce({ Body: Readable.from([]) });
+    const limit = new AbortController();
+
+    await new StorageHandler().getFileStream('some/key.apkg', limit.signal);
+
+    expect(mockSend).toHaveBeenCalledWith(expect.any(GetObjectCommand), {
+      abortSignal: limit.signal,
+    });
+  });
+
   it('returns undefined when the SDK response has no Body', async () => {
     mockSend.mockResolvedValueOnce({ Body: null });
 
@@ -170,6 +181,17 @@ describe('StorageHandler.getObjectSize', () => {
     expect(command.input).toEqual({
       Bucket: 'test-bucket',
       Key: 'some/key.apkg',
+    });
+  });
+
+  it('passes the abort signal to the request', async () => {
+    mockSend.mockResolvedValueOnce({ ContentLength: 1 });
+    const limit = new AbortController();
+
+    await new StorageHandler().getObjectSize('some/key.apkg', limit.signal);
+
+    expect(mockSend).toHaveBeenCalledWith(expect.any(HeadObjectCommand), {
+      abortSignal: limit.signal,
     });
   });
 

@@ -1,0 +1,218 @@
+.selectCell {
+  width: 2.75rem;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.checkbox {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--color-primary);
+}
+
+.checkbox:disabled {
+  cursor: not-allowed;
+}
+
+.bar {
+  height: calc(var(--selection-bar-height, 4rem) + 2 * var(--space-4));
+}
+
+.barInner {
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--cookie-banner-reserve, 0px) + var(--space-4));
+  left: 0;
+  z-index: 20;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(
+    100dvh - var(--cookie-banner-reserve, 0px) - 2 * var(--space-4)
+  );
+  overflow-y: auto;
+  margin-inline: auto;
+  animation: barEnter 160ms ease-out;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+  box-shadow: var(--shadow-lg);
+}
+
+.barText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.barLine {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+.barHint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.barActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.missingList {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.deckName {
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.formats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.legend {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.option:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.optionSelected {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+}
+
+.option input {
+  margin: 0.2rem 0 0;
+  flex-shrink: 0;
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.optionLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+
+.optionBody {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.building {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}
+
+.failure p {
+  margin: 0;
+}
+
+@keyframes barEnter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barInner {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .selectCell {
+    width: 1.5rem;
+  }
+
+  .checkbox {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .selectAllCheckbox {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .bar {
+    height: calc(var(--selection-bar-height, 7rem) + 2 * var(--space-4));
+  }
+
+  .barActions {
+    width: 100%;
+  }
+
+  .barActions button {
+    flex: 1;
+    min-height: 44px;
+  }
+}

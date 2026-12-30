@@ -237,7 +237,7 @@ for (const width of [320, 375, 414]) {
       await expect(toggle).toBeVisible();
       await expectInsideWidth(toggle, width);
 
-      const panel = page.locator('table tbody tr td[colspan="4"]');
+      const panel = page.locator('table tbody tr td[colspan="5"]');
       await expect(panel.first()).toBeVisible();
       const panelActions = panel.locator('a, button');
       const count = await panelActions.count();
@@ -269,7 +269,7 @@ for (const width of [320, 375, 414]) {
       });
       await expect(failure.first()).toBeVisible();
       await expectInsideWidth(
-        page.locator('table tbody td[colspan="4"]').last(),
+        page.locator('table tbody td[colspan="5"]').last(),
         width
       );
       expect(await scrollOffsets(page)).toEqual({ document: 0, table: 0 });
@@ -318,17 +318,169 @@ for (const width of [320, 375, 414]) {
       await expect(page.locator('table')).toHaveCount(0);
       expect(await scrollOffsets(page)).toEqual({ document: 0, table: 0 });
     });
+
+    test('keeps the selection bar and download dialog on screen', async ({
+      page,
+    }) => {
+      const errors = collectConsoleErrors(page);
+      await openMyDecks(page);
+      await page.getByRole('button', { name: 'Accept all' }).click();
+
+      await expect(
+        page.getByRole('checkbox', { name: 'Select all ready decks' })
+      ).toBeHidden();
+      for (const box of await page
+        .getByRole('checkbox', { name: 'Select', exact: true })
+        .all()) {
+        await expectInsideWidth(box, width);
+        await box.check();
+      }
+      const bar = page.getByRole('region', { name: 'Selected decks' });
+      await expect(bar).toContainText('2 decks selected');
+      await expectInsideWidth(bar, width);
+      for (const button of await bar.getByRole('button').all()) {
+        await expectInsideWidth(button, width);
+      }
+      expect(await scrollOffsets(page)).toEqual({ document: 0, table: 0 });
+      const barBox = await bar.getByRole('status').boundingBox();
+      expect(barBox).not.toBeNull();
+      expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(800);
+
+      await bar.getByRole('button', { name: 'Download', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Download 2 decks' });
+      await expect(dialog).toBeVisible();
+      for (const control of await dialog
+        .locator('button, input[type="radio"] + *')
+        .all()) {
+        await expectInsideWidth(control, width);
+      }
+      expect(errors).toEqual([]);
+    });
   });
+}
+
+function collectConsoleErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  return errors;
 }
 
 test.describe('My decks on desktop at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('keeps the four-column table with its header row', async ({ page }) => {
+  test('keeps the four-column table when only one deck can be selected', async ({
+    page,
+  }) => {
+    await mockMyDecks(page, { uploads: [] });
+    await expect(page.locator('table tbody tr').first()).toBeVisible();
+
+    await expect(page.locator('table thead th')).toHaveText([
+      'Name',
+      'Source',
+      'Created',
+      'Actions',
+    ]);
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+  });
+
+  test('downloads two selected decks as one combined deck', async ({
+    page,
+  }) => {
+    const errors = collectConsoleErrors(page);
+    let requestBody: unknown = null;
+    await mockMyDecks(page);
+    await page.route('**/api/download/selection', (route) => {
+      requestBody = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          token: '00000000-0000-4000-8000-000000000000',
+          filename: '2anki.apkg',
+          included: [
+            { key: 'synthetic-key-3.apkg', name: LONG_DECK_NAME },
+            { key: 'synthetic-upload-10.apkg', name: 'Synthetic upload' },
+          ],
+          missing: [],
+          bytes: 4096,
+        }),
+      });
+    });
+    await page.route('**/api/download/selection/*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/octet-stream',
+        headers: { 'Content-Disposition': 'attachment; filename="2anki.apkg"' },
+        body: 'apkg',
+      })
+    );
+
+    await page
+      .getByRole('checkbox', { name: 'Select all ready decks' })
+      .check();
+    await page
+      .getByRole('region', { name: 'Selected decks' })
+      .getByRole('button', { name: 'Download', exact: true })
+      .click();
+    await page.getByRole('radio', { name: /One combined deck/ }).check();
+    const download = page.waitForEvent('download');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Download', exact: true })
+      .click();
+
+    expect((await download).url()).toMatch(
+      /\/api\/download\/selection\/00000000-0000-4000-8000-000000000000$/
+    );
+    expect(requestBody).toEqual({
+      keys: ['synthetic-key-3.apkg', 'synthetic-upload-10.apkg'],
+      format: 'merged',
+    });
+    await expect(
+      page.getByText('Downloading 2 decks combined into one.')
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  for (const control of ['Cancel', 'Close']) {
+    test(`puts focus back on the bar Download button when ${control} closes the dialog`, async ({
+      page,
+    }) => {
+      await openMyDecks(page);
+      await page
+        .getByRole('checkbox', { name: 'Select all ready decks' })
+        .check();
+      const barDownload = page
+        .getByRole('region', { name: 'Selected decks' })
+        .getByRole('button', { name: 'Download', exact: true });
+      await barDownload.click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+
+      await dialog.getByRole('button', { name: control, exact: true }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(dialog).toBeHidden();
+      await expect(barDownload).toBeFocused();
+    });
+  }
+
+  test('keeps the table with its header row and a select column', async ({
+    page,
+  }) => {
     await openMyDecks(page);
 
     const headers = page.locator('table thead th');
-    await expect(headers).toHaveText(['Name', 'Source', 'Created', 'Actions']);
+    await expect(headers).toHaveText([
+      '',
+      'Name',
+      'Source',
+      'Created',
+      'Actions',
+    ]);
     const tops = await headers.evaluateAll((cells) =>
       cells.map((cell) => Math.round(cell.getBoundingClientRect().top))
     );
@@ -348,6 +500,67 @@ test.describe('My decks on desktop at 1280px', () => {
       'table-cell',
       'table-cell',
       'table-cell',
+      'table-cell',
     ]);
+  });
+});
+
+test.describe('My decks selection bar on a short phone', () => {
+  test.use({ viewport: { width: 375, height: 667 }, ...PHONE });
+
+  test('leaves the end of the page reachable above a tall download notice', async ({
+    page,
+  }) => {
+    await openMyDecks(page);
+    await page.getByRole('button', { name: 'Accept all' }).click();
+    await page.route('**/api/download/selection', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          token: '00000000-0000-4000-8000-000000000000',
+          filename: '2anki.zip',
+          included: [{ key: 'synthetic-key-3.apkg', name: LONG_DECK_NAME }],
+          missing: Array.from({ length: 8 }, (_, index) => ({
+            key: `synthetic-gone-${index}.apkg`,
+            name: `Synthetic deck no longer stored ${index}`,
+            reason: 'missing',
+          })),
+          bytes: 4096,
+        }),
+      })
+    );
+    await page.route('**/api/download/selection/*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/octet-stream',
+        headers: { 'Content-Disposition': 'attachment; filename="2anki.zip"' },
+        body: 'zip',
+      })
+    );
+    for (const box of await page
+      .getByRole('checkbox', { name: 'Select', exact: true })
+      .all()) {
+      await box.check();
+    }
+    const bar = page.getByRole('region', { name: 'Selected decks' });
+    await bar.getByRole('button', { name: 'Download', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Download', exact: true })
+      .click();
+    const panel = bar.getByRole('status');
+    await expect(panel).toContainText('Synthetic deck no longer stored 7');
+
+    await page.evaluate(() =>
+      globalThis.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    const updated = page.getByText(/^Updated /);
+    const updatedBox = await updated.boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(panelBox?.height ?? 0).toBeGreaterThan(160);
+    expect(
+      (updatedBox?.y ?? 0) + (updatedBox?.height ?? 0)
+    ).toBeLessThanOrEqual(panelBox?.y ?? 0);
   });
 });

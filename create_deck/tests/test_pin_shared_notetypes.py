@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import untrusted_apkg
 from helpers.n2a_model import NOTETYPE_MOD
 
 _spec = _ilu.spec_from_file_location(
@@ -88,7 +89,7 @@ def test_a_col_that_is_not_a_table_is_refused(tmp_path):
 )
 def test_an_archive_over_a_cap_is_refused(tmp_path, monkeypatch, cap, value):
     shared = _apkg(tmp_path, NOTETYPE_MOD + 600)
-    monkeypatch.setattr(pin, cap, value)
+    monkeypatch.setattr(untrusted_apkg, cap, value)
 
     with pytest.raises(pin.RefusedArchive):
         pin.pin_shared_notetypes(shared, str(tmp_path / "out.apkg"))
