@@ -104,7 +104,7 @@
     "proMonthly": "{{monthly}} شهريًا",
     "proMonthlyOrYearly": "{{monthly}} شهريًا أو {{annual}} سنويًا",
     "currencyNote": "الأسعار بالدولار الأمريكي. قد تتم المحاسبة في صفحة الدفع بعملتك المحلية.",
-    "paid": "اختر Day Pass أو Week Pass أو Semester Pass، أو اشترك في Pro.",
+    "paid": "اختر Day Pass أو Week Pass أو Semester Pass، أو رقِّ إلى Pro.",
     "allowance": "أنشئ حتى <number>{{anonymous}}</number> بطاقة في كل تحويل دون حساب. يمنحك الحساب المجاني <number>{{monthly}}</number> بطاقة شهريًا.",
     "limitSummary": "حدود الرفع وأرصدة الذكاء الاصطناعي",
     "freeLimits": "بدون حساب أو بحساب مجاني، يقتصر الرفع على {{size}}. أرصدة الذكاء الاصطناعي: {{credits}}.",
