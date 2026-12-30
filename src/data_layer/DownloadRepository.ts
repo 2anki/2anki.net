@@ -1,5 +1,10 @@
 import { Knex } from 'knex';
 
+export interface OwnedFile {
+  key: string;
+  filename: string | null;
+}
+
 class DownloadRepository {
   table: string;
 
@@ -14,6 +19,22 @@ class DownloadRepository {
     }
     const query = { key, owner };
     return this.database(this.table).where(query).returning(['key']).first();
+  }
+
+  findOwnedFilesQuery(owner: string, keys: string[]) {
+    return this.database(this.table)
+      .where({ owner })
+      .whereIn('key', keys)
+      .select('key', 'filename');
+  }
+
+  async findOwnedFiles(owner: string, keys: string[]): Promise<OwnedFile[]> {
+    if (owner == null || keys.length === 0) {
+      return [];
+    }
+    const rows: Array<{ key: string; filename: string | null }> =
+      await this.findOwnedFilesQuery(owner, keys);
+    return rows.map((row) => ({ key: row.key, filename: row.filename }));
   }
 
   async getFilename(owner: string, key: string): Promise<string | null> {

@@ -23,6 +23,13 @@ import { redirectOnError } from '../../components/shared/redirectOnError';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { toDeckRows, DeckRow } from './helpers/toDeckRows';
+import { selectableDeck } from './helpers/selectableDeck';
+import { useDeckSelection } from './hooks/useDeckSelection';
+import { DeckSelectionBar } from './components/DeckSelection/DeckSelectionBar';
+import {
+  SelectAllHeader,
+  SelectDeckCell,
+} from './components/DeckSelection/SelectDeckCell';
 import { getDistance } from '../../lib/getDistance';
 import DownloadIcon from '../../components/icons/DownloadIcon';
 import EyeIcon from '../../components/icons/EyeIcon';
@@ -219,6 +226,17 @@ interface RenderJobStatusOptions {
 
 export function rowNameId(kind: string, id: string | number): string {
   return `downloads-row-name-${kind}-${String(id).replaceAll(/[^A-Za-z0-9_-]/g, '_')}`;
+}
+
+function selectRowNameId(row: DeckRow): string {
+  switch (row.kind) {
+    case 'job':
+      return rowNameId('job', row.job.id);
+    case 'file':
+      return rowNameId('upload', row.upload.id);
+    default:
+      return rowNameId(row.kind, row.upload.id);
+  }
 }
 
 export function renderJobStatusCell(
@@ -645,6 +663,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
     () => applyFilter(allRows, activeFilter),
     [allRows, activeFilter]
   );
+  const selection = useDeckSelection(allRows, filteredRows);
 
   if (error) {
     redirectOnError(error);
@@ -655,6 +674,20 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const hasActiveJobs = activeJobs.length > 0;
   const isGloballyEmpty = totalCount === 0 && !hasActiveJobs;
   const showsEmptyState = isGloballyEmpty && activeFilter === 'all';
+  const columnCount = selection.enabled ? 5 : 4;
+  const renderSelectCell = (row: DeckRow) => {
+    if (!selection.enabled) return null;
+    const deck = selectableDeck(row);
+    return (
+      <SelectDeckCell
+        deck={deck}
+        nameId={selectRowNameId(row)}
+        checked={deck != null && selection.isSelected(deck.key)}
+        disabled={!selection.canSelectMore}
+        onToggle={selection.toggle}
+      />
+    );
+  };
 
   return (
     <div className={sharedStyles.page}>
@@ -749,10 +782,17 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                 <div style={{ overflowX: 'auto' }}>
                   <table
                     role="table"
-                    className={`${styles.table} ${styles.deckTable}`}
+                    className={`${styles.table} ${styles.deckTable} ${selection.enabled ? styles.deckTableSelectable : ''}`}
                   >
                     <thead role="rowgroup">
                       <tr role="row">
+                        {selection.enabled && (
+                          <SelectAllHeader
+                            state={selection.selectAllState}
+                            disabled={selection.selectAllDisabled}
+                            onToggle={selection.toggleAll}
+                          />
+                        )}
                         <th scope="col" role="columnheader">
                           {t('downloads.columns.name')}
                         </th>
@@ -776,7 +816,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                         <tr role="row">
                           <td
                             role="cell"
-                            colSpan={4}
+                            colSpan={columnCount}
                             style={{
                               textAlign: 'center',
                               color: 'var(--color-text-secondary)',
@@ -828,6 +868,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 role="row"
                                 className={isFailed ? styles.failedRow : ''}
                               >
+                                {renderSelectCell(row)}
                                 <td role="cell">
                                   <span
                                     id={rowNameId('job', row.job.id)}
@@ -1036,7 +1077,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <td
                                       role="cell"
-                                      colSpan={4}
+                                      colSpan={columnCount}
                                       className={styles.emptyTogglePanel}
                                     >
                                       <ThinDeckNotice
@@ -1063,7 +1104,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <td
                                       role="cell"
-                                      colSpan={4}
+                                      colSpan={columnCount}
                                       className={styles.emptyTogglePanel}
                                     >
                                       <EmptyBackNotice
@@ -1082,7 +1123,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <td
                                       role="cell"
-                                      colSpan={4}
+                                      colSpan={columnCount}
                                       className={styles.emptyTogglePanel}
                                     >
                                       <EmptyBackNotice
@@ -1103,7 +1144,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <td
                                       role="cell"
-                                      colSpan={4}
+                                      colSpan={columnCount}
                                       className={styles.emptyTogglePanel}
                                     >
                                       <CherrySkippedNotice
@@ -1122,7 +1163,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 >
                                   <td
                                     role="cell"
-                                    colSpan={4}
+                                    colSpan={columnCount}
                                     className={styles.emptyTogglePanel}
                                   >
                                     <PartialDeckNotice
@@ -1140,7 +1181,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 >
                                   <td
                                     role="cell"
-                                    colSpan={4}
+                                    colSpan={columnCount}
                                     className={styles.emptyTogglePanel}
                                   >
                                     <ImageDropNotice
@@ -1162,7 +1203,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <td
                                       role="cell"
-                                      colSpan={4}
+                                      colSpan={columnCount}
                                       className={styles.failurePanel}
                                     >
                                       {restartUi[row.job.object_id]?.expired
@@ -1199,7 +1240,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <td
                                       role="cell"
-                                      colSpan={4}
+                                      colSpan={columnCount}
                                       className={styles.failurePanel}
                                     >
                                       <div
@@ -1238,6 +1279,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                           return (
                             <Fragment key={`upload-${u.key}`}>
                               <tr role="row">
+                                {renderSelectCell(row)}
                                 <td role="cell">
                                   <span
                                     id={rowNameId('upload', u.id)}
@@ -1348,7 +1390,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <td
                                       role="cell"
-                                      colSpan={4}
+                                      colSpan={columnCount}
                                       className={styles.emptyTogglePanel}
                                     >
                                       <ImageDropNotice
@@ -1372,7 +1414,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 >
                                   <td
                                     role="cell"
-                                    colSpan={4}
+                                    colSpan={columnCount}
                                     className={styles.emptyTogglePanel}
                                   >
                                     <EmptyBackNotice
@@ -1390,7 +1432,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 >
                                   <td
                                     role="cell"
-                                    colSpan={4}
+                                    colSpan={columnCount}
                                     className={styles.emptyTogglePanel}
                                   >
                                     <SkippedAiFilesNotice
@@ -1407,6 +1449,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                           const d = row.upload;
                           return (
                             <tr role="row" key={`dropbox-${d.id}`}>
+                              {renderSelectCell(row)}
                               <td role="cell">
                                 <span
                                   id={rowNameId('dropbox', d.id)}
@@ -1459,6 +1502,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                           const g = row.upload;
                           return (
                             <tr role="row" key={`drive-${g.id}`}>
+                              {renderSelectCell(row)}
                               <td role="cell">
                                 <span
                                   id={rowNameId('drive', g.id)}
@@ -1513,6 +1557,13 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                   </table>
                 </div>
               </div>
+
+              {selection.enabled && (
+                <DeckSelectionBar
+                  selected={selection.selectedDecks}
+                  onClear={selection.clear}
+                />
+              )}
 
               {hasDownloaded && (
                 <div className={styles.makeAnotherDeck}>

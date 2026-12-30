@@ -21,6 +21,12 @@ import { analyticsAnonId } from '../lib/http/consentRegion';
 import { createZipArchive } from '../lib/archiver/createZipArchive';
 import { isRecoveryToken } from '../lib/upload/anonymousRecovery';
 import { errorName } from '../lib/log/errorName';
+import { pruneStaleSpoolFiles, spoolDirectory } from '../lib/download/spool';
+import {
+  DOWNLOAD_IDLE_MS,
+  storedDownloadDeadlineMs,
+  type DownloadTimeouts,
+} from '../lib/download/downloadTimeouts';
 
 export interface DownloadFileViewModel {
   originalName: string;
@@ -37,8 +43,6 @@ export interface DownloadPageViewModel {
 
 const WORKSPACE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const SPOOL_DIR_NAME = 'download-spool';
 
 const STORAGE_BUSY_MESSAGE =
   'Storage is busy right now. Try the download again in a moment.';
@@ -71,46 +75,10 @@ function resolveDownloadIdentity(
   return { userId, anonymousId };
 }
 
-const STALE_SPOOL_MS = 60 * 60 * 1000;
-
-const DOWNLOAD_IDLE_MS = 60_000;
-const DEADLINE_BASE_MS = 60_000;
-const SLOWEST_BYTES_PER_SECOND = 16 * 1024;
-
-export function storedDownloadDeadlineMs(bytes: number): number {
-  return DEADLINE_BASE_MS + (bytes * 1000) / SLOWEST_BYTES_PER_SECOND;
-}
-
-interface DownloadTimeouts {
-  idleMs?: number;
-  deadlineMs?: (bytes: number) => number;
-}
-
 class DownloadDeadlineError extends Error {
   constructor() {
     super('The download ran out of time.');
     this.name = 'DownloadDeadlineError';
-  }
-}
-
-// A spool file outlives its download only when the process died mid-serve.
-// Pruning by age on the next download keeps the dir self-contained; a file
-// still being served survives its own unlink through the open descriptor.
-async function pruneStaleSpoolFiles(spoolDir: string): Promise<void> {
-  try {
-    const cutoff = Date.now() - STALE_SPOOL_MS;
-    const names = await fs.promises.readdir(spoolDir);
-    await Promise.all(
-      names.map(async (name) => {
-        const filePath = path.join(spoolDir, name);
-        const { mtimeMs } = await fs.promises.stat(filePath);
-        if (mtimeMs < cutoff) {
-          await fs.promises.rm(filePath, { force: true });
-        }
-      })
-    );
-  } catch {
-    // Pruning is opportunistic; the download itself never waits on it.
   }
 }
 
@@ -133,6 +101,8 @@ function isRegularFile(filePath: string): boolean {
     return false;
   }
 }
+
+export { storedDownloadDeadlineMs };
 
 class DownloadController {
   private readonly idleMs: number;
@@ -264,7 +234,7 @@ class DownloadController {
       console.info('Download abandoned before spooling', { owner });
       return;
     }
-    const spoolDir = path.join(process.env.WORKSPACE_BASE!, SPOOL_DIR_NAME);
+    const spoolDir = spoolDirectory();
     const spoolPath = path.join(spoolDir, `${randomUUID()}.apkg`);
     const discardSpool = () =>
       fs.promises.rm(spoolPath, { force: true }).catch(() => undefined);

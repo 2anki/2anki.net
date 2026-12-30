@@ -51,6 +51,7 @@ const KEYS: [namespace: string, key: string, plural: boolean][] = [
   ['lastDeck', 'goneAfterSignIn', false],
   ['common', 'upload.form.downloadRecoveredNote', false],
   ['search', 'entry.added', false],
+  ['bulkdownload', 'notFound', false],
 ];
 
 function read(lang: string, namespace: string, key: string): string {

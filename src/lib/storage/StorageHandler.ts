@@ -167,13 +167,18 @@ class StorageHandler {
   // getFileContents reads the whole object into memory; use this for large
   // objects. In Node the SDK's Body is already a Readable, so the caller can
   // pipe it straight to the response.
-  async getFileStream(key: string): Promise<StoredObjectStream | undefined> {
-    const response = await this.s3.send(
-      new GetObjectCommand({
-        Bucket: StorageHandler.DefaultBucketName(),
-        Key: key,
-      })
-    );
+  async getFileStream(
+    key: string,
+    signal?: AbortSignal
+  ): Promise<StoredObjectStream | undefined> {
+    const command = new GetObjectCommand({
+      Bucket: StorageHandler.DefaultBucketName(),
+      Key: key,
+    });
+    const response =
+      signal == null
+        ? await this.s3.send(command)
+        : await this.s3.send(command, { abortSignal: signal });
     const body = response.Body as unknown as Readable | undefined;
     if (body == null || typeof body.pipe !== 'function') {
       return undefined;
@@ -219,13 +224,18 @@ class StorageHandler {
     return getSignedUrl(this.s3, command, { expiresIn: expiresSeconds });
   }
 
-  async getObjectSize(key: string): Promise<number | undefined> {
-    const response = await this.s3.send(
-      new HeadObjectCommand({
-        Bucket: StorageHandler.DefaultBucketName(),
-        Key: key,
-      })
-    );
+  async getObjectSize(
+    key: string,
+    signal?: AbortSignal
+  ): Promise<number | undefined> {
+    const command = new HeadObjectCommand({
+      Bucket: StorageHandler.DefaultBucketName(),
+      Key: key,
+    });
+    const response =
+      signal == null
+        ? await this.s3.send(command)
+        : await this.s3.send(command, { abortSignal: signal });
     return response.ContentLength;
   }
 

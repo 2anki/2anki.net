@@ -1,23 +1,124 @@
 import express from 'express';
 
-import { RequireAuthenticationOrLogin } from './middleware/RequireAuthentication';
+import RequireAuthentication, {
+  RequireAuthenticationOrLogin,
+} from './middleware/RequireAuthentication';
 import { downloadIdentityMiddleware } from './middleware/optionalAuthMiddleware';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
 import DownloadController from '../controllers/DownloadController';
+import DeckSelectionController from '../controllers/DeckSelectionController';
+import { BuildDeckSelectionUseCase } from '../usecases/downloads/BuildDeckSelectionUseCase';
 import DownloadService from '../services/DownloadService';
 import DownloadRepository from '../data_layer/DownloadRepository';
 import JobRepository from '../data_layer/JobRepository';
 import StorageHandler from '../lib/storage/StorageHandler';
 import { getDatabase } from '../data_layer';
 
+export const SELECTIONS_PER_MINUTE = 6;
+
 const DownloadRouter = () => {
   const database = getDatabase();
   const repository = new DownloadRepository(database);
   const jobRepository = new JobRepository(database);
-  const controller = new DownloadController(
-    new DownloadService(repository),
-    jobRepository
-  );
+  const service = new DownloadService(repository);
+  const controller = new DownloadController(service, jobRepository);
+  const selectionController = new DeckSelectionController();
   const router = express.Router();
+
+  /**
+   * @swagger
+   * /api/download/selection:
+   *   post:
+   *     summary: Build one download from several of the user's decks
+   *     description: Combines 1 to 20 of the signed-in user's stored decks into a .zip of separate .apkg files, or into one .apkg with each deck as a subdeck of 2anki. Returns a token for GET /api/download/selection/{token}. Decks that are no longer stored are listed under missing.
+   *     tags: [Download]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [keys, format]
+   *             properties:
+   *               keys:
+   *                 type: array
+   *                 items:
+   *                   type: string
+   *                 minItems: 1
+   *                 maxItems: 20
+   *               format:
+   *                 type: string
+   *                 enum: [zip, merged]
+   *     responses:
+   *       200:
+   *         description: The download is ready
+   *       400:
+   *         description: Not 1 to 20 distinct .apkg keys, or an unknown format
+   *       401:
+   *         description: Authentication required
+   *       404:
+   *         description: A key is not one of the user's decks
+   *       409:
+   *         description: The user already has a download being built
+   *       413:
+   *         description: The selected decks are larger than the format allows
+   *       422:
+   *         description: Too few of the selected decks are still stored
+   *       429:
+   *         description: More than 6 builds in a minute for this user
+   *       503:
+   *         description: Combining decks is busy or download space is full; try again shortly
+   */
+  router.post(
+    '/api/download/selection',
+    RequireAuthentication,
+    ownerRateLimit(SELECTIONS_PER_MINUTE),
+    (req, res) =>
+      selectionController.create(
+        req,
+        res,
+        new BuildDeckSelectionUseCase(service, new StorageHandler())
+      )
+  );
+
+  /**
+   * @swagger
+   * /api/download/selection/{token}:
+   *   get:
+   *     summary: Download a built deck selection
+   *     description: Sends the file POST /api/download/selection built, once, to the user who built it. Expires after an hour.
+   *     tags: [Download]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: token
+   *         required: true
+   *         schema:
+   *           type: string
+   *           format: uuid
+   *     responses:
+   *       200:
+   *         description: The .zip or .apkg
+   *         content:
+   *           application/octet-stream:
+   *             schema:
+   *               type: string
+   *               format: binary
+   *       401:
+   *         description: Authentication required
+   *       404:
+   *         description: Expired, already downloaded, or not this user's
+   */
+  router.get(
+    '/api/download/selection/:token',
+    RequireAuthenticationOrLogin,
+    (req, res) => selectionController.download(req, res)
+  );
 
   /**
    * @swagger
