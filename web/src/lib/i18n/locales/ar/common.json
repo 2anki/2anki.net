@@ -763,7 +763,8 @@
       "app": "من التطبيق",
       "dropbox": "Dropbox",
       "drive": "Drive",
-      "mcp": "أُنشئت بواسطة Claude"
+      "mcp": "أُنشئت بواسطة Claude",
+      "mindmap": "خريطة ذهنية"
     },
     "badge": {
       "writtenWithClaude": "كتبها Claude",
