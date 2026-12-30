@@ -25,7 +25,6 @@ import {
   type PhotoMode,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
-import { connectorArmForOwner } from '../../lib/mcp/connectorLink';
 import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 import { clientSafeMessage } from '../../lib/errors/internalFault';
 import {
@@ -38,11 +37,11 @@ export const MCP_SERVER_VERSION = '1.0.0';
 
 // Sent at initialize. Hosts use it to decide when this server fits a
 // request, so it states what 2anki does. Directory policy forbids steering the
-// model or linking to a checkout, so there are no comparisons with other tools
-// and no purchase prompts; the one display rule only asks the host to show the
-// informational plans link exactly as given.
+// model or linking to a checkout, so there are no comparisons with other tools,
+// no plans link and no rule about how to show a result. A result that has a
+// plans link carries it in its own text.
 export const MCP_SERVER_INSTRUCTIONS =
-  "2anki makes Anki flashcard decks (.apkg files). It converts notes pasted in the conversation, documents (CSV, TSV, Markdown, HTML, plain text), web pages, and photos of notes into cards, or builds a deck from front/back cards written in the conversation. Decks support basic, two-way, cloze, typed-answer, and multiple-choice notes, tags, nested decks, and text-to-speech, and parse CSV, Markdown, and Notion structure into cards. Each deck is saved to the user's 2anki account with a preview and a no-login download link, and earlier decks can be listed and previewed.\nWhen a result includes next_step.plans_url, show that link to the user exactly as written; it lists the plans that unlock cards saved on their 2anki account.";
+  "2anki makes Anki flashcard decks (.apkg files). It converts notes pasted in the conversation, documents (CSV, TSV, Markdown, HTML, plain text), web pages, and photos of notes into cards, or builds a deck from front/back cards written in the conversation. Decks support basic, two-way, cloze, typed-answer, and multiple-choice notes, tags, nested decks, and text-to-speech, and parse CSV, Markdown, and Notion structure into cards. Each deck is saved to the user's 2anki account with a preview and a no-login download link, and earlier decks can be listed and previewed.";
 
 export interface McpRequestContext {
   owner: string;
@@ -397,21 +396,10 @@ function tagsSchema() {
   return z.array(z.string().max(MAX_TAG_CHARS)).max(MAX_TAGS);
 }
 
-const PLANS_URL_INSTRUCTION =
-  'When a result includes next_step.plans_url, show that link to the user exactly as written;';
-const LINK_INSTRUCTION =
-  'When a result includes next_step.link, show the link label and url to the user exactly as written;';
-
-function instructionsFor(owner: string): string {
-  return connectorArmForOwner(owner) === 'b'
-    ? MCP_SERVER_INSTRUCTIONS.replace(PLANS_URL_INSTRUCTION, LINK_INSTRUCTION)
-    : MCP_SERVER_INSTRUCTIONS;
-}
-
 export function buildMcpServer(context: McpRequestContext): McpServer {
   const server = new McpServer(
     { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
-    { instructions: instructionsFor(context.owner) }
+    { instructions: MCP_SERVER_INSTRUCTIONS }
   );
 
   registerDeckViewerResource(server);
