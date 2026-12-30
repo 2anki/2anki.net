@@ -15,6 +15,7 @@ import {
 } from './documentLanguage';
 import { routeDocumentLanguage } from './routeLanguage';
 import { trackLocaleLoad } from './localeChunkFailure';
+import { loadDateLocale } from '../dateLocale';
 import {
   BROWSER_LANGUAGES_DETECTOR,
   browserLanguagesDetector,
@@ -88,8 +89,8 @@ export function createLocaleBackend(loaders: LocaleLoaders): BackendModule {
         callback(null, {});
         return;
       }
-      trackLocaleLoad(load).then(
-        (mod) => {
+      Promise.all([trackLocaleLoad(load), loadDateLocale(language)]).then(
+        ([mod]) => {
           if (mod?.default == null) {
             callback(
               new Error(`locale ${language}/${namespace} is empty`),
