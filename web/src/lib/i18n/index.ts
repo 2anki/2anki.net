@@ -20,37 +20,13 @@ import {
   BROWSER_LANGUAGES_DETECTOR,
   browserLanguagesDetector,
 } from './browserLanguages';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
-export const SUPPORTED_LANGUAGES = [
-  'en',
-  'de',
-  'es',
-  'ja',
-  'fr',
-  'pt',
-  'ru',
-  'it',
-  'nl',
-  'pl',
-  'zh',
-] as const;
-export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
-
-// Native language names (endonyms) shown in the picker. Endonyms are the same
-// regardless of the viewer's language, so they need no translation keys.
-export const LANGUAGE_ENDONYMS: Record<SupportedLanguage, string> = {
-  en: 'English',
-  de: 'Deutsch',
-  es: 'Español',
-  ja: '日本語',
-  fr: 'Français',
-  pt: 'Português',
-  ru: 'Русский',
-  it: 'Italiano',
-  nl: 'Nederlands',
-  pl: 'Polski',
-  zh: '简体中文',
-};
+export {
+  LANGUAGE_ENDONYMS,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from './supportedLanguages';
 
 export const LANGUAGE_STORAGE_KEY = '2anki-language';
 

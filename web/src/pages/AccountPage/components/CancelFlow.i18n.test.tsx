@@ -5,20 +5,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../../lib/i18n';
 import { CancelFlow } from './CancelFlow';
+import { SUPPORTED_LANGUAGES } from '../../../lib/i18n/supportedLanguages';
 
-const LOCALES = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const LOCALES = SUPPORTED_LANGUAGES;
 
 const PERIOD_END_SECONDS = Date.parse('2030-01-01T00:30:00.000Z') / 1000;
 

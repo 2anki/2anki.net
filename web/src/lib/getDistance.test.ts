@@ -18,6 +18,7 @@ const TWO_MINUTES_AGO_BY_LANGUAGE: Record<SupportedLanguage, string> = {
   nl: '2 minuten geleden',
   pl: '2 minuty temu',
   zh: '2 分钟前',
+  ar: 'منذ دقيقتين',
 };
 
 describe('getDistance', () => {

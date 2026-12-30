@@ -98,8 +98,8 @@
 .saveBar {
   position: fixed;
   bottom: var(--cookie-banner-reserve, 0px);
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -133,14 +133,14 @@
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
   color: var(--color-text-secondary);
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .saveError {
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
   color: var(--color-danger);
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 @media (max-width: 600px) {
@@ -153,7 +153,7 @@
   }
   .savedStatus,
   .saveError {
-    margin-right: 0;
+    margin-inline-end: 0;
   }
 }
 
@@ -313,7 +313,7 @@
 
 .bulletList {
   margin: 0 0 var(--space-3);
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-relaxed);

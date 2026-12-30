@@ -1,4 +1,4 @@
-const SENTENCE_END = /[.!?。！？]$/;
+const SENTENCE_END = /[.!?。！？؟]$/;
 
 const FULL_WIDTH_STOP_LANGUAGES: readonly string[] = ['ja', 'zh'];
 

@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadDoc } from './loader';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
+
+const LANGUAGES_WITHOUT_TRANSLATED_DOCS = NON_ENGLISH_LANGUAGES.filter(
+  (language) => language !== 'de'
+);
 
 const CLAUDE_DIRECTORY_LISTING =
   'https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35';
@@ -80,7 +85,7 @@ describe('the Claude setup guide leads with the connector directory', () => {
 });
 
 describe('readers without a translated Claude guide', () => {
-  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+  it.each(LANGUAGES_WITHOUT_TRANSLATED_DOCS)(
     'serves %s readers the English guide with the directory listing',
     (language) => {
       const doc = loadDoc('start-here/use-in-claude', language);

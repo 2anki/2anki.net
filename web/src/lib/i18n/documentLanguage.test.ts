@@ -156,3 +156,62 @@ describe('pinned document language', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 });
+
+describe('document text direction', () => {
+  beforeEach(resetDocument);
+  afterEach(() => {
+    resetDocument();
+    document.documentElement.removeAttribute('dir');
+  });
+
+  it('sets dir="rtl" on the html element for a stored Arabic choice', async () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ar');
+    await startApp();
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('sets dir="rtl" for an Arabic browser with nothing stored', async () => {
+    setNavigatorLanguage('ar-EG');
+    await startApp();
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+  });
+
+  it.each(['en', 'de', 'ja', 'zh'])(
+    'writes no dir attribute for %s',
+    async (language) => {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      await startApp();
+      expect(document.documentElement.hasAttribute('dir')).toBe(false);
+    }
+  );
+
+  it('drops the dir attribute when the reader switches from Arabic to English', async () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ar');
+    const instance = await startApp();
+    await instance.changeLanguage('en');
+    expect(document.documentElement.hasAttribute('dir')).toBe(false);
+  });
+
+  it('keeps an English docs page left-to-right under an Arabic app', async () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/documentation/start-here/upload-a-file'
+    );
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ar');
+    await startApp();
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.hasAttribute('dir')).toBe(false);
+  });
+
+  it('goes back to right-to-left when a German pin is released under Arabic', async () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ar');
+    await startApp();
+    const release = pinDocumentLanguage('de');
+    expect(document.documentElement.hasAttribute('dir')).toBe(false);
+
+    release();
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+  });
+});

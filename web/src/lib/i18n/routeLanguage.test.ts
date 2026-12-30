@@ -23,6 +23,8 @@ describe('routeDocumentLanguage', () => {
     ['/documentation/misc/privacy-policy', 'fr', 'en'],
     ['/documentation/start-here/upload-a-file', 'ja', 'en'],
     ['/documentation/start-here/upload-a-file', 'zh', 'en'],
+    ['/documentation/start-here/upload-a-file', 'ar', 'en'],
+    ['/ops', 'ar', 'en'],
     ['/documentation/start-here/upload-a-file', 'de', null],
     ['/documentation', 'ja', null],
     ['/debug', 'ja', 'en'],

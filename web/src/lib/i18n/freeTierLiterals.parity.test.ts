@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { PRICING_FAQ } from '../../pages/PricingPage/pricingFaq';
+import arTable from './locales/ar/pricingtable.json';
 import deTable from './locales/de/pricingtable.json';
 import enTable from './locales/en/pricingtable.json';
 import esTable from './locales/es/pricingtable.json';
@@ -27,6 +28,7 @@ const LOCALES = {
   pt: ptTable,
   ru: ruTable,
   zh: zhTable,
+  ar: arTable,
 };
 
 function readLimitsSource(): string {

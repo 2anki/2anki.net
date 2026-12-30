@@ -34,6 +34,7 @@ describe('LanguagePicker', () => {
       'Nederlands',
       'Polski',
       '简体中文',
+      'العربية',
     ]);
   });
 
@@ -77,6 +78,16 @@ describe('LanguagePicker', () => {
     });
     expect(track).toHaveBeenCalledWith('language_changed', { language: 'zh' });
     await waitFor(() => expect(document.documentElement.lang).toBe('zh'));
+  });
+
+  it('fires the language_changed event and turns the page right-to-left when Arabic is chosen', async () => {
+    render(<LanguagePicker />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), {
+      target: { value: 'ar' },
+    });
+    expect(track).toHaveBeenCalledWith('language_changed', { language: 'ar' });
+    await waitFor(() => expect(document.documentElement.lang).toBe('ar'));
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
   });
 
   it('draws the globe as a hidden svg, not an emoji', () => {

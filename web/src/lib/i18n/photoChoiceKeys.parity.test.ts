@@ -1,36 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const tools = import.meta.glob('./locales/*/tools.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
+const LANGS = SUPPORTED_LANGUAGES;
 
 function photoChoice(lang: string): Record<string, unknown> {
   const photo = tools[`./locales/${lang}/tools.json`].default.photo as Record<
@@ -53,7 +29,7 @@ describe('photo choice view i18n key parity', () => {
 
   it.each(LANGS)('%s has every plural form of the build button', (lang) => {
     const keys = photoChoice(lang);
-    for (const form of PLURAL_FORMS[lang]) {
+    for (const form of pluralFormsFor(lang)) {
       const value = keys[`make_${form}`];
       expect(typeof value).toBe('string');
       expect(value).toContain('{{count}}');

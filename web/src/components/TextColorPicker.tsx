@@ -43,7 +43,7 @@ function TextColorPicker(delegate: Readonly<TextColorPickerDelegate>) {
               {hex && (
                 <span
                   className={localStyles.swatchDot}
-                  style={{ backgroundColor: hex, marginRight: '0.35rem' }}
+                  style={{ backgroundColor: hex, marginInlineEnd: '0.35rem' }}
                 />
               )}
               {t(`textColor.swatches.${key}`)}

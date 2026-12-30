@@ -89,7 +89,7 @@
 .zoomSelect {
   position: absolute;
   top: 100%;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 20;
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
@@ -105,7 +105,7 @@
   padding: 0.375rem 0.75rem;
   border: none;
   background: transparent;
-  text-align: left;
+  text-align: start;
   font-size: var(--text-sm);
   color: var(--color-text-primary);
   cursor: pointer;

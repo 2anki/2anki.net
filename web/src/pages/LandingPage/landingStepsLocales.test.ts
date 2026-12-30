@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 type StepEntry = { title?: unknown; body?: unknown };
 type LandingResource = {
@@ -26,8 +27,8 @@ function pageStepsIn(locale: string) {
 }
 
 describe('translated landing page steps', () => {
-  it('covers all 11 locales', () => {
-    expect(locales).toHaveLength(11);
+  it('covers every supported language', () => {
+    expect([...locales].sort()).toEqual([...SUPPORTED_LANGUAGES].sort());
   });
 
   it.each(locales)(

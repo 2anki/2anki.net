@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 const modules = import.meta.glob('./locales/*/semesterRenewal.json', {
   eager: true,
 }) as Record<string, { default: Record<string, string> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 
 const TRANSLATED_KEYS = [
   'title',

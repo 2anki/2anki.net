@@ -514,9 +514,9 @@
   padding: 0.625rem 0.75rem;
   background: var(--color-bg-primary);
   border: none;
-  border-left: 3px solid transparent;
+  border-inline-start: 3px solid transparent;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: background var(--transition-fast);
 }
 
@@ -527,7 +527,7 @@
 .selectableRowSelected {
   composes: selectableRow;
   background: var(--color-primary-light);
-  border-left-color: var(--color-primary);
+  border-inline-start-color: var(--color-primary);
 }
 
 .selectableRowSelected:hover {
@@ -701,7 +701,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .workspaceBarInlineActions {
@@ -766,7 +766,7 @@
 .workspaceBarMenu {
   position: absolute;
   top: calc(100% + 0.25rem);
-  right: 0;
+  inset-inline-end: 0;
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -779,7 +779,7 @@
 }
 
 .workspaceBarMenuItem {
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: none;
   padding: 0.5rem 0.75rem;
@@ -994,7 +994,7 @@
 }
 
 .conflictsBannerLink {
-  margin-left: auto;
+  margin-inline-start: auto;
   background: none;
   border: none;
   cursor: pointer;
@@ -1092,7 +1092,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-left: calc(min(var(--depth, 0), 4) * var(--space-4));
+  padding-inline-start: calc(min(var(--depth, 0), 4) * var(--space-4));
 }
 
 .decksItemTitle a {
@@ -1114,21 +1114,21 @@
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
   white-space: nowrap;
-  text-align: right;
+  text-align: end;
 }
 
 .decksItemError {
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
   margin: 0.125rem 0 0;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .decksItemErrorDanger {
   font-size: var(--text-xs);
   color: var(--color-text-danger);
   margin: 0.125rem 0 0;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .decksItemRowMenu {
@@ -1139,7 +1139,7 @@
 
 .decksItemMenu {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 0.25rem);
   display: flex;
   flex-direction: column;
@@ -1154,7 +1154,7 @@
 }
 
 .decksItemMenuItem {
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   background: transparent;
   border: none;
@@ -1251,7 +1251,7 @@
 
 .decksSort {
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .decksSortSelect {

@@ -685,7 +685,7 @@ const declaredRule = (element: HTMLElement, mediaText: string) => {
     )?.style;
   return {
     position: style?.position,
-    left: style?.left,
+    insetInlineStart: style?.getPropertyValue('inset-inline-start'),
     maxWidth: style?.maxWidth,
   };
 };
@@ -698,10 +698,14 @@ const narrowScreenRulesFor = (element: HTMLElement) => ({
 const STICKY_PANEL_RULES = {
   below1024: {
     position: 'sticky',
-    left: '1rem',
+    insetInlineStart: '1rem',
     maxWidth: 'calc(-5rem + 100vw)',
   },
-  upTo768: { position: '', left: '', maxWidth: 'calc(-4rem + 100vw)' },
+  upTo768: {
+    position: '',
+    insetInlineStart: '',
+    maxWidth: 'calc(-4rem + 100vw)',
+  },
 };
 
 describe('DownloadsPage failure reason panel', () => {

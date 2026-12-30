@@ -1,22 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const modules = import.meta.glob('./locales/*/common.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 
 const FORM_KEYS = [
   'liveConverting',
@@ -29,20 +19,6 @@ const FORM_KEYS = [
   'changeSourceAria',
   'uploadFileAria',
 ];
-
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-  zh: ['other'],
-};
 
 function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
@@ -66,7 +42,7 @@ describe('a11y upload/home i18n key parity', () => {
     '%s defines the liveDeckReadyCount plural forms with {{count}}',
     (lang) => {
       const form = uploadForm(lang);
-      for (const suffix of PLURAL_FORMS[lang]) {
+      for (const suffix of pluralFormsFor(lang)) {
         const value = form[`liveDeckReadyCount_${suffix}`];
         expect(typeof value).toBe('string');
         expect(value).toContain('{{count}}');

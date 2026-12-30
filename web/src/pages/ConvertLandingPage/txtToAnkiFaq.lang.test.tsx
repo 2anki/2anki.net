@@ -8,6 +8,7 @@ import i18n from '../../lib/i18n';
 import LandingPage from '../LandingPage/LandingPage';
 import type { LandingCopy } from '../LandingPage/types';
 import { CONVERT_LANDING_PAGES } from './convertLandingConfig';
+import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 type FaqSection = {
   pages: {
@@ -52,7 +53,7 @@ describe('the text-file landing FAQ in every other app language', () => {
     await i18n.changeLanguage('en');
   });
 
-  it.each(['de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru', 'zh'])(
+  it.each(NON_ENGLISH_LANGUAGES)(
     'shows the translated questions and answers under %s',
     async (language) => {
       await act(() => i18n.changeLanguage(language));

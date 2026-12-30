@@ -31,7 +31,11 @@ const components: Components = {
       const code = String(children).replace(/\n$/, '');
       return <CodeBlock language={language} code={code} />;
     }
-    return <code className={className}>{children}</code>;
+    return (
+      <code className={className} dir="ltr">
+        {children}
+      </code>
+    );
   },
 };
 
@@ -45,7 +49,7 @@ export default function AssistantMarkdown({
   isStreaming?: boolean;
 }) {
   return (
-    <div className={styles.prose}>
+    <div className={styles.prose} dir="auto">
       <ReactMarkdown remarkPlugins={plugins} components={components}>
         {children}
       </ReactMarkdown>

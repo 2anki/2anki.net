@@ -1,5 +1,5 @@
 .banner {
-  border-left: 3px solid var(--color-primary);
+  border-inline-start: 3px solid var(--color-primary);
 }
 
 .title {

@@ -61,7 +61,7 @@
   display: grid;
   grid-template-columns: repeat(53, 12px);
   gap: 3px;
-  margin-left: calc(32px + 3px);
+  margin-inline-start: calc(32px + 3px);
   height: var(--text-xs);
 }
 
@@ -88,7 +88,7 @@
   grid-column: 1;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
-  text-align: right;
+  text-align: end;
   line-height: 12px;
 }
 
@@ -150,11 +150,11 @@
 }
 
 .heatmapLegend > span:first-child {
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
 }
 
 .heatmapLegend > span:last-child {
-  margin-left: 0.25rem;
+  margin-inline-start: 0.25rem;
 }
 
 .legendCell {

@@ -66,6 +66,18 @@ describe('AiPreviewGate', () => {
     expect(screen.getByText('A fill-in-the-blank card')).toBeInTheDocument();
   });
 
+  it('lets the preview card front and back follow their own script', () => {
+    renderGate();
+    expect(
+      screen.getByText('What is spaced repetition?', { selector: 'span' })
+    ).toHaveAttribute('dir', 'auto');
+    expect(
+      screen.getByText('Reviewing at increasing intervals', {
+        selector: 'span',
+      })
+    ).toHaveAttribute('dir', 'auto');
+  });
+
   it('offers the Day Pass at the live price and continue-without-AI', () => {
     renderGate();
     expect(

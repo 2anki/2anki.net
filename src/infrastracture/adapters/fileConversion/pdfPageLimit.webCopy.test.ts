@@ -16,6 +16,15 @@ function pageLimitCopy(locale: string): { title: string; detail: string } {
   return errors.upload.pdf_page_limit;
 }
 
+function supportedWebLanguages(): string[] {
+  const source = readFileSync(
+    join(webSrc, 'lib/i18n/supportedLanguages.ts'),
+    'utf8'
+  );
+  const list = /SUPPORTED_LANGUAGES = \[([^\]]+)\]/.exec(source)?.[1] ?? '';
+  return Array.from(list.matchAll(/'([a-z]{2})'/g), (match) => match[1]);
+}
+
 function webDefaultCopy(): string | undefined {
   const source = readFileSync(
     join(webSrc, 'components/errors/helpers/getErrorMessage.ts'),
@@ -25,8 +34,9 @@ function webDefaultCopy(): string | undefined {
 }
 
 describe('the page limit My decks states matches the limit the server enforces', () => {
-  it('ships in all 11 locales', () => {
-    expect(locales).toHaveLength(11);
+  it('ships in every language the web app offers', () => {
+    expect(supportedWebLanguages().length).toBeGreaterThan(1);
+    expect([...locales].sort()).toEqual(supportedWebLanguages().sort());
   });
 
   it.each(locales)('%s', (locale) => {

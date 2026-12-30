@@ -102,7 +102,7 @@ describe('UserPreferencesController.patch', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  it.each(['de', 'zh'])(
+  it.each(['de', 'zh', 'ar'])(
     'updates language to %s and round-trips it through get',
     async (language) => {
       const { repo, controller, res } = buildMocks(20);

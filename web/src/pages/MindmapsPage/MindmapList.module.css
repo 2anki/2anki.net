@@ -26,7 +26,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   font: inherit;
   color: inherit;
   border-radius: var(--radius-md);
@@ -51,6 +51,6 @@
 .deleteSlot {
   display: inline-flex;
   align-items: center;
-  margin-right: 0.625rem;
+  margin-inline-end: 0.625rem;
   flex-shrink: 0;
 }

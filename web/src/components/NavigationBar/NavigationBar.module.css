@@ -10,7 +10,7 @@
 
 @media (min-width: 1024px) {
   .navbar {
-    padding-right: 3rem;
+    padding-inline-end: 3rem;
     flex-wrap: nowrap;
   }
 }
@@ -43,12 +43,12 @@
 }
 
 .navPresent {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 @media (min-width: 1024px) {
   .navPresent {
-    margin-left: 1rem;
+    margin-inline-start: 1rem;
   }
 }
 

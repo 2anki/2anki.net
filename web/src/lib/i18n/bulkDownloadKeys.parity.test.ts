@@ -1,25 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
+import { pluralFormsFor } from '../../test/pluralForms';
 
 const modules = import.meta.glob('./locales/*/bulkdownload.json', {
   eager: true,
 }) as Record<string, { default: Record<string, string> }>;
 
-const PLURAL_FORMS: Record<string, string[]> = {
-  en: ['one', 'other'],
-  de: ['one', 'other'],
-  es: ['one', 'other'],
-  fr: ['one', 'other'],
-  it: ['one', 'other'],
-  nl: ['one', 'other'],
-  pt: ['one', 'other'],
-  ja: ['other'],
-  zh: ['other'],
-  pl: ['one', 'few', 'many', 'other'],
-  ru: ['one', 'few', 'many', 'other'],
-};
-
-const LANGS = Object.keys(PLURAL_FORMS);
-const PLURAL_SUFFIX = /_(one|few|many|other)$/;
+const LANGS = SUPPORTED_LANGUAGES;
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 
 function strings(lang: string): Record<string, string> {
   return modules[`./locales/${lang}/bulkdownload.json`].default;
@@ -49,14 +37,14 @@ describe('Bulk download copy in every locale', () => {
   it.each(LANGS)('%s fills every plural form it needs', (lang) => {
     for (const base of pluralBases) {
       expect(
-        PLURAL_FORMS[lang].map((form) => strings(lang)[`${base}_${form}`])
+        pluralFormsFor(lang).map((form) => strings(lang)[`${base}_${form}`])
       ).not.toContain(undefined);
     }
   });
 
   it.each(LANGS)('%s keeps the placeholders and tags', (lang) => {
     for (const [key, value] of Object.entries(strings(lang))) {
-      const englishKey = key.replace(/_(few|many)$/, '_other');
+      const englishKey = key.replace(/_(zero|two|few|many)$/, '_other');
       const english =
         strings('en')[englishKey] ?? strings('en')[`${englishKey}_other`];
       expect([key, tokens(value)]).toEqual([key, tokens(english)]);

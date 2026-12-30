@@ -31,7 +31,7 @@ export default function CodeBlock({ language, code }: CodeBlockProps) {
           {copied ? t('codeBlock.copied') : t('codeBlock.copy')}
         </button>
       </div>
-      <pre className={styles.pre}>
+      <pre className={styles.pre} dir="ltr">
         <code>{code}</code>
       </pre>
     </div>

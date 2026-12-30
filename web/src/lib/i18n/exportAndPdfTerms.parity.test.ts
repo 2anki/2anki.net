@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 const modules = import.meta.glob('./locales/*/*.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 
 function strings(lang: string, namespace: string): string[] {
   const out: string[] = [];

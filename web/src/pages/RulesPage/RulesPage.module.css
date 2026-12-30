@@ -149,7 +149,7 @@
   font-size: var(--text-sm);
   color: var(--color-warning-text);
   background: var(--color-warning-light);
-  border-left: 3px solid var(--color-warning);
+  border-inline-start: 3px solid var(--color-warning);
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem;
 }
@@ -159,7 +159,7 @@
   font-size: var(--text-sm);
   color: var(--color-info-text);
   background: var(--color-info-light);
-  border-left: 3px solid var(--color-info-border);
+  border-inline-start: 3px solid var(--color-info-border);
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem;
 }
@@ -196,8 +196,8 @@
 .saveBar {
   position: fixed;
   bottom: var(--cookie-banner-reserve, 0px);
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   display: flex;
   justify-content: flex-end;
   align-items: center;

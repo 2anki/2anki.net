@@ -5,7 +5,7 @@
   padding: 1.25rem 1.5rem;
   background: var(--color-bg-secondary);
   border-radius: var(--radius-lg);
-  text-align: left;
+  text-align: start;
 }
 
 .headline {
@@ -49,7 +49,7 @@
 }
 
 .badge {
-  margin-left: 0.25rem;
+  margin-inline-start: 0.25rem;
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
   opacity: 0.85;

@@ -637,6 +637,21 @@ describe('HomeDemo', () => {
     }
   });
 
+  it('mirrors the left-to-right drawings on right-to-left pages', () => {
+    renderDemo();
+
+    expect(screen.getByTestId('home-connector-horizontal')).toHaveAttribute(
+      'data-rtl-mirror'
+    );
+    expect(screen.getByTestId('home-connector-vertical')).not.toHaveAttribute(
+      'data-rtl-mirror'
+    );
+    for (const name of ['Previous card', 'Next card']) {
+      const button = screen.getByRole('button', { name });
+      expect(button.querySelector('svg')).toHaveAttribute('data-rtl-mirror');
+    }
+  });
+
   it.each(TAB_NAMES)(
     'has no inert review controls or external media on the %s tab',
     (name) => {

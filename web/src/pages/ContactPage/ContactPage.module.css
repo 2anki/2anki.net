@@ -32,7 +32,7 @@
 .tipList {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
   margin: 0.75rem 0 0;
   line-height: var(--leading-relaxed);
 }
@@ -95,7 +95,7 @@
 
 .honeypot {
   position: absolute;
-  left: -9999px;
+  inset-inline-start: -9999px;
   width: 1px;
   height: 1px;
   overflow: hidden;

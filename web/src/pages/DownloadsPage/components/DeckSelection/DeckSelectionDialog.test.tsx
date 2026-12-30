@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import i18n from '../../../../lib/i18n';
 import { DeckSelectionDialog } from './DeckSelectionDialog';
 
 const DECKS = [
@@ -112,5 +113,27 @@ describe('DeckSelectionDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  describe('in Arabic', () => {
+    beforeEach(async () => {
+      await act(() => i18n.changeLanguage('ar'));
+    });
+
+    afterEach(async () => {
+      await act(() => i18n.changeLanguage('en'));
+    });
+
+    it('uses the Arabic dual for two decks', async () => {
+      renderDialog();
+      expect(
+        await screen.findByRole('heading', { name: 'تنزيل رزمتين (2)' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'ملف .zip يضم ملفَي .apkg (2). فك ضغطه واستورد كل ملف. يحتفظ بهما Anki على شكل رزمتين (2).'
+        )
+      ).toBeInTheDocument();
+    });
   });
 });

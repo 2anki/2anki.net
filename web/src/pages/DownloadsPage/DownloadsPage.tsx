@@ -1296,7 +1296,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       to={sharePreviewUrl}
                                       className={sharedStyles.badge}
                                       style={{
-                                        marginLeft: '0.5rem',
+                                        marginInlineStart: '0.5rem',
                                         textDecoration: 'none',
                                       }}
                                       title={t('downloads.badge.sharedTooltip')}
@@ -1308,7 +1308,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                     row.droppedImageCount > 0 && (
                                       <span
                                         className={sharedStyles.badgeWarning}
-                                        style={{ marginLeft: '0.5rem' }}
+                                        style={{ marginInlineStart: '0.5rem' }}
                                       >
                                         {t('downloads.badge.imagesMissing')}
                                       </span>

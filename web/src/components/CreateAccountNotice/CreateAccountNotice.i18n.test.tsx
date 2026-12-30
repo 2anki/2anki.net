@@ -3,10 +3,11 @@ import { MemoryRouter } from 'react-router-dom';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import i18n from '../../lib/i18n';
+import type { SupportedLanguage } from '../../lib/i18n/supportedLanguages';
 import { CreateAccountNotice } from './CreateAccountNotice';
 
 describe('CreateAccountNotice kept-deck headline in every locale', () => {
-  const BEFORE_CLOSING_THE_BROWSER: Record<string, RegExp> = {
+  const BEFORE_CLOSING_THE_BROWSER: Record<SupportedLanguage, RegExp> = {
     en: /before you close this browser/,
     de: /bevor du diesen Browser schließt/,
     es: /antes de cerrar este navegador/,
@@ -18,9 +19,10 @@ describe('CreateAccountNotice kept-deck headline in every locale', () => {
     pt: /antes de fechar este navegador/,
     ru: /до того, как закроешь этот браузер/,
     zh: /关闭此浏览器之前/,
+    ar: /قبل إغلاق هذا المتصفح/,
   };
   const PROMISES_A_DAY =
-    /day|24|Tag|día|jour|giorno|1日|dag|dob|dia|сут|天|小时/i;
+    /day|24|Tag|día|jour|giorno|1日|dag|dob|dia|сут|天|小时|يوم|ساعة/i;
 
   afterEach(async () => {
     await i18n.changeLanguage('en');

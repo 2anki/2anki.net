@@ -172,7 +172,7 @@
 .convertStatus {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -185,7 +185,7 @@
 }
 
 .finishedStatus {
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;
@@ -265,7 +265,7 @@
   .convertStatus,
   .convertStatusWrap,
   .finishedStatus {
-    margin-right: 0;
+    margin-inline-end: 0;
     max-width: none;
     overflow: visible;
     white-space: normal;

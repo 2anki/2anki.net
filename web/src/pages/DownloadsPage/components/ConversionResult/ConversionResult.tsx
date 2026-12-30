@@ -40,7 +40,7 @@ import styles from './ConversionResult.module.css';
 // The server stores these identifiers verbatim in job_reason_failure. Without a
 // code to key on, classifyUploadError falls through to its short-message branch
 // and renders the identifier itself as the whole explanation. The designer copy
-// for claude_parse_failed already ships in all 10 locales.
+// for claude_parse_failed already ships in every supported locale.
 const CLAUDE_REASON_CODES: Record<string, UploadErrorCode> = {
   claude_parse_failed: 'claude_parse_failed',
   claude_response_truncated: 'claude_parse_failed',
@@ -360,9 +360,13 @@ function RescueOffer({
             <ul className={styles.rescueSample} role="list">
               {candidate.sample.map((card, index) => (
                 <li key={index} data-hj-suppress>
-                  <span className={styles.rescueSampleFront}>{card.front}</span>
+                  <span className={styles.rescueSampleFront} dir="auto">
+                    {card.front}
+                  </span>
                   {card.back !== card.front && (
-                    <span className={styles.rescueSampleBack}>{card.back}</span>
+                    <span className={styles.rescueSampleBack} dir="auto">
+                      {card.back}
+                    </span>
                   )}
                 </li>
               ))}

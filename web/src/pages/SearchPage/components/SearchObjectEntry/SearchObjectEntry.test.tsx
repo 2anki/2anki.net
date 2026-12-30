@@ -603,7 +603,7 @@ describe('SearchObjectEntry spacing outside the phone layout', () => {
     (status) => {
       expect(
         remValueOf(desktopCss, 'entry', 'gap') +
-          remValueOf(desktopCss, status, 'margin-right')
+          remValueOf(desktopCss, status, 'margin-inline-end')
       ).toBe(1);
     }
   );

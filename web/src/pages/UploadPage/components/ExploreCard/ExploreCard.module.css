@@ -106,6 +106,6 @@
 
   .rowAffordance {
     width: 100%;
-    padding-left: 52px;
+    padding-inline-start: 52px;
   }
 }

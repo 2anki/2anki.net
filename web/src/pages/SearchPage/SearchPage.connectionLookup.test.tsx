@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import i18n from '../../lib/i18n';
+import { SUPPORTED_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 import { SearchPage } from './SearchPage';
 
 const errorLocales = import.meta.glob<{
@@ -62,8 +63,10 @@ describe('/notion when the Notion connection lookup fails', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('ships the connection lookup copy in all 11 locales', () => {
-    expect(LOCALES).toHaveLength(11);
+  it('ships the connection lookup copy in every supported locale', () => {
+    expect(LOCALES.map(([lang]) => lang).sort()).toEqual(
+      [...SUPPORTED_LANGUAGES].sort()
+    );
   });
 
   it.each(LOCALES)(

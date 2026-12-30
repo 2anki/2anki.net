@@ -1,19 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { NON_ENGLISH_LANGUAGES } from '../supportedLanguages';
 
-const NON_EN_LOCALES = [
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-] as const;
+const NON_EN_LOCALES = NON_ENGLISH_LANGUAGES;
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 const PLACEHOLDER = /{{\s*([^}]+?)\s*}}/g;

@@ -11,12 +11,25 @@ let routeLanguage: string | null = null;
 const pins: Pin[] = [];
 let writtenLanguage: string | null = null;
 
+const RIGHT_TO_LEFT_LANGUAGES: ReadonlySet<string> = new Set(['ar']);
+
+export function isRightToLeft(language: string): boolean {
+  const primary = language.toLowerCase().split(/[-_]/)[0];
+  return RIGHT_TO_LEFT_LANGUAGES.has(primary);
+}
+
 function applyDocumentLanguage() {
   if (typeof document === 'undefined') {
     return;
   }
   const language = pins.at(-1)?.language ?? routeLanguage ?? appLanguage;
-  document.documentElement.lang = language;
+  const root = document.documentElement;
+  root.lang = language;
+  if (isRightToLeft(language)) {
+    root.dir = 'rtl';
+  } else {
+    root.removeAttribute('dir');
+  }
   writtenLanguage = language;
 }
 

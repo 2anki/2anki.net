@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 const previews = import.meta.glob('./locales/*/previews.json', {
   eager: true,
 }) as Record<string, { default: { share: Record<string, unknown> } }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 const KEYS = ['lookupFailed', 'stopFailed'];
 
 function share(lang: string): Record<string, unknown> {

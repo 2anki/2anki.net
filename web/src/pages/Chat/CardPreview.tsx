@@ -68,7 +68,9 @@ function McqRow({ card }: { card: ChatCard }) {
   const correctIndex = card.correctIndex ?? -1;
   return (
     <div className={styles.cardPreviewMcqRow}>
-      <p className={styles.cardPreviewMcqStem}>{card.front}</p>
+      <p className={styles.cardPreviewMcqStem} dir="auto">
+        {card.front}
+      </p>
       <ol className={styles.cardPreviewMcqOptions}>
         {options.map((opt, i) => (
           <li
@@ -82,7 +84,7 @@ function McqRow({ card }: { card: ChatCard }) {
             <span className={styles.cardPreviewMcqOptionLetter}>
               {String.fromCharCode(65 + i)}.
             </span>
-            <span>{opt}</span>
+            <span dir="auto">{opt}</span>
             {i === correctIndex && (
               <span
                 className={styles.cardPreviewMcqOptionCheck}
@@ -345,14 +347,14 @@ export default function CardPreview({
                       {t('cardPreview.front')}
                     </span>
                   )}
-                  {card.front}
+                  <span dir="auto">{card.front}</span>
                 </div>
                 {!hideBackColumn && (
                   <div className={styles.cardPreviewBack}>
                     <span className={styles.cardPreviewMobileLabel}>
                       {t('cardPreview.back')}
                     </span>
-                    {card.back}
+                    <span dir="auto">{card.back}</span>
                   </div>
                 )}
                 {hasTags && (

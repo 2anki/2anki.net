@@ -191,7 +191,7 @@
 .baseTypeLabel {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  margin-right: 0.5rem;
+  margin-inline-end: 0.5rem;
 }
 
 .baseTypeOption {
@@ -294,7 +294,7 @@
 
 .presetCard {
   appearance: none;
-  text-align: left;
+  text-align: start;
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -490,7 +490,7 @@
 
 .aiRetryButton {
   display: inline-block;
-  margin-left: 0.25rem;
+  margin-inline-start: 0.25rem;
   padding: 0;
   background: none;
   border: none;

@@ -4207,11 +4207,11 @@ function UploadForm({
               <ul className={formStyles.rescueSample} role="list">
                 {candidate.sample.map((card, index) => (
                   <li key={index}>
-                    <span className={formStyles.rescueSampleFront}>
+                    <span className={formStyles.rescueSampleFront} dir="auto">
                       {card.front}
                     </span>
                     {card.back !== card.front && (
-                      <span className={formStyles.rescueSampleBack}>
+                      <span className={formStyles.rescueSampleBack} dir="auto">
                         {card.back}
                       </span>
                     )}

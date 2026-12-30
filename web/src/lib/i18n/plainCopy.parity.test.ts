@@ -5,22 +5,11 @@ import mcatCopy from '../../pages/LandingPage/copy/mcat';
 import nclexCopy from '../../pages/LandingPage/copy/nclex';
 import step1Copy from '../../pages/LandingPage/copy/step1';
 import usmleCopy from '../../pages/LandingPage/copy/usmle';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 type Tree = Record<string, unknown>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 
 const files = import.meta.glob(
   './locales/*/{common,marketing,landing,homepage}.json',

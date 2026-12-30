@@ -4159,6 +4159,59 @@ describe('UploadForm analytics events', () => {
     });
   });
 
+  it('lets the rescue sample front and back follow their own script', async () => {
+    const jsonBody = {
+      code: 'empty_export',
+      message: 'No cards were found in this file.',
+      filename: 'notes.html',
+      docsLink: '/documentation/help/common-problems',
+      empty_reason: 'no_toggles',
+      rescue: [
+        {
+          rule: 'heading',
+          cards: 14,
+          sample: [{ front: 'Krebs cycle', back: 'Makes ATP in the matrix.' }],
+        },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 400,
+        clone: () => ({ json: () => Promise.resolve(jsonBody) }),
+        text: () => Promise.resolve(JSON.stringify(jsonBody)),
+        headers: new Headers({
+          'Content-Type': 'application/json',
+          'X-Upload-Owner': 'none',
+        }),
+      })
+    );
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    const input = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    const file = new File(['<p>prose</p>'], 'notes.html', {
+      type: 'text/html',
+    });
+    Object.defineProperty(input, 'files', { value: [file] });
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
+    const front = await screen.findByText('Krebs cycle', { selector: 'span' });
+    expect(front).toHaveAttribute('dir', 'auto');
+    expect(
+      screen.getByText('Makes ATP in the matrix.', { selector: 'span' })
+    ).toHaveAttribute('dir', 'auto');
+  });
+
   it('offers one-click rescue buttons and resubmits the files with the chosen rule', async () => {
     const jsonBody = {
       code: 'empty_export',

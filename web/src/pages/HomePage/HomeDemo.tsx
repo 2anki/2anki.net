@@ -100,6 +100,7 @@ function DirectionIcon({ previous }: Readonly<{ previous: boolean }>) {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
+      data-rtl-mirror=""
     >
       <path d={previous ? 'm10 3-5 5 5 5' : 'm6 3 5 5-5 5'} />
     </svg>
@@ -112,6 +113,7 @@ function Connector() {
       <svg
         className={styles.horizontal}
         data-testid="home-connector-horizontal"
+        data-rtl-mirror=""
         viewBox="0 0 144 144"
         fill="none"
         aria-hidden="true"

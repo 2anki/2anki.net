@@ -28,6 +28,7 @@ describe('formatHeldUntil', () => {
     ['de', '9. November'],
     ['ja', '11月9日'],
     ['zh', '11月9日'],
+    ['ar', '9 نوفمبر'],
   ])('formats the day in %s', (language, expected) => {
     expect(formatHeldUntil('2026-11-09', language)).toBe(expected);
   });

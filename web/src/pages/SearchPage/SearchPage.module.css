@@ -138,7 +138,7 @@
 .workspaceSwitch {
   color: var(--color-text-tertiary);
   text-decoration: none;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .workspaceSwitch:hover {

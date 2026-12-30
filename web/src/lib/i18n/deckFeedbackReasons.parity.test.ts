@@ -1,24 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { NEGATIVE_REASONS } from '../../pages/DownloadsPage/components/DeckFeedbackPrompt';
+import { SUPPORTED_LANGUAGES } from './supportedLanguages';
 
 const downloadsx = import.meta.glob('./locales/*/downloadsx.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = [
-  'en',
-  'de',
-  'es',
-  'fr',
-  'it',
-  'ja',
-  'nl',
-  'pl',
-  'pt',
-  'ru',
-  'zh',
-];
+const LANGS = SUPPORTED_LANGUAGES;
 
 function feedback(lang: string): Record<string, unknown> {
   return downloadsx[`./locales/${lang}/downloadsx.json`].default

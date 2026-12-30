@@ -9,7 +9,7 @@
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--color-text-primary);
-  text-align: left;
+  text-align: start;
   margin: 0 0 2rem;
 }
 
@@ -35,7 +35,7 @@
 
 .planCell {
   padding: 1.25rem 1rem;
-  text-align: left;
+  text-align: start;
   border-bottom: 1px solid var(--color-border);
   vertical-align: top;
 }
@@ -62,7 +62,7 @@
 
 .groupCell {
   padding: 0.625rem 1.25rem;
-  text-align: left;
+  text-align: start;
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   color: var(--color-text-primary);
@@ -78,10 +78,10 @@
 
 .rowLabel {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 1;
   padding: 0.875rem 1.25rem;
-  text-align: left;
+  text-align: start;
   font-size: var(--text-sm);
   font-weight: var(--font-normal);
   color: var(--color-text-primary);
@@ -91,7 +91,7 @@
 
 .valueCell {
   padding: 0.875rem 1rem;
-  text-align: left;
+  text-align: start;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);

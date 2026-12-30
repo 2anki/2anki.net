@@ -615,6 +615,32 @@ describe('ConversionResult — failed variant', () => {
     ).toBeInTheDocument();
   });
 
+  it('lets the rescue sample front and back follow their own script', () => {
+    render(
+      <MemoryRouter>
+        <ConversionResult
+          variant="failed"
+          title="Study notes"
+          failureReason={EMPTY_DECK_REASON}
+          source="notion"
+          onMapColumns={vi.fn()}
+          rescue={[paragraphsOffer]}
+          onRescue={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Osmosis', { selector: 'span' })).toHaveAttribute(
+      'dir',
+      'auto'
+    );
+    expect(
+      screen.getByText('Osmosis is water moving across a membrane.', {
+        selector: 'span',
+      })
+    ).toHaveAttribute('dir', 'auto');
+  });
+
   function renderOffer(rescueStatus: RescueStatus | null, onRescue = vi.fn()) {
     render(
       <MemoryRouter>
