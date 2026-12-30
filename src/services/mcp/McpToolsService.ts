@@ -548,7 +548,9 @@ function isAllowedPhotoMediaType(
 function decodePhotoInput(image: string): DecodedPhoto {
   const base64 = image.replace(DATA_URL_PREFIX, '').trim();
   if (base64.length === 0) {
-    throw new Error('Provide a photo as a base64 string or data URL.');
+    throw new Error(
+      'No photo received. Attach a photo in the chat, or send it as a base64 string or data URL.'
+    );
   }
 
   const buffer = Buffer.from(base64, 'base64');

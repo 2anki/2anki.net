@@ -10,6 +10,7 @@ import { UNREADABLE_APKG_MESSAGE } from '../ApkgPreviewService/extractApkg';
 import { buildLegacyApkg } from '../../test/fixtures/apkg/buildLegacyCollection';
 import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
+import instrumentedAxios from '../observability/instrumentedAxios';
 import type { IEventsRepository } from '../../data_layer/EventsRepository';
 import {
   FREE_PHOTO_QUOTA_PER_MONTH,
@@ -629,6 +630,19 @@ function photoUseCaseUnderQuota(): PhotoToFlashcardsUseCase {
   return photoUseCaseWithUsage(0);
 }
 
+function stubAttachedPhoto() {
+  const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
+    data: Buffer.from(ONE_PIXEL_PNG_BASE64, 'base64'),
+  } as never);
+  onTestFinished(() => download.mockRestore());
+  return {
+    photo: {
+      download_url: 'https://files.example.com/photo?sig=secret',
+      file_id: 'file-1',
+    },
+  };
+}
+
 describe('photo_to_deck over the connector', () => {
   it.each([
     ['7', 'a'],
@@ -666,27 +680,33 @@ describe('photo_to_deck over the connector', () => {
     }
   );
 
-  it('keeps an unreadable photo a tool error with no model call and records it', async () => {
-    const { client, results } = await connect({
-      photoToFlashcards: photoUseCaseUnderQuota(),
-    });
+  it.each([
+    ['a blank image', { image: '   ' }],
+    ['neither photo nor image', {}],
+  ])(
+    'keeps %s a tool error with no model call and records it',
+    async (_, args) => {
+      const { client, results } = await connect({
+        photoToFlashcards: photoUseCaseUnderQuota(),
+      });
 
-    const result = await call(client, 'photo_to_deck', { image: '   ' });
+      const result = await call(client, 'photo_to_deck', args);
 
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe(
-      'Provide a photo as a base64 string or data URL.'
-    );
-    expectNoModelCall();
-    expect(results).toEqual([
-      {
-        tool: 'photo_to_deck',
-        success: false,
-        errorCode: 'photo_failed',
-        props: { returned_as_error: true },
-      },
-    ]);
-  });
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toBe(
+        'No photo received. Attach a photo in the chat, or send it as a base64 string or data URL.'
+      );
+      expectNoModelCall();
+      expect(results).toEqual([
+        {
+          tool: 'photo_to_deck',
+          success: false,
+          errorCode: 'photo_failed',
+          props: { returned_as_error: true },
+        },
+      ]);
+    }
+  );
 
   it('declares the attached photo as a ChatGPT file input', async () => {
     const { client } = await connect({
@@ -711,6 +731,48 @@ describe('photo_to_deck over the connector', () => {
       'mime_type',
     ]);
     expect(photo.required.sort()).toEqual(['download_url', 'file_id']);
+  });
+
+  it('reads a photo attached in the chat', async () => {
+    const generateCards = vi.fn(async () => ({
+      cards: [{ front: 'Q', back: 'A' }],
+      cardCount: 1,
+    }));
+    const { client, results } = await connect({
+      photoToFlashcards: {
+        generateCards,
+      } as unknown as PhotoToFlashcardsUseCase,
+    });
+
+    const result = await call(client, 'photo_to_deck', stubAttachedPhoto());
+
+    expect(result.structuredContent).toMatchObject({ count: 1 });
+    expect(generateCards).toHaveBeenCalledWith(
+      expect.objectContaining({ imageBase64: ONE_PIXEL_PNG_BASE64 })
+    );
+    expect(results).toEqual([
+      {
+        tool: 'photo_to_deck',
+        success: true,
+        errorCode: undefined,
+        props: { returned_as_error: false },
+      },
+    ]);
+  });
+
+  it('answers the free photo limit for an attached photo with no model call', async () => {
+    const { client } = await connect({
+      photoToFlashcards: photoUseCaseAtQuota(),
+    });
+
+    const result = await call(client, 'photo_to_deck', stubAttachedPhoto());
+
+    expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      status: 'not_created',
+      reason: 'monthly_photo_limit',
+    });
+    expectNoModelCall();
   });
 
   it('records a successful photo result', async () => {

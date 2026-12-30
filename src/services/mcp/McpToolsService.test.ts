@@ -1880,6 +1880,24 @@ describe('McpToolsService.photoToDeck', () => {
       expect(result.cards).toEqual([{ front: 'Q1', back: 'A1' }]);
     });
 
+    it('uses the attached photo when image is given too', async () => {
+      stubDownload().mockResolvedValue({
+        data: Buffer.from(ONE_PIXEL_PNG_BASE64, 'base64'),
+      } as never);
+      const generateCards = vi.fn(async () => visionResult([]));
+      const { service } = makeService({ generateCards });
+
+      await service.photoToDeck(
+        { photo: attached, image: 'bm90IGFuIGltYWdl' },
+        'o',
+        {}
+      );
+
+      expect(generateCards).toHaveBeenCalledWith(
+        expect.objectContaining({ imageBase64: ONE_PIXEL_PNG_BASE64 })
+      );
+    });
+
     it('checks the type from the bytes, not from what the caller says', async () => {
       stubDownload().mockResolvedValue({
         data: Buffer.from('this is plain text'),
@@ -1926,7 +1944,7 @@ describe('McpToolsService.photoToDeck', () => {
           {
             photo: {
               ...attached,
-              download_url: 'http://169.254.169.254/latest/meta-data',
+              download_url: 'https://169.254.169.254/latest/meta-data',
             },
           },
           'o',
