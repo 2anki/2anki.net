@@ -14,6 +14,7 @@
   "differentFile": "换一个文件",
   "liveStatus": "我们无法区分问题和答案。请选择你的文档是怎么写的。",
   "madeUsing": "生成方式：{{layout}}。",
+  "chooseInstead": "选择它的写法",
   "savedForWord": "已保存为你的 Word 文件的默认设置。",
   "savedForWordLink": "在“卡片选项”中更改",
   "noFitTitle": "我们在这份文档中找不到答案",

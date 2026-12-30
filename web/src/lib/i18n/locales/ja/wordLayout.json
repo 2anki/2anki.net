@@ -14,6 +14,7 @@
   "differentFile": "別のファイルを試す",
   "liveStatus": "質問と解答を見分けられませんでした。文書の書き方を選んでください。",
   "madeUsing": "作成方法：{{layout}}。",
+  "chooseInstead": "書き方を選ぶ",
   "savedForWord": "Word ファイル用に保存しました。",
   "savedForWordLink": "カードのオプションで変更",
   "noFitTitle": "この文書から解答が見つかりませんでした",

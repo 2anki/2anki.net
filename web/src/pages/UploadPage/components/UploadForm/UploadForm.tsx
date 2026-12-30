@@ -168,6 +168,7 @@ import {
   type WordLayoutPick,
   type WordLayoutPrompt,
   type WordLayoutRule,
+  preselectedWordLayout,
 } from '../../../../lib/upload/wordLayout';
 import { saveWordLayoutPreference } from '../../../../lib/data_layer/userPreferencesSync';
 import WordLayoutPicker, { wordLayoutLabelKey } from './WordLayoutPicker';
@@ -731,6 +732,20 @@ function sessionChangedKey(
   return 'upload.form.otherAccountSinceUpload';
 }
 
+function withFilesAgain(source: FormData, files: File[]): FormData {
+  const next = new FormData();
+  for (const [key, value] of source.entries()) next.append(key, value);
+  if (
+    !next
+      .getAll('pakker')
+      .some((entry) => entry instanceof File && entry.name !== '')
+  ) {
+    next.delete('pakker');
+    for (const file of files) next.append('pakker', file, file.name);
+  }
+  return next;
+}
+
 function sessionNamed(value: string | null): number | null | undefined {
   if (value === 'none') return null;
   if (value == null || !/^\d+$/.test(value)) return undefined;
@@ -906,6 +921,8 @@ function UploadForm({
     layout: WordLayoutRule;
     remembered: boolean;
   } | null>(null);
+  const [wordLayoutGuessedFrom, setWordLayoutGuessedFrom] =
+    useState<WordLayoutPrompt | null>(null);
   const rescueFiles = keptFiles.files;
   const rescueFilesOwner = keptFiles.owner;
   const forgetKeptFiles = () => {
@@ -1093,6 +1110,7 @@ function UploadForm({
     clearPendingUpload();
     setWordChoice(null);
     setWordLayoutMade(null);
+    setWordLayoutGuessedFrom(null);
     resetForm();
   };
 
@@ -1719,6 +1737,7 @@ function UploadForm({
     moveScreenOn();
     setWordChoice(null);
     setWordLayoutMade(null);
+    setWordLayoutGuessedFrom(null);
     setKeptFiles({ files, owner: sender });
   };
 
@@ -2269,6 +2288,31 @@ function UploadForm({
     setZoneState('lockedPdf');
   };
 
+  const wordLayoutGuessForVisitor = (
+    prompt: WordLayoutPrompt,
+    response: Response
+  ): WordLayoutRule | null => {
+    const sender = sessionNamed(response.headers?.get(UPLOAD_OWNER_HEADER));
+    if (typeof sender === 'number' || !pageSeesVisitorWithoutAccount()) {
+      return null;
+    }
+    return preselectedWordLayout(prompt);
+  };
+
+  const makeWordDeckWithGuess = (
+    prompt: WordLayoutPrompt,
+    layout: WordLayoutRule,
+    next: FormData,
+    files: File[]
+  ): Promise<boolean> => {
+    next.delete(ASK_WORD_LAYOUT_FIELD);
+    next.set(WORD_LAYOUT_PICK_FIELD, layout);
+    track('word_layout_auto_picked', { layout });
+    setWordLayoutGuessedFrom(prompt);
+    setWordLayoutMade({ layout, remembered: false });
+    return runFileUpload(next, files, false, 'resend');
+  };
+
   const handleUploadFailureResponse = async (
     request: Response,
     uploadedFiles: File[]
@@ -2292,6 +2336,16 @@ function UploadForm({
       }
       const wordPrompt = readWordLayoutPrompt(body);
       if (wordPrompt != null) {
+        const guess = wordLayoutGuessForVisitor(wordPrompt, request);
+        const source = lastFormDataRef.current;
+        if (guess != null && source != null) {
+          return makeWordDeckWithGuess(
+            wordPrompt,
+            guess,
+            withFilesAgain(source, uploadedFiles),
+            uploadedFiles
+          );
+        }
         setWordChoice(wordPrompt);
         setZoneState('chooseWordLayout');
         return false;
@@ -3735,6 +3789,21 @@ function UploadForm({
           })}
         </p>
       )}
+      {wordLayoutMade != null &&
+        wordLayoutGuessedFrom != null &&
+        rescueFiles.length === 1 &&
+        !downloadRecovered &&
+        blankBackCount === 0 && (
+          <button
+            type="button"
+            className={formStyles.resetLink}
+            onClick={() =>
+              openWordLayoutChoice(wordLayoutGuessedFrom, wordLayoutMade.layout)
+            }
+          >
+            {t('wordLayout:chooseInstead')}
+          </button>
+        )}
       {wordLayoutMade?.remembered === true &&
         !downloadRecovered &&
         blankBackCount === 0 && (
@@ -5198,6 +5267,16 @@ function UploadForm({
 
   const [rememberPdfChoice, setRememberPdfChoice] = useState(false);
 
+  const openWordLayoutChoice = (
+    prompt: WordLayoutPrompt,
+    made: WordLayoutRule
+  ) => {
+    track('word_layout_switch_opened', { layout: made });
+    setWordLayoutGuessedFrom(null);
+    setWordChoice(prompt);
+    setZoneState('chooseWordLayout');
+  };
+
   const wordLayoutResend = (
     tapped: string,
     answer: (next: FormData) => void,
@@ -5209,17 +5288,9 @@ function UploadForm({
     void resendKeptFiles(
       tapped,
       () => {
-        const next = new FormData();
-        for (const [key, value] of source.entries()) next.append(key, value);
-        if (
-          !next
-            .getAll('pakker')
-            .some((entry) => entry instanceof File && entry.name !== '')
-        ) {
-          next.delete('pakker');
-          for (const file of files) next.append('pakker', file, file.name);
-        }
+        const next = withFilesAgain(source, files);
         next.delete(ASK_WORD_LAYOUT_FIELD);
+        next.delete(WORD_LAYOUT_PICK_FIELD);
         answer(next);
         afterSend();
         setWordChoice(null);

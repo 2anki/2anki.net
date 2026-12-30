@@ -14,6 +14,7 @@
   "differentFile": "Prova un altro file",
   "liveStatus": "Non siamo riusciti a distinguere le domande dalle risposte. Scegli com’è scritto il tuo documento.",
   "madeUsing": "Creato con: {{layout}}.",
+  "chooseInstead": "Scegli com’è scritto",
   "savedForWord": "Salvato per i tuoi file Word.",
   "savedForWordLink": "Cambialo in Opzioni carta",
   "noFitTitle": "Non abbiamo trovato le risposte in questo documento",

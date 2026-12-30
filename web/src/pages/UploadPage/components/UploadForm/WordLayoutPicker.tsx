@@ -9,9 +9,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { track } from '../../../../lib/analytics/track';
 import { isImeComposing } from '../../../../lib/keyboard/isImeComposing';
-import type {
-  WordLayoutPick,
-  WordLayoutPrompt,
+import {
+  preselectedWordLayout,
+  type WordLayoutPick,
+  type WordLayoutPrompt,
 } from '../../../../lib/upload/wordLayout';
 import formStyles from './UploadForm.module.css';
 import styles from './WordLayoutPicker.module.css';
@@ -72,11 +73,7 @@ export default function WordLayoutPicker({
   const titleRef = useRef<HTMLParagraphElement>(null);
   const layouts = prompt.layouts;
   const fits = layouts.length > 0;
-  const onlyPairsAnyParagraphs =
-    layouts.length === 1 && layouts[0].layout === 'next-line';
-  const preselected: WordLayoutPick | null = onlyPairsAnyParagraphs
-    ? null
-    : (prompt.best ?? layouts[0]?.layout ?? null);
+  const preselected: WordLayoutPick | null = preselectedWordLayout(prompt);
   const [chosen, setChosen] = useState<WordLayoutPick | null>(
     fits ? preselected : null
   );

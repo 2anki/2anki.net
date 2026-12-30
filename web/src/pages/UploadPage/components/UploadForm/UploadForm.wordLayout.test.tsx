@@ -57,6 +57,7 @@ import { track } from '../../../../lib/analytics/track';
 import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingUpload';
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
+import { storePassToken } from '../../../../lib/anonymousPass';
 
 type Locals = ReturnType<typeof useUserLocals>['data'];
 
@@ -485,13 +486,6 @@ describe('UploadForm: how a Word file is written', () => {
   });
 
   it.each<[string, Locals, Record<string, unknown> | null, boolean, unknown?]>([
-    ['a signed-out visitor', signedOut, null, false],
-    [
-      'a signed-out pass holder, as it needs sign-in',
-      signedOutPassHolder,
-      null,
-      false,
-    ],
     ['a free account without credits', freeSignedIn, null, false],
     [
       'a free account holding a usable gift',
@@ -537,15 +531,6 @@ describe('UploadForm: how a Word file is written', () => {
     }
   );
 
-  it('hides the remember box for a signed-out visitor', async () => {
-    setUserLocals(signedOut);
-    stubServer([wordQuestion]);
-    const { container } = renderForm();
-    await submitFiles(container, ['notes.docx']);
-    await screen.findByText(PICKER_TITLE);
-    expect(screen.queryByRole('checkbox')).toBeNull();
-  });
-
   it('sends Claude the file when Claude is picked', async () => {
     setUserLocals(paying);
     const fetchMock = stubServer([wordQuestion, deckResponse(9)]);
@@ -582,6 +567,243 @@ describe('UploadForm: how a Word file is written', () => {
     expect(
       screen.getByRole('link', { name: 'Get AI cards with a paid plan' })
     ).toBeInTheDocument();
+  });
+});
+
+const glossaryOffers = {
+  code: 'choose_word_layout',
+  card_count: 4,
+  blank_count: 4,
+  layouts: [
+    {
+      layout: 'next-line',
+      cards: 2,
+      filled: 2,
+      sample: {
+        front: 'Frontal bone - Forms the forehead',
+        back: 'Biceps brachii - Flexes the elbow',
+      },
+    },
+    {
+      layout: 'term-definition',
+      cards: 4,
+      filled: 4,
+      sample: { front: 'Frontal bone', back: 'Forms the forehead' },
+    },
+  ],
+  best: 'term-definition',
+  saved_layout: null,
+  saved_missed: false,
+};
+
+const pairsOnlyQuestion = jsonAnswer(409, {
+  code: 'choose_word_layout',
+  card_count: 4,
+  blank_count: 4,
+  layouts: [
+    {
+      layout: 'next-line',
+      cards: 2,
+      filled: 2,
+      sample: { front: 'Frontal bone', back: 'Forms the forehead' },
+    },
+  ],
+  best: 'next-line',
+  saved_layout: null,
+  saved_missed: false,
+});
+
+const noFitQuestion = jsonAnswer(409, {
+  code: 'choose_word_layout',
+  card_count: 4,
+  blank_count: 4,
+  layouts: [],
+  best: null,
+  saved_layout: null,
+  saved_missed: false,
+});
+
+const SWITCH = "Choose how it's written";
+const MADE_WITH_TERMS = 'Made using: Term and definition on one line.';
+
+describe('UploadForm: a Word file from a visitor without an account', () => {
+  beforeEach(() => {
+    setUserLocals(signedOut);
+  });
+
+  it('makes the deck with the best layout first instead of asking', async () => {
+    const fetchMock = stubServer([
+      jsonAnswer(409, glossaryOffers),
+      deckResponse(4),
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.get('rescue-rule')).toBe('term-definition');
+    expect(resend.has('ask-word-layout')).toBe(false);
+    expect((resend.get('pakker') as File).name).toBe('notes.docx');
+    expect(await screen.findByText(MADE_WITH_TERMS)).toBeInTheDocument();
+    expect(screen.queryByText(PICKER_TITLE)).toBeNull();
+    expect(trackMock).toHaveBeenCalledWith('word_layout_auto_picked', {
+      layout: 'term-definition',
+    });
+    expect(trackMock).not.toHaveBeenCalledWith(
+      'word_layout_choice_shown',
+      expect.anything()
+    );
+  });
+
+  it('opens the question from the deck, without a remember box or Claude, and keeps it as it is from there', async () => {
+    const fetchMock = stubServer([
+      jsonAnswer(409, glossaryOffers),
+      deckResponse(4),
+      deckResponse(4, { 'X-Blank-Back-Count': '4' }),
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(await screen.findByRole('button', { name: SWITCH }));
+
+    expect(await screen.findByText(PICKER_TITLE)).toBeInTheDocument();
+    expect(trackMock).toHaveBeenCalledWith('word_layout_switch_opened', {
+      layout: 'term-definition',
+    });
+    expect(
+      screen.getByRole('radio', { name: 'Term and definition on one line' })
+    ).toBeChecked();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Download it as it is' })
+    );
+    const third = await nthUpload(fetchMock, 3);
+    expect(third.get('word-layout')).toBe('as-is');
+    expect(third.has('rescue-rule')).toBe(false);
+    expect(third.has('ask-word-layout')).toBe(false);
+    expect(
+      await screen.findByText(
+        /4 cards have no answer, so their backs are blank/
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: SWITCH })).toBeNull();
+  });
+
+  it('makes the deck again with the layout picked from the deck', async () => {
+    const fetchMock = stubServer([
+      jsonAnswer(409, glossaryOffers),
+      deckResponse(4),
+      deckResponse(2),
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(await screen.findByRole('button', { name: SWITCH }));
+    fireEvent.click(
+      await screen.findByRole('radio', {
+        name: 'Each question, then its answer below it',
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    expect((await nthUpload(fetchMock, 3)).get('rescue-rule')).toBe(
+      'next-line'
+    );
+    expect(
+      await screen.findByText(
+        'Made using: Each question, then its answer below it.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: SWITCH })).toBeNull();
+  });
+
+  it.each([
+    ['only paragraph pairs fit', pairsOnlyQuestion],
+    ['no layout fits', noFitQuestion],
+  ])('still asks when %s, with one upload', async (_label, question) => {
+    const fetchMock = stubServer([question, deckResponse(4)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    expect(
+      (await screen.findAllByText(/We couldn't (tell|find)/)).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+  });
+
+  it('asks a signed-out pass holder, and offers no Claude as that needs sign-in', async () => {
+    setUserLocals(signedOutPassHolder);
+    storePassToken('cs_word_pass');
+    const fetchMock = stubServer([jsonAnswer(409, glossaryOffers)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+  });
+
+  it('asks when the server says the upload came from an account', async () => {
+    const fromAccount = jsonAnswer(409, glossaryOffers);
+    fromAccount.headers.set('X-Upload-Owner', '8');
+    const fetchMock = stubServer([fromAccount, deckResponse(4)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    expect(
+      await screen.findByText(/Choose how your document is written\./)
+    ).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+    expect(trackMock).not.toHaveBeenCalledWith(
+      'word_layout_auto_picked',
+      expect.anything()
+    );
+  });
+
+  it('shows the sign-up gate and no switch when the deck is held', async () => {
+    const fetchMock = stubServer([
+      jsonAnswer(409, glossaryOffers),
+      {
+        redirected: false,
+        status: 200,
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+        json: () =>
+          Promise.resolve({
+            kind: 'held',
+            cardCount: 21,
+            cardsHeldBack: 13,
+            totalCards: 34,
+          }),
+      },
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    expect((await nthUpload(fetchMock, 2)).get('rescue-rule')).toBe(
+      'term-definition'
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelector('output[aria-live="polite"]')?.textContent
+      ).toBe('All 34 cards are ready. Create a free account to download them.')
+    );
+    expect(screen.queryByRole('button', { name: SWITCH })).toBeNull();
+    expect(screen.queryByText(MADE_WITH_TERMS)).toBeNull();
+  });
+
+  it('still asks a free account', async () => {
+    setUserLocals(freeSignedIn);
+    const fetchMock = stubServer([jsonAnswer(409, glossaryOffers)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
   });
 });
 

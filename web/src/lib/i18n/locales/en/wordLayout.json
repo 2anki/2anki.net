@@ -14,6 +14,7 @@
   "differentFile": "Try a different file",
   "liveStatus": "We couldn't tell the questions from the answers. Choose how your document is written.",
   "madeUsing": "Made using: {{layout}}.",
+  "chooseInstead": "Choose how it's written",
   "savedForWord": "Saved for your Word files.",
   "savedForWordLink": "Change it in Card options",
   "noFitTitle": "We couldn't find the answers in this document",

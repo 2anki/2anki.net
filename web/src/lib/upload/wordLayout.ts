@@ -90,6 +90,15 @@ export function readWordLayoutPrompt(body: unknown): WordLayoutPrompt | null {
   };
 }
 
+export function preselectedWordLayout(
+  prompt: WordLayoutPrompt
+): WordLayoutRule | null {
+  const { layouts } = prompt;
+  if (layouts.length === 0) return null;
+  if (layouts.length === 1 && layouts[0].layout === 'next-line') return null;
+  return prompt.best ?? layouts[0].layout;
+}
+
 function isWordFile(file: File): boolean {
   return /\.docx$/i.test(file.name);
 }
