@@ -67,6 +67,20 @@ describe('buildMcpServer', () => {
     }
   });
 
+  it("says list_my_decks lists decks made with 2anki, not the user's Anki app", () => {
+    const server = buildMcpServer(buildContext());
+    const registered = (
+      server as unknown as {
+        _registeredTools: Record<string, { description?: string }>;
+      }
+    )._registeredTools;
+    const description = registered.list_my_decks.description;
+    expect(description).toContain('Lists the decks made with 2anki');
+    expect(description).toContain(
+      "These tools cannot read or change the decks in the user's Anki app."
+    );
+  });
+
   it('states what the server does in its instructions without directing the model', () => {
     const server = buildMcpServer(buildContext());
     const instructions = (

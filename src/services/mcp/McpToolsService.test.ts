@@ -299,7 +299,7 @@ describe('McpToolsService.listMyDecks', () => {
       listing: {
         decks: [],
         total: 0,
-        note: 'No decks yet. create_deck makes one from cards written in the conversation; convert_to_deck makes one from pasted notes, a shared file or a link; photo_to_deck reads cards from a photo of notes.',
+        note: "No decks made with 2anki yet. These tools cannot read or change the decks in the user's Anki app. create_deck makes one from cards written in the conversation; convert_to_deck makes one from pasted notes, a shared file or a link; photo_to_deck reads cards from a photo of notes. Each makes an .apkg file that imports into Anki.",
       },
       empty: true,
     });
