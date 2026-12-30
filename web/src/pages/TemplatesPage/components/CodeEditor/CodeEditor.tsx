@@ -56,6 +56,7 @@ function PlainTextarea({
   return (
     <textarea
       className={styles.fallback}
+      dir="ltr"
       aria-label={ariaLabel}
       spellCheck={false}
       value={value}
@@ -96,7 +97,7 @@ export function CodeEditor({
   }
 
   return (
-    <div className={styles.editorShell} aria-label={ariaLabel}>
+    <div className={styles.editorShell} dir="ltr" aria-label={ariaLabel}>
       <Suspense
         fallback={
           <PlainTextarea
