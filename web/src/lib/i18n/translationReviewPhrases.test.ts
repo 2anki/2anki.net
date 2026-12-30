@@ -33,8 +33,14 @@ const MISLEADING_PHRASES: [
   [
     'nl',
     'landing',
-    'Het gratis abonnement bevat',
+    'gratis abonnement',
     'the free plan is called a subscription next to the paid subscription',
+  ],
+  [
+    'it',
+    'downloadsx',
+    'in un elenco puntato',
+    'each question goes in a whole bulleted list, not one bullet',
   ],
   [
     'ru',
@@ -64,6 +70,23 @@ const MISLEADING_PHRASES: [
   ],
 ];
 
+const CORRECTED_PHRASES: [
+  language: string,
+  namespace: string,
+  phrase: string,
+  expectedCount: number,
+][] = [
+  ['it', 'landing', 'Ogni punto elenco di primo livello', 3],
+  ['it', 'downloadsx', 'in un punto elenco', 2],
+  ['nl', 'landing', 'gratis plan', 5],
+  ['ru', 'landing', 'Изображения переносятся через .zip', 3],
+  ['fr', 'landing', 'Les images passent via un .zip', 3],
+  ['pl', 'landing', 'Obrazy przenosisz w pliku .zip', 3],
+  ['de', 'chat', 'Aktionen für diese Unterhaltung', 1],
+  ['de', 'landing', 'Zeichen wie * oder -', 4],
+  ['nl', 'landing', 'tekens zoals * of -', 4],
+];
+
 describe('translation review pass', () => {
   it.each(MISLEADING_PHRASES)(
     '%s %s no longer says "%s" (%s)',
@@ -72,6 +95,16 @@ describe('translation review pass', () => {
         value.includes(phrase)
       );
       expect(matches).toEqual([]);
+    }
+  );
+
+  it.each(CORRECTED_PHRASES)(
+    '%s %s says "%s" %i times',
+    (language, namespace, phrase, expectedCount) => {
+      const matches = stringsOf(language, namespace).filter((value) =>
+        value.includes(phrase)
+      );
+      expect(matches).toHaveLength(expectedCount);
     }
   );
 });

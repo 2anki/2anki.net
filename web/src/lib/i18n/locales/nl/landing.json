@@ -1936,7 +1936,7 @@
         },
         "3": {
           "q": "Hoeveel foto's kan ik omzetten naar kaarten?",
-          "a": "Voeg meerdere foto's tegelijk toe: één per pagina, of een paar pagina's over hetzelfde onderwerp in één keer. Het gratis abonnement omvat 5 foto's per maand. Betaalde abonnementen bevatten een maandelijks tegoed aan AI-credits voor foto's."
+          "a": "Voeg meerdere foto's tegelijk toe: één per pagina, of een paar pagina's over hetzelfde onderwerp in één keer. Het gratis plan omvat 5 foto's per maand. Betaalde abonnementen bevatten een maandelijks tegoed aan AI-credits voor foto's."
         },
         "4": {
           "q": "Ik heb mijn aantekeningen als PDF, niet als foto. Wat dan?",
@@ -2015,7 +2015,7 @@
         },
         "4": {
           "q": "Is het gratis?",
-          "a": "Met het gratis abonnement kun je omzetten tot de maandelijkse kaartlimiet. Intensiever gebruik en grotere uploads vallen onder een betaald abonnement."
+          "a": "Met het gratis plan kun je omzetten tot de maandelijkse kaartlimiet. Intensiever gebruik en grotere uploads vallen onder een betaald abonnement."
         }
       },
       "relatedLinks": {
@@ -2335,7 +2335,7 @@
         },
         "4": {
           "q": "Is Google Docs naar Anki gratis?",
-          "a": "Het gratis abonnement dekt je eerste 100 kaarten per maand. Grotere decks en onbeperkt kaarten per maand vallen onder het betaalde abonnement."
+          "a": "Het gratis plan dekt je eerste 100 kaarten per maand. Grotere decks en onbeperkt kaarten per maand vallen onder het betaalde abonnement."
         }
       },
       "relatedLinks": {
