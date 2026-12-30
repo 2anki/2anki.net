@@ -113,9 +113,15 @@ describe('translation review pass', () => {
       .filter(([path]) => path.startsWith('./locales/nl/'))
       .flatMap(([path, loaded]) =>
         collectStrings(loaded.default)
-          .filter((value) => /gratis abonnement/i.test(value))
+          .filter((value) => /gratis[- ]?abonnement/i.test(value))
           .map((value) => `${path}: ${value}`)
       );
     expect(offenders).toEqual([]);
+  });
+
+  it('nl plan card labels the free plan as a plan', () => {
+    const chrome = stringsOf('nl', 'chrome');
+    expect(chrome).toContain('Je plan');
+    expect(chrome).not.toContain('Je abonnement');
   });
 });
