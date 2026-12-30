@@ -83,7 +83,7 @@ function CheckYourEmail({
         <h1 className={styles.formTitle}>{t('auth.checkEmail.title')}</h1>
         <p className={sharedStyles.formDescription}>
           {descBefore}
-          <strong>{email}</strong>
+          <strong data-hj-suppress>{email}</strong>
           {descAfter}
         </p>
         <p className={styles.helpMuted}>

@@ -236,6 +236,22 @@ describe('LoginForm', () => {
     });
   });
 
+  it('keeps the address on the check-email step out of session recordings', async () => {
+    renderLoginForm();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), {
+      target: { value: 'user@example.com' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Email me a sign-in link' })
+    );
+
+    expect(
+      (await screen.findByText('user@example.com')).closest(
+        '[data-hj-suppress]'
+      )
+    ).not.toBeNull();
+  });
+
   it('says the link could not be sent, not "check your email", when the send fails', async () => {
     mockRequestMagicLink.mockResolvedValue({
       ok: false,

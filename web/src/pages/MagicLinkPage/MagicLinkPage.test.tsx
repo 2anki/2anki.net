@@ -382,6 +382,37 @@ describe('MagicLinkPage', () => {
     ).toBeInTheDocument();
   });
 
+  describe('keeps the typed address out of session recordings', () => {
+    it.each([
+      [
+        'the new-link confirmation',
+        { message: 'ok' },
+        'A new link has been sent to user@example.com.',
+      ],
+      [
+        'the cannot-email notice',
+        { message: 'suppressed', suppressed: true },
+        "We can't email user@example.com: this address bounced an earlier email or unsubscribed. Write to support@2anki.net to restore it.",
+      ],
+    ])('in %s', async (_label, body, copy) => {
+      mockValidateMagicToken.mockResolvedValue({
+        ok: false,
+        json: () => Promise.resolve({ message: 'Expired' }),
+      });
+      mockRequestMagicLink.mockResolvedValue(answer(200, body));
+      renderMagicLinkPage('?token=bad');
+
+      fireEvent.change(await screen.findByPlaceholderText('Email address'), {
+        target: { value: 'user@example.com' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
+
+      expect(
+        (await screen.findByText(copy)).closest('[data-hj-suppress]')
+      ).not.toBeNull();
+    });
+  });
+
   it('says a new link could not be sent when the resend fails', async () => {
     mockValidateMagicToken.mockResolvedValue({
       ok: false,

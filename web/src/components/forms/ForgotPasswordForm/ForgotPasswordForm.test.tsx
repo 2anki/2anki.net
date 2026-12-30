@@ -32,6 +32,19 @@ describe('ForgotPasswordForm', () => {
     expect(setError).not.toHaveBeenCalled();
   });
 
+  it('keeps the address on the check-email step out of session recordings', async () => {
+    mockRequestMagicLink.mockResolvedValue({ ok: true, status: 200 });
+    render(<ForgotPasswordForm setError={vi.fn()} />);
+
+    submit('user@example.com');
+
+    expect(
+      (await screen.findByText('user@example.com')).closest(
+        '[data-hj-suppress]'
+      )
+    ).not.toBeNull();
+  });
+
   it('says a link is on its way only if the address has an account, and points to support', async () => {
     mockRequestMagicLink.mockResolvedValue({
       ok: true,

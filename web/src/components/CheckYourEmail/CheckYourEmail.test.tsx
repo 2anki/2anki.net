@@ -18,6 +18,22 @@ describe('CheckYourEmail', () => {
     expect(screen.getByText('user@example.com')).toBeInTheDocument();
   });
 
+  it.each(['login', 'password_reset'] as const)(
+    'keeps the address out of session recordings (%s)',
+    (purpose) => {
+      render(
+        <CheckYourEmail
+          email="user@example.com"
+          onRetry={vi.fn()}
+          purpose={purpose}
+        />
+      );
+      expect(
+        screen.getByText('user@example.com').closest('[data-hj-suppress]')
+      ).not.toBeNull();
+    }
+  );
+
   it('renders password_reset purpose copy', () => {
     render(
       <CheckYourEmail
