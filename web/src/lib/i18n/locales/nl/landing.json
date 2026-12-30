@@ -152,7 +152,7 @@
         "0": "Een foto van je aantekeningen omzetten in kaarten",
         "1": "Een PDF omzetten naar Anki",
         "2": "Notion-pagina's omzetten naar Anki",
-        "3": "Abonnementen en AI-credits bekijken"
+        "3": "Plannen en AI-credits bekijken"
       },
       "example": {
         "deck": "Economie::Collegeaantekeningen",
@@ -1052,7 +1052,7 @@
         },
         "1": {
           "q": "En gescande PDF's en presentaties?",
-          "a": "Een fotoscan zonder tekstlaag geeft 2anki niets om te lezen, dus vraagt 2anki wat de kaarten moeten worden: \"Twee pagina's per kaart\" (pagina 1 is de voorkant, pagina 2 de achterkant), \"Eén kaart per pagina\" (je voegt de antwoorden toe in Anki) of, voor één bestand met een betaald abonnement, \"Maak kaarten met AI\". Slides met weinig tekst of een afbeelding op elke pagina krijgen dezelfde vraag; zet \"Tekst uit PDF's halen\" aan in de kaartopties om in plaats daarvan tekstkaarten van hun tekst te maken. Voor tekstkaarten uit een fotoscan voeg je eerst een tekstlaag toe met OCR in Voorvertoning op macOS of Adobe Acrobat en zet je daarna \"Tekst uit PDF's halen\" aan."
+          "a": "Een fotoscan zonder tekstlaag geeft 2anki niets om te lezen, dus vraagt 2anki wat de kaarten moeten worden: \"Twee pagina's per kaart\" (pagina 1 is de voorkant, pagina 2 de achterkant), \"Eén kaart per pagina\" (je voegt de antwoorden toe in Anki) of, voor één bestand met een betaald plan, \"Maak kaarten met AI\". Slides met weinig tekst of een afbeelding op elke pagina krijgen dezelfde vraag; zet \"Tekst uit PDF's halen\" aan in de kaartopties om in plaats daarvan tekstkaarten van hun tekst te maken. Voor tekstkaarten uit een fotoscan voeg je eerst een tekstlaag toe met OCR in Voorvertoning op macOS of Adobe Acrobat en zet je daarna \"Tekst uit PDF's halen\" aan."
         },
         "2": {
           "q": "Is er een AI-modus voor compacte hoofdstukken?",
@@ -1060,7 +1060,7 @@
         },
         "3": {
           "q": "Kan ik een heel studieboek uploaden?",
-          "a": "Ja. Grote PDF's werken, al duren grote bestanden langer en leveren ze grote decks op. Gratis accounts verwerken PDF's tot 100 MB en gescande PDF's tot 100 pagina's; betaalde abonnementen staan uploads tot ongeveer 10 GB en langere gescande PDF's toe. Upload je één hoofdstuk per keer, dan blijven decks makkelijker te herhalen."
+          "a": "Ja. Grote PDF's werken, al duren grote bestanden langer en leveren ze grote decks op. Gratis accounts verwerken PDF's tot 100 MB en gescande PDF's tot 100 pagina's; betaalde plannen staan uploads tot ongeveer 10 GB en langere gescande PDF's toe. Upload je één hoofdstuk per keer, dan blijven decks makkelijker te herhalen."
         },
         "4": {
           "q": "Wat gebeurt er met formules en diagrammen?",
@@ -1936,7 +1936,7 @@
         },
         "3": {
           "q": "Hoeveel foto's kan ik omzetten naar kaarten?",
-          "a": "Voeg meerdere foto's tegelijk toe: één per pagina, of een paar pagina's over hetzelfde onderwerp in één keer. Het gratis plan omvat 5 foto's per maand. Betaalde abonnementen bevatten een maandelijks tegoed aan AI-credits voor foto's."
+          "a": "Voeg meerdere foto's tegelijk toe: één per pagina, of een paar pagina's over hetzelfde onderwerp in één keer. Het gratis plan omvat 5 foto's per maand. Betaalde plannen bevatten een maandelijks tegoed aan AI-credits voor foto's."
         },
         "4": {
           "q": "Ik heb mijn aantekeningen als PDF, niet als foto. Wat dan?",
@@ -2335,7 +2335,7 @@
         },
         "4": {
           "q": "Is Google Docs naar Anki gratis?",
-          "a": "Het gratis plan dekt je eerste 100 kaarten per maand. Grotere decks en onbeperkt kaarten per maand vallen onder het betaalde abonnement."
+          "a": "Het gratis plan dekt je eerste 100 kaarten per maand. Grotere decks en onbeperkt kaarten per maand vallen onder het betaalde plan."
         }
       },
       "relatedLinks": {
@@ -2381,7 +2381,7 @@
         },
         "3": {
           "q": "Waarom werd mijn notitie één kaart in plaats van meerdere?",
-          "a": "Kaarten komen uit structuur. Een notitie die één lang blok tekst is, heeft geen voor- en achterkant om mee te werken. Gebruik geneste lijsten, waarbij de sublijst van elk item de achterkant wordt, of koppen met tekst eronder, of schrijf Q:- en A:-regels. Met een betaald abonnement kan de AI-modus ook vraag-en-antwoordkaarten uit de tekst schrijven."
+          "a": "Kaarten komen uit structuur. Een notitie die één lang blok tekst is, heeft geen voor- en achterkant om mee te werken. Gebruik geneste lijsten, waarbij de sublijst van elk item de achterkant wordt, of koppen met tekst eronder, of schrijf Q:- en A:-regels. Met een betaald plan kan de AI-modus ook vraag-en-antwoordkaarten uit de tekst schrijven."
         },
         "4": {
           "q": "Heb ik een Anki-add-on nodig om het deck te importeren?",

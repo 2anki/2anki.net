@@ -86,13 +86,13 @@
     "photosDetail": "Gebruik <page>Foto naar deck</page> om kaarten te maken met AI.",
     "deck": "Al een deck",
     "deckDetail": "Een .apkg is al een deck, dus er is niets om te converteren. Open het in Anki, of <page>druk het af als PDF</page>.",
-    "uploadLimits": "Bestanden tot {{free}} zijn gratis. Met een betaald abonnement kun je tot ongeveer {{paid}} uploaden.",
+    "uploadLimits": "Bestanden tot {{free}} zijn gratis. Met een betaald plan kun je tot ongeveer {{paid}} uploaden.",
     "documentsDetail": "PDF, Word, Markdown, HTML, EPUB en platte tekst.",
     "slidesDetail": "PowerPoint, Excel en CSV."
   },
   "plans": {
     "heading": "Hoeveel kaarten zijn gratis?",
-    "seePlans": "Abonnementen vergelijken",
+    "seePlans": "Plannen vergelijken",
     "passes": "Day, Week of Semester Pass",
     "passPrices": "{{day}} · {{week}} · {{semester}}, eenmalig",
     "proMonthly": "{{monthly}} per maand",

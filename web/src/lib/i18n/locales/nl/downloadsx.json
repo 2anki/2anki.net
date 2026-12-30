@@ -77,7 +77,7 @@
   },
   "truncation": {
     "converted": "De eerste {{count}} blokken zijn geconverteerd. Het gratis plan stopt daar — <pricingLink>upgrade om de hele pagina te converteren</pricingLink>.",
-    "subDeckSkipped": "Subpakketregels uit schakelaars, koppen en databases gelden bij betaalde abonnementen — dit pakket is zonder deze geconverteerd."
+    "subDeckSkipped": "Subpakketregels uit schakelaars, koppen en databases gelden bij betaalde plannen — dit pakket is zonder deze geconverteerd."
   },
   "partialDeck": {
     "notice": "Slechts een deel van deze pagina is geconverteerd, dus de rest zit niet in dit pakket."
@@ -176,8 +176,8 @@
     "fewCards_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Schakel Claude-kaarten hierboven in en converteer opnieuw om er meer te krijgen.",
     "fewCardsNoCredits_one": "Er kwam maar {{count}} kaart uit dit bestand. Met AI-credits kan Claude er meer schrijven.",
     "fewCardsNoCredits_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Met AI-credits kan Claude er meer schrijven.",
-    "fewCardsPaidAi_one": "Er kwam maar {{count}} kaart uit dit bestand. Met een betaald abonnement kan Claude er meer kaarten uit halen.",
-    "fewCardsPaidAi_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Met een betaald abonnement kan Claude er meer kaarten uit halen.",
+    "fewCardsPaidAi_one": "Er kwam maar {{count}} kaart uit dit bestand. Met een betaald plan kan Claude er meer kaarten uit halen.",
+    "fewCardsPaidAi_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Met een betaald plan kan Claude er meer kaarten uit halen.",
     "fewCardsGift_one": "Er kwam maar {{count}} kaart uit dit bestand.",
     "fewCardsGift_other": "Er kwamen maar {{count}} kaarten uit dit bestand.",
     "seeReport": "Volledig rapport bekijken"

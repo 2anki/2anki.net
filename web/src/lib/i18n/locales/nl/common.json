@@ -88,7 +88,7 @@
       "usage": "{{used}} / {{limit}} kaarten · reset op {{resetsOn}}, wanneer je gratis kaarten terugkomen",
       "startingCheckout": "Afrekenen starten",
       "getDayPass": "Day Pass kopen · {{price}}",
-      "seePlans": "Bekijk abonnementen",
+      "seePlans": "Bekijk plannen",
       "checkoutError": "Kon het afrekenen niet starten. Probeer het opnieuw, of mail support@2anki.net.",
       "checkoutOffline": "Kon het afrekenen niet starten. Controleer je verbinding en probeer het opnieuw."
     },
@@ -264,7 +264,7 @@
       "readingToggles_other": "{{n}} toggles",
       "readingNextToggles": "Zet elke vraag in een toggle met het antwoord erin, en converteer opnieuw.",
       "aiRescueLead": "Claude kan ook kaarten schrijven op basis van dit bestand.",
-      "aiRescueUpgrade": "AI-kaarten met een betaald abonnement",
+      "aiRescueUpgrade": "AI-kaarten met een betaald plan",
       "aiRescueMake": "Maak kaarten met AI",
       "otherAccountSinceUpload": "Je bent nu met een ander account ingelogd. Kies het bestand opnieuw om het daar te converteren.",
       "signedOutSinceUpload": "Je bent nu uitgelogd. Kies het bestand opnieuw om het hier te converteren.",
@@ -535,7 +535,7 @@
     }
   },
   "pricing": {
-    "kicker": "Abonnementen",
+    "kicker": "Plannen",
     "title": "Prijzen",
     "contextBanner": "Je zit op het gratis plan — 100 kaarten per maand.",
     "introUS": "Gemaakt voor spaced repetition — MCAT, USMLE, toetsen en taalstudie. Zet Notion-pagina's, PDF's en foto's om in Anki-decks met AI — geen account nodig om te beginnen.",
@@ -557,7 +557,7 @@
     "educatorsTitle": "Voor docenten en teams",
     "educatorsBody": "Maak je decks voor een klas, een bijlesgroep of een cursus die je verkoopt? We verkennen tools voor mensen die decks voor anderen maken.",
     "educatorsButton": "Vertel ons wat je nodig hebt",
-    "philosophy": "Gratis werkt voor altijd. Betaalde abonnementen steunen 2anki.net.",
+    "philosophy": "Gratis werkt voor altijd. Betaalde plannen steunen 2anki.net.",
     "pass": {
       "noSubscription": "Geen abonnement",
       "unlimitedCards": "Onbeperkt kaarten en conversies",
@@ -607,7 +607,7 @@
     },
     "features": {
       "heading": "Alles wat 2anki doet",
-      "subheading": "Elk abonnement bevat alles, gratis inbegrepen. Betaalde abonnementen verhogen de limieten.",
+      "subheading": "Elk plan bevat alles, gratis inbegrepen. Betaalde plannen verhogen de limieten.",
       "notionToAnkiTitle": "Notion → Anki",
       "notionToAnkiDesc": "Zet Notion-pagina's en exports om in decks",
       "ankiToNotionTitle": "Anki → Notion",

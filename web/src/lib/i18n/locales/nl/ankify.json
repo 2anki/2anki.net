@@ -352,7 +352,7 @@
   },
   "plan": {
     "title": "Auto Sync is op dit moment niet te koop",
-    "subtitle": "Je abonnement bevat het niet.",
+    "subtitle": "Je plan bevat het niet.",
     "what": "Auto Sync draait een privé-Anki voor je, controleert Notion elke 5 minuten en houdt je kaarten en AnkiWeb up-to-date.",
     "convertNotion": "Zet in plaats daarvan een Notion-pagina om"
   }

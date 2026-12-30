@@ -1,5 +1,5 @@
 {
-  "heading": "Vergelijk alle abonnementen",
+  "heading": "Vergelijk alle plannen",
   "srFeature": "Functie",
   "included": "Inbegrepen",
   "notIncluded": "Niet inbegrepen",
@@ -47,11 +47,11 @@
       "answer": "Day Pass ({{dayPrice}}) heft de gratis limieten 24 uur lang op en bevat 300 AI-credits. Week Pass ({{weekPrice}}) geldt 7 dagen met 500 credits. Semester Pass ({{semesterPrice}}) geldt ongeveer 4 maanden met 1500 credits. Credits dekken AI-functies zoals flashcards, MCQ en foto naar deck; als ze op zijn, wordt je deck nog steeds zonder AI gemaakt. Alle zijn eenmalige betalingen, geen abonnement nodig."
     },
     "q3": {
-      "question": "Wat is het Pro-abonnement?",
+      "question": "Wat is het Pro-plan?",
       "answer": "Pro verwijdert de limiet van 100 kaarten, voegt PDF-ondersteuning toe, laat je meerdere conversies tegelijk uitvoeren en bevat Anki-naar-Notion-imports tot 10.000 notities per import — allemaal zonder maandelijkse limiet. AI-functies draaien op 300 credits per maand; als ze op zijn, wordt je deck nog steeds zonder AI gemaakt. De prijzen staan op de kaarten hierboven."
     },
     "q4": {
-      "question": "Is er een Lifetime-abonnement?",
+      "question": "Is er een Lifetime-plan?",
       "answer": "Niet meer. Lifetime is gesloten voor nieuwe leden. Als je al Lifetime hebt, blijven je toegang en alle functies precies hetzelfde. Voor een doorlopend plan gebruik je het Pro-plan op de kaarten hierboven."
     },
     "q5": {
@@ -60,11 +60,11 @@
     },
     "q8": {
       "question": "Hoe kan ik betalen?",
-      "answer": "Bij het afrekenen kun je betalen met creditcards en debitcards uit elk land, en met Apple Pay, Google Pay, Link en PayPal als je apparaat en regio die ondersteunen. Afhankelijk van je land en abonnement zijn er ook lokale betaalmethoden zoals Klarna, Bancontact, BLIK, EPS, Przelewy24, MobilePay, TWINT, Alipay en WeChat Pay. De prijzen zijn in USD, en bij het afrekenen kunnen ze in je eigen valuta worden getoond en afgeschreven."
+      "answer": "Bij het afrekenen kun je betalen met creditcards en debitcards uit elk land, en met Apple Pay, Google Pay, Link en PayPal als je apparaat en regio die ondersteunen. Afhankelijk van je land en plan zijn er ook lokale betaalmethoden zoals Klarna, Bancontact, BLIK, EPS, Przelewy24, MobilePay, TWINT, Alipay en WeChat Pay. De prijzen zijn in USD, en bij het afrekenen kunnen ze in je eigen valuta worden getoond en afgeschreven."
     },
     "q6": {
       "question": "Is er een app?",
-      "answer": "Ja. De 2anki-app voor iPhone, iPad en Mac is gratis te downloaden in de App Store, naast de webapp. Hij zet Markdown-bestanden, PDF's, Notion-exports, CSV, OPML en Kindle-markeringen om op het apparaat. Dezelfde abonnementen gelden: Day Pass, Week Pass, Semester Pass en Pro zijn beschikbaar als in-app-aankopen."
+      "answer": "Ja. De 2anki-app voor iPhone, iPad en Mac is gratis te downloaden in de App Store, naast de webapp. Hij zet Markdown-bestanden, PDF's, Notion-exports, CSV, OPML en Kindle-markeringen om op het apparaat. Dezelfde plannen gelden: Day Pass, Week Pass, Semester Pass en Pro zijn beschikbaar als in-app-aankopen."
     },
     "q7": {
       "question": "Wat gebeurt er met mijn decks als ik stop met betalen?",

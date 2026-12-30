@@ -11,7 +11,7 @@
     "body": "{{used}} / {{limit}} kaarten · vernieuwt {{resetsOn}}, wanneer je gratis kaarten terugkomen",
     "startingCheckout": "Afrekenen starten",
     "getDayPass": "Day Pass kopen · {{price}}",
-    "seePlans": "Bekijk abonnementen"
+    "seePlans": "Bekijk plannen"
   },
   "connect": {
     "title": "Verbind je Notion-workspace",

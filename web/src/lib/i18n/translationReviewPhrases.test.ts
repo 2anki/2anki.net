@@ -87,6 +87,84 @@ const CORRECTED_PHRASES: [
   ['nl', 'landing', 'tekens zoals * of -', 4],
 ];
 
+const FREE_TIER_PLAN_WORDING: [
+  namespace: string,
+  key: string,
+  phrases: string[],
+][] = [
+  ['ankify', 'plan.subtitle', ['Je plan']],
+  ['cardoptions', 'options.ai-comprehensive.description', ['betaalde plannen']],
+  ['chat', 'paywall.heading', ['betaald plan']],
+  ['chat', 'paywall.seePlans', ['Bekijk plannen']],
+  ['common', 'upload.limit.seePlans', ['Bekijk plannen']],
+  ['common', 'upload.form.aiRescueUpgrade', ['betaald plan']],
+  ['common', 'pricing.kicker', ['Plannen']],
+  ['common', 'pricing.philosophy', ['Betaalde plannen']],
+  ['common', 'pricing.features.subheading', ['Elk plan', 'Betaalde plannen']],
+  ['downloadsx', 'truncation.subDeckSkipped', ['betaalde plannen']],
+  ['downloadsx', 'thinDeck.fewCardsPaidAi_one', ['betaald plan']],
+  ['downloadsx', 'thinDeck.fewCardsPaidAi_other', ['betaald plan']],
+  ['errors', 'messages.monthlyLimit.detail', ['Upgrade je plan']],
+  ['errors', 'messages.monthlyLimit.plan', ['Met een plan']],
+  ['errors', 'upload.pdf_page_limit.title', ['zonder plan']],
+  ['errors', 'upload.pdf_page_limit.detail', ['kies een plan']],
+  ['homepage', 'formats.uploadLimits', ['betaald plan']],
+  ['homepage', 'plans.seePlans', ['Plannen vergelijken']],
+  [
+    'landing',
+    'pages.ai-flashcard-generator.relatedLinks.3',
+    ['Plannen en AI-credits bekijken'],
+  ],
+  [
+    'landing',
+    'pages.convert-google-docs-to-anki.faqs.4.a',
+    ['het betaalde plan'],
+  ],
+  ['landing', 'pages.convert-pdf-to-anki.faqs.1.a', ['betaald plan']],
+  ['landing', 'pages.convert-pdf-to-anki.faqs.3.a', ['betaalde plannen']],
+  ['landing', 'pages.convert-photo-to-anki.faqs.3.a', ['Betaalde plannen']],
+  ['landing', 'pages.convert-evernote-to-anki.faqs.3.a', ['betaald plan']],
+  ['marketing', 'notionLanding.plans', ['Plannen']],
+  ['marketing', 'notionLanding.metaDescription', ['maandplan']],
+  ['pricingtable', 'heading', ['plannen']],
+  ['pricingtable', 'faq.q3.question', ['Pro-plan']],
+  ['pricingtable', 'faq.q4.question', ['Lifetime-plan']],
+  ['pricingtable', 'faq.q8.answer', ['land en plan']],
+  ['pricingtable', 'faq.q6.answer', ['Dezelfde plannen']],
+  ['search', 'limit.seePlans', ['Bekijk plannen']],
+  ['tools', 'print.viewPlans', ['Bekijk plannen']],
+  ['tools', 'print.previewFreePdfUsed', ['een plan']],
+  ['tools', 'print.previewFreePdfOverLimit', ['een plan']],
+  ['tools', 'print.seeAllPlans', ['Alle plannen bekijken']],
+  ['tools', 'import.viewPlans', ['Bekijk plannen']],
+  ['tools', 'photo.quotaReached', ['Betaalde plannen']],
+  ['tools', 'photo.attemptsLimited', ['Betaalde plannen']],
+  ['tools', 'occlusion.seePlans', ['Bekijk plannen']],
+  ['tools', 'templates.aiPaywallBody', ['betaald plan']],
+  ['tools', 'templates.aiPaywallSeePlans', ['Bekijk plannen']],
+  ['tools', 'mindmaps.monthlyLimit_one', ['Je plan']],
+  ['tools', 'mindmaps.monthlyLimit_other', ['Je plan']],
+  ['tools', 'mindmaps.limitSubheading_one', ['Je plan']],
+  ['tools', 'mindmaps.limitSubheading_other', ['Je plan']],
+  ['tools', 'apkgCsv.helper', ['Betaalde plannen']],
+  ['tools', 'apkgCsv.capPlan', ['Je plan']],
+  ['account', 'planDetails.seePlans', ['Bekijk plannen']],
+  ['accountx', 'limit.disposableEmail_one', ['bekijk de plannen']],
+  ['accountx', 'limit.disposableEmail_other', ['bekijk de plannen']],
+  ['accountx', 'limit.disposableEmailPhoto', ['bekijk de plannen']],
+  ['accountx', 'limit.disposableEmailPhotoHint', ['bekijk de plannen']],
+  ['accountx', 'limit.disposableEmailUploadHint', ['bekijk de plannen']],
+];
+
+function valueAt(node: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((current, part) => {
+    if (current !== null && typeof current === 'object') {
+      return (current as Record<string, unknown>)[part];
+    }
+    return undefined;
+  }, node);
+}
+
 describe('translation review pass', () => {
   it.each(MISLEADING_PHRASES)(
     '%s %s no longer says "%s" (%s)',
@@ -124,4 +202,19 @@ describe('translation review pass', () => {
     expect(chrome).toContain('Je plan');
     expect(chrome).not.toContain('Je abonnement');
   });
+
+  it.each(FREE_TIER_PLAN_WORDING)(
+    'nl %s %s says plan, not subscription, to free readers',
+    (namespace, key, phrases) => {
+      const value = valueAt(
+        modules[`./locales/nl/${namespace}.json`].default,
+        key
+      );
+      expect(typeof value).toBe('string');
+      for (const phrase of phrases) {
+        expect(value).toContain(phrase);
+      }
+      expect(value).not.toMatch(/abonnement/i);
+    }
+  );
 });
