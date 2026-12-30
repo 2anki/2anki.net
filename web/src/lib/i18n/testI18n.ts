@@ -8,6 +8,7 @@ import i18n, {
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { followAppLanguage } from './documentLanguage';
+import { loadDateLocale } from '../dateLocale';
 
 const LANGUAGE_STORAGE_KEY = '2anki-language';
 
@@ -62,8 +63,8 @@ const lazyLocaleBackend: BackendModule = {
       callback(null, {});
       return;
     }
-    loader()
-      .then((mod) => callback(null, mod.default))
+    Promise.all([loader(), loadDateLocale(language)])
+      .then(([mod]) => callback(null, mod.default))
       .catch((error: Error) => callback(error, null));
   },
 };

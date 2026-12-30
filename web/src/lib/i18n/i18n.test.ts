@@ -12,6 +12,7 @@ import {
   localeBackend,
   type LocaleLoaders,
 } from './index';
+import { dateLocaleFor } from '../dateLocale';
 
 function setNavigatorLanguages(languages: string[]) {
   Object.defineProperty(window.navigator, 'language', {
@@ -166,6 +167,18 @@ describe('i18n locale loading', () => {
     expect(instance.t('language.label')).toBe('Sprache');
     expect(instance.hasResourceBundle('de', 'landing')).toBe(true);
     expect(instance.hasResourceBundle('fr', 'common')).toBe(false);
+  });
+
+  it('loads the date-fns locale with the language before the switch completes', async () => {
+    const instance = i18next.createInstance();
+    await instance
+      .use(localeBackend)
+      .init({ ...createI18nInitOptions(), lng: 'en' });
+    expect(dateLocaleFor('nl')).toBeUndefined();
+
+    await instance.changeLanguage('nl');
+
+    expect(dateLocaleFor('nl')?.code).toBe('nl');
   });
 
   it.each(SUPPORTED_LANGUAGES.filter((language) => language !== 'en'))(
