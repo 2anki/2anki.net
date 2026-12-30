@@ -436,8 +436,8 @@ def load_rails(source, name, lists=None):
     """`source` run as a module named `name`, with `lists` replacing its rail lists, or None when it does not load."""
     module = types.ModuleType(name)
     try:
-        exec(compile(source, f"{BASE_REF}:{HARD_RAILS_PATH}", "exec"), module.__dict__)
-    except Exception:
+        exec(compile(source, f"{BASE_REF}:{HARD_RAILS_PATH} as {name}", "exec"), module.__dict__)
+    except BaseException:
         return None
     if not all(callable(getattr(module, function, None)) for function in RAILS_FUNCTIONS):
         return None

@@ -379,6 +379,17 @@ class BaseBranchRailsTest(LedgerTestCase):
         with mock.patch.object(ship_ledger, "hard_rails", rails_module(main_rails)):
             self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ("engineering", "security"))
 
+    def test_a_content_trigger_the_pr_adds_to_its_own_copy_counts_too(self):
+        main_rails = rails_without(".claude/")
+        self.repo.commit_on_main(RAILS_PATH, main_rails, "chore: rails without the harness")
+        self.repo.branch_from_main("widen-triggers")
+        opening = "CONTENT_TRIGGERS = (\n"
+        widened = main_rails.replace(opening, opening + '    "CARD_LEDGER_WORD",\n', 1)
+        self.repo.commit(RAILS_PATH, widened, "chore: trigger on the card word")
+        head = self.repo.commit("docs/notes.txt", "uses CARD_LEDGER_WORD\n", "chore: notes")
+        with mock.patch.object(ship_ledger, "hard_rails", rails_module(main_rails)):
+            self.assertEqual(ship_ledger.required_scopes(head, self.repo.path), ("engineering", "security"))
+
     def test_a_pr_that_leaves_hard_rails_alone_is_not_widened(self):
         self.repo.branch_from_main("plain")
         head = self.repo.commit("docs/notes.txt", "notes\n", "chore: notes")
@@ -393,6 +404,7 @@ class BaseBranchRailsTest(LedgerTestCase):
     def test_a_main_copy_that_does_not_load_needs_every_scope(self):
         for label, source in (
             ("raises", "raise RuntimeError('broken')\n"),
+            ("exits", "import sys\nsys.exit(0)\n"),
             ("syntax error", "NAME_GLOBS = (\n"),
             ("no classifier", "NAME_GLOBS = ()\n"),
         ):

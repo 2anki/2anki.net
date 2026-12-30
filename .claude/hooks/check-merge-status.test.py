@@ -774,6 +774,9 @@ class MergeTimeLedgerTest(unittest.TestCase):
         self.repo.passes(1, self.head, "engineering")
         refusal = self.merge()["hookSpecificOutput"]["permissionDecisionReason"]
         self.assertIn("no `security` pass", refusal)
+        self.repo.passes(1, self.head, "security")
+        refusal = self.merge()["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("no `migration` pass", refusal)
 
 
 class HelperImportFailureTest(unittest.TestCase):
