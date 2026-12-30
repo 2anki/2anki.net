@@ -49,6 +49,7 @@ const CAPPED_FEATURE_STRINGS: Array<[string, string]> = [
   ['tools', 'mindmaps.monthlyLimit'],
   ['tools', 'mindmaps.limitSubheading'],
   ['tools', 'mindmaps.nodeLimitReached'],
+  ['tools', 'mindmaps.nodeLimitReachedNoUpgrade'],
   ['tools', 'import.upgradeUnlimitedImports'],
   ['tools', 'occlusion.paywallImages'],
   ['tools', 'occlusion.upgradeToAddMore'],
