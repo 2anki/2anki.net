@@ -2293,7 +2293,7 @@ function UploadForm({
     response: Response
   ): WordLayoutRule | null => {
     const sender = sessionNamed(response.headers?.get(UPLOAD_OWNER_HEADER));
-    if (typeof sender === 'number' || !pageSeesVisitorWithoutAccount()) {
+    if (sender !== null || !pageSeesVisitorWithoutAccount()) {
       return null;
     }
     return preselectedWordLayout(prompt);
@@ -2307,6 +2307,7 @@ function UploadForm({
   ): Promise<boolean> => {
     next.delete(ASK_WORD_LAYOUT_FIELD);
     next.set(WORD_LAYOUT_PICK_FIELD, layout);
+    next.set(KEPT_OWNER_FIELD, senderField(null));
     track('word_layout_auto_picked', { layout });
     setWordLayoutGuessedFrom(prompt);
     setWordLayoutMade({ layout, remembered: false });

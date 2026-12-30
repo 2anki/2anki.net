@@ -596,7 +596,13 @@ const glossaryOffers = {
   saved_missed: false,
 };
 
-const pairsOnlyQuestion = jsonAnswer(409, {
+function visitorAnswer(body: unknown) {
+  const answer = jsonAnswer(409, body);
+  answer.headers.set('X-Upload-Owner', 'none');
+  return answer;
+}
+
+const pairsOnlyQuestion = visitorAnswer({
   code: 'choose_word_layout',
   card_count: 4,
   blank_count: 4,
@@ -613,7 +619,7 @@ const pairsOnlyQuestion = jsonAnswer(409, {
   saved_missed: false,
 });
 
-const noFitQuestion = jsonAnswer(409, {
+const noFitQuestion = visitorAnswer({
   code: 'choose_word_layout',
   card_count: 4,
   blank_count: 4,
@@ -633,7 +639,7 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
 
   it('makes the deck with the best layout first instead of asking', async () => {
     const fetchMock = stubServer([
-      jsonAnswer(409, glossaryOffers),
+      visitorAnswer(glossaryOffers),
       deckResponse(4),
     ]);
     const { container } = renderForm();
@@ -642,6 +648,7 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
     const resend = await nthUpload(fetchMock, 2);
     expect(resend.get('rescue-rule')).toBe('term-definition');
     expect(resend.has('ask-word-layout')).toBe(false);
+    expect(resend.get('kept-owner')).toBe('none');
     expect((resend.get('pakker') as File).name).toBe('notes.docx');
     expect(await screen.findByText(MADE_WITH_TERMS)).toBeInTheDocument();
     expect(screen.queryByText(PICKER_TITLE)).toBeNull();
@@ -656,7 +663,7 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
 
   it('opens the question from the deck, without a remember box or Claude, and keeps it as it is from there', async () => {
     const fetchMock = stubServer([
-      jsonAnswer(409, glossaryOffers),
+      visitorAnswer(glossaryOffers),
       deckResponse(4),
       deckResponse(4, { 'X-Blank-Back-Count': '4' }),
     ]);
@@ -691,7 +698,7 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
 
   it('makes the deck again with the layout picked from the deck', async () => {
     const fetchMock = stubServer([
-      jsonAnswer(409, glossaryOffers),
+      visitorAnswer(glossaryOffers),
       deckResponse(4),
       deckResponse(2),
     ]);
@@ -737,7 +744,7 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
   it('asks a signed-out pass holder, and offers no Claude as that needs sign-in', async () => {
     setUserLocals(signedOutPassHolder);
     storePassToken('cs_word_pass');
-    const fetchMock = stubServer([jsonAnswer(409, glossaryOffers)]);
+    const fetchMock = stubServer([visitorAnswer(glossaryOffers)]);
     const { container } = renderForm();
     await submitFiles(container, ['notes.docx']);
     await screen.findByText(PICKER_TITLE);
@@ -745,6 +752,20 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
     expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+  });
+
+  it('asks when the answer does not say which session sent the upload', async () => {
+    const fetchMock = stubServer([
+      jsonAnswer(409, glossaryOffers),
+      deckResponse(4),
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
   });
 
@@ -769,7 +790,7 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
 
   it('shows the sign-up gate and no switch when the deck is held', async () => {
     const fetchMock = stubServer([
-      jsonAnswer(409, glossaryOffers),
+      visitorAnswer(glossaryOffers),
       {
         redirected: false,
         status: 200,

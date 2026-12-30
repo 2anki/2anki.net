@@ -111,7 +111,7 @@ function deckResponse(cards: number) {
   };
 }
 
-const twoLayoutQuestion = jsonAnswer(409, {
+const twoLayoutOffers = {
   code: 'choose_word_layout',
   card_count: 6,
   blank_count: 6,
@@ -132,7 +132,9 @@ const twoLayoutQuestion = jsonAnswer(409, {
   best: 'next-line',
   saved_layout: null,
   saved_missed: false,
-});
+};
+
+const twoLayoutQuestion = jsonAnswer(409, twoLayoutOffers);
 
 function stubServer(answers: unknown[]): Mock {
   const pending = [...answers];
@@ -347,8 +349,10 @@ describe('Word layout picker: Enter when signed out', () => {
   });
 
   it('offers neither Remember nor Claude, so Enter only ever makes an ordinary layout', async () => {
+    const visitorQuestion = jsonAnswer(409, twoLayoutOffers);
+    visitorQuestion.headers.set('X-Upload-Owner', 'none');
     const fetchMock = stubServer([
-      twoLayoutQuestion,
+      visitorQuestion,
       deckResponse(3),
       deckResponse(3),
     ]);
