@@ -215,7 +215,7 @@ export function PhotoChoiceView({
             : t('photo.choice.heading')}
         </h2>
         {result.seen.length > 0 && (
-          <p className={css.seen} data-hj-suppress>
+          <p className={css.seen} data-hj-suppress dir="auto">
             {result.seen}
           </p>
         )}
@@ -228,6 +228,7 @@ export function PhotoChoiceView({
             <p
               className={css.extracted}
               data-hj-suppress
+              dir="auto"
               role="region"
               aria-labelledby={textFoundId}
               tabIndex={0}
