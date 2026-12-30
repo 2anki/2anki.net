@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const baseCss = readFileSync(join(__dirname, 'base.css'), 'utf8');
+const indexHtml = readFileSync(
+  join(__dirname, '..', '..', 'index.html'),
+  'utf8'
+);
 
 function block(selector: string): string {
   const start = baseCss.indexOf(`${selector} {`);
@@ -19,7 +23,7 @@ function stack(body: string, token: string): string[] {
 }
 
 function arabicFaces(): string[] {
-  return baseCss
+  return indexHtml
     .split('@font-face {')
     .slice(1)
     .map((face) => face.slice(0, face.indexOf('}')))

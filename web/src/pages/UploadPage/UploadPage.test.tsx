@@ -257,7 +257,7 @@ describe('UploadPage one centred column', () => {
     }
   );
 
-  it('sets the header on the left with a serif title and a subtitle under 720px', () => {
+  it('sets the header at the inline start with a serif title and a subtitle under 720px', () => {
     renderPage();
     const title = screen.getByRole('heading', { level: 1 });
     const header = title.closest('header');
@@ -275,7 +275,7 @@ describe('UploadPage one centred column', () => {
     expect(header).toHaveClass(pageStyles.header);
     expect(title).toHaveClass(pageStyles.title);
     expect(subtitle).toHaveClass(pageStyles.subtitle);
-    expect(headerRule).toMatch(/text-align:\s*left/);
+    expect(headerRule).toMatch(/text-align:\s*start/);
     expect(titleRule).toMatch(/font-family:\s*var\(--font-display\)/);
     expect(subtitleRule).toMatch(/max-width:\s*45rem/);
   });

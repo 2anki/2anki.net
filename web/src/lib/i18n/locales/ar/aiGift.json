@@ -58,7 +58,7 @@
     "returnedConvert": "حوّل"
   },
   "convert": {
-    "toggle": "Claude يكتب البطاقات (يستهلك أرصدة)",
+    "toggle": "يكتب Claude البطاقات (يستهلك أرصدة)",
     "convert": "أنشئ رزمتي",
     "left_zero": "بقي {{count}} رصيد.",
     "left_one": "بقي {{count}} رصيد.",

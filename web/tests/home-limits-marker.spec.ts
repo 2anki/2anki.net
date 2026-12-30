@@ -1,7 +1,7 @@
 import { test, expect, type CDPSession, type Page } from '@playwright/test';
 import { SUPPORTED_LANGUAGES } from '../src/lib/i18n/supportedLanguages';
 
-type Box = { right: number; width: number; height: number };
+type Box = { left: number; right: number; width: number; height: number };
 
 type CdpNode = {
   nodeId: number;
@@ -36,10 +36,12 @@ async function mockBackend(page: Page): Promise<void> {
 function toBox(quad: number[]): Box {
   const xs = [quad[0], quad[2], quad[4], quad[6]];
   const ys = [quad[1], quad[3], quad[5], quad[7]];
+  const left = Math.min(...xs);
   const right = Math.max(...xs);
   return {
+    left,
     right,
-    width: right - Math.min(...xs),
+    width: right - left,
     height: Math.max(...ys) - Math.min(...ys),
   };
 }
@@ -105,21 +107,29 @@ async function openHome(page: Page): Promise<void> {
   await expect(page.locator(FAQ_CLOSED_SUMMARY).first()).toBeVisible();
 }
 
-async function expectMarkerAtRightEdge(page: Page): Promise<void> {
+async function expectMarkerAtInlineEndEdge(page: Page): Promise<void> {
   const { summary, marker } = await summaryAndMarker(page, LIMITS_SUMMARY);
-  expect(summary.right - marker.right).toBeLessThanOrEqual(2);
+  const direction = await page.evaluate(() => document.documentElement.dir);
+  const gapToInlineEnd =
+    direction === 'rtl'
+      ? marker.left - summary.left
+      : summary.right - marker.right;
+  expect(gapToInlineEnd).toBeLessThanOrEqual(2);
 }
 
 for (const locale of LOCALES) {
   test.describe(`home plan limits in ${locale}`, () => {
     test.use({ locale });
 
-    test('the plus marker sits at the right edge of the row', async ({
+    test('the plus marker sits at the inline end of the row', async ({
       page,
     }) => {
       await openHome(page);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
-      await expectMarkerAtRightEdge(page);
+      expect(await page.evaluate(() => document.documentElement.dir)).toBe(
+        locale === 'ar' ? 'rtl' : ''
+      );
+      await expectMarkerAtInlineEndEdge(page);
     });
   });
 }
@@ -137,7 +147,7 @@ for (const theme of THEMES) {
         () => document.documentElement.dataset.theme ?? 'light'
       )
     ).toBe(theme);
-    await expectMarkerAtRightEdge(page);
+    await expectMarkerAtInlineEndEdge(page);
   });
 }
 
@@ -145,7 +155,7 @@ test('the plus marker sits at the right edge at 1280px', async ({ page }) => {
   await openHome(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator(LIMITS_SUMMARY)).toBeVisible();
-  await expectMarkerAtRightEdge(page);
+  await expectMarkerAtInlineEndEdge(page);
 });
 
 test.describe('home plan limits disclosure at 375px', () => {

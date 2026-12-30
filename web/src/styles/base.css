@@ -132,28 +132,6 @@
     serif;
 }
 
-@font-face {
-  font-family: '2anki Arabic';
-  font-weight: 100 500;
-  src:
-    local('SF Arabic'), local('Geeza Pro'), local('GeezaPro'),
-    local('Segoe UI'), local('Noto Sans Arabic'),
-    local('NotoSansArabic-Regular');
-  unicode-range:
-    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-}
-
-@font-face {
-  font-family: '2anki Arabic';
-  font-weight: 600 900;
-  src:
-    local('SF Arabic Bold'), local('Geeza Pro Bold'), local('GeezaPro-Bold'),
-    local('Segoe UI Bold'), local('Noto Sans Arabic Bold'),
-    local('NotoSansArabic-Bold');
-  unicode-range:
-    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-}
-
 :root:lang(ar) {
   --font-sans:
     'Inter', '2anki Arabic', 'Inter Fallback', -apple-system,
