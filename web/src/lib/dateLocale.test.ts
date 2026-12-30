@@ -60,7 +60,7 @@ describe('date-fns locales on demand', () => {
     expect(dateLocaleFor('pt')?.code).toBe('pt-BR');
   });
 
-  it('stays on English when the locale chunk fails and retries next time', async () => {
+  it('stays on English when the locale chunk fails and loads on a later call', async () => {
     vi.doMock('date-fns/locale/ja', () => {
       throw new TypeError('Failed to fetch dynamically imported module');
     });
