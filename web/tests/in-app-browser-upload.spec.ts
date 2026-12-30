@@ -57,6 +57,9 @@ for (const [browser, userAgent, opensIn] of [
       }) => {
         const pageErrors: string[] = [];
         page.on('pageerror', (error) => pageErrors.push(error.message));
+        page.on('console', (message) => {
+          if (message.type() === 'error') pageErrors.push(message.text());
+        });
         await mockBackend(page);
         await page.goto(path);
 
