@@ -17,7 +17,7 @@
 }
 
 .bar {
-  height: 6rem;
+  height: calc(var(--selection-bar-height, 4rem) + 2 * var(--space-4));
 }
 
 .barInner {
@@ -204,7 +204,7 @@
 
 @media (max-width: 600px) {
   .bar {
-    height: 9rem;
+    height: calc(var(--selection-bar-height, 7rem) + 2 * var(--space-4));
   }
 
   .barActions {

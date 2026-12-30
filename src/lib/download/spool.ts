@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { openDownloads } from './spoolLedger';
+
 const SPOOL_DIR_NAME = 'download-spool';
 const STALE_SPOOL_MS = 60 * 60 * 1000;
 
@@ -49,14 +51,17 @@ export async function pruneStaleSpoolFiles(spoolDir: string): Promise<void> {
   try {
     const cutoff = Date.now() - STALE_SPOOL_MS;
     const names = await fs.promises.readdir(spoolDir);
+    const serving = openDownloads().names;
     await Promise.all(
-      names.map(async (name) => {
-        const entryPath = path.join(spoolDir, name);
-        const { mtimeMs } = await fs.promises.stat(entryPath);
-        if (mtimeMs < cutoff) {
-          await fs.promises.rm(entryPath, { recursive: true, force: true });
-        }
-      })
+      names
+        .filter((name) => !serving.has(name))
+        .map(async (name) => {
+          const entryPath = path.join(spoolDir, name);
+          const { mtimeMs } = await fs.promises.stat(entryPath);
+          if (mtimeMs < cutoff) {
+            await fs.promises.rm(entryPath, { recursive: true, force: true });
+          }
+        })
     );
   } catch {
     // Pruning is opportunistic; the download itself never waits on it.

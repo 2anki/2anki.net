@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { pruneStaleSpoolFiles, spoolBytes } from './spool';
+import { openDownload } from './spoolLedger';
 
 describe('pruneStaleSpoolFiles', () => {
   let spoolDir: string;
@@ -27,6 +28,19 @@ describe('pruneStaleSpoolFiles', () => {
     await pruneStaleSpoolFiles(spoolDir);
 
     expect(fs.readdirSync(spoolDir)).toEqual(['selection-1-fresh.zip']);
+  });
+
+  it('keeps an old file that is still being downloaded', async () => {
+    const serving = path.join(spoolDir, 'selection-1-serving-2.zip');
+    fs.writeFileSync(serving, 'old');
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    fs.utimesSync(serving, twoHoursAgo, twoHoursAgo);
+    const close = openDownload('1', 'selection-1-serving-2.zip', 3);
+
+    await pruneStaleSpoolFiles(spoolDir);
+    close?.();
+
+    expect(fs.readdirSync(spoolDir)).toEqual(['selection-1-serving-2.zip']);
   });
 });
 

@@ -23,6 +23,31 @@ function startDownload(url: string): void {
   anchor.remove();
 }
 
+const BAR_HEIGHT_PROPERTY = '--selection-bar-height';
+
+function useReserveBarHeight(
+  spacerRef: RefObject<HTMLElement | null>,
+  barRef: RefObject<HTMLElement | null>,
+  visible: boolean
+) {
+  useEffect(() => {
+    const spacer = spacerRef.current;
+    const bar = barRef.current;
+    if (!visible || spacer == null || bar == null) return;
+    const reserve = () => {
+      const height = Math.ceil(bar.getBoundingClientRect().height);
+      spacer.style.setProperty(BAR_HEIGHT_PROPERTY, `${height}px`);
+    };
+    reserve();
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(reserve);
+    observer?.observe(bar);
+    return () => observer?.disconnect();
+  }, [spacerRef, barRef, visible]);
+}
+
 function DownloadNotice({
   built,
   onDismiss,
@@ -130,7 +155,10 @@ export function DeckSelectionBar({
 }>) {
   const { t } = useTranslation('bulkdownload');
   const downloadRef = useRef<HTMLButtonElement>(null);
+  const spacerRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const returnFocusAfterDialog = useRef(false);
   const [built, setBuilt] = useState<BuiltSelection | null>(null);
   const count = selected.length;
 
@@ -153,9 +181,15 @@ export function DeckSelectionBar({
     setBuilt(selection);
   }
 
-  function closeDialog() {
-    setDialogOpen(false);
+  useEffect(() => {
+    if (dialogOpen || !returnFocusAfterDialog.current) return;
+    returnFocusAfterDialog.current = false;
     downloadRef.current?.focus();
+  }, [dialogOpen]);
+
+  function closeDialog() {
+    returnFocusAfterDialog.current = true;
+    setDialogOpen(false);
   }
 
   function clearSelection() {
@@ -169,11 +203,13 @@ export function DeckSelectionBar({
   }
 
   const showNotice = count === 0 && built != null;
-  if (count === 0 && !showNotice) return null;
+  const visible = count > 0 || showNotice;
+  useReserveBarHeight(spacerRef, barRef, visible);
+  if (!visible) return null;
 
   return (
-    <section className={styles.bar} aria-label={t('barLabel')}>
-      <div className={styles.barInner} role="status">
+    <section ref={spacerRef} className={styles.bar} aria-label={t('barLabel')}>
+      <div ref={barRef} className={styles.barInner} role="status">
         {showNotice ? (
           <DownloadNotice built={built} onDismiss={dismissNotice} />
         ) : (

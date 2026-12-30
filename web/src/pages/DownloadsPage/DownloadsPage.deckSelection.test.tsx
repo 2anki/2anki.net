@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -395,6 +393,33 @@ describe('DownloadsPage deck selection', () => {
     return screen.getByRole('dialog');
   };
 
+  const actAsModalDialog = () => {
+    const prototype = HTMLDialogElement.prototype as Partial<
+      Pick<HTMLDialogElement, 'showModal' | 'close'>
+    >;
+    prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    prototype.close = function (this: HTMLDialogElement) {
+      if (!this.hasAttribute('open')) return;
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+      options?: FocusOptions
+    ) {
+      const modal = document.querySelector('dialog[open]');
+      if (modal != null && !modal.contains(this)) return;
+      focus.call(this, options);
+    });
+    return () => {
+      delete prototype.showModal;
+      delete prototype.close;
+    };
+  };
+
   it.each([
     [
       'Cancel',
@@ -406,18 +431,28 @@ describe('DownloadsPage deck selection', () => {
       (dialog: HTMLElement) =>
         fireEvent.click(within(dialog).getByRole('button', { name: 'Close' })),
     ],
-    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    [
+      'Escape',
+      (dialog: HTMLElement) => act(() => (dialog as HTMLDialogElement).close()),
+    ],
   ])(
-    'puts focus back on the bar Download button after %s closes the dialog',
+    'puts focus back on the bar Download button after %s closes the modal dialog',
     (_label, close) => {
-      mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
-      renderPage();
-      close(openDialog());
+      const restoreDialog = actAsModalDialog();
+      try {
+        mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
+        renderPage();
+        const dialog = openDialog();
+        expect(dialog).toHaveAttribute('open');
+        close(dialog);
 
-      expect(screen.queryByRole('dialog')).toBeNull();
-      expect(document.activeElement).toBe(
-        within(bar()).getByRole('button', { name: 'Download' })
-      );
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.activeElement).toBe(
+          within(bar()).getByRole('button', { name: 'Download' })
+        );
+      } finally {
+        restoreDialog();
+      }
     }
   );
 
@@ -458,6 +493,46 @@ describe('DownloadsPage deck selection', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it('sizes the room it reserves from the height the bar actually has', () => {
+    let resizeBar: (() => void) | null = null;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resizeBar = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {
+          resizeBar = null;
+        }
+      }
+    );
+    let barHeight = 96;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const height = this.getAttribute('role') === 'status' ? barHeight : 0;
+        return DOMRect.fromRect({ x: 0, y: 0, width: 0, height });
+      }
+    );
+    try {
+      mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
+      renderPage();
+      fireEvent.click(box('Biology'));
+
+      expect(bar().style.getPropertyValue('--selection-bar-height')).toBe(
+        '96px'
+      );
+      barHeight = 412.5;
+      act(() => resizeBar?.());
+      expect(bar().style.getPropertyValue('--selection-bar-height')).toBe(
+        '413px'
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps a long list of decks no longer stored inside a bar that scrolls', async () => {
     mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
     selectionResponse = readySelection(10);
@@ -469,12 +544,5 @@ describe('DownloadsPage deck selection', () => {
     await within(bar()).findByRole('button', { name: 'Dismiss' });
     const panel = within(bar()).getByRole('status');
     expect(within(panel).getAllByRole('listitem')).toHaveLength(10);
-    const css = readFileSync(
-      join(__dirname, 'components/DeckSelection/DeckSelection.module.css'),
-      'utf8'
-    );
-    expect(css).toMatch(
-      /\.barInner \{[^}]*max-height: calc\(\s*100dvh -[^;]+\);[^}]*overflow-y: auto;/
-    );
   });
 });

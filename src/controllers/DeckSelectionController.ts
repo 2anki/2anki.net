@@ -47,6 +47,15 @@ function ownerOf(res: Response): string {
   return String(res.locals.owner);
 }
 
+function sendExpired(req: Request, res: Response) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Vary', 'Accept');
+  if (prefersHtml(req)) {
+    return res.status(404).send(DownloadExpiredPage());
+  }
+  return res.status(404).json({ message: 'Download link expired' });
+}
+
 class DeckSelectionController {
   private readonly idleMs: number;
 
@@ -106,24 +115,28 @@ class DeckSelectionController {
     const owner = ownerOf(res);
     const found = await findSelectionFile(owner, String(req.params.token));
     if (found == null) {
-      res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('Vary', 'Accept');
-      if (prefersHtml(req)) {
-        return res.status(404).send(DownloadExpiredPage());
-      }
-      return res.status(404).json({ message: 'Download link expired' });
+      return sendExpired(req, res);
+    }
+    let handle: fs.promises.FileHandle;
+    try {
+      handle = await fs.promises.open(found.path, 'r');
+    } catch {
+      return sendExpired(req, res);
     }
     let size: number;
     try {
-      size = (await fs.promises.stat(found.path)).size;
+      size = (await handle.stat()).size;
     } catch {
-      return res.status(404).json({ message: 'Download link expired' });
+      await handle.close();
+      return sendExpired(req, res);
     }
     if (res.destroyed || res.closed) {
+      await handle.close();
       return;
     }
     const closeDownload = openDownload(owner, path.basename(found.path), size);
     if (closeDownload == null) {
+      await handle.close();
       return res.status(409).json({ code: 'download_in_progress' });
     }
     let file: fs.ReadStream | undefined;
@@ -133,7 +146,11 @@ class DeckSelectionController {
     }, this.deadlineMs(size));
     const finish = () => {
       clearTimeout(deadline);
-      file?.destroy();
+      if (file == null) {
+        void handle.close().catch(() => undefined);
+      } else {
+        file.destroy();
+      }
       closeDownload();
     };
     res.on('close', () => {
@@ -143,7 +160,7 @@ class DeckSelectionController {
       }
     });
     try {
-      file = fs.createReadStream(found.path);
+      file = handle.createReadStream();
       track('deck_downloaded', {
         userId: Number(owner),
         props: { selection: found.format, deck_count: found.deckCount },
