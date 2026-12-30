@@ -107,4 +107,15 @@ describe('translation review pass', () => {
       expect(matches).toHaveLength(expectedCount);
     }
   );
+
+  it('no nl locale file calls the free plan a subscription', () => {
+    const offenders = Object.entries(modules)
+      .filter(([path]) => path.startsWith('./locales/nl/'))
+      .flatMap(([path, loaded]) =>
+        collectStrings(loaded.default)
+          .filter((value) => /gratis abonnement/i.test(value))
+          .map((value) => `${path}: ${value}`)
+      );
+    expect(offenders).toEqual([]);
+  });
 });

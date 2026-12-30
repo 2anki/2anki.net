@@ -537,7 +537,7 @@
   "pricing": {
     "kicker": "Abonnementen",
     "title": "Prijzen",
-    "contextBanner": "Je zit op het gratis abonnement — 100 kaarten per maand.",
+    "contextBanner": "Je zit op het gratis plan — 100 kaarten per maand.",
     "introUS": "Gemaakt voor spaced repetition — MCAT, USMLE, toetsen en taalstudie. Zet Notion-pagina's, PDF's en foto's om in Anki-decks met AI — geen account nodig om te beginnen.",
     "introDefault": "Zet Notion-pagina's, PDF's en foto's om in Anki-decks met AI — geen account nodig om te beginnen. Meld je gratis aan voor 100 kaarten per maand, en betaal daarna eenmalig per dag of per week.",
     "payOnceSection": "Betaal eenmalig — geen abonnement",
@@ -765,12 +765,12 @@
     "emptyDeckNotionEmptyPage": "Deze Notion-pagina lijkt leeg, of 2anki kan niet zien wat erop staat. Voeg 2anki toe aan deze pagina en de subpagina's via het menu Verbindingen in Notion en converteer opnieuw.",
     "emptyDeckEmptyAnswers": "Je toggles hebben geen antwoord erin. Zet in Notion een antwoord in elke toggle en converteer opnieuw.",
     "emptyDeckAnswersNotLoaded": "2anki kon de antwoorden in je toggles niet uit Notion laden. Converteer over een minuut opnieuw.",
-    "emptyDeckTruncated": "Het gratis abonnement leest de eerste 100 blokken van een pagina, en daarin zaten geen kaarten. Zet je toggles bovenaan de pagina, of upgrade om de hele pagina te converteren.",
+    "emptyDeckTruncated": "Het gratis plan leest de eerste 100 blokken van een pagina, en daarin zaten geen kaarten. Zet je toggles bovenaan de pagina, of upgrade om de hele pagina te converteren.",
     "emptyDeckNotShared": "Een deel van deze pagina staat op pagina's die 2anki niet kan zien, zoals de bron van een gesynchroniseerd blok. Voeg 2anki toe aan die pagina's via het menu Verbindingen in Notion en converteer opnieuw.",
     "connectNotionDocs": "Zo deel je een pagina met 2anki",
     "rescueLeadNotion": "Je kunt toch kaarten maken van deze pagina:",
     "rescueBuilding": "Je deck wordt gemaakt.",
-    "rescueOneAtATime": "Het gratis abonnement zet één pagina tegelijk om. Wacht tot de huidige klaar is en probeer het dan opnieuw.",
+    "rescueOneAtATime": "Het gratis plan zet één pagina tegelijk om. Wacht tot de huidige klaar is en probeer het dan opnieuw.",
     "rescueAlreadyRunning": "Deze pagina wordt al omgezet. Het deck verschijnt hier zodra het klaar is.",
     "rescueFailed": "Dit deck kon niet worden gestart. Probeer het opnieuw.",
     "rescueLimitReached": "Je hebt je {{limit}} gratis kaarten deze maand bereikt."
