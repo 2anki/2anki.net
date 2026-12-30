@@ -338,7 +338,7 @@
           "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
         },
         "1": {
-          "title": "Obrazy przechodzą w pliku .zip",
+          "title": "Obrazy przenosisz w pliku .zip",
           "body": "Prześlij notatkę razem z jej obrazami w pliku .zip, a obrazy zapisane jako ![](image.png) pojawią się na karcie. Osadzenia ![[image]] z Obsidiana zostają tekstem."
         },
         "2": {
@@ -1092,7 +1092,7 @@
           "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
         },
         "1": {
-          "title": "Obrazy przechodzą w pliku .zip",
+          "title": "Obrazy przenosisz w pliku .zip",
           "body": "Prześlij notatkę razem z jej obrazami w pliku .zip, a obrazy zapisane jako ![](image.png) pojawią się na karcie. Osadzenia ![[image]] z Obsidiana zostają tekstem."
         },
         "2": {
@@ -2404,7 +2404,7 @@
           "body": "{{c1::...}} staje się prawdziwą kartą cloze w Anki, a nie zwykłym tekstem."
         },
         "1": {
-          "title": "Obrazy przechodzą w pliku .zip",
+          "title": "Obrazy przenosisz w pliku .zip",
           "body": "Prześlij notatkę razem z jej obrazami w pliku .zip, a obrazy zapisane jako ![](image.png) pojawią się na karcie. Osadzenia ![[image]] z Obsidiana zostają tekstem."
         },
         "2": {

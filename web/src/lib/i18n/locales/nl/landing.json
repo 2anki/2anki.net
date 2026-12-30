@@ -347,7 +347,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {
@@ -365,7 +365,7 @@
         },
         "3": {
           "q": "Wat als mijn bestand duizenden bullets heeft?",
-          "a": "Elk opsommingsteken op het hoogste niveau wordt een kaart. Het gratis abonnement bevat 100 kaarten per maand; met een abonnement vervalt die grens. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
+          "a": "Elk opsommingsteken op het hoogste niveau wordt een kaart. Het gratis plan bevat 100 kaarten per maand; met een abonnement vervalt die grens. De gratis uploadlimiet is 100 MB; daarboven splits je het bestand of upload je een zip met kleinere bestanden."
         }
       },
       "relatedLinks": {
@@ -1101,7 +1101,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {
@@ -2277,7 +2277,7 @@
         },
         "3": {
           "q": "Wordt elke rij echt één kaart?",
-          "a": "Ja. Eén rij erin, één kaart eruit, dus een woordenlijst van 200 rijen levert 200 kaarten op. Het gratis abonnement bevat 100 kaarten per maand; met een abonnement vervalt die grens."
+          "a": "Ja. Eén rij erin, één kaart eruit, dus een woordenlijst van 200 rijen levert 200 kaarten op. Het gratis plan bevat 100 kaarten per maand; met een abonnement vervalt die grens."
         },
         "4": {
           "q": "Kan ik een Excel-bestand op dezelfde manier omzetten?",
@@ -2363,7 +2363,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {
@@ -2413,7 +2413,7 @@
         },
         "3": {
           "title": "Opmaak, geen symbolen",
-          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven * of - tekens."
+          "body": "Vet, cursief en lijsten verschijnen als echte opmaak op de kaart, niet als overgebleven tekens zoals * of -."
         }
       },
       "faqs": {

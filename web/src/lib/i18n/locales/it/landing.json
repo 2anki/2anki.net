@@ -353,7 +353,7 @@
       "faqs": {
         "0": {
           "q": "Come vengono create le carte dal mio Markdown?",
-          "a": "Ogni elenco puntato di primo livello diventa il fronte di una carta, e tutto ciò che è rientrato sotto diventa la risposta. La prima riga del file dà il nome al mazzo, quindi inizia il file con un titolo #. Trovi una guida completa nella documentazione."
+          "a": "Ogni punto elenco di primo livello diventa il fronte di una carta, e tutto ciò che è rientrato sotto diventa la risposta. La prima riga del file dà il nome al mazzo, quindi inizia il file con un titolo #. Trovi una guida completa nella documentazione."
         },
         "1": {
           "q": "Posso scrivere le carte come coppie D/R invece che come elenco puntato?",
@@ -1107,7 +1107,7 @@
       "faqs": {
         "0": {
           "q": "Come trasforma il Markdown in carte?",
-          "a": "Ogni elenco puntato di primo livello diventa il fronte di una carta, e tutto ciò che è rientrato sotto diventa la risposta. La prima riga del file dà il nome al mazzo, quindi inizia il file con un titolo #."
+          "a": "Ogni punto elenco di primo livello diventa il fronte di una carta, e tutto ciò che è rientrato sotto diventa la risposta. La prima riga del file dà il nome al mazzo, quindi inizia il file con un titolo #."
         },
         "1": {
           "q": "Posso scrivere coppie domanda-risposta invece di annidare i punti elenco?",
