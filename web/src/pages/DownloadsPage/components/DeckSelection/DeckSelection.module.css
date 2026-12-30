@@ -22,9 +22,8 @@
 
 .barInner {
   position: fixed;
-  right: 0;
+  inset-inline: 0;
   bottom: calc(var(--cookie-banner-reserve, 0px) + var(--space-4));
-  left: 0;
   z-index: 20;
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(
@@ -67,12 +66,12 @@
 .barActions {
   display: flex;
   gap: var(--space-2);
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .missingList {
   margin: 0;
-  padding-left: var(--space-5);
+  padding-inline-start: var(--space-5);
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
@@ -110,7 +109,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-bg-primary);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background var(--transition-fast);
 }

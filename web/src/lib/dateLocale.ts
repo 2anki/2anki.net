@@ -14,6 +14,7 @@ const DATE_LOCALE_LOADERS = new Map<string, DateLocaleLoader>([
   ['pt', () => import('date-fns/locale/pt-BR').then((mod) => mod.ptBR)],
   ['ru', () => import('date-fns/locale/ru').then((mod) => mod.ru)],
   ['zh', () => import('date-fns/locale/zh-CN').then((mod) => mod.zhCN)],
+  ['ar', () => import('date-fns/locale/ar-SA').then((mod) => mod.arSA)],
 ] satisfies [Exclude<SupportedLanguage, 'en'>, DateLocaleLoader][]);
 
 const loadedDateLocales = new Map<string, Locale>();
