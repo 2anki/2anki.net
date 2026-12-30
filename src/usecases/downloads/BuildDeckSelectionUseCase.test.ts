@@ -581,6 +581,129 @@ describe('BuildDeckSelectionUseCase', () => {
     expect(combineSignal?.aborted).toBe(true);
   });
 
+  function earlierSelection(): string {
+    const spoolDir = path.join(spoolBase, 'download-spool');
+    fs.mkdirSync(spoolDir, { recursive: true });
+    const name = `selection-7-${randomUUID()}-2.zip`;
+    fs.writeFileSync(path.join(spoolDir, name), 'earlier');
+    return name;
+  }
+
+  it('leaves no new selection file and keeps the earlier one when the deadline fires after the combiner wrote its output', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const earlier = earlierSelection();
+    const combine: CombineDecks = (outPath, _parent, sources, signal) => {
+      fs.writeFileSync(outPath, 'combined');
+      return new Promise((resolve) => {
+        signal.addEventListener('abort', () => {
+          resolve(
+            sources.map((_, index) => ({
+              index,
+              status: 'merged',
+              notes: 1,
+              duplicates: 0,
+            }))
+          );
+        });
+      });
+    };
+    const useCase = new BuildDeckSelectionUseCase(
+      service,
+      storage(),
+      combine,
+      () => false,
+      { deadlineMs: 50, cooldownMs: 0 }
+    );
+
+    expect(
+      await useCase.execute(OWNER, ['a.apkg', 'b.apkg'], 'merged')
+    ).toEqual({ kind: 'busy' });
+    await vi.waitFor(() =>
+      expect(fs.readdirSync(path.join(spoolBase, 'download-spool'))).toEqual([
+        earlier,
+      ])
+    );
+  });
+
+  it('hands out the token for a file the deadline caught while it was being moved into place', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const earlier = earlierSelection();
+    const rename = fs.promises.rename;
+    vi.spyOn(fs.promises, 'rename').mockImplementation(async (from, to) => {
+      vi.advanceTimersByTime(1000);
+      return rename(from, to);
+    });
+    const useCase = new BuildDeckSelectionUseCase(
+      service,
+      storage(),
+      undefined,
+      undefined,
+      { deadlineMs: 1000, cooldownMs: 0 }
+    );
+
+    try {
+      const outcome = await useCase.execute(OWNER, ['a.apkg', 'b.apkg'], 'zip');
+
+      expect(outcome).toMatchObject({ kind: 'ready' });
+      const token = (outcome as { token: string }).token;
+      expect(fs.readdirSync(path.join(spoolBase, 'download-spool'))).toEqual([
+        `selection-7-${token}-2.zip`,
+      ]);
+      expect(earlier).not.toContain(token);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps an earlier selection a download started streaming while the next one was building', async () => {
+    const earlier = earlierSelection();
+    let release: () => void = () => undefined;
+    const combine: CombineDecks = (outPath, _parent, sources) =>
+      new Promise((resolve) => {
+        release = () => {
+          fs.writeFileSync(outPath, 'combined');
+          resolve(
+            sources.map((_, index) => ({
+              index,
+              status: 'merged',
+              notes: 1,
+              duplicates: 0,
+            }))
+          );
+        };
+      });
+    const useCase = new BuildDeckSelectionUseCase(
+      service,
+      storage(),
+      combine,
+      () => false,
+      NO_COOLDOWN
+    );
+
+    const building = useCase.execute(OWNER, ['a.apkg', 'b.apkg'], 'merged');
+    await vi.waitFor(() =>
+      expect(
+        fs
+          .readdirSync(path.join(spoolBase, 'download-spool'))
+          .some((name) => name.startsWith('build-'))
+      ).toBe(true)
+    );
+    const close = openDownload(OWNER, earlier, 'earlier'.length);
+    try {
+      release();
+      const outcome = await building;
+
+      expect(outcome).toMatchObject({ kind: 'ready' });
+      const token = (outcome as { token: string }).token;
+      expect(
+        fs.readdirSync(path.join(spoolBase, 'download-spool')).sort()
+      ).toEqual([earlier, `selection-7-${token}-2.apkg`].sort());
+    } finally {
+      close?.();
+    }
+  });
+
   it('keeps a user off the slot for a short while after a build, and no one else', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
     await db('uploads').insert([

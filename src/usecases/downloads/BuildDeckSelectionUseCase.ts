@@ -96,14 +96,20 @@ export function forgetDeckSelectionCooldownsForTesting(): void {
   cooledUntil.clear();
 }
 
+interface BuildProgress {
+  committing: boolean;
+}
+
 function busyOnceAborted(
   owner: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  progress: BuildProgress
 ): Promise<DeckSelectionOutcome> {
   return new Promise((resolve) => {
     signal.addEventListener(
       'abort',
       () => {
+        if (progress.committing) return;
         console.warn('Deck selection build ran out of time', { owner });
         resolve({ kind: 'busy' });
       },
@@ -206,13 +212,20 @@ export class BuildDeckSelectionUseCase {
     buildingOwner = owner;
     const deadline = new AbortController();
     const timer = setTimeout(() => deadline.abort(), this.timing.deadlineMs);
+    const progress: BuildProgress = { committing: false };
     try {
       return await Promise.race([
-        this.build(owner, ordered as OwnedFile[], format, deadline.signal),
-        busyOnceAborted(owner, deadline.signal),
+        this.build(
+          owner,
+          ordered as OwnedFile[],
+          format,
+          deadline.signal,
+          progress
+        ),
+        busyOnceAborted(owner, deadline.signal, progress),
       ]);
     } catch (error) {
-      if (!deadline.signal.aborted) throw error;
+      if (progress.committing || !deadline.signal.aborted) throw error;
       return { kind: 'busy' };
     } finally {
       clearTimeout(timer);
@@ -225,7 +238,8 @@ export class BuildDeckSelectionUseCase {
     owner: string,
     files: OwnedFile[],
     format: DeckSelectionFormat,
-    signal: AbortSignal
+    signal: AbortSignal,
+    progress: BuildProgress
   ): Promise<DeckSelectionOutcome> {
     const missing: MissingDeck[] = [];
     const available: Array<{ file: OwnedFile; size: number }> = [];
@@ -294,6 +308,7 @@ export class BuildDeckSelectionUseCase {
         included.length
       );
       signal.throwIfAborted();
+      progress.committing = true;
       await fs.promises.rename(builtPath, finalPath);
       await removeOtherSelectionFiles(owner, finalPath).catch((error) => {
         console.warn('Earlier deck selections not removed', { owner, error });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import sharedStyles from '../../../../styles/shared.module.css';
 import { track } from '../../../../lib/analytics/track';
@@ -28,7 +28,13 @@ function DownloadNotice({
   onDismiss,
 }: Readonly<{ built: BuiltSelection; onDismiss: () => void }>) {
   const { t } = useTranslation('bulkdownload');
+  const dismissRef = useRef<HTMLButtonElement>(null);
   const count = built.included.length;
+
+  useEffect(() => {
+    dismissRef.current?.focus();
+  }, []);
+
   return (
     <>
       <div className={styles.barText}>
@@ -48,6 +54,7 @@ function DownloadNotice({
       </div>
       <div className={styles.barActions}>
         <button
+          ref={dismissRef}
           type="button"
           className={sharedStyles.btnSecondary}
           onClick={onDismiss}
@@ -63,7 +70,13 @@ function SelectionSummary({
   count,
   onClear,
   onDownload,
-}: Readonly<{ count: number; onClear: () => void; onDownload: () => void }>) {
+  downloadRef,
+}: Readonly<{
+  count: number;
+  onClear: () => void;
+  onDownload: () => void;
+  downloadRef: RefObject<HTMLButtonElement | null>;
+}>) {
   const { t } = useTranslation('bulkdownload');
   return (
     <>
@@ -93,6 +106,7 @@ function SelectionSummary({
           {t('clear')}
         </button>
         <button
+          ref={downloadRef}
           type="button"
           className={sharedStyles.btnPrimary}
           onClick={onDownload}
@@ -108,8 +122,14 @@ function SelectionSummary({
 export function DeckSelectionBar({
   selected,
   onClear,
-}: Readonly<{ selected: SelectableDeck[]; onClear: () => void }>) {
+  focusAfterClose,
+}: Readonly<{
+  selected: SelectableDeck[];
+  onClear: () => void;
+  focusAfterClose: RefObject<HTMLElement | null>;
+}>) {
   const { t } = useTranslation('bulkdownload');
+  const downloadRef = useRef<HTMLButtonElement>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [built, setBuilt] = useState<BuiltSelection | null>(null);
   const count = selected.length;
@@ -133,6 +153,21 @@ export function DeckSelectionBar({
     setBuilt(selection);
   }
 
+  function closeDialog() {
+    setDialogOpen(false);
+    downloadRef.current?.focus();
+  }
+
+  function clearSelection() {
+    onClear();
+    focusAfterClose.current?.focus();
+  }
+
+  function dismissNotice() {
+    setBuilt(null);
+    focusAfterClose.current?.focus();
+  }
+
   const showNotice = count === 0 && built != null;
   if (count === 0 && !showNotice) return null;
 
@@ -140,19 +175,20 @@ export function DeckSelectionBar({
     <section className={styles.bar} aria-label={t('barLabel')}>
       <div className={styles.barInner} role="status">
         {showNotice ? (
-          <DownloadNotice built={built} onDismiss={() => setBuilt(null)} />
+          <DownloadNotice built={built} onDismiss={dismissNotice} />
         ) : (
           <SelectionSummary
             count={count}
-            onClear={onClear}
+            onClear={clearSelection}
             onDownload={() => setDialogOpen(true)}
+            downloadRef={downloadRef}
           />
         )}
       </div>
       {dialogOpen && (
         <DeckSelectionDialog
           decks={selected}
-          onClose={() => setDialogOpen(false)}
+          onClose={closeDialog}
           onBuilt={handleBuilt}
         />
       )}

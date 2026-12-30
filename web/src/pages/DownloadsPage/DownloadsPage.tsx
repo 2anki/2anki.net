@@ -445,6 +445,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
     useState(0);
   const hasFailedDelete = failedDeletesSinceLastSuccess > 0;
   const deleteFailedAlertRef = useRef<HTMLDivElement>(null);
+  const deckTableRef = useRef<HTMLTableElement>(null);
   const recordDeleteResult = (result: DeleteResult) => {
     if (result === 'deleted') {
       setFailedDeletesSinceLastSuccess(0);
@@ -781,6 +782,8 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
               <div className={styles.card}>
                 <div style={{ overflowX: 'auto' }}>
                   <table
+                    ref={deckTableRef}
+                    tabIndex={-1}
                     role="table"
                     className={`${styles.table} ${styles.deckTable} ${selection.enabled ? styles.deckTableSelectable : ''}`}
                   >
@@ -1558,13 +1561,6 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                 </div>
               </div>
 
-              {selection.enabled && (
-                <DeckSelectionBar
-                  selected={selection.selectedDecks}
-                  onClear={selection.clear}
-                />
-              )}
-
               {hasDownloaded && (
                 <div className={styles.makeAnotherDeck}>
                   <button
@@ -1605,6 +1601,14 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
               >
                 {formatUpdatedLabel(lastFetchedAt, t)}
               </div>
+
+              {selection.enabled && (
+                <DeckSelectionBar
+                  selected={selection.selectedDecks}
+                  onClear={selection.clear}
+                  focusAfterClose={deckTableRef}
+                />
+              )}
             </div>
           )}
         </>

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { spoolDirectory } from './spool';
+import { openDownloads } from './spoolLedger';
 
 export type DeckSelectionFormat = 'zip' | 'merged';
 
@@ -50,11 +51,17 @@ export async function removeOtherSelectionFiles(
 ): Promise<void> {
   const names = await fs.promises.readdir(spoolDirectory());
   const kept = path.basename(keptPath);
+  const streaming = openDownloads().names;
   await Promise.all(
     names
       .filter((name) => {
         const match = SELECTION_FILE_PATTERN.exec(name);
-        return match != null && match[1] === owner && name !== kept;
+        return (
+          match != null &&
+          match[1] === owner &&
+          name !== kept &&
+          !streaming.has(name)
+        );
       })
       .map((name) =>
         fs.promises.rm(path.join(spoolDirectory(), name), { force: true })

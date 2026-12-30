@@ -27,6 +27,10 @@
   left: 0;
   z-index: 20;
   width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(
+    100dvh - var(--cookie-banner-reserve, 0px) - 2 * var(--space-4)
+  );
+  overflow-y: auto;
   margin-inline: auto;
   animation: barEnter 160ms ease-out;
   display: flex;

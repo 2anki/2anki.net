@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -370,5 +372,109 @@ describe('DownloadsPage deck selection', () => {
 
     expect(box('Biology.apkg')).toBeChecked();
     expect(bar()).toHaveTextContent('1 deck selected');
+  });
+  const readySelection = (missingCount = 0) => ({
+    status: 200,
+    body: {
+      token: 'tok-3',
+      included: [
+        { key: 'deck-1.apkg', name: 'Biology' },
+        { key: 'deck-2.apkg', name: 'History' },
+      ],
+      missing: Array.from({ length: missingCount }, (_, index) => ({
+        key: `gone-${index}.apkg`,
+        name: `Gone ${index}`,
+        reason: 'missing',
+      })),
+    },
+  });
+
+  const openDialog = () => {
+    fireEvent.click(selectAll());
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Download' }));
+    return screen.getByRole('dialog');
+  };
+
+  it.each([
+    [
+      'Cancel',
+      (dialog: HTMLElement) =>
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' })),
+    ],
+    [
+      '×',
+      (dialog: HTMLElement) =>
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Close' })),
+    ],
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+  ])(
+    'puts focus back on the bar Download button after %s closes the dialog',
+    (_label, close) => {
+      mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
+      renderPage();
+      close(openDialog());
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(
+        within(bar()).getByRole('button', { name: 'Download' })
+      );
+    }
+  );
+
+  it('moves focus to Dismiss once the download starts, and to the deck table after it', async () => {
+    mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
+    selectionResponse = readySelection();
+    renderPage();
+    fireEvent.click(
+      within(openDialog()).getByRole('button', { name: 'Download' })
+    );
+
+    const dismiss = await within(bar()).findByRole('button', {
+      name: 'Dismiss',
+    });
+    expect(document.activeElement).toBe(dismiss);
+    fireEvent.click(dismiss);
+    expect(document.activeElement).toBe(screen.getByRole('table'));
+  });
+
+  it('moves focus to the deck table when Clear removes the bar', () => {
+    mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
+    renderPage();
+    fireEvent.click(selectAll());
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Clear' }));
+
+    expect(screen.queryByRole('region', { name: 'Selected decks' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('table'));
+  });
+
+  it('reserves room for the bar below everything else on the page', () => {
+    mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
+    renderPage();
+    fireEvent.click(box('Biology'));
+
+    const updated = screen.getByText(/^Updated /);
+    expect(
+      updated.compareDocumentPosition(bar()) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('keeps a long list of decks no longer stored inside a bar that scrolls', async () => {
+    mockJobs = [buildJob(1, 'Biology'), buildJob(2, 'History')];
+    selectionResponse = readySelection(10);
+    renderPage();
+    fireEvent.click(
+      within(openDialog()).getByRole('button', { name: 'Download' })
+    );
+
+    await within(bar()).findByRole('button', { name: 'Dismiss' });
+    const panel = within(bar()).getByRole('status');
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(10);
+    const css = readFileSync(
+      join(__dirname, 'components/DeckSelection/DeckSelection.module.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /\.barInner \{[^}]*max-height: calc\(\s*100dvh -[^;]+\);[^}]*overflow-y: auto;/
+    );
   });
 });
