@@ -466,7 +466,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
         openWorldHint: false,
       },
       description:
-        "Lists the decks made with 2anki on this account, newest first. These tools cannot read or change the decks in the user's Anki app. Returns up to limit decks (default 20, max 100) plus the total count; a note says how to fetch more when truncated, or what makes a deck when there are none.",
+        "Lists the decks made with 2anki on this account, newest first, with each one's status. These tools cannot read or change the decks in the user's Anki app. Returns up to limit decks (default 20, max 100) plus the total count; a note says how to fetch more when truncated, or what makes a deck when there are none.",
       inputSchema: {
         limit: z
           .number()

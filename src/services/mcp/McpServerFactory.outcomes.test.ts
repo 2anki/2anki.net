@@ -539,7 +539,7 @@ describe('list_my_decks over the connector', () => {
       'create_deck makes one from cards written in the conversation'
     );
     expect(result.content[0].text).toContain(
-      'Each makes an .apkg file that imports into Anki.'
+      'The decks are .apkg files that import into Anki.'
     );
     expect(results).toEqual([
       {
