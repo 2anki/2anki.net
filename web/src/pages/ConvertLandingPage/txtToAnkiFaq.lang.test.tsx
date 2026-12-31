@@ -12,7 +12,10 @@ import { NON_ENGLISH_LANGUAGES } from '../../lib/i18n/supportedLanguages';
 
 type FaqSection = {
   pages: {
-    'convert-txt-to-anki': { faqs: Record<string, { q: string; a: string }> };
+    'convert-txt-to-anki': {
+      subhead: string;
+      faqs: Record<string, { q: string; a: string }>;
+    };
   };
 };
 
@@ -28,6 +31,8 @@ function txtFaqsIn(language: string) {
     ].faqs
   );
 }
+
+const MENTIONS_AI = /(?<!\p{L})(AI|KI|IA|ИИ|SI)(?!\p{L})|Claude|人工智能/u;
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
@@ -67,6 +72,34 @@ describe('the text-file landing FAQ in every other app language', () => {
         expect(screen.getByText(faq.a)).toBeInTheDocument();
       }
       expect(screen.queryByText(txtToAnki.faqs[0].q)).toBeNull();
+    }
+  );
+
+  it.each(NON_ENGLISH_LANGUAGES)(
+    'names the colon and dash separators and the .md limits under %s',
+    (language) => {
+      const [format, , , , , markdown] = txtFaqsIn(language);
+      for (const token of ['::', '：', '80']) {
+        expect(format.a).toContain(token);
+      }
+      expect(markdown.a).toContain('::');
+    }
+  );
+
+  it.each(NON_ENGLISH_LANGUAGES)(
+    'shows a one-line example beside the upload area under %s',
+    async (language) => {
+      await act(() => i18n.changeLanguage(language));
+      const { container } = renderTxtToAnki();
+
+      const subhead =
+        landingResources[`../../lib/i18n/locales/${language}/landing.json`]
+          .pages['convert-txt-to-anki'].subhead;
+      expect(subhead).toContain(' - ');
+      expect(subhead).not.toMatch(MENTIONS_AI);
+      expect(container.querySelector('#upload')?.textContent).toContain(
+        subhead
+      );
     }
   );
 });

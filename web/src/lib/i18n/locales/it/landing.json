@@ -2045,7 +2045,7 @@
     },
     "convert-txt-to-anki": {
       "h1": "Da file di testo ad Anki: trasforma un semplice elenco .txt in flashcard",
-      "subhead": "Carica un semplice file .txt o .md e scarica un mazzo .apkg. Le righe con termine e definizione diventano carte che puoi modificare in Anki.",
+      "subhead": "Carica un semplice file .txt o .md e scarica un mazzo .apkg. Ogni riga con un termine e il suo significato diventa una carta, come 'Mitocondri - la centrale energetica della cellula'. I paragrafi di testo continuo non danno carte.",
       "whatComesAcross": {
         "0": {
           "title": "Le cloze restano cliccabili",
@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Come devo formattare ogni riga del file .txt?",
-          "a": "Metti il termine e il suo significato su una riga, separati da ' - ' o ' = ' (con uno spazio da ogni lato) oppure da un Tab. Per esempio: 'Mitocondri - la centrale energetica della cellula'. Ogni riga diventa una carta."
+          "a": "Metti il termine e il suo significato su una riga, con un separatore tra i due: ' - ' o ' = ' (con uno spazio da ogni lato), un Tab, i due punti seguiti da uno spazio, i due punti doppi (::), i due punti a larghezza piena (：), oppure un trattino medio o lungo con uno spazio da ogni lato. Per esempio: 'Mitocondri - la centrale energetica della cellula' o 'Mitocondri: la centrale energetica della cellula'. Ogni riga diventa una carta. Usa lo stesso separatore in ogni riga. Con i due punti o con un trattino medio o lungo, il termine può avere fino a 80 caratteri, e la maggior parte delle righe del file deve contenere un termine."
         },
         "1": {
           "q": "Posso scrivere invece domande e risposte?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "I semplici paragrafi degli appunti diventano carte?",
-          "a": "No. Una riga ha bisogno di un separatore (' - ', ' = ' o un Tab), oppure di una coppia Q: e A:, per dividersi in fronte e retro. Una riga di testo senza separatore viene saltata invece di diventare una carta vuota. Se hai appunti discorsivi, aggiungi il separatore o usa una struttura a elenco puntato."
+          "a": "No. Una carta ha bisogno di una riga con un termine, un separatore e il suo significato, oppure di una coppia Q: e A:. Una riga di testo senza separatore viene saltata invece di diventare una carta vuota. Un file fatto soprattutto di paragrafi di testo continuo non dà nessuna carta, anche se alcune sue righe hanno i due punti. Se hai appunti discorsivi, riscrivili con un termine e il suo significato per riga."
         },
         "3": {
           "q": "Posso creare carte cloze da un file di testo?",
@@ -2091,7 +2091,7 @@
         },
         "5": {
           "q": "Un .md è diverso da un .txt?",
-          "a": "Un po'. Un .txt viene letto riga per riga, nelle forme descritte sopra. Un .md viene letto prima come Markdown, quindi anche i suoi elenchi puntati annidati e i suoi titoli con testo sotto possono diventare carte."
+          "a": "Un po'. Un .txt viene letto riga per riga, nelle forme descritte sopra. Un .md viene letto prima come Markdown, quindi anche i suoi elenchi puntati annidati e i suoi titoli con testo sotto possono diventare carte. In un .md, i due punti semplici, i due punti a larghezza piena e il trattino medio o lungo non dividono una riga: lì usa ' - ' o '::'."
         }
       },
       "relatedLinks": {

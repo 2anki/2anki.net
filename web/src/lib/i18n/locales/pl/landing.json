@@ -2045,7 +2045,7 @@
     },
     "convert-txt-to-anki": {
       "h1": "Plik tekstowy do Anki: zamień zwykłą listę .txt w fiszki",
-      "subhead": "Prześlij zwykły plik .txt lub .md i pobierz talię .apkg. Wiersze z pojęciem i definicją stają się kartami, które możesz edytować w Anki.",
+      "subhead": "Prześlij zwykły plik .txt lub .md i pobierz talię .apkg. Każdy wiersz z pojęciem i jego znaczeniem staje się kartą, na przykład 'Mitochondria - elektrownia komórki'. Ciągłe akapity tekstu nie dają kart.",
       "whatComesAcross": {
         "0": {
           "title": "Luki cloze pozostają klikalne",
@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Jak sformatować każdy wiersz w pliku .txt?",
-          "a": "Wpisz pojęcie i jego znaczenie w jednym wierszu, oddzielone ' - ' albo ' = ' (ze spacją po obu stronach) lub tabulatorem. Na przykład: 'Mitochondria - elektrownia komórki'. Każdy wiersz staje się jedną kartą."
+          "a": "Wpisz pojęcie i jego znaczenie w jednym wierszu, oddzielone separatorem: ' - ' albo ' = ' (ze spacją po obu stronach), tabulatorem, dwukropkiem ze spacją po nim, podwójnym dwukropkiem (::), dwukropkiem pełnej szerokości (：) albo półpauzą lub pauzą ze spacją po obu stronach. Na przykład: 'Mitochondria - elektrownia komórki' albo 'Mitochondria: elektrownia komórki'. Każdy wiersz staje się jedną kartą. Używaj tego samego separatora w każdym wierszu. Przy dwukropku, półpauzie lub pauzie pojęcie może mieć do 80 znaków, a większość wierszy w pliku musi być wierszami z pojęciem."
         },
         "1": {
           "q": "Czy mogę zamiast tego pisać pytania i odpowiedzi?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Czy zwykłe akapity notatek staną się kartami?",
-          "a": "Nie. Wiersz potrzebuje separatora (' - ', ' = ' lub tabulatora) albo pary Q: i A:, żeby podzielić się na przód i tył. Wiersz tekstu bez separatora jest pomijany, zamiast stać się pustą kartą. Jeśli masz notatki ciągłym tekstem, dodaj separator albo użyj struktury z punktami."
+          "a": "Nie. Karta potrzebuje wiersza z pojęciem, separatorem i znaczeniem albo pary Q: i A:. Wiersz tekstu bez separatora jest pomijany, zamiast stać się pustą kartą. Plik złożony głównie z ciągłych akapitów nie daje żadnych kart, nawet jeśli kilka jego wierszy ma dwukropek. Jeśli masz notatki ciągłym tekstem, przepisz je tak, żeby w każdym wierszu było jedno pojęcie i jego znaczenie."
         },
         "3": {
           "q": "Czy mogę robić karty cloze z pliku tekstowego?",
@@ -2091,7 +2091,7 @@
         },
         "5": {
           "q": "Czy .md różni się od .txt?",
-          "a": "Trochę. Plik .txt jest czytany wiersz po wierszu, w formach opisanych wyżej. Plik .md jest najpierw czytany jako Markdown, więc jego zagnieżdżone punkty i nagłówki z tekstem pod spodem też mogą stać się kartami."
+          "a": "Trochę. Plik .txt jest czytany wiersz po wierszu, w formach opisanych wyżej. Plik .md jest najpierw czytany jako Markdown, więc jego zagnieżdżone punkty i nagłówki z tekstem pod spodem też mogą stać się kartami. W pliku .md pojedynczy dwukropek, dwukropek pełnej szerokości oraz półpauza i pauza nie dzielą wiersza: użyj tam ' - ' albo '::'."
         }
       },
       "relatedLinks": {

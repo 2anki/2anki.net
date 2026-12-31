@@ -138,6 +138,67 @@ describe('ConvertLandingPage', () => {
     );
   });
 
+  describe('the text-file page', () => {
+    const txtCopy = CONVERT_LANDING_PAGES.get('txt-to-anki');
+
+    function txtFaqAnswer(question: string): string {
+      const faq = txtCopy?.faqs.find((item) => item.q === question);
+      expect(faq).toBeDefined();
+      return faq?.a ?? '';
+    }
+
+    it('lists every separator a .txt line can split on', () => {
+      const answer = txtFaqAnswer(
+        'How should I format each line in the .txt file?'
+      );
+      for (const separator of [
+        "' - ' or ' = ' (a space on each side), a Tab",
+        'a colon and a space',
+        'a double colon (::)',
+        'a full-width colon (：)',
+        'an en or em dash with a space on each side',
+      ]) {
+        expect(answer).toContain(separator);
+      }
+      expect(answer).toContain(
+        'With a colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines.'
+      );
+    });
+
+    it('says a file of running paragraphs makes no cards', () => {
+      expect(
+        txtFaqAnswer('Will plain paragraphs of notes become cards?')
+      ).toContain(
+        'A file that is mostly running paragraphs makes no cards, even when a few of its lines have a colon.'
+      );
+    });
+
+    it('says which separators a .md does not split on', () => {
+      expect(txtFaqAnswer('Is .md any different from .txt?')).toContain(
+        "In a .md, a single colon, a full-width colon and an en or em dash do not split a line: use ' - ' or '::' there."
+      );
+    });
+
+    it('says beside the upload area that running paragraphs make no cards', () => {
+      const subhead = txtCopy?.subhead ?? '';
+      expect(subhead).toContain('Running paragraphs make no cards.');
+      expect(enLanding.pages['convert-txt-to-anki'].subhead).toBe(subhead);
+
+      const { container } = renderAtSlug('txt-to-anki');
+      const hero = container.querySelector('#upload');
+      expect(hero?.textContent).toContain('Running paragraphs make no cards.');
+      expect(hero?.textContent).toContain('Drop your files here');
+    });
+
+    it('promises no AI step for prose', () => {
+      const shown = [
+        txtCopy?.subhead ?? '',
+        ...(txtCopy?.faqs ?? []).flatMap((faq) => [faq.q, faq.a]),
+      ];
+      expect(shown.filter((text) => /\bAI\b|Claude/.test(text))).toEqual([]);
+    });
+  });
+
   it('renders NotFoundPage for an unknown slug', () => {
     renderAtSlug('unknown-format');
     expect(
