@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "KI-Karteikarten für Anki, aus deinen Notizen geschrieben",
-      "subhead": "Lade ein PDF oder deine Notizen hoch. Mit jedem bezahlten Plan, schon ab einem Day Pass, liest Claude die Datei und schreibt die Karten. Kostenlose Konten bekommen einen Stapel, der aus dem Aufbau der Datei entsteht, bis zu 100 Karten im Monat.",
+      "h1": "KI-Karteikarten-Generator für deine PDFs, Folien und Notizen",
+      "subhead": "Lade ein PDF, Folien oder Notizen hoch, und Claude schreibt die Karten. Ohne Konto siehst du bei einem PDF, einer Markdown- oder Textdatei kostenlos einige KI-Beispielkarten. Den vollständigen KI-Stapel gibt es mit jedem bezahlten Plan, schon ab einem Day Pass.",
+      "steps": {
+        "0": {
+          "title": "Leg deine Datei ab",
+          "body": "Notion-Export, PDF, Word, Markdown oder ein Quizlet-Export."
+        },
+        "1": {
+          "title": "2anki erstellt deinen Stapel",
+          "body": "Meist ein paar Sekunden. Größere Dateien dauern eine Minute."
+        },
+        "2": {
+          "title": "Lerne sie in Anki",
+          "body": "Doppelklicke die .apkg-Datei, um sie in Anki zu öffnen. Anki ist kostenlos für Windows, Mac, Linux und Android."
+        }
+      },
       "faqs": {
         "0": {
           "q": "Was macht die KI?",

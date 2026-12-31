@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "あなたのノートから AI が作る Anki カード",
-      "subhead": "PDF やノートをドロップしてください。Day Pass 以上の有料プランなら、Claude がファイルを読んでカードを書きます。無料アカウントでは、ファイルの構成からデッキを作成します（月 100 枚まで）。",
+      "h1": "PDF・スライド・ノートから作る AI フラッシュカード生成ツール",
+      "subhead": "PDF、スライド、ノートをドロップすると、Claude がカードを書きます。アカウントなしの場合、PDF、Markdown、テキストファイルなら AI カードのサンプルを無料で見られます。AI で作る完全なデッキは、Day Pass 以上の有料プランで利用できます。",
+      "steps": {
+        "0": {
+          "title": "ファイルをドロップ",
+          "body": "Notion エクスポート、PDF、Word、Markdown、または Quizlet エクスポート。"
+        },
+        "1": {
+          "title": "2anki がデッキを作成",
+          "body": "通常は数秒です。大きなファイルは 1 分ほどかかります。"
+        },
+        "2": {
+          "title": "Anki で学習する",
+          "body": ".apkg ファイルをダブルクリックすると Anki で開きます。Anki は Windows、Mac、Linux、Android で無料です。"
+        }
+      },
       "faqs": {
         "0": {
           "q": "AI は何をしますか？",

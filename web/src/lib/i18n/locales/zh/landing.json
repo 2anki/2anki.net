@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "根据你的笔记生成 Anki 的 AI 闪卡",
-      "subhead": "拖入 PDF 或你的笔记。任何付费方案（从 Day Pass 起）都能让 Claude 阅读文件并写出卡片。免费账户会根据文件结构生成牌组，每月最多 100 张卡片。",
+      "h1": "AI 闪卡生成器：用你的 PDF、幻灯片和笔记制卡",
+      "subhead": "拖入 PDF、幻灯片或笔记，Claude 就会写出卡片。未登录时，上传 PDF、Markdown 或文本文件即可免费查看 AI 卡片样例。完整的 AI 牌组包含在任何付费方案中（从 Day Pass 起）。",
+      "steps": {
+        "0": {
+          "title": "拖入你的文件",
+          "body": "Notion 导出文件、PDF、Word、Markdown 或 Quizlet 导出文件。"
+        },
+        "1": {
+          "title": "2anki 生成你的牌组",
+          "body": "通常只需几秒钟。较大的文件需要一分钟。"
+        },
+        "2": {
+          "title": "在 Anki 中学习",
+          "body": "双击 .apkg 文件即可在 Anki 中打开。Anki 在 Windows、Mac、Linux 和 Android 上免费。"
+        }
+      },
       "faqs": {
         "0": {
           "q": "AI 会做什么？",

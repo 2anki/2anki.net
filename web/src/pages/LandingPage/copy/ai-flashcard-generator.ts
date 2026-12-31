@@ -1,4 +1,5 @@
 import type { LandingCopy } from '../types';
+import { DEFAULT_LANDING_STEPS } from '../landingDefaults';
 
 const aiFlashcardGeneratorCopy: LandingCopy = {
   relatedLinks: [
@@ -12,12 +13,20 @@ const aiFlashcardGeneratorCopy: LandingCopy = {
   ],
   pathname: '/ai-flashcard-generator',
   homeHero: true,
-  title: 'AI flashcard generator for Anki: your notes in, cards out | 2anki',
+  title: 'AI flashcard generator: cards from your PDF or notes | 2anki',
   description:
-    'Upload a PDF or your notes and Claude writes Anki cards from them. AI cards come with any paid plan, starting with a Day Pass. Converting without AI is free up to 100 cards a month.',
-  h1: 'AI flashcards for Anki, written from your notes',
+    'Drop a PDF or notes and Claude writes Anki flashcards. With no account, a PDF or text file shows sample AI cards free. The full AI deck comes with a paid plan.',
+  h1: 'AI flashcard generator for your PDFs, slides, and notes',
   subhead:
-    "Drop a PDF or your notes. Any paid plan, from a Day Pass up, lets Claude read the file and write the cards. Free accounts get a deck built from the file's structure, up to 100 cards a month.",
+    'Drop a PDF, slides, or notes and Claude writes the cards. With no account, a PDF, Markdown, or text file shows you sample AI cards free. The full AI deck comes with any paid plan, from a Day Pass up.',
+  steps: [
+    DEFAULT_LANDING_STEPS[0],
+    DEFAULT_LANDING_STEPS[1],
+    {
+      title: 'Study them in Anki',
+      body: 'Double-click the .apkg file to open it in Anki. Anki is free on Windows, Mac, Linux, and Android.',
+    },
+  ],
   faqs: [
     {
       q: 'What does the AI do?',
