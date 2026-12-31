@@ -1,6 +1,7 @@
 {
   "title": "Não conseguimos separar as perguntas das respostas",
   "switchTitle": "Escolha como o seu documento está escrito",
+  "switchBody": "Escolha como {{filename}} está escrito e o 2anki cria o baralho de novo. Você não precisa enviá-lo outra vez.",
   "savedMissed": "Sua escolha salva, {{layout}}, não serviu para este documento.",
   "freeLimit": "Só o baralho que você criar conta para o seu limite mensal.",
   "legend": "Como o seu documento está escrito?",

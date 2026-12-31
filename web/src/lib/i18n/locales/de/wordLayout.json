@@ -1,6 +1,7 @@
 {
   "title": "Wir konnten die Fragen nicht von den Antworten unterscheiden",
   "switchTitle": "Wähle, wie dein Dokument aufgebaut ist",
+  "switchBody": "Wähle, wie {{filename}} aufgebaut ist, und 2anki erstellt den Stapel neu. Du musst es nicht erneut hochladen.",
   "savedMissed": "Deine gespeicherte Wahl, {{layout}}, passt nicht zu diesem Dokument.",
   "freeLimit": "Nur der Stapel, den du erstellst, zählt für dein Monatslimit.",
   "legend": "Wie ist dein Dokument aufgebaut?",

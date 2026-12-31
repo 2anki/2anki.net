@@ -1,6 +1,7 @@
 {
   "title": "Nous n'avons pas pu distinguer les questions des réponses",
   "switchTitle": "Choisis comment ton document est rédigé",
+  "switchBody": "Choisis comment {{filename}} est rédigé et 2anki refait le paquet. Inutile de le téléverser à nouveau.",
   "savedMissed": "Ton choix enregistré, {{layout}}, ne convient pas à ce document.",
   "freeLimit": "Seul le paquet que tu crées compte dans ta limite mensuelle.",
   "legend": "Comment ton document est-il rédigé ?",

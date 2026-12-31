@@ -1,6 +1,7 @@
 {
   "title": "We couldn't tell the questions from the answers",
   "switchTitle": "Choose how your document is written",
+  "switchBody": "Pick how {{filename}} is written and 2anki makes the deck again. You don't need to upload it again.",
   "savedMissed": "Your saved choice, {{layout}}, didn't fit this document.",
   "freeLimit": "Only the deck you make counts toward your monthly limit.",
   "legend": "How is your document written?",

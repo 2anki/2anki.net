@@ -1739,6 +1739,7 @@ function UploadForm({
     setWordChoice(null);
     setWordLayoutMade(null);
     setWordLayoutGuessedFrom(null);
+    setWordChoiceFromDeck(false);
     setKeptFiles({ files, owner: sender });
   };
 

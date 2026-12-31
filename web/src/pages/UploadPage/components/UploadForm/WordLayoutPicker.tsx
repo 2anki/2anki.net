@@ -221,7 +221,10 @@ export default function WordLayoutPicker({
         {reopenedFromDeck ? t('switchTitle') : t('title')}
       </p>
       <p className={formStyles.emptyBody}>
-        <WithFilename text={nameText('body')} filename={filename} />
+        <WithFilename
+          text={nameText(reopenedFromDeck ? 'switchBody' : 'body')}
+          filename={filename}
+        />
       </p>
       {prompt.savedLayout != null && (
         <p className={formStyles.emptyBody}>

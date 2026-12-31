@@ -1,6 +1,7 @@
 {
   "title": "我们无法区分问题和答案",
   "switchTitle": "请选择你的文档是怎么写的",
+  "switchBody": "请选择 {{filename}} 的写法，2anki 会重新生成牌组。你不需要再次上传。",
   "savedMissed": "你保存的选择“{{layout}}”不适用于这份文档。",
   "freeLimit": "只有你最终生成的牌组才会计入每月额度。",
   "legend": "你的文档是怎么写的？",

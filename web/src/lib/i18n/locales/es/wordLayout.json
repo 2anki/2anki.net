@@ -1,6 +1,7 @@
 {
   "title": "No pudimos distinguir las preguntas de las respuestas",
   "switchTitle": "Elige cómo está escrito tu documento",
+  "switchBody": "Elige cómo está escrito {{filename}} y 2anki vuelve a crear el mazo. No hace falta que lo subas de nuevo.",
   "savedMissed": "Tu elección guardada, {{layout}}, no encaja con este documento.",
   "freeLimit": "Solo el mazo que crees cuenta para tu límite mensual.",
   "legend": "¿Cómo está escrito tu documento?",

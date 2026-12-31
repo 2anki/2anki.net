@@ -1,6 +1,7 @@
 {
   "title": "We konden de vragen niet van de antwoorden onderscheiden",
   "switchTitle": "Kies hoe je document geschreven is",
+  "switchBody": "Kies hoe {{filename}} geschreven is en 2anki maakt het deck opnieuw. Je hoeft het niet opnieuw te uploaden.",
   "savedMissed": "Je opgeslagen keuze, {{layout}}, past niet bij dit document.",
   "freeLimit": "Alleen het deck dat je maakt telt mee voor je maandlimiet.",
   "legend": "Hoe is je document geschreven?",

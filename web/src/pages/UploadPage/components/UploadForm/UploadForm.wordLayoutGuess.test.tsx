@@ -240,6 +240,10 @@ describe('UploadForm: the layout a visitor without an account got first', () => 
       expect(liveRegion(container)?.textContent).toBe(`${SWITCH_TITLE}.`)
     );
     expect(screen.queryByText(COULD_NOT_TELL)).toBeNull();
+    expect(screen.queryByText(/nothing on the back/)).toBeNull();
+    expect(
+      screen.getByText(/is written and 2anki makes the deck again/)
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('radio', { name: 'Term and definition on one line' })
     ).toBeChecked();
@@ -256,7 +260,7 @@ describe('UploadForm: the layout a visitor without an account got first', () => 
 
     await waitFor(() => expect(uploadsIn(fetchMock)).toHaveLength(2));
     await waitFor(() =>
-      expect(liveRegion(container)?.textContent).toMatch(/./)
+      expect(liveRegion(container)?.textContent).toBe('Conversion failed.')
     );
     await settle();
     expect(screen.queryByText(MADE_WITH_TERMS)).toBeNull();
@@ -332,7 +336,10 @@ describe('UploadForm: the layout a visitor without an account got first', () => 
     const { container } = renderForm();
     await submitFiles(container, ['notes.docx']);
 
-    await waitFor(() => expect(uploadsIn(fetchMock)).toHaveLength(1));
+    const shown = await screen.findAllByText(SIGNED_IN_SINCE);
+    expect(
+      shown.filter((element) => element.closest('output') == null)
+    ).toHaveLength(1);
     await settle();
     expect(uploadsIn(fetchMock)).toHaveLength(1);
     expect(trackMock).not.toHaveBeenCalledWith(
