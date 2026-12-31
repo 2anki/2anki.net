@@ -110,7 +110,7 @@ const EMPTY_BACK_MESSAGE =
   'Some cards have an empty back. Every card needs both a front and a back.';
 const GENERIC_CONVERT_ERROR = 'Could not convert this input.';
 const NO_DECKS_YET_NOTE =
-  'No decks yet. create_deck makes one from cards written in the conversation; convert_to_deck makes one from pasted notes, a shared file or a link; photo_to_deck reads cards from a photo of notes.';
+  "No decks made with 2anki yet. These tools cannot read or change the decks in the user's Anki app. create_deck makes one from cards written in the conversation; convert_to_deck makes one from pasted notes, a shared file or a link; photo_to_deck reads cards from a photo of notes for create_deck to build into a deck. The decks are .apkg files that import into Anki.";
 const MONTHLY_LIMIT_CODE = 'monthly_limit';
 export const MONTHLY_PHOTO_LIMIT_CODE = 'monthly_photo_limit';
 const HELD_FOR_PLAN_CODE = 'held_for_plan';

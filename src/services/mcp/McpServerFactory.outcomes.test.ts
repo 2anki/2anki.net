@@ -521,7 +521,7 @@ describe('list_my_decks over the connector', () => {
     ]);
   });
 
-  it('tells a new account with no decks how one gets made, and records the empty list', async () => {
+  it("tells a new account with no decks how one gets made, that its Anki app's decks are not listed, and records the empty list", async () => {
     const { client, results } = await connect({ jobs: async () => [] });
 
     const result = await call(client, 'list_my_decks', {});
@@ -530,10 +530,16 @@ describe('list_my_decks over the connector', () => {
     expect(result.structuredContent).toMatchObject({
       decks: [],
       total: 0,
-      note: expect.stringContaining('No decks yet.'),
+      note: expect.stringContaining('No decks made with 2anki yet.'),
     });
     expect(result.content[0].text).toContain(
+      "These tools cannot read or change the decks in the user's Anki app."
+    );
+    expect(result.content[0].text).toContain(
       'create_deck makes one from cards written in the conversation'
+    );
+    expect(result.content[0].text).toContain(
+      'The decks are .apkg files that import into Anki.'
     );
     expect(results).toEqual([
       {
@@ -555,7 +561,7 @@ describe('list_my_decks over the connector', () => {
 
     expect(result.isError).not.toBe(true);
     expect(result.structuredContent).toEqual({ decks: [], total: 0 });
-    expect(result.content[0].text).not.toContain('No decks yet');
+    expect(result.content[0].text).not.toContain('No decks made with 2anki');
     expect(results).toEqual([
       {
         tool: 'list_my_decks',
