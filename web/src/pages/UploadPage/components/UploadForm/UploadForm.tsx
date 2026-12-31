@@ -5358,23 +5358,7 @@ function UploadForm({
   };
 
   const renderWordLayoutNoFitOffer = () => {
-    if (wordLayoutClaudeOffered) {
-      return (
-        <div className={formStyles.aiRescueActions}>
-          <p className={formStyles.rescueLead}>
-            {t('upload.form.aiRescueLead')}
-          </p>
-          <button
-            type="button"
-            className={formStyles.aiRescueButton}
-            disabled={resendPending}
-            onClick={() => handleWordLayoutMake('claude', false)}
-          >
-            {t(wordLayoutLabelKey('claude'))}
-          </button>
-        </div>
-      );
-    }
+    if (wordLayoutClaudeOffered) return null;
     return (
       <div className={formStyles.aiRescueActions}>
         <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>

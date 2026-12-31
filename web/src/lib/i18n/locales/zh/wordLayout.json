@@ -21,9 +21,10 @@
   "savedForWord": "已保存为你的 Word 文件的默认设置。",
   "savedForWordLink": "在“卡片选项”中更改",
   "noFitTitle": "我们在这份文档中找不到答案",
-  "noFitPrimary": "换一个文件",
+  "noFitHowTo": "要让答案出现在背面，请把每个问题设为标题（Word 中的“标题 1”或“标题 2”），在下面写上答案，然后重新上传。",
+  "noFitDocs": "2anki 如何读取 Word 文件",
   "body_other": "{{filename}} 会生成 {{count}} 张背面为空的卡片。请选择它的写法，2anki 会重新生成牌组。你不需要再次上传。",
-  "noFitBody_other": "{{filename}} 会生成 {{count}} 张背面为空的卡片，而且常见的排版都不适用。如果答案在另一个文件里，请把它们补到这个文件中每个问题的下面，然后重新上传。",
+  "noFitBody_other": "{{filename}} 会生成 {{count}} 张背面为空的卡片，而且常见的排版都不适用。",
   "options": {
     "next-line": "每个问题下面是它的答案",
     "labels": "带有“Question:”和“Answer:”这类标签",
