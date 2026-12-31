@@ -954,7 +954,7 @@ describe('McpToolsService.convertToDeck', () => {
       await expect(
         service.convertToDeck({ file: attached }, 'owner', {})
       ).rejects.toThrow(
-        "Couldn't download the attached file. Attach it again, up to 100 MB."
+        "Couldn't download the attached file. Attach it again, up to 100 MB, or send its text in the text field with its file name in filename."
       );
       expect(JSON.stringify(warn.mock.calls)).not.toContain('sig=secret');
       expect(uploadEntry).not.toHaveBeenCalled();
@@ -980,6 +980,30 @@ describe('McpToolsService.convertToDeck', () => {
           {}
         )
       ).rejects.toThrow(/Couldn't download the attached file/);
+      expect(socket).not.toHaveBeenCalled();
+      expect(uploadEntry).not.toHaveBeenCalled();
+    });
+
+    it('points a host that puts a local path in file back to the text field', async () => {
+      const socket = vi.spyOn(axios, 'get');
+      onTestFinished(() => socket.mockRestore());
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const uploadEntry = vi.fn();
+      const { service } = makeService({ uploadEntry });
+
+      await expect(
+        service.convertToDeck(
+          {
+            file: {
+              ...attached,
+              download_url: '/mnt/user-data/uploads/vocab.csv',
+            },
+          },
+          'owner',
+          {}
+        )
+      ).rejects.toThrow(/send its text in the text field/);
       expect(socket).not.toHaveBeenCalled();
       expect(uploadEntry).not.toHaveBeenCalled();
     });

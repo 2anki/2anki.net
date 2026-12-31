@@ -1673,7 +1673,7 @@ export class McpToolsService {
         `[mcp] attached file download failed: ${error instanceof Error ? error.name : 'unknown'}`
       );
       throw new Error(
-        "Couldn't download the attached file. Attach it again, up to 100 MB."
+        "Couldn't download the attached file. Attach it again, up to 100 MB, or send its text in the text field with its file name in filename."
       );
     }
   }

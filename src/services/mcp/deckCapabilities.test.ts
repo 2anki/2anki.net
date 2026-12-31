@@ -1,6 +1,14 @@
 import { DECK_CAPABILITIES } from './deckCapabilities';
 import { guessMarkdownCards } from '../../lib/parser/guessMarkdownCards';
 
+describe('DECK_CAPABILITIES.inputKinds', () => {
+  it('lists file as an input kind and limits url to https', () => {
+    const kinds = DECK_CAPABILITIES.inputKinds;
+    expect(kinds.filter((k) => k.startsWith('file — '))).toHaveLength(1);
+    expect(kinds.find((k) => k.startsWith('url — '))).toContain('https');
+  });
+});
+
 describe('DECK_CAPABILITIES.inputFormats', () => {
   it('documents the four verified structures', () => {
     expect(
