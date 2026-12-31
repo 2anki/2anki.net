@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-31-txt-term-colon-lines",
+  "date": "2026-12-31",
+  "type": "fix",
+  "title": "Text files written as Term: definition or Term – definition lines become one card per line"
+}

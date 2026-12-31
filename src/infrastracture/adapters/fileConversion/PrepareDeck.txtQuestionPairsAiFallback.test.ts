@@ -43,9 +43,16 @@ const QUESTION_PAIRS = [
   'A: Teal',
 ].join('\n');
 
-const PAIR_FACES = [
+const QUESTION_PAIR_FACES = [
   ['Zorb shape?', 'Round'],
   ['Gax colour?', 'Teal'],
+];
+
+const TERM_LINES = ['Zorb: round', 'Gax – teal'].join('\n');
+
+const TERM_LINE_FACES = [
+  ['Zorb', 'round'],
+  ['Gax', 'teal'],
 ];
 
 type Caller = Omit<Partial<Parameters<typeof PrepareDeck>[0]>, 'noLimits'> & {
@@ -67,125 +74,131 @@ function claudeOn(): CardOption {
   });
 }
 
-describe('PrepareDeck: Q: and A: pairs in a .txt when AI cards were asked for', () => {
-  const workspaces: Workspace[] = [];
-  const skipCreateDeck = process.env.SKIP_CREATE_DECK;
+describe.each([
+  ['Q: and A: pairs', QUESTION_PAIRS, QUESTION_PAIR_FACES],
+  ['term lines', TERM_LINES, TERM_LINE_FACES],
+])(
+  'PrepareDeck: %s in a .txt when AI cards were asked for',
+  (_shape, contents, expectedFaces) => {
+    const workspaces: Workspace[] = [];
+    const skipCreateDeck = process.env.SKIP_CREATE_DECK;
 
-  beforeAll(() => {
-    process.env.SKIP_CREATE_DECK = 'true';
-  });
-
-  afterAll(() => {
-    if (skipCreateDeck == null) {
-      delete process.env.SKIP_CREATE_DECK;
-    } else {
-      process.env.SKIP_CREATE_DECK = skipCreateDeck;
-    }
-  });
-
-  beforeEach(() => {
-    setupTests();
-    vi.clearAllMocks();
-    getAiBudgetStatus.mockResolvedValue({ exhausted: false, balance: null });
-  });
-
-  afterEach(() => {
-    for (const used of workspaces.splice(0)) {
-      fs.rmSync(used.location, { recursive: true, force: true });
-    }
-  });
-
-  async function convert(caller: Caller = { noLimits: true }) {
-    const workspace = new Workspace(true, 'fs');
-    workspaces.push(workspace);
-    const result = await PrepareDeck({
-      name: 'quiz.txt',
-      files: [{ name: 'quiz.txt', contents: Buffer.from(QUESTION_PAIRS) }],
-      settings: claudeOn(),
-      workspace,
-      ...caller,
+    beforeAll(() => {
+      process.env.SKIP_CREATE_DECK = 'true';
     });
-    return (result?.deck ?? [])
-      .flatMap((deck) => deck.cards)
-      .map((card) => [card.name, card.back]);
-  }
 
-  it('reads the pairs for a pass holder resuming an AI preview when the AI pass makes no cards', async () => {
-    generateDeckInfo.mockResolvedValueOnce([]);
+    afterAll(() => {
+      if (skipCreateDeck == null) {
+        delete process.env.SKIP_CREATE_DECK;
+      } else {
+        process.env.SKIP_CREATE_DECK = skipCreateDeck;
+      }
+    });
 
-    const faces = await convert({ noLimits: true, anonymousPassId: 7 });
+    beforeEach(() => {
+      setupTests();
+      vi.clearAllMocks();
+      getAiBudgetStatus.mockResolvedValue({ exhausted: false, balance: null });
+    });
 
-    expect(getAiBudgetStatus).toHaveBeenCalledWith(
-      expect.objectContaining({ anonymousPassId: 7 })
-    );
-    expect(generateDeckInfo).toHaveBeenCalledTimes(1);
-    expect(faces).toEqual(PAIR_FACES);
-  });
+    afterEach(() => {
+      for (const used of workspaces.splice(0)) {
+        fs.rmSync(used.location, { recursive: true, force: true });
+      }
+    });
 
-  it.each<[string, Omit<Caller, 'noLimits'>]>([
-    ['the free gift', { aiGift: 'only' }],
-    ['bought credits', { boughtCredits: true }],
-  ])(
-    'cuts the pairs to the cards left this month for an account on %s when the AI pass makes no cards',
-    async (_funding, credits) => {
+    async function convert(caller: Caller = { noLimits: true }) {
+      const workspace = new Workspace(true, 'fs');
+      workspaces.push(workspace);
+      const result = await PrepareDeck({
+        name: 'quiz.txt',
+        files: [{ name: 'quiz.txt', contents: Buffer.from(contents) }],
+        settings: claudeOn(),
+        workspace,
+        ...caller,
+      });
+      return (result?.deck ?? [])
+        .flatMap((deck) => deck.cards)
+        .map((card) => [card.name, card.back]);
+    }
+
+    it('reads the pairs for a pass holder resuming an AI preview when the AI pass makes no cards', async () => {
       generateDeckInfo.mockResolvedValueOnce([]);
 
-      const faces = await convert({
-        noLimits: false,
-        userId: 12345,
-        cardLimit: 1,
-        ...credits,
-      });
+      const faces = await convert({ noLimits: true, anonymousPassId: 7 });
+
+      expect(getAiBudgetStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ anonymousPassId: 7 })
+      );
+      expect(generateDeckInfo).toHaveBeenCalledTimes(1);
+      expect(faces).toEqual(expectedFaces);
+    });
+
+    it.each<[string, Omit<Caller, 'noLimits'>]>([
+      ['the free gift', { aiGift: 'only' }],
+      ['bought credits', { boughtCredits: true }],
+    ])(
+      'cuts the pairs to the cards left this month for an account on %s when the AI pass makes no cards',
+      async (_funding, credits) => {
+        generateDeckInfo.mockResolvedValueOnce([]);
+
+        const faces = await convert({
+          noLimits: false,
+          userId: 12345,
+          cardLimit: 1,
+          ...credits,
+        });
+
+        expect(generateDeckInfo).toHaveBeenCalledTimes(1);
+        expect(faces).toEqual([expectedFaces[0]]);
+      }
+    );
+
+    it('reads the pairs when the AI pass makes no cards', async () => {
+      generateDeckInfo.mockResolvedValueOnce([]);
+
+      const faces = await convert();
 
       expect(generateDeckInfo).toHaveBeenCalledTimes(1);
-      expect(faces).toEqual([PAIR_FACES[0]]);
-    }
-  );
+      expect(faces).toEqual(expectedFaces);
+    });
 
-  it('reads the pairs when the AI pass makes no cards', async () => {
-    generateDeckInfo.mockResolvedValueOnce([]);
+    it('reads the pairs for a paying account out of AI credits', async () => {
+      getAiBudgetStatus.mockResolvedValue({ exhausted: true, balance: 0 });
 
-    const faces = await convert();
-
-    expect(generateDeckInfo).toHaveBeenCalledTimes(1);
-    expect(faces).toEqual(PAIR_FACES);
-  });
-
-  it('reads the pairs for a paying account out of AI credits', async () => {
-    getAiBudgetStatus.mockResolvedValue({ exhausted: true, balance: 0 });
-
-    const faces = await convert();
-
-    expect(generateDeckInfo).not.toHaveBeenCalled();
-    expect(faces).toEqual(PAIR_FACES);
-  });
-
-  it.each<[string, Caller, string[][]]>([
-    [
-      'a pass checkout claim',
-      { noLimits: true, anonymousPassId: 7 },
-      PAIR_FACES,
-    ],
-    [
-      'a sign-up claim cut to the cards left',
-      { noLimits: false, userId: 12345, cardLimit: 1 },
-      [PAIR_FACES[0]],
-    ],
-    [
-      'a plan-hold claim after paying',
-      { noLimits: true, userId: 12345 },
-      PAIR_FACES,
-    ],
-  ])(
-    'rebuilds a held pairs .txt without AI for %s',
-    async (_claim, caller, expected) => {
-      const faces = await convert({
-        ...caller,
-        settings: heldWithClaudeOnRebuiltAtClaim(),
-      });
+      const faces = await convert();
 
       expect(generateDeckInfo).not.toHaveBeenCalled();
-      expect(faces).toEqual(expected);
-    }
-  );
-});
+      expect(faces).toEqual(expectedFaces);
+    });
+
+    it.each<[string, Caller, string[][]]>([
+      [
+        'a pass checkout claim',
+        { noLimits: true, anonymousPassId: 7 },
+        expectedFaces,
+      ],
+      [
+        'a sign-up claim cut to the cards left',
+        { noLimits: false, userId: 12345, cardLimit: 1 },
+        [expectedFaces[0]],
+      ],
+      [
+        'a plan-hold claim after paying',
+        { noLimits: true, userId: 12345 },
+        expectedFaces,
+      ],
+    ])(
+      'rebuilds a held pairs .txt without AI for %s',
+      async (_claim, caller, expected) => {
+        const faces = await convert({
+          ...caller,
+          settings: heldWithClaudeOnRebuiltAtClaim(),
+        });
+
+        expect(generateDeckInfo).not.toHaveBeenCalled();
+        expect(faces).toEqual(expected);
+      }
+    );
+  }
+);
