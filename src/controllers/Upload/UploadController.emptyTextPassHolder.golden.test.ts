@@ -57,9 +57,9 @@ import { fakeUploadServiceDeps } from '../../test/fakes/uploadServiceDeps';
 const OWNER = 4242;
 
 const COLON_LIST = [
-  'Osmosis: water moving toward more solute',
-  'Diffusion: particles spreading out',
-  'Active transport: moving against the gradient',
+  'Osmosis:water moving toward more solute',
+  'Diffusion:particles spreading out',
+  'Active transport:moving against the gradient',
 ].join('\n');
 
 const EMPTY_DECK_RESPONSE = {
@@ -73,7 +73,7 @@ const EMPTY_DECK_RESPONSE = {
     empty_reason: 'no_toggles',
     reading: {
       kind: 'document',
-      words: 16,
+      words: 13,
       headings: 0,
       listItems: 0,
       tables: 0,

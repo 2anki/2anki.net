@@ -1,0 +1,166 @@
+{
+  "spaced hyphen rows with colon lines": [
+    {
+      "deckName": "notes",
+      "front": "Gax",
+      "back": "a light gas"
+    },
+    {
+      "deckName": "notes",
+      "front": "Nob",
+      "back": "a door knob"
+    }
+  ],
+  "equals rows with colon lines": [
+    {
+      "deckName": "notes",
+      "front": "Gax",
+      "back": "a light gas"
+    },
+    {
+      "deckName": "notes",
+      "front": "Nob",
+      "back": "a door knob"
+    }
+  ],
+  "tab rows with colon lines": [
+    {
+      "deckName": "notes",
+      "front": "Gax",
+      "back": "a light gas"
+    },
+    {
+      "deckName": "notes",
+      "front": "Nob",
+      "back": "a door knob"
+    },
+    {
+      "deckName": "notes",
+      "front": "Zorb",
+      "back": "round\nFlim: flat"
+    }
+  ],
+  "bullet rows with colon lines": [
+    {
+      "deckName": "notes",
+      "front": "Nob: a door knob\n* Zorb: round\n+ Flim",
+      "back": "flat"
+    }
+  ],
+  "one-comma rows with a colon line": [
+    {
+      "deckName": "notes",
+      "front": "Gax",
+      "back": "the Gax meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Nob",
+      "back": "the Nob meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Zorb",
+      "back": "the Zorb meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Mito",
+      "back": "the Mito meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Ion",
+      "back": "the Ion meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Atom",
+      "back": "the Atom meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Cell",
+      "back": "the Cell meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Gene",
+      "back": "the Gene meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Lipid",
+      "back": "the Lipid meaning"
+    }
+  ],
+  "semicolon rows with a colon row": [
+    {
+      "deckName": "notes",
+      "front": "Gax",
+      "back": "the Gax meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Nob",
+      "back": "the Nob meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Zorb",
+      "back": "the Zorb meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Mito",
+      "back": "the Mito meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Ion",
+      "back": "the Ion meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Atom",
+      "back": "the Atom meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Cell",
+      "back": "the Cell meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Gene",
+      "back": "the Gene meaning"
+    },
+    {
+      "deckName": "notes",
+      "front": "Lipid",
+      "back": "the Lipid meaning"
+    }
+  ],
+  "Q: and A: pairs with colon lines": [
+    {
+      "deckName": "notes",
+      "front": "Zorb shape?",
+      "back": "Round"
+    }
+  ],
+  "a mixed file with a heading, dashes, tabs and colon lines": [
+    {
+      "deckName": "Week three",
+      "front": "Gax",
+      "back": "a light gas"
+    },
+    {
+      "deckName": "Week three",
+      "front": "Zorb",
+      "back": "round"
+    }
+  ],
+  "mostly prose with a few colon lines": {
+    "empty": "no_toggles"
+  }
+}

@@ -27,6 +27,7 @@ import {
   findPlainTextQuestionPairs,
   PlainTextQuestionPair,
 } from './findPlainTextQuestionPairs';
+import { findPlainTextTermLines } from './findPlainTextTermLines';
 
 function isStructuredFlashcard(card: Flashcard): boolean {
   if (isClozeFlashcard(card)) {
@@ -429,9 +430,13 @@ class FallbackParser {
     if (hasCleanCards(result)) {
       return result;
     }
-    const pairs = findPlainTextQuestionPairs(contents);
-    return pairs.length > 0
-      ? this.questionPairDeck(pairs, contents, fileName)
+    const questionPairs = findPlainTextQuestionPairs(contents);
+    if (questionPairs.length > 0) {
+      return this.questionPairDeck(questionPairs, contents, fileName);
+    }
+    const termLines = findPlainTextTermLines(contents);
+    return termLines.length > 0
+      ? this.questionPairDeck(termLines, contents, fileName)
       : result;
   }
 

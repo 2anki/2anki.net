@@ -341,6 +341,11 @@ const UPLOADS = {
   },
   colonList: {
     filename: 'Golden Colon.txt',
+    body: 'Osmosis:water moving toward more solute\nDiffusion:particles spreading out\nActive transport:moving against the gradient',
+    type: 'text/plain',
+  },
+  termList: {
+    filename: 'Golden Terms.txt',
     body: 'Osmosis: water moving toward more solute\nDiffusion: particles spreading out\nActive transport: moving against the gradient',
     type: 'text/plain',
   },
@@ -2679,6 +2684,66 @@ describe('the connector at the monthly card limit', () => {
     ]);
   }, 20_000);
 
+  it('builds a term-line text file fetched by link into a deck', async () => {
+    atCardsUsed(0);
+    connectorFetch.body = Buffer.from(UPLOADS.termList.body);
+    const server = buildMcpServer({
+      owner: String(OWNER),
+      locals: freeLocals,
+      toolsService: connector(),
+      recordToolCall: () => undefined,
+      recordToolResult: () => undefined,
+    });
+    const handler = (
+      server as unknown as {
+        _registeredTools: Record<
+          string,
+          { handler: (args: Record<string, unknown>) => Promise<unknown> }
+        >;
+      }
+    )._registeredTools.convert_to_deck.handler;
+
+    await handler({ url: 'https://example.com/Golden%20Terms.txt' });
+
+    expect(
+      bridgeDecks.map((deck) => deck.cards.map((card) => card.name))
+    ).toEqual([['Osmosis', 'Diffusion', 'Active transport']]);
+    expect(
+      recordedEvents.filter((event) => event.name === 'conversion_failed')
+    ).toEqual([]);
+  }, 20_000);
+
+  it('builds term-line text sent with a .txt filename into a deck', async () => {
+    atCardsUsed(0);
+    const server = buildMcpServer({
+      owner: String(OWNER),
+      locals: freeLocals,
+      toolsService: connector(),
+      recordToolCall: () => undefined,
+      recordToolResult: () => undefined,
+    });
+    const handler = (
+      server as unknown as {
+        _registeredTools: Record<
+          string,
+          { handler: (args: Record<string, unknown>) => Promise<unknown> }
+        >;
+      }
+    )._registeredTools.convert_to_deck.handler;
+
+    await handler({
+      text: UPLOADS.termList.body,
+      filename: 'Golden Terms.txt',
+    });
+
+    expect(
+      bridgeDecks.map((deck) => deck.cards.map((card) => card.name))
+    ).toEqual([['Osmosis', 'Diffusion', 'Active transport']]);
+    expect(
+      recordedEvents.filter((event) => event.name === 'conversion_failed')
+    ).toEqual([]);
+  }, 20_000);
+
   it('keeps a signed-in Drive deck cut at the limit marked as not from the connector', async () => {
     const result = await driveImport('large', {
       ...signedInFree,
@@ -3150,4 +3215,94 @@ describe('a text upload the parser makes no cards from', () => {
       },
     ]);
   }, 20_000);
+});
+
+describe('a text upload of term and definition lines', () => {
+  const payingAccount: Population = {
+    ...signedInFree,
+    locals: { owner: OWNER, patreon: false, subscriber: true },
+  };
+
+  function failures() {
+    return recordedEvents.filter((event) => event.name === 'conversion_failed');
+  }
+
+  it.each([
+    ['signed-out', signedOut],
+    ['signed-out with no anon id yet', { ...signedOut, cookies: {} }],
+    ['signed-out, pass-first arm', signedOutPassFirstArm],
+    ['signed-in free', signedInFree],
+    ['paying', payingAccount],
+    ['the native app', { ...signedInFree, fields: { source: 'app' } }],
+  ] as [string, Population][])(
+    'downloads a three-card deck for %s',
+    async (_label, who) => {
+      const result = await upload('termList', who);
+
+      expect(result).toMatchObject({
+        status: 200,
+        body: { apkg: 'golden-apkg cards=3' },
+        headers: { 'x-card-count': '3' },
+      });
+      expect(failures()).toEqual([]);
+    },
+    20_000
+  );
+
+  it('sends a signed-in free user with no cards left to the monthly limit page', async () => {
+    const result = await upload('termList', {
+      ...signedInFree,
+      cardsUsed: 100,
+    });
+
+    expect(result).toMatchObject({
+      status: 302,
+      headers: {
+        location:
+          '/limit?kind=card_count&used=100&limit=100&reset_on=<next-month>',
+      },
+      cardsCharged: [],
+    });
+    expect(failures()).toEqual([
+      {
+        name: 'conversion_failed',
+        props: expect.objectContaining({
+          reason: 'monthly_limit',
+          input_format: 'txt',
+        }),
+      },
+    ]);
+  }, 20_000);
+
+  it('downloads the line deck for signed-out with AI on when no sample came back', async () => {
+    const result = await upload('termList', {
+      ...signedOut,
+      fields: AI_ON,
+      previewReply: '[]',
+    });
+
+    expect(result).toMatchObject({
+      status: 200,
+      body: { apkg: 'golden-apkg cards=3' },
+      headers: { 'x-ai-preview-unavailable': '1', 'x-card-count': '3' },
+    });
+    expect(failures()).toEqual([]);
+  }, 20_000);
+
+  it.each([
+    ['Google Drive', driveImport],
+    ['Dropbox', dropboxImport],
+  ])(
+    'downloads the deck from a %s import',
+    async (_label, importFile) => {
+      const result = await importFile('termList', signedOut);
+
+      expect(result).toMatchObject({
+        status: 200,
+        body: { apkg: 'golden-apkg cards=3' },
+      });
+      expect(failures()).toEqual([]);
+    },
+    20_000
+  );
 });
