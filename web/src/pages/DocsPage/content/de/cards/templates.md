@@ -19,7 +19,7 @@ Wenn du nur Karten aus deinen Notizen willst, musst du diese Seite nicht anfasse
 
 Öffne [Notiztypen](https://2anki.net/templates/). Suche nach Name, Thema oder Feld. Wähle eine Kategorie, um die Ergebnisse einzugrenzen. Unter **Mehr** findest du Code, Mathe und Naturwissenschaften, den Notion-Stil, Karten zum Eintippen und Bildverdeckung.
 
-- **Community-Vorlagen** zeigen Kartenlayouts von anderen Anki-Nutzern, etwa den Nachtmodus für einfache Karten und Lückentexte.
+- **Community-Vorlagen** enthalten Kartenlayouts von anderen Anki-Nutzern. Ergänze fehlenden Code, übe Gleichungen oder wähle eine Antwort aus und dreh die Karte zur Kontrolle um.
 - **Deine Notiztypen** erscheint, sobald du angemeldet bist und eigene Vorlagen gespeichert hast.
 - **Starter-Notiztypen** enthalten Layouts für Vokabeln, medizinische Begriffe, Code und weitere Lerninhalte.
 - **Offizielle 2anki-Vorlagen** enthalten die Standardvorlagen für die Konvertierung und weitere Designs wie Material und Only Notion.

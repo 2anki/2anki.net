@@ -254,6 +254,44 @@ describe('TemplatesPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('groups tagged starters under Community while respecting saved copies and hidden layouts', async () => {
+    const layout = {
+      ...sampleStarter,
+      id: 'community-prettify-nord',
+      name: 'Prettify Nord',
+      tags: ['community', 'basic'],
+    };
+    const hidden = {
+      ...layout,
+      id: 'community-library',
+      name: 'AnkiForge Library',
+    };
+    getDefaults.mockResolvedValue([sampleStarter, layout, hidden]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [{ ...layout, id: 'saved-copy', name: 'My copy' }],
+      hiddenIds: [hidden.id],
+    });
+    renderPage();
+
+    const community = await screen.findByRole('region', {
+      name: 'Community templates',
+    });
+    expect(within(community).getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      within(community).getByRole('link', { name: 'Customize' })
+    ).toHaveAttribute('href', '/templates/edit/community-prettify-nord');
+    expect(
+      screen.getByRole('region', { name: 'Your note types' })
+    ).toHaveTextContent('My copy');
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.queryByText(hidden.name)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'nord' },
+    });
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(community).toHaveTextContent(layout.name);
+  });
+
   it('puts Community templates first and keeps both Night Mode editor links', async () => {
     getDefaults.mockResolvedValue([{ ...sampleStarter, id: 'starter' }]);
     vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({

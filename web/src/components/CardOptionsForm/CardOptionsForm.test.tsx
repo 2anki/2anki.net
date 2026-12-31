@@ -11,7 +11,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { CardOptionsForm } from './CardOptionsForm';
-import { getOfficialNoteTypes } from '../../lib/backend/templates';
+import {
+  getDefaultNoteTypes,
+  getOfficialNoteTypes,
+} from '../../lib/backend/templates';
 import CardOptionModel from '../../lib/data_layer/model/CardOption';
 import { cancelPendingSync } from '../../lib/data_layer/userPreferencesSync';
 import sharedStyles from '../../styles/shared.module.css';
@@ -186,11 +189,29 @@ describe('CardOptionsForm reset for the account-default view', () => {
   });
 });
 
-it('offers Night Mode as a community note type without changing the selected Anki model name', async () => {
+it('groups community templates from both endpoints without changing Anki model names', async () => {
   localStorage.clear();
   localStorage.setItem('template', 'custom');
   setUserLocalsPaying(false);
   mockGetSettingsCardOptions.mockResolvedValue([]);
+  vi.mocked(getDefaultNoteTypes).mockResolvedValueOnce([
+    {
+      id: 'community-prettify-nord',
+      name: 'Prettify Nord',
+      description: 'Questions grouped by topic',
+      baseType: 'basic',
+      tags: ['community', 'basic'],
+      previewData: {},
+      noteType: {
+        id: 2,
+        name: 'Prettify Nord',
+        type: 0,
+        tmpls: [],
+        flds: [],
+        css: '',
+      },
+    },
+  ]);
   vi.mocked(getOfficialNoteTypes).mockResolvedValueOnce([
     {
       id: 'official-abhiyan-basic',
@@ -220,6 +241,11 @@ it('offers Night Mode as a community note type without changing the selected Ank
     'Community templates'
   );
   expect(option).toHaveValue('Abhiyan Basic');
+  const nord = within(basicPicker).getByRole('option', {
+    name: 'Prettify Nord',
+  });
+  expect(nord.closest('optgroup')).toBe(option.closest('optgroup'));
+  expect(nord).toHaveValue('Prettify Nord');
 });
 
 describe('CardOptionsForm reset clears all stored card options', () => {

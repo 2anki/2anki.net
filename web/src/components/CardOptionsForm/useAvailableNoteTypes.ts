@@ -6,7 +6,7 @@ import {
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
-import { conversionTemplateOrigin } from '../../lib/conversionTemplateOrigin';
+import { isCommunityTemplate } from '../../lib/isCommunityTemplate';
 
 export interface NoteTypeOption {
   value: string;
@@ -43,7 +43,12 @@ function toOption(
   const value = modelName(starter);
   const label =
     starter.name === value ? starter.name : `${starter.name} (${value})`;
-  return { value, label, origin };
+  return {
+    value,
+    label,
+    origin:
+      origin !== 'user' && isCommunityTemplate(starter) ? 'community' : origin,
+  };
 }
 
 function dedupeByValue(options: NoteTypeOption[]): NoteTypeOption[] {
@@ -101,10 +106,7 @@ export function useAvailableNoteTypes(): {
   const options = useMemo<NoteTypeOptions>(() => {
     const tagged = [
       ...user.map((s) => ({ starter: s, origin: 'user' as const })),
-      ...conversions.map((starter) => ({
-        starter,
-        origin: conversionTemplateOrigin(starter.id),
-      })),
+      ...conversions.map((s) => ({ starter: s, origin: 'official' as const })),
       ...starters.map((s) => ({ starter: s, origin: 'starter' as const })),
     ];
 

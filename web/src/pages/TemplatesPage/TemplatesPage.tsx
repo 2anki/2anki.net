@@ -12,7 +12,7 @@ import {
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
-import { conversionTemplateOrigin } from '../../lib/conversionTemplateOrigin';
+import { isCommunityTemplate } from '../../lib/isCommunityTemplate';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import sharedStyles from '../../styles/shared.module.css';
@@ -74,14 +74,14 @@ async function loadCollections() {
   }
   const saved = unique(user.templates);
   for (const id of user.hiddenIds) seen.add(id);
-  const published: Record<'official' | 'community', NoteTypeStarter[]> = {
-    official: [],
-    community: [],
+  const published = unique(conversions);
+  const editor = unique(defaults);
+  return {
+    saved,
+    community: [...editor, ...published].filter(isCommunityTemplate),
+    starters: editor.filter((item) => !isCommunityTemplate(item)),
+    official: published.filter((item) => !isCommunityTemplate(item)),
   };
-  for (const item of unique(conversions)) {
-    published[conversionTemplateOrigin(item.id)].push(item);
-  }
-  return { saved, starters: unique(defaults), ...published };
 }
 
 type Collections = Awaited<ReturnType<typeof loadCollections>>;

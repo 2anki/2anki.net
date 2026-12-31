@@ -19,7 +19,7 @@ If you just want cards from your notes, you don't have to touch this page. 2anki
 
 Open [Note types](https://2anki.net/templates/). Search by name, subject, or field. Choose a category to narrow the results. **More** includes code, math and science, Notion styles, typed answers, and image occlusion.
 
-- **Community templates** feature layouts created by other Anki users, including Night Mode for Basic and Cloze cards.
+- **Community templates** include layouts by other Anki users. Fill in missing code, recall an equation, or choose an answer and flip the card to check it yourself.
 - **Your note types** appears when you're signed in and have saved your own templates.
 - **Starter note types** include layouts for vocabulary, medical terms, code, and other study material.
 - **Official 2anki templates** include the defaults used during conversion and alternative styles such as Material and Only Notion.

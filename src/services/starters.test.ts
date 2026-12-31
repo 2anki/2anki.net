@@ -26,7 +26,7 @@ describe('getStarters consolidation', () => {
     expect(publicShape(listConversionStarters())).toEqual(baseline.official);
   });
 
-  it('keeps the defaults endpoint id set byte-identical to main', () => {
+  it('keeps the defaults endpoint consistent with the gallery baseline', () => {
     expect(publicShape(listEditorStarters())).toEqual(baseline.defaults);
   });
 
@@ -152,6 +152,46 @@ describe('conversion starters', () => {
     expect(abhiyanCloze.noteType.tmpls[0].qfmt).toContain('{{#Image}}');
     expect(abhiyanCloze.noteType.tmpls[0].afmt).toContain('{{#Image}}');
     expect(abhiyanCloze.previewData).toHaveProperty('Image');
+  });
+});
+
+describe('community layouts', () => {
+  const layouts = listEditorStarters().filter((s) =>
+    s.tags.includes('community')
+  );
+
+  it('ships seven layouts with distinct Anki model ids and sample fields in note order', () => {
+    expect(layouts).toHaveLength(7);
+    const ids = getStarters().map(({ noteType }) => noteType.id);
+    for (const { noteType, previewData } of layouts) {
+      expect(ids.filter((id) => id === noteType.id)).toHaveLength(1);
+      expect(noteType.flds.map((f) => f.name)).toEqual(
+        Object.keys(previewData)
+      );
+      if (noteType.type === 1) {
+        const prompt = noteType.flds[0].name;
+        expect(previewData[prompt]).toContain('{{c1::');
+        expect(noteType.tmpls[0].qfmt).toContain(`{{cloze:${prompt}}}`);
+        expect(noteType.tmpls[0].afmt).toContain(`{{cloze:${prompt}}}`);
+      }
+    }
+  });
+
+  it('keeps the source and MIT notice in each offline layout', () => {
+    for (const { noteType } of layouts) {
+      expect(noteType.css).toContain(
+        'Adapted for 2anki from https://github.com/'
+      );
+      expect(noteType.css).toContain('MIT License');
+      expect(noteType.css).toContain('Copyright');
+      expect(noteType.css).toContain('Permission is hereby granted');
+      expect(noteType.css).not.toMatch(/@import|url\s*\(/i);
+      for (const { qfmt, afmt } of noteType.tmpls) {
+        expect(qfmt + afmt).not.toMatch(
+          /<script|<iframe|\bsrc\s*=|https?:\/\//i
+        );
+      }
+    }
   });
 });
 

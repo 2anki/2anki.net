@@ -22,6 +22,7 @@ function readModelsJson(apkg: Buffer) {
   return readColJson<{
     id: number;
     did: number | null;
+    css: string;
     flds: { name: string }[];
     tmpls: { qfmt: string; afmt: string; bqfmt: string; bafmt: string }[];
   }>(apkg, 'models');
@@ -58,6 +59,13 @@ const basicNoteType: AnkiNoteType = {
 };
 
 describe('exportNoteTypeToApkg', () => {
+  it('preserves license comments in the exported model stylesheet', async () => {
+    const css = basicNoteType.css + '\n/* MIT License\nCopyright (c) Example */';
+    const buffer = await exportNoteTypeToApkg({ ...basicNoteType, css });
+    const [model] = Object.values(await readModelsJson(buffer));
+    expect(model.css).toBe(css);
+  });
+
   it('returns a non-empty Buffer', async () => {
     const buffer = await exportNoteTypeToApkg(basicNoteType);
 

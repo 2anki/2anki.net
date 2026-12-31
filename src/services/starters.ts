@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { communityLayouts } from './communityLayouts';
 
 const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
 
@@ -1562,8 +1563,39 @@ function buildEditorStarters(): Starter[] {
   ];
 }
 
+function buildCommunityStarters(): Starter[] {
+  return communityLayouts.map((layout) => {
+    const { id, slug, name, description, tags, previewData, front, back, css } =
+      layout;
+    const cloze = tags.includes('cloze');
+    return {
+      id: `community-${slug}`,
+      name,
+      description,
+      baseType: cloze ? 'cloze' : 'basic',
+      surface: 'editor',
+      tags: ['community', ...tags],
+      previewData: { ...previewData },
+      noteType: inlineNoteType({
+        id,
+        name,
+        type: cloze ? 1 : 0,
+        flds: Object.keys(previewData).map((key, index) => field(key, index)),
+        tmpls: [
+          { name: cloze ? 'Cloze' : 'Card 1', ord: 0, qfmt: front, afmt: back },
+        ],
+        css,
+      }),
+    };
+  });
+}
+
 export function getStarters(): Starter[] {
-  return [...buildConversionStarters(), ...buildEditorStarters()];
+  return [
+    ...buildConversionStarters(),
+    ...buildEditorStarters(),
+    ...buildCommunityStarters(),
+  ];
 }
 
 export function listConversionStarters(): Starter[] {
