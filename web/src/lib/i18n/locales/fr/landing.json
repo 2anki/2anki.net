@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "Des cartes Anki écrites par l'IA à partir de tes notes",
-      "subhead": "Dépose un PDF ou tes notes. Avec n'importe quelle offre payante, dès le Day Pass, Claude lit le fichier et écrit les cartes. Les comptes gratuits reçoivent un paquet construit à partir de la structure du fichier, jusqu'à 100 cartes par mois.",
+      "h1": "Générateur de cartes mémoire par IA pour tes PDF, diapos et notes",
+      "subhead": "Dépose un PDF, des diapos ou des notes, et Claude écrit les cartes. Sans compte, avec un PDF, un fichier Markdown ou un fichier texte, tu vois gratuitement un échantillon de cartes IA. Le paquet IA complet est inclus dans n'importe quelle offre payante, dès le Day Pass.",
+      "steps": {
+        "0": {
+          "title": "Dépose ton fichier",
+          "body": "Export Notion, PDF, Word, Markdown, ou un export Quizlet."
+        },
+        "1": {
+          "title": "2anki crée ton paquet",
+          "body": "Généralement quelques secondes. Les fichiers plus gros prennent une minute."
+        },
+        "2": {
+          "title": "Révise-les dans Anki",
+          "body": "Double-clique sur le fichier .apkg pour l'ouvrir dans Anki. Anki est gratuit sur Windows, Mac, Linux et Android."
+        }
+      },
       "faqs": {
         "0": {
           "q": "Que fait l'IA ?",

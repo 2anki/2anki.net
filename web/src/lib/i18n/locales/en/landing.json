@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "AI flashcards for Anki, written from your notes",
-      "subhead": "Drop a PDF or your notes. Any paid plan, from a Day Pass up, lets Claude read the file and write the cards. Free accounts get a deck built from the file's structure, up to 100 cards a month.",
+      "h1": "AI flashcard generator for your PDFs, slides, and notes",
+      "subhead": "Drop a PDF, slides, or notes and Claude writes the cards. With no account, a PDF, Markdown, or text file shows you sample AI cards free. The full AI deck comes with any paid plan, from a Day Pass up.",
+      "steps": {
+        "0": {
+          "title": "Drop your file",
+          "body": "Notion export, PDF, Word, Markdown, or a Quizlet export."
+        },
+        "1": {
+          "title": "2anki builds your deck",
+          "body": "Usually a few seconds. Bigger files take a minute."
+        },
+        "2": {
+          "title": "Study them in Anki",
+          "body": "Double-click the .apkg file to open it in Anki. Anki is free on Windows, Mac, Linux, and Android."
+        }
+      },
       "faqs": {
         "0": {
           "q": "What does the AI do?",

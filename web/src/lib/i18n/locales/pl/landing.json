@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "Fiszki Anki pisane przez AI na podstawie Twoich notatek",
-      "subhead": "Wrzuć PDF albo swoje notatki. W każdym płatnym planie, już od Day Pass, Claude czyta plik i pisze fiszki. Konta darmowe dostają talię zbudowaną na podstawie struktury pliku, do 100 fiszek miesięcznie.",
+      "h1": "Generator fiszek AI dla Twoich PDF-ów, slajdów i notatek",
+      "subhead": "Wrzuć PDF, slajdy albo notatki, a Claude napisze fiszki. Bez konta przy pliku PDF, Markdown lub tekstowym zobaczysz za darmo próbkę fiszek AI. Pełną talię AI dostajesz w każdym płatnym planie, już od Day Pass.",
+      "steps": {
+        "0": {
+          "title": "Upuść plik",
+          "body": "Eksport z Notion, PDF, Word, Markdown albo eksport z Quizlet."
+        },
+        "1": {
+          "title": "2anki tworzy Twoją talię",
+          "body": "Zwykle kilka sekund. Większe pliki zajmują minutę."
+        },
+        "2": {
+          "title": "Ucz się ich w Anki",
+          "body": "Kliknij dwukrotnie plik .apkg, aby otworzyć go w Anki. Anki jest darmowe na Windowsie, Macu, Linuksie i Androidzie."
+        }
+      },
       "faqs": {
         "0": {
           "q": "Co robi AI?",

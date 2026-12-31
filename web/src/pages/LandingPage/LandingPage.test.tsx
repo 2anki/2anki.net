@@ -437,7 +437,9 @@ describe('LandingPage', () => {
       <LandingPage copy={aiFlashcardGeneratorCopy} setErrorMessage={vi.fn()} />
     );
     expect(
-      screen.getByText(/from a Day Pass up, lets Claude read the file/)
+      screen.getByText(
+        /The full AI deck comes with any paid plan, from a Day Pass up/
+      )
     ).toBeInTheDocument();
     expect(
       screen.getByText(/AI cards from PDFs and notes need a paid plan/)
@@ -445,6 +447,41 @@ describe('LandingPage', () => {
     expect(
       screen.getByRole('link', { name: /get a Day Pass/i })
     ).toHaveAttribute('href', '/pricing/');
+  });
+
+  it('names only the files the no-account AI sample reads in the hero', () => {
+    renderLandingPage(
+      <LandingPage copy={aiFlashcardGeneratorCopy} setErrorMessage={vi.fn()} />
+    );
+    expect(
+      screen.getByText(
+        /With no account, a PDF, Markdown, or text file shows you sample AI cards free/
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('tells AI flashcard visitors that Anki is free to study in', () => {
+    renderLandingPage(
+      <LandingPage copy={aiFlashcardGeneratorCopy} setErrorMessage={vi.fn()} />
+    );
+    expect(
+      screen.getByText(/Anki is free on Windows, Mac, Linux, and Android/)
+    ).toBeInTheDocument();
+  });
+});
+
+describe('AI flashcard generator search snippet', () => {
+  it('leads the title with the generic generator, not Anki', () => {
+    expect(aiFlashcardGeneratorCopy.title).toMatch(/^AI flashcard generator/);
+    expect(aiFlashcardGeneratorCopy.title).not.toMatch(/for Anki/);
+    expect(aiFlashcardGeneratorCopy.title.length).toBeLessThanOrEqual(60);
+  });
+
+  it('offers the free no-account sample and keeps the paid line', () => {
+    const { description } = aiFlashcardGeneratorCopy;
+    expect(description).toMatch(/sample AI cards free, no account/);
+    expect(description).toMatch(/The full AI deck comes with a paid plan/);
+    expect(description.length).toBeLessThanOrEqual(160);
   });
 });
 

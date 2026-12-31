@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "Tarjetas de IA para Anki, escritas a partir de tus apuntes",
-      "subhead": "Sube un PDF o tus apuntes. Con cualquier plan de pago, desde un Day Pass, Claude lee el archivo y escribe las tarjetas. Las cuentas gratuitas reciben un mazo creado a partir de la estructura del archivo, hasta 100 tarjetas al mes.",
+      "h1": "Generador de tarjetas con IA para tus PDF, diapositivas y apuntes",
+      "subhead": "Sube un PDF, diapositivas o apuntes y Claude escribe las tarjetas. Sin cuenta, con un PDF, un archivo Markdown o uno de texto ves gratis una muestra de tarjetas con IA. El mazo completo con IA viene con cualquier plan de pago, desde un Day Pass.",
+      "steps": {
+        "0": {
+          "title": "Suelta tu archivo",
+          "body": "Exportación de Notion, PDF, Word, Markdown o una exportación de Quizlet."
+        },
+        "1": {
+          "title": "2anki crea tu mazo",
+          "body": "Normalmente unos segundos. Los archivos más grandes tardan un minuto."
+        },
+        "2": {
+          "title": "Estúdialas en Anki",
+          "body": "Haz doble clic en el archivo .apkg para abrirlo en Anki. Anki es gratis en Windows, Mac, Linux y Android."
+        }
+      },
       "faqs": {
         "0": {
           "q": "¿Qué hace la IA?",

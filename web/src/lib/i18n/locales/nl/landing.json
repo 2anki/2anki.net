@@ -132,8 +132,22 @@
   },
   "pages": {
     "ai-flashcard-generator": {
-      "h1": "AI-flashcards voor Anki, geschreven uit je eigen aantekeningen",
-      "subhead": "Upload een PDF of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand.",
+      "h1": "AI-flashcardgenerator voor je PDF's, slides en aantekeningen",
+      "subhead": "Upload een PDF, slides of aantekeningen en Claude schrijft de kaarten. Zonder account zie je bij een PDF, Markdown- of tekstbestand gratis een voorbeeld van AI-kaarten. Het volledige AI-deck krijg je met elk betaald plan, al vanaf een Day Pass.",
+      "steps": {
+        "0": {
+          "title": "Sleep je bestand hierheen",
+          "body": "Notion-export, PDF, Word, Markdown of een Quizlet-export."
+        },
+        "1": {
+          "title": "2anki bouwt je deck",
+          "body": "Meestal een paar seconden. Grotere bestanden duren een minuut."
+        },
+        "2": {
+          "title": "Leer ze in Anki",
+          "body": "Dubbelklik op het .apkg-bestand om het in Anki te openen. Anki is gratis op Windows, Mac, Linux en Android."
+        }
+      },
       "faqs": {
         "0": {
           "q": "Wat doet de AI?",
