@@ -588,6 +588,7 @@ describe('UploadForm: a Word file no layout fits', () => {
     ['a free account', freeSignedIn, null, undefined, true],
     ['a paying account', paying, null, undefined, false],
     ['a signed-in pass holder', passHolder, null, undefined, false],
+    ['a signed-out pass holder', signedOutPassHolder, null, undefined, true],
     [
       'a free account holding a usable gift',
       freeSignedIn,
@@ -615,7 +616,7 @@ describe('UploadForm: a Word file no layout fits', () => {
     async (_label, locals, credits, gift, pricingLinkShown) => {
       setUserLocals(locals);
       const question = jsonAnswer(409, noFitBody);
-      if (locals === signedOut) question.headers.set('X-Upload-Owner', 'none');
+      if (locals?.user == null) question.headers.set('X-Upload-Owner', 'none');
       const fetchMock = stubServer(
         [question, deckResponse(5, { 'X-Blank-Back-Count': '5' })],
         credits
