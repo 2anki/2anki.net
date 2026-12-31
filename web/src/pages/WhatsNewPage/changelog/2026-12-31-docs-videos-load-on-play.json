@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-31-docs-videos-load-on-play",
+  "date": "2026-12-31",
+  "type": "fix",
+  "title": "The image occlusion and file upload guides load in about a third of the time on a slow phone connection"
+}
