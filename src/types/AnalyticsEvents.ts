@@ -38,6 +38,7 @@ export const KNOWN_EVENTS = new Set([
   'word_layout_different_file',
   'word_layout_auto_picked',
   'word_layout_switch_opened',
+  'word_layout_docs_opened',
   'pdf_fallback_forgotten',
   'pdf_fallback_switched',
   'upload_empty_deck_chat_engaged',

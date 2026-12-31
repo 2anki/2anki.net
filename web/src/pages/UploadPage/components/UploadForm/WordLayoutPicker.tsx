@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { track } from '../../../../lib/analytics/track';
 import { isImeComposing } from '../../../../lib/keyboard/isImeComposing';
 import {
@@ -20,6 +21,8 @@ import styles from './WordLayoutPicker.module.css';
 export type WordLayoutPlan = 'anon' | 'free' | 'paying';
 
 const NAME_SLOT = '⁣filename⁣';
+
+const WORD_DOCS_HREF = '/documentation/reference/file-formats/';
 
 interface Props {
   icon: ReactNode;
@@ -119,26 +122,38 @@ export default function WordLayoutPicker({
         <p className={formStyles.emptyBody}>
           <WithFilename text={nameText('noFitBody')} filename={filename} />
         </p>
-        {noFitOffer}
+        <p className={formStyles.emptyBody}>
+          {t('noFitHowTo')}{' '}
+          <Link
+            to={WORD_DOCS_HREF}
+            onClick={() => track('word_layout_docs_opened', { plan })}
+          >
+            {t('noFitDocs')}
+          </Link>
+        </p>
         <button
           type="button"
           className={`${formStyles.rescueButton} ${styles.primary}`}
-          onClick={differentFile}
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => {
+            if (busy) return;
+            track('word_layout_kept_as_is', { plan });
+            onKeepAsIs();
+          }}
         >
-          {t('noFitPrimary')}
+          {busy ? t('making') : t('keepAsIs')}
         </button>
         <div className={styles.links}>
           <button
             type="button"
             className={formStyles.resetLink}
-            onClick={() => {
-              track('word_layout_kept_as_is', { plan });
-              onKeepAsIs();
-            }}
+            onClick={differentFile}
           >
-            {t('keepAsIs')}
+            {t('differentFile')}
           </button>
         </div>
+        {noFitOffer}
       </div>
     );
   }

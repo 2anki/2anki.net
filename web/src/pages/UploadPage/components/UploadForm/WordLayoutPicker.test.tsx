@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { MemoryRouter } from 'react-router-dom';
 import WordLayoutPicker from './WordLayoutPicker';
 import type { WordLayoutPrompt } from '../../../../lib/upload/wordLayout';
 
@@ -54,7 +55,11 @@ function renderPicker(
     noFitOffer: <p>AI rescue block</p>,
     ...overrides,
   };
-  render(<WordLayoutPicker {...props} />);
+  render(
+    <MemoryRouter>
+      <WordLayoutPicker {...props} />
+    </MemoryRouter>
+  );
   return props;
 }
 
@@ -398,18 +403,58 @@ describe('WordLayoutPicker', () => {
   });
 
   describe('when no layout fits', () => {
-    it('says so and offers a different file first', () => {
+    it('asks nothing and offers the deck as it is first', () => {
       const props = renderPicker({ prompt: noLayouts });
       const title = screen.getByText(
         "We couldn't find the answers in this document"
       );
       expect(title).toHaveFocus();
       expect(screen.queryByRole('radio')).toBeNull();
+      expect(screen.queryByRole('group')).toBeNull();
+      const buttons = screen.getAllByRole('button');
+      expect(buttons[0]).toHaveTextContent('Download it as it is');
+      fireEvent.click(buttons[0]);
+      expect(props.onKeepAsIs).toHaveBeenCalledTimes(1);
+      expect(trackMock).toHaveBeenCalledWith('word_layout_kept_as_is', {
+        plan: 'free',
+      });
+    });
+
+    it('says how to write the document so the answers land on the back', () => {
+      renderPicker({ prompt: noLayouts });
+      expect(
+        screen.getByText(
+          'To put the answers on the back, make each question a heading (Heading 1 or Heading 2 in Word) and write its answer under it, then upload it again.'
+        )
+      ).toBeInTheDocument();
+      const docs = screen.getByRole('link', {
+        name: 'How 2anki reads Word files',
+      });
+      expect(docs).toHaveAttribute(
+        'href',
+        '/documentation/reference/file-formats/'
+      );
+      fireEvent.click(docs);
+      expect(trackMock).toHaveBeenCalledWith('word_layout_docs_opened', {
+        plan: 'free',
+      });
+    });
+
+    it('keeps a different file one tap away and the offer below it', () => {
+      const props = renderPicker({ prompt: noLayouts });
       expect(screen.getByText('AI rescue block')).toBeInTheDocument();
       fireEvent.click(
         screen.getByRole('button', { name: 'Try a different file' })
       );
       expect(props.onDifferentFile).toHaveBeenCalledTimes(1);
+    });
+
+    it('says the deck is on its way and takes no second tap while it is', () => {
+      const props = renderPicker({ prompt: noLayouts, busy: true });
+      const making = screen.getByRole('button', { name: 'Making your deck' });
+      expect(making).toBeDisabled();
+      fireEvent.click(making);
+      expect(props.onKeepAsIs).not.toHaveBeenCalled();
     });
   });
 });

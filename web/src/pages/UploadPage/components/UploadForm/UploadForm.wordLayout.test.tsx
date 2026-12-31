@@ -570,6 +570,116 @@ describe('UploadForm: how a Word file is written', () => {
   });
 });
 
+describe('UploadForm: a Word file no layout fits', () => {
+  const NO_FIT_TITLE = "We couldn't find the answers in this document";
+  const AS_IS = 'Download it as it is';
+  const noFitBody = {
+    code: 'choose_word_layout',
+    card_count: 5,
+    blank_count: 5,
+    layouts: [],
+    best: null,
+    saved_layout: null,
+    saved_missed: false,
+  };
+
+  it.each([
+    ['a visitor without an account', signedOut, null, undefined, false],
+    ['a free account', freeSignedIn, null, undefined, false],
+    ['a paying account', paying, null, undefined, true],
+    ['a signed-in pass holder', passHolder, null, undefined, true],
+    ['a signed-out pass holder', signedOutPassHolder, null, undefined, false],
+    [
+      'a free account holding a usable gift',
+      freeSignedIn,
+      null,
+      usableGift,
+      true,
+    ],
+    [
+      'a free account whose bought credits pay for uploads',
+      freeSignedIn,
+      {
+        credits: 500,
+        used: 0,
+        allowance: 500,
+        usable: true,
+        boughtCreditsPayUploads: true,
+        windowEnd: null,
+        resets: 'month',
+      },
+      undefined,
+      true,
+    ],
+  ])(
+    'makes the deck as it is for %s, sending nothing to Claude without a click',
+    async (_label, locals, credits, gift, claudeButtonShown) => {
+      setUserLocals(locals);
+      const question = jsonAnswer(409, noFitBody);
+      if (locals?.user == null) question.headers.set('X-Upload-Owner', 'none');
+      const fetchMock = stubServer(
+        [question, deckResponse(5, { 'X-Blank-Back-Count': '5' })],
+        credits
+      );
+      const { container } = renderForm(gift);
+      await submitFiles(container, ['notes.docx']);
+      expect((await screen.findAllByText(NO_FIT_TITLE)).length).toBeGreaterThan(
+        0
+      );
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+      expect(screen.queryByRole('button', { name: CLAUDE }) != null).toBe(
+        claudeButtonShown
+      );
+      expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+      expect(
+        screen
+          .queryByRole('link', { name: 'Get AI cards with a paid plan' })
+          ?.getAttribute('href') ?? null
+      ).toBe(claudeButtonShown ? null : '/pricing/');
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+
+      fireEvent.click(screen.getByRole('button', { name: AS_IS }));
+      const resend = await nthUpload(fetchMock, 2);
+      expect(resend.get('word-layout')).toBe('as-is');
+      expect(resend.get('claude-ai-flashcards') ?? 'false').toBe('false');
+      expect(resend.has('ask-word-layout')).toBe(false);
+      expect(resend.has('rescue-rule')).toBe(false);
+      expect(
+        await screen.findByText(
+          /5 cards have no answer, so their backs are blank/
+        )
+      ).toBeInTheDocument();
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
+    }
+  );
+
+  it('sends the file to Claude only when a paying account clicks the Claude button', async () => {
+    setUserLocals(paying);
+    const fetchMock = stubServer([jsonAnswer(409, noFitBody), deckResponse(9)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(await screen.findByRole('button', { name: CLAUDE }));
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.get('claude-ai-flashcards')).toBe('true');
+    expect(resend.has('word-layout')).toBe(false);
+    expect(resend.has('ask-word-layout')).toBe(false);
+    expect(resend.has('rescue-rule')).toBe(false);
+  });
+
+  it('still offers a free account a paid plan, as a link to pricing only', async () => {
+    setUserLocals(freeSignedIn);
+    stubServer([jsonAnswer(409, noFitBody)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findAllByText(NO_FIT_TITLE);
+    expect(
+      screen.getByRole('link', { name: 'Get AI cards with a paid plan' })
+    ).toHaveAttribute('href', '/pricing/');
+  });
+});
+
 const glossaryOffers = {
   code: 'choose_word_layout',
   card_count: 4,
