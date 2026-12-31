@@ -12,6 +12,7 @@ import {
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
+import { conversionTemplateOrigin } from '../../lib/conversionTemplateOrigin';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import sharedStyles from '../../styles/shared.module.css';
@@ -58,7 +59,7 @@ function matchesSearch(
 }
 
 async function loadCollections() {
-  const [defaults, official, user] = await Promise.all([
+  const [defaults, conversions, user] = await Promise.all([
     getDefaultNoteTypes(),
     getOfficialNoteTypes().catch(() => []),
     getUserTemplates().catch(() => ({ templates: [], hiddenIds: [] })),
@@ -73,8 +74,14 @@ async function loadCollections() {
   }
   const saved = unique(user.templates);
   for (const id of user.hiddenIds) seen.add(id);
-  const published = unique(official);
-  return { saved, starters: unique(defaults), official: published };
+  const published: Record<'official' | 'community', NoteTypeStarter[]> = {
+    official: [],
+    community: [],
+  };
+  for (const item of unique(conversions)) {
+    published[conversionTemplateOrigin(item.id)].push(item);
+  }
+  return { saved, starters: unique(defaults), ...published };
 }
 
 type Collections = Awaited<ReturnType<typeof loadCollections>>;
@@ -118,6 +125,12 @@ export function TemplatesPage() {
   }
 
   const sections = [
+    {
+      key: 'community',
+      id: 'community-note-types-heading',
+      title: t('templates.communityTemplates'),
+      detail: t('templates.communityDetail'),
+    },
     {
       key: 'saved',
       id: 'your-note-types-heading',

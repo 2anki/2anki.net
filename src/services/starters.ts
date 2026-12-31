@@ -336,8 +336,7 @@ function buildConversionStarters(): Starter[] {
     variantStarter({
       id: 'official-abhiyan-basic',
       name: 'Abhiyan Bhandari (Night Mode)',
-      description:
-        'Dark, high-contrast Night Mode template by Abhiyan Bhandari',
+      description: 'Basic cards with a dark background and high-contrast text.',
       baseType: 'basic',
       ankiType: 0,
       qfmtFile: 'abhiyan_basic_front.html',

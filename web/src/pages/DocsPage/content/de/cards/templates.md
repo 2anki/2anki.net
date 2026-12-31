@@ -19,6 +19,7 @@ Wenn du nur Karten aus deinen Notizen willst, musst du diese Seite nicht anfasse
 
 Öffne [Notiztypen](https://2anki.net/templates/). Suche nach Name, Thema oder Feld. Wähle eine Kategorie, um die Ergebnisse einzugrenzen. Unter **Mehr** findest du Code, Mathe und Naturwissenschaften, den Notion-Stil, Karten zum Eintippen und Bildverdeckung.
 
+- **Community-Vorlagen** zeigen Kartenlayouts von anderen Anki-Nutzern, etwa den Nachtmodus für einfache Karten und Lückentexte.
 - **Deine Notiztypen** erscheint, sobald du angemeldet bist und eigene Vorlagen gespeichert hast.
 - **Starter-Notiztypen** enthalten Layouts für Vokabeln, medizinische Begriffe, Code und weitere Lerninhalte.
 - **Offizielle 2anki-Vorlagen** enthalten die Standardvorlagen für die Konvertierung und weitere Designs wie Material und Only Notion.
@@ -36,12 +37,12 @@ Auf diese Weise heruntergeladene Vorlagen funktionieren mit Anki auf Desktop, Mo
 
 ## Eine Vorlage anpassen
 
-1. Wähle **Anpassen** bei einer Starter- oder offiziellen Vorlage oder **Bearbeiten** bei einer eigenen Vorlage.
+1. Wähle bei einer Starter-Vorlage, einer offiziellen Vorlage oder einer Community-Vorlage **Anpassen**. Wähle bei einer eigenen Vorlage **Bearbeiten**.
 2. Bearbeite das HTML für die Vorder- und Rückseite und passe das CSS an. Die Vorschau aktualisiert sich beim Tippen.
-3. Speichere die Vorlage. Sie erscheint oben in der Bibliothek unter **Deine Notiztypen**.
+3. Speichere die Vorlage. Sie erscheint unter **Deine Notiztypen**.
 4. Wähle **Herunterladen** und importiere die Datei in Anki.
 
-Wenn du mit einer unserer Vorlagen begonnen hast, speicherst du deine Änderungen als Kopie. Das Original bleibt in seiner Sammlung.
+Wenn du eine Vorlage anpasst, speicherst du deine Änderungen als Kopie. Das Original bleibt in seiner Sammlung.
 
 Mit **Neuer Notiztyp** oben in der Bibliothek erstellst du einen Notiztyp von Grund auf.
 

@@ -11,6 +11,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { CardOptionsForm } from './CardOptionsForm';
+import { getOfficialNoteTypes } from '../../lib/backend/templates';
 import CardOptionModel from '../../lib/data_layer/model/CardOption';
 import { cancelPendingSync } from '../../lib/data_layer/userPreferencesSync';
 import sharedStyles from '../../styles/shared.module.css';
@@ -183,6 +184,41 @@ describe('CardOptionsForm reset for the account-default view', () => {
     expect((calledWith as Error).message).not.toBe('boom');
     expect(onReset).not.toHaveBeenCalled();
   });
+});
+
+it('offers Night Mode as a community note type without changing the selected Anki model name', async () => {
+  localStorage.clear();
+  localStorage.setItem('template', 'custom');
+  setUserLocalsPaying(false);
+  mockGetSettingsCardOptions.mockResolvedValue([]);
+  vi.mocked(getOfficialNoteTypes).mockResolvedValueOnce([
+    {
+      id: 'official-abhiyan-basic',
+      name: 'Abhiyan Bhandari (Night Mode)',
+      description: 'Night Mode',
+      baseType: 'basic',
+      tags: ['abhiyan', 'night-mode'],
+      previewData: {},
+      noteType: {
+        id: 1,
+        name: 'Abhiyan Basic',
+        type: 0,
+        tmpls: [],
+        flds: [],
+        css: '',
+      },
+    },
+  ]);
+  renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
+
+  const option = await screen.findByRole('option', {
+    name: /Abhiyan Bhandari/,
+  });
+  expect(option.closest('optgroup')).toHaveAttribute(
+    'label',
+    'Community templates'
+  );
+  expect(option).toHaveValue('Abhiyan Basic');
 });
 
 describe('CardOptionsForm reset clears all stored card options', () => {

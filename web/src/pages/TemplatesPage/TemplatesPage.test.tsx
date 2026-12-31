@@ -254,6 +254,55 @@ describe('TemplatesPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('puts Community templates first and keeps both Night Mode editor links', async () => {
+    getDefaults.mockResolvedValue([{ ...sampleStarter, id: 'starter' }]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [{ ...sampleStarter, id: 'saved', name: 'My copy' }],
+      hiddenIds: [],
+    });
+    const basic = {
+      ...sampleStarter,
+      id: 'official-abhiyan-basic',
+      name: 'Abhiyan Bhandari (Night Mode)',
+    };
+    const cloze = {
+      ...clozeStarter,
+      id: 'official-abhiyan-cloze',
+      name: 'Abhiyan Bhandari (Night Mode — Cloze)',
+    };
+    vi.mocked(templatesApi.getOfficialNoteTypes).mockResolvedValue([
+      sampleStarter,
+      basic,
+      cloze,
+    ]);
+    renderPage();
+
+    const community = await screen.findByRole('region', {
+      name: 'Community templates',
+    });
+    expect(screen.getAllByRole('region')[0]).toBe(community);
+    expect(community).toHaveTextContent(
+      'Try card layouts created by other Anki users.'
+    );
+    const official = screen.getByRole('region', {
+      name: 'Official 2anki templates',
+    });
+    expect(official).toHaveTextContent(sampleStarter.name);
+    expect(official).not.toHaveTextContent('Abhiyan');
+    for (const { name, id } of [basic, cloze]) {
+      expect(
+        within(community).getByRole('link', {
+          name: 'Customize',
+          description: name,
+        })
+      ).toHaveAttribute('href', `/templates/edit/${id}`);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Cloze' }));
+    expect(within(community).getAllByRole('listitem')).toHaveLength(1);
+    expect(community).toHaveTextContent(cloze.name);
+    expect(official).not.toBeInTheDocument();
+  });
+
   it('flips only the selected sample and keeps the answer out of DOM attributes', async () => {
     getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
     renderPage();

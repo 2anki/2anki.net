@@ -19,6 +19,7 @@ If you just want cards from your notes, you don't have to touch this page. 2anki
 
 Open [Note types](https://2anki.net/templates/). Search by name, subject, or field. Choose a category to narrow the results. **More** includes code, math and science, Notion styles, typed answers, and image occlusion.
 
+- **Community templates** feature layouts created by other Anki users, including Night Mode for Basic and Cloze cards.
 - **Your note types** appears when you're signed in and have saved your own templates.
 - **Starter note types** include layouts for vocabulary, medical terms, code, and other study material.
 - **Official 2anki templates** include the defaults used during conversion and alternative styles such as Material and Only Notion.
@@ -36,12 +37,12 @@ Templates downloaded this way work with Anki on desktop, mobile, and AnkiWeb. Yo
 
 ## Customize a template
 
-1. Choose **Customize** on a starter or official template, or **Edit** on one of your saved templates.
+1. Choose **Customize** on a starter, official, or community template, or **Edit** on one of your saved templates.
 2. Edit the HTML for the front and back, then adjust the CSS. The preview updates as you type.
-3. Save your template. It appears in **Your note types** at the top of the library.
+3. Save your template. It appears in **Your note types**.
 4. Choose **Download** and import the file into Anki.
 
-If you started from one of our templates, your edit is a separate copy. The original stays in its collection.
+When you customize a template, you save a separate copy. The original stays in its collection.
 
 To make a note type from scratch, choose **New note type** at the top of the library.
 

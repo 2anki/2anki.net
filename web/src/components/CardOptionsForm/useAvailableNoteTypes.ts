@@ -6,11 +6,12 @@ import {
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
+import { conversionTemplateOrigin } from '../../lib/conversionTemplateOrigin';
 
 export interface NoteTypeOption {
   value: string;
   label: string;
-  origin: 'user' | 'official' | 'starter';
+  origin: 'user' | 'official' | 'community' | 'starter';
 }
 
 export interface NoteTypeOptions {
@@ -62,7 +63,7 @@ export function useAvailableNoteTypes(): {
   error: Error | null;
 } {
   const [user, setUser] = useState<NoteTypeStarter[]>([]);
-  const [official, setOfficial] = useState<NoteTypeStarter[]>([]);
+  const [conversions, setConversions] = useState<NoteTypeStarter[]>([]);
   const [starters, setStarters] = useState<NoteTypeStarter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -75,11 +76,11 @@ export function useAvailableNoteTypes(): {
       getOfficialNoteTypes().catch(() => []),
       getDefaultNoteTypes().catch(() => []),
     ])
-      .then(([userPayload, officials, defaults]) => {
+      .then(([userPayload, published, defaults]) => {
         if (cancelled) return;
         const hidden = new Set(userPayload.hiddenIds);
         setUser(userPayload.templates);
-        setOfficial(officials.filter((s) => !hidden.has(s.id)));
+        setConversions(published.filter((s) => !hidden.has(s.id)));
         setStarters(defaults.filter((s) => !hidden.has(s.id)));
         setError(null);
       })
@@ -100,7 +101,10 @@ export function useAvailableNoteTypes(): {
   const options = useMemo<NoteTypeOptions>(() => {
     const tagged = [
       ...user.map((s) => ({ starter: s, origin: 'user' as const })),
-      ...official.map((s) => ({ starter: s, origin: 'official' as const })),
+      ...conversions.map((starter) => ({
+        starter,
+        origin: conversionTemplateOrigin(starter.id),
+      })),
       ...starters.map((s) => ({ starter: s, origin: 'starter' as const })),
     ];
 
@@ -121,7 +125,7 @@ export function useAvailableNoteTypes(): {
           .map(({ starter, origin }) => toOption(starter, origin))
       ),
     };
-  }, [user, official, starters]);
+  }, [user, conversions, starters]);
 
   return { options, loading, error };
 }
