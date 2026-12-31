@@ -273,10 +273,46 @@ describe('McpToolsService.listMyDecks', () => {
       title: 'Pharmacology',
       status: 'done',
       downloadUrl: 'https://mcp.test/api/upload/jobs/job-1/download',
+      previewable: false,
     });
     expect(decks[1].title).toBe('Untitled deck');
     expect(decks[1].downloadUrl).toBeNull();
   });
+
+  it.each([
+    ['a done deck with a stored .apkg', 'done', 'deck-1.apkg', true],
+    [
+      'a done deck whose .apkg is stored in capitals',
+      'done',
+      'DECK.APKG',
+      true,
+    ],
+    ['a done deck with no stored file', 'done', null, false],
+    ['a deck still converting', 'step3_building_deck', null, false],
+    ['a failed conversion', 'failed', null, false],
+    ['a job whose stored file is not an .apkg', 'done', 'notes.zip', false],
+  ])(
+    'marks %s with the matching previewable flag',
+    async (_label, status, downloadKey, previewable) => {
+      const { service } = makeService({
+        jobs: [
+          {
+            object_id: 'job-1',
+            title: 'Pharmacology',
+            status,
+            created_at: null,
+            download_key: downloadKey,
+          } as unknown as JobWithDownloadKey,
+        ],
+      });
+
+      const {
+        listing: { decks },
+      } = await service.listMyDecks('owner-9');
+
+      expect(decks[0].previewable).toBe(previewable);
+    }
+  );
 
   it('caps the list at the limit and notes how to fetch more', async () => {
     const jobs = Array.from({ length: 5 }, (_, i) => ({
@@ -386,7 +422,7 @@ describe('McpToolsService.getDeckPreview', () => {
       jobs: [jobFixture({ object_id: 'job-1', download_key: null })],
     });
     await expect(service.getDeckPreview('owner', 'job-1')).rejects.toThrow(
-      /no .apkg/
+      /no stored \.apkg/
     );
     expect(downloadService.findStoredKey).not.toHaveBeenCalled();
   });

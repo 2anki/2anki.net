@@ -81,6 +81,21 @@ describe('buildMcpServer', () => {
     );
   });
 
+  it('tells the assistant to preview only decks list_my_decks marks previewable', () => {
+    const server = buildMcpServer(buildContext());
+    const registered = (
+      server as unknown as {
+        _registeredTools: Record<string, { description?: string }>;
+      }
+    )._registeredTools;
+    expect(registered.list_my_decks.description).toContain(
+      'Only a deck with previewable true has an .apkg that get_deck_preview can open.'
+    );
+    expect(registered.get_deck_preview.description).toContain(
+      'a jobId from list_my_decks whose previewable is true'
+    );
+  });
+
   it('states what the server does in its instructions without directing the model', () => {
     const server = buildMcpServer(buildContext());
     const instructions = (
