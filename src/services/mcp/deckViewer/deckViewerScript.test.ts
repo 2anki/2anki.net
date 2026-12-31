@@ -224,6 +224,16 @@ describe('deck viewer helpers', () => {
       },
     ],
     [
+      'a finished deck with no stored .apkg',
+      {
+        code: 'preview_failed',
+        status: 'unavailable',
+        reason: 'no_stored_file',
+        message:
+          '2anki has no stored .apkg for this deck, so there is nothing to preview. Convert it again to make a new deck.',
+      },
+    ],
+    [
       'a job that ended without a deck',
       {
         code: 'preview_failed',
