@@ -781,7 +781,7 @@ export interface ConvertInput {
 }
 
 export const NOT_HTTPS_URL_MESSAGE =
-  '2anki can only fetch public https links. For a file in this chat, attach it in the chat so it arrives in file, or send its text in text with its file name in filename.';
+  '2anki can only fetch public https links, not a path to a file in the chat. Pass an attached file in the file field, or send its text in the text field with its file name in filename.';
 
 const ATTACHED_FILE_FALLBACK_NAME = 'attachment';
 
@@ -1091,7 +1091,7 @@ export class McpToolsService {
       return {
         kind: 'error',
         message:
-          'Nothing to convert. Attach a file in the chat, or send its text in text or a public https link in url.',
+          'Nothing to convert. Pass an attached file in the file field, the text in the text field with its file name in filename, or a public https link in the url field.',
       };
     }
     const res = await this.runUpload(

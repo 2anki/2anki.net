@@ -835,7 +835,7 @@ describe('McpToolsService.convertToDeck', () => {
     expect(result).toEqual({
       kind: 'error',
       message:
-        'Nothing to convert. Attach a file in the chat, or send its text in text or a public https link in url.',
+        'Nothing to convert. Pass an attached file in the file field, the text in the text field with its file name in filename, or a public https link in the url field.',
     });
     expect(uploadEntry).not.toHaveBeenCalled();
   });
@@ -909,6 +909,23 @@ describe('McpToolsService.convertToDeck', () => {
 
       expect(download).toHaveBeenCalledTimes(1);
       expect(captured.files?.[0].buffer.equals(csvBytes)).toBe(true);
+    });
+
+    it('names the attached file after filename over its own file_name', async () => {
+      stubDownload().mockResolvedValue({ data: csvBytes } as never);
+      const { captured, uploadEntry } = capturingUpload();
+      const { service } = makeService({ uploadEntry });
+
+      await service.convertToDeck(
+        {
+          file: { ...attached, file_name: 'vocab.csv' },
+          filename: 'notes.md',
+        },
+        'owner',
+        {}
+      );
+
+      expect(captured.files?.[0].originalname).toBe('notes.md');
     });
 
     it('never names the file from the mime_type the caller sends', async () => {

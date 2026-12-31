@@ -483,7 +483,7 @@ describe('convert_to_deck with a file from the chat', () => {
 
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toBe(
-      '2anki can only fetch public https links. For a file in this chat, attach it in the chat so it arrives in file, or send its text in text with its file name in filename.'
+      '2anki can only fetch public https links, not a path to a file in the chat. Pass an attached file in the file field, or send its text in the text field with its file name in filename.'
     );
     expect(uploadEntry).not.toHaveBeenCalled();
     expect(results).toEqual([

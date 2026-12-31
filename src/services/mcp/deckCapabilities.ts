@@ -103,7 +103,8 @@ export const DECK_CAPABILITIES: DeckCapabilities = {
   ],
   inputKinds: [
     "text — Markdown, HTML, CSV, or TSV passed directly. Paste an uploaded file's contents here and set filename so its extension picks the parser",
-    'url — a public URL to an HTML, Markdown, CSV, or other supported file',
+    'url — a public https URL to an HTML, Markdown, CSV, or other supported file',
+    'file — a file attached in the conversation, in any format url takes, up to 100 MB; used instead of text and url',
   ],
   inputFormats: {
     howItWorks:
