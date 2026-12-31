@@ -751,7 +751,7 @@ function parseRefusalResult(error: unknown): ConvertResult | null {
 export class DeckNotReadyError extends Error {
   constructor() {
     super(
-      'This deck is still converting, so it has no .apkg to preview yet. Preview it once list_my_decks marks it previewable.'
+      'This deck is still converting, so there is nothing to preview yet. Try again in a moment.'
     );
     this.name = 'DeckNotReadyError';
   }
@@ -763,7 +763,7 @@ export class DeckUnavailableError extends Error {
   constructor(reason: 'not_an_apkg' | 'no_stored_file') {
     super(
       reason === 'not_an_apkg'
-        ? 'This job did not make an .apkg deck, so there is nothing to preview.'
+        ? 'This conversion did not make an .apkg deck, so there is nothing to preview. Convert your notes to make a deck.'
         : '2anki has no stored .apkg for this deck, so there is nothing to preview. Convert it again to make a new deck.'
     );
     this.name = 'DeckUnavailableError';
@@ -794,11 +794,14 @@ function hasPreviewableDeck(job: JobWithDownloadKey): boolean {
 }
 
 function whyJobHasNoPreview(job: JobWithDownloadKey): Error {
-  if (job.type === 'apkg_import' || job.download_key != null) {
+  if (job.type === 'apkg_import') {
     return new DeckUnavailableError('not_an_apkg');
   }
   if (ENDED_WITHOUT_DECK_STATUSES.has(job.status)) {
     return new JobEndedWithoutDeckError(job.status);
+  }
+  if (job.download_key != null) {
+    return new DeckUnavailableError('not_an_apkg');
   }
   if (job.status === 'done') {
     return new DeckUnavailableError('no_stored_file');

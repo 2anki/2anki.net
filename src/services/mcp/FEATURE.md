@@ -34,7 +34,7 @@ The MCP server behind the 2anki connector: tool registration (`McpServerFactory.
 - The list comes from `jobs`, with the job's latest `uploads` row joined on `object_id`. A job can stay listed after its `.apkg` is gone: the daily upload sweep for accounts without paid access deletes the `uploads` row and stored file but keeps the job, and pruning dead upload rows does the same. An `apkg_import` job turns an `.apkg` into Notion pages and never has one of its own.
 - Each listed deck carries `previewable`, true only when its upload key ends in `.apkg`, and both tool descriptions tell the assistant to preview only those.
 - `get_deck_preview` on a job without an `.apkg` names the cause, all as ordinary results with `code: 'preview_failed'`, recorded on `mcp_tool_result` with the reason as `errorCode`:
-  - `not_an_apkg` (status `unavailable`): an `apkg_import` job, or a stored file that is not an `.apkg`.
+  - `not_an_apkg` (status `unavailable`): an `apkg_import` job (whatever its status), or a stored file that is not an `.apkg` on a job that did not fail, stop or get cancelled.
   - `job_failed`, `job_interrupted`, `job_cancelled` (status `failed`): the conversion ended without a deck.
   - `no_stored_file` (status `unavailable`): the job is `done` but no `.apkg` is stored for it.
   - `no_apkg_yet` (status `not_ready`): the job is still converting.

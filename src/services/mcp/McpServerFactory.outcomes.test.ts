@@ -512,7 +512,7 @@ describe('get_deck_preview over the connector', () => {
       });
 
       const message =
-        'This deck is still converting, so it has no .apkg to preview yet. Preview it once list_my_decks marks it previewable.';
+        'This deck is still converting, so there is nothing to preview yet. Try again in a moment.';
       expect(result.isError).not.toBe(true);
       expect(result.content).toEqual([{ type: 'text', text: message }]);
       expect(result.structuredContent).toEqual({
@@ -572,6 +572,10 @@ describe('get_deck_preview over the connector', () => {
       'an import still running',
       { type: 'apkg_import', status: 'processing', download_key: null },
     ],
+    [
+      'an import that failed',
+      { type: 'apkg_import', status: 'failed', download_key: null },
+    ],
     ['a stored file that is not an .apkg', { download_key: 'notes.zip' }],
   ])('answers %s as not an .apkg deck', async (_label, overrides) => {
     const { client, results } = await connect({
@@ -583,7 +587,7 @@ describe('get_deck_preview over the connector', () => {
     });
 
     const message =
-      'This job did not make an .apkg deck, so there is nothing to preview.';
+      'This conversion did not make an .apkg deck, so there is nothing to preview. Convert your notes to make a deck.';
     expect(result.isError).not.toBe(true);
     expect(result.content).toEqual([{ type: 'text', text: message }]);
     expect(result.structuredContent).toEqual({
@@ -604,14 +608,15 @@ describe('get_deck_preview over the connector', () => {
   });
 
   it.each([
-    ['failed', 'job_failed'],
-    ['interrupted', 'job_interrupted'],
-    ['cancelled', 'job_cancelled'],
+    ['failed', 'job_failed', null],
+    ['interrupted', 'job_interrupted', null],
+    ['cancelled', 'job_cancelled', null],
+    ['failed', 'job_failed', 'notes.zip'],
   ])(
-    'answers a %s job with no .apkg as an ordinary result saying no deck was made',
-    async (status, reason) => {
+    'answers a %s job with no .apkg as an ordinary result saying no deck was made (%s, stored file %s)',
+    async (status, reason, download_key) => {
       const { client, results } = await connect({
-        jobs: async () => [job({ status, download_key: null })],
+        jobs: async () => [job({ status, download_key })],
       });
 
       const result = await call(client, 'get_deck_preview', {
