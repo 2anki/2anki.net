@@ -169,6 +169,7 @@ import {
   monthlyLimitWallPath,
 } from '../lib/User/monthlyLimitRefusal';
 import {
+  aiCreditHolderReaders,
   signedInWallArmFor,
   signedInWallArmProps,
   type SignedInWallArm,
@@ -2910,7 +2911,7 @@ class UploadService {
     ) {
       return 'off';
     }
-    return signedInWallArmFor(owner);
+    return signedInWallArmFor(owner, aiCreditHolderReaders(this.aiGiftReaders));
   }
 
   private trackWallSplitExposure(

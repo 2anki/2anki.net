@@ -150,6 +150,19 @@ vi.mock('../data_layer/createAiGiftReaders', async (importActual) => {
   };
 });
 
+const purchasedCredits = vi.hoisted(() => ({ current: 0 }));
+
+vi.mock('../data_layer/createAiCreditReaders', async (importActual) => {
+  const actual =
+    await importActual<typeof import('../data_layer/createAiCreditReaders')>();
+  return {
+    ...actual,
+    createAiCreditReaders: () => ({
+      sumActivePurchasedCredits: async () => purchasedCredits.current,
+    }),
+  };
+});
+
 const recordedEvents = vi.hoisted(
   () => [] as { name: string; props: Record<string, unknown> }[]
 );
@@ -178,7 +191,11 @@ import {
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
 import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
 import { resolveSignedInWallArm } from '../lib/upload/signedInWallArm';
-import { resetCreditMarkers } from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
+import {
+  resetCreditMarkers,
+  takeCreditMarker,
+} from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
+import { AI_GIFT_BUSY_WARNING_CODE } from '../lib/claude/aiCredits/uploadWarning';
 import type { AiGiftGrant } from '../lib/claude/aiCredits/gift/giftBalance';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
@@ -305,6 +322,7 @@ function responseWith(locals: Record<string, unknown>) {
   let status = 0;
   let body: unknown = null;
   let redirectedTo: string | null = null;
+  const headers: Record<string, string> = {};
   const res = {
     locals: { ...locals, requestId: 'gift-over-limit' },
     headersSent: false,
@@ -320,13 +338,17 @@ function responseWith(locals: Record<string, unknown>) {
       redirectedTo = to;
       return res;
     }),
-    set: vi.fn(() => res),
+    set: vi.fn((name: string, value: string) => {
+      headers[name] = value;
+      return res;
+    }),
     send: vi.fn(() => res),
     contentType: vi.fn(() => res),
     attachment: vi.fn(() => res),
   };
   return {
     res: res as unknown as express.Response,
+    headers,
     status: () => status,
     body: () => body,
     redirectedTo: () => redirectedTo,
@@ -486,6 +508,7 @@ afterEach(() => {
   deletedKeys.length = 0;
   storageFailure.onPut = null;
   recordedEvents.length = 0;
+  purchasedCredits.current = 0;
   giftCalls.allowed = null;
   giftCalls.made = 0;
   process.env.WORKSPACE_BASE = originalWorkspaceBase;
@@ -533,6 +556,16 @@ function cardsInStoredDecks(): number {
 
 function sortedStoredBodies(): string[] {
   return [...storedBodies].sort((a, b) => a.localeCompare(b));
+}
+
+function wallSplitExposures() {
+  return recordedEvents
+    .filter((event) => event.name === 'signed_in_wall_split_exposed')
+    .map((event) => event.props);
+}
+
+function eventsWithAnArm() {
+  return recordedEvents.filter((event) => 'wall_split_arm' in event.props);
 }
 
 function wallSplitOn() {
@@ -952,11 +985,11 @@ describe('a deck the gift did not pay for keeps the monthly card limit', () => {
       { ...claudeOn, 'claude-ai-flashcards': 'false' },
     ],
   ])(
-    'walls a single file in the wall arm of the signed-in wall split when %s',
+    'keeps the cards that fit for a gift holder in the wall arm of the signed-in wall split, outside the test, when %s',
     async (_case, readers, body) => {
       wallSplitOn();
 
-      const { redirectedTo, users } = await upload({
+      const { status, headers, redirectedTo, users } = await upload({
         files: [htmlFile('alpha')],
         cardsUsed: MONTHLY_CARD_LIMIT - 5,
         locals: FREE,
@@ -964,22 +997,76 @@ describe('a deck the gift did not pay for keeps the monthly card limit', () => {
         body,
       });
 
-      expect(redirectedTo()).toEqual(cardLimitWall);
-      expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT - 5);
-      expect(
-        recordedEvents
-          .filter((event) => event.name === 'signed_in_wall_split_exposed')
-          .map((event) => event.props)
-      ).toEqual([
-        expect.objectContaining({
-          wall_split_arm: 'wall',
-          outcome: 'wall',
-          source: 'upload',
-        }),
-      ]);
+      expect(redirectedTo()).toBeNull();
+      expect(status()).toBe(200);
+      expect(headers['X-Cards-Held-Back']).toBe(
+        String(CLAUDE_CARDS_PER_FILE - 5)
+      );
+      expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+      expect(wallSplitExposures()).toEqual([]);
+      expect(eventsWithAnArm()).toEqual([]);
     },
     20_000
   );
+
+  it('gives a gift holder whose credits are busy the busy notice and the cards that fit, not the wall', async () => {
+    wallSplitOn();
+    expect(takeCreditMarker(OWNER)).not.toBeNull();
+
+    const { status, headers, redirectedTo } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 5,
+      locals: FREE,
+      readers: giftReaders(),
+    });
+
+    expect(redirectedTo()).toBeNull();
+    expect(status()).toBe(200);
+    expect(headers['X-Warning-Code']).toBe(AI_GIFT_BUSY_WARNING_CODE);
+    expect(headers['X-Cards-Held-Back']).toBe(
+      String(CLAUDE_CARDS_PER_FILE - 5)
+    );
+    expect(wallSplitExposures()).toEqual([]);
+  }, 20_000);
+
+  it('keeps the cards that fit for a pack holder with no gift in the wall arm, outside the test', async () => {
+    wallSplitOn();
+    purchasedCredits.current = 250;
+
+    const { status, redirectedTo } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 5,
+      locals: FREE,
+      readers: giftReaders({ grant: null }),
+      body: { ...claudeOn, 'claude-ai-flashcards': 'false' },
+    });
+
+    expect(redirectedTo()).toBeNull();
+    expect(status()).toBe(200);
+    expect(wallSplitExposures()).toEqual([]);
+  }, 20_000);
+
+  it('still walls a free account with no gift and no pack in the wall arm', async () => {
+    wallSplitOn();
+
+    const { redirectedTo, users } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 5,
+      locals: FREE,
+      readers: giftReaders({ grant: null }),
+      body: claudeOn,
+    });
+
+    expect(redirectedTo()).toEqual(cardLimitWall);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT - 5);
+    expect(wallSplitExposures()).toEqual([
+      expect.objectContaining({
+        wall_split_arm: 'wall',
+        outcome: 'wall',
+        source: 'upload',
+      }),
+    ]);
+  }, 20_000);
 
   it('fails at the limit when the gift ran out before Claude made any card and the parser made them all', async () => {
     const { status, settled, users } = await upload({

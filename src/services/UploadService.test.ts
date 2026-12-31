@@ -42,7 +42,10 @@ vi.mock('../lib/claude/ClaudeService', async () => {
   };
 });
 
-const creditLedger = vi.hoisted(() => ({ faked: false }));
+const creditLedger = vi.hoisted(() => ({
+  faked: false,
+  purchasedCredits: null as number | null,
+}));
 vi.mock('../data_layer/createAiCreditReaders', async (importActual) => {
   const actual =
     await importActual<typeof import('../data_layer/createAiCreditReaders')>();
@@ -52,10 +55,15 @@ vi.mock('../data_layer/createAiCreditReaders', async (importActual) => {
   return {
     createAiCreditReaders: (
       ...args: Parameters<typeof actual.createAiCreditReaders>
-    ) =>
-      creditLedger.faked
+    ) => {
+      const readers = creditLedger.faked
         ? fake.createAiCreditReaders()
-        : actual.createAiCreditReaders(...args),
+        : actual.createAiCreditReaders(...args);
+      const purchased = creditLedger.purchasedCredits;
+      return purchased == null
+        ? readers
+        : { ...readers, sumActivePurchasedCredits: async () => purchased };
+    },
   };
 });
 
@@ -13250,9 +13258,56 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
       } as unknown as Partial<express.Request>);
     }
 
+    beforeEach(() => {
+      creditLedger.purchasedCredits = 0;
+    });
+
+    afterEach(() => {
+      creditLedger.purchasedCredits = null;
+    });
+
     it('sits in the arms the tests below rely on', () => {
       expect(resolveSignedInWallArm(WALL_ARM_OWNER, true)).toBe('wall');
       expect(resolveSignedInWallArm(CONTROL_ARM_OWNER, true)).toBe('control');
+    });
+
+    it('keeps a pack holder in the wall arm on the cards that fit, outside the test', async () => {
+      splitOn();
+      creditLedger.purchasedCredits = 250;
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const { res, capturedStatus } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.html'),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(capturedStatus()).toBe(200);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+      expect(conversionSucceededProps()).not.toHaveProperty('wall_split_arm');
+    });
+
+    it('names no arm on the wall a pack holder with no cards left gets', async () => {
+      splitOn();
+      creditLedger.purchasedCredits = 250;
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT);
+      mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.html'),
+        res
+      );
+
+      expect(redirectedTo()).toEqual(cardLimitWall(100));
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count' },
+      ]);
     });
 
     it('records no exposure and no arm while the flag is off', async () => {
