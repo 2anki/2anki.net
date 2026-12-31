@@ -216,6 +216,75 @@ describe('JobRepository.getJobsByOwner', () => {
     expect(byTitle.A).toBe('a.apkg');
     expect(byTitle.B).toBe('b-2.apkg');
   });
+
+  it('lists the newest job first, by when it was created', async () => {
+    await db('jobs').insert([
+      {
+        owner: '1',
+        object_id: 'middle',
+        status: 'done',
+        created_at: new Date('2026-12-02T00:00:00.000Z'),
+      },
+      {
+        owner: '1',
+        object_id: 'newest',
+        status: 'done',
+        created_at: new Date('2026-12-03T00:00:00.000Z'),
+      },
+      {
+        owner: '1',
+        object_id: 'oldest',
+        status: 'done',
+        created_at: new Date('2026-12-01T00:00:00.000Z'),
+      },
+    ]);
+
+    const rows = await new JobRepository(db).getJobsByOwner('1');
+
+    expect(rows.map((row) => row.object_id)).toEqual([
+      'newest',
+      'middle',
+      'oldest',
+    ]);
+  });
+
+  it('breaks a created_at tie by the later row and puts a job with no created_at last', async () => {
+    const sameMoment = new Date('2026-12-02T00:00:00.000Z');
+    await db('jobs').insert([
+      { owner: '1', object_id: 'undated', status: 'done', created_at: null },
+      {
+        owner: '1',
+        object_id: 'tie-first',
+        status: 'done',
+        created_at: sameMoment,
+      },
+      {
+        owner: '1',
+        object_id: 'tie-second',
+        status: 'done',
+        created_at: sameMoment,
+      },
+    ]);
+
+    const rows = await new JobRepository(db).getJobsByOwner('1');
+
+    expect(rows.map((row) => row.object_id)).toEqual([
+      'tie-second',
+      'tie-first',
+      'undated',
+    ]);
+  });
+
+  it('orders the PG owner list by created_at, newest first, then by id', () => {
+    const pgKnex = knex({ client: 'pg' });
+
+    const sql = new JobRepository(pgKnex).jobsByOwnerQuery('42').toString();
+
+    expect(sql).toMatch(
+      /where "jobs"\."owner" = '42' order by "jobs"\."created_at" is null, "jobs"\."created_at" desc, "jobs"\."id" desc$/
+    );
+    pgKnex.destroy();
+  });
 });
 
 describe('JobRepository.restartJob — optimistic lock', () => {
