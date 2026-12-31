@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { useAppLanguage } from '../lib/i18n/useAppLanguage';
 
 import styles from './Footer.module.css';
-import { STRIPE_CUSTOMER_PORTAL_URL } from '../lib/stripePortal';
 
 function Footer() {
   const { t } = useTranslation('marketing');
@@ -33,9 +32,7 @@ function Footer() {
             {t('footer.tokushoho')}
           </a>
           <a href="/security/">{t('footer.security')}</a>
-          <a href={STRIPE_CUSTOMER_PORTAL_URL} rel="noreferrer">
-            {t('footer.manageSubscription')}
-          </a>
+          <a href="/account">{t('footer.manageSubscription')}</a>
         </div>
       </div>
       <div className={styles.bottom}>

@@ -47,6 +47,13 @@ describe('Footer', () => {
     );
   });
 
+  it('sends people managing a subscription to their account page', () => {
+    render(<Footer />);
+    expect(
+      screen.getByRole('link', { name: 'Manage or cancel your subscription' })
+    ).toHaveAttribute('href', '/account');
+  });
+
   it('links the Japanese seller disclosure, marked as Japanese', () => {
     render(<Footer />);
     const link = screen.getByRole('link', { name: '特定商取引法に基づく表記' });

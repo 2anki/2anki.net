@@ -64,6 +64,19 @@ describe('opening an old link with a page title or search while signed out', () 
     );
   }, 20000);
 
+  it('sends a signed-out visitor to sign in and back to the account page', async () => {
+    globalThis.history.replaceState(null, '', '/account');
+
+    render(<App />);
+
+    await waitFor(
+      () => {
+        expect(currentAddress()).toBe(loginReturningTo('/account'));
+      },
+      { timeout: 15000 }
+    );
+  }, 20000);
+
   it('opens the page for a signed-in user and drops the title there', async () => {
     vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
       const body = String(input).includes('users/debug/locals')
