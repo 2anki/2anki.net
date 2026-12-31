@@ -2713,6 +2713,37 @@ describe('the connector at the monthly card limit', () => {
     ).toEqual([]);
   }, 20_000);
 
+  it('builds term-line text sent with a .txt filename into a deck', async () => {
+    atCardsUsed(0);
+    const server = buildMcpServer({
+      owner: String(OWNER),
+      locals: freeLocals,
+      toolsService: connector(),
+      recordToolCall: () => undefined,
+      recordToolResult: () => undefined,
+    });
+    const handler = (
+      server as unknown as {
+        _registeredTools: Record<
+          string,
+          { handler: (args: Record<string, unknown>) => Promise<unknown> }
+        >;
+      }
+    )._registeredTools.convert_to_deck.handler;
+
+    await handler({
+      text: UPLOADS.termList.body,
+      filename: 'Golden Terms.txt',
+    });
+
+    expect(
+      bridgeDecks.map((deck) => deck.cards.map((card) => card.name))
+    ).toEqual([['Osmosis', 'Diffusion', 'Active transport']]);
+    expect(
+      recordedEvents.filter((event) => event.name === 'conversion_failed')
+    ).toEqual([]);
+  }, 20_000);
+
   it('keeps a signed-in Drive deck cut at the limit marked as not from the connector', async () => {
     const result = await driveImport('large', {
       ...signedInFree,

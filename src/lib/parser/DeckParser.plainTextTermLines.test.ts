@@ -288,6 +288,59 @@ describe('a .txt that stays without cards', () => {
         'Cells divide by {{c2::mitosis}}'
       ),
     ],
+    [
+      'a chat transcript whose speakers repeat',
+      lines(
+        'Teacher: Good morning everyone.',
+        'Student: Good morning.',
+        'Teacher: Open your books to page ten.'
+      ),
+    ],
+    [
+      'a log with timestamped lines',
+      lines(
+        '2026-12-31 10:30:00 ERROR: db failed',
+        '2026-12-31 10:31:00 WARN: retry',
+        '2026-12-31 10:32:00 INFO: connected'
+      ),
+    ],
+    [
+      'a chat log with bracketed times',
+      lines('[10:30] Gax: hello', '[10:31] Nob: hi there', '[10:32] Zorb: hey'),
+    ],
+    [
+      'a log whose levels repeat',
+      lines('ERROR: db failed', 'WARN: retry', 'ERROR: db failed again'),
+    ],
+    [
+      'email headers',
+      lines('From: a', 'To: b', 'Subject: c', 'Date: Mon, 1 Jan 2026'),
+    ],
+    [
+      'a JSON object',
+      lines(
+        '{',
+        '  "name": "build",',
+        '  "private": true,',
+        '  "scripts": {',
+        '    "test": "vitest run"',
+        '  },',
+        '  "version": "1.0.0"',
+        '}'
+      ),
+    ],
+    [
+      'JSON lines',
+      lines('{"name": "gax", "size": 1}', '{"name": "nob", "size": 2}'),
+    ],
+    [
+      'mostly-labelled prose',
+      lines(
+        'Note: this is a sentence.',
+        'Example: another sentence.',
+        'Tip: a third sentence.'
+      ),
+    ],
   ])('makes no cards from %s', async (_label, text) => {
     const error = await convert('notes.txt', text).catch(
       (thrown: unknown) => thrown

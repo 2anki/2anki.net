@@ -6,6 +6,30 @@ const QUESTION_ANSWER_LABEL = /^(?:q|a|question|answer)\s*\d*$/i;
 const OPTION_LETTER = /^[a-h]$/i;
 const FIXED_SEPARATORS = ['::', '：', ' – ', ' — '];
 const MAX_TERM_LENGTH = 80;
+const TIMESTAMP_FRONT =
+  /^[[(]?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|\d{1,2}:\d{2})/;
+const LABEL_FRONTS = new Set([
+  'from',
+  'to',
+  'cc',
+  'bcc',
+  'subject',
+  'date',
+  'sent',
+  'reply-to',
+  'note',
+  'notes',
+  'example',
+  'tip',
+  'hint',
+  'warning',
+  'important',
+  'remember',
+  'summary',
+  'source',
+]);
+const DATA_BACK_ENDINGS = [',', '{', '['];
+const MAX_REPEATED_FRONT_FRACTION = 0.2;
 
 interface Separator {
   index: number;
@@ -44,8 +68,28 @@ function isTerm(front: string): boolean {
     front.length > 0 &&
     front.length <= MAX_TERM_LENGTH &&
     !front.includes('{{') &&
+    !front.startsWith('{') &&
+    !TIMESTAMP_FRONT.test(front) &&
+    !LABEL_FRONTS.has(front.toLowerCase()) &&
     !QUESTION_ANSWER_LABEL.test(front) &&
     !OPTION_LETTER.test(front)
+  );
+}
+
+function isDefinition(back: string): boolean {
+  return (
+    back.length > 0 &&
+    !DATA_BACK_ENDINGS.some((ending) => back.endsWith(ending))
+  );
+}
+
+function frontsRepeat(pairs: PlainTextQuestionPair[]): boolean {
+  const distinctFronts = new Set(
+    pairs.map((pair) => pair.question[0].toLowerCase())
+  );
+  return (
+    pairs.length - distinctFronts.size >
+    pairs.length * MAX_REPEATED_FRONT_FRACTION
   );
 }
 
@@ -57,7 +101,7 @@ function termLine(line: string): PlainTextQuestionPair | null {
   }
   const front = text.slice(0, separator.index).trim();
   const back = text.slice(separator.index + separator.length).trim();
-  if (isTerm(front) && back.length > 0) {
+  if (isTerm(front) && isDefinition(back)) {
     return { question: [front], answer: [back] };
   }
   return null;
@@ -74,5 +118,5 @@ export function findPlainTextTermLines(
   const pairs = lines
     .map(termLine)
     .filter((pair): pair is PlainTextQuestionPair => pair != null);
-  return pairs.length * 2 > lines.length ? pairs : [];
+  return pairs.length * 2 > lines.length && !frontsRepeat(pairs) ? pairs : [];
 }
