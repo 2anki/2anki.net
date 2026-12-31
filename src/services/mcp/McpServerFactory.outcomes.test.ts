@@ -441,6 +441,36 @@ describe('convert_to_deck with a file from the chat', () => {
     ]);
   });
 
+  it.each([
+    ['7', 'a'],
+    ['8', 'b'],
+  ])(
+    'answers the monthly card limit for an attached file for user %s (arm %s) as for text',
+    async (owner, arm) => {
+      const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
+        data: Buffer.from('Q :: A'),
+      } as never);
+      onTestFinished(() => download.mockRestore());
+      const { client } = await connect({ owner });
+
+      const result = await call(client, 'convert_to_deck', {
+        file: {
+          download_url: 'https://files.example.com/file-1',
+          file_id: 'file-1',
+        },
+      });
+
+      expect(result.isError).not.toBe(true);
+      expect(result.structuredContent).toMatchObject({
+        status: 'not_created',
+        reason: 'monthly_limit',
+        next_step: {
+          plans_url: `https://2anki.net/pricing/?ref=mcp&k=limit&a=${arm}`,
+        },
+      });
+    }
+  );
+
   it('answers a sandbox: link with a request to attach the file in the chat', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     onTestFinished(() => errorSpy.mockRestore());

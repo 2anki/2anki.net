@@ -1343,6 +1343,37 @@ describe('McpToolsService.convertToDeck', () => {
     expect((result as { ignored?: unknown }).ignored).toBeUndefined();
   });
 
+  it('reads cloze markup from an attached file, not from text sent beside it', async () => {
+    const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
+      data: Buffer.from('The {{c1::mitochondrion}} is the powerhouse :: extra'),
+    } as never);
+    onTestFinished(() => download.mockRestore());
+    const uploadEntry: UploadEntrypoint = (_req, res) => {
+      res.set('X-Card-Count', '1');
+      res.set('File-Name', 'deck.apkg');
+      res.status(200).send(Buffer.from('APKG-BYTES'));
+    };
+    const { service } = makeService({ uploadEntry });
+    const result = await service.convertToDeck(
+      {
+        file: {
+          download_url: 'https://files.example.com/file-1',
+          file_id: 'file-1',
+          file_name: 'notes.md',
+        },
+        text: 'Front :: Back',
+        options: { noteType: 'cloze' },
+      },
+      'owner-9',
+      {}
+    );
+    expect(result).toMatchObject({
+      kind: 'deck',
+      applied: { noteType: 'cloze' },
+    });
+    expect((result as { ignored?: unknown }).ignored).toBeUndefined();
+  });
+
   it('keeps basic-reversed in applied for a CSV file, with nothing ignored', async () => {
     const uploadEntry: UploadEntrypoint = (_req, res) => {
       res.set('X-Card-Count', '4');
