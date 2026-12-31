@@ -584,17 +584,17 @@ describe('UploadForm: a Word file no layout fits', () => {
   };
 
   it.each([
-    ['a visitor without an account', signedOut, null, undefined, true],
-    ['a free account', freeSignedIn, null, undefined, true],
-    ['a paying account', paying, null, undefined, false],
-    ['a signed-in pass holder', passHolder, null, undefined, false],
-    ['a signed-out pass holder', signedOutPassHolder, null, undefined, true],
+    ['a visitor without an account', signedOut, null, undefined, false],
+    ['a free account', freeSignedIn, null, undefined, false],
+    ['a paying account', paying, null, undefined, true],
+    ['a signed-in pass holder', passHolder, null, undefined, true],
+    ['a signed-out pass holder', signedOutPassHolder, null, undefined, false],
     [
       'a free account holding a usable gift',
       freeSignedIn,
       null,
       usableGift,
-      false,
+      true,
     ],
     [
       'a free account whose bought credits pay for uploads',
@@ -609,11 +609,11 @@ describe('UploadForm: a Word file no layout fits', () => {
         resets: 'month',
       },
       undefined,
-      false,
+      true,
     ],
   ])(
-    'makes the deck as it is for %s, with no Claude on the way',
-    async (_label, locals, credits, gift, pricingLinkShown) => {
+    'makes the deck as it is for %s, sending nothing to Claude without a click',
+    async (_label, locals, credits, gift, claudeButtonShown) => {
       setUserLocals(locals);
       const question = jsonAnswer(409, noFitBody);
       if (locals?.user == null) question.headers.set('X-Upload-Owner', 'none');
@@ -629,13 +629,16 @@ describe('UploadForm: a Word file no layout fits', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 30));
       });
-      expect(screen.queryByRole('button', { name: CLAUDE })).toBeNull();
+      expect(screen.queryByRole('button', { name: CLAUDE }) != null).toBe(
+        claudeButtonShown
+      );
       expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
       expect(
         screen
           .queryByRole('link', { name: 'Get AI cards with a paid plan' })
           ?.getAttribute('href') ?? null
-      ).toBe(pricingLinkShown ? '/pricing/' : null);
+      ).toBe(claudeButtonShown ? null : '/pricing/');
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
 
       fireEvent.click(screen.getByRole('button', { name: AS_IS }));
       const resend = await nthUpload(fetchMock, 2);
@@ -651,6 +654,19 @@ describe('UploadForm: a Word file no layout fits', () => {
       expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
     }
   );
+
+  it('sends the file to Claude only when a paying account clicks the Claude button', async () => {
+    setUserLocals(paying);
+    const fetchMock = stubServer([jsonAnswer(409, noFitBody), deckResponse(9)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(await screen.findByRole('button', { name: CLAUDE }));
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.get('claude-ai-flashcards')).toBe('true');
+    expect(resend.has('word-layout')).toBe(false);
+    expect(resend.has('ask-word-layout')).toBe(false);
+    expect(resend.has('rescue-rule')).toBe(false);
+  });
 
   it('still offers a free account a paid plan, as a link to pricing only', async () => {
     setUserLocals(freeSignedIn);
