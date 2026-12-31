@@ -15,7 +15,7 @@ const aiFlashcardGeneratorCopy: LandingCopy = {
   homeHero: true,
   title: 'AI flashcard generator: cards from your PDF or notes | 2anki',
   description:
-    'Drop a PDF or your notes and Claude writes flashcards for Anki. See sample AI cards free, no account needed. The full AI deck comes with a paid plan.',
+    'Drop a PDF or notes and Claude writes Anki flashcards. With no account, a PDF or text file shows sample AI cards free. The full AI deck comes with a paid plan.',
   h1: 'AI flashcard generator for your PDFs, slides, and notes',
   subhead:
     'Drop a PDF, slides, or notes and Claude writes the cards. With no account, a PDF, Markdown, or text file shows you sample AI cards free. The full AI deck comes with any paid plan, from a Day Pass up.',

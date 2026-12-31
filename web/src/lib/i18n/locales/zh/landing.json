@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "AI 闪卡生成器：用你的 PDF、幻灯片和笔记制卡",
-      "subhead": "拖入 PDF、幻灯片或笔记，Claude 就会写出卡片。无需账户，上传 PDF、Markdown 或文本文件即可免费查看 AI 卡片样例。完整的 AI 牌组包含在任何付费方案中（从 Day Pass 起）。",
+      "subhead": "拖入 PDF、幻灯片或笔记，Claude 就会写出卡片。未登录时，上传 PDF、Markdown 或文本文件即可免费查看 AI 卡片样例。完整的 AI 牌组包含在任何付费方案中（从 Day Pass 起）。",
       "steps": {
         "0": {
           "title": "拖入你的文件",

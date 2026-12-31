@@ -530,7 +530,9 @@ describe('AI flashcard generator search snippet', () => {
 
   it('offers the free no-account sample and keeps the paid line', () => {
     const { description } = aiFlashcardGeneratorCopy;
-    expect(description).toMatch(/sample AI cards free, no account/);
+    expect(description).toMatch(
+      /With no account, a PDF or text file shows sample AI cards free/
+    );
     expect(description).toMatch(/The full AI deck comes with a paid plan/);
     expect(description.length).toBeLessThanOrEqual(160);
   });
