@@ -2,5 +2,5 @@
   "id": "2026-12-31-word-no-layout-fits",
   "date": "2026-12-31",
   "type": "fix",
-  "title": "Word files 2anki can't split into questions and answers download as a deck in one tap, with a short note on using headings"
+  "title": "When 2anki can't find the answers in a Word file, the screen leads with downloading it as it is and shows how to use headings so the answers land on the back"
 }
