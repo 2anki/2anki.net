@@ -236,6 +236,7 @@ import {
   parsePdfFallbackChoiceSentinel,
 } from '../lib/pdf/pdfFallbackChoice';
 import {
+  type AppliedWordLayout,
   blankShareBucket,
   toWordLayoutChoiceResponse,
   withoutWordLayoutFields,
@@ -3231,7 +3232,9 @@ class UploadService {
           'pdf-fallback': (req.body as Record<string, unknown> | undefined)?.[
             'pdf-fallback'
           ],
-        })
+        }),
+        first.wordLayout,
+        packages.reduce((sum, p) => sum + (p.blankBackCount ?? 0), 0)
       );
     }
     if (packages.length === 1) {
@@ -3997,7 +4000,9 @@ class UploadService {
     cardsHeldBack: number,
     singleDeckPackageName: string,
     cardsLeftOut: number,
-    heldCardOptions: Record<string, string> | null
+    heldCardOptions: Record<string, string> | null,
+    wordLayout: AppliedWordLayout | undefined,
+    blankBackCount: number
   ): Promise<express.Response> {
     const file = (req.files as UploadedFile[])[0];
     const bytes = await readUploadBytes(file);
@@ -4076,6 +4081,13 @@ class UploadService {
       props: {
         ...this.baseFunnelProps(req, res),
         card_count_bucket: toCardCountBucket(cardCount + cardsHeldBack),
+        ...(wordLayout == null
+          ? {}
+          : {
+              word_layout: wordLayout.layout,
+              word_layout_source: wordLayout.source,
+              blank_backs_after: blankBackCount > 0,
+            }),
         card_limit_partial: true,
         cards_held_back: cardsHeldBack,
         ...(cardsLeftOut > 0 ? { cards_left_out: cardsLeftOut } : {}),
