@@ -773,10 +773,24 @@ export class JobEndedWithoutDeckError extends Error {
 }
 
 export interface ConvertInput {
+  file?: PhotoFileInput;
   url?: string;
   text?: string;
   filename?: string;
   options?: McpConvertOptions;
+}
+
+export const NOT_HTTPS_URL_MESSAGE =
+  '2anki can only fetch public https links, not a path to a file in the chat. Pass an attached file in the file field, or send its text in the text field with its file name in filename.';
+
+const ATTACHED_FILE_FALLBACK_NAME = 'attachment';
+
+function isHttpsUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 export interface JobLister {
@@ -1076,7 +1090,8 @@ export class McpToolsService {
     if (file == null) {
       return {
         kind: 'error',
-        message: 'Provide either a url or text to convert.',
+        message:
+          'Nothing to convert. Pass an attached file in the file field, the text in the text field with its file name in filename, or a public https link in the url field.',
       };
     }
     const res = await this.runUpload(
@@ -1132,7 +1147,11 @@ export class McpToolsService {
   }
 
   private clozeCheckText(input: ConvertInput, file: UploadedFile): string {
-    if (typeof input.text === 'string' && input.text.length > 0) {
+    if (
+      input.file == null &&
+      typeof input.text === 'string' &&
+      input.text.length > 0
+    ) {
       return input.text;
     }
     return file.buffer.subarray(0, MAX_TEXT_BYTES).toString('utf-8');
@@ -1603,6 +1622,13 @@ export class McpToolsService {
   }
 
   private async buildFile(input: ConvertInput): Promise<UploadedFile | null> {
+    if (input.file != null) {
+      const buffer = await this.downloadAttachedFile(input.file.download_url);
+      const name = getSafeFilename(
+        input.filename ?? input.file.file_name ?? ATTACHED_FILE_FALLBACK_NAME
+      );
+      return { originalname: name, size: buffer.byteLength, buffer };
+    }
     if (typeof input.text === 'string' && input.text.length > 0) {
       const buffer = Buffer.from(input.text, 'utf-8');
       if (buffer.byteLength > MAX_TEXT_BYTES) {
@@ -1613,6 +1639,9 @@ export class McpToolsService {
     }
     if (typeof input.url === 'string' && input.url.length > 0) {
       const url = input.url;
+      if (!isHttpsUrl(url)) {
+        throw new Error(NOT_HTTPS_URL_MESSAGE);
+      }
       const response = await withDeadline(MCP_URL_FETCH_DEADLINE_MS, (signal) =>
         instrumentedAxios.get<ArrayBuffer>('mcp', url, {
           responseType: 'arraybuffer',
@@ -1627,6 +1656,26 @@ export class McpToolsService {
       return { originalname: name, size: buffer.byteLength, buffer };
     }
     return null;
+  }
+
+  private async downloadAttachedFile(url: string): Promise<Buffer> {
+    try {
+      const response = await withDeadline(MCP_URL_FETCH_DEADLINE_MS, (signal) =>
+        instrumentedAxios.get<ArrayBuffer>('mcp', url, {
+          responseType: 'arraybuffer',
+          maxContentLength: MAX_URL_BYTES,
+          signal,
+        })
+      );
+      return Buffer.from(response.data);
+    } catch (error) {
+      console.warn(
+        `[mcp] attached file download failed: ${error instanceof Error ? error.name : 'unknown'}`
+      );
+      throw new Error(
+        "Couldn't download the attached file. Attach it again, up to 100 MB, or send its text in the text field with its file name in filename."
+      );
+    }
   }
 
   private filenameFromUrl(url: string): string {

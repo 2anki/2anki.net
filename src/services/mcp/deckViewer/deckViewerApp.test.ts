@@ -80,6 +80,9 @@ describe('deck viewer MCP App', () => {
       expect(tool?._meta).toEqual({
         ui: { resourceUri: DECK_VIEWER_URI },
         'ui/resourceUri': DECK_VIEWER_URI,
+        ...(name === 'convert_to_deck'
+          ? { 'openai/fileParams': ['file'] }
+          : {}),
       });
       expect(tool?.annotations?.title).toBe(tool?.title);
     }
