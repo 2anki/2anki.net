@@ -1,5 +1,6 @@
 {
   "title": "Non siamo riusciti a distinguere le domande dalle risposte",
+  "switchTitle": "Scegli com’è scritto il tuo documento",
   "savedMissed": "La tua scelta salvata, {{layout}}, non va bene per questo documento.",
   "freeLimit": "Solo il mazzo che crei conta per il tuo limite mensile.",
   "legend": "Com’è scritto il tuo documento?",
@@ -13,6 +14,7 @@
   "keepAsIs": "Scaricalo così com’è",
   "differentFile": "Prova un altro file",
   "liveStatus": "Non siamo riusciti a distinguere le domande dalle risposte. Scegli com’è scritto il tuo documento.",
+  "switchLiveStatus": "Scegli com’è scritto il tuo documento.",
   "madeUsing": "Creato con: {{layout}}.",
   "chooseInstead": "Scegli com’è scritto",
   "savedForWord": "Salvato per i tuoi file Word.",

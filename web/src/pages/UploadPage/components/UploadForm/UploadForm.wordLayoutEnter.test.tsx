@@ -360,7 +360,7 @@ describe('Word layout picker: Enter when signed out', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: "Choose how it's written" })
     );
-    await screen.findByText("We couldn't tell the questions from the answers");
+    await screen.findByText('Choose how your document is written');
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
 

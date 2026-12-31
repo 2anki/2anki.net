@@ -1,5 +1,6 @@
 {
   "title": "我们无法区分问题和答案",
+  "switchTitle": "请选择你的文档是怎么写的",
   "savedMissed": "你保存的选择“{{layout}}”不适用于这份文档。",
   "freeLimit": "只有你最终生成的牌组才会计入每月额度。",
   "legend": "你的文档是怎么写的？",
@@ -13,6 +14,7 @@
   "keepAsIs": "按原样下载",
   "differentFile": "换一个文件",
   "liveStatus": "我们无法区分问题和答案。请选择你的文档是怎么写的。",
+  "switchLiveStatus": "请选择你的文档是怎么写的。",
   "madeUsing": "生成方式：{{layout}}。",
   "chooseInstead": "选择它的写法",
   "savedForWord": "已保存为你的 Word 文件的默认设置。",

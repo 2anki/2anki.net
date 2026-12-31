@@ -28,6 +28,7 @@ interface Props {
   plan: WordLayoutPlan;
   claudeOffered: boolean;
   canRemember: boolean;
+  reopenedFromDeck?: boolean;
   busy: boolean;
   onMake: (pick: WordLayoutPick, remember: boolean) => void;
   onKeepAsIs: () => void;
@@ -62,6 +63,7 @@ export default function WordLayoutPicker({
   plan,
   claudeOffered,
   canRemember,
+  reopenedFromDeck = false,
   busy,
   onMake,
   onKeepAsIs,
@@ -216,7 +218,7 @@ export default function WordLayoutPicker({
     <div className={formStyles.stateContent}>
       {icon}
       <p className={formStyles.emptyTitle} ref={titleRef} tabIndex={-1}>
-        {t('title')}
+        {reopenedFromDeck ? t('switchTitle') : t('title')}
       </p>
       <p className={formStyles.emptyBody}>
         <WithFilename text={nameText('body')} filename={filename} />

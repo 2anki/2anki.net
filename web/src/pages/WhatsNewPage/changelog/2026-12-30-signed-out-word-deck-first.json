@@ -2,5 +2,5 @@
   "id": "2026-12-30-signed-out-word-deck-first",
   "date": "2026-12-30",
   "type": "fix",
-  "title": "Word files uploaded without an account become a deck straight away when 2anki can tell how they are written, with a different layout a tap away"
+  "title": "Word files uploaded without an account become a deck straight away, with a different layout one tap away"
 }

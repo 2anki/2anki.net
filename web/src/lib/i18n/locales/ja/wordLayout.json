@@ -1,5 +1,6 @@
 {
   "title": "質問と解答を見分けられませんでした",
+  "switchTitle": "文書の書き方を選んでください",
   "savedMissed": "保存した選択「{{layout}}」はこの文書に合いませんでした。",
   "freeLimit": "月間の上限に数えられるのは、作成したデッキだけです。",
   "legend": "文書はどのように書かれていますか？",
@@ -13,6 +14,7 @@
   "keepAsIs": "このままダウンロード",
   "differentFile": "別のファイルを試す",
   "liveStatus": "質問と解答を見分けられませんでした。文書の書き方を選んでください。",
+  "switchLiveStatus": "文書の書き方を選んでください。",
   "madeUsing": "作成方法：{{layout}}。",
   "chooseInstead": "書き方を選ぶ",
   "savedForWord": "Word ファイル用に保存しました。",

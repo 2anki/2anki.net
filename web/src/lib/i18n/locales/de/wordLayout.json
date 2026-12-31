@@ -1,5 +1,6 @@
 {
   "title": "Wir konnten die Fragen nicht von den Antworten unterscheiden",
+  "switchTitle": "Wähle, wie dein Dokument aufgebaut ist",
   "savedMissed": "Deine gespeicherte Wahl, {{layout}}, passt nicht zu diesem Dokument.",
   "freeLimit": "Nur der Stapel, den du erstellst, zählt für dein Monatslimit.",
   "legend": "Wie ist dein Dokument aufgebaut?",
@@ -13,6 +14,7 @@
   "keepAsIs": "So herunterladen, wie es ist",
   "differentFile": "Eine andere Datei versuchen",
   "liveStatus": "Wir konnten die Fragen nicht von den Antworten unterscheiden. Wähle, wie dein Dokument aufgebaut ist.",
+  "switchLiveStatus": "Wähle, wie dein Dokument aufgebaut ist.",
   "madeUsing": "Erstellt mit: {{layout}}.",
   "chooseInstead": "Wähle, wie es aufgebaut ist",
   "savedForWord": "Für deine Word-Dateien gespeichert.",

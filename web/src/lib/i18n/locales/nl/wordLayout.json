@@ -1,5 +1,6 @@
 {
   "title": "We konden de vragen niet van de antwoorden onderscheiden",
+  "switchTitle": "Kies hoe je document geschreven is",
   "savedMissed": "Je opgeslagen keuze, {{layout}}, past niet bij dit document.",
   "freeLimit": "Alleen het deck dat je maakt telt mee voor je maandlimiet.",
   "legend": "Hoe is je document geschreven?",
@@ -13,6 +14,7 @@
   "keepAsIs": "Download het zoals het is",
   "differentFile": "Probeer een ander bestand",
   "liveStatus": "We konden de vragen niet van de antwoorden onderscheiden. Kies hoe je document geschreven is.",
+  "switchLiveStatus": "Kies hoe je document geschreven is.",
   "madeUsing": "Gemaakt met: {{layout}}.",
   "chooseInstead": "Kies hoe het geschreven is",
   "savedForWord": "Opgeslagen voor je Word-bestanden.",

@@ -671,7 +671,9 @@ describe('UploadForm: a Word file from a visitor without an account', () => {
     await submitFiles(container, ['notes.docx']);
     fireEvent.click(await screen.findByRole('button', { name: SWITCH }));
 
-    expect(await screen.findByText(PICKER_TITLE)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Choose how your document is written')
+    ).toBeInTheDocument();
     expect(trackMock).toHaveBeenCalledWith('word_layout_switch_opened', {
       layout: 'term-definition',
     });

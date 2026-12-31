@@ -917,6 +917,7 @@ function UploadForm({
   const [keptFiles, setKeptFiles] = useState<KeptFiles>(NO_KEPT_FILES);
   const [pdfLayoutSwitchOffered, setPdfLayoutSwitchOffered] = useState(false);
   const [wordChoice, setWordChoice] = useState<WordLayoutPrompt | null>(null);
+  const [wordChoiceFromDeck, setWordChoiceFromDeck] = useState(false);
   const [wordLayoutMade, setWordLayoutMade] = useState<{
     layout: WordLayoutRule;
     remembered: boolean;
@@ -2347,6 +2348,7 @@ function UploadForm({
             uploadedFiles
           );
         }
+        setWordChoiceFromDeck(false);
         setWordChoice(wordPrompt);
         setZoneState('chooseWordLayout');
         return false;
@@ -5274,6 +5276,7 @@ function UploadForm({
   ) => {
     track('word_layout_switch_opened', { layout: made });
     setWordLayoutGuessedFrom(null);
+    setWordChoiceFromDeck(true);
     setWordChoice(prompt);
     setZoneState('chooseWordLayout');
   };
@@ -5402,6 +5405,7 @@ function UploadForm({
         plan={wordLayoutPlan()}
         claudeOffered={wordLayoutClaudeOffered}
         canRemember={isAuthenticated}
+        reopenedFromDeck={wordChoiceFromDeck}
         busy={resendPending}
         onMake={handleWordLayoutMake}
         onKeepAsIs={handleWordLayoutAsIs}
@@ -5621,16 +5625,22 @@ function UploadForm({
   const showGoogleDrivePanel = showChips && source === 'google_drive';
   const showLocalPanel = !showChips || source === 'local';
 
+  const wordLayoutLiveStatusKey = (): string => {
+    if (wordChoice != null && wordChoice.layouts.length === 0) {
+      return 'wordLayout:noFitTitle';
+    }
+    return wordChoiceFromDeck
+      ? 'wordLayout:switchLiveStatus'
+      : 'wordLayout:liveStatus';
+  };
+
   const staticLiveStatusKeys: Partial<Record<ZoneState, string>> = {
     packaging: 'upload.form.packingFolder',
     converting: 'upload.form.liveConverting',
     emptyDeck: 'upload.form.liveEmptyDeck',
     imageOnly: 'upload.form.liveImageOnly',
     choosePdfMode: pdfChoiceCopy.title,
-    chooseWordLayout:
-      wordChoice != null && wordChoice.layouts.length === 0
-        ? 'wordLayout:noFitTitle'
-        : 'wordLayout:liveStatus',
+    chooseWordLayout: wordLayoutLiveStatusKey(),
     error: 'upload.form.liveError',
     lockedPdf: 'upload.form.liveLockedPdf',
     claimingHeld: 'anonymousPartial:preparing',
