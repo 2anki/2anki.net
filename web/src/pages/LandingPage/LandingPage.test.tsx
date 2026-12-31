@@ -470,6 +470,57 @@ describe('LandingPage', () => {
   });
 });
 
+describe('AI flashcard generator hero for every visitor', () => {
+  afterEach(() => {
+    mockUserLocals = undefined;
+  });
+
+  it.each([
+    ['signed out', { user: null, locals: {}, features: {} }],
+    [
+      'signed in free',
+      {
+        user: { id: 8 },
+        locals: { owner: 8, patreon: false, subscriber: false },
+        features: {},
+      },
+    ],
+    [
+      'paying',
+      {
+        user: { id: 9 },
+        locals: { owner: 9, patreon: false, subscriber: true },
+        features: {},
+      },
+    ],
+  ])(
+    'shows the sample rule, the paid line and free Anki to a %s visitor',
+    (_, locals) => {
+      mockUserLocals = locals;
+      renderLandingPage(
+        <LandingPage
+          copy={aiFlashcardGeneratorCopy}
+          setErrorMessage={vi.fn()}
+        />
+      );
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'AI flashcard generator for your PDFs, slides, and notes',
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /With no account, a PDF, Markdown, or text file shows you sample AI cards free\. The full AI deck comes with any paid plan/
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Anki is free on Windows, Mac, Linux, and Android/)
+      ).toBeInTheDocument();
+    }
+  );
+});
+
 describe('AI flashcard generator search snippet', () => {
   it('leads the title with the generic generator, not Anki', () => {
     expect(aiFlashcardGeneratorCopy.title).toMatch(/^AI flashcard generator/);
