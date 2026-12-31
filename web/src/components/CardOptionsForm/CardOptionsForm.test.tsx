@@ -211,7 +211,8 @@ it('offers Night Mode as a community note type without changing the selected Ank
   ]);
   renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
 
-  const option = await screen.findByRole('option', {
+  const basicPicker = await screen.findByLabelText('Basic note type');
+  const option = await within(basicPicker).findByRole('option', {
     name: /Abhiyan Bhandari/,
   });
   expect(option.closest('optgroup')).toHaveAttribute(
