@@ -16,6 +16,20 @@ export interface AnswerFaq {
   a: string;
 }
 
+export type AssistantConnector = 'claude' | 'chatgpt';
+
+export const CONNECTOR_LISTINGS: ReadonlyMap<AssistantConnector, string> =
+  new Map([
+    [
+      'claude',
+      'https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35',
+    ],
+    [
+      'chatgpt',
+      'https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe',
+    ],
+  ]);
+
 export interface AnswerConfig {
   slug: string;
   canonicalPathname?: string;
@@ -28,6 +42,7 @@ export interface AnswerConfig {
   faqs?: AnswerFaq[];
   uploadPrompt?: string;
   startsInPhotoToDeck?: boolean;
+  connectors?: ReadonlyArray<AssistantConnector>;
 }
 
 const convertNotionToAnki: AnswerConfig = {
@@ -818,6 +833,7 @@ const claudeToAnki: AnswerConfig = {
   description:
     "Yes. Add 2anki from Claude's connector directory, ask for flashcards, and download a ready .apkg deck. Your text, notes, and photos become cards.",
   h1: 'Turn Claude conversations into Anki flashcards',
+  connectors: ['claude', 'chatgpt'],
   uploadPrompt:
     'Already have notes? Drop a file here and get a deck without connecting anything.',
   intro:
@@ -889,6 +905,7 @@ const chatgptToAnki: AnswerConfig = {
   description:
     "Add 2anki from ChatGPT's plugin directory, ask for flashcards, and get a download link for a ready .apkg deck you open in Anki.",
   h1: 'Turn ChatGPT conversations into Anki flashcards',
+  connectors: ['chatgpt', 'claude'],
   uploadPrompt:
     'Already have notes? Drop a file here and get a deck without connecting anything.',
   intro:

@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "كيف تحوّل ملاحظات Obsidian إلى بطاقات Anki التعليمية",
       "intro": "ملاحظات Obsidian ملفات Markdown عادية، أي أنها تتحول إلى Anki بدون إضافة. ارفع ملف .md إلى 2anki ونزّل رزمة .apkg تفتح في Anki. النقاط وأزواج السؤال والجواب والعناوين وكتل الشيفرة كلها تنتقل معها."
+    },
+    "connector": {
+      "claude": "أضف 2anki إلى Claude",
+      "chatgpt": "أضف 2anki إلى ChatGPT"
     }
   },
   "pages": {

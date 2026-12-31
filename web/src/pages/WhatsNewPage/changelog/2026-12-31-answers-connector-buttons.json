@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-31-answers-connector-buttons",
+  "date": "2026-12-31",
+  "type": "fix",
+  "title": "The Claude and ChatGPT guides open the 2anki connector listing in one click, at the top of the page"
+}

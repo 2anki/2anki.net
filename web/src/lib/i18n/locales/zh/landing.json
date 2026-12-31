@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "如何把 Obsidian 笔记转换成 Anki 闪卡",
       "intro": "Obsidian 笔记是纯 Markdown 文件，所以无需插件就能转换到 Anki。把 .md 文件上传到 2anki，下载可在 Anki 中打开的 .apkg 牌组。项目符号、问答对、标题和代码块都会保留。"
+    },
+    "connector": {
+      "claude": "将 2anki 添加到 Claude",
+      "chatgpt": "将 2anki 添加到 ChatGPT"
     }
   },
   "pages": {

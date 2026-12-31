@@ -558,6 +558,7 @@ describe('EventsController', () => {
     'image_only_photo_deck_clicked',
     'photo_landing_start_clicked',
     'docs_start_clicked',
+    'answers_connector_clicked',
     'ankify_decklist_sorted',
     'empty_back_notice_shown',
   ])('accepts client event %s as known, not unknown', (eventName) => {

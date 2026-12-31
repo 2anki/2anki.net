@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "So wandelst du Obsidian-Notizen in Anki-Karteikarten um",
       "intro": "Obsidian-Notizen sind einfache Markdown-Dateien, das heißt, sie lassen sich ohne Plugin in Anki umwandeln. Lade eine .md-Datei zu 2anki hoch und lade einen .apkg-Stapel herunter, der in Anki öffnet. Aufzählungen, Frage-Antwort-Paare, Überschriften und Codeblöcke kommen alle mit."
+    },
+    "connector": {
+      "claude": "2anki zu Claude hinzufügen",
+      "chatgpt": "2anki zu ChatGPT hinzufügen"
     }
   },
   "pages": {
