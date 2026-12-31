@@ -25,9 +25,12 @@ describe('findPlainTextTermLines known limits that still convert', () => {
   });
 
   it.each([
-    ['an nginx error log', '2026/12/31 10:30:00 [error] 123#0: *1 open() failed'],
+    [
+      'an nginx error log',
+      '2026/12/31 10:30:00 [error] 123#0: *1 open() failed',
+    ],
     ['a syslog with a priority prefix', '<13>Dec 31 10:30:00 host sshd[1]: ok'],
-  ])('converts %s whose fronts are all distinct', (_name, row) => {
+  ])('converts %s with one repeated front', (_name, row) => {
     expect(findPlainTextTermLines(lines(row, `${row} again`))).toHaveLength(2);
   });
 });
