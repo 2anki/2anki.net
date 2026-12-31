@@ -1,5 +1,6 @@
 {
   "body": "L'accesso con Google non funziona nel browser integrato di questa app. Apri questa pagina in {{browser}} dal menu dell'app o copia il link. L'accesso via email funziona qui.",
+  "uploadBody": "Il browser integrato di questa app non può salvare il tuo mazzo sul telefono. Apri questa pagina in {{browser}} dal menu dell'app o copia il link, poi scegli lì il tuo file.",
   "linkLabel": "Link a questa pagina",
   "copy": "Copia link",
   "copied": "Link copiato. Incollalo in {{browser}}.",

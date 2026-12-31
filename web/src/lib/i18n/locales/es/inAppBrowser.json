@@ -1,5 +1,6 @@
 {
   "body": "El inicio de sesión con Google no funciona en el navegador integrado de esta app. Abre esta página en {{browser}} desde el menú de la app o copia el enlace. El inicio de sesión con correo funciona aquí.",
+  "uploadBody": "El navegador integrado de esta app no puede guardar tu mazo en el teléfono. Abre esta página en {{browser}} desde el menú de la app o copia el enlace, y elige tu archivo allí.",
   "linkLabel": "Enlace a esta página",
   "copy": "Copiar enlace",
   "copied": "Enlace copiado. Pégalo en {{browser}}.",

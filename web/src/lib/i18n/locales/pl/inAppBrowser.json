@@ -1,5 +1,6 @@
 {
   "body": "Logowanie przez Google nie działa we wbudowanej przeglądarce tej aplikacji. Otwórz tę stronę w {{browser}} z menu aplikacji albo skopiuj link. Logowanie przez e-mail działa tutaj.",
+  "uploadBody": "Wbudowana przeglądarka tej aplikacji nie zapisze talii na twoim telefonie. Otwórz tę stronę w {{browser}} z menu aplikacji albo skopiuj link i tam wybierz plik.",
   "linkLabel": "Link do tej strony",
   "copy": "Kopiuj link",
   "copied": "Link skopiowany. Wklej go w {{browser}}.",

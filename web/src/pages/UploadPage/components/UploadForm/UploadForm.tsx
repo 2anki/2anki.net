@@ -67,6 +67,7 @@ import { giftOfferOf } from '../../../../lib/backend/aiGift';
 import { AI_CHOICE_AT_KEY } from '../../../../lib/data_layer/aiChoice';
 import { BuyCreditsButton } from '../../../../components/BuyCreditsButton/BuyCreditsButton';
 import { SessionCta } from '../../../../components/SessionCta/SessionCta';
+import { InAppBrowserNotice } from '../../../../components/InAppBrowserNotice/InAppBrowserNotice';
 import { getDownloadFileName } from '../../../DownloadsPage/helpers/getDownloadFileName';
 import { ImageDropNotice } from '../../../DownloadsPage/components/ImageDropNotice';
 import { EmptyBackNotice } from '../../../DownloadsPage/components/EmptyBackNotice';
@@ -5727,6 +5728,9 @@ function UploadForm({
             <span> {t('upload.page.reattachSuffix')}</span>
           </p>
         </div>
+      )}
+      {zoneState === 'idle' && !isUploadLocked && (
+        <InAppBrowserNotice surface="upload" />
       )}
       {zoneState === 'heldForSignup' && heldDeck != null && (
         <div className={zoneClassName}>{renderHeldForSignupState()}</div>

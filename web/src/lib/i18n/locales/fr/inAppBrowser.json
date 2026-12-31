@@ -1,5 +1,6 @@
 {
   "body": "La connexion avec Google ne fonctionne pas dans le navigateur intégré de cette app. Ouvre cette page dans {{browser}} depuis le menu de l'app, ou copie le lien. La connexion par e-mail fonctionne ici.",
+  "uploadBody": "Le navigateur intégré de cette app ne peut pas enregistrer ton paquet sur ton téléphone. Ouvre cette page dans {{browser}} depuis le menu de l'app, ou copie le lien, puis choisis ton fichier là-bas.",
   "linkLabel": "Lien vers cette page",
   "copy": "Copier le lien",
   "copied": "Lien copié. Colle-le dans {{browser}}.",
