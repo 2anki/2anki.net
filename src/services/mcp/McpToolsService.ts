@@ -609,6 +609,7 @@ export interface DeckSummary {
   title: string;
   status: string;
   downloadUrl: string | null;
+  previewable: boolean;
 }
 
 export interface DeckListing {
@@ -749,8 +750,24 @@ function parseRefusalResult(error: unknown): ConvertResult | null {
 
 export class DeckNotReadyError extends Error {
   constructor() {
-    super('This deck has no .apkg to preview yet.');
+    super(
+      'This deck is still converting, so there is nothing to preview yet. Try again in a moment.'
+    );
     this.name = 'DeckNotReadyError';
+  }
+}
+
+export class DeckUnavailableError extends Error {
+  readonly reason: 'not_an_apkg' | 'no_stored_file';
+
+  constructor(reason: 'not_an_apkg' | 'no_stored_file') {
+    super(
+      reason === 'not_an_apkg'
+        ? 'This conversion did not make an .apkg deck, so there is nothing to preview. Convert your notes to make a deck.'
+        : '2anki has no stored .apkg for this deck, so there is nothing to preview. Convert it again to make a new deck.'
+    );
+    this.name = 'DeckUnavailableError';
+    this.reason = reason;
   }
 }
 
@@ -770,6 +787,26 @@ export class JobEndedWithoutDeckError extends Error {
     this.name = 'JobEndedWithoutDeckError';
     this.reason = `job_${jobStatus}`;
   }
+}
+
+function hasPreviewableDeck(job: JobWithDownloadKey): boolean {
+  return job.download_key != null && APKG_KEY_PATTERN.test(job.download_key);
+}
+
+function whyJobHasNoPreview(job: JobWithDownloadKey): Error {
+  if (job.type === 'apkg_import') {
+    return new DeckUnavailableError('not_an_apkg');
+  }
+  if (ENDED_WITHOUT_DECK_STATUSES.has(job.status)) {
+    return new JobEndedWithoutDeckError(job.status);
+  }
+  if (job.download_key != null) {
+    return new DeckUnavailableError('not_an_apkg');
+  }
+  if (job.status === 'done') {
+    return new DeckUnavailableError('no_stored_file');
+  }
+  return new DeckNotReadyError();
 }
 
 export interface ConvertInput {
@@ -967,6 +1004,7 @@ export class McpToolsService {
       status: job.status,
       downloadUrl:
         job.download_key != null ? this.jobDownloadUrl(job.object_id) : null,
+      previewable: hasPreviewableDeck(job),
     }));
     const listing: DeckListing = { decks, total: jobs.length };
     if (jobs.length > decks.length) {
@@ -1058,14 +1096,10 @@ export class McpToolsService {
     const jobs = await this.jobLister.getJobsByOwner(owner);
     const job = jobs.find((entry) => entry.object_id === identifier);
     if (job) {
-      const key = job.download_key;
-      if (key == null || !APKG_KEY_PATTERN.test(key)) {
-        if (ENDED_WITHOUT_DECK_STATUSES.has(job.status)) {
-          throw new JobEndedWithoutDeckError(job.status);
-        }
-        throw new DeckNotReadyError();
+      if (job.download_key != null && hasPreviewableDeck(job)) {
+        return { key: job.download_key, job };
       }
-      return { key, job };
+      throw whyJobHasNoPreview(job);
     }
     if (APKG_KEY_PATTERN.test(identifier)) {
       return { key: identifier };

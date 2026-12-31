@@ -29,6 +29,16 @@ The MCP server behind the 2anki connector: tool registration (`McpServerFactory.
 - A deck held for a plan has no jobs row, so it is not in the list. When the list is empty but the account has a plan hold waiting, the result adds no note and is not counted as empty. If that read fails, it is treated the same way, so the note never claims there are no decks when there might be one.
 - Every successful `list_my_decks` result records `empty` on `mcp_tool_result`, so the share of empty lists followed by a first deck can be read. A failed lookup records none.
 
+### Which listed decks can be previewed (#6175)
+
+- The list comes from `jobs`, with the job's latest `uploads` row joined on `object_id`. A job can stay listed after its `.apkg` is gone: the daily upload sweep for accounts without paid access deletes the `uploads` row and stored file but keeps the job, and pruning dead upload rows does the same. An `apkg_import` job turns an `.apkg` into Notion pages and never has one of its own.
+- Each listed deck carries `previewable`, true only when its upload key ends in `.apkg`, and both tool descriptions tell the assistant to preview only those.
+- `get_deck_preview` on a job without an `.apkg` names the cause, all as ordinary results with `code: 'preview_failed'`, recorded on `mcp_tool_result` with the reason as `errorCode`:
+  - `not_an_apkg` (status `unavailable`): an `apkg_import` job (whatever its status), or a stored file that is not an `.apkg` on a job that did not fail, stop or get cancelled.
+  - `job_failed`, `job_interrupted`, `job_cancelled` (status `failed`): the conversion ended without a deck.
+  - `no_stored_file` (status `unavailable`): the job is `done` but no `.apkg` is stored for it.
+  - `no_apkg_yet` (status `not_ready`): the job is still converting.
+
 ### Monthly-limit message test (started with the connector limit handoff spec, #5423)
 
 The limit message is split by user id parity (`connectorArmFor` in `src/lib/mcp/connectorLink.ts`): odd ids and owners without a numeric id are the control arm `a`, even ids are the test arm `b`. No flag and no setting. The test runs 30 days from the deploy of #5522, which changed the test arm's link label on the test's first day, and is read on the share of users shown the limit who arrive from the link within 24 hours, arm against arm.
