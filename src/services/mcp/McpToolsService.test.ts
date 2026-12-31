@@ -23,6 +23,7 @@ import axios from 'axios';
 import {
   MCP_URL_FETCH_DEADLINE_MS,
   McpToolsService,
+  NOT_HTTPS_URL_MESSAGE,
   PhotoLimitReachedError,
   UploadEntrypoint,
   type McpNextStep,
@@ -802,11 +803,175 @@ describe('McpToolsService.convertToDeck', () => {
   });
 
   it.each([
+    'sandbox:/mnt/data/notes.csv',
+    'http://example.com/notes.md',
+    'file:///etc/passwd',
+  ])(
+    'asks for the file in the chat and opens no connection for the url %s',
+    async (url) => {
+      const socket = vi.spyOn(axios, 'get');
+      onTestFinished(() => socket.mockRestore());
+      const guarded = vi.spyOn(instrumentedAxios, 'get');
+      onTestFinished(() => guarded.mockRestore());
+      const uploadEntry = vi.fn();
+      const { service } = makeService({ uploadEntry });
+
+      await expect(service.convertToDeck({ url }, 'owner', {})).rejects.toThrow(
+        NOT_HTTPS_URL_MESSAGE
+      );
+
+      expect(guarded).not.toHaveBeenCalled();
+      expect(socket).not.toHaveBeenCalled();
+      expect(uploadEntry).not.toHaveBeenCalled();
+    }
+  );
+
+  it('asks for a file, text or link when the call carries none', async () => {
+    const uploadEntry = vi.fn();
+    const { service } = makeService({ uploadEntry });
+
+    const result = await service.convertToDeck({}, 'owner', {});
+
+    expect(result).toEqual({
+      kind: 'error',
+      message:
+        'Nothing to convert. Attach a file in the chat, or send its text in text or a public https link in url.',
+    });
+    expect(uploadEntry).not.toHaveBeenCalled();
+  });
+
+  describe('with a file attached in the chat', () => {
+    const attached = {
+      download_url: 'https://files.example.com/file-1?sig=secret',
+      file_id: 'file-1',
+    };
+    const csvBytes = Buffer.from('front,back\nZorb,Round\n');
+    const stubDownload = () => {
+      const download = vi.spyOn(instrumentedAxios, 'get');
+      onTestFinished(() => download.mockRestore());
+      return download;
+    };
+    const capturingUpload = () => {
+      const captured: { files?: { originalname: string; buffer: Buffer }[] } =
+        {};
+      const uploadEntry: UploadEntrypoint = (req, res) => {
+        captured.files = (
+          req as unknown as {
+            files: { originalname: string; buffer: Buffer }[];
+          }
+        ).files;
+        res.status(202).json({ jobId: 'job-async' });
+      };
+      return { captured, uploadEntry };
+    };
+
+    it('downloads the file through the guarded client under its own name', async () => {
+      const download = stubDownload().mockResolvedValue({
+        data: csvBytes,
+      } as never);
+      const { captured, uploadEntry } = capturingUpload();
+      const { service } = makeService({ uploadEntry });
+
+      await service.convertToDeck(
+        { file: { ...attached, file_name: 'vocab.csv' } },
+        'owner',
+        {}
+      );
+
+      expect(download).toHaveBeenCalledWith(
+        'mcp',
+        attached.download_url,
+        expect.objectContaining({
+          maxContentLength: 100 * 1024 * 1024,
+          signal: expect.any(AbortSignal),
+        })
+      );
+      expect(captured.files?.[0].originalname).toBe('vocab.csv');
+      expect(captured.files?.[0].buffer.equals(csvBytes)).toBe(true);
+    });
+
+    it('uses the attached file when text and url are given too', async () => {
+      const download = stubDownload().mockResolvedValue({
+        data: csvBytes,
+      } as never);
+      const { captured, uploadEntry } = capturingUpload();
+      const { service } = makeService({ uploadEntry });
+
+      await service.convertToDeck(
+        {
+          file: { ...attached, file_name: 'vocab.csv' },
+          text: 'Q :: A',
+          url: 'sandbox:/mnt/data/vocab.csv',
+        },
+        'owner',
+        {}
+      );
+
+      expect(download).toHaveBeenCalledTimes(1);
+      expect(captured.files?.[0].buffer.equals(csvBytes)).toBe(true);
+    });
+
+    it('never names the file from the mime_type the caller sends', async () => {
+      stubDownload().mockResolvedValue({ data: csvBytes } as never);
+      const { captured, uploadEntry } = capturingUpload();
+      const { service } = makeService({ uploadEntry });
+
+      await service.convertToDeck(
+        { file: { ...attached, mime_type: 'application/pdf' } },
+        'owner',
+        {}
+      );
+
+      expect(captured.files?.[0].originalname).toBe('attachment');
+    });
+
+    it('asks for the file again when the download fails, without the link in the message or the log', async () => {
+      stubDownload().mockRejectedValue(
+        new Error(`Request failed for ${attached.download_url}`)
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const uploadEntry = vi.fn();
+      const { service } = makeService({ uploadEntry });
+
+      await expect(
+        service.convertToDeck({ file: attached }, 'owner', {})
+      ).rejects.toThrow(
+        "Couldn't download the attached file. Attach it again, up to 100 MB."
+      );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('sig=secret');
+      expect(uploadEntry).not.toHaveBeenCalled();
+    });
+
+    it('refuses a link to a private address without building a deck', async () => {
+      const socket = vi.spyOn(axios, 'get');
+      onTestFinished(() => socket.mockRestore());
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const uploadEntry = vi.fn();
+      const { service } = makeService({ uploadEntry });
+
+      await expect(
+        service.convertToDeck(
+          {
+            file: {
+              ...attached,
+              download_url: 'https://169.254.169.254/latest/meta-data',
+            },
+          },
+          'owner',
+          {}
+        )
+      ).rejects.toThrow(/Couldn't download the attached file/);
+      expect(socket).not.toHaveBeenCalled();
+      expect(uploadEntry).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
     'https://[::ffff:127.0.0.1]/notes.md',
     'https://2130706433/notes.md',
     'https://169.254.169.254/latest/meta-data',
-    'http://example.com/notes.md',
-    'file:///etc/passwd',
   ])('opens no connection for the url %s', async (url) => {
     const socket = vi.spyOn(axios, 'get');
     onTestFinished(() => socket.mockRestore());

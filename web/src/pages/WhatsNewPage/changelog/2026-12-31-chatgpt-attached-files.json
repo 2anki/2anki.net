@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-31-chatgpt-attached-files",
+  "date": "2026-12-31",
+  "type": "fix",
+  "title": "Files attached in ChatGPT turn into flashcards with the 2anki connector"
+}

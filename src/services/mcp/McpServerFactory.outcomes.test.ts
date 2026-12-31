@@ -374,6 +374,99 @@ describe('genuine deck failures over the connector', () => {
   });
 });
 
+describe('convert_to_deck with a file from the chat', () => {
+  it('declares the attached file as a ChatGPT file input next to the viewer', async () => {
+    const { client } = await connect();
+
+    const { tools } = await client.listTools();
+    const tool = tools.find(({ name }) => name === 'convert_to_deck');
+    const file = tool?.inputSchema.properties?.file as {
+      type: string;
+      properties: Record<string, { type: string }>;
+      required: string[];
+    };
+
+    expect(tool?._meta).toMatchObject({ 'openai/fileParams': ['file'] });
+    expect(tool?._meta).toHaveProperty('ui');
+    expect(tool?.inputSchema.required ?? []).toEqual([]);
+    expect(file.type).toBe('object');
+    expect(Object.keys(file.properties).sort()).toEqual([
+      'download_url',
+      'file_id',
+      'file_name',
+      'mime_type',
+    ]);
+    expect(file.required.sort()).toEqual(['download_url', 'file_id']);
+  });
+
+  it('converts a file attached in the chat and records it as a file input', async () => {
+    const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
+      data: Buffer.from('front,back\nZorb,Round\n'),
+    } as never);
+    onTestFinished(() => download.mockRestore());
+    const received: string[] = [];
+    const { client, results } = await connect({
+      uploadEntry: (req, res) => {
+        received.push(
+          ...(
+            req as unknown as { files: { originalname: string }[] }
+          ).files.map(({ originalname }) => originalname)
+        );
+        res.status(202).json({ jobId: 'job-async' });
+      },
+    });
+
+    const result = await call(client, 'convert_to_deck', {
+      file: {
+        download_url: 'https://files.example.com/file-1?sig=secret',
+        file_id: 'file-1',
+        file_name: 'vocab.csv',
+      },
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toMatchObject({ jobId: 'job-async' });
+    expect(received).toEqual(['vocab.csv']);
+    expect(results).toEqual([
+      {
+        tool: 'convert_to_deck',
+        success: true,
+        errorCode: undefined,
+        props: {
+          inputSource: 'file',
+          inputFormat: 'csv',
+          returned_as_error: false,
+        },
+      },
+    ]);
+  });
+
+  it('answers a sandbox: link with a request to attach the file in the chat', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => errorSpy.mockRestore());
+    const uploadEntry = vi.fn();
+    const { client, results } = await connect({ uploadEntry });
+
+    const result = await call(client, 'convert_to_deck', {
+      url: 'sandbox:/mnt/data/vocab.csv',
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      '2anki can only fetch public https links. For a file in this chat, attach it in the chat so it arrives in file, or send its text in text with its file name in filename.'
+    );
+    expect(uploadEntry).not.toHaveBeenCalled();
+    expect(results).toEqual([
+      {
+        tool: 'convert_to_deck',
+        success: false,
+        errorCode: 'convert_failed',
+        props: expect.objectContaining({ returned_as_error: true }),
+      },
+    ]);
+  });
+});
+
 describe('get_deck_preview over the connector', () => {
   it('answers a deck with no .apkg yet with an ordinary result and the same text', async () => {
     const { client, results } = await connect({

@@ -481,6 +481,26 @@ describe('tool result metric', () => {
       { inputSource: 'url', inputFormat: 'csv' },
     ],
     [
+      {
+        file: {
+          download_url: 'https://files.example.com/file-1?sig=1',
+          file_id: 'file-1',
+          file_name: 'vocab.xlsx',
+        },
+        text: 'Q :: A',
+      },
+      { inputSource: 'file', inputFormat: 'xlsx' },
+    ],
+    [
+      {
+        file: {
+          download_url: 'https://files.example.com/vocab.csv',
+          file_id: 'file-1',
+        },
+      },
+      { inputSource: 'file', inputFormat: 'none' },
+    ],
+    [
       { text: 'x', filename: 'weird.qqq' },
       { inputSource: 'text', inputFormat: 'other' },
     ],
