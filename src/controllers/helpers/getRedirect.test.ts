@@ -79,8 +79,29 @@ describe('getRedirect security tests', () => {
       expect(getRedirect(createMockRequest(path))).toBe('/upload');
     });
 
-    it.each(['/account', '/account/email-change'])(
-      'keeps the rest of the account section off the list: %s',
+    it('keeps the rest of the account section off the list', () => {
+      expect(getRedirect(createMockRequest('/account/email-change'))).toBe(
+        '/upload'
+      );
+    });
+  });
+
+  describe('returning to the account page after sign-in', () => {
+    it('allows the bare account page', () => {
+      expect(getRedirect(createMockRequest('/account'))).toBe('/account');
+    });
+
+    it.each([
+      '/account/',
+      '/account?credits=added&session_id=cs_test_1',
+      '/account#token=claim-token',
+      '/account/../admin',
+      '/accounts',
+      '//evil.com/account',
+      '/\\evil.com/account',
+      'https://evil.com/account',
+    ])(
+      'accepts only the exact address, so %s falls back to /upload',
       (path) => {
         expect(getRedirect(createMockRequest(path))).toBe('/upload');
       }

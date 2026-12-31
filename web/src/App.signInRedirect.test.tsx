@@ -64,7 +64,7 @@ describe('opening an old link with a page title or search while signed out', () 
     );
   }, 20000);
 
-  it('sends a signed-out visitor to sign in and back to the account page', async () => {
+  it('sends a signed-out visitor to sign in with the account page as the return', async () => {
     globalThis.history.replaceState(null, '', '/account');
 
     render(<App />);
