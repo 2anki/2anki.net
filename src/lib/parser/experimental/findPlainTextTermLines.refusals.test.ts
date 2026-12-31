@@ -23,6 +23,29 @@ describe('findPlainTextTermLines refuses files that are not term lists', () => {
     expect(pairs).toHaveLength(10);
   });
 
+  it('keeps a short list where one term repeats', () => {
+    const pairs = findPlainTextTermLines(
+      lines(
+        'el gato: the cat',
+        'el perro: the dog',
+        'la casa: the house',
+        'el gato: cat (m)'
+      )
+    );
+
+    expect(pairs).toHaveLength(4);
+  });
+
+  it('keeps fronts that name Object.prototype members', () => {
+    expect(
+      findPlainTextTermLines('__proto__: a\nconstructor: b\ntoString: c')
+    ).toEqual([
+      { question: ['__proto__'], answer: ['a'] },
+      { question: ['constructor'], answer: ['b'] },
+      { question: ['toString'], answer: ['c'] },
+    ]);
+  });
+
   it('reads nothing when more than a fifth of the fronts repeat', () => {
     expect(
       findPlainTextTermLines(
@@ -37,6 +60,8 @@ describe('findPlainTextTermLines refuses files that are not term lists', () => {
     ['a time', '10:30 Gax: hello'],
     ['a bracketed time', '[10:30:00] Gax: hello'],
     ['a parenthesised date', '(2026-12-31) Gax: hello'],
+    ['a syslog timestamp', 'Dec 31 10:30:00 host sshd[1201]: ok'],
+    ['a bracketed level', '[warning] cache: miss'],
   ])('drops a line whose front starts with %s', (_label, line) => {
     expect(findPlainTextTermLines(lines(line, ...twoTerms))).toEqual(
       TWO_TERM_PAIRS
@@ -73,6 +98,28 @@ describe('findPlainTextTermLines refuses files that are not term lists', () => {
 
   it('drops a line whose front opens a brace', () => {
     expect(findPlainTextTermLines(lines('{"a": 1}', ...twoTerms))).toEqual(
+      TWO_TERM_PAIRS
+    );
+  });
+});
+
+describe('findPlainTextTermLines known limits', () => {
+  it('converts flat key: value config', () => {
+    expect(
+      findPlainTextTermLines(lines('host: localhost', 'port: 5432', 'user: a'))
+    ).toEqual([
+      { question: ['host'], answer: ['localhost'] },
+      { question: ['port'], answer: ['5432'] },
+      { question: ['user'], answer: ['a'] },
+    ]);
+  });
+
+  it.each([
+    ['a dotted section number', '1.2.10 Mitosis: cell division'],
+    ['a full date', '14/07/1789: Bastille'],
+    ['a chapter and verse', '3:16: a verse'],
+  ])('drops a line whose front is %s', (_label, line) => {
+    expect(findPlainTextTermLines(lines(line, ...twoTerms))).toEqual(
       TWO_TERM_PAIRS
     );
   });

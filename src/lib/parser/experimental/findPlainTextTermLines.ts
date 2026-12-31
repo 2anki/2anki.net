@@ -7,7 +7,9 @@ const OPTION_LETTER = /^[a-h]$/i;
 const FIXED_SEPARATORS = ['::', '：', ' – ', ' — '];
 const MAX_TERM_LENGTH = 80;
 const TIMESTAMP_FRONT =
-  /^[[(]?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|\d{1,2}:\d{2})/;
+  /^[[(]?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|\d{1,2}:\d{2}|[A-Z][a-z]{2} {1,2}\d{1,2} \d{1,2}:\d{2})/;
+const BRACKETED_LOG_LEVEL =
+  /^\[(?:info|warn|warning|error|debug|trace|fatal)\]/i;
 const LABEL_FRONTS = new Set([
   'from',
   'to',
@@ -30,6 +32,7 @@ const LABEL_FRONTS = new Set([
 ]);
 const DATA_BACK_ENDINGS = [',', '{', '['];
 const MAX_REPEATED_FRONT_FRACTION = 0.2;
+const MIN_REPEATED_FRONTS = 2;
 
 interface Separator {
   index: number;
@@ -70,6 +73,7 @@ function isTerm(front: string): boolean {
     !front.includes('{{') &&
     !front.startsWith('{') &&
     !TIMESTAMP_FRONT.test(front) &&
+    !BRACKETED_LOG_LEVEL.test(front) &&
     !LABEL_FRONTS.has(front.toLowerCase()) &&
     !QUESTION_ANSWER_LABEL.test(front) &&
     !OPTION_LETTER.test(front)
@@ -87,9 +91,10 @@ function frontsRepeat(pairs: PlainTextQuestionPair[]): boolean {
   const distinctFronts = new Set(
     pairs.map((pair) => pair.question[0].toLowerCase())
   );
+  const repeats = pairs.length - distinctFronts.size;
   return (
-    pairs.length - distinctFronts.size >
-    pairs.length * MAX_REPEATED_FRONT_FRACTION
+    repeats >= MIN_REPEATED_FRONTS &&
+    repeats > pairs.length * MAX_REPEATED_FRONT_FRACTION
   );
 }
 

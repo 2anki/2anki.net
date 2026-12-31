@@ -293,7 +293,8 @@ describe('a .txt that stays without cards', () => {
       lines(
         'Teacher: Good morning everyone.',
         'Student: Good morning.',
-        'Teacher: Open your books to page ten.'
+        'Teacher: Open your books to page ten.',
+        'Student: Which chapter?'
       ),
     ],
     [
@@ -310,7 +311,29 @@ describe('a .txt that stays without cards', () => {
     ],
     [
       'a log whose levels repeat',
-      lines('ERROR: db failed', 'WARN: retry', 'ERROR: db failed again'),
+      lines(
+        'ERROR: db failed',
+        'WARN: retry',
+        'ERROR: db failed again',
+        'WARN: retry again'
+      ),
+    ],
+    [
+      'a syslog with month-name timestamps',
+      lines(
+        'Dec 31 10:30:00 host sshd[1201]: Accepted publickey for a',
+        'Dec 31 10:31:02 host cron[88]: Started daily job',
+        'Dec  1 9:05:40 host kernel: eth0 link up',
+        'Jan 1 00:00:01 host systemd[1]: Reached target sleep'
+      ),
+    ],
+    [
+      'a log with bracketed levels',
+      lines(
+        '[INFO] server: started on port 80',
+        '[WARN] cache: miss rate high',
+        '[ERROR] db: connection refused'
+      ),
     ],
     [
       'email headers',
