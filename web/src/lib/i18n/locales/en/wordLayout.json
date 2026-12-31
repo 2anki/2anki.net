@@ -1,5 +1,7 @@
 {
   "title": "We couldn't tell the questions from the answers",
+  "switchTitle": "Choose how your document is written",
+  "switchBody": "Pick how {{filename}} is written and 2anki makes the deck again. You don't need to upload it again.",
   "savedMissed": "Your saved choice, {{layout}}, didn't fit this document.",
   "freeLimit": "Only the deck you make counts toward your monthly limit.",
   "legend": "How is your document written?",
@@ -13,7 +15,9 @@
   "keepAsIs": "Download it as it is",
   "differentFile": "Try a different file",
   "liveStatus": "We couldn't tell the questions from the answers. Choose how your document is written.",
+  "switchLiveStatus": "Choose how your document is written.",
   "madeUsing": "Made using: {{layout}}.",
+  "chooseInstead": "Choose how it's written",
   "savedForWord": "Saved for your Word files.",
   "savedForWordLink": "Change it in Card options",
   "noFitTitle": "We couldn't find the answers in this document",

@@ -1,5 +1,7 @@
 {
   "title": "Nous n'avons pas pu distinguer les questions des réponses",
+  "switchTitle": "Choisis comment ton document est rédigé",
+  "switchBody": "Choisis comment {{filename}} est rédigé et 2anki refait le paquet. Inutile de le téléverser à nouveau.",
   "savedMissed": "Ton choix enregistré, {{layout}}, ne convient pas à ce document.",
   "freeLimit": "Seul le paquet que tu crées compte dans ta limite mensuelle.",
   "legend": "Comment ton document est-il rédigé ?",
@@ -13,7 +15,9 @@
   "keepAsIs": "Le télécharger tel quel",
   "differentFile": "Essayer un autre fichier",
   "liveStatus": "Nous n'avons pas pu distinguer les questions des réponses. Choisis comment ton document est rédigé.",
+  "switchLiveStatus": "Choisis comment ton document est rédigé.",
   "madeUsing": "Créé avec : {{layout}}.",
+  "chooseInstead": "Choisis comment il est rédigé",
   "savedForWord": "Enregistré pour tes fichiers Word.",
   "savedForWordLink": "Modifie-le dans Options de carte",
   "noFitTitle": "Nous n'avons pas trouvé les réponses dans ce document",

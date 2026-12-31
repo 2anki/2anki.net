@@ -63,6 +63,12 @@ const signedOut = {
   features: {},
 } as unknown as Locals;
 
+const freeSignedIn = {
+  user: { id: 8, email: 'free@example.com' },
+  locals: { owner: 8, patreon: false, subscriber: false },
+  features: {},
+} as unknown as Locals;
+
 const paying = {
   user: { id: 7, email: 'paying@example.com' },
   locals: { owner: 7, patreon: false, subscriber: true, planSource: null },
@@ -105,7 +111,7 @@ function deckResponse(cards: number) {
   };
 }
 
-const twoLayoutQuestion = jsonAnswer(409, {
+const twoLayoutOffers = {
   code: 'choose_word_layout',
   card_count: 6,
   blank_count: 6,
@@ -126,7 +132,9 @@ const twoLayoutQuestion = jsonAnswer(409, {
   best: 'next-line',
   saved_layout: null,
   saved_missed: false,
-});
+};
+
+const twoLayoutQuestion = jsonAnswer(409, twoLayoutOffers);
 
 function stubServer(answers: unknown[]): Mock {
   const pending = [...answers];
@@ -181,7 +189,7 @@ function pressEnter(field: HTMLElement) {
   defaultButton?.click();
 }
 
-async function reachPicker() {
+async function submitWordFile() {
   const { container } = render(
     <MemoryRouter>
       <QueryClientProvider
@@ -206,6 +214,11 @@ async function reachPicker() {
       .querySelector('form')!
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
+  return container;
+}
+
+async function reachPicker() {
+  const container = await submitWordFile();
   await screen.findByText("We couldn't tell the questions from the answers");
   return container;
 }
@@ -223,13 +236,7 @@ beforeEach(() => {
   resetPendingUploadStoreForTests();
   resetLastDeckStoreForTests();
   localStorage.clear();
-  vi.mocked(useUserLocals).mockReturnValue({
-    data: signedOut,
-    isLoading: false,
-    error: null,
-    isError: false,
-    refetch: vi.fn(),
-  } as unknown as ReturnType<typeof useUserLocals>);
+  signIn(freeSignedIn);
 });
 
 afterEach(() => {
@@ -337,11 +344,32 @@ const callsTo = (fetchMock: Mock, url: string) =>
   fetchMock.mock.calls.filter(([calledUrl]) => calledUrl === url);
 
 describe('Word layout picker: Enter when signed out', () => {
+  beforeEach(() => {
+    signIn(signedOut);
+  });
+
   it('offers neither Remember nor Claude, so Enter only ever makes an ordinary layout', async () => {
-    stubServer([twoLayoutQuestion, deckResponse(3)]);
-    await reachPicker();
+    const visitorQuestion = jsonAnswer(409, twoLayoutOffers);
+    visitorQuestion.headers.set('X-Upload-Owner', 'none');
+    const fetchMock = stubServer([
+      visitorQuestion,
+      deckResponse(3),
+      deckResponse(3),
+    ]);
+    await submitWordFile();
+    fireEvent.click(
+      await screen.findByRole('button', { name: "Choose how it's written" })
+    );
+    await screen.findByText('Choose how your document is written');
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+
+    const labels = screen.getByRole('radio', { name: LABELS });
+    fireEvent.click(labels);
+    pressEnter(labels);
+    expect((await nthUpload(fetchMock, 3)).get('rescue-rule')).toBe('labels');
+    await settle();
+    expect(uploads(fetchMock)).toHaveLength(3);
   });
 });
 

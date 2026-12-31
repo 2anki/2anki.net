@@ -9,9 +9,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { track } from '../../../../lib/analytics/track';
 import { isImeComposing } from '../../../../lib/keyboard/isImeComposing';
-import type {
-  WordLayoutPick,
-  WordLayoutPrompt,
+import {
+  preselectedWordLayout,
+  type WordLayoutPick,
+  type WordLayoutPrompt,
 } from '../../../../lib/upload/wordLayout';
 import formStyles from './UploadForm.module.css';
 import styles from './WordLayoutPicker.module.css';
@@ -27,6 +28,7 @@ interface Props {
   plan: WordLayoutPlan;
   claudeOffered: boolean;
   canRemember: boolean;
+  reopenedFromDeck?: boolean;
   busy: boolean;
   onMake: (pick: WordLayoutPick, remember: boolean) => void;
   onKeepAsIs: () => void;
@@ -61,6 +63,7 @@ export default function WordLayoutPicker({
   plan,
   claudeOffered,
   canRemember,
+  reopenedFromDeck = false,
   busy,
   onMake,
   onKeepAsIs,
@@ -72,11 +75,7 @@ export default function WordLayoutPicker({
   const titleRef = useRef<HTMLParagraphElement>(null);
   const layouts = prompt.layouts;
   const fits = layouts.length > 0;
-  const onlyPairsAnyParagraphs =
-    layouts.length === 1 && layouts[0].layout === 'next-line';
-  const preselected: WordLayoutPick | null = onlyPairsAnyParagraphs
-    ? null
-    : (prompt.best ?? layouts[0]?.layout ?? null);
+  const preselected: WordLayoutPick | null = preselectedWordLayout(prompt);
   const [chosen, setChosen] = useState<WordLayoutPick | null>(
     fits ? preselected : null
   );
@@ -219,10 +218,13 @@ export default function WordLayoutPicker({
     <div className={formStyles.stateContent}>
       {icon}
       <p className={formStyles.emptyTitle} ref={titleRef} tabIndex={-1}>
-        {t('title')}
+        {reopenedFromDeck ? t('switchTitle') : t('title')}
       </p>
       <p className={formStyles.emptyBody}>
-        <WithFilename text={nameText('body')} filename={filename} />
+        <WithFilename
+          text={nameText(reopenedFromDeck ? 'switchBody' : 'body')}
+          filename={filename}
+        />
       </p>
       {prompt.savedLayout != null && (
         <p className={formStyles.emptyBody}>

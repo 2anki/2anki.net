@@ -1,5 +1,7 @@
 {
   "title": "No pudimos distinguir las preguntas de las respuestas",
+  "switchTitle": "Elige cómo está escrito tu documento",
+  "switchBody": "Elige cómo está escrito {{filename}} y 2anki vuelve a crear el mazo. No hace falta que lo subas de nuevo.",
   "savedMissed": "Tu elección guardada, {{layout}}, no encaja con este documento.",
   "freeLimit": "Solo el mazo que crees cuenta para tu límite mensual.",
   "legend": "¿Cómo está escrito tu documento?",
@@ -13,7 +15,9 @@
   "keepAsIs": "Descargarlo tal cual",
   "differentFile": "Prueba con otro archivo",
   "liveStatus": "No pudimos distinguir las preguntas de las respuestas. Elige cómo está escrito tu documento.",
+  "switchLiveStatus": "Elige cómo está escrito tu documento.",
   "madeUsing": "Creado con: {{layout}}.",
+  "chooseInstead": "Elige cómo está escrito",
   "savedForWord": "Guardado para tus archivos de Word.",
   "savedForWordLink": "Cámbialo en Opciones de tarjeta",
   "noFitTitle": "No encontramos las respuestas en este documento",

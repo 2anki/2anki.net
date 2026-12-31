@@ -1,5 +1,7 @@
 {
   "title": "Nie udało się odróżnić pytań od odpowiedzi",
+  "switchTitle": "Wybierz, jak jest napisany twój dokument",
+  "switchBody": "Wybierz, jak jest napisany dokument {{filename}}, a 2anki utworzy talię od nowa. Nie musisz przesyłać go ponownie.",
   "savedMissed": "Twój zapisany wybór, {{layout}}, nie pasuje do tego dokumentu.",
   "freeLimit": "Do miesięcznego limitu liczy się tylko talia, którą utworzysz.",
   "legend": "Jak jest napisany twój dokument?",
@@ -13,7 +15,9 @@
   "keepAsIs": "Pobierz bez zmian",
   "differentFile": "Wypróbuj inny plik",
   "liveStatus": "Nie udało się odróżnić pytań od odpowiedzi. Wybierz, jak jest napisany twój dokument.",
+  "switchLiveStatus": "Wybierz, jak jest napisany twój dokument.",
   "madeUsing": "Utworzono z użyciem: {{layout}}.",
+  "chooseInstead": "Wybierz, jak jest napisany",
   "savedForWord": "Zapisano dla twoich plików Word.",
   "savedForWordLink": "Zmień to w Opcjach kart",
   "noFitTitle": "Nie znaleźliśmy odpowiedzi w tym dokumencie",
