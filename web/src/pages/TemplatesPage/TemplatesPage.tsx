@@ -1,342 +1,173 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
+import ChevronRightIcon from '../../components/icons/ChevronRightIcon';
+import { track } from '../../lib/analytics/track';
 import {
-  NoteTypeStarter,
+  type NoteTypeStarter,
   deleteUserTemplate,
-  downloadNoteTypeApkg,
   getDefaultNoteTypes,
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
-import { useDialog } from '../../lib/hooks/useDialog';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import sharedStyles from '../../styles/shared.module.css';
-import PencilIcon from '../../components/icons/PencilIcon';
-import TrashIcon from '../../components/icons/TrashIcon';
 import styles from './TemplatesPage.module.css';
-import { buildPreviewDocument } from './renderNoteTypePreview';
-import { PreviewFrame } from './components/PreviewFrame';
+import { TemplateCard } from './components/TemplateCard';
 
-function safeFilename(name: string): string {
-  const trimmed = name.trim();
-  if (trimmed.length === 0) return 'note-type';
-  return trimmed.replace(/[^A-Za-z0-9\-_ ]/g, '_');
+const categories = ['all', 'basic', 'cloze', 'language', 'medical'] as const;
+const moreCategories = [
+  'code',
+  'math',
+  'notion',
+  'type-the-answer',
+  'image-occlusion',
+] as const;
+type Category = (typeof categories)[number] | (typeof moreCategories)[number];
+
+function inCategory(starter: NoteTypeStarter, category: Category) {
+  if (category === 'all') return true;
+  if (category === 'basic' || category === 'cloze') {
+    return starter.baseType === category;
+  }
+  return Array.isArray(starter.tags) && starter.tags.includes(category);
 }
 
-async function triggerDownload(starter: NoteTypeStarter): Promise<void> {
-  const blob = await downloadNoteTypeApkg(
-    starter.noteType,
-    starter.previewData
-  );
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `${safeFilename(starter.name)}.apkg`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+function matchesSearch(
+  starter: NoteTypeStarter,
+  words: string[],
+  labels: { key: Category; label: string }[]
+) {
+  if (!words.length) return true;
+  const text = [
+    starter.name,
+    starter.description,
+    starter.baseType,
+    ...(Array.isArray(starter.tags) ? starter.tags : []),
+    ...labels
+      .filter(({ key }) => inCategory(starter, key))
+      .map(({ label }) => label),
+    ...starter.noteType.flds.map((field) => field.name),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return words.every((word) => text.includes(word));
 }
 
-interface NoteTypeRowProps {
-  starter: NoteTypeStarter;
-  busy: boolean;
-  ownedByUser: boolean;
-  onDownload: (starter: NoteTypeStarter) => void;
-  onPreview: (starter: NoteTypeStarter) => void;
-  onDelete?: (starter: NoteTypeStarter) => void;
+async function loadCollections() {
+  const [defaults, official, user] = await Promise.all([
+    getDefaultNoteTypes(),
+    getOfficialNoteTypes().catch(() => []),
+    getUserTemplates().catch(() => ({ templates: [], hiddenIds: [] })),
+  ]);
+  const seen = new Set<string>();
+  function unique(items: NoteTypeStarter[]) {
+    return items.filter((item) => {
+      if (!item?.id || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }
+  const saved = unique(user.templates);
+  for (const id of user.hiddenIds) seen.add(id);
+  const published = unique(official);
+  return { saved, starters: unique(defaults), official: published };
 }
 
-function NoteTypeRow({
-  starter,
-  busy,
-  ownedByUser,
-  onDownload,
-  onPreview,
-  onDelete,
-}: Readonly<NoteTypeRowProps>) {
-  const { t } = useTranslation('tools');
-  const previewDoc = useMemo(
-    () => buildPreviewDocument(starter.noteType, starter.previewData, 'front'),
-    [starter]
-  );
-  const editHref = `/templates/edit/${encodeURIComponent(starter.id)}`;
-  const nameId = useId();
-  const suppressUserContent = ownedByUser || undefined;
-
-  return (
-    <li className={styles.row} data-hj-suppress={suppressUserContent}>
-      <div className={styles.previewWrap}>
-        <PreviewFrame
-          previewDocument={previewDoc}
-          title={t('templates.preview')}
-          describedBy={nameId}
-          className={styles.previewFrame}
-        />
-      </div>
-      <div className={styles.body}>
-        <h3 id={nameId} className={styles.name} lang="en">
-          <button
-            type="button"
-            className={styles.nameButton}
-            onClick={() => onPreview(starter)}
-          >
-            {starter.name}
-          </button>
-        </h3>
-        <p className={styles.description} lang="en">
-          {starter.description}
-        </p>
-        <p className={styles.fields} lang="en">
-          {starter.noteType.flds.map((field) => field.name).join(' · ')}
-        </p>
-      </div>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.textAction}
-          onClick={() => onPreview(starter)}
-          aria-describedby={nameId}
-        >
-          {t('templates.preview')}
-        </button>
-        <button
-          type="button"
-          className={styles.textAction}
-          onClick={() => onDownload(starter)}
-          disabled={busy}
-          aria-label={
-            busy ? t('templates.preparingApkg') : t('templates.downloadApkg')
-          }
-          aria-describedby={nameId}
-        >
-          {busy ? t('templates.preparing') : t('templates.download')}
-        </button>
-        <div className={styles.secondaryActions}>
-          <Link
-            to={editHref}
-            className={styles.ghostIconBtn}
-            aria-label={
-              ownedByUser ? t('templates.edit') : t('templates.customize')
-            }
-            aria-describedby={nameId}
-            title={ownedByUser ? t('templates.edit') : t('templates.customize')}
-          >
-            <PencilIcon width={16} height={16} />
-          </Link>
-          {ownedByUser && onDelete && (
-            <button
-              type="button"
-              className={`${styles.ghostIconBtn} ${styles.ghostIconBtnDanger}`}
-              onClick={() => onDelete(starter)}
-              aria-label={t('templates.delete')}
-              aria-describedby={nameId}
-              title={t('templates.delete')}
-            >
-              <TrashIcon width={16} height={16} />
-            </button>
-          )}
-        </div>
-      </div>
-    </li>
-  );
-}
-
-interface PreviewModalProps {
-  starter: NoteTypeStarter;
-  ownedByUser: boolean;
-  onClose: () => void;
-}
-
-function PreviewModal({
-  starter,
-  ownedByUser,
-  onClose,
-}: Readonly<PreviewModalProps>) {
-  const { t } = useTranslation('tools');
-  const frontDoc = useMemo(
-    () => buildPreviewDocument(starter.noteType, starter.previewData, 'front'),
-    [starter]
-  );
-  const backDoc = useMemo(
-    () => buildPreviewDocument(starter.noteType, starter.previewData, 'back'),
-    [starter]
-  );
-  const dialogRef = useDialog(true, onClose);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className={sharedStyles.dialog}
-      aria-labelledby="note-type-preview-title"
-    >
-      <div
-        className={`${sharedStyles.modalCard} ${styles.dialog}`}
-        data-hj-suppress={ownedByUser || undefined}
-      >
-        <div className={sharedStyles.modalHeader}>
-          <h2
-            id="note-type-preview-title"
-            className={sharedStyles.modalHeaderTitle}
-          >
-            {starter.name}
-          </h2>
-          <button
-            type="button"
-            className={sharedStyles.modalClose}
-            onClick={onClose}
-            aria-label={t('templates.close')}
-          >
-            &times;
-          </button>
-        </div>
-        <div className={styles.modalBody}>
-          <div className={styles.modalSide}>
-            <span className={styles.sideLabel}>{t('templates.front')}</span>
-            <div className={styles.modalFrameWrap}>
-              <PreviewFrame
-                previewDocument={frontDoc}
-                title={t('templates.front')}
-                className={styles.modalFrame}
-              />
-            </div>
-          </div>
-          <div className={styles.modalSide}>
-            <span className={styles.sideLabel}>{t('templates.back')}</span>
-            <div className={styles.modalFrameWrap}>
-              <PreviewFrame
-                previewDocument={backDoc}
-                title={t('templates.back')}
-                className={styles.modalFrame}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </dialog>
-  );
-}
+type Collections = Awaited<ReturnType<typeof loadCollections>>;
 
 export function TemplatesPage() {
   useCanonicalLink(canonicalUrl('/templates'));
   const { t } = useTranslation('tools');
-  const [starters, setStarters] = useState<NoteTypeStarter[] | null>(null);
-  const [userIds, setUserIds] = useState<Set<string>>(new Set());
-  const [officialIds, setOfficialIds] = useState<Set<string>>(new Set());
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [previewed, setPreviewed] = useState<NoteTypeStarter | null>(null);
+  const [collections, setCollections] = useState<Collections | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<Category>('all');
 
   useEffect(() => {
     let cancelled = false;
-    setLoadError(null);
-    Promise.all([
-      getDefaultNoteTypes(),
-      getOfficialNoteTypes().catch(() => []),
-      getUserTemplates().catch(() => ({ templates: [], hiddenIds: [] })),
-    ])
-      .then(([defaults, official, user]) => {
-        if (cancelled) return;
-        const hidden = new Set(user.hiddenIds);
-        const officialIdSet = new Set(official.map((s) => s.id));
-        const visibleDefaults = defaults.filter((s) => !hidden.has(s.id));
-        const visibleOfficial = official.filter((s) => !hidden.has(s.id));
-        const seen = new Set<string>();
-        const merged: NoteTypeStarter[] = [];
-        for (const item of [
-          ...user.templates,
-          ...visibleOfficial,
-          ...visibleDefaults,
-        ]) {
-          if (!item?.id || seen.has(item.id)) continue;
-          seen.add(item.id);
-          merged.push(item);
-        }
-        setStarters(merged);
-        setOfficialIds(officialIdSet);
-        setUserIds(new Set(user.templates.map((t) => t.id)));
+    loadCollections()
+      .then((library) => {
+        if (!cancelled) setCollections(library);
       })
       .catch(() => {
-        if (cancelled) return;
-        setLoadError(t('templates.couldNotLoad'));
+        if (!cancelled) setLoadError(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, []);
 
-  const ownedStarters = useMemo(
-    () => (starters ?? []).filter((s) => userIds.has(s.id)),
-    [starters, userIds]
-  );
-  const officialStarters = useMemo(
-    () =>
-      (starters ?? []).filter(
-        (s) => !userIds.has(s.id) && officialIds.has(s.id)
-      ),
-    [starters, userIds, officialIds]
-  );
-  const defaultStarters = useMemo(
-    () =>
-      (starters ?? []).filter(
-        (s) => !userIds.has(s.id) && !officialIds.has(s.id)
-      ),
-    [starters, userIds, officialIds]
-  );
+  const handleDelete = useCallback(async (starter: NoteTypeStarter) => {
+    await deleteUserTemplate(starter.id);
+    setCollections(
+      (current) =>
+        current && {
+          ...current,
+          saved: current.saved.filter((item) => item.id !== starter.id),
+        }
+    );
+  }, []);
 
-  const handleDelete = useCallback(
-    async (starter: NoteTypeStarter) => {
-      if (
-        globalThis.window !== undefined &&
-        !globalThis.confirm(
-          t('templates.deleteConfirm', { name: starter.name })
-        )
-      ) {
-        return;
-      }
-      try {
-        await deleteUserTemplate(starter.id);
-        setStarters((current) =>
-          (current ?? []).filter((s) => s.id !== starter.id)
-        );
-        setUserIds((current) => {
-          const next = new Set(current);
-          next.delete(starter.id);
-          return next;
-        });
-      } catch {
-        setDownloadError(t('templates.couldNotDelete'));
-      }
+  function chooseCategory(next: Category) {
+    setCategory(next);
+    track('note_type_gallery_used', { action: 'filter', category: next });
+  }
+
+  const sections = [
+    {
+      key: 'saved',
+      id: 'your-note-types-heading',
+      title: t('templates.yourNoteTypes'),
     },
-    [t]
-  );
-
-  const handleDownload = useCallback(
-    async (starter: NoteTypeStarter) => {
-      setDownloadError(null);
-      setBusyId(starter.id);
-      try {
-        await triggerDownload(starter);
-      } catch {
-        setDownloadError(t('templates.couldNotGenerate'));
-      } finally {
-        setBusyId(null);
-      }
+    {
+      key: 'starters',
+      id: 'starter-note-types-heading',
+      title: t('templates.starterNoteTypes'),
+      detail: t('templates.starterDetail'),
     },
-    [t]
+    {
+      key: 'official',
+      id: 'official-note-types-heading',
+      title: t('templates.officialTemplates'),
+      detail: t('templates.officialDetail'),
+    },
+  ] as const;
+  const search = query.trim().toLowerCase();
+  const words = search ? search.split(/\s+/) : [];
+  const labels = [...categories, ...moreCategories]
+    .filter((key) => key !== 'all')
+    .map((key) => ({ key, label: t(`templates.category.${key}`) }));
+  const library = sections.map((section) => {
+    const items = collections?.[section.key] ?? [];
+    const matches = items.filter((item) => matchesSearch(item, words, labels));
+    return {
+      ...section,
+      total: items.length,
+      matches: matches.length,
+      items: matches.filter((item) => inCategory(item, category)),
+    };
+  });
+  const hasTemplates = library.some((section) => section.total > 0);
+  const allCount = library.reduce(
+    (count, section) => count + section.matches,
+    0
   );
+  const resultCount = library.reduce(
+    (count, section) => count + section.items.length,
+    0
+  );
+  const selectedMore = moreCategories.find((option) => option === category);
 
   return (
-    <div className={sharedStyles.page}>
+    <div className={`${sharedStyles.page} ${styles.gallery}`}>
       <Helmet>
         <title>{t('templates.pageTitle')} | 2anki</title>
       </Helmet>
-      <header className={`${sharedStyles.pageHeader} ${styles.pageHeaderRow}`}>
+      <header className={styles.pageHeaderRow}>
         <div>
           <h1 className={sharedStyles.title}>{t('templates.heading')}</h1>
           <p className={sharedStyles.subtitle}>{t('templates.subtitle')}</p>
@@ -345,113 +176,157 @@ export function TemplatesPage() {
           to="/templates/new"
           className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
         >
+          <svg
+            aria-hidden="true"
+            width="17"
+            height="17"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <path d="M10 3v14M3 10h14" />
+          </svg>
           {t('templates.newNoteType')}
         </Link>
       </header>
 
       {loadError && (
         <div className={styles.error} role="alert">
-          {t('templates.loadErrorPrefix')} {loadError}
-        </div>
-      )}
-      {downloadError && (
-        <div className={styles.error} role="alert">
-          {downloadError}
+          {t('templates.loadErrorPrefix')} {t('templates.couldNotLoad')}
         </div>
       )}
 
-      {starters?.length === 0 && !loadError && (
+      {collections && !hasTemplates && (
         <div className={styles.emptyCard}>
-          <p className={styles.emptyTitle}>{t('templates.emptyTitle')}</p>
-          <p className={styles.emptyBody}>{t('templates.emptyBody')}</p>
-          <div className={styles.emptyActions}>
-            <Link
-              to="/templates/new"
-              className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
-            >
-              {t('templates.newNoteType')}
-            </Link>
-          </div>
+          <h2>{t('templates.emptyTitle')}</h2>
+          <p>{t('templates.emptyBody')}</p>
         </div>
       )}
 
-      {ownedStarters.length > 0 && (
-        <section
-          className={styles.section}
-          aria-labelledby="your-note-types-heading"
-        >
-          <h2 id="your-note-types-heading" className={styles.sectionHeading}>
-            {t('templates.yourNoteTypes')}
-          </h2>
-          <ul className={styles.list}>
-            {ownedStarters.map((starter) => (
-              <NoteTypeRow
-                key={starter.id}
-                starter={starter}
-                ownedByUser
-                busy={busyId === starter.id}
-                onDownload={handleDownload}
-                onPreview={setPreviewed}
-                onDelete={handleDelete}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      {defaultStarters.length > 0 && (
-        <section
-          className={styles.section}
-          aria-labelledby="starter-note-types-heading"
-        >
-          <h2 id="starter-note-types-heading" className={styles.sectionHeading}>
-            {t('templates.starterNoteTypes')}
-          </h2>
-          <ul className={styles.list}>
-            {defaultStarters.map((starter) => (
-              <NoteTypeRow
-                key={starter.id}
-                starter={starter}
-                ownedByUser={false}
-                busy={busyId === starter.id}
-                onDownload={handleDownload}
-                onPreview={setPreviewed}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      {officialStarters.length > 0 && (
-        <section
-          className={styles.section}
-          aria-labelledby="official-note-types-heading"
-        >
-          <h2
-            id="official-note-types-heading"
-            className={styles.sectionHeading}
+      {hasTemplates && (
+        <div className={styles.toolbar}>
+          <label className={styles.search}>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              strokeWidth="1.8"
+              stroke="currentColor"
+              fill="none"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="7.25" />
+              <path d="M16 16l5 5" />
+            </svg>
+            <input
+              data-hj-suppress=""
+              type="search"
+              aria-label={t('templates.search')}
+              placeholder={t('templates.search')}
+              value={query}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (!search && next.trim()) {
+                  track('note_type_gallery_used', { action: 'search' });
+                }
+                setQuery(next);
+              }}
+            />
+          </label>
+          <div
+            role="group"
+            aria-label={t('templates.categories')}
+            className={styles.filters}
           >
-            {t('templates.officialTemplates')}
-          </h2>
-          <ul className={styles.list}>
-            {officialStarters.map((starter) => (
-              <NoteTypeRow
-                key={starter.id}
-                starter={starter}
-                ownedByUser={false}
-                busy={busyId === starter.id}
-                onDownload={handleDownload}
-                onPreview={setPreviewed}
-              />
+            {categories.map((option) => (
+              <button
+                type="button"
+                key={option}
+                aria-pressed={option === category}
+                onClick={() => chooseCategory(option)}
+              >
+                {t(`templates.category.${option}`)}
+                {option === 'all' && (
+                  <span className={styles.count}>{allCount}</span>
+                )}
+              </button>
             ))}
-          </ul>
-        </section>
+            <span className={styles.moreFilter}>
+              <select
+                aria-label={t('templates.moreCategories')}
+                className={selectedMore ? styles.active : undefined}
+                value={selectedMore ?? ''}
+                onChange={(event) => {
+                  const next = moreCategories.find(
+                    (option) => option === event.target.value
+                  );
+                  if (next) chooseCategory(next);
+                }}
+              >
+                <option value="" disabled>
+                  {t('templates.more')}
+                </option>
+                {moreCategories.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`templates.category.${option}`)}
+                  </option>
+                ))}
+              </select>
+              <ChevronRightIcon width={16} height={16} />
+            </span>
+          </div>
+          <span className={sharedStyles.srOnly} role="status">
+            {t('templates.results')} {resultCount}
+          </span>
+        </div>
       )}
 
-      {previewed && (
-        <PreviewModal
-          starter={previewed}
-          ownedByUser={userIds.has(previewed.id)}
-          onClose={() => setPreviewed(null)}
-        />
+      {hasTemplates && resultCount === 0 && (
+        <div className={styles.emptyCard}>
+          <h2>{t('templates.noMatches')}</h2>
+          <button
+            type="button"
+            className={sharedStyles.btnSecondary}
+            onClick={() => {
+              setQuery('');
+              setCategory('all');
+            }}
+          >
+            {t('templates.clearFilters')}
+          </button>
+        </div>
+      )}
+
+      {library.map(
+        (section) =>
+          section.items.length > 0 && (
+            <section
+              key={section.key}
+              className={styles.section}
+              aria-labelledby={section.id}
+            >
+              <h2 id={section.id} className={styles.sectionHeading}>
+                {section.title}
+              </h2>
+              {'detail' in section && (
+                <p className={styles.sectionDetail}>{section.detail}</p>
+              )}
+              <ul className={styles.list}>
+                {section.items.map((starter) => (
+                  <TemplateCard
+                    key={starter.id}
+                    starter={starter}
+                    onDelete={
+                      section.key === 'saved' ? handleDelete : undefined
+                    }
+                  />
+                ))}
+              </ul>
+            </section>
+          )
       )}
     </div>
   );

@@ -11,6 +11,7 @@ export const KNOWN_EVENTS = new Set([
   'conversion_failed',
   'conversion_report_opened',
   'deck_downloaded',
+  'note_type_gallery_used',
   'decks_bulk_downloaded',
   'upload_error_chat_shown',
   'upload_error_chat_engaged',

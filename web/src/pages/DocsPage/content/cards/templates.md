@@ -17,18 +17,18 @@ If you just want cards from your notes, you don't have to touch this page. 2anki
 
 ## Browse the library
 
-Open [2anki.net/templates](https://2anki.net/templates/). Three sections show up, in order:
+Open [Note types](https://2anki.net/templates/). Search by name, subject, or field. Choose a category to narrow the results. **More** includes code, math and science, Notion styles, typed answers, and image occlusion.
 
-- **Your note types**: anything you've created or customized in the browser (logged-in only).
-- **Official 2anki templates**: handcrafted designs we ship and maintain. Examples: Abhiyan Night Mode, Alexander Deluxe Blue, Material, Only Notion.
-- **Starter note types**: the bare-bones n2a-basic, n2a-cloze, n2a-input, n2a-mcq, and Image Occlusion templates that 2anki uses by default.
+- **Your note types** appears when you're signed in and have saved your own templates.
+- **Starter note types** include layouts for vocabulary, medical terms, code, and other study material.
+- **Official 2anki templates** include the defaults used during conversion and alternative styles such as Material and Only Notion.
 
-Each card has a small preview of the front. Click the card name to open a full-size **Front / Back** preview side-by-side.
+Click a sample card to show its answer. Click again to see the front. Choose **Preview** or the template name to see both sides and the field list. You can customize or download the template directly from the preview.
 
 ## Use a template in Anki
 
-1. Find the template you want. Click the **Download** icon (down arrow) on its card.
-2. The browser downloads a `.apkg` containing one empty deck and the note type.
+1. Find the template you want and choose **Download**.
+2. The browser downloads a `.apkg` file containing the note type.
 3. Open the `.apkg` in Anki to import. The note type becomes available for any new deck.
 4. In Anki, **Add** a card → pick this note type from the **Type** dropdown.
 
@@ -36,14 +36,14 @@ Templates downloaded this way work with Anki on desktop, mobile, and AnkiWeb. Yo
 
 ## Customize a template
 
-1. Click the **pencil** icon on any template's card. The editor opens at `/templates/edit/<id>`.
-2. Edit the HTML for the front, back, and CSS. The preview updates as you type.
-3. Save. The template lands in **Your note types** at the top of the library.
-4. Download it (the same download icon on its card) and import into Anki.
+1. Choose **Customize** on a starter or official template, or **Edit** on one of your saved templates.
+2. Edit the HTML for the front and back, then adjust the CSS. The preview updates as you type.
+3. Save your template. It appears in **Your note types** at the top of the library.
+4. Choose **Download** and import the file into Anki.
 
-If you started from one of our templates, your edit is a separate copy. The original stays in the **Official** section.
+If you started from one of our templates, your edit is a separate copy. The original stays in its collection.
 
-To make a note type from scratch, click **New note type** in the top right of the library.
+To make a note type from scratch, choose **New note type** at the top of the library.
 
 ## Common mistakes
 

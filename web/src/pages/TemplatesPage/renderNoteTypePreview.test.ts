@@ -197,6 +197,20 @@ describe('conditional blocks', () => {
 });
 
 describe('buildPreviewDocument', () => {
+  it('allows scrolling long answers in the enlarged preview without restyling editor previews or the exported note type', () => {
+    const css = basic.css;
+    const values = { Front: 'Question', Back: 'Answer' };
+    const original = buildPreviewDocument(basic, values, 'back');
+    const sample = buildPreviewDocument(basic, values, 'back', 'gallery');
+    const detail = buildPreviewDocument(basic, values, 'back', 'detail');
+    expect(detail).toContain('overflow: auto');
+    expect(sample).toContain('Question<hr>Answer');
+    expect(detail).toContain('Question<hr>Answer');
+    expect(original).not.toContain('overflow: auto');
+    expect(buildPreviewDocument(basic, values, 'back')).toBe(original);
+    expect(basic.css).toBe(css);
+  });
+
   it('wraps the rendered side in a sandbox-friendly HTML document', () => {
     const doc = buildPreviewDocument(basic, { Front: 'Q', Back: 'A' }, 'front');
     expect(doc).toContain('<!doctype html>');

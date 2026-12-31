@@ -17,18 +17,18 @@ Wenn du nur Karten aus deinen Notizen willst, musst du diese Seite nicht anfasse
 
 ## Die Bibliothek durchstöbern
 
-Öffne [2anki.net/templates](https://2anki.net/templates/). Drei Abschnitte erscheinen, in dieser Reihenfolge:
+Öffne [Notiztypen](https://2anki.net/templates/). Suche nach Name, Thema oder Feld. Wähle eine Kategorie, um die Ergebnisse einzugrenzen. Unter **Mehr** findest du Code, Mathe und Naturwissenschaften, den Notion-Stil, Karten zum Eintippen und Bildverdeckung.
 
-- **Your note types**: alles, was du im Browser erstellt oder angepasst hast (nur angemeldet).
-- **Official 2anki templates**: handgefertigte Designs, die wir liefern und pflegen. Beispiele: Abhiyan Night Mode, Alexander Deluxe Blue, Material, Only Notion.
-- **Starter note types**: die schlichten Vorlagen n2a-basic, n2a-cloze, n2a-input, n2a-mcq und Image Occlusion, die 2anki standardmäßig nutzt.
+- **Deine Notiztypen** erscheint, sobald du angemeldet bist und eigene Vorlagen gespeichert hast.
+- **Starter-Notiztypen** enthalten Layouts für Vokabeln, medizinische Begriffe, Code und weitere Lerninhalte.
+- **Offizielle 2anki-Vorlagen** enthalten die Standardvorlagen für die Konvertierung und weitere Designs wie Material und Only Notion.
 
-Jede Karte hat eine kleine Vorschau der Vorderseite. Klick auf den Kartennamen, um eine **Front / Back**-Vorschau in voller Größe nebeneinander zu öffnen.
+Klick auf eine Beispielkarte, um die Antwort zu sehen. Klick erneut darauf, um die Vorderseite zu sehen. Über **Vorschau** oder den Namen der Vorlage siehst du beide Seiten und die Feldliste. Du kannst die Vorlage direkt in der Vorschau anpassen oder herunterladen.
 
 ## Eine Vorlage in Anki verwenden
 
-1. Finde die gewünschte Vorlage. Klick auf das **Download**-Symbol (Pfeil nach unten) auf ihrer Karte.
-2. Der Browser lädt eine `.apkg` herunter, die ein leeres Deck und den Notiztyp enthält.
+1. Wähle bei der gewünschten Vorlage **Herunterladen**.
+2. Der Browser lädt eine `.apkg`-Datei mit dem Notiztyp herunter.
 3. Öffne die `.apkg` in Anki zum Importieren. Der Notiztyp wird für jedes neue Deck verfügbar.
 4. In Anki: **Hinzufügen** einer Karte → wähle diesen Notiztyp aus dem **Typ**-Dropdown.
 
@@ -36,14 +36,14 @@ Auf diese Weise heruntergeladene Vorlagen funktionieren mit Anki auf Desktop, Mo
 
 ## Eine Vorlage anpassen
 
-1. Klick auf das **Stift**-Symbol auf der Karte einer beliebigen Vorlage. Der Editor öffnet sich unter `/templates/edit/<id>`.
-2. Bearbeite das HTML für Vorderseite, Rückseite und CSS. Die Vorschau aktualisiert sich beim Tippen.
-3. Speichere. Die Vorlage landet oben in **Your note types** in der Bibliothek.
-4. Lade sie herunter (dasselbe Download-Symbol auf ihrer Karte) und importiere sie in Anki.
+1. Wähle **Anpassen** bei einer Starter- oder offiziellen Vorlage oder **Bearbeiten** bei einer eigenen Vorlage.
+2. Bearbeite das HTML für die Vorder- und Rückseite und passe das CSS an. Die Vorschau aktualisiert sich beim Tippen.
+3. Speichere die Vorlage. Sie erscheint oben in der Bibliothek unter **Deine Notiztypen**.
+4. Wähle **Herunterladen** und importiere die Datei in Anki.
 
-Wenn du von einer unserer Vorlagen ausgegangen bist, ist deine Bearbeitung eine separate Kopie. Das Original bleibt im Abschnitt **Official**.
+Wenn du mit einer unserer Vorlagen begonnen hast, speicherst du deine Änderungen als Kopie. Das Original bleibt in seiner Sammlung.
 
-Um einen Notiztyp von Grund auf zu erstellen, klick oben rechts in der Bibliothek auf **New note type**.
+Mit **Neuer Notiztyp** oben in der Bibliothek erstellst du einen Notiztyp von Grund auf.
 
 ## Häufige Fehler
 

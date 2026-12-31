@@ -68,7 +68,8 @@ export function renderCardSide(
 export function buildPreviewDocument(
   noteType: AnkiNoteType,
   previewData: PreviewData | undefined,
-  side: 'front' | 'back'
+  side: 'front' | 'back',
+  view: 'editor' | 'gallery' | 'detail' = 'editor'
 ): string {
   const body = renderCardSide(noteType, previewData, side);
   return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><script>window.anki={imageOcclusion:{setup(){}}};</script><style>
@@ -100,5 +101,25 @@ body { display: flex !important; }
   font-size: 14px;
   text-align: center;
 }
+${previewStyles[view]}
 </style></head><body><div class="card">${body}</div></body></html>`;
 }
+
+const previewStyles = {
+  editor: '',
+  gallery: `
+    html { font-size: clamp(13px, 3.8vw, 16px); }
+    body > .card { padding: 14px 18px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+    .card img { max-width: 100%; max-height: 85vh; object-fit: contain; }
+    .card :is(.example, .notes, .extra, .code-block, .mnemonic, .solution, .steps) { padding: 6px 10px; margin-block: 6px; }
+    .card :is(.divider, .meaning, .question-small, .problem-echo, .quote-text) { margin-block: 6px; }
+    .card :is(.steps, .code-block code) { line-height: 1.4; }
+    .card pre code { white-space: pre-wrap; }
+  `,
+  detail: `
+    html { font-size: 16px; }
+    body { overflow: auto; }
+    body > .card { min-width: 0; height: auto; align-self: flex-start; justify-content: safe center; overflow-wrap: anywhere; }
+    .card img { max-width: 100%; }
+  `,
+};

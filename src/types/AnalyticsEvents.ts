@@ -19,6 +19,7 @@ export const KNOWN_EVENTS = new Set([
   'notion_token_invalidated',
   'notion_connected',
   'deck_downloaded',
+  'note_type_gallery_used',
   'decks_bulk_downloaded',
   'upload_error_chat_shown',
   'upload_error_chat_engaged',
