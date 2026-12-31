@@ -93,39 +93,16 @@ describe('buildMcpServer', () => {
     );
   });
 
-  it.each(['41', 'user-1'])(
-    'keeps the instructions unchanged for control-arm owner %s',
+  it.each(['41', '42', 'user-1'])(
+    'sends owner %s the same instructions, with no plans link rule',
     (owner) => {
       const server = buildMcpServer(buildContext({ owner }));
       const instructions = (
         server as unknown as { server: { _instructions?: string } }
       ).server._instructions;
       expect(instructions).toBe(MCP_SERVER_INSTRUCTIONS);
-      expect(instructions).toContain(
-        'When a result includes next_step.plans_url, show that link to the user exactly as written;'
-      );
-    }
-  );
-
-  it.each([
-    ['free', {}],
-    ['on a plan', { subscriber: true }],
-  ])(
-    'tells the test arm (%s) to show the link label and url exactly as written, and changes nothing else',
-    (_label, locals) => {
-      const server = buildMcpServer(buildContext({ owner: '42', locals }));
-      const instructions = (
-        server as unknown as { server: { _instructions?: string } }
-      ).server._instructions;
-      expect(instructions).toBe(
-        MCP_SERVER_INSTRUCTIONS.replace(
-          'When a result includes next_step.plans_url, show that link to the user exactly as written;',
-          'When a result includes next_step.link, show the link label and url to the user exactly as written;'
-        )
-      );
-      expect(instructions).not.toBe(MCP_SERVER_INSTRUCTIONS);
       expect(instructions).not.toMatch(
-        /\b(call|always|never use|instead of|prefer)\b/i
+        /next_step|\bplans?\b|unlock|exactly as written|show/i
       );
     }
   );
@@ -735,12 +712,5 @@ describe('monthly limit results', () => {
         },
       ],
     ]);
-  });
-
-  it('tells hosts to show the plans link exactly as written', () => {
-    const lines = MCP_SERVER_INSTRUCTIONS.split('\n');
-    expect(lines[lines.length - 1]).toBe(
-      'When a result includes next_step.plans_url, show that link to the user exactly as written; it lists the plans that unlock cards saved on their 2anki account.'
-    );
   });
 });
