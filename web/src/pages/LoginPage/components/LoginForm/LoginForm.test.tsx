@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { CookiesProvider } from 'react-cookie';
 import LoginForm from './index';
+import { STRIPE_CUSTOMER_PORTAL_URL } from '../../../../lib/stripePortal';
 import { mockDevice } from '../../../../test/mockDevice';
 
 const mockLogin = vi.fn();
@@ -644,6 +645,14 @@ describe('LoginForm', () => {
       expect(screen.queryByText(NOTICE)).toBeNull();
     });
   });
+  it('lets someone who paid without an account manage or cancel on Stripe', () => {
+    renderLoginForm();
+
+    expect(
+      screen.getByRole('link', { name: 'Manage or cancel your subscription' })
+    ).toHaveAttribute('href', STRIPE_CUSTOMER_PORTAL_URL);
+  });
+
   it('shows the Google button with no outage notice', () => {
     renderLoginForm();
 

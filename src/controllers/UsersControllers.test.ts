@@ -2527,6 +2527,19 @@ describe('UsersController.login — Notion-aware redirect', () => {
     expect(res.json.mock.calls[0][0].redirect).toBe('/account/claim');
   });
 
+  it('returns a password sign-in to the account page it came from', async () => {
+    const { controller } = buildLoginController();
+    const req = {
+      body: { email: 'u@example.com', credentials: 'mock' },
+      query: { redirect: '/account' },
+    } as unknown as express.Request;
+    const res = buildLoginRes();
+
+    await controller.login(req, res, vi.fn());
+
+    expect(res.json.mock.calls[0][0].redirect).toBe('/account');
+  });
+
   it('returns a connector visitor to the pricing view they signed in from', async () => {
     MockedNotionRepo.prototype.getNotionData = vi
       .fn()
