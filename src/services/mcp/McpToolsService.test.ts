@@ -1844,6 +1844,117 @@ describe('McpToolsService.photoToDeck', () => {
     );
   });
 
+  describe('with an attached photo file', () => {
+    const attached = {
+      download_url: 'https://files.example.com/photo?sig=secret',
+      file_id: 'file-1',
+    };
+    const stubDownload = () => {
+      const download = vi.spyOn(instrumentedAxios, 'get');
+      onTestFinished(() => download.mockRestore());
+      return download;
+    };
+
+    it('downloads the photo through the guarded client and reads it', async () => {
+      const download = stubDownload().mockResolvedValue({
+        data: Buffer.from(ONE_PIXEL_PNG_BASE64, 'base64'),
+      } as never);
+      const generateCards = vi.fn(async () =>
+        visionResult([{ front: 'Q1', back: 'A1' }])
+      );
+      const { service } = makeService({ generateCards });
+
+      const result = await service.photoToDeck({ photo: attached }, 'o', {});
+
+      expect(download).toHaveBeenCalledWith(
+        'mcp',
+        attached.download_url,
+        expect.objectContaining({ maxContentLength: 10 * 1024 * 1024 })
+      );
+      expect(generateCards).toHaveBeenCalledWith(
+        expect.objectContaining({
+          imageBase64: ONE_PIXEL_PNG_BASE64,
+          mediaType: 'image/png',
+        })
+      );
+      expect(result.cards).toEqual([{ front: 'Q1', back: 'A1' }]);
+    });
+
+    it('uses the attached photo when image is given too', async () => {
+      stubDownload().mockResolvedValue({
+        data: Buffer.from(ONE_PIXEL_PNG_BASE64, 'base64'),
+      } as never);
+      const generateCards = vi.fn(async () => visionResult([]));
+      const { service } = makeService({ generateCards });
+
+      await service.photoToDeck(
+        { photo: attached, image: 'bm90IGFuIGltYWdl' },
+        'o',
+        {}
+      );
+
+      expect(generateCards).toHaveBeenCalledWith(
+        expect.objectContaining({ imageBase64: ONE_PIXEL_PNG_BASE64 })
+      );
+    });
+
+    it('checks the type from the bytes, not from what the caller says', async () => {
+      stubDownload().mockResolvedValue({
+        data: Buffer.from('this is plain text'),
+      } as never);
+      const generateCards = vi.fn();
+      const { service } = makeService({ generateCards });
+
+      await expect(
+        service.photoToDeck(
+          { photo: { ...attached, mime_type: 'image/png' } },
+          'o',
+          {}
+        )
+      ).rejects.toThrow(/Unsupported image type/);
+      expect(generateCards).not.toHaveBeenCalled();
+    });
+
+    it('asks for the photo again when the download fails, without the link in the message or the log', async () => {
+      stubDownload().mockRejectedValue(
+        new Error(`Request failed for ${attached.download_url}`)
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const generateCards = vi.fn();
+      const { service } = makeService({ generateCards });
+
+      await expect(
+        service.photoToDeck({ photo: attached }, 'o', {})
+      ).rejects.toThrow(
+        "Couldn't download the photo. Attach it again, up to 10 MB."
+      );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('sig=secret');
+      expect(generateCards).not.toHaveBeenCalled();
+    });
+
+    it('refuses a link to a private address without calling vision', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      const generateCards = vi.fn();
+      const { service } = makeService({ generateCards });
+
+      await expect(
+        service.photoToDeck(
+          {
+            photo: {
+              ...attached,
+              download_url: 'https://169.254.169.254/latest/meta-data',
+            },
+          },
+          'o',
+          {}
+        )
+      ).rejects.toThrow(/Couldn't download the photo/);
+      expect(generateCards).not.toHaveBeenCalled();
+    });
+  });
+
   it('forwards density and mode to the vision use case', async () => {
     const generateCards = vi.fn(async () => visionResult([]));
     const { service } = makeService({ generateCards });

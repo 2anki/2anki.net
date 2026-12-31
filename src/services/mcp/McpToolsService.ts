@@ -509,8 +509,16 @@ const ALLOWED_PHOTO_MEDIA_TYPES: VisionMediaType[] = [
   'image/gif',
 ];
 
+export interface PhotoFileInput {
+  download_url: string;
+  file_id: string;
+  mime_type?: string;
+  file_name?: string;
+}
+
 export interface PhotoDeckInput {
-  image: string;
+  image?: string;
+  photo?: PhotoFileInput;
   density?: PhotoDensity;
   mode?: PhotoMode;
   includeSourceImage?: boolean;
@@ -540,13 +548,19 @@ function isAllowedPhotoMediaType(
 function decodePhotoInput(image: string): DecodedPhoto {
   const base64 = image.replace(DATA_URL_PREFIX, '').trim();
   if (base64.length === 0) {
-    throw new Error('Provide a photo as a base64 string or data URL.');
+    throw new Error(
+      'No photo received. Attach a photo in the chat, or send it as a base64 string or data URL.'
+    );
   }
 
   const buffer = Buffer.from(base64, 'base64');
   if (buffer.length === 0) {
     throw new Error("Couldn't decode the photo. Check the base64 data.");
   }
+  return decodePhotoBuffer(buffer, base64);
+}
+
+function decodePhotoBuffer(buffer: Buffer, imageBase64: string): DecodedPhoto {
   if (buffer.length > MAX_PHOTO_BYTES) {
     throw new Error('Photo is over the 10 MB limit. Try a smaller image.');
   }
@@ -562,7 +576,7 @@ function decodePhotoInput(image: string): DecodedPhoto {
   }
 
   return {
-    imageBase64: base64,
+    imageBase64,
     mediaType,
     width: dims.width,
     height: dims.height,
@@ -860,7 +874,7 @@ export class McpToolsService {
     owner: string,
     locals: Record<string, unknown>
   ): Promise<PhotoDeckResult> {
-    const photo = decodePhotoInput(input.image);
+    const photo = await this.readPhoto(input);
     const generated = await this.generatePhotoCards({
       imageBase64: photo.imageBase64,
       mediaType: photo.mediaType,
@@ -879,6 +893,34 @@ export class McpToolsService {
       count: generated.cardCount,
       summary: `${generated.cardCount} cards from your photo. Review them, then call create_deck to build and download the deck.`,
     };
+  }
+
+  private async readPhoto(input: PhotoDeckInput): Promise<DecodedPhoto> {
+    if (input.photo == null) {
+      return decodePhotoInput(input.image ?? '');
+    }
+    const buffer = await this.downloadPhoto(input.photo.download_url);
+    return decodePhotoBuffer(buffer, buffer.toString('base64'));
+  }
+
+  private async downloadPhoto(url: string): Promise<Buffer> {
+    try {
+      const response = await withDeadline(MCP_URL_FETCH_DEADLINE_MS, (signal) =>
+        instrumentedAxios.get<ArrayBuffer>('mcp', url, {
+          responseType: 'arraybuffer',
+          maxContentLength: MAX_PHOTO_BYTES,
+          signal,
+        })
+      );
+      return Buffer.from(response.data);
+    } catch (error) {
+      console.warn(
+        `[mcp] photo download failed: ${error instanceof Error ? error.name : 'unknown'}`
+      );
+      throw new Error(
+        "Couldn't download the photo. Attach it again, up to 10 MB."
+      );
+    }
   }
 
   private async generatePhotoCards(

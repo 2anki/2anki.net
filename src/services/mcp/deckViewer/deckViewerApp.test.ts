@@ -83,13 +83,10 @@ describe('deck viewer MCP App', () => {
       });
       expect(tool?.annotations?.title).toBe(tool?.title);
     }
-    for (const name of [
-      'list_my_decks',
-      'photo_to_deck',
-      'deck_capabilities',
-    ]) {
+    for (const name of ['list_my_decks', 'deck_capabilities']) {
       expect(byName.get(name)?._meta).toBeUndefined();
     }
+    expect(byName.get('photo_to_deck')?._meta).not.toHaveProperty('ui');
   });
 
   it('keeps the text content of a preview unchanged when viewer fields are present', async () => {
