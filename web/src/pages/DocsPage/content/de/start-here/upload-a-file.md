@@ -5,9 +5,9 @@ description: Für PDFs, Folien, Tabellen oder einen Notion-HTML-Export.
 
 <figure>
   <iframe
-    src="https://www.youtube.com/embed/y3Fcx-WGWnA"
+    srcdoc="<style>html,body{margin:0;height:100%;overflow:hidden}a,img{display:block;width:100%;height:100%}a{position:relative}img{object-fit:cover}a::before,a::after{content:'';position:absolute;left:50%;top:50%}a::before{width:68px;height:48px;margin:-24px 0 0 -34px;border-radius:12px;background:#2563eb}a::after{margin:-11px 0 0 -7px;border-style:solid;border-width:11px 0 11px 19px;border-color:transparent transparent transparent #fff}a:focus-visible{outline:3px solid #2563eb;outline-offset:-3px}</style><a href='https://www.youtube.com/embed/y3Fcx-WGWnA?autoplay=1'><img src='/docs-assets/upload-a-file-video-thumbnail.jpg' alt='Video abspielen'></a>"
     title="2anki: make Anki cards from your Notion toggles in 30 seconds"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *; clipboard-write *"
     allowfullscreen
     width="100%"
     style="aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-md);"

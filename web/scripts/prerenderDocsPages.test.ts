@@ -125,6 +125,16 @@ describe('emitDocsPages', () => {
     expect(start).toBeLessThan(html.indexOf('<iframe'));
   });
 
+  it.each(['cards/image-occlusion', 'start-here/upload-a-file'])(
+    'paints the %s video as a poster that loads the player on click, before the app loads',
+    (slug) => {
+      const iframe = /<iframe[^>]*>/.exec(page(slug))?.[0] ?? '';
+      expect(iframe).toMatch(/\ssrcdoc="/i);
+      expect(iframe).toContain('/docs-assets/');
+      expect(iframe).not.toMatch(/\ssrc="/);
+    }
+  );
+
   it.each(docSlugs.filter((slug) => slug !== 'cards/image-occlusion'))(
     'adds no start link to %s',
     (slug) => {
