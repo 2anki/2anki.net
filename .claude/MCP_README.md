@@ -1,6 +1,6 @@
 # MCP servers — `.mcp.json`
 
-Three project-scoped MCP servers. None are required to use Claude Code on this repo; each one trades an extra dependency for a specific capability.
+Project-scoped MCP servers. None are required to use Claude Code on this repo; each one trades an extra dependency for a specific capability.
 
 ## Project-enabled plugins (`.claude/settings.json`)
 
@@ -20,14 +20,6 @@ Launches Claude Code's own MCP server. Surfaces TS diagnostics, file diffs, and 
 
 - **Auth:** none. Always works.
 - **No `/mcp` action needed** — it auto-attaches when an IDE extension is connected.
-
-## `github` — structured PR/issue access
-
-Wraps the GitHub REST and GraphQL APIs so PRs, issues, and reviews come back as typed objects instead of `gh` CLI text. Useful for `/review-pr`, `/triage-feedback`, and any workflow that wants the rollup status, labels, or review thread structure.
-
-- **Auth:** needs `GITHUB_TOKEN` in your shell env. The same token `gh` uses is fine — `export GITHUB_TOKEN=$(gh auth token)`.
-- **Activation:** `/mcp` → select `github` → confirm. The server will fail to start if the env var is empty; that surfaces clearly in the `/mcp` panel.
-- **Skip if** you're happy with `gh` CLI for everything; the trio commands work without it.
 
 ## `postgres` — local dev DB inspection
 
