@@ -12,6 +12,7 @@ import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { useOgUrlMeta } from '../../lib/seo/useOgUrlMeta';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
+import { AnswerConnectorLinks } from './AnswerConnectorLinks';
 import { AnswerFigure } from './AnswerFigures';
 import { ANSWERS_PAGES } from './answersConfig';
 import styles from './AnswersPage.module.css';
@@ -76,6 +77,13 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
       >
         {t(`answers.${config.slug}.intro`, { defaultValue: config.intro })}
       </p>
+
+      {config.connectors != null && (
+        <AnswerConnectorLinks
+          path={`/answers/${config.slug}`}
+          connectors={config.connectors}
+        />
+      )}
 
       {config.startsInPhotoToDeck === true && (
         <PhotoToDeckStart source={`/answers/${config.slug}`} />

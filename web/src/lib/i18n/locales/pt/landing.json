@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "Como converter anotações do Obsidian em flashcards do Anki",
       "intro": "Anotações do Obsidian são arquivos Markdown simples, o que significa que elas convertem para o Anki sem plugin. Envie um arquivo .md para o 2anki e baixe um baralho .apkg que abre no Anki. Marcadores, pares de pergunta e resposta, títulos e blocos de código vêm todos junto."
+    },
+    "connector": {
+      "claude": "Adicionar 2anki ao Claude",
+      "chatgpt": "Adicionar 2anki ao ChatGPT"
     }
   },
   "pages": {

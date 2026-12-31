@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "Come convertire gli appunti di Obsidian in flashcard Anki",
       "intro": "Gli appunti di Obsidian sono semplici file Markdown, il che significa che si convertono in Anki senza un plugin. Carica un file .md su 2anki e scarica un mazzo .apkg che si apre in Anki. Punti elenco, coppie domanda-risposta, titoli e blocchi di codice vengono tutti mantenuti."
+    },
+    "connector": {
+      "claude": "Aggiungi 2anki a Claude",
+      "chatgpt": "Aggiungi 2anki a ChatGPT"
     }
   },
   "pages": {

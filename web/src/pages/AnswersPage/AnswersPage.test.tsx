@@ -229,6 +229,69 @@ describe('AnswersPage', () => {
     }
   );
 
+  describe('connecting the assistant from its answers page', () => {
+    const CLAUDE_LISTING =
+      'https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35';
+    const CHATGPT_LISTING =
+      'https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe';
+
+    it.each([
+      [
+        'claude-to-anki',
+        [
+          ['Add 2anki to Claude', CLAUDE_LISTING],
+          ['Add 2anki to ChatGPT', CHATGPT_LISTING],
+        ],
+      ],
+      [
+        'chatgpt-to-anki',
+        [
+          ['Add 2anki to ChatGPT', CHATGPT_LISTING],
+          ['Add 2anki to Claude', CLAUDE_LISTING],
+        ],
+      ],
+    ])(
+      'links /answers/%s to the connector listings before the upload box',
+      (slug, expected) => {
+        renderAtSlug(slug);
+        const links = expected.map(([name]) =>
+          screen.getByRole('link', { name })
+        );
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(
+          expected.map(([, href]) => href)
+        );
+        const uploadPrompt = screen.getByRole('heading', {
+          level: 2,
+          name: ANSWERS_PAGES.get(slug)!.uploadPrompt,
+        });
+        expect(
+          links[0].compareDocumentPosition(uploadPrompt) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      }
+    );
+
+    it('records which assistant the visitor chose to connect', () => {
+      renderAtSlug('claude-to-anki');
+      screen.getByRole('link', { name: 'Add 2anki to Claude' }).click();
+      expect(track).toHaveBeenCalledWith('answers_connector_clicked', {
+        path: '/answers/claude-to-anki',
+        assistant: 'claude',
+      });
+    });
+
+    it.each(
+      Array.from(ANSWERS_PAGES.keys()).filter(
+        (slug) => slug !== 'claude-to-anki' && slug !== 'chatgpt-to-anki'
+      )
+    )('adds no connector link to /answers/%s', (slug) => {
+      renderAtSlug(slug);
+      expect(screen.queryAllByRole('link', { name: /^Add 2anki to / })).toEqual(
+        []
+      );
+    });
+  });
+
   describe('a finished deck on an answers page', () => {
     afterEach(() => {
       vi.unstubAllGlobals();

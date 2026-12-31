@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "Jak przekonwertować notatki Obsidian na fiszki Anki",
       "intro": "Notatki Obsidian to zwykłe pliki Markdown, co oznacza, że konwertują się do Anki bez wtyczki. Prześlij plik .md do 2anki i pobierz talię .apkg, która otwiera się w Anki. Punkty, pary pytanie-odpowiedź, nagłówki i bloki kodu: wszystko przechodzi razem."
+    },
+    "connector": {
+      "claude": "Dodaj 2anki do Claude",
+      "chatgpt": "Dodaj 2anki do ChatGPT"
     }
   },
   "pages": {

@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "Obsidian のノートを Anki フラッシュカードに変換する方法",
       "intro": "Obsidian のノートはプレーンな Markdown ファイルなので、プラグインなしで Anki に変換できます。.md ファイルを 2anki にアップロードすれば、Anki で開ける .apkg デッキをダウンロードできます。箇条書き、質問と回答のペア、見出し、コードブロックもすべて反映されます。"
+    },
+    "connector": {
+      "claude": "Claude に 2anki を追加",
+      "chatgpt": "ChatGPT に 2anki を追加"
     }
   },
   "pages": {

@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "Zo zet je Obsidian-notities om in Anki-flashcards",
       "intro": "Obsidian-notities zijn platte Markdown-bestanden, wat betekent dat ze zonder plugin naar Anki converteren. Upload een .md-bestand naar 2anki en download een .apkg-deck dat in Anki opent. Bullets, vraag-antwoordparen, koppen en codeblokken komen allemaal mee."
+    },
+    "connector": {
+      "claude": "2anki aan Claude toevoegen",
+      "chatgpt": "2anki aan ChatGPT toevoegen"
     }
   },
   "pages": {

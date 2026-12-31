@@ -23,6 +23,20 @@
   margin-bottom: 2rem;
 }
 
+.connectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: -1rem 0 2.5rem;
+}
+
+.connectorButton {
+  width: auto;
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+}
+
 .upload {
   margin: 0 0 2.5rem;
 }

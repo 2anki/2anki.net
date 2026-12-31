@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "Cómo convertir notas de Obsidian en tarjetas de Anki",
       "intro": "Las notas de Obsidian son archivos Markdown de texto plano, lo que significa que se convierten a Anki sin ningún complemento. Sube un archivo .md a 2anki y descarga un mazo .apkg que se abre en Anki. Las viñetas, los pares de pregunta y respuesta, los títulos y los bloques de código se conservan."
+    },
+    "connector": {
+      "claude": "Añadir 2anki a Claude",
+      "chatgpt": "Añadir 2anki a ChatGPT"
     }
   },
   "pages": {

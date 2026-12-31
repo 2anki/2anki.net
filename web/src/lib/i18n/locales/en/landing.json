@@ -124,6 +124,10 @@
     "obsidian-to-anki": {
       "h1": "How to convert Obsidian notes to Anki flashcards",
       "intro": "Obsidian notes are plain Markdown files, which means they convert to Anki without a plugin. Upload a .md file to 2anki and download a .apkg deck that opens in Anki. Bullets, question-and-answer pairs, headings, and code blocks all come across."
+    },
+    "connector": {
+      "claude": "Add 2anki to Claude",
+      "chatgpt": "Add 2anki to ChatGPT"
     }
   },
   "pages": {
