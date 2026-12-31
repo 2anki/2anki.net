@@ -1,6 +1,8 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
 Disallow: /api/
+Allow: /api/templates/defaults$
+Allow: /api/templates/official$
 Disallow: /rules/
 Disallow: /notion$
 Disallow: /favorites
