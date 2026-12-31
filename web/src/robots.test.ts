@@ -85,6 +85,27 @@ describe('robots.txt lets crawlers read the noindex header on auth pages', () =>
   });
 });
 
+describe('robots.txt lets crawlers render the public note types page', () => {
+  it.each([
+    '/templates/',
+    '/api/templates/defaults',
+    '/api/templates/official',
+  ])('lets crawlers fetch %s', (url) => {
+    expect(isCrawlable(url)).toBe(true);
+  });
+
+  it.each([
+    '/api/templates',
+    '/api/templates/export',
+    '/api/templates/defaults/1',
+    '/api/users/debug/locals',
+    '/templates/new',
+    '/templates/edit/1',
+  ])('keeps crawlers off %s', (url) => {
+    expect(isCrawlable(url)).toBe(false);
+  });
+});
+
 describe('robots.txt landing-page safety', () => {
   it('anchors the /notion disallow so /notion-to-anki stays crawlable', () => {
     expect(robotsTxt).toContain('Disallow: /notion$');
