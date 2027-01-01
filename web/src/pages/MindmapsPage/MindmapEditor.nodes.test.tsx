@@ -151,6 +151,15 @@ describe('MindmapEditor nodes', () => {
     expect(canvas).toHaveTextContent('Beta blocker');
   });
 
+  it('adds a connected, editable child without a keyboard shortcut', async () => {
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Add child' }));
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    expect(screen.getByText(/2 nodes · 1 edge/)).toBeVisible();
+    expect(screen.getByTestId('react-flow')).toHaveTextContent('Atenolol');
+  });
+
   it('deletes the node from its toolbar', async () => {
     const { MindmapEditor } = await import('./MindmapEditor');
     render(createElement(MindmapEditor), { wrapper });

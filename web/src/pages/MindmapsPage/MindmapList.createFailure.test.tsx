@@ -200,9 +200,11 @@ describe('MindmapList when the server refuses a new map', () => {
     render(createElement(MindmapList), { wrapper });
 
     const buttons = await screen.findAllByRole('button', { name: 'New map' });
+    expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0]);
     fireEvent.click(buttons[0]);
-    fireEvent.click(buttons[1]);
+    // Enter in the topic field can submit independently of a pointer click.
+    fireEvent.submit(screen.getByRole('textbox').closest('form')!);
     await waitFor(() => expect(createCalls).toBe(1));
     finish(jsonResponse(201, { id: 'm7' }));
 

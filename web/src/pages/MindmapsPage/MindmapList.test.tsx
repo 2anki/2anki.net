@@ -119,6 +119,50 @@ describe('MindmapList', () => {
     expect(screen.getByRole('button', { name: 'Delete map' })).toBeVisible();
   });
 
+  it('submits the topic as the starting node and keeps it out of analytics', async () => {
+    mockUseMindmapList.mockReturnValue({ data: { maps: [], access } });
+    mockCreate.mockResolvedValue({ id: 'm2' });
+    render(<MindmapList />);
+    const topic = screen.getByRole('textbox', { name: 'Topic (optional)' });
+    expect(topic).toHaveAttribute('data-hj-suppress');
+    fireEvent.change(topic, { target: { value: '  Cell division  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'New map' }));
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/mindmaps/m2')
+    );
+    expect(mockCreate).toHaveBeenCalledWith('Cell division');
+    expect(mockTrack).toHaveBeenCalledWith('mindmap_created');
+  });
+
+  it('distinguishes a failed load from an empty list and retries the query', () => {
+    const refetch = vi.fn();
+    mockUseMindmapList.mockReturnValue({ isError: true, refetch });
+    render(<MindmapList />);
+    expect(screen.getByRole('alert')).toHaveTextContent('load your mind maps');
+    expect(screen.queryByRole('button', { name: 'New map' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('uses the graph size and edit date to distinguish maps with the same title', () => {
+    const map = {
+      id: 'm1',
+      title: 'Cell',
+      updated_at: '2026-01-09T00:00:00Z',
+      data: { nodes: [{}, {}], edges: [{}] },
+    };
+    mockUseMindmapList.mockReturnValue({ data: { maps: [map], access } });
+    render(<MindmapList />);
+    expect(
+      screen.getByRole('button', { name: 'Cell' })
+    ).toHaveAccessibleDescription(/2 nodes · 1 edge.*Edited/);
+    expect(screen.getByText(/Edited/)).toHaveAttribute(
+      'datetime',
+      map.updated_at
+    );
+  });
+
   it('records mindmap_created once a new map exists', async () => {
     mockCreate.mockResolvedValue({ id: 'm2' });
     render(<MindmapList />);
@@ -126,6 +170,7 @@ describe('MindmapList', () => {
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith('/mindmaps/m2')
     );
+    expect(mockCreate).toHaveBeenCalledWith('Untitled');
     expect(mockTrack).toHaveBeenCalledTimes(1);
     expect(mockTrack).toHaveBeenCalledWith('mindmap_created');
   });

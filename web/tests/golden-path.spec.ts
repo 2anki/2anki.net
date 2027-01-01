@@ -1013,3 +1013,81 @@ test.describe('golden path @golden', () => {
     expect(realErrors(errors)).toEqual([]);
   });
 });
+
+test('mind maps start with a topic and accept a branch at 375px', async ({
+  page,
+}, info) => {
+  const errors = collectConsoleErrors(page);
+  await mockBackend(page);
+  await page.route('**/api/users/debug/locals**', (route) =>
+    route.fulfill({ json: AUTHED_LOCALS })
+  );
+  const map = {
+    id: 'cell',
+    title: 'Cell',
+    data: {
+      nodes: [{ id: 'root', label: 'Cell', position: { x: 0, y: 0 } }],
+      edges: [],
+    },
+    updated_at: '2026-12-01T00:00:00Z',
+  };
+  let created = false;
+  await page.route('**/api/mindmaps', async (route) => {
+    if (route.request().method() === 'POST') {
+      created = route.request().postDataJSON().title === map.title;
+      await route.fulfill({ status: 201, json: map });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        maps: created ? [map] : [],
+        access: {
+          hasUnlimited: false,
+          currentCount: Number(created),
+          freeMapLimit: 3,
+          maxNodesPerMap: 50,
+          canUpgrade: true,
+        },
+      },
+    });
+  });
+  await page.route('**/api/mindmaps/cell', async (route) => {
+    if (route.request().method() === 'PATCH')
+      Object.assign(map, route.request().postDataJSON());
+    await route.fulfill({ json: map });
+  });
+
+  await page.goto('/mindmaps');
+  await page.getByRole('button', { name: 'Only necessary' }).click();
+  await page.getByRole('textbox', { name: 'Topic (optional)' }).fill('Cell');
+  await info.attach('New mind map', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+  await page.getByRole('button', { name: 'New map', exact: true }).click();
+  const add = page.getByRole('button', { name: 'Add child', exact: true });
+  await expect(add).toBeInViewport();
+  expect(created).toBe(true);
+  await add.click();
+  const node = page.getByTestId('editor-canvas').locator('textarea');
+  await expect(node).toBeFocused();
+  await expect(node).toBeInViewport();
+  await node.fill('Nucleus');
+  await node.press('Enter');
+  await page
+    .getByRole('button', { name: 'Download deck', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Download deck' });
+  await expect(dialog.getByRole('textbox', { name: 'Deck name' })).toHaveValue(
+    'Cell'
+  );
+  await expect(dialog.getByText('1 card', { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Download deck' })
+  ).toBeInViewport();
+  await info.attach('Mind map export', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+  expect(realErrors(errors)).toEqual([]);
+});

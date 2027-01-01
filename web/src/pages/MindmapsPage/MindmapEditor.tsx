@@ -30,7 +30,7 @@ import { useDialogFocus } from '../../lib/hooks/useDialogFocus';
 import { useTheme } from '../../lib/hooks/useTheme';
 import type { Theme } from '../../lib/theme';
 import shared from '../../styles/shared.module.css';
-import { layoutGraph, NODE_HEIGHT } from './layoutGraph';
+import { layoutGraph, NODE_HEIGHT, NODE_WIDTH } from './layoutGraph';
 import styles from './MindmapEditor.module.css';
 import { mindmapClozeCardCount } from './mindmapClozeCardCount';
 import { MindmapMarkdownModal } from './MindmapMarkdownModal';
@@ -268,9 +268,12 @@ function ExportModal({
         <h2 id="mindmap-export-title" className={styles.exportTitle}>
           {t('mindmaps.downloadDeck')}
         </h2>
-        <label className={styles.exportLabel}>{t('mindmaps.deckName')}</label>
+        <label htmlFor="mindmap-deck-name" className={styles.exportLabel}>
+          {t('mindmaps.deckName')}
+        </label>
         <input
           type="text"
+          id="mindmap-deck-name"
           value={deckName}
           onChange={(e) => setDeckName(e.target.value)}
           className={styles.exportInput}
@@ -311,7 +314,9 @@ function ExportModal({
             {t('mindmaps.wholeMapOption')}
           </label>
         </fieldset>
-        <p className={styles.exportCount}>{cardCountLabel()}</p>
+        <p aria-live="polite" className={styles.exportCount}>
+          {cardCountLabel()}
+        </p>
         {exportError != null && (
           <p role="alert" className={shared.notificationDanger}>
             {exportError}
@@ -368,7 +373,7 @@ function readSidebarCollapsed(): boolean {
 export function MindmapEditor() {
   const { t } = useTranslation('tools');
   const { id } = useParams<{ id: string }>();
-  const { data: map } = useMindmapById(id ?? null);
+  const { data: map, isError, refetch } = useMindmapById(id ?? null);
   const { data: mindmapList } = useMindmapList();
   const [refusedNodeLimit, setRefusedNodeLimit] = useState<number | null>(null);
   const nodeLimit =
@@ -799,6 +804,7 @@ export function MindmapEditor() {
   );
 
   useEffect(() => {
+    if (map == null) return;
     function handlePaste(e: ClipboardEvent) {
       const target = e.target as HTMLElement | null;
       if (target instanceof HTMLElement) {
@@ -854,6 +860,7 @@ export function MindmapEditor() {
     document.addEventListener('paste', handlePaste);
     return () => document.removeEventListener('paste', handlePaste);
   }, [
+    map,
     rfInstance,
     setNodes,
     persistData,
@@ -926,30 +933,30 @@ export function MindmapEditor() {
   }
 
   function addChildNode(parentId: string) {
-    if (refuseIfAtNodeLimit(nodes.length)) return;
-    const newId = crypto.randomUUID();
-    const parentNode = nodes.find((n) => n.id === parentId);
-    const newNode: Node = {
-      id: newId,
-      type: 'mindmap',
-      data: { label: t('mindmaps.newNode'), editing: true },
-      position: {
-        x: (parentNode?.position.x ?? 0) + 200,
-        y: (parentNode?.position.y ?? 0) + 50,
-      },
-      style: NODE_STYLE,
-    };
-    const newEdge: Edge = {
-      id: `${parentId}-${newId}`,
-      source: parentId,
-      target: newId,
-    };
-    const updatedNodes = [...nodes, newNode];
-    const updatedEdges = [...edges, newEdge];
-    setNodes(updatedNodes);
-    setEdges(updatedEdges);
-    setSelectedNodeId(newId);
-    persistData(updatedNodes, updatedEdges);
+    const parent = nodes.find((node) => node.id === parentId);
+    if (parent == null) return;
+    const x =
+      parent.position.x +
+      (parent.measured?.width ?? parent.width ?? NODE_WIDTH) +
+      60;
+    const children = new Set(
+      edges
+        .filter((edge) => edge.source === parentId)
+        .map((edge) => edge.target)
+    );
+    const y = nodes.reduce(
+      (next, node) =>
+        children.has(node.id)
+          ? Math.max(
+              next,
+              node.position.y +
+                (node.measured?.height ?? node.height ?? NODE_HEIGHT) +
+                30
+            )
+          : next,
+      parent.position.y
+    );
+    return createNodeAt({ x, y }, parentId);
   }
 
   function addSiblingNode(siblingId: string) {
@@ -1074,6 +1081,33 @@ export function MindmapEditor() {
     setEdges(updatedEdges);
     setSelectedNodeId(newId);
     persistData(updatedNodes, updatedEdges);
+    return newId;
+  }
+
+  // A new map starts with a single topic. Once it branches, use the
+  // visible selection to decide where a new branch belongs.
+  const selected =
+    nodes.length === 1 ? nodes : nodes.filter((node) => node.selected);
+  const branchParent = selected.length === 1 ? selected[0] : null;
+
+  function addFromCanvas() {
+    if (branchParent != null) {
+      const childId = addChildNode(branchParent.id);
+      if (childId != null) centerOnNode(childId);
+      return;
+    }
+    const y = nodes.reduce(
+      (next, node) =>
+        Math.max(
+          next,
+          node.position.y +
+            (node.measured?.height ?? node.height ?? NODE_HEIGHT) +
+            30
+        ),
+      0
+    );
+    const newId = createNodeAt({ x: 0, y }, null);
+    if (newId != null) centerOnNode(newId);
   }
 
   useEffect(() => {
@@ -1246,6 +1280,33 @@ export function MindmapEditor() {
     }
   }
 
+  if (map == null) {
+    return (
+      <div className={shared.page}>
+        <Link to="/mindmaps" className={styles.backLink}>
+          <ChevronLeftIcon />
+          {t('mindmaps.mindmapsBack')}
+        </Link>
+        {isError ? (
+          <div role="alert" className={styles.loadError}>
+            {t('mindmaps.openFailed')}
+            <button
+              type="button"
+              className={`${shared.btnOutline} ${shared.btnInline}`}
+              onClick={() => void refetch()}
+            >
+              {t('mindmaps.tryAgain')}
+            </button>
+          </div>
+        ) : (
+          <p role="status" className={shared.subtitle}>
+            {t('mindmaps.readingMaps')}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   const sidebarClass = `${styles.sidebar} ${styles.sidebarCollapsed}`;
 
   const editableTitle = (
@@ -1309,6 +1370,7 @@ export function MindmapEditor() {
       ) : (
         <div
           data-testid="editor-sidebar"
+          inert={sidebarCollapsed}
           className={sidebarCollapsed ? sidebarClass : styles.sidebar}
         >
           <Link to="/mindmaps" className={styles.backLink}>
@@ -1401,12 +1463,17 @@ export function MindmapEditor() {
 
       <div
         data-testid="editor-canvas"
-        style={{ flex: 1, position: 'relative' }}
+        className={styles.canvas}
         onDoubleClick={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest('.react-flow__node') != null) return;
           if (target.closest('.react-flow__handle') != null) return;
-          if (target.closest('.react-flow__controls') != null) return;
+          if (
+            target.closest(
+              '.react-flow__controls, button, a, [role="alert"]'
+            ) != null
+          )
+            return;
           if (rfInstance == null) return;
           const position = rfInstance.screenToFlowPosition({
             x: e.clientX,
@@ -1622,14 +1689,29 @@ export function MindmapEditor() {
             <Background />
           </ReactFlow>
         </MindmapNodeActionsContext.Provider>
-        <button
-          type="button"
-          onClick={handleTidy}
-          title={t('mindmaps.tidyLayoutTitle')}
-          className={styles.tidyBtn}
-        >
-          {t('mindmaps.tidyLayout')}
-        </button>
+        <div className={styles.canvasActions}>
+          <button
+            type="button"
+            onClick={addFromCanvas}
+            className={styles.addNode}
+          >
+            <span aria-hidden="true">+</span>
+            {t(
+              branchParent == null
+                ? 'mindmaps.actionAddNode'
+                : 'mindmaps.actionAddChild'
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={nodes.length === 0}
+            onClick={handleTidy}
+            title={t('mindmaps.tidyLayoutTitle')}
+            className={styles.tidyBtn}
+          >
+            {t('mindmaps.tidyLayout')}
+          </button>
+        </div>
       </div>
 
       {showExport && (

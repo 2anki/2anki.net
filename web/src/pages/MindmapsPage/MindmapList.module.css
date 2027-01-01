@@ -1,56 +1,226 @@
-.mapRow {
+.page {
+  composes: page from '../../styles/shared.module.css';
+  max-width: 960px;
+}
+
+.header,
+.create,
+.error,
+.mapRow,
+.mapOpen,
+.meta {
   display: flex;
   align-items: center;
-  border-radius: var(--radius-md);
-  background: var(--color-bg-primary);
+}
+
+.header,
+.error,
+.meta {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.header {
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.create {
+  gap: 0.625rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.topic {
+  display: grid;
+  gap: 0.375rem;
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+}
+
+.topic input {
+  min-width: 0;
+  height: 2.75rem;
+  padding-inline: 0.875rem;
   border: 1px solid var(--color-border);
-  margin-bottom: 0.5rem;
-  transition:
-    background var(--transition-fast),
-    box-shadow var(--transition-fast);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  background: var(--color-bg-primary);
+  font-size: var(--text-base);
+}
+
+.topic input:focus {
+  outline: 2px solid var(--color-focus-ring);
+  border-color: var(--color-primary);
+}
+
+.start {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: 2rem;
+  padding-block: clamp(2rem, 8vh, 5rem);
+  border-block: 1px solid var(--color-border);
+}
+
+.example {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1rem 3rem;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+}
+
+.example span {
+  position: relative;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary);
+}
+
+.example .root {
+  grid-row: span 2;
+  color: var(--color-primary);
+  border-color: currentColor;
+  background: var(--color-primary-light);
+}
+
+.root::after,
+.example span + span::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  border-block-start: 1px solid var(--color-text-tertiary);
+  width: 1.5rem;
+}
+
+.root::after {
+  inset-inline-start: 100%;
+}
+
+.example span + span::before {
+  inset-inline-end: 100%;
+  height: calc(50% + 0.6rem);
+  border-inline-start: 1px solid var(--color-text-tertiary);
+  border-start-start-radius: var(--radius-md);
+}
+
+.example span:last-child::before {
+  transform-origin: top;
+  transform: scaleY(-1);
+}
+
+.error {
+  composes: notificationDanger from '../../styles/shared.module.css';
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.limit {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0 0 1rem;
+}
+
+.maps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.mapRow {
+  gap: 0.75rem;
+  border-block-end: 1px solid var(--color-border);
 }
 
 .mapRow:hover,
 .mapRow:focus-within {
   background: var(--color-bg-secondary);
-  box-shadow: inset 2px 0 0 var(--color-primary);
 }
 
 .mapOpen {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: 1rem;
+  padding: 1rem 0.625rem;
   background: transparent;
   border: none;
   cursor: pointer;
   text-align: start;
   font: inherit;
-  color: inherit;
   border-radius: var(--radius-md);
 }
 
 .mapOpen:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.branch {
+  width: 1.5rem;
+  flex: none;
+  color: var(--color-primary);
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
 }
 
 .mapTitle {
-  flex: 1;
+  display: block;
   font-weight: var(--font-medium);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
+}
+
+.meta {
+  margin-top: 0.25rem;
+  gap: 0.25rem 1rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .deleteSlot {
   display: inline-flex;
-  align-items: center;
-  margin-inline-end: 0.625rem;
-  flex-shrink: 0;
+  margin-inline-end: 0.5rem;
+}
+
+@media (max-width: 540px) {
+  .header > div,
+  .create,
+  .create button {
+    width: 100%;
+  }
+
+  .create {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topic {
+    flex: none;
+  }
+
+  .mapOpen {
+    padding-inline: 0;
+    gap: 0.625rem;
+  }
+
+  .example span {
+    padding-inline: 0.625rem;
+    overflow-wrap: anywhere;
+  }
 }
