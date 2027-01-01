@@ -272,6 +272,7 @@
     "starterDetail": "根据学科或学习方法选择布局。",
     "officialDetail": "这里有 2anki 转换时使用的默认模板，也有适用于相同卡片类型的其他样式。",
     "communityDetail": "试试其他 Anki 用户设计的卡片布局。",
+    "sourceAndLicense": "源代码和许可证（{{license}}）",
     "search": "搜索模板",
     "categories": "分类",
     "moreCategories": "更多分类",

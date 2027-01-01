@@ -32,6 +32,7 @@ export interface NoteTypeStarter {
   noteType: AnkiNoteType;
   previewData: Record<string, string>;
   tags: string[];
+  source?: { url: string; license: string };
 }
 
 export async function getDefaultNoteTypes(): Promise<NoteTypeStarter[]> {

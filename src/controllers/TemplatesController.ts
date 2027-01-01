@@ -33,6 +33,7 @@ function toStarterResponse(starter: Starter): Omit<Starter, 'surface'> {
     noteType: starter.noteType,
     previewData: starter.previewData,
     tags: starter.tags,
+    ...(starter.source && { source: starter.source }),
   };
 }
 

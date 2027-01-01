@@ -272,6 +272,7 @@
     "starterDetail": "科目や学習方法に合ったレイアウトを選べます。",
     "officialDetail": "2anki の変換で使う標準テンプレートと、同じカードタイプの別のデザインを選べます。",
     "communityDetail": "他の Anki ユーザーが作成したカードのレイアウトを試せます。",
+    "sourceAndLicense": "ソースコードとライセンス（{{license}}）",
     "search": "テンプレートを検索",
     "categories": "カテゴリー",
     "moreCategories": "その他のカテゴリー",

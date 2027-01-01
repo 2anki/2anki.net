@@ -282,6 +282,7 @@
     "starterDetail": "Kies een indeling die past bij je vak of studiemethode.",
     "officialDetail": "Hier vind je de standaardsjablonen van 2anki en andere stijlen voor dezelfde kaarttypen.",
     "communityDetail": "Probeer kaartindelingen van andere Anki-gebruikers.",
+    "sourceAndLicense": "Broncode en licentie ({{license}})",
     "search": "Sjablonen zoeken",
     "categories": "Categorieën",
     "moreCategories": "Meer categorieën",

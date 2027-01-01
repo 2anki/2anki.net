@@ -212,6 +212,20 @@ describe('EditorPage (edit)', () => {
     expect(await screen.findByDisplayValue('Clean Basic')).toBeInTheDocument();
   });
 
+  it('keeps the template source accessible while customizing a layout', async () => {
+    const url =
+      'https://github.com/2anki/2anki.net/tree/' +
+      'a'.repeat(40) +
+      '/src/templates/anking-basic';
+    vi.mocked(templatesApi.getDefaultNoteTypes).mockResolvedValue([
+      { ...sampleStarter, source: { url, license: 'AGPLv3' } },
+    ]);
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+    expect(
+      await screen.findByRole('link', { name: 'Source and license (AGPLv3)' })
+    ).toHaveAttribute('href', url);
+  });
+
   it('shows "Save as copy" when editing a default (not owned)', async () => {
     renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
     expect(

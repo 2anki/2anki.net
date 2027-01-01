@@ -17,6 +17,7 @@ import sharedStyles from '../../../styles/shared.module.css';
 import styles from '../TemplatesPage.module.css';
 import { buildPreviewDocument } from '../renderNoteTypePreview';
 import { PreviewFrame } from './PreviewFrame';
+import { TemplateSourceLink } from './TemplateSourceLink';
 
 interface TemplateCardProps {
   starter: NoteTypeStarter;
@@ -209,6 +210,7 @@ export const TemplateCard = memo(function TemplateCard({
             {starter.description}
           </p>
         )}
+        <TemplateSourceLink source={starter.source} />
         {!expanded && alert}
         {actions(nameId)}
       </div>
@@ -264,6 +266,7 @@ export const TemplateCard = memo(function TemplateCard({
                 <bdi>
                   {starter.noteType.flds.map((field) => field.name).join(' · ')}
                 </bdi>
+                <TemplateSourceLink source={starter.source} />
               </div>
               {alert}
             </div>

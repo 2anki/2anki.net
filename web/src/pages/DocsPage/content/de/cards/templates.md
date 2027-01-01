@@ -26,6 +26,8 @@ Wenn du nur Karten aus deinen Notizen willst, musst du diese Seite nicht anfasse
 
 Klick auf eine Beispielkarte, um die Antwort zu sehen. Klick erneut darauf, um die Vorderseite zu sehen. Über **Vorschau** oder den Namen der Vorlage siehst du beide Seiten und die Feldliste. Du kannst die Vorlage direkt in der Vorschau anpassen oder herunterladen.
 
+Wähle bei AnKing Basic **Quellcode und Lizenz (AGPLv3)**, um die bearbeitbaren Dateien und Änderungen anzusehen. Die heruntergeladene Karte enthält denselben Link auf beiden Seiten und eine Kopie der Lizenz im CSS. Behalte diese Hinweise bei, wenn du die Vorlage weitergibst.
+
 ## Eine Vorlage in Anki verwenden
 
 1. Wähle bei der gewünschten Vorlage **Herunterladen**.

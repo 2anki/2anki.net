@@ -282,6 +282,7 @@
     "starterDetail": "Scegli una struttura adatta alla materia o al tuo metodo di studio.",
     "officialDetail": "Qui trovi i modelli predefiniti di 2anki e altri stili per gli stessi tipi di carta.",
     "communityDetail": "Prova i layout delle carte creati da altri utenti di Anki.",
+    "sourceAndLicense": "Codice sorgente e licenza ({{license}})",
     "search": "Cerca modelli",
     "categories": "Categorie",
     "moreCategories": "Altre categorie",

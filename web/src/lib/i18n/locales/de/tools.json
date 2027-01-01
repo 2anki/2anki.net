@@ -282,6 +282,7 @@
     "starterDetail": "Wähle ein Layout für dein Fach oder deine Lernmethode.",
     "officialDetail": "Hier findest du die Standardvorlagen von 2anki und weitere Designs für dieselben Kartentypen.",
     "communityDetail": "Probiere Kartenlayouts von anderen Anki-Nutzern aus.",
+    "sourceAndLicense": "Quellcode und Lizenz ({{license}})",
     "search": "Vorlagen suchen",
     "categories": "Kategorien",
     "moreCategories": "Weitere Kategorien",

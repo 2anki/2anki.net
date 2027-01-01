@@ -254,6 +254,51 @@ describe('TemplatesPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('links to the exact source in the gallery and in the expanded preview', async () => {
+    const url =
+      'https://github.com/2anki/2anki.net/tree/' +
+      'a'.repeat(40) +
+      '/src/templates/anking-basic';
+    getDefaults.mockResolvedValue([
+      {
+        ...sampleStarter,
+        id: 'community-anking-basic',
+        name: 'AnKing Basic (2anki)',
+        tags: ['basic', 'community', 'medical'],
+        source: { url, license: 'AGPLv3' },
+      },
+    ]);
+    renderPage();
+    const name = 'Source and license (AGPLv3)';
+    const link = await screen.findByRole('link', { name });
+    expect(link).toHaveAttribute('href', url);
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AnKing Basic (2anki)' })
+    );
+    expect(
+      within(screen.getByRole('dialog')).getByRole('link', { name })
+    ).toHaveAttribute('href', url);
+  });
+
+  it('ignores arbitrary source links on saved templates', async () => {
+    getDefaults.mockResolvedValue([]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          source: { url: 'https://example.org/source', license: 'AGPLv3' },
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderPage();
+    expect(await screen.findByText(sampleStarter.name)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /source and license/i })
+    ).not.toBeInTheDocument();
+  });
+
   it('groups tagged starters under Community while respecting saved copies and hidden layouts', async () => {
     const layout = {
       ...sampleStarter,

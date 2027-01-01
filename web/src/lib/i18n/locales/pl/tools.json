@@ -302,6 +302,7 @@
     "starterDetail": "Wybierz układ odpowiedni dla przedmiotu lub metody nauki.",
     "officialDetail": "Znajdziesz tu domyślne szablony używane przez 2anki do konwersji oraz inne style dla tych samych typów kart.",
     "communityDetail": "Wypróbuj układy kart stworzone przez innych użytkowników Anki.",
+    "sourceAndLicense": "Kod źródłowy i licencja ({{license}})",
     "search": "Szukaj szablonów",
     "categories": "Kategorie",
     "moreCategories": "Więcej kategorii",

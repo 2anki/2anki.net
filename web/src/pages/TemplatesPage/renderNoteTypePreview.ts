@@ -91,6 +91,8 @@ input, button, select, textarea { pointer-events: none; }
 ${noteType.css ?? ''}
 html, body { margin: 0 !important; padding: 0 !important; max-width: none !important; width: 100% !important; height: 100% !important; }
 body { display: flex !important; }
+/* The website shows the link outside the sandbox, where it can be opened. */
+footer.anking-source { display: none; }
 #image-occlusion-canvas, #image-occlusion-container > script { display: none !important; }
 #image-occlusion-container::after {
   content: 'Image occlusion preview: install in Anki to see masks';

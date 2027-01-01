@@ -65,12 +65,13 @@ SOFTWARE.
 */`;
 }
 
-interface CommunityLayout {
+export interface CommunityLayout {
   id: number;
   slug: string;
   name: string;
   description: string;
   tags: string[];
+  source?: { url: string; license: string };
   // Anki uses field order for the sort field. The first example is the prompt.
   previewData: Record<string, string>;
   front: string;
@@ -78,7 +79,7 @@ interface CommunityLayout {
   css: string;
 }
 
-export const communityLayouts: readonly CommunityLayout[] = [
+export const mitLayouts: readonly CommunityLayout[] = [
   {
     id: 1000000000020,
     slug: 'prettify-nord',

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import baseline from './__fixtures__/starters-baseline.json';
 import {
   Starter,
@@ -160,8 +163,8 @@ describe('community layouts', () => {
     s.tags.includes('community')
   );
 
-  it('ships ten layouts with distinct Anki model ids and sample fields in note order', () => {
-    expect(layouts).toHaveLength(10);
+  it('ships distinct Anki model ids and sample fields in note order', () => {
+    expect(layouts).toHaveLength(11);
     const ids = getStarters().map(({ noteType }) => noteType.id);
     for (const { noteType, previewData } of layouts) {
       expect(ids.filter((id) => id === noteType.id)).toHaveLength(1);
@@ -177,21 +180,57 @@ describe('community layouts', () => {
     }
   });
 
-  it('keeps the source and MIT notice in each offline layout', () => {
-    for (const { noteType } of layouts) {
+  it('keeps the source and MIT notice in each MIT layout', () => {
+    const mit = layouts.filter((s) => s.id !== 'community-anking-basic');
+    expect(mit).toHaveLength(10);
+    for (const { noteType } of mit) {
       expect(noteType.css).toContain(
         'Adapted for 2anki from https://github.com/'
       );
       expect(noteType.css).toContain('MIT License');
       expect(noteType.css).toContain('Copyright');
       expect(noteType.css).toContain('Permission is hereby granted');
-      expect(noteType.css).not.toMatch(/@import|url\s*\(/i);
       for (const { qfmt, afmt } of noteType.tmpls) {
-        expect(qfmt + afmt).not.toMatch(
-          /<script|<iframe|\bsrc\s*=|https?:\/\//i
-        );
+        expect(qfmt + afmt).not.toMatch(/https?:\/\//i);
       }
     }
+  });
+
+  it('keeps all community layouts offline without external scripts or media', () => {
+    for (const { noteType } of layouts) {
+      expect(noteType.css).not.toMatch(/@import|url\s*\(/i);
+      for (const { qfmt, afmt } of noteType.tmpls) {
+        expect(qfmt + afmt).not.toMatch(/<script|<iframe|\bsrc\s*=/i);
+      }
+    }
+  });
+
+  it('ships AnKing Basic with its exact license, dated changes and source on both sides', () => {
+    const { source, noteType } = findStarter('community-anking-basic');
+    expect(source?.license).toBe('AGPLv3');
+    expect(source?.url).toMatch(
+      /^https:\/\/github\.com\/2anki\/2anki\.net\/tree\/[a-f0-9]{40}\/src\/templates\/anking-basic$/
+    );
+    expect(noteType.css).toContain(
+      readFileSync(
+        path.join(__dirname, '../templates/anking-basic/LICENSE'),
+        'utf8'
+      )
+    );
+    expect(noteType.flds.map((field) => field.name)).toEqual([
+      'Front',
+      'Back',
+      'Personal Notes',
+      'Missed Questions',
+    ]);
+    const { qfmt, afmt } = noteType.tmpls[0];
+    for (const side of [qfmt, afmt]) {
+      expect(side).toContain(`href="${source?.url}"`);
+      expect(side).toContain('Adapted by 2anki on 2027-01-01');
+      expect(side).not.toMatch(/__SOURCE_URL__|{{edit:|{{clickable:/);
+    }
+    expect(afmt).toContain('{{#Personal Notes}}');
+    expect(afmt).toContain('{{#Missed Questions}}');
   });
 });
 

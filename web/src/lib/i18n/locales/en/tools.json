@@ -282,6 +282,7 @@
     "starterDetail": "Start with a layout for your subject or study method.",
     "officialDetail": "Find the defaults used for 2anki conversions and other styles for the same card types.",
     "communityDetail": "Try card layouts created by other Anki users.",
+    "sourceAndLicense": "Source and license ({{license}})",
     "search": "Search templates",
     "categories": "Categories",
     "moreCategories": "More categories",

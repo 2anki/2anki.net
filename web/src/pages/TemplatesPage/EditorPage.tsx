@@ -25,6 +25,7 @@ import editorStyles from './EditorPage.module.css';
 import galleryStyles from './TemplatesPage.module.css';
 import { CodeEditor } from './components/CodeEditor/CodeEditor';
 import { PreviewFrame } from './components/PreviewFrame';
+import { TemplateSourceLink } from './components/TemplateSourceLink';
 import {
   BaseType,
   buildEmptyNoteType,
@@ -540,6 +541,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         />
       </div>
 
+      <TemplateSourceLink source={draft.source} />
       <div className={editorStyles.fieldsSection}>
         <div className={editorStyles.fieldsHeader}>
           <span className={editorStyles.fieldsLabel}>

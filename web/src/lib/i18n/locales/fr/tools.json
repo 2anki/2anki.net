@@ -282,6 +282,7 @@
     "starterDetail": "Choisis une mise en page adaptée à ta matière ou à ta méthode de révision.",
     "officialDetail": "Retrouve les modèles par défaut de 2anki et d’autres styles pour les mêmes types de cartes.",
     "communityDetail": "Essaie des modèles de cartes créés par d’autres utilisateurs d’Anki.",
+    "sourceAndLicense": "Code source et licence ({{license}})",
     "search": "Rechercher un modèle",
     "categories": "Catégories",
     "moreCategories": "Autres catégories",

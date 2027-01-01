@@ -282,6 +282,7 @@
     "starterDetail": "Elige un diseño para tu materia o método de estudio.",
     "officialDetail": "Aquí tienes las plantillas predeterminadas de 2anki y otros estilos para los mismos tipos de tarjeta.",
     "communityDetail": "Prueba diseños de tarjetas creados por otros usuarios de Anki.",
+    "sourceAndLicense": "Código fuente y licencia ({{license}})",
     "search": "Buscar plantillas",
     "categories": "Categorías",
     "moreCategories": "Más categorías",

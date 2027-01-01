@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { communityLayouts } from './communityLayouts';
+import { type CommunityLayout, mitLayouts } from './communityLayouts';
 
 const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
 
@@ -43,6 +43,7 @@ export interface Starter {
   noteType: StarterNoteType;
   previewData: Record<string, string>;
   tags: string[];
+  source?: { url: string; license: string };
   surface: StarterSurface;
 }
 
@@ -1563,8 +1564,38 @@ function buildEditorStarters(): Starter[] {
   ];
 }
 
+// Link to the exact standalone source distributed with this version. Update
+// the permalink when changing anything in src/templates/anking-basic.
+function ankingBasicLayout(): CommunityLayout {
+  const url =
+    'https://github.com/2anki/2anki.net/tree/ee6610bb88d9ba7f0e870fa2e864dc574e557295/src/templates/anking-basic';
+  const notice = readText('anking-basic/source.html').replace(
+    '__SOURCE_URL__',
+    url
+  );
+  const license = readText('anking-basic/LICENSE');
+  return {
+    id: 1000000000030,
+    slug: 'anking-basic',
+    name: 'AnKing Basic (2anki)',
+    description:
+      'Check your answer, then open your personal notes and missed questions separately.',
+    tags: ['basic', 'medical', 'anking'],
+    source: { url, license: 'AGPLv3' },
+    previewData: {
+      Front: 'Which chambers pump blood out of the heart?',
+      Back: 'The right and left ventricles.',
+      'Personal Notes': 'The right ventricle pumps blood to the lungs.',
+      'Missed Questions': 'Which chambers receive blood? The atria.',
+    },
+    front: readText('anking-basic/front.html') + notice,
+    back: readText('anking-basic/back.html') + notice,
+    css: `${readText('anking-basic/style.css')}\n/*\n${license}\n*/`,
+  };
+}
+
 function buildCommunityStarters(): Starter[] {
-  return communityLayouts.map((layout) => {
+  return [ankingBasicLayout(), ...mitLayouts].map((layout) => {
     const { id, slug, name, description, tags, previewData, front, back, css } =
       layout;
     const cloze = tags.includes('cloze');
@@ -1575,6 +1606,7 @@ function buildCommunityStarters(): Starter[] {
       baseType: cloze ? 'cloze' : 'basic',
       surface: 'editor',
       tags: ['community', ...tags],
+      ...(layout.source && { source: layout.source }),
       previewData: { ...previewData },
       noteType: inlineNoteType({
         id,

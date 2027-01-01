@@ -282,6 +282,7 @@
     "starterDetail": "Escolha um layout para sua matéria ou método de estudo.",
     "officialDetail": "Encontre os modelos padrão que o 2anki usa nas conversões e outros estilos para os mesmos tipos de cartão.",
     "communityDetail": "Experimente modelos de cartões criados por outros usuários do Anki.",
+    "sourceAndLicense": "Código-fonte e licença ({{license}})",
     "search": "Buscar modelos",
     "categories": "Categorias",
     "moreCategories": "Mais categorias",

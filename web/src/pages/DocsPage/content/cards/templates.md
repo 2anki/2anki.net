@@ -26,6 +26,8 @@ Open [Note types](https://2anki.net/templates/). Search by name, subject, or fie
 
 Click a sample card to show its answer. Click again to see the front. Choose **Preview** or the template name to see both sides and the field list. You can customize or download the template directly from the preview.
 
+For AnKing Basic, choose **Source and license (AGPLv3)** to see the editable files and changes. The downloaded card includes the same link on both sides and a copy of the license in Styling. Keep these notices when sharing the template.
+
 ## Use a template in Anki
 
 1. Find the template you want and choose **Download**.
