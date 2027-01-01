@@ -2195,6 +2195,7 @@ async function generateDocumentDeckInfo(
       fieldMapping,
       comprehensive: options?.comprehensive,
       isPaying: options?.isPaying,
+      provider: provider.id,
       model: CONVERSION_MODEL,
       promptVersion: PROMPT_VERSION,
       documentDeckName,

@@ -586,6 +586,7 @@ describe('generateDeckInfo — a single-chunk document is unchanged', () => {
       buildConversionCacheKey({
         content: SINGLE_CHUNK,
         mediaFiles: [],
+        provider: 'anthropic',
         model: CONVERSION_MODEL,
         promptVersion: PROMPT_VERSION,
       })
@@ -606,6 +607,7 @@ describe('generateDeckInfo — cache key of a chunked document', () => {
     const keyBeforeTheFix = buildConversionCacheKey({
       content: DOCUMENT,
       mediaFiles: [],
+      provider: 'anthropic',
       model: CONVERSION_MODEL,
       promptVersion: PROMPT_VERSION,
     });
@@ -613,6 +615,7 @@ describe('generateDeckInfo — cache key of a chunked document', () => {
       buildConversionCacheKey({
         content: DOCUMENT,
         mediaFiles: [],
+        provider: 'anthropic',
         model: CONVERSION_MODEL,
         promptVersion: PROMPT_VERSION,
         documentDeckName: 'Photosynthesis',

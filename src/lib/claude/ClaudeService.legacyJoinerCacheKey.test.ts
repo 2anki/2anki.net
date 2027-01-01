@@ -73,6 +73,7 @@ function keyFor(html: string, documentDeckName?: string): string {
   return buildConversionCacheKey({
     content: html,
     mediaFiles: [],
+    provider: 'anthropic',
     model: CONVERSION_MODEL,
     promptVersion: PROMPT_VERSION,
     documentDeckName,

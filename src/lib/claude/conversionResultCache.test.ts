@@ -7,6 +7,7 @@ import {
   type ConversionResultCacheStore,
 } from './conversionResultCache';
 import type { DeckInfo } from './ClaudeService';
+import type { CardModelProviderId } from './providers/CardModelProvider';
 
 function sampleDeck(front = 'q'): DeckInfo[] {
   return [
@@ -42,6 +43,7 @@ function baseKeyInput(): ConversionCacheKeyInput {
     fieldMapping: undefined,
     comprehensive: false,
     isPaying: false,
+    provider: 'anthropic',
     model: 'claude-sonnet-5',
     promptVersion: 'abc123',
   };
@@ -59,6 +61,7 @@ describe('buildConversionCacheKey — pinned against main', () => {
         cardSize: 'short',
         comprehensive: false,
         isPaying: true,
+        provider: 'anthropic',
         model: 'claude-sonnet-5',
         promptVersion: '739e3b3a9fe0',
       })
@@ -76,6 +79,7 @@ describe('buildConversionCacheKey — pinned against main', () => {
         cardSize: 'short',
         comprehensive: false,
         isPaying: true,
+        provider: 'anthropic',
         model: 'claude-sonnet-5',
         promptVersion: '739e3b3a9fe0',
         documentDeckName: 'Photosynthesis',
@@ -154,6 +158,75 @@ describe('buildConversionCacheKey', () => {
     expect(buildConversionCacheKey(padded)).toBe(
       buildConversionCacheKey(trimmed)
     );
+  });
+});
+
+describe('buildConversionCacheKey — provider', () => {
+  const otherProviders: CardModelProviderId[] = ['openai', 'gemini', 'mistral'];
+
+  it.each(otherProviders)(
+    'gives %s a different key than anthropic for the same input',
+    (provider) => {
+      expect(buildConversionCacheKey({ ...baseKeyInput(), provider })).not.toBe(
+        buildConversionCacheKey(baseKeyInput())
+      );
+    }
+  );
+
+  it('gives every provider its own key for the same input', () => {
+    const keys = [...otherProviders, 'anthropic' as const].map((provider) =>
+      buildConversionCacheKey({ ...baseKeyInput(), provider })
+    );
+    expect(new Set(keys).size).toBe(4);
+  });
+});
+
+describe('withConversionResultCache — two providers, one store', () => {
+  function inMemoryStore(): ConversionResultCacheStore<DeckInfo[]> {
+    const entries = new Map<string, DeckInfo[]>();
+    return {
+      get: (key) => Promise.resolve(entries.get(key)),
+      save: (entry) => {
+        entries.set(entry.key, entry.result);
+        return Promise.resolve();
+      },
+    };
+  }
+
+  it('does not serve a deck one provider wrote to a user of another', async () => {
+    const store = inMemoryStore();
+    await withConversionResultCache(store, baseKeyInput(), () =>
+      Promise.resolve(sampleDeck('written-by-anthropic'))
+    );
+    const computeForOpenAi = vi
+      .fn()
+      .mockResolvedValue(sampleDeck('written-by-openai'));
+
+    const result = await withConversionResultCache(
+      store,
+      { ...baseKeyInput(), provider: 'openai' },
+      computeForOpenAi
+    );
+
+    expect(computeForOpenAi).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(sampleDeck('written-by-openai'));
+  });
+
+  it('still serves the same provider its own cached deck', async () => {
+    const store = inMemoryStore();
+    await withConversionResultCache(store, baseKeyInput(), () =>
+      Promise.resolve(sampleDeck('written-by-anthropic'))
+    );
+    const compute = vi.fn();
+
+    const result = await withConversionResultCache(
+      store,
+      baseKeyInput(),
+      compute
+    );
+
+    expect(compute).not.toHaveBeenCalled();
+    expect(result).toEqual(sampleDeck('written-by-anthropic'));
   });
 });
 

@@ -29,7 +29,12 @@ vi.mock('../../../services/events/eventsSinkInstance', async () =>
   (await import('../../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
-import { generateDeckInfo } from '../ClaudeService';
+import {
+  CONVERSION_MODEL,
+  PROMPT_VERSION,
+  generateDeckInfo,
+} from '../ClaudeService';
+import { buildConversionCacheKey } from '../conversionResultCache';
 import {
   aiBudgetEdge,
   resetAiBudgetEdge,
@@ -246,6 +251,68 @@ describe('the card-writing calls of an account that picked an AI provider', () =
 
       expect(captured).toEqual([]);
       expect(aiBudgetEdge.balanceReads).toBe(0);
+    }
+  );
+
+  it('document conversion does not serve a cached deck to an account whose provider is not offered', async () => {
+    storedAiProviderChoices.set(USER, 'openai');
+    const cache = {
+      get: vi.fn().mockResolvedValue([]),
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+
+    await expect(
+      generateDeckInfo(
+        '<h1>Leaves</h1><p>A leaf turns light, water and carbon dioxide into sugar.</p>',
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { userId: USER, conversionResultCache: cache }
+      )
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+    expect(cache.get).not.toHaveBeenCalled();
+    expect(cache.save).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { account: 'an account that picked Anthropic', userId: USER },
+    { account: 'an account with no stored choice', userId: USER + 1 },
+    { account: 'a signed-out conversion', userId: null },
+  ])(
+    'document conversion for $account asks the cache for the Anthropic key main built',
+    async ({ userId }) => {
+      storedAiProviderChoices.set(USER, 'anthropic');
+      const html =
+        '<h1>Leaves</h1><p>A leaf turns light, water and carbon dioxide into sugar.</p>';
+      const cache = {
+        get: vi.fn().mockResolvedValue(undefined),
+        save: vi.fn().mockResolvedValue(undefined),
+      };
+
+      await generateDeckInfo(
+        html,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { userId, conversionResultCache: cache }
+      );
+
+      expect(cache.get).toHaveBeenCalledWith(
+        buildConversionCacheKey({
+          content: html,
+          mediaFiles: [],
+          provider: 'anthropic',
+          model: CONVERSION_MODEL,
+          promptVersion: PROMPT_VERSION,
+        })
+      );
     }
   );
 
