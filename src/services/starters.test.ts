@@ -13,6 +13,11 @@ import {
 } from './starters';
 import { validateTemplateFields } from '../lib/templates/validateTemplateFields';
 
+const ankingLicense = readFileSync(
+  path.join(__dirname, '../templates/anking-basic/LICENSE'),
+  'utf8'
+);
+
 function publicShape(starters: Starter[]) {
   return starters.map((starter) => {
     const copy = JSON.parse(JSON.stringify(starter));
@@ -30,7 +35,19 @@ describe('getStarters consolidation', () => {
   });
 
   it('keeps the defaults endpoint consistent with the gallery baseline', () => {
-    expect(publicShape(listEditorStarters())).toEqual(baseline.defaults);
+    // Keep one copy of the shared license rather than repeating its 34 kB in
+    // each fixture. Compare the complete, expanded stylesheet on the wire.
+    const expected = baseline.defaults.map((item) => ({
+      ...item,
+      noteType: {
+        ...item.noteType,
+        css: item.noteType.css.replace(
+          '@@ANKING_LICENSE@@',
+          () => ankingLicense
+        ),
+      },
+    }));
+    expect(publicShape(listEditorStarters())).toEqual(expected);
   });
 
   it('keeps the official id list and order stable', () => {
@@ -164,7 +181,7 @@ describe('community layouts', () => {
   );
 
   it('ships distinct Anki model ids and sample fields in note order', () => {
-    expect(layouts).toHaveLength(11);
+    expect(layouts).toHaveLength(24);
     const ids = getStarters().map(({ noteType }) => noteType.id);
     for (const { noteType, previewData } of layouts) {
       expect(ids.filter((id) => id === noteType.id)).toHaveLength(1);
@@ -181,7 +198,7 @@ describe('community layouts', () => {
   });
 
   it('keeps the source and MIT notice in each MIT layout', () => {
-    const mit = layouts.filter((s) => s.id !== 'community-anking-basic');
+    const mit = layouts.filter((s) => !s.tags.includes('anking'));
     expect(mit).toHaveLength(10);
     for (const { noteType } of mit) {
       expect(noteType.css).toContain(
@@ -196,13 +213,52 @@ describe('community layouts', () => {
     }
   });
 
-  it('keeps all community layouts offline without external scripts or media', () => {
+  it('keeps offline templates self-contained and only includes the reviewed local controls', () => {
+    const controls = ['controls', 'overlap'].map((file) =>
+      readFileSync(
+        path.join(__dirname, '../templates/anking', file + '.html'),
+        'utf8'
+      )
+    );
     for (const { noteType } of layouts) {
       expect(noteType.css).not.toMatch(/@import|url\s*\(/i);
       for (const { qfmt, afmt } of noteType.tmpls) {
-        expect(qfmt + afmt).not.toMatch(/<script|<iframe|\bsrc\s*=/i);
+        const html = qfmt + afmt;
+        expect(html).not.toMatch(
+          /<iframe|\bsrc\s*=|\bfetch\(|\bimport\(|XMLHttpRequest|\bonclick=/i
+        );
+        const withoutControls = controls.reduce(
+          (text, control) => text.replaceAll(control, ''),
+          html
+        );
+        expect(withoutControls).not.toMatch(/<script/i);
+        if (noteType.id <= 1000000000030) expect(html).not.toMatch(/<script/i);
       }
     }
+  });
+
+  it('offers all 14 AnKing layouts with the AGPL and a versioned source on both sides', () => {
+    const family = layouts.filter((s) => s.tags.includes('anking'));
+    expect(family).toHaveLength(14);
+    expect(family.filter((s) => s.baseType === 'cloze')).toHaveLength(9);
+    expect(
+      family.filter((s) => s.tags.includes('image-occlusion'))
+    ).toHaveLength(2);
+    for (const { noteType, source } of family) {
+      expect(source?.license).toBe('AGPLv3');
+      expect(noteType.css).toContain(ankingLicense);
+      expect(noteType.tmpls[0].qfmt).toContain(`href="${source?.url}"`);
+      expect(noteType.tmpls[0].afmt).toContain(`href="${source?.url}"`);
+    }
+    expect(findStarter('community-anking-overhaul').noteType.flds).toHaveLength(
+      17
+    );
+    expect(
+      findStarter('community-anking-overlapping').noteType.tmpls[0].qfmt
+    ).toContain('cloze-inactive');
+    expect(findStarter('community-anking-io').noteType.tmpls[0].afmt).toContain(
+      'Reveal next'
+    );
   });
 
   it('ships AnKing Basic with its exact license, dated changes and source on both sides', () => {
@@ -211,12 +267,7 @@ describe('community layouts', () => {
     expect(source?.url).toMatch(
       /^https:\/\/github\.com\/2anki\/2anki\.net\/tree\/[a-f0-9]{40}\/src\/templates\/anking-basic$/
     );
-    expect(noteType.css).toContain(
-      readFileSync(
-        path.join(__dirname, '../templates/anking-basic/LICENSE'),
-        'utf8'
-      )
-    );
+    expect(noteType.css).toContain(ankingLicense);
     expect(noteType.flds.map((field) => field.name)).toEqual([
       'Front',
       'Back',

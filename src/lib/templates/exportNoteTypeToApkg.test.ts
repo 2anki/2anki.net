@@ -59,6 +59,23 @@ const basicNoteType: AnkiNoteType = {
 };
 
 describe('exportNoteTypeToApkg', () => {
+  it('creates one preview card per cloze number, only from fields used for deletion', async () => {
+    const apkg = await exportNoteTypeToApkg({
+      ...basicNoteType,
+      type: 1,
+      tmpls: [{ name: 'Cloze', ord: 0, qfmt: '{{cloze:Front}}', afmt: '{{cloze:Front}}{{Back}}' }],
+    }, {
+      Front: '{{c1::Mercury}} {{c2::Venus}} {{c2::Earth}} {{c4::Mars}}',
+      Back: '{{c5::Unrelated}}',
+    });
+    const entries = unzipSync(new Uint8Array(apkg));
+    const SQL = await initSqlJs();
+    const db = new SQL.Database(entries['collection.anki2']);
+    const values = db.exec('SELECT ord FROM cards ORDER BY ord')[0].values;
+    db.close();
+    expect(values).toEqual([[0], [1], [3]]);
+  });
+
   it('preserves license comments in the exported model stylesheet', async () => {
     const css = basicNoteType.css + '\n/* MIT License\nCopyright (c) Example */';
     const buffer = await exportNoteTypeToApkg({ ...basicNoteType, css });

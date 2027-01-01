@@ -1594,32 +1594,109 @@ function ankingBasicLayout(): CommunityLayout {
   };
 }
 
-function buildCommunityStarters(): Starter[] {
-  return [ankingBasicLayout(), ...mitLayouts].map((layout) => {
-    const { id, slug, name, description, tags, previewData, front, back, css } =
-      layout;
-    const cloze = tags.includes('cloze');
-    return {
-      id: `community-${slug}`,
+interface AnKingModel {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  tags: string[];
+  type: 'cloze' | 'basic' | 'image' | 'overlap';
+  previewData: Record<string, string>;
+  theme: string;
+  front: string[];
+  back: string[];
+}
+
+function ankingCollection(): CommunityLayout[] {
+  const url =
+    'https://github.com/2anki/2anki.net/tree/a635f0c3e0b6a17bd03f0a9d8f033a8ba17aec55/src/templates/anking';
+  const notice = readText('anking/source.html').replace('__SOURCE_URL__', url);
+  const css = `${readText('anking/style.css')}\n/*\n${readText('anking-basic/LICENSE')}\n*/`;
+  const controls = readText('anking/controls.html');
+  const sharedMarkup = {
+    basic: '',
+    cloze: '',
+    image: controls,
+    overlap: readText('anking/overlap.html'),
+  };
+  const models: AnKingModel[] = JSON.parse(readText('anking/models.json'));
+  return models.map(
+    ({
+      id,
+      slug,
       name,
       description,
-      baseType: cloze ? 'cloze' : 'basic',
-      surface: 'editor',
-      tags: ['community', ...tags],
-      ...(layout.source && { source: layout.source }),
-      previewData: { ...previewData },
-      noteType: inlineNoteType({
+      type,
+      tags,
+      previewData,
+      theme,
+      front,
+      back,
+    }) => {
+      const cloze = type === 'cloze' || type === 'overlap';
+      const both = sharedMarkup[type];
+      return {
         id,
+        slug,
         name,
-        type: cloze ? 1 : 0,
-        flds: Object.keys(previewData).map((key, index) => field(key, index)),
-        tmpls: [
-          { name: cloze ? 'Cloze' : 'Card 1', ord: 0, qfmt: front, afmt: back },
-        ],
+        description,
+        previewData,
+        source: { url, license: 'AGPLv3' },
+        tags: [cloze ? 'cloze' : 'basic', 'anking', ...tags],
+        front: front.join('\n') + '\n' + both + notice,
+        back:
+          back.join('\n') +
+          '\n' +
+          (type === 'cloze' ? controls : both) +
+          notice,
+        css: theme + '\n' + css,
+      };
+    }
+  );
+}
+
+function buildCommunityStarters(): Starter[] {
+  return [ankingBasicLayout(), ...mitLayouts, ...ankingCollection()].map(
+    (layout) => {
+      const {
+        id,
+        slug,
+        name,
+        description,
+        tags,
+        previewData,
+        front,
+        back,
         css,
-      }),
-    };
-  });
+      } = layout;
+      const cloze = tags.includes('cloze');
+      return {
+        id: `community-${slug}`,
+        name,
+        description,
+        baseType: cloze ? 'cloze' : 'basic',
+        surface: 'editor',
+        tags: ['community', ...tags],
+        ...(layout.source && { source: layout.source }),
+        previewData: { ...previewData },
+        noteType: inlineNoteType({
+          id,
+          name,
+          type: cloze ? 1 : 0,
+          flds: Object.keys(previewData).map((key, index) => field(key, index)),
+          tmpls: [
+            {
+              name: cloze ? 'Cloze' : 'Card 1',
+              ord: 0,
+              qfmt: front,
+              afmt: back,
+            },
+          ],
+          css,
+        }),
+      };
+    }
+  );
 }
 
 export function getStarters(): Starter[] {
@@ -1631,11 +1708,11 @@ export function getStarters(): Starter[] {
 }
 
 export function listConversionStarters(): Starter[] {
-  return getStarters().filter((s) => s.surface !== 'editor');
+  return buildConversionStarters();
 }
 
 export function listEditorStarters(): Starter[] {
-  return getStarters().filter((s) => s.surface !== 'conversion');
+  return [...buildEditorStarters(), ...buildCommunityStarters()];
 }
 
 export {

@@ -26,7 +26,15 @@ Wenn du nur Karten aus deinen Notizen willst, musst du diese Seite nicht anfasse
 
 Klick auf eine Beispielkarte, um die Antwort zu sehen. Klick erneut darauf, um die Vorderseite zu sehen. Über **Vorschau** oder den Namen der Vorlage siehst du beide Seiten und die Feldliste. Du kannst die Vorlage direkt in der Vorschau anpassen oder herunterladen.
 
-Wähle bei AnKing Basic **Quellcode und Lizenz (AGPLv3)**, um die bearbeitbaren Dateien und Änderungen anzusehen. Die heruntergeladene Karte enthält denselben Link auf beiden Seiten und eine Kopie der Lizenz im CSS. Behalte diese Hinweise bei, wenn du die Vorlage weitergibst.
+## AnKing-Vorlagen
+
+Suche nach **AnKing**, um alle 14 angepassten Vorlagen zu finden. Jede enthält ein eigenes Beispiel. In die optionalen Ressourcenfelder kannst du dein eigenes Material eintragen.
+
+- **One by one** deckt mehrere Lücken mit derselben Nummer nacheinander auf. Gib `yes` ein, um die Funktion einzuschalten. Lass das Feld leer, um alle Antworten zusammen zu sehen.
+- **Overlapping** bestimmt, wie viele benachbarte Begriffe sichtbar bleiben. Mit `1 1 true` siehst du auf jeder Seite einen Begriff und für jeden verdeckten Begriff einen Platzhalter.
+- **IO One by One** verwendet dein Bild und eine Liste von Masken im Feld **I0**. Jedes Rechteck hat vier Prozentwerte für den Abstand von links, den Abstand von oben, die Breite und die Höhe. Mit `5,10,25,12; 65,70,20,15` erstellst du zwei Masken. Öffne die große Vorschau und wähle auf der Rückseite **Reveal next**. Diese Version verwendet Prozentwerte anstelle des Formats des ursprünglichen Zeichen-Add-ons.
+
+Wähle **Quellcode und Lizenz (AGPLv3)**, um die bearbeitbaren Dateien und Änderungen anzusehen. Die heruntergeladene Karte enthält denselben Link auf beiden Seiten und eine Kopie der Lizenz im CSS. Behalte diese Hinweise bei, wenn du die Vorlage weitergibst.
 
 ## Eine Vorlage in Anki verwenden
 

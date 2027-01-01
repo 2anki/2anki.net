@@ -4,14 +4,27 @@ type PreviewData = Record<string, string>;
 
 const CONDITIONAL_RE = /\{\{([#^])([^}]+?)\}\}([\s\S]*?)\{\{\/\2\}\}/g;
 const CLOZE_FIELD_RE = /\{\{cloze:([^}]+?)\}\}/g;
-const CLOZE_TOKEN_RE = /\{\{c\d+::([^}:]+)(?:::[^}]+)?\}\}/g;
+const CLOZE_TOKEN_RE = /\{\{c(\d+)::([^}:]+)(?:::[^}]+)?\}\}/g;
 const FIELD_RE = /\{\{(?![#^/])([^}]+?)\}\}/g;
 
-function renderClozeContent(value: string, side: 'front' | 'back'): string {
-  return value.replace(CLOZE_TOKEN_RE, (_match, answer) => {
-    if (side === 'front') return '<span class="cloze">[&hellip;]</span>';
-    return `<span class="cloze">${answer}</span>`;
-  });
+function renderClozeContent(
+  value: string,
+  side: 'front' | 'back',
+  overlapping: boolean
+): string {
+  const first = overlapping ? /\{\{c(\d+)::/.exec(value)?.[1] : undefined;
+  return value.replace(
+    CLOZE_TOKEN_RE,
+    (_match, ordinal: string, answer: string) => {
+      if (first) {
+        const active = first === ordinal;
+        const content = active && side === 'front' ? '[&hellip;]' : answer;
+        return `<span class="${active ? 'cloze' : 'cloze-inactive'}" data-ordinal="${ordinal}">${content}</span>`;
+      }
+      if (side === 'front') return '<span class="cloze">[&hellip;]</span>';
+      return `<span class="cloze">${answer}</span>`;
+    }
+  );
 }
 
 function resolveConditionals(format: string, data: PreviewData): string {
@@ -41,7 +54,11 @@ function substituteFields(
   const withCloze = withoutConditionals.replace(
     CLOZE_FIELD_RE,
     (_match, fieldName: string) =>
-      renderClozeContent(data[fieldName.trim()] ?? '', side)
+      renderClozeContent(
+        data[fieldName.trim()] ?? '',
+        side,
+        Boolean(data.Overlapping)
+      )
   );
   return withCloze.replace(
     FIELD_RE,
@@ -117,6 +134,11 @@ const previewStyles = {
     .card :is(.divider, .meaning, .question-small, .problem-echo, .quote-text) { margin-block: 6px; }
     .card :is(.steps, .code-block code) { line-height: 1.4; }
     .card pre code { white-space: pre-wrap; }
+    /* The thumbnail is inert. Show the complete answer here and keep the
+       incremental controls in the interactive preview and exported card. */
+    .ak-answer .ak-controls, .ak-answer .ak-image .ak-mask, .ak-answer .ak-covered::after { display: none; }
+    .ak-answer .ak-covered { font-size: inherit; }
+    .ak-answer .ak-covered > * { display: revert; }
   `,
   detail: `
     html { font-size: 16px; }

@@ -86,6 +86,20 @@ describe('renderCardSide', () => {
     expect(result).not.toContain('Paris');
   });
 
+  it('supplies the active and neighboring ordinals for overlapping cloze controls', () => {
+    const values = {
+      Text: '{{c1::Sun}} {{c2::Moon}}',
+      Overlapping: '1 1 true',
+    };
+    const front = renderCardSide(cloze, values, 'front');
+    expect(front).toContain('class="cloze" data-ordinal="1">[&hellip;]');
+    expect(front).not.toContain('Sun');
+    expect(front).toContain('class="cloze-inactive" data-ordinal="2">Moon');
+    expect(renderCardSide(cloze, values, 'back')).toContain(
+      'data-ordinal="1">Sun'
+    );
+  });
+
   it('reveals cloze answers on the back', () => {
     const result = renderCardSide(
       cloze,

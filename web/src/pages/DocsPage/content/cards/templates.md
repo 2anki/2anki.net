@@ -26,7 +26,15 @@ Open [Note types](https://2anki.net/templates/). Search by name, subject, or fie
 
 Click a sample card to show its answer. Click again to see the front. Choose **Preview** or the template name to see both sides and the field list. You can customize or download the template directly from the preview.
 
-For AnKing Basic, choose **Source and license (AGPLv3)** to see the editable files and changes. The downloaded card includes the same link on both sides and a copy of the license in Styling. Keep these notices when sharing the template.
+## AnKing templates
+
+Search for **AnKing** to find all 14 adaptations. Each includes an original example. Fill the optional resource fields with your own material.
+
+- **One by one** reveals several blanks with the same cloze number in sequence. Enter `yes` to turn it on or leave the field empty to show all answers together.
+- **Overlapping** controls how many neighboring terms stay visible. Enter `1 1 true` to show one term on either side and a marker for each hidden term.
+- **IO One by One** uses your image and a list of masks in the **I0** field. Each rectangle uses percentages for left, top, width and height. For example, `5,10,25,12; 65,70,20,15` makes two masks. Open the full preview and choose **Reveal next** on the back. This version uses percentages in place of the original drawing add-on’s format.
+
+Choose **Source and license (AGPLv3)** to see the editable files and changes. The downloaded card includes the same link on both sides and a copy of the license in Styling. Keep these notices when sharing the template.
 
 ## Use a template in Anki
 
