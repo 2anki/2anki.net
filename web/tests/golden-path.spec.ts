@@ -1115,6 +1115,25 @@ test.describe('mind map touch controls', () => {
       .toEqual(['Cell', 'Nucleus']);
     await page.reload();
     await expect(canvas.getByText('Nucleus', { exact: true })).toBeVisible();
+    const edge = canvas.locator('.react-flow__edge');
+    await edge.locator('.react-flow__edge-interaction').click();
+    await expect(edge).toHaveClass(/selected/);
+    await page.evaluate(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', 'Pasted node');
+      document.body.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, clipboardData })
+      );
+    });
+    await expect(
+      canvas.getByText('Pasted node', { exact: true })
+    ).toBeVisible();
+    await expect(edge).not.toHaveClass(/selected/);
+    await page.keyboard.press('Backspace');
+    await expect(canvas.getByText('Pasted node', { exact: true })).toHaveCount(
+      0
+    );
+    await expect(edge).toHaveCount(1);
     await page.getByRole('button', { name: 'Add node', exact: true }).tap();
     await expect(node).toBeFocused();
     await node.fill('Membrane');
@@ -1125,6 +1144,11 @@ test.describe('mind map touch controls', () => {
     expect(map.data.edges).toEqual([
       { source: 'root', target: map.data.nodes[1].id },
     ]);
+    const leaf = canvas.getByText('Membrane', { exact: true });
+    await leaf.click({ modifiers: ['ControlOrMeta'] });
+    await expect(canvas.locator('.react-flow__node.selected')).toHaveCount(0);
+    await page.keyboard.press('Backspace');
+    await expect(leaf).toBeVisible();
     expect(realErrors(errors)).toEqual([]);
   });
 });

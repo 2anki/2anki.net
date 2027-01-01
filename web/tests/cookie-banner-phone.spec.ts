@@ -279,6 +279,7 @@ test.describe('fixed bars and full-height layouts at 360px', () => {
       );
     }
     await fit.tap();
+    await expect(page.getByText('تم تحديث التخطيط')).toHaveCount(0);
     await expect(
       page.getByTestId('editor-canvas').locator('textarea')
     ).toHaveCount(0);

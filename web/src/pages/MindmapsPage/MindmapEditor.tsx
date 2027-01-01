@@ -785,6 +785,7 @@ export function MindmapEditor() {
         persistData(updated, edges);
         return updated;
       });
+      setEdges((current) => current.map(clearSelection));
       setSelectedNodeId(newId);
 
       try {
@@ -807,7 +808,7 @@ export function MindmapEditor() {
         setTimeout(() => setToast(null), 4000);
       }
     },
-    [id, setNodes, persistData, edges, setToast, t]
+    [id, setNodes, setEdges, persistData, edges, setToast, t]
   );
 
   useEffect(() => {
@@ -865,6 +866,7 @@ export function MindmapEditor() {
         persistData(updated, edges);
         return updated;
       });
+      setEdges((current) => current.map(clearSelection));
       setSelectedNodeId(newId);
     }
     document.addEventListener('paste', handlePaste);
@@ -873,6 +875,7 @@ export function MindmapEditor() {
     map,
     rfInstance,
     setNodes,
+    setEdges,
     persistData,
     edges,
     handleImageFile,
@@ -1173,7 +1176,8 @@ export function MindmapEditor() {
       }
 
       if (e.key === 'Escape') {
-        setNodes((ns) => ns.map((n) => ({ ...n, selected: false })));
+        setNodes((ns) => ns.map(clearSelection));
+        setEdges((es) => es.map(clearSelection));
         setSelectedNodeId(null);
         return;
       }
@@ -1181,8 +1185,6 @@ export function MindmapEditor() {
       if (e.key === 'Backspace') {
         const ids = new Set(selected.map((node) => node.id));
         const hasSelectedEdges = edges.some((edge) => edge.selected);
-        if (ids.size === 0 && !hasSelectedEdges && selectedNodeId != null)
-          ids.add(selectedNodeId);
         if (ids.size === 0 && !hasSelectedEdges) return;
         e.preventDefault();
         deleteSelection(ids, true);
@@ -1640,7 +1642,9 @@ export function MindmapEditor() {
               });
               createNodeAt(flow, fromNodeId);
             }}
-            onNodeClick={(_e, node) => setSelectedNodeId(node.id)}
+            onNodeClick={(event, node) =>
+              setSelectedNodeId(event.metaKey || event.ctrlKey ? null : node.id)
+            }
             onNodeDoubleClick={(e, node) => {
               const wrapper = (e.target as HTMLElement).closest(
                 '.react-flow__node'
