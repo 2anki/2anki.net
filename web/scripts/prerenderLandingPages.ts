@@ -49,6 +49,12 @@ import {
   SHARED_PAGE_STYLE_TAG,
 } from './prerenderShell';
 import { TOOL_HERO_PATHNAMES } from '../src/pages/ConvertLandingPage/toolHeroPathnames';
+import { isCommunityTemplate } from '../src/lib/isCommunityTemplate';
+import {
+  listConversionStarters,
+  listEditorStarters,
+  type Starter,
+} from '../../src/services/starters';
 
 const LANDING_COPIES: LandingCopy[] = [
   notionCopy,
@@ -541,6 +547,81 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
   },
 ];
 
+const FEATURED_NOTE_TYPE_IDS = [
+  'community-anking-io',
+  'community-prettify-dracula',
+  'community-french-delights',
+  'official-n2a-basic',
+  'official-material-basic',
+  'official-n2a-cloze',
+];
+
+function featuredNoteTypeRank(id: string): number {
+  const index = FEATURED_NOTE_TYPE_IDS.indexOf(id);
+  return index === -1 ? FEATURED_NOTE_TYPE_IDS.length : index;
+}
+
+function uniqueNoteTypes(items: Starter[], seen: Set<string>): Starter[] {
+  return items.filter((item) => {
+    if (!item.id || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
+function listedGalleryNoteTypes(): {
+  community: Starter[];
+  official: Starter[];
+  starters: Starter[];
+} {
+  const seen = new Set<string>();
+  const published = uniqueNoteTypes(listConversionStarters(), seen);
+  const editor = uniqueNoteTypes(listEditorStarters(), seen);
+  const byFeatured = (left: Starter, right: Starter) =>
+    featuredNoteTypeRank(left.id) - featuredNoteTypeRank(right.id);
+  return {
+    community: [...editor, ...published]
+      .filter((item) => isCommunityTemplate(item))
+      .sort(byFeatured),
+    official: published
+      .filter((item) => !isCommunityTemplate(item))
+      .sort(byFeatured),
+    starters: editor.filter((item) => !isCommunityTemplate(item)),
+  };
+}
+
+function noteTypeListFragment(
+  heading: string,
+  items: ReadonlyArray<Starter>
+): string {
+  if (items.length === 0) return '';
+  const rows = items
+    .map(
+      (item) =>
+        `<li><p style="font-weight:var(--font-semibold);margin:0;">${escapeHtml(
+          item.name
+        )}</p><p style="${BODY_TEXT_STYLE}">${escapeHtml(
+          item.description
+        )}</p></li>`
+    )
+    .join('');
+  return [
+    `<h2 class="pre-shared-title" style="font-size:var(--text-xl);margin:1.5rem 0 0.75rem;">${escapeHtml(
+      heading
+    )}</h2>`,
+    `<ul style="list-style:none;padding:0;margin:0;">${rows}</ul>`,
+  ].join('');
+}
+
+function templatesCatalogFragment(): string {
+  const { community, official, starters } = listedGalleryNoteTypes();
+  return [
+    noteTypeListFragment('Community templates', community),
+    noteTypeListFragment('Official 2anki templates', official),
+    noteTypeListFragment('Starter note types', starters),
+  ].join('');
+}
+
 function metaOnlyFragment(meta: MetaOnlyPageMeta): string {
   const h1 = escapeHtml(meta.h1);
   const intro = escapeHtml(meta.intro);
@@ -555,12 +636,15 @@ function metaOnlyFragment(meta: MetaOnlyPageMeta): string {
     ].join('');
   }
   if (meta.layout === 'shared') {
+    const catalog =
+      meta.pathname === '/templates' ? templatesCatalogFragment() : '';
     return [
       SHARED_PAGE_STYLE_TAG,
       NAV_PLACEHOLDER,
       '<section class="pre-shared">',
       `<h1 class="pre-shared-title">${h1}</h1>`,
       `<p class="pre-shared-intro">${intro}</p>`,
+      catalog,
       '</section>',
     ].join('');
   }
