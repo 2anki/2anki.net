@@ -32,7 +32,7 @@ const DEBT_CEILINGS = {
   debugger: 0,
   'explicit-any': 237,
   'ts-ignore': 4,
-  'disable-directive': 12,
+  'disable-directive': 11,
   'string-replacement': 84,
 };
 

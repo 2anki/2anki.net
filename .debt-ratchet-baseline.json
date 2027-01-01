@@ -60,7 +60,6 @@
     "web/src/components/errors/helpers/useDismissed.ts": 1
   },
   "disable-directive": {
-    "src/lib/claude/ClaudeService.ts": 1,
     "src/lib/storage/jobs/helpers/performConversion.test.ts": 1,
     "src/services/NotionService/BlockHandler/helpers/buildHeadingTagMap.test.ts": 2,
     "src/services/NotionService/helpers/collapseDataSourcesToDatabases.test.ts": 5,

@@ -69,6 +69,23 @@ describe('recordClaudeUsage', () => {
     );
   });
 
+  it('names the provider that wrote the cards when the caller gives one', () => {
+    recordClaudeUsage({
+      surface: 'conversion',
+      model: 'claude-sonnet-5',
+      usage: { input_tokens: 100, output_tokens: 10 },
+      userId: 42,
+      provider: 'anthropic',
+    });
+
+    expect(trackMock).toHaveBeenCalledWith(
+      'ai_usage_recorded',
+      expect.objectContaining({
+        props: expect.objectContaining({ provider: 'anthropic' }),
+      })
+    );
+  });
+
   it('persists the request id in the tracked props when one is known', () => {
     recordClaudeUsage({
       surface: 'conversion',

@@ -5,6 +5,8 @@ import { escapeAttribute } from '../notion-render/escape';
 import { ANKI_MATH_FRAGMENT } from './ankiMathFragment';
 import { VisionMediaType } from './countVisionTokens';
 import { recordClaudeUsage } from './recordClaudeUsage';
+import { createAnthropicCardModelProvider } from './providers/anthropicCardModel';
+import type { CardModelReply } from './providers/CardModelProvider';
 import type { AiGiftMode } from './aiCredits/gift/giftBalance';
 import {
   AiCreditsExhaustedError,
@@ -148,45 +150,18 @@ async function visionCardsForPage(
   requestId?: string,
   anonymousPassId?: number | null
 ): Promise<CompactDeck[]> {
-  const client = getAnthropicClient();
+  const provider = createAnthropicCardModelProvider(getAnthropicClient());
 
-  // Streamed because the SDK refuses a non-streaming request at the retry's
-  // max_tokens before sending it (#5227).
   const callVision = (maxTokens: number) =>
-    client.messages
-      .stream({
-        model: 'claude-sonnet-5',
-        max_tokens: maxTokens,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                source: {
-                  type: 'base64',
-                  media_type: image.mediaType,
-                  data: image.data,
-                },
-              },
-              // Breakpoint after the image: the truncation retry re-sends this
-              // exact page at a larger max_tokens (which does not invalidate the
-              // cache), so the image tokens come back as a 0.1x cache read
-              // instead of being re-billed in full (#4188).
-              {
-                type: 'text',
-                text: prompt,
-                cache_control: { type: 'ephemeral' },
-              },
-            ],
-          },
-        ],
-      })
-      .finalMessage();
+    provider.readPdfPage({
+      image: { data: image.data, mediaType: image.mediaType },
+      prompt,
+      maxTokens,
+    });
 
   let response = await callVision(PDF_PAGE_VISION_MAX_TOKENS);
   const calls = [response];
-  if (response.stop_reason === 'max_tokens') {
+  if (response.stop === 'max_tokens') {
     console.warn('[Claude] PDF page vision truncated, retrying', {
       pageIndex,
       maxTokens: PDF_PAGE_VISION_MAX_TOKENS,
@@ -204,6 +179,7 @@ async function visionCardsForPage(
         userId,
         anonymousPassId,
         requestId,
+        provider: provider.id,
       });
       throw error;
     }
@@ -212,14 +188,14 @@ async function visionCardsForPage(
   // A page Claude declined without writing anything usable is never billed,
   // its truncated first try included: the page as a whole was refused.
   const salvaged =
-    response.stop_reason === 'refusal'
+    response.stop === 'refusal'
       ? cardsWrittenBeforeDeclining(response, pageIndex)
       : [];
   const salvagedCards = salvaged.reduce(
     (sum, deck) => sum + deck.cards.length,
     0
   );
-  const billable = !(response.stop_reason === 'refusal' && salvagedCards === 0);
+  const billable = !(response.stop === 'refusal' && salvagedCards === 0);
   for (const call of calls) {
     recordClaudeUsage({
       surface: 'pdf_page_vision',
@@ -229,13 +205,14 @@ async function visionCardsForPage(
       anonymousPassId,
       requestId,
       billable,
+      provider: provider.id,
     });
   }
 
   // A declined page is declined again, so a refusal is never retried (the
   // retry above runs only on max_tokens, and its answer can be a refusal too).
   // Cards Claude wrote before it stopped still ship, as on the text path.
-  if (response.stop_reason === 'refusal') {
+  if (response.stop === 'refusal') {
     console.warn('[Claude] Claude declined the page', {
       pageIndex,
       salvagedCards,
@@ -247,7 +224,12 @@ async function visionCardsForPage(
   const { raw, cleaned } = pageText(response);
 
   try {
-    return parseDeckResponse(cleaned, raw, pageIndex, response.stop_reason);
+    return parseDeckResponse(
+      cleaned,
+      raw,
+      pageIndex,
+      response.providerStopReason
+    );
   } catch (err) {
     console.warn('[Claude] PDF page vision parse failed; skipping page', {
       pageIndex,
@@ -257,19 +239,16 @@ async function visionCardsForPage(
   }
 }
 
-function pageText(response: { content: Array<{ type: string }> }): {
+function pageText(response: CardModelReply): {
   raw: string;
   cleaned: string;
 } {
-  const raw = response.content
-    .filter((b) => b.type === 'text')
-    .map((b) => (b as { type: 'text'; text: string }).text)
-    .join('');
+  const raw = response.text;
   return { raw, cleaned: raw.replace(/```json|```/g, '').trim() };
 }
 
 function cardsWrittenBeforeDeclining(
-  response: { content: Array<{ type: string }> },
+  response: CardModelReply,
   pageIndex: number
 ): ReturnType<typeof parseDeckResponse> {
   const { raw, cleaned } = pageText(response);
