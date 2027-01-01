@@ -64,7 +64,7 @@ describe('20270101120000 add ai_provider to users', () => {
     await migration.up(recordingKnex({ readonlyRolePresent: true }));
 
     const grantsScript = await readFile(READONLY_GRANTS_SCRIPT, 'utf8');
-    expect(capturedSql.at(-1)).toBe(grantsScript);
+    expect(capturedSql[capturedSql.length - 1]).toBe(grantsScript);
   });
 
   it('skips the grants where the read-only role does not exist', async () => {
@@ -72,7 +72,7 @@ describe('20270101120000 add ai_provider to users', () => {
 
     const grantsScript = await readFile(READONLY_GRANTS_SCRIPT, 'utf8');
     expect(capturedSql).not.toContain(grantsScript);
-    expect(capturedSql.at(-1)).toMatch(/pg_roles/);
+    expect(capturedSql[capturedSql.length - 1]).toMatch(/pg_roles/);
   });
 
   it('allows only the four providers, without scanning existing rows', async () => {
