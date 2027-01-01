@@ -277,6 +277,11 @@ import {
   takeCreditPaidStop,
 } from '../lib/claude/aiSpendGuard';
 import {
+  aiProviderSubjectOf,
+  assertAiProviderChoiceBuilt,
+} from '../lib/claude/providers/resolveCardModelProvider';
+import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
+import {
   paidWithCredits,
   type UploadCreditFunding,
 } from '../lib/claude/aiCredits/creditPaidUpload/creditPaidUpload';
@@ -1016,6 +1021,18 @@ function sentGiftSwitchChoice(body: unknown): boolean {
   return (body as Record<string, unknown>)[GIFT_SWITCH_FIELD] === 'true';
 }
 
+async function aiProviderRefusalOf(
+  userId: number | null
+): Promise<AiProviderUnavailableError | null> {
+  try {
+    await assertAiProviderChoiceBuilt(aiProviderSubjectOf(userId));
+    return null;
+  } catch (error) {
+    if (error instanceof AiProviderUnavailableError) return error;
+    throw error;
+  }
+}
+
 function positiveId(owner: unknown): number | null {
   const id = Number(owner);
   return owner != null && Number.isFinite(id) && id > 0 ? id : null;
@@ -1564,15 +1581,14 @@ class UploadService {
     // before the job is claimed, so a refused restart leaves the job as it was.
     const paying = isPaying(res.locals);
     const restartUserId = positiveId(owner);
-    const restartGift = await restartAiGiftMode(
-      restartUserId,
-      paying,
-      this.aiGiftReaders
-    );
-    const restartBought = await this.restartOnBoughtCredits(
-      restartUserId,
-      paying
-    );
+    const providerRefusal = await aiProviderRefusalOf(restartUserId);
+    const restartGift =
+      providerRefusal == null
+        ? await restartAiGiftMode(restartUserId, paying, this.aiGiftReaders)
+        : null;
+    const restartBought =
+      providerRefusal == null &&
+      (await this.restartOnBoughtCredits(restartUserId, paying));
     const mayDrawOnGift = restartGift != null && restartGift !== 'off';
     const mayDrawOnCredits = mayDrawOnGift || restartBought;
     const creditMarker =
@@ -1625,21 +1641,23 @@ class UploadService {
         reasonAtShutdown: WORKER_INTERRUPTED_REASON,
       },
       () =>
-        this.runClaudeRestart(
-          job,
-          owner,
-          workspaceDir,
-          paying,
-          { gift: restartGift, boughtCredits: restartBought },
-          res.locals.requestId,
-          async (step) => {
-            await this.jobRepository.updateJobStatus(
-              job.object_id,
+        providerRefusal == null
+          ? this.runClaudeRestart(
+              job,
               owner,
-              step
-            );
-          }
-        )
+              workspaceDir,
+              paying,
+              { gift: restartGift, boughtCredits: restartBought },
+              res.locals.requestId,
+              async (step) => {
+                await this.jobRepository.updateJobStatus(
+                  job.object_id,
+                  owner,
+                  step
+                );
+              }
+            )
+          : Promise.reject(providerRefusal)
     ).then(releaseRestartHold, (err: unknown) => {
       // Only the write is tracked: shutdown waits for it, not for a restart
       // still running, which failInProcessJobs ends.
