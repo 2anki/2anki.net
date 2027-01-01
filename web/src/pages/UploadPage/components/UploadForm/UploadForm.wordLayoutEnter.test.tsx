@@ -338,7 +338,7 @@ describe('Word layout picker: Enter on an option', () => {
   });
 });
 
-const CLAUDE = 'Let Claude write the cards';
+const CLAUDE = 'Let AI write the cards';
 const REMEMBER = 'Remember this for my Word files';
 const callsTo = (fetchMock: Mock, url: string) =>
   fetchMock.mock.calls.filter(([calledUrl]) => calledUrl === url);
@@ -404,7 +404,7 @@ describe('Word layout picker: Enter when signed in', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(3);
   }
 
-  it('makes the deck once on an ordinary selected radio, without Claude', async () => {
+  it('makes the deck once on an ordinary selected radio, without AI', async () => {
     const fetchMock = stubServer([twoLayoutQuestion, deckResponse(3)]);
     await reachSignedInPicker();
     const labels = screen.getByRole('radio', { name: LABELS });

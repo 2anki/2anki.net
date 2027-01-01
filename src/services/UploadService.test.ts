@@ -10120,7 +10120,7 @@ describe('resolveUploadWarning — a file Claude made no cards from', () => {
         null
       )
     ).toBe(
-      'No cards from lecture.pdf: Claude declined it, so reword or remove the part it would not answer. The other files are in your deck.'
+      'No cards from lecture.pdf: the AI declined it, so reword or remove the part it would not answer. The other files are in your deck.'
     );
   });
 
@@ -10140,7 +10140,7 @@ describe('resolveUploadWarning — a file Claude made no cards from', () => {
         null
       )
     ).toBe(
-      'No cards from password-protected notes.pdf: Claude declined it, so reword or remove the part it would not answer. The other files are in your deck.'
+      'No cards from password-protected notes.pdf: the AI declined it, so reword or remove the part it would not answer. The other files are in your deck.'
     );
   });
 });
@@ -14105,7 +14105,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
     );
     expect(second.res.set).toHaveBeenCalledWith(
       'X-Warning',
-      'Another conversion is using your free AI credits. This deck was made without Claude. Try again when the other one finishes.'
+      'Another conversion is using your free AI credits. This deck was made without AI. Try again when the other one finishes.'
     );
 
     finish();
@@ -14423,7 +14423,7 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
       expect(capturedStatus()).toBe(409);
       expect(capturedJson()).toEqual({
         error:
-          'Another conversion is using your free AI credits. This deck was made without Claude. Try again when the other one finishes.',
+          'Another conversion is using your free AI credits. This deck was made without AI. Try again when the other one finishes.',
         code: 'ai-gift-busy',
       });
       expect(jobs.restartJob).not.toHaveBeenCalled();

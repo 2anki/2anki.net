@@ -6,30 +6,30 @@
   "balanceAlone_one": "Noch {{count}} kostenloser KI-Credit bis zum {{date}}.",
   "balanceAlone_other": "Noch {{count}} kostenlose KI-Credits bis zum {{date}}.",
   "feedback": {
-    "question": "Sind die Claude-Karten so geworden, wie du wolltest?",
+    "question": "Sind die KI-Karten so geworden, wie du wolltest?",
     "yes": "Ja",
     "no": "Nein",
     "commentLabel": "Was hätte anders sein sollen? (optional)",
     "send": "Senden",
-    "thanks": "Danke. Das hilft uns, Claude-Karten zu verbessern.",
+    "thanks": "Danke. Das hilft uns, KI-Karten zu verbessern.",
     "close": "Schließen"
   },
-  "busy": "Eine andere Konvertierung nutzt gerade deine Gratis-KI-Credits. Dieser Stapel wurde ohne Claude erstellt. Versuch es noch einmal, wenn die andere fertig ist.",
+  "busy": "Eine andere Konvertierung nutzt gerade deine Gratis-KI-Credits. Dieser Stapel wurde ohne KI erstellt. Versuch es noch einmal, wenn die andere fertig ist.",
   "busyRestart": "Eine andere Konvertierung nutzt gerade deine Gratis-KI-Credits. Versuch es noch einmal, wenn sie fertig ist.",
-  "redo": "Claude kann diesen Stapel aus derselben Datei schreiben, gratis mit deinen Geschenk-Credits.",
-  "redoAction": "Mit Claude erstellen",
+  "redo": "Die KI kann diesen Stapel aus derselben Datei schreiben, gratis mit deinen Geschenk-Credits.",
+  "redoAction": "Mit KI erstellen",
   "uploadChoiceHelp_one": "Für Notizen ohne Überschriften oder Toggles. Feiertagsaktion bis zum {{date}}, kostenlos mit Konto: {{count}} Credit, ein Geschenk pro Konto.",
   "uploadChoiceHelp_other": "Für Notizen ohne Überschriften oder Toggles. Feiertagsaktion bis zum {{date}}, kostenlos mit Konto: {{count}} Credits, ein Geschenk pro Konto.",
   "card": {
     "modeLabel": "So entsteht dein Deck",
     "modeAsWritten": "Wie geschrieben",
-    "modeClaude": "Mit Claude",
+    "modeClaude": "Mit KI",
     "dropTitle": "Leg eine PDF, ein Foto oder Notizen ab",
-    "dropBody": "Claude schreibt die Karten",
+    "dropBody": "Die KI schreibt die Karten",
     "chooseFile": "Datei wählen",
-    "rejected": "Claude-Karten lesen PDFs, Fotos, Notizen und Notion-ZIP-Dateien. Probier eine davon.",
+    "rejected": "KI-Karten lesen PDFs, Fotos, Notizen und Notion-ZIP-Dateien. Probier eine davon.",
     "removeFile": "Entfernen",
-    "signupLead": "Feiertagsaktion: Erstelle ein kostenloses Konto und Claude macht dieses Deck. Ein Geschenk pro Konto. Deine Datei bleibt hier.",
+    "signupLead": "Feiertagsaktion: Erstelle ein kostenloses Konto und die KI macht dieses Deck. Ein Geschenk pro Konto. Deine Datei bleibt hier.",
     "notKept": "Dieser Browser kann deine Datei während der Anmeldung nicht behalten. Erstelle dein Konto und leg die Datei dann noch einmal ab.",
     "footnoteSignedIn_one": "Feiertagsaktion: noch {{count}} kostenloses Credit",
     "footnoteSignedIn_other": "Feiertagsaktion: noch {{count}} kostenlose Credits",
@@ -38,7 +38,7 @@
     "returnedConvert": "Umwandeln"
   },
   "convert": {
-    "toggle": "Claude schreibt die Karten (verbraucht Credits)",
+    "toggle": "Die KI schreibt die Karten (verbraucht Credits)",
     "convert": "Deck erstellen",
     "left_one": "Noch {{count}} Credit.",
     "left_other": "Noch {{count}} Credits.",
@@ -46,7 +46,7 @@
     "estimate_other": "Etwa {{count}} Credits, {{left}} übrig.",
     "over_one": "Etwa {{count}} Credit, mehr als deine {{left}} übrigen.",
     "over_other": "Etwa {{count}} Credits, mehr als deine {{left}} übrigen.",
-    "stops": "Claude hört auf, wenn deine Credits aufgebraucht sind."
+    "stops": "Die KI hört auf, wenn deine Credits aufgebraucht sind."
   },
   "pill": {
     "credits_one": "{{count}} Credit",

@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "Generatore di flashcard con IA per i tuoi PDF, slide e appunti",
-      "subhead": "Carica un PDF, delle slide o degli appunti e Claude scrive le carte. Senza account, con un PDF, un file Markdown o un file di testo vedi gratis un campione di carte con IA. Il mazzo completo con IA è incluso in qualsiasi piano a pagamento, a partire da un Day Pass.",
+      "subhead": "Carica un PDF, delle slide o degli appunti e l’IA scrive le carte. Senza account, con un PDF, un file Markdown o un file di testo vedi gratis un campione di carte con IA. Il mazzo completo con IA è incluso in qualsiasi piano a pagamento, a partire da un Day Pass.",
       "steps": {
         "0": {
           "title": "Trascina il tuo file",
@@ -151,7 +151,7 @@
       "faqs": {
         "0": {
           "q": "Cosa fa l'IA?",
-          "a": "Claude legge il testo del file che carichi e ne ricava carte con domanda e risposta. Lavora sul tuo file, non sul nome di un argomento, quindi le carte corrispondono a ciò che hai studiato. Attiva «Genera flashcard con Claude AI» nelle opzioni di caricamento."
+          "a": "L’IA legge il testo del file che carichi e ne ricava carte con domanda e risposta. Lavora sul tuo file, non sul nome di un argomento, quindi le carte corrispondono a ciò che hai studiato. Attiva «Genera flashcard con l’IA» nelle opzioni di caricamento."
         },
         "1": {
           "q": "L'IA è gratuita?",

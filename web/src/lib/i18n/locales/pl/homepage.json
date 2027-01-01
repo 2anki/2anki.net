@@ -129,7 +129,7 @@
     "notesQuestion": "Jak pisać notatki, żeby powstały z nich fiszki?",
     "notesAnswer": "W Notion wpisz pytanie w tytuł toggle, a odpowiedź do jego środka. W innych plikach pisz pary pytanie i odpowiedź albo używaj nagłówków z odpowiedzią pod spodem.",
     "claudeQuestion": "Moje notatki nie mają toggle ani nagłówków. Czy to zadziała?",
-    "claudeAnswer": "Zaznacz „{{choice}}”. Claude (Anthropic) czyta tekst z twojego pliku i pisze fiszki, a najpierw zobaczysz darmową próbkę. Działa to na kredytach AI, które są w każdym passie i w Pro.",
+    "claudeAnswer": "Zaznacz „{{choice}}”. API Anthropic czyta tekst z twojego pliku i pisze fiszki, a najpierw zobaczysz darmową próbkę. Działa to na kredytach AI, które są w każdym passie i w Pro.",
     "typesQuestion": "Czy tworzy fiszki z lukami i pytania wielokrotnego wyboru?",
     "typesAnswer": "Tak. 2anki tworzy fiszki podstawowe, z lukami, z wpisywaną odpowiedzią i wielokrotnego wyboru, a w <page>opcjach kart</page> wybierasz wygląd przodu i tyłu.",
     "cancelAnswer": "Tak, jednym kliknięciem na koncie. Passy to jednorazowa płatność, więc nie ma czego anulować."

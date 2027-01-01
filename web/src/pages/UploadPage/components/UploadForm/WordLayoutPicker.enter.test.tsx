@@ -61,7 +61,7 @@ function renderPicker(
 
 const NEXT_LINE = 'Each question, then its answer below it';
 const LABELS = 'Labels such as Question: and Answer:';
-const CLAUDE = 'Let Claude write the cards';
+const CLAUDE = 'Let AI write the cards';
 const REMEMBER = 'Remember this for my Word files';
 
 const radio = (name: string) => screen.getByRole('radio', { name });

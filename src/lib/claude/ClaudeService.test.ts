@@ -739,7 +739,7 @@ describe('parseDeckResponse — tags', () => {
 
 describe('EMPTY_CONTENT_USER_MESSAGE', () => {
   it('is friendly and free of technical jargon', () => {
-    expect(EMPTY_CONTENT_USER_MESSAGE).toMatch(/Claude/);
+    expect(EMPTY_CONTENT_USER_MESSAGE).toMatch(/^The AI /);
     expect(EMPTY_CONTENT_USER_MESSAGE.toLowerCase()).not.toMatch(
       /html|<div|dom|dynamic content injection/
     );

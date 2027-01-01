@@ -107,7 +107,7 @@ describe('AiCreditsAccountLine', () => {
     render(<AiCreditsAccountLine />);
     expect(
       screen.getByText(
-        '30 AI credits left. That is too few for an upload with Claude.'
+        '30 AI credits left. That is too few for an upload with AI.'
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/paused|Resubscribe/)).toBeNull();

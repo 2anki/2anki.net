@@ -172,12 +172,12 @@
     "notConnected_other": "Solo salieron {{count}} tarjetas de esta página. {{skipped}} partes no están conectadas a 2anki y se omitieron. En Notion, añade 2anki a esta página y sus subpáginas en Connections y vuelve a convertir.",
     "generic_one": "Solo salió {{count}} tarjeta de esta página y se omitieron {{skipped}} partes. Abre el informe para ver por qué.",
     "generic_other": "Solo salieron {{count}} tarjetas de esta página y se omitieron {{skipped}} partes. Abre el informe para ver por qué.",
-    "fewCards_one": "Solo salió {{count}} tarjeta de este archivo. Activa arriba las tarjetas de Claude y vuelve a convertir para obtener más.",
-    "fewCards_other": "Solo salieron {{count}} tarjetas de este archivo. Activa arriba las tarjetas de Claude y vuelve a convertir para obtener más.",
-    "fewCardsNoCredits_one": "Solo salió {{count}} tarjeta de este archivo. Claude puede escribir más con créditos de IA.",
-    "fewCardsNoCredits_other": "Solo salieron {{count}} tarjetas de este archivo. Claude puede escribir más con créditos de IA.",
-    "fewCardsPaidAi_one": "Solo salió {{count}} tarjeta de este archivo. Con un plan de pago, Claude puede escribir más tarjetas a partir de él.",
-    "fewCardsPaidAi_other": "Solo salieron {{count}} tarjetas de este archivo. Con un plan de pago, Claude puede escribir más tarjetas a partir de él.",
+    "fewCards_one": "Solo salió {{count}} tarjeta de este archivo. Activa arriba las tarjetas con IA y vuelve a convertir para obtener más.",
+    "fewCards_other": "Solo salieron {{count}} tarjetas de este archivo. Activa arriba las tarjetas con IA y vuelve a convertir para obtener más.",
+    "fewCardsNoCredits_one": "Solo salió {{count}} tarjeta de este archivo. Con créditos de IA, la IA puede escribir más tarjetas a partir de él.",
+    "fewCardsNoCredits_other": "Solo salieron {{count}} tarjetas de este archivo. Con créditos de IA, la IA puede escribir más tarjetas a partir de él.",
+    "fewCardsPaidAi_one": "Solo salió {{count}} tarjeta de este archivo. Con un plan de pago, la IA puede escribir más tarjetas a partir de él.",
+    "fewCardsPaidAi_other": "Solo salieron {{count}} tarjetas de este archivo. Con un plan de pago, la IA puede escribir más tarjetas a partir de él.",
     "fewCardsGift_one": "Solo salió {{count}} tarjeta de este archivo.",
     "fewCardsGift_other": "Solo salieron {{count}} tarjetas de este archivo.",
     "seeReport": "Ver el informe completo"
@@ -188,10 +188,10 @@
     "more_one": "Y {{count}} más.",
     "more_other": "Y {{count}} más.",
     "why": {
-      "declined": "Claude lo rechazó. Reformula o quita la parte a la que no quiso responder y vuelve a subirlo.",
+      "declined": "La IA lo rechazó. Reformula o quita la parte a la que no quiso responder y vuelve a subirlo.",
       "too_large": "Una sección era demasiado grande. Divídela y vuelve a subir el archivo.",
-      "no_text": "Claude no encontró texto para hacer tarjetas. Comprueba que el archivo tenga texto.",
-      "unreadable": "No se pudo leer la respuesta de Claude. Vuelve a subir el archivo."
+      "no_text": "La IA no encontró texto para hacer tarjetas. Comprueba que el archivo tenga texto.",
+      "unreadable": "No se pudo leer la respuesta de la IA. Vuelve a subir el archivo."
     },
     "partial": "Te quedaban muy pocos créditos de IA para terminar, así que este mazo cubre solo una parte de este archivo:",
     "partialSlow": "La conversión tardó demasiado, así que este mazo cubre solo la primera parte de este archivo:",

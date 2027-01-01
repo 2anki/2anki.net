@@ -49,7 +49,7 @@ function renderFeedback() {
   );
 }
 
-const QUESTION = 'Did the Claude cards come out the way you wanted?';
+const QUESTION = 'Did the AI cards come out the way you wanted?';
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
@@ -71,7 +71,7 @@ describe('AiGiftFeedback', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Yes' }));
 
     expect(
-      await screen.findByText('Thanks. This helps us tune Claude cards.')
+      await screen.findByText('Thanks. This helps us tune AI cards.')
     ).toBeInTheDocument();
     expect(posts).toEqual([{ answer: 'yes', comment: '' }]);
   });
@@ -89,7 +89,7 @@ describe('AiGiftFeedback', () => {
     fireEvent.change(box, { target: { value: 'Too many cards' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    await screen.findByText('Thanks. This helps us tune Claude cards.');
+    await screen.findByText('Thanks. This helps us tune AI cards.');
     expect(posts).toEqual([{ answer: 'no', comment: 'Too many cards' }]);
   });
 

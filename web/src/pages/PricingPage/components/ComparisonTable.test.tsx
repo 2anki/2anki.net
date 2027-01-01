@@ -80,7 +80,7 @@ describe('ComparisonTable', () => {
       screen.getByRole('columnheader', { name: 'Conversion limits' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('columnheader', { name: 'AI (Claude)' })
+      screen.getByRole('columnheader', { name: 'AI' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('columnheader', { name: 'Support' })

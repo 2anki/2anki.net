@@ -374,6 +374,17 @@ describe('HomePage (anonymous)', () => {
     expect(trackMock).toHaveBeenCalledWith('home_card_options_link_clicked');
   });
 
+  it('names Anthropic API as the writer in the no-toggles FAQ answer', () => {
+    renderHome();
+    openQuestion('My notes have no toggles or headings. Will it work?');
+
+    expect(
+      screen.getByText(
+        /Anthropic's API reads the text in your file and writes the cards/
+      )
+    ).toBeVisible();
+  });
+
   it('lists popular conversions linking the Notion pillar, PDF, and the hub', () => {
     renderHome();
     expect(
@@ -807,7 +818,7 @@ describe('HomePage and the free AI credits card', () => {
 });
 
 describe('HomePage signed-out Claude checkbox', () => {
-  const CLAUDE_BOX = 'Let Claude write the cards';
+  const CLAUDE_BOX = 'Let AI write the cards';
   const SAMPLE_LINE =
     'For notes without headings or toggles. See a free sample first.';
   const GIFT_LINE =
@@ -875,13 +886,13 @@ describe('HomePage signed-out Claude checkbox', () => {
       });
     });
 
-    it('shows one unticked checkbox with the gift line, and no As written or With Claude tabs', async () => {
+    it('shows one unticked checkbox with the gift line, and no As written or With AI tabs', async () => {
       renderHome();
 
       expect(await findBox()).not.toBeChecked();
       expect(await screen.findByText(GIFT_LINE)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'As written' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'With AI' })).toBeNull();
       expect(screen.queryByText(/Free account needed/)).toBeNull();
       expect(screen.getByText(/drop your files here/i)).toBeVisible();
       expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
@@ -926,7 +937,7 @@ describe('HomePage signed-out Claude checkbox', () => {
       expectStripWithoutFormNotes();
       expect(
         screen.getByText(
-          /Claude \(Anthropic\) reads the text in your file to write the cards\./
+          /Your file goes to Anthropic's API to write the cards\./
         )
       ).toBeInTheDocument();
 
@@ -1039,7 +1050,7 @@ describe('HomePage signed-out Claude checkbox', () => {
       const strip = screen.getByTestId('home-strip');
       expect(
         within(strip).getByText(
-          'Claude (Anthropic) reads the text in your file to write the cards.'
+          "Your file goes to Anthropic's API to write the cards."
         )
       ).toBeInTheDocument();
       expect(

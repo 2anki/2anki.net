@@ -143,7 +143,7 @@ describe('uploading from the "What is 2anki?" doc', () => {
     expect(sent[0].get('upload_page')).toBe('docs');
   });
 
-  it('uploads without Claude for a signed-out visitor who left it on earlier', async () => {
+  it('uploads without AI for a signed-out visitor who left it on earlier', async () => {
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     const { container } = renderDoc();
 

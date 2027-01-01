@@ -39,7 +39,7 @@ PDFs über dem kostenlosen Limit schlagen fehl mit: _Diese Datei hat mehr als 10
 
 ## KI-generierte Karteikarten
 
-Die Kartenoption **Karteikarten mit Claude AI erstellen** gehört zu jedem bezahlten Plan: Subscription, Day Pass, Week Pass, Semester Pass und Lifetime. Kostenlose Konten sehen den Schalter, aber die Konvertierung fällt auf den Standard-Parser zurück.
+Die Kartenoption **Karteikarten mit KI erstellen** gehört zu jedem bezahlten Plan: Subscription, Day Pass, Week Pass, Semester Pass und Lifetime. Kostenlose Konten sehen den Schalter, aber die Konvertierung fällt auf den Standard-Parser zurück.
 
 ## Chat
 

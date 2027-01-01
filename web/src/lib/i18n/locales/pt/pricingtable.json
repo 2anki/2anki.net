@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "Limites de conversão",
-    "ai": "IA (Claude)",
+    "ai": "IA",
     "studyTools": "Ferramentas de estudo",
     "syncSupport": "Suporte",
     "billing": "Cobrança"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Notas do Anki → Notion",
     "aiCredits": "Créditos de IA",
     "aiFlashcards": "Flashcards com IA a partir de PDFs e documentos",
-    "photoToDeck": "Foto para baralho (Claude Vision)",
+    "photoToDeck": "Foto para baralho",
     "aiMcq": "Múltipla escolha com IA (MCQ)",
     "aiCardTemplate": "Rascunho de modelos de cartões com IA",
     "imageOcclusion": "Oclusão de imagem",

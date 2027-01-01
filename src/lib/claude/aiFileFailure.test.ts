@@ -55,7 +55,7 @@ describe('a file the credits covered only in part', () => {
       { name: 'b.md', reason: 'no_text' },
     ]);
     expect(aiFileFailedWarningText(warnings)).toBe(
-      'No cards from b.md: Claude found no text to make cards from, so check the file has text in it. The other files are in your deck.'
+      'No cards from b.md: the AI found no text to make cards from, so check the file has text in it. The other files are in your deck.'
     );
   });
 });
@@ -68,7 +68,7 @@ describe('aiFileFailedWarningText', () => {
         aiFileFailedWarning('notes/week 3.pdf', 'declined'),
       ])
     ).toBe(
-      'No cards from week 3.pdf: Claude declined it, so reword or remove the part it would not answer. The other files are in your deck.'
+      'No cards from week 3.pdf: the AI declined it, so reword or remove the part it would not answer. The other files are in your deck.'
     );
   });
 
@@ -79,7 +79,7 @@ describe('aiFileFailedWarningText', () => {
         aiFileFailedWarning('b.md', 'no_text'),
       ])
     ).toBe(
-      'No cards from 2 files: a.html (a section was too large, so split it and upload it again), b.md (Claude found no text to make cards from, so check the file has text in it). The other files are in your deck.'
+      'No cards from 2 files: a.html (a section was too large, so split it and upload it again), b.md (the AI found no text to make cards from, so check the file has text in it). The other files are in your deck.'
     );
   });
 
@@ -89,7 +89,7 @@ describe('aiFileFailedWarningText', () => {
         aiFileFailedWarning('Ch 1: Cells.md', 'unreadable'),
       ])
     ).toBe(
-      "No cards from Ch 1: Cells.md: Claude's answer could not be read, so upload it again. The other files are in your deck."
+      "No cards from Ch 1: Cells.md: the AI's answer could not be read, so upload it again. The other files are in your deck."
     );
   });
 
@@ -99,7 +99,7 @@ describe('aiFileFailedWarningText', () => {
     );
 
     expect(aiFileFailedWarningText(warnings)).toBe(
-      'No cards from 5 files: a.md (Claude found no text to make cards from, so check the file has text in it), b.md (Claude found no text to make cards from, so check the file has text in it), c.md (Claude found no text to make cards from, so check the file has text in it) and 2 more. The other files are in your deck.'
+      'No cards from 5 files: a.md (the AI found no text to make cards from, so check the file has text in it), b.md (the AI found no text to make cards from, so check the file has text in it), c.md (the AI found no text to make cards from, so check the file has text in it) and 2 more. The other files are in your deck.'
     );
   });
 

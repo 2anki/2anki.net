@@ -133,7 +133,7 @@ describe('ThinDeckNotice', () => {
 
     expect(
       screen.getByText(
-        'Only 2 cards came from this file. Turn on Claude cards above and convert again to get more.'
+        'Only 2 cards came from this file. Turn on AI cards above and convert again to get more.'
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
@@ -151,7 +151,7 @@ describe('ThinDeckNotice', () => {
 
     expect(
       screen.getByText(
-        'Only 2 cards came from this file. Claude can write more cards from it on a paid plan.'
+        'Only 2 cards came from this file. AI can write more cards from it on a paid plan.'
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
@@ -169,7 +169,7 @@ describe('ThinDeckNotice', () => {
 
     expect(
       screen.getByText(
-        'Only 1 card came from this file. Turn on Claude cards above and convert again to get more.'
+        'Only 1 card came from this file. Turn on AI cards above and convert again to get more.'
       )
     ).toBeInTheDocument();
   });

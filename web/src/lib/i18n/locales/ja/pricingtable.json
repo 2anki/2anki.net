@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "変換の上限",
-    "ai": "AI（Claude）",
+    "ai": "AI",
     "studyTools": "学習ツール",
     "syncSupport": "サポート",
     "billing": "請求"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Anki → Notion のノート",
     "aiCredits": "AIクレジット",
     "aiFlashcards": "PDFや文書からのAIフラッシュカード",
-    "photoToDeck": "写真からデッキ（Claude Vision）",
+    "photoToDeck": "写真からデッキ",
     "aiMcq": "AI多肢選択（MCQ）",
     "aiCardTemplate": "AIカードテンプレートの下書き",
     "imageOcclusion": "画像オクルージョン",

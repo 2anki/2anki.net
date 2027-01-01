@@ -115,7 +115,7 @@ describe('deck-builder crash and Claude refusal copy in German', () => {
 
   it.each([
     ['deck_builder_crash', 'Beim Erstellen dieses Stapels'],
-    ['claude_refusal', 'Claude hat abgelehnt'],
+    ['claude_refusal', 'Die KI hat abgelehnt'],
   ] as const)(
     'translates %s instead of showing the English server message',
     (code, german) => {

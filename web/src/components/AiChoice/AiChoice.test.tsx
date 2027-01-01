@@ -8,7 +8,7 @@ import { AiChoice } from './AiChoice';
 const SAMPLE_LINE =
   'For notes without headings or toggles. See a free sample first.';
 const CONSENT =
-  'Claude (Anthropic) reads the text in your file to write the cards. Privacy policy';
+  "Your file goes to Anthropic's API to write the cards. Privacy policy";
 
 function Controlled({ giftHelp }: Readonly<{ giftHelp?: string | null }>) {
   const [aiOn, setAiOn] = useState(false);
@@ -17,7 +17,7 @@ function Controlled({ giftHelp }: Readonly<{ giftHelp?: string | null }>) {
 
 function describedTexts(): (string | null | undefined)[] {
   const box = screen.getByRole('checkbox', {
-    name: 'Let Claude write the cards',
+    name: 'Let AI write the cards',
   });
   return (box.getAttribute('aria-describedby') ?? '')
     .split(' ')
@@ -29,11 +29,11 @@ describe('AiChoice', () => {
     render(<Controlled />);
 
     expect(
-      screen.getByRole('checkbox', { name: 'Let Claude write the cards' })
+      screen.getByRole('checkbox', { name: 'Let AI write the cards' })
     ).not.toBeChecked();
     expect(screen.queryAllByRole('radio')).toEqual([]);
     expect(describedTexts()).toEqual([SAMPLE_LINE]);
-    expect(screen.queryByText(/reads the text in your file/)).toBeNull();
+    expect(screen.queryByText(/goes to Anthropic's API/)).toBeNull();
   });
 
   it('shows the consent line only while ticked, in a live region the checkbox points at', () => {
@@ -44,12 +44,12 @@ describe('AiChoice', () => {
     expect(describedTexts()).toEqual([SAMPLE_LINE, CONSENT]);
     expect(
       screen
-        .getByText(/reads the text in your file/)
+        .getByText(/goes to Anthropic's API/)
         .closest('[aria-live="polite"]')
     ).not.toBeNull();
 
     fireEvent.click(box);
-    expect(screen.queryByText(/reads the text in your file/)).toBeNull();
+    expect(screen.queryByText(/goes to Anthropic's API/)).toBeNull();
     expect(describedTexts()).toEqual([SAMPLE_LINE]);
   });
 

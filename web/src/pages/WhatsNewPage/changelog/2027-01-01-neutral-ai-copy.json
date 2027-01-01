@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-01-neutral-ai-copy",
+  "date": "2027-01-01",
+  "type": "fix",
+  "title": "The upload options say AI instead of Claude where AI writes your cards, and name Anthropic's API as where your file goes"
+}

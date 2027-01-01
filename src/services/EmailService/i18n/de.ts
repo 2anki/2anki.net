@@ -132,7 +132,7 @@ export const de: DeepPartial<EmailStrings> = {
     intro:
       'Du hast noch {{credits}} kostenlose KI-Credits bei 2anki. Sie enden am {{endDate}}.',
     whatFor:
-      'Lade Notizen, eine PDF oder Folien hoch, und Claude schreibt die Karteikarten.',
+      'Lade Notizen, eine PDF oder Folien hoch, und die KI schreibt die Karteikarten.',
     cta: 'Datei hochladen',
     replyLine: 'Fragen? Antworte auf diese E-Mail.',
     signoff: 'Das 2anki-Team',

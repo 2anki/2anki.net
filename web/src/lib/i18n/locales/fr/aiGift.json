@@ -6,30 +6,30 @@
   "balanceAlone_one": "Il te reste {{count}} crédit IA offert jusqu’au {{date}}.",
   "balanceAlone_other": "Il te reste {{count}} crédits IA offerts jusqu’au {{date}}.",
   "feedback": {
-    "question": "Les cartes Claude sont-elles comme tu le voulais ?",
+    "question": "Les cartes IA sont-elles comme tu le voulais ?",
     "yes": "Oui",
     "no": "Non",
     "commentLabel": "Qu’est-ce qui aurait dû être différent ? (facultatif)",
     "send": "Envoyer",
-    "thanks": "Merci. Ça nous aide à améliorer les cartes Claude.",
+    "thanks": "Merci. Ça nous aide à améliorer les cartes IA.",
     "close": "Fermer"
   },
-  "busy": "Une autre conversion utilise tes crédits IA offerts. Ce paquet a été créé sans Claude. Réessaie quand l’autre sera terminée.",
+  "busy": "Une autre conversion utilise tes crédits IA offerts. Ce paquet a été créé sans IA. Réessaie quand l’autre sera terminée.",
   "busyRestart": "Une autre conversion utilise tes crédits IA offerts. Réessaie quand elle sera terminée.",
-  "redo": "Claude peut écrire ce paquet à partir du même fichier, gratuitement avec tes crédits offerts.",
-  "redoAction": "Le faire avec Claude",
+  "redo": "L’IA peut écrire ce paquet à partir du même fichier, gratuitement avec tes crédits offerts.",
+  "redoAction": "Le faire avec l’IA",
   "uploadChoiceHelp_one": "Pour des notes sans titres ni toggles. Offre des fêtes jusqu’au {{date}} : {{count}} crédit offert avec un compte (un seul cadeau par compte).",
   "uploadChoiceHelp_other": "Pour des notes sans titres ni toggles. Offre des fêtes jusqu’au {{date}} : {{count}} crédits offerts avec un compte (un seul cadeau par compte).",
   "card": {
     "modeLabel": "Comment créer ton paquet",
     "modeAsWritten": "Tel quel",
-    "modeClaude": "Avec Claude",
+    "modeClaude": "Avec l’IA",
     "dropTitle": "Dépose un PDF, une photo ou des notes",
-    "dropBody": "Claude écrit les cartes",
+    "dropBody": "L’IA écrit les cartes",
     "chooseFile": "Choisir un fichier",
-    "rejected": "Les cartes Claude lisent les PDF, les photos, les notes et les fichiers zip Notion. Essaie l’un de ceux-là.",
+    "rejected": "Les cartes IA lisent les PDF, les photos, les notes et les fichiers zip Notion. Essaie l’un de ceux-là.",
     "removeFile": "Retirer",
-    "signupLead": "Offre des fêtes : crée un compte gratuit et Claude fera ce paquet. Un seul cadeau par compte. Ton fichier reste ici.",
+    "signupLead": "Offre des fêtes : crée un compte gratuit et l’IA fera ce paquet. Un seul cadeau par compte. Ton fichier reste ici.",
     "notKept": "Ce navigateur ne peut pas garder ton fichier pendant l’inscription. Crée ton compte, puis dépose à nouveau le fichier.",
     "footnoteSignedIn_one": "Offre des fêtes : il te reste {{count}} crédit gratuit",
     "footnoteSignedIn_other": "Offre des fêtes : il te reste {{count}} crédits gratuits",
@@ -38,7 +38,7 @@
     "returnedConvert": "Convertir"
   },
   "convert": {
-    "toggle": "Claude écrit les cartes (utilise des crédits)",
+    "toggle": "L’IA écrit les cartes (utilise des crédits)",
     "convert": "Créer mon paquet",
     "left_one": "Il te reste {{count}} crédit.",
     "left_other": "Il te reste {{count}} crédits.",
@@ -46,7 +46,7 @@
     "estimate_other": "Environ {{count}} crédits, il en reste {{left}}.",
     "over_one": "Environ {{count}} crédit, plus que les {{left}} qu’il te reste.",
     "over_other": "Environ {{count}} crédits, plus que les {{left}} qu’il te reste.",
-    "stops": "Claude s’arrête quand tes crédits sont épuisés."
+    "stops": "L’IA s’arrête quand tes crédits sont épuisés."
   },
   "pill": {
     "credits_one": "{{count}} crédit",

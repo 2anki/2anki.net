@@ -57,11 +57,11 @@ export function aiFileFailedWarning(
 
 const WHY: Record<AiFileFailureReason, string> = {
   declined:
-    'Claude declined it, so reword or remove the part it would not answer',
+    'the AI declined it, so reword or remove the part it would not answer',
   too_large: 'a section was too large, so split it and upload it again',
   no_text:
-    'Claude found no text to make cards from, so check the file has text in it',
-  unreadable: "Claude's answer could not be read, so upload it again",
+    'the AI found no text to make cards from, so check the file has text in it',
+  unreadable: "the AI's answer could not be read, so upload it again",
   credits_ran_out: 'too few AI credits were left to finish it',
   took_too_long:
     'converting it took too long, so only its first part is in the deck',

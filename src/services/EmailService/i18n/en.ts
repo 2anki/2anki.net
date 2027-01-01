@@ -124,8 +124,7 @@ export const en: EmailStrings = {
     title: 'Your {{credits}} free AI credits end on {{endDay}}',
     intro:
       'You still have {{credits}} free AI credits on 2anki. They end on {{endDate}}.',
-    whatFor:
-      'Upload notes, a PDF, or slides, and Claude writes the flashcards.',
+    whatFor: 'Upload notes, a PDF, or slides, and AI writes the flashcards.',
     cta: 'Upload a file',
     replyLine: 'Questions? Reply to this email.',
     signoff: 'The 2anki Team',

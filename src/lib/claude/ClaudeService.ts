@@ -114,16 +114,16 @@ export const PROMPT_VERSION = createHash('sha256')
   .slice(0, 12);
 
 export const EMPTY_CONTENT_USER_MESSAGE =
-  "Claude couldn't find any content to turn into flashcards in this Notion page. The page looks empty or only contains layout elements like buttons or placeholders. Try adding headings with explanations, toggle lists, or question-and-answer text, then convert again.";
+  "The AI couldn't find any content to turn into flashcards in this Notion page. The page looks empty or only contains layout elements like buttons or placeholders. Try adding headings with explanations, toggle lists, or question-and-answer text, then convert again.";
 
 export const EMPTY_CONTENT_UPLOAD_MESSAGE =
-  "Claude couldn't find any text to turn into flashcards in this file. This usually means the file is a scan or image-only PDF whose text can't be read, or the document has no study content. Re-export it as a text-based PDF, or upload the original document instead of a scan, then convert again. If the file does have selectable text, email support@2anki.net and we'll take a look.";
+  "The AI couldn't find any text to turn into flashcards in this file. This usually means the file is a scan or image-only PDF whose text can't be read, or the document has no study content. Re-export it as a text-based PDF, or upload the original document instead of a scan, then convert again. If the file does have selectable text, email support@2anki.net and we'll take a look.";
 
 export const LARGE_SECTION_USER_MESSAGE =
   "Couldn't finish converting a large section of this page. Try converting a smaller part, or split the page and convert each part separately.";
 
 export const CLAUDE_REFUSAL_USER_MESSAGE =
-  'Claude declined to make cards from this file. If you added user instructions for PDF conversion, remove them under PDF & AI in Settings and try again. If it keeps happening, email support@2anki.net.';
+  'The AI declined to make cards from this file. If you added user instructions for PDF conversion, remove them under PDF & AI in Settings and try again. If it keeps happening, email support@2anki.net.';
 
 export const IMAGE_ONLY_USER_MESSAGE =
   "This file only contains images — there's no text to turn into cards. Export your notes with text, or paste the text directly, then convert again.";

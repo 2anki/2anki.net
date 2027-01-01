@@ -240,7 +240,7 @@ async function submitFiles(container: HTMLElement, names: string[]) {
 }
 
 const PICKER_TITLE = "We couldn't tell the questions from the answers";
-const CLAUDE = 'Let Claude write the cards';
+const CLAUDE = 'Let AI write the cards';
 
 beforeEach(() => {
   resetPendingUploadStoreForTests();

@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "Лимиты конвертации",
-    "ai": "ИИ (Claude)",
+    "ai": "ИИ",
     "studyTools": "Инструменты для учёбы",
     "syncSupport": "Поддержка",
     "billing": "Оплата"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Заметки Anki → Notion",
     "aiCredits": "Кредиты ИИ",
     "aiFlashcards": "Карточки с ИИ из PDF и документов",
-    "photoToDeck": "Фото в колоду (Claude Vision)",
+    "photoToDeck": "Фото в колоду",
     "aiMcq": "Тесты с выбором ответа на ИИ (MCQ)",
     "aiCardTemplate": "Черновик шаблонов карточек с ИИ",
     "imageOcclusion": "Закрытие изображений",

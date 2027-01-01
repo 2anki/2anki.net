@@ -130,7 +130,7 @@ describe('estimateGiftCredits on real inputs', () => {
     expect(await estimateGiftCredits([pdf])).toBeNull();
   });
 
-  it('shows no number for slides, which Claude reads page by page', async () => {
+  it('shows no number for slides, which AI reads page by page', async () => {
     const slides = zipFile('deck.pptx', {
       'ppt/slides/slide1.xml': strToU8('<a:t>Hi</a:t>'),
     });

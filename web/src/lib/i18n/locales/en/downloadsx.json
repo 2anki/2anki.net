@@ -172,12 +172,12 @@
     "notConnected_other": "Only {{count}} cards came from this page. {{skipped}} parts aren't connected to 2anki and were skipped. In Notion, add 2anki to this page and its sub-pages under Connections, then convert again.",
     "generic_one": "Only {{count}} card came from this page, and {{skipped}} parts were skipped. Open the report to see why.",
     "generic_other": "Only {{count}} cards came from this page, and {{skipped}} parts were skipped. Open the report to see why.",
-    "fewCards_one": "Only {{count}} card came from this file. Turn on Claude cards above and convert again to get more.",
-    "fewCards_other": "Only {{count}} cards came from this file. Turn on Claude cards above and convert again to get more.",
-    "fewCardsNoCredits_one": "Only {{count}} card came from this file. Claude can write more with AI credits.",
-    "fewCardsNoCredits_other": "Only {{count}} cards came from this file. Claude can write more with AI credits.",
-    "fewCardsPaidAi_one": "Only {{count}} card came from this file. Claude can write more cards from it on a paid plan.",
-    "fewCardsPaidAi_other": "Only {{count}} cards came from this file. Claude can write more cards from it on a paid plan.",
+    "fewCards_one": "Only {{count}} card came from this file. Turn on AI cards above and convert again to get more.",
+    "fewCards_other": "Only {{count}} cards came from this file. Turn on AI cards above and convert again to get more.",
+    "fewCardsNoCredits_one": "Only {{count}} card came from this file. AI can write more cards from it with AI credits.",
+    "fewCardsNoCredits_other": "Only {{count}} cards came from this file. AI can write more cards from it with AI credits.",
+    "fewCardsPaidAi_one": "Only {{count}} card came from this file. AI can write more cards from it on a paid plan.",
+    "fewCardsPaidAi_other": "Only {{count}} cards came from this file. AI can write more cards from it on a paid plan.",
     "fewCardsGift_one": "Only {{count}} card came from this file.",
     "fewCardsGift_other": "Only {{count}} cards came from this file.",
     "seeReport": "See full report"
@@ -188,10 +188,10 @@
     "more_one": "And {{count}} more.",
     "more_other": "And {{count}} more.",
     "why": {
-      "declined": "Claude declined it. Reword or remove the part it would not answer, then upload it again.",
+      "declined": "The AI declined it. Reword or remove the part it would not answer, then upload it again.",
       "too_large": "A section was too large. Split it and upload it again.",
-      "no_text": "Claude found no text to make cards from. Check the file has text in it.",
-      "unreadable": "Claude's answer could not be read. Upload it again."
+      "no_text": "The AI found no text to make cards from. Check the file has text in it.",
+      "unreadable": "The AI's answer could not be read. Upload it again."
     },
     "partial": "You had too few AI credits left to finish, so this deck covers only part of this file:",
     "partialSlow": "Converting took too long, so this deck covers only the first part of this file:",

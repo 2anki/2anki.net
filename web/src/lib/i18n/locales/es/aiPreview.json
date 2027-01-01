@@ -13,14 +13,14 @@
   "signupLeadIn": "O crea una cuenta gratuita para guardar tus mazos y ampliar tu límite gratuito.",
   "resuming": "Day Pass activo. Estamos creando tu mazo completo con IA.",
   "previewError": "No se pudo crear una vista previa con IA de este archivo. Crea el mazo sin IA o prueba con otro archivo.",
-  "choiceLabel": "Deja que Claude escriba las tarjetas",
+  "choiceLabel": "Deja que la IA escriba las tarjetas",
   "choiceSampleHelp": "Para apuntes sin encabezados ni toggles. Primero verás una muestra gratis.",
-  "choiceConsent": "Claude (Anthropic) lee el texto de tu archivo para escribir las tarjetas.",
+  "choiceConsent": "Tu archivo va a la API de Anthropic para escribir las tarjetas.",
   "choicePrivacy": "Política de privacidad",
   "unavailableNotice": "La vista previa con IA no está disponible ahora mismo, así que aquí tienes tarjetas basadas en la estructura de tu archivo. Prueba la IA más tarde o quédate con este mazo.",
   "resumeActiveDropAgain": "Tu Day Pass está activo. Vuelve a soltar tu archivo para obtener todas las tarjetas.",
   "resumeOutOfCredits": "Tu Day Pass se ha quedado sin créditos de IA. Inicia sesión para añadir una recarga y luego suelta tu archivo de nuevo.",
   "resumeEmpty": "No encontramos tarjetas en ese archivo. Prueba con otro archivo o escribe a support@2anki.net.",
-  "resumeDeclined": "Claude se negó a crear tarjetas con ese archivo. Desactiva la IA y suelta el archivo de nuevo para crear un mazo a partir de su estructura.",
+  "resumeDeclined": "La IA se negó a crear tarjetas con ese archivo. Desactiva la IA y suelta el archivo de nuevo para crear un mazo a partir de su estructura.",
   "resumeError": "Algo salió mal al terminar tu mazo con IA. Escribe a support@2anki.net y lo resolvemos."
 }

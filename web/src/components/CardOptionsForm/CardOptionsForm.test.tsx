@@ -453,7 +453,7 @@ describe('CardOptionsForm select pickers', () => {
       new CardOptionModel(
         'claude-ai-flashcards',
         'AI flashcards',
-        'Let Claude write the cards.',
+        'Let AI write the cards.',
         true
       ),
     ]);
@@ -1159,7 +1159,7 @@ describe('CardOptionsForm user instructions disclosure', () => {
       new CardOptionModel(
         'claude-ai-flashcards',
         'AI flashcards',
-        'Write the cards with Claude.',
+        'Write the cards with AI.',
         false
       ),
     ]);
@@ -1209,7 +1209,7 @@ describe('CardOptionsForm card style picker', () => {
       new CardOptionModel(
         'claude-ai-flashcards',
         'AI flashcards',
-        'Write the cards with Claude.',
+        'Write the cards with AI.',
         false
       ),
     ]);
@@ -1218,7 +1218,7 @@ describe('CardOptionsForm card style picker', () => {
   async function enableAiThenFindSelect() {
     fireEvent.click(
       await screen.findByRole('checkbox', {
-        name: /Generate flashcards with Claude AI/,
+        name: /Generate flashcards with AI/,
       })
     );
     return screen.findByLabelText('Card style');
@@ -1228,7 +1228,7 @@ describe('CardOptionsForm card style picker', () => {
     renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
 
     await screen.findByRole('checkbox', {
-      name: /Generate flashcards with Claude AI/,
+      name: /Generate flashcards with AI/,
     });
 
     expect(screen.queryByLabelText('Card style')).toBeNull();
@@ -1297,7 +1297,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
       new CardOptionModel(
         'claude-ai-flashcards',
         'AI flashcards',
-        'Write the cards with Claude.',
+        'Write the cards with AI.',
         false
       ),
       new CardOptionModel(
@@ -1311,7 +1311,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
 
   const aiCheckbox = () =>
     screen.findByRole('checkbox', {
-      name: /Generate flashcards with Claude AI/,
+      name: /Generate flashcards with AI/,
     });
 
   it.each([
@@ -1319,7 +1319,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
     { who: 'a signed-in free account', paying: false, isLoggedIn: true },
     { who: 'a signed-out visitor', paying: false, isLoggedIn: false },
   ])(
-    'records turning Claude cards on and off from the account defaults for $who',
+    'records turning AI cards on and off from the account defaults for $who',
     async ({ paying, isLoggedIn }) => {
       setUserLocalsPaying(paying);
       renderForm(isLoggedIn, { onReset: vi.fn(), setError: vi.fn() });
@@ -1336,7 +1336,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
     }
   );
 
-  it('marks the Claude cards setting as chosen when a signed-in account switches it', async () => {
+  it('marks the AI cards setting as chosen when a signed-in account switches it', async () => {
     renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
 
     fireEvent.click(await aiCheckbox());
@@ -1360,7 +1360,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
     const checkbox = await aiCheckbox();
     expect(checkbox).toBeChecked();
     expect(
-      screen.getByText(/Claude writes them when you upload only PDF/)
+      screen.getByText(/AI writes them when you upload only PDF/)
     ).toBeInTheDocument();
 
     fireEvent.click(checkbox);
@@ -1369,7 +1369,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
     expect(localStorage.getItem('claude-ai-flashcards')).toBe('false');
     expect(localStorage.getItem('ai-choice-at')).toMatch(/^\d+$/);
     expect(
-      screen.queryByText(/Claude writes them when you upload only PDF/)
+      screen.queryByText(/AI writes them when you upload only PDF/)
     ).toBeNull();
   });
 
@@ -1401,7 +1401,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
 
     expect(await aiCheckbox()).toBeChecked();
     expect(
-      screen.getByText(/Your free AI credits pay for Claude cards/)
+      screen.getByText(/Your free AI credits pay for AI cards/)
     ).toBeInTheDocument();
   });
 
@@ -1411,7 +1411,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
 
     expect(await aiCheckbox()).not.toBeChecked();
     expect(
-      screen.queryByText(/Claude writes them when you upload only PDF/)
+      screen.queryByText(/AI writes them when you upload only PDF/)
     ).toBeNull();
   });
 
@@ -1430,7 +1430,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
 
     expect(await aiCheckbox()).not.toBeChecked();
     expect(
-      screen.queryByText(/Claude writes them when you upload only PDF/)
+      screen.queryByText(/AI writes them when you upload only PDF/)
     ).toBeNull();
   });
 
@@ -1449,7 +1449,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
       new CardOptionModel(
         'claude-ai-flashcards',
         'AI flashcards',
-        'Write the cards with Claude.',
+        'Write the cards with AI.',
         false
       ),
       new CardOptionModel(
@@ -1464,7 +1464,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
 
     expect(await aiCheckbox()).not.toBeChecked();
     expect(
-      screen.queryByText(/Claude writes them when you upload only PDF/)
+      screen.queryByText(/AI writes them when you upload only PDF/)
     ).toBeNull();
   });
 
@@ -1473,7 +1473,7 @@ describe('CardOptionsForm AI checkbox analytics', () => {
 
     expect(await aiCheckbox()).not.toBeChecked();
     expect(
-      screen.queryByText(/Claude writes them when you upload only PDF/)
+      screen.queryByText(/AI writes them when you upload only PDF/)
     ).toBeNull();
   });
 
@@ -1593,7 +1593,7 @@ describe('CardOptionsForm AI instruction presets', () => {
       new CardOptionModel(
         'claude-ai-flashcards',
         'AI flashcards',
-        'Write the cards with Claude.',
+        'Write the cards with AI.',
         false
       ),
     ]);
@@ -1794,7 +1794,7 @@ describe('CardOptionsForm AI instruction presets on a page-scoped view', () => {
       new CardOptionModel(
         'claude-ai-flashcards',
         'AI flashcards',
-        'Write the cards with Claude.',
+        'Write the cards with AI.',
         false
       ),
     ]);

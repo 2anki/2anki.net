@@ -377,12 +377,12 @@ describe('DownloadsPage source labels', () => {
     delete (globalThis as AnalyticsGlobals).gtag;
   });
 
-  it('shows "Written with Claude" label for claude jobs', () => {
+  it('shows "Written with AI" label for claude jobs', () => {
     mockJobs = [
       buildJob({ type: 'claude', status: 'done', title: 'Claude deck' }),
     ];
     renderAt('/downloads');
-    expect(screen.getByText('Written with Claude')).toBeInTheDocument();
+    expect(screen.getByText('Written with AI')).toBeInTheDocument();
   });
 
   it('says what the page holds and what to do with a finished deck', () => {

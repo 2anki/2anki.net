@@ -118,8 +118,8 @@
       "description": "Inserisce i byte delle immagini nel mazzo così le carte si vedono anche offline. Disattivalo per ottenere un mazzo più leggero quando le immagini fanno superare il limite di dimensione del caricamento."
     },
     "claude-ai-flashcards": {
-      "label": "Genera flashcard con Claude AI",
-      "description": "Usa Claude AI per preparare le carte dal tuo contenuto. Dà risultati migliori con documenti densi o poco strutturati."
+      "label": "Genera flashcard con l’IA",
+      "description": "Usa l’IA per preparare le carte dal tuo contenuto. Dà risultati migliori con documenti densi o poco strutturati."
     },
     "ai-comprehensive": {
       "label": "Modalità IA completa",

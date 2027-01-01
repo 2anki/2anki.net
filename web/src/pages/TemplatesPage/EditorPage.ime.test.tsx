@@ -93,7 +93,7 @@ describe('EditorPage AI prompt Enter during IME composition', () => {
 
   async function typePrompt() {
     renderEditor('new', '/templates/new');
-    fireEvent.click(await screen.findByRole('button', { name: /Ask Claude/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Ask AI/ }));
     const input = await screen.findByRole('textbox', {
       name: 'Describe the note type',
     });
@@ -128,7 +128,7 @@ describe('EditorPage AI prompt Enter during IME composition', () => {
   });
 });
 
-describe('EditorPage Ask Claude Enter during IME composition', () => {
+describe('EditorPage Ask AI Enter during IME composition', () => {
   let modify: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -153,7 +153,7 @@ describe('EditorPage Ask Claude Enter during IME composition', () => {
   async function typeInstruction() {
     renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
     await screen.findByDisplayValue('Clean Basic');
-    const input = screen.getByRole('textbox', { name: 'Ask Claude' });
+    const input = screen.getByRole('textbox', { name: 'Ask AI' });
     fireEvent.change(input, { target: { value: 'use midnight blue' } });
     return input;
   }

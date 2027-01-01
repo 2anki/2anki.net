@@ -118,8 +118,8 @@
       "description": "Packe die Bilddaten in den Stapel, damit Karten offline dargestellt werden. Schalte das aus, um einen schlankeren Stapel zu liefern, wenn Bilder den Upload über das Größenlimit treiben."
     },
     "claude-ai-flashcards": {
-      "label": "Karteikarten mit Claude AI erstellen",
-      "description": "Nutze Claude AI, um Karten aus deinen Inhalten zu entwerfen. Liefert bessere Ergebnisse bei dichten oder unstrukturierten Dokumenten."
+      "label": "Karteikarten mit KI erstellen",
+      "description": "Nutze KI, um Karten aus deinen Inhalten zu entwerfen. Liefert bessere Ergebnisse bei dichten oder unstrukturierten Dokumenten."
     },
     "ai-comprehensive": {
       "label": "Umfassender KI-Modus",

@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "Generator fiszek AI dla Twoich PDF-ów, slajdów i notatek",
-      "subhead": "Wrzuć PDF, slajdy albo notatki, a Claude napisze fiszki. Bez konta przy pliku PDF, Markdown lub tekstowym zobaczysz za darmo próbkę fiszek AI. Pełną talię AI dostajesz w każdym płatnym planie, już od Day Pass.",
+      "subhead": "Wrzuć PDF, slajdy albo notatki, a AI napisze fiszki. Bez konta przy pliku PDF, Markdown lub tekstowym zobaczysz za darmo próbkę fiszek AI. Pełną talię AI dostajesz w każdym płatnym planie, już od Day Pass.",
       "steps": {
         "0": {
           "title": "Upuść plik",
@@ -151,7 +151,7 @@
       "faqs": {
         "0": {
           "q": "Co robi AI?",
-          "a": "Claude czyta tekst z przesłanego pliku i pisze na jego podstawie fiszki z pytaniem i odpowiedzią. Pracuje na Twoim pliku, a nie na nazwie tematu, więc fiszki pasują do tego, czego się uczysz. Włącz „Generuj fiszki za pomocą Claude AI” w opcjach przesyłania."
+          "a": "AI czyta tekst z przesłanego pliku i pisze na jego podstawie fiszki z pytaniem i odpowiedzią. Pracuje na Twoim pliku, a nie na nazwie tematu, więc fiszki pasują do tego, czego się uczysz. Włącz „Generuj fiszki za pomocą AI” w opcjach przesyłania."
         },
         "1": {
           "q": "Czy AI jest darmowe?",

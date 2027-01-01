@@ -1,9 +1,9 @@
 ---
 title: AI flashcard generation
-description: When 2anki should write the cards for you with Claude AI, and how to steer the output with user instructions.
+description: When 2anki should write the cards for you with AI, and how to steer the output with user instructions.
 ---
 
-The Generate Flashcards with Claude AI option sends your source to an AI model instead of running the normal toggle/bullet parser. Use it when your source isn't already shaped like flashcards (long-form PDFs, lecture transcripts, dense study material) and you want the model to pull the question-answer pairs out for you.
+The Generate flashcards with AI option sends your source to an AI model instead of running the normal toggle/bullet parser. Use it when your source isn't already shaped like flashcards (long-form PDFs, lecture transcripts, dense study material) and you want the model to pull the question-answer pairs out for you.
 
 **Plan:** Subscription or Lifetime. Free accounts see the toggles but the conversion falls back to the standard parser.
 
@@ -15,12 +15,12 @@ The Generate Flashcards with Claude AI option sends your source to an AI model i
 
 Notion toggles, Obsidian bullets, a spreadsheet with question and answer columns: if your source is already structured like this, the standard parser will be faster and more accurate. Skip AI for those.
 
-## Generate Flashcards with Claude AI
+## Generate flashcards with AI
 
 The general-purpose option. Sends your content to Anthropic's Claude and uses the response as your deck.
 
 1. On the upload screen, open the settings panel.
-2. Switch **Generate Flashcards with Claude AI** on.
+2. Switch **Generate flashcards with AI** on.
 3. (Optional) Open **User instructions** and write a sentence or two about the kind of cards you want.
 4. Upload your file. The job runs in the background. You can leave the page and come back to **My decks** to download.
 
@@ -41,7 +41,7 @@ Useful instructions:
 
 Skip instructions like "make great flashcards" or "explain everything". The model already tries to do that.
 
-PDFs work the same way: switch Generate Flashcards with Claude AI on, upload the PDF, and the model reads it and drafts the cards. There is no separate PDF-only toggle.
+PDFs work the same way: switch Generate flashcards with AI on, upload the PDF, and the model reads it and drafts the cards. There is no separate PDF-only toggle.
 
 ## Storage and privacy
 
@@ -58,7 +58,7 @@ We send the content to the model only to build your deck. We don't train on it. 
 ## Common mistakes
 
 - **Empty PDF.** If the model can't find anything to turn into a card, the conversion fails with _Claude couldn't find any content to turn into flashcards in this Notion page_ (the same message fires for PDFs). Check that the PDF has selectable text. Scanned images won't work without OCR first.
-- **Conflicting options.** Turning on both **Generate Flashcards with Claude AI** and the standard toggle options doesn't double the cards. Claude takes over for the whole document.
+- **Conflicting options.** Turning on both **Generate flashcards with AI** and the standard toggle options doesn't double the cards. Claude takes over for the whole document.
 - **Cost expectation.** Each AI conversion uses model credits on our end. We don't pass per-card pricing through, but very large PDFs may take several minutes to finish.
 
 ## Related

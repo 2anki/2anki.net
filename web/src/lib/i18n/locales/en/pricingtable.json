@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "Conversion limits",
-    "ai": "AI (Claude)",
+    "ai": "AI",
     "studyTools": "Study tools",
     "syncSupport": "Support",
     "billing": "Billing"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Anki → Notion notes",
     "aiCredits": "AI credits",
     "aiFlashcards": "AI flashcards from PDFs and docs",
-    "photoToDeck": "Photo to deck (Claude Vision)",
+    "photoToDeck": "Photo to deck",
     "aiMcq": "AI multiple choice (MCQ)",
     "aiCardTemplate": "AI card-template drafting",
     "imageOcclusion": "Image occlusion",

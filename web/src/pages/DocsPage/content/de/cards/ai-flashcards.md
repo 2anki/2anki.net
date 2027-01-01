@@ -1,9 +1,9 @@
 ---
 title: KI-Karteikartenerstellung
-description: Wann 2anki die Karten für dich schreiben soll mit Claude AI, und wie du die Ausgabe mit User instructions steuerst.
+description: Wann 2anki die Karten für dich schreiben soll mit KI, und wie du die Ausgabe mit User instructions steuerst.
 ---
 
-Die Option Generate Flashcards with Claude AI schickt deine Quelle an ein KI-Modell, statt den normalen Toggle-/Aufzählungs-Parser laufen zu lassen. Nutze sie, wenn deine Quelle nicht schon wie Karteikarten geformt ist (lange PDFs, Vorlesungstranskripte, dichtes Lernmaterial) und du willst, dass das Modell die Frage-Antwort-Paare für dich herauszieht.
+Die Option Karteikarten mit KI erstellen schickt deine Quelle an ein KI-Modell, statt den normalen Toggle-/Aufzählungs-Parser laufen zu lassen. Nutze sie, wenn deine Quelle nicht schon wie Karteikarten geformt ist (lange PDFs, Vorlesungstranskripte, dichtes Lernmaterial) und du willst, dass das Modell die Frage-Antwort-Paare für dich herauszieht.
 
 **Plan:** Subscription oder Lifetime. Kostenlose Konten sehen die Toggles, aber die Konvertierung fällt auf den Standard-Parser zurück.
 
@@ -15,12 +15,12 @@ Die Option Generate Flashcards with Claude AI schickt deine Quelle an ein KI-Mod
 
 Notion-Toggles, Obsidian-Aufzählungen, eine Tabelle mit Frage- und Antwortspalten: Wenn deine Quelle schon so strukturiert ist, ist der Standard-Parser schneller und genauer. Überspringe KI für diese.
 
-## Generate Flashcards with Claude AI
+## Karteikarten mit KI erstellen
 
 Die Allzweckoption. Schickt deinen Inhalt an Anthropics Claude und nutzt die Antwort als dein Deck.
 
 1. Öffne im Upload-Bildschirm das Einstellungspanel.
-2. Schalte **Generate Flashcards with Claude AI** ein.
+2. Schalte **Karteikarten mit KI erstellen** ein.
 3. (Optional) Öffne **User instructions** und schreib ein oder zwei Sätze über die Art von Karten, die du willst.
 4. Lade deine Datei hoch. Der Job läuft im Hintergrund. Du kannst die Seite verlassen und zu **Meine Stapel** zum Herunterladen zurückkommen.
 
@@ -41,7 +41,7 @@ Nützliche Anweisungen:
 
 Überspringe Anweisungen wie "make great flashcards" oder "explain everything". Das versucht das Modell ohnehin schon.
 
-PDFs funktionieren genauso: Schalte Generate Flashcards with Claude AI ein, lade das PDF hoch, und das Modell liest es und entwirft die Karten. Es gibt keinen separaten PDF-only-Schalter.
+PDFs funktionieren genauso: Schalte Karteikarten mit KI erstellen ein, lade das PDF hoch, und das Modell liest es und entwirft die Karten. Es gibt keinen separaten PDF-only-Schalter.
 
 ## Speicherung und Datenschutz
 
@@ -58,7 +58,7 @@ Wir schicken den Inhalt nur an das Modell, um dein Deck zu bauen. Wir trainieren
 ## Häufige Fehler
 
 - **Leeres PDF.** Wenn das Modell nichts findet, woraus es eine Karte machen könnte, scheitert die Konvertierung mit _Claude couldn't find any content to turn into flashcards in this Notion page_ (dieselbe Meldung erscheint für PDFs). Prüfe, ob das PDF auswählbaren Text hat. Gescannte Bilder funktionieren ohne vorheriges OCR nicht.
-- **Widersprüchliche Optionen.** Beide einzuschalten, **Generate Flashcards with Claude AI** und die Standard-Toggle-Optionen, verdoppelt die Karten nicht. Claude übernimmt für das ganze Dokument.
+- **Widersprüchliche Optionen.** Beide einzuschalten, **Karteikarten mit KI erstellen** und die Standard-Toggle-Optionen, verdoppelt die Karten nicht. Claude übernimmt für das ganze Dokument.
 - **Kostenerwartung.** Jede KI-Konvertierung nutzt auf unserer Seite Modell-Credits. Wir geben keine Preise pro Karte weiter, aber sehr große PDFs können mehrere Minuten bis zum Abschluss brauchen.
 
 ## Verwandt

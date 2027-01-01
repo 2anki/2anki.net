@@ -118,8 +118,8 @@
       "description": "Empacota os bytes das imagens no baralho para os cartões aparecerem offline. Desligue para gerar um baralho mais leve quando as imagens fazem o envio passar do limite de tamanho."
     },
     "claude-ai-flashcards": {
-      "label": "Gerar flashcards com o Claude AI",
-      "description": "Usa o Claude AI para rascunhar cartões a partir do seu conteúdo. Dá resultados melhores em documentos densos ou sem estrutura."
+      "label": "Gerar flashcards com IA",
+      "description": "Usa IA para rascunhar cartões a partir do seu conteúdo. Dá resultados melhores em documentos densos ou sem estrutura."
     },
     "ai-comprehensive": {
       "label": "Modo de IA abrangente",

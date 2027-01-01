@@ -124,7 +124,7 @@ describe('EditorPage (new)', () => {
       expect(
         screen.queryByTestId('note-type-ai-upgrade-panel')
       ).not.toBeInTheDocument();
-      const ask = await screen.findByRole('button', { name: /Ask Claude/ });
+      const ask = await screen.findByRole('button', { name: /Ask AI/ });
       fireEvent.click(ask);
       expect(ask).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByRole('link', { name: 'See plans' })).toHaveAttribute(
@@ -628,7 +628,7 @@ describe('EditorPage chat (modify path)', () => {
     renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
     await screen.findByDisplayValue('Clean Basic');
     return screen.getByRole('textbox', {
-      name: /ask claude/i,
+      name: /ask ai/i,
     }) as HTMLInputElement;
   }
 
@@ -714,12 +714,12 @@ describe('EditorPage chat (modify path)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
 
     expect(
-      await screen.findByText(/claude didn't answer/i)
+      await screen.findByText(/the AI didn't answer/i)
     ).toBeInTheDocument();
     expect(screen.queryByText(/upstream 502 raw detail/i)).toBeNull();
   });
 
-  it('replaces the Ask Claude rail with the upgrade panel for a free user', async () => {
+  it('replaces the Ask AI rail with the upgrade panel for a free user', async () => {
     mockPayingLocals = { patreon: false, subscriber: false };
     try {
       renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
@@ -732,7 +732,7 @@ describe('EditorPage chat (modify path)', () => {
         '/pricing/?source=note-type-ai-paywall'
       );
       expect(
-        screen.queryByPlaceholderText(/ask claude to change something/i)
+        screen.queryByPlaceholderText(/ask ai to change something/i)
       ).not.toBeInTheDocument();
     } finally {
       mockPayingLocals = { patreon: false, subscriber: true };

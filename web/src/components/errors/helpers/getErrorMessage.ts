@@ -445,7 +445,7 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     detail: 'Try again. If it keeps failing, email support@2anki.net.',
   },
   claude_refusal: {
-    title: 'Claude declined to make cards from this file.',
+    title: 'The AI declined to make cards from this file.',
     detail:
       'If you added user instructions for PDF conversion, remove them under PDF & AI in Settings and try again. If it keeps happening, email support@2anki.net.',
   },
@@ -462,7 +462,7 @@ const UPLOAD_CODE_DEFAULTS: Partial<
   ai_credits_exhausted: {
     title: "You're out of AI credits.",
     detail:
-      'AI credits come back when your allowance resets. Turn off Claude cards to convert now with the standard parser.',
+      'AI credits come back when your allowance resets. Turn off AI cards to convert now with the standard parser.',
   },
   no_cards_generated: {
     title: 'Read the photo, but found nothing in it to turn into cards.',

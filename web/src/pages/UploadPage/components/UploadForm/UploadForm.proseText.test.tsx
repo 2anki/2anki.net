@@ -156,7 +156,7 @@ describe('a prose .txt with no card shape', () => {
       await screen.findByRole('button', { name: 'Make cards with AI' })
     ).toBeInTheDocument();
     expect(emptyBodyText(container)).toContain(
-      'Choose Make cards with AI and Claude writes the cards from this file'
+      'Choose Make cards with AI and AI writes the cards from this file'
     );
   });
 

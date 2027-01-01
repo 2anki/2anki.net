@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "Générateur de cartes mémoire par IA pour tes PDF, diapos et notes",
-      "subhead": "Dépose un PDF, des diapos ou des notes, et Claude écrit les cartes. Sans compte, avec un PDF, un fichier Markdown ou un fichier texte, tu vois gratuitement un échantillon de cartes IA. Le paquet IA complet est inclus dans n'importe quelle offre payante, dès le Day Pass.",
+      "subhead": "Dépose un PDF, des diapos ou des notes, et l’IA écrit les cartes. Sans compte, avec un PDF, un fichier Markdown ou un fichier texte, tu vois gratuitement un échantillon de cartes IA. Le paquet IA complet est inclus dans n'importe quelle offre payante, dès le Day Pass.",
       "steps": {
         "0": {
           "title": "Dépose ton fichier",
@@ -151,7 +151,7 @@
       "faqs": {
         "0": {
           "q": "Que fait l'IA ?",
-          "a": "Claude lit le texte de ton fichier téléversé et en tire des cartes question-réponse. Il travaille à partir de ton fichier, pas d'un nom de sujet, donc les cartes correspondent à ce que tu as étudié. Active « Générer des cartes avec Claude AI » dans les options de téléversement."
+          "a": "L’IA lit le texte de ton fichier téléversé et en tire des cartes question-réponse. Elle travaille à partir de ton fichier, pas d'un nom de sujet, donc les cartes correspondent à ce que tu as étudié. Active « Générer des cartes avec l’IA » dans les options de téléversement."
         },
         "1": {
           "q": "L'IA est-elle gratuite ?",

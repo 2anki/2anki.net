@@ -13,14 +13,14 @@
   "signupLeadIn": "Oder leg ein kostenloses Konto an, um deine Stapel zu speichern und dein Gratislimit zu erhöhen.",
   "resuming": "Day Pass aktiv. Dein vollständiger KI-Stapel wird jetzt erstellt.",
   "previewError": "Für diese Datei ließ sich keine KI-Vorschau erstellen. Erstell den Stapel ohne KI oder probier eine andere Datei.",
-  "choiceLabel": "Claude die Karten schreiben lassen",
+  "choiceLabel": "Die KI die Karten schreiben lassen",
   "choiceSampleHelp": "Für Notizen ohne Überschriften oder Toggles. Du siehst zuerst eine kostenlose Probe.",
-  "choiceConsent": "Claude (Anthropic) liest den Text in deiner Datei, um die Karten zu schreiben.",
+  "choiceConsent": "Deine Datei geht an die API von Anthropic, um die Karten zu schreiben.",
   "choicePrivacy": "Datenschutzerklärung",
   "unavailableNotice": "Die KI-Vorschau ist gerade nicht verfügbar, daher hier Karten aus der Struktur deiner Datei. Versuch es später erneut mit KI oder behalte diesen Stapel.",
   "resumeActiveDropAgain": "Dein Day Pass ist aktiv. Leg deine Datei erneut ab, um alle Karten zu erhalten.",
   "resumeOutOfCredits": "Dein Day Pass hat keine KI-Credits mehr. Melde dich an, um eine Aufladung zu kaufen, und leg deine Datei dann erneut ab.",
   "resumeEmpty": "Wir konnten in dieser Datei keine Karten finden. Probier eine andere Datei oder schreib an support@2anki.net.",
-  "resumeDeclined": "Claude hat abgelehnt, aus dieser Datei Karten zu erstellen. Schalte die KI aus und leg die Datei erneut ab, um einen Stapel aus ihrer Struktur zu erstellen.",
+  "resumeDeclined": "Die KI hat abgelehnt, aus dieser Datei Karten zu erstellen. Schalte die KI aus und leg die Datei erneut ab, um einen Stapel aus ihrer Struktur zu erstellen.",
   "resumeError": "Beim Fertigstellen deines KI-Stapels ist etwas schiefgelaufen. Schreib an support@2anki.net, wir kümmern uns darum."
 }

@@ -125,7 +125,7 @@
     "notesQuestion": "Wie schreibe ich meine Notizen, damit Karten daraus werden?",
     "notesAnswer": "Schreib in Notion die Frage in den Titel eines Toggles und die Antwort in das Toggle. In anderen Dateien schreibst du Frage-Antwort-Paare oder nutzt Überschriften mit der Antwort darunter.",
     "claudeQuestion": "Meine Notizen haben keine Toggles oder Überschriften. Klappt das trotzdem?",
-    "claudeAnswer": "Hak „{{choice}}“ an. Claude (Anthropic) liest den Text in deiner Datei und schreibt die Karten, und du siehst vorher eine kostenlose Probe. Das läuft über KI-Credits, die bei jedem Pass und bei Pro dabei sind.",
+    "claudeAnswer": "Hak „{{choice}}“ an. Die API von Anthropic liest den Text in deiner Datei und schreibt die Karten, und du siehst vorher eine kostenlose Probe. Das läuft über KI-Credits, die bei jedem Pass und bei Pro dabei sind.",
     "typesQuestion": "Kann es Lückentext- und Multiple-Choice-Karten machen?",
     "typesAnswer": "Ja. 2anki macht Basis-, Lückentext-, Eingabe- und Multiple-Choice-Karten, und in den <page>Kartenoptionen</page> legst du fest, wie Vorder- und Rückseite aussehen.",
     "cancelAnswer": "Ja, mit einem Klick in deinem Konto. Pässe sind eine einmalige Zahlung, da gibt es nichts zu kündigen."

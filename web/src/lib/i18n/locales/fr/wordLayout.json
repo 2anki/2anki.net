@@ -5,7 +5,7 @@
   "savedMissed": "Ton choix enregistré, {{layout}}, ne convient pas à ce document.",
   "freeLimit": "Seul le paquet que tu crées compte dans ta limite mensuelle.",
   "legend": "Comment ton document est-il rédigé ?",
-  "claudeHint": "Utilise des crédits d'IA. Claude lit le texte de ton document.",
+  "claudeHint": "Utilise des crédits d'IA. Ton document est envoyé à l’API d’Anthropic.",
   "remember": "Retenir pour mes fichiers Word",
   "rememberInstead": "Retenir plutôt ce choix",
   "rememberHint": "Modifiable à tout moment dans Options de carte.",
@@ -32,7 +32,7 @@
     "labels": "Des étiquettes comme Question : et Réponse :",
     "line-break": "Question et réponse dans un paragraphe, sur des lignes séparées",
     "term-definition": "Terme et définition sur une ligne",
-    "claude": "Laisser Claude écrire les cartes"
+    "claude": "Laisser l’IA écrire les cartes"
   },
   "cardOptions": {
     "label": "Comment tes documents Word sont rédigés",

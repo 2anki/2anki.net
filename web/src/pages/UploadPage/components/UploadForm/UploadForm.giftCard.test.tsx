@@ -172,7 +172,7 @@ describe('UploadForm and the upload card', () => {
     [true, 'true'],
     [false, 'false'],
   ])(
-    'converts files from the convert step with Claude %s, as the request’s own choice',
+    'converts files from the convert step with AI %s, as the request’s own choice',
     async (claude, flag) => {
       const file = new File(['# Notes'], 'notes.md', { type: 'text/markdown' });
 
@@ -241,7 +241,7 @@ describe('UploadForm and the upload card', () => {
   }
 
   it.each([true, false])(
-    'sends the same card options from a convert-step hand-off with Claude %s as from choosing the file on the form',
+    'sends the same card options from a convert-step hand-off with AI %s as from choosing the file on the form',
     async (claude) => {
       globalThis.localStorage.setItem('font-size', '24');
       globalThis.localStorage.setItem(

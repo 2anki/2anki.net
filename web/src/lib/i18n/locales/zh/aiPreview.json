@@ -13,14 +13,14 @@
   "signupLeadIn": "或者创建免费账户，保存你的牌组并提高免费额度。",
   "resuming": "Day Pass 已生效。正在生成你的完整 AI 牌组。",
   "previewError": "无法用此文件生成 AI 预览。请不使用 AI 生成牌组，或换一个文件。",
-  "choiceLabel": "让 Claude 来写卡片",
+  "choiceLabel": "让 AI 来写卡片",
   "choiceSampleHelp": "适用于没有标题或折叠列表的笔记。可先查看免费示例。",
-  "choiceConsent": "Claude（Anthropic）会读取你文件中的文字来写卡片。",
+  "choiceConsent": "你的文件会发送到 Anthropic 的 API 来写卡片。",
   "choicePrivacy": "隐私政策",
   "unavailableNotice": "AI 预览暂时无法使用，所以这里是根据你文件结构生成的卡片。请稍后再试 AI，或保留这个牌组。",
   "resumeActiveDropAgain": "你的 Day Pass 已生效。请再次拖入文件以获取全部卡片。",
   "resumeOutOfCredits": "你的 Day Pass 已没有 AI 积分。请登录并充值，然后再次拖入文件。",
   "resumeEmpty": "我们在该文件中没有找到卡片。请换一个文件，或发邮件到 support@2anki.net。",
-  "resumeDeclined": "Claude 拒绝用该文件生成卡片。请关闭 AI 并再次拖入文件，根据文件结构生成牌组。",
+  "resumeDeclined": "AI 拒绝用该文件生成卡片。请关闭 AI 并再次拖入文件，根据文件结构生成牌组。",
   "resumeError": "完成你的 AI 牌组时出了问题。请发邮件到 support@2anki.net，我们会帮你解决。"
 }

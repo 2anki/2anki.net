@@ -125,7 +125,7 @@ const FILE_FORMATS: RawEntry[] = [
     slug: 'ai-flashcard-generator',
     anchor: 'Make flashcards from your notes with AI',
     blurb:
-      'Drop a PDF or your notes and Claude writes the cards. AI cards come with a paid plan.',
+      'Drop a PDF or your notes and AI writes the cards. AI cards come with a paid plan.',
   },
   {
     slug: 'powerpoint-to-anki',
