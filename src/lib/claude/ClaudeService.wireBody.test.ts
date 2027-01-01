@@ -30,7 +30,10 @@ import { getAnthropicClient } from './ClaudeService';
 import { resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
 import { ChatUseCase } from '../../usecases/chat/ChatUseCase';
 import { TagCardsUseCase } from '../../usecases/chat/TagCardsUseCase';
-import { AINoteTypeUseCase } from '../../usecases/ai/AINoteTypeUseCase';
+import {
+  AINoteTypeUseCase,
+  type NoteTypeStarterInput,
+} from '../../usecases/ai/AINoteTypeUseCase';
 import { PhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
 import { InMemoryConversationsRepository } from '../../data_layer/ConversationsRepository';
@@ -123,7 +126,7 @@ async function fakeAnthropicEdge(
   });
 }
 
-const sampleStarter = {
+const sampleStarter: NoteTypeStarterInput = {
   id: 'basic-clean',
   name: 'Clean Basic',
   description: 'A minimal note type',
@@ -299,7 +302,7 @@ describe('the assistant requests Anthropic receives', () => {
       expect(rawBodies).toHaveLength(surface.requests);
       const slug = surface.name.replaceAll(' ', '-');
       await expect(rawBodies.join('\n')).toMatchFileSnapshot(
-        `__snapshots__/wireBody/${slug}.json`
+        `__snapshots__/wireBody/${slug}.txt`
       );
     }
   );
