@@ -79,6 +79,29 @@ const renderSubs = (backend: Backend, schedule: Schedule = null) => {
 };
 
 describe('Auto Sync tab navigation', () => {
+  test('moves in visual order and wraps in right-to-left layouts', async () => {
+    const direction = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      renderSubs(
+        makeBackend({
+          listAnkifySubscriptions: vi.fn(async () => [sampleSubscription()]),
+        })
+      );
+      await screen.findByText('My deck');
+      const decks = screen.getByRole('tab', { name: /Decks/, selected: true });
+      const review = screen.getByRole('tab', { name: 'Review' });
+      fireEvent.keyDown(decks, { key: 'ArrowRight' });
+      expect(review).toHaveFocus();
+      expect(review).toHaveAttribute('aria-selected', 'true');
+      fireEvent.keyDown(review, { key: 'ArrowLeft' });
+      expect(decks).toHaveFocus();
+      expect(decks).toHaveAttribute('aria-selected', 'true');
+    } finally {
+      document.documentElement.dir = direction;
+    }
+  });
+
   test('arrow keys move between tabs and wrap, with Home and End shortcuts', async () => {
     renderSubs(
       makeBackend({

@@ -24,6 +24,8 @@ import styles from './SearchObjectEntry.module.css';
 
 interface Props {
   isFavorite: boolean | undefined;
+  favoriteResult?: NotionObject;
+  previewOnly?: boolean;
   title: string;
   icon: string | undefined;
   url: string;
@@ -101,7 +103,13 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const titleId = useId();
   const titleRef = useRef<HTMLSpanElement>(null);
   const location = useLocation();
+  const favoriteSource = props.favoriteResult ?? props.isFavorite;
+  const [favoriteSourceSeen, setFavoriteSourceSeen] = useState(favoriteSource);
   const [favorite, setFavorite] = useState(props.isFavorite === true);
+  if (favoriteSourceSeen !== favoriteSource) {
+    setFavoriteSourceSeen(favoriteSource);
+    setFavorite(props.isFavorite === true);
+  }
   const [savingFavorite, setSavingFavorite] = useState(false);
   const favoriteAction = favorite
     ? t('tools:rules.removeFromFavorites')
@@ -141,6 +149,10 @@ function SearchObjectEntry(props: Readonly<Props>) {
       : monthlyLimitCopy(t, i18n.language, monthlyLimit);
 
   const toggleFavorite = async () => {
+    if (props.previewOnly) {
+      setFavorite(!favorite);
+      return;
+    }
     if (savingFavorite) return;
     setSavingFavorite(true);
     try {
@@ -316,7 +328,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
           type="button"
           className={styles.convertBtn}
           onClick={handleConvert}
-          disabled={isConverting || isQueued}
+          disabled={props.previewOnly || isConverting || isQueued}
           aria-describedby={showsOneAtATimeCue ? oneAtATimeCueId : titleId}
           aria-label={
             isConverting || isQueued

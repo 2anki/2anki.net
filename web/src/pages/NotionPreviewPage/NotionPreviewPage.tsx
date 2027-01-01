@@ -19,7 +19,7 @@ interface Variant {
 const variants: Variant[] = [
   {
     label: 'Connected — Notion workspace linked',
-    note: 'Header + quiet workspace caption + search bar. Each row has one blue primary (Convert) and three dimmed secondary affordances that brighten on hover.',
+    note: 'Stars toggle locally in this preview. Conversion is disabled.',
     render: () => (
       <div className={sharedStyles.page}>
         <header className={sharedStyles.pageHeader}>
@@ -46,6 +46,7 @@ const variants: Variant[] = [
           />
         </div>
         <SearchObjectEntry
+          previewOnly
           isFavorite={false}
           title="Organic Chemistry — Ch. 4"
           icon={undefined}
@@ -56,6 +57,7 @@ const variants: Variant[] = [
           setError={noopError}
         />
         <SearchObjectEntry
+          previewOnly
           isFavorite={false}
           title="Pharmacology Week 7"
           icon={undefined}
@@ -66,6 +68,7 @@ const variants: Variant[] = [
           setError={noopError}
         />
         <SearchObjectEntry
+          previewOnly
           isFavorite={false}
           title="Daily flashcards"
           icon={undefined}

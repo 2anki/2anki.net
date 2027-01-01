@@ -43,6 +43,18 @@ describe('Anki to Notion', () => {
     vi.clearAllMocks();
   });
 
+  it('links a disconnected account to Notion before asking for a deck', async () => {
+    api.getNotionConnectionInfo.mockResolvedValueOnce({ isConnected: false });
+    renderImport();
+    expect(
+      await screen.findByRole('link', { name: 'Connect to Notion' })
+    ).toHaveAttribute('href', '/notion');
+    expect(
+      screen.queryByRole('button', { name: 'Drop your .apkg file here' })
+    ).toBeNull();
+    expect(api.searchTopLevelPages).not.toHaveBeenCalled();
+  });
+
   it('retries a connection lookup instead of prompting for a new connection', async () => {
     api.getNotionConnectionInfo.mockRejectedValueOnce(new Error('offline'));
     renderImport();

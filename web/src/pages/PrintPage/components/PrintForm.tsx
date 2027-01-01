@@ -76,6 +76,10 @@ const INVALID_DECK_PATTERN = /Couldn't read this \.apkg file/i;
 const SIGN_IN_RETURN = '/print';
 const RENDERER_LOST_CODE = 'renderer_lost';
 
+function currentPrintMonth(): string {
+  return new Date().toISOString().slice(0, 7);
+}
+
 function optionsKey(options: PrintOptions): string {
   return `${options.backgroundColor}|${options.paperSize}|${options.orientation}|${options.margins}`;
 }
@@ -184,8 +188,18 @@ export default function PrintForm({
     refetch: refetchLocals,
   } = useUserLocals();
   const paying = isPayingUser(data?.locals);
-  const freePrintAvailable = data?.freePrintAvailable ?? null;
-  const session = sessionOf(data?.user?.id, data != null, localsFailed);
+  const userId = data?.user?.id ?? null;
+  const session = sessionOf(userId, data != null, localsFailed);
+  const [usedFreePrint, setUsedFreePrint] = useState<{
+    userId: number | null;
+    month: string;
+  } | null>(null);
+  const freePrintAvailable =
+    usedFreePrint != null &&
+    usedFreePrint.userId === userId &&
+    usedFreePrint.month === currentPrintMonth()
+      ? false
+      : (data?.freePrintAvailable ?? null);
 
   const [state, setState] = useState<PrintState>('idle');
   const [pickError, setPickError] = useState<string | null>(null);
@@ -199,7 +213,6 @@ export default function PrintForm({
   const [previewedKey, setPreviewedKey] = useState<string | null>(null);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const [passBusy, setPassBusy] = useState(false);
-  const [freePrintUsedOverride, setFreePrintUsedOverride] = useState(false);
   const selectedFileRef = useRef<File | null>(null);
   const chosenEntryRef = useRef<string | null>(null);
   const [deckChoices, setDeckChoices] = useState<string[]>([]);
@@ -246,7 +259,6 @@ export default function PrintForm({
     setTotalCards(0);
     setPreviewedCards(0);
     setPreviewedKey(null);
-    setFreePrintUsedOverride(false);
     setDeckChoices([]);
     selectedFileRef.current = null;
     chosenEntryRef.current = null;
@@ -365,7 +377,6 @@ export default function PrintForm({
     void heldFile.sweep();
   }, [heldFile]);
 
-  const userId = data?.user?.id ?? null;
   useEffect(() => {
     if (userId != null) lastUserIdRef.current = userId;
   }, [userId]);
@@ -441,6 +452,13 @@ export default function PrintForm({
     await runPreview(file);
   };
 
+  const markFreePrintUsed = () => {
+    // The server increments usage after the PDF response finishes, so an
+    // immediate session refresh can still report the old allowance.
+    setUsedFreePrint({ userId, month: currentPrintMonth() });
+    void refetchLocals();
+  };
+
   const downloadFullPdf = async () => {
     const file = selectedFileRef.current;
     if (file == null) return;
@@ -464,13 +482,12 @@ export default function PrintForm({
         link.click();
         globalThis.URL.revokeObjectURL(url);
         fireAnalyticsEvent('print_downloaded');
-        if (!paying && freePrintAvailable === true) void refetchLocals();
+        if (!paying && freePrintAvailable === true) markFreePrintUsed();
         setState('done');
       } else if (response.status === 401) {
         askToSignIn('session_ended');
       } else if (response.status === 402) {
-        setFreePrintUsedOverride(true);
-        void refetchLocals();
+        markFreePrintUsed();
         setDownloadError({ status: 402, message: messages.upgrade });
       } else if (await answerDeckUpload(response)) {
         return;
@@ -529,9 +546,6 @@ export default function PrintForm({
   const previewState = toPreviewState(state);
   const optionsChanged =
     state === 'preview' && previewedKey !== optionsKey(currentOptions);
-  const effectiveFreePrintAvailable = freePrintUsedOverride
-    ? false
-    : freePrintAvailable;
 
   const downloadErrorNode: ReactNode = downloadError && (
     <p className={sharedStyles.notificationDanger} role="alert">
@@ -765,7 +779,7 @@ export default function PrintForm({
             totalCards={totalCards}
             previewedCards={previewedCards}
             paying={paying}
-            freePrintAvailable={effectiveFreePrintAvailable}
+            freePrintAvailable={freePrintAvailable}
             optionsChanged={optionsChanged}
             downloadBusy={downloadBusy}
             passBusy={passBusy}

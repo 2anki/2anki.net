@@ -100,8 +100,11 @@ test('the signed-out image occlusion editor leaves no blank band above the foote
   await page.goto('/image-occlusion');
 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Drop or paste images here/ })
+  ).toBeVisible();
   const editorBottom = await page
-    .locator('main > [class*="pageRoot"]')
+    .locator('main > [data-viewport-sized]')
     .evaluate((editor) => editor.getBoundingClientRect().bottom);
   const footerTop = await page
     .locator('footer')

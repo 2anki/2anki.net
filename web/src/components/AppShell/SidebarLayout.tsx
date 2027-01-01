@@ -1,4 +1,4 @@
-import React, { ReactNode, Suspense, useEffect, useState } from 'react';
+import React, { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { Sidebar, SidebarFeatures, SidebarLocals } from './Sidebar';
@@ -31,10 +31,16 @@ export function SidebarLayout({
 }: Readonly<SidebarLayoutProps>) {
   const { t } = useTranslation('chrome');
   const appLanguage = useAppLanguage();
+  const drawerOpener = useRef<HTMLButtonElement | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   useEffect(() => {
-    if (!isDrawerOpen) return;
+    if (!isDrawerOpen) {
+      // The page is no longer inert. Tapping the opener need not have focused it.
+      drawerOpener.current?.focus();
+      drawerOpener.current = null;
+      return;
+    }
     const desktop = window.matchMedia?.('(min-width: 1024px)');
     const closeOnDesktop = () => {
       if (desktop.matches) setIsDrawerOpen(false);
@@ -70,7 +76,10 @@ export function SidebarLayout({
           locals={locals}
           onLogOut={onLogOut}
           isDrawerOpen={isDrawerOpen}
-          onOpenDrawer={() => setIsDrawerOpen(true)}
+          onOpenDrawer={(opener) => {
+            drawerOpener.current = opener;
+            setIsDrawerOpen(true);
+          }}
           onCloseDrawer={() => setIsDrawerOpen(false)}
         />
         <AccessBanner

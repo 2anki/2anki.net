@@ -1072,6 +1072,47 @@ describe('PhotoToFlashcardsPage', () => {
       expect(getThumbnails()).toHaveLength(1);
     });
 
+    it('accepts a screenshot while a mode radio, link, or action has focus', () => {
+      renderPage();
+      const radio = screen.getByRole('radio', {
+        name: 'Copy existing questions',
+      });
+      fireEvent.click(radio);
+      const link = screen.getByRole('link', { name: 'Upgrade' });
+      const paste = (target: HTMLElement) => {
+        target.focus();
+        expect(target).toHaveFocus();
+        fireEvent.paste(target, { clipboardData: { files: [makePhoto()] } });
+      };
+      paste(radio);
+      paste(link);
+      paste(screen.getByRole('button', { name: 'Clear' }));
+      expect(getThumbnails()).toHaveLength(3);
+    });
+
+    it('leaves pasted images to the active editor or dialog', () => {
+      renderPage();
+      const { getByText } = render(
+        <>
+          <div contentEditable suppressContentEditableWarning>
+            <span>Editing text</span>
+          </div>
+          <div role="dialog">
+            <button type="button">Modal action</button>
+          </div>
+        </>
+      );
+      for (const target of [
+        getByText('Editing text'),
+        getByText('Modal action'),
+      ]) {
+        expect(
+          fireEvent.paste(target, { clipboardData: { files: [makePhoto()] } })
+        ).toBe(true);
+      }
+      expect(getThumbnails()).toHaveLength(0);
+    });
+
     it('appends clipboard-pasted images to the existing set', () => {
       renderPage();
       const input = document.getElementById(

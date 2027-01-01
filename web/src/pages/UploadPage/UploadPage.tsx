@@ -1,4 +1,5 @@
 import { AiChoice } from '../../components/AiChoice/AiChoice';
+import { SessionCta } from '../../components/SessionCta/SessionCta';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
@@ -421,22 +422,29 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     return <Navigate to="/card-options" replace />;
   }
 
+  const signedInHeader = (
+    <header className={styles.pageHeader}>
+      <h1 className={styles.title}>{t('nav.makeFlashcards')}</h1>
+    </header>
+  );
+  const signedOutHeader = (
+    <header className={pageStyles.header}>
+      <h1 className={pageStyles.title}>{t('upload.page.title')}</h1>
+      <p className={pageStyles.subtitle}>{t('upload.page.subtitle')}</p>
+    </header>
+  );
+
   return (
     <div className={styles.page}>
       <Helmet>
         <title>{t('upload.page.metaTitle')}</title>
       </Helmet>
       <div className={pageStyles.column}>
-        {isSignedIn || (userLocalsLoading && sessionHint) ? (
-          <header className={styles.pageHeader}>
-            <h1 className={styles.title}>{t('nav.makeFlashcards')}</h1>
-          </header>
-        ) : (
-          <header className={pageStyles.header}>
-            <h1 className={pageStyles.title}>{t('upload.page.title')}</h1>
-            <p className={pageStyles.subtitle}>{t('upload.page.subtitle')}</p>
-          </header>
-        )}
+        <SessionCta
+          signedIn={signedInHeader}
+          signedOut={signedOutHeader}
+          pending={sessionHint ? signedInHeader : signedOutHeader}
+        />
         {creditsConfirmation != null && (
           <div className={pageStyles.notice} role="status" aria-live="polite">
             <span>{creditsConfirmation}</span>

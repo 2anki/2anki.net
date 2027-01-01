@@ -25,6 +25,30 @@ describe('OcclusionCanvas', () => {
     expect(getByRole('img')).toBeTruthy();
   });
 
+  it('fits the rendered image without applying its responsive scale twice', () => {
+    const { getByRole, getByText } = render(
+      <OcclusionCanvas entry={makeEntry()} onRectsChange={vi.fn()} />
+    );
+    const renderedSize = {
+      clientWidth: { value: 600 },
+      clientHeight: { value: 150 },
+    };
+    Object.defineProperties(getByRole('img'), {
+      ...renderedSize,
+      naturalWidth: { value: 1200 },
+      naturalHeight: { value: 300 },
+    });
+    Object.defineProperties(getByRole('application'), renderedSize);
+
+    const zoom = getByRole('button', { name: 'Zoom level' });
+    fireEvent.click(zoom);
+    fireEvent.click(getByText('200%'));
+    expect(zoom).toHaveTextContent('200%');
+    fireEvent.click(zoom);
+    fireEvent.click(getByText('Fit'));
+    expect(zoom).toHaveTextContent('100%');
+  });
+
   it('renders existing rects as SVG rect elements', () => {
     const entry = makeEntry({
       rects: [

@@ -633,8 +633,8 @@ export function OcclusionCanvas({ entry, onRectsChange }: Readonly<Props>) {
     const container = containerRef.current;
     if (!img || !container) return;
     fitZoom(
-      img.naturalWidth,
-      img.naturalHeight,
+      img.clientWidth,
+      img.clientHeight,
       container.clientWidth,
       container.clientHeight
     );

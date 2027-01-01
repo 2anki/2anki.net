@@ -94,6 +94,7 @@ export default function ListSearchResults(
           setError={setError}
           setFavorites={setFavorites}
           isFavorite={p.isFavorite}
+          favoriteResult={p}
           type={p.object}
           key={p.id}
           title={p.title}

@@ -56,7 +56,8 @@ describe('SidebarLayout drawer', () => {
   it('offers a close button, contains focus and restores it on dismissal', () => {
     renderLayout();
     const burger = getMobileBurger();
-    burger.focus();
+    // jsdom applies the desktop breakpoint. Show the phone trigger for this interaction.
+    burger.style.display = 'inline-flex';
     fireEvent.click(burger);
     const drawer = screen.getByTestId('app-sidebar');
     const close = screen.getByRole('button', { name: 'Close navigation' });

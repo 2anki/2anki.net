@@ -317,10 +317,19 @@ export function PhotoToFlashcardsPage() {
   const pastePhotos = useEffectEvent((e: ClipboardEvent) => {
     if (e.defaultPrevented || status === 'reading' || pendingChoice != null)
       return;
+    const target = e.target;
     if (
-      e.target instanceof HTMLElement &&
-      e.target !== document.body &&
-      !e.target.closest('label[for="photo-file-input"]')
+      target instanceof Element &&
+      target.closest(
+        'textarea, [contenteditable]:not([contenteditable="false"]), [role="textbox"], dialog, [role="dialog"], [aria-modal="true"]'
+      )
+    )
+      return;
+    if (
+      target instanceof HTMLInputElement &&
+      !['radio', 'checkbox', 'button', 'submit', 'reset', 'file'].includes(
+        target.type
+      )
     )
       return;
     const images = Array.from(e.clipboardData?.files ?? []).filter((file) =>

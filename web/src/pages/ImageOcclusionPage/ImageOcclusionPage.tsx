@@ -483,7 +483,7 @@ export function ImageOcclusionPage() {
 
   if (!hydrated) {
     return (
-      <div className={pageStyles.pageRoot} data-viewport-sized>
+      <div className={pageStyles.emptyPage} data-viewport-sized>
         <div className={pageStyles.pageChrome}>
           <h1 className={pageStyles.pageTitle}>{t('occlusion.title')}</h1>
           <p className={pageStyles.pageSubtitle}>{t('occlusion.restoring')}</p>

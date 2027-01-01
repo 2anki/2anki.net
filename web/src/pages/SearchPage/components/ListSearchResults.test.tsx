@@ -14,9 +14,64 @@ import NotionObject from '../../../lib/interfaces/NotionObject';
 
 const mockConvert = vi.fn();
 const mockGetJobs = vi.fn();
+const mockDeleteFavorite = vi.fn();
 vi.mock('../../../lib/backend/get2ankiApi', () => ({
-  get2ankiApi: () => ({ convert: mockConvert, getJobs: mockGetJobs }),
+  get2ankiApi: () => ({
+    convert: mockConvert,
+    getJobs: mockGetJobs,
+    deleteFavorite: mockDeleteFavorite,
+  }),
 }));
+
+describe('Refreshing a Notion result', () => {
+  it('uses each server star value for the same page while preserving a queued conversion', async () => {
+    const page = {
+      id: 'page-first',
+      object: 'page',
+      title: 'Biology',
+      url: '',
+    };
+    const result = (isFavorite: boolean) => (
+      <MemoryRouter>
+        <ListSearchResults
+          results={[{ ...page, isFavorite }]}
+          setFavorites={vi.fn()}
+          setError={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    mockConvert.mockResolvedValueOnce({
+      status: 202,
+      json: async () => ({ jobId: 1 }),
+    });
+    mockDeleteFavorite.mockResolvedValueOnce(true);
+    const { rerender } = render(result(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Convert to Anki' }));
+    await screen.findByText(/Added to My decks/);
+
+    rerender(result(true));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Remove from favorites',
+        pressed: true,
+      })
+    );
+    expect(mockDeleteFavorite).toHaveBeenCalledWith('page-first');
+    await screen.findByRole('button', {
+      name: 'Favorite this page',
+      pressed: false,
+    });
+
+    rerender(result(true));
+    expect(
+      screen.getByRole('button', {
+        name: 'Remove from favorites',
+        pressed: true,
+      })
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'In progress' })).toBeDisabled();
+  });
+});
 
 describe('ListSearchResults Hotjar suppression', () => {
   it('suppresses the empty-state headline when it includes a workspace name', () => {

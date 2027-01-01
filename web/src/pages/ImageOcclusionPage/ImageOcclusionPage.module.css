@@ -423,6 +423,7 @@
 }
 
 .emptyPage {
+  min-height: calc(100vh - 56px);
   max-width: 52rem;
   padding: var(--space-8) var(--space-5);
   margin: 0 auto;
