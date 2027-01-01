@@ -3,12 +3,22 @@ import type {
   CardModelProvider,
   CardModelReply,
   CardModelStop,
+  ChatTurnReply,
+  ChatTurnRequest,
   ChunkCardsRequest,
   FileConversionRequest,
+  ModelTool,
+  NoteTypeRequest,
   PdfPageRequest,
+  PhotoRequest,
+  TagSuggestionRequest,
 } from './CardModelProvider';
 
 export const ANTHROPIC_CARD_MODEL = 'claude-sonnet-5';
+const ANTHROPIC_CHAT_MODEL = 'claude-sonnet-5';
+const ANTHROPIC_TAGGING_MODEL = 'claude-haiku-4-5-20251001';
+const ANTHROPIC_NOTE_TYPE_MODEL = 'claude-sonnet-5';
+const ANTHROPIC_PHOTO_MODEL = 'claude-sonnet-5';
 
 // Sonnet 5 defaults to high effort, and its adaptive thinking spends from the
 // same max_tokens as the cards. On dense notes the thinking took over half of
@@ -20,7 +30,12 @@ const CACHE_BREAKPOINT = { type: 'ephemeral' } as const;
 
 interface AnthropicAnswer {
   model?: string;
-  content: Array<{ type: string; text?: string }>;
+  content: Array<{
+    type: string;
+    text?: string;
+    name?: string;
+    input?: unknown;
+  }>;
   stop_reason: string | null;
   usage?: CardModelReply['usage'];
 }
@@ -64,6 +79,29 @@ function replyOf(answer: AnthropicAnswer): CardModelReply {
     model: answer.model,
     usage: answer.usage ?? null,
   };
+}
+
+function chatReplyOf(answer: AnthropicAnswer): ChatTurnReply {
+  return {
+    ...replyOf(answer),
+    toolCalls: answer.content
+      .filter((block) => block.type === 'tool_use')
+      .map((block) => ({ name: block.name ?? '', input: block.input })),
+  };
+}
+
+function anthropicTool(tool: ModelTool): Anthropic.Tool {
+  return {
+    name: tool.name,
+    description: tool.description,
+    input_schema: tool.inputSchema,
+  };
+}
+
+function cachedSystem(systemPrompt: string): Anthropic.TextBlockParam[] {
+  return [
+    { type: 'text', text: systemPrompt, cache_control: CACHE_BREAKPOINT },
+  ];
 }
 
 export function anthropicChunkContent(
@@ -169,6 +207,73 @@ export function createAnthropicCardModelProvider(
           messages: [{ role: 'user', content: request.parts }],
         })
         .finalMessage();
+      return replyOf(answer as AnthropicAnswer);
+    },
+
+    async chatTurn(request: ChatTurnRequest) {
+      const tools = request.requiredTools;
+      const stream = client.messages.stream({
+        model: ANTHROPIC_CHAT_MODEL,
+        max_tokens: request.maxTokens,
+        system: cachedSystem(request.systemPrompt),
+        messages: request.turns.map((turn) => ({
+          role: turn.role,
+          content: turn.content,
+        })),
+        ...(tools == null
+          ? {}
+          : { tools: tools.map(anthropicTool), tool_choice: { type: 'any' } }),
+      });
+      if (request.onText != null) {
+        stream.on('text', request.onText);
+      }
+      return chatReplyOf((await stream.finalMessage()) as AnthropicAnswer);
+    },
+
+    async suggestTags(request: TagSuggestionRequest) {
+      const answer = await client.messages.create({
+        model: ANTHROPIC_TAGGING_MODEL,
+        max_tokens: request.maxTokens,
+        system: cachedSystem(request.systemPrompt),
+        messages: [{ role: 'user', content: request.prompt }],
+      });
+      return replyOf(answer as AnthropicAnswer);
+    },
+
+    async designNoteType(request: NoteTypeRequest) {
+      const answer = await client.messages.create({
+        model: ANTHROPIC_NOTE_TYPE_MODEL,
+        max_tokens: request.maxTokens,
+        system: cachedSystem(request.systemPrompt),
+        messages: request.turns.map((turn) => ({
+          role: turn.role,
+          content: turn.content,
+        })),
+      });
+      return replyOf(answer as AnthropicAnswer);
+    },
+
+    async readPhoto(request: PhotoRequest) {
+      const answer = await client.messages.create({
+        model: ANTHROPIC_PHOTO_MODEL,
+        max_tokens: request.maxTokens,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: {
+                  type: 'base64',
+                  media_type: request.image.mediaType,
+                  data: request.image.data,
+                },
+              },
+              { type: 'text', text: request.prompt },
+            ],
+          },
+        ],
+      });
       return replyOf(answer as AnthropicAnswer);
     },
   };

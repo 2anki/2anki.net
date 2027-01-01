@@ -33,6 +33,7 @@ import { generateDeckInfo } from './ClaudeService';
 import { resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
 import { generateDeckInfoFromPdfImages } from './generateDeckInfoFromPdfImages';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
+import { PhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 
 const COMPACT_DECK_REPLY = JSON.stringify([
   { deck: 'Biology', cards: [{ q: 'What does a leaf make?', a: 'Sugar' }] },
@@ -40,15 +41,16 @@ const COMPACT_DECK_REPLY = JSON.stringify([
 
 const captured: Record<string, unknown>[] = [];
 let replyText = '';
+const stopReasons: string[] = [];
 
-function messageJson(model: string, text: string) {
+function messageJson(model: string, text: string, stopReason = 'end_turn') {
   return {
     id: 'msg_wire_budget_test',
     type: 'message',
     role: 'assistant',
     model,
     content: [{ type: 'text', text }],
-    stop_reason: 'end_turn',
+    stop_reason: stopReason,
     stop_sequence: null,
     usage: {
       input_tokens: 10,
@@ -115,7 +117,8 @@ async function fakeAnthropicEdge(
       headers: { 'content-type': 'text/event-stream' },
     });
   }
-  return new Response(JSON.stringify(messageJson(model, replyText)), {
+  const answer = messageJson(model, replyText, stopReasons.shift());
+  return new Response(JSON.stringify(answer), {
     status: 200,
     headers: { 'content-type': 'application/json' },
   });
@@ -172,6 +175,7 @@ describe('the card-writing requests Anthropic bills', () => {
     resetAiBudgetEdge();
     vi.stubEnv('CLAUDE_FILE_CONVERSION_MODEL', undefined);
     captured.length = 0;
+    stopReasons.length = 0;
   });
 
   afterEach(() => {
@@ -197,4 +201,30 @@ describe('the card-writing requests Anthropic bills', () => {
       }).toEqual(surface.budget);
     }
   );
+
+  it('photo to deck asks again once at 16384 tokens when the first reply is cut off', async () => {
+    replyText = COMPACT_DECK_REPLY;
+    stopReasons.push('max_tokens');
+
+    await Promise.allSettled([
+      new PhotoToFlashcardsUseCase().generateCards({
+        imageBase64: Buffer.from('fake photo bytes').toString('base64'),
+        mediaType: 'image/png',
+        deckName: 'Photo',
+        owner: '45',
+        isPaying: true,
+        imageDimensions: { width: 200, height: 200 },
+      }),
+    ]);
+
+    expect(
+      captured.map((body) => ({
+        model: body.model,
+        max_tokens: body.max_tokens,
+      }))
+    ).toEqual([
+      { model: 'claude-sonnet-5', max_tokens: 8192 },
+      { model: 'claude-sonnet-5', max_tokens: 16384 },
+    ]);
+  });
 });

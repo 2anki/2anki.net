@@ -1,5 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
+import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
+import type { CardModelProvider } from '../../lib/claude/providers/CardModelProvider';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
 import type { IChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
 import {
@@ -8,7 +10,6 @@ import {
   type ChatCard,
 } from './ChatUseCase';
 
-const TAGGING_MODEL = 'claude-haiku-4-5-20251001';
 const MAX_TOKENS = 1024;
 const MAX_TAGS_PER_CARD = 3;
 
@@ -90,10 +91,14 @@ export function parseTagsResponse(
 }
 
 export class TagCardsUseCase {
+  private readonly provider: CardModelProvider;
+
   constructor(
-    private readonly anthropic: Anthropic,
+    anthropic: Anthropic,
     private readonly messagesRepo?: IChatMessagesRepository
-  ) {}
+  ) {
+    this.provider = createAnthropicCardModelProvider(anthropic);
+  }
 
   async execute(input: TagCardsInput): Promise<TagCardsResult> {
     if (input.cards.length === 0) {
@@ -134,41 +139,25 @@ export class TagCardsUseCase {
       back: c.back,
     }));
 
-    const message = await withAiBudget(input.userId ?? null, async () => {
-      const created = await this.anthropic.messages.create({
-        model: TAGGING_MODEL,
-        max_tokens: MAX_TOKENS,
-        system: [
-          {
-            type: 'text',
-            text: TAGGING_SYSTEM_PROMPT,
-            cache_control: { type: 'ephemeral' },
-          },
-        ],
-        messages: [
-          {
-            role: 'user',
-            content: `Tag these ${userPayload.length} cards:\n\n${JSON.stringify(userPayload)}`,
-          },
-        ],
+    const reply = await withAiBudget(input.userId ?? null, async () => {
+      const suggested = await this.provider.suggestTags({
+        systemPrompt: TAGGING_SYSTEM_PROMPT,
+        prompt: `Tag these ${userPayload.length} cards:\n\n${JSON.stringify(userPayload)}`,
+        maxTokens: MAX_TOKENS,
       });
 
       recordClaudeUsage({
         surface: 'chat_tagging',
-        model: created.model,
-        usage: created.usage,
+        model: suggested.model,
+        usage: suggested.usage,
         userId: input.userId ?? null,
+        provider: this.provider.id,
       });
 
-      return created;
+      return suggested;
     });
 
-    const text = message.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('');
-
-    return parseTagsResponse(text, input.cards.length);
+    return parseTagsResponse(reply.text, input.cards.length);
   }
 }
 

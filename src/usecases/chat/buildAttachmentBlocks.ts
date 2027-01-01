@@ -1,4 +1,4 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import type { ModelPart } from '../../lib/claude/providers/CardModelProvider';
 
 export interface ChatAttachment {
   mimeType: string;
@@ -27,8 +27,8 @@ export function isReplayableAttachmentMime(mime: string): boolean {
 
 export function buildAttachmentBlocks(
   attachments: ChatAttachment[]
-): Anthropic.ContentBlockParam[] {
-  const blocks: Anthropic.ContentBlockParam[] = [];
+): ModelPart[] {
+  const blocks: ModelPart[] = [];
   for (const attachment of attachments) {
     const data = attachment.data.toString('base64');
 

@@ -1,4 +1,11 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
+import type {
+  CardModelProvider,
+  ModelPart,
+  ModelTool,
+  ModelToolCall,
+} from '../../lib/claude/providers/CardModelProvider';
 import type { IChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
 import type {
   ConversationWithMessages,
@@ -44,11 +51,11 @@ Use exactly four options. correct_index is the 0-based position of the right opt
 
 const MCQ_TOOL_NAME = 'emit_mcq_cards';
 
-const MCQ_TOOL: Anthropic.Tool = {
+const MCQ_TOOL: ModelTool = {
   name: MCQ_TOOL_NAME,
   description:
     'Emit a set of multiple-choice flashcards. Every card must have a question stem, exactly four answer options, and the 0-based index of the correct option.',
-  input_schema: {
+  inputSchema: {
     type: 'object',
     properties: {
       cards: {
@@ -96,11 +103,11 @@ const CLARIFY_TOOL_NAME = 'reply_without_cards';
 // showed a 1-card MCQ asking the user how to proceed (#4056). tool_choice
 // "any" plus this escape tool keeps the structured-output guarantee for real
 // card turns while letting the model answer like a person when it has to.
-const CLARIFY_TOOL: Anthropic.Tool = {
+const CLARIFY_TOOL: ModelTool = {
   name: CLARIFY_TOOL_NAME,
   description:
     'Use ONLY when you cannot produce the requested multiple-choice cards this turn — for example a referenced file is missing or the request needs clarification. The message is shown to the user as a normal chat reply. Never use this to deliver card content.',
-  input_schema: {
+  inputSchema: {
     type: 'object',
     properties: {
       message: {
@@ -112,7 +119,6 @@ const CLARIFY_TOOL: Anthropic.Tool = {
   },
 };
 
-const MODEL = 'claude-sonnet-5';
 const MAX_HISTORY_TURNS = 10;
 // A follow-up turn replays the attachment text folded into its original user
 // message, so a large PDF would otherwise be re-sent on every subsequent turn.
@@ -282,9 +288,9 @@ function foldRetainedAttachmentsIntoContents(turns: StoredTurn[]): string[] {
   return contents;
 }
 
-function textOfMessageContent(
-  content: Anthropic.MessageParam['content']
-): string {
+type TurnContent = string | ModelPart[];
+
+function textOfMessageContent(content: TurnContent): string {
   if (typeof content === 'string') return content;
   return content
     .map((block) => (block.type === 'text' ? block.text : ''))
@@ -555,12 +561,9 @@ export function embedMcqCardsAsJsonBlock(
 }
 
 export function extractMcqCardsFromToolUse(
-  content: Anthropic.ContentBlock[]
+  toolCalls: ModelToolCall[]
 ): ChatCard[] | undefined {
-  const toolBlock = content.find(
-    (block): block is Anthropic.ToolUseBlock =>
-      block.type === 'tool_use' && block.name === MCQ_TOOL_NAME
-  );
+  const toolBlock = toolCalls.find((call) => call.name === MCQ_TOOL_NAME);
   if (toolBlock == null) return undefined;
   const input = toolBlock.input;
   if (input == null || typeof input !== 'object') return undefined;
@@ -576,12 +579,9 @@ export function extractMcqCardsFromToolUse(
 }
 
 export function extractClarifyMessageFromToolUse(
-  content: Anthropic.ContentBlock[]
+  toolCalls: ModelToolCall[]
 ): string | undefined {
-  const toolBlock = content.find(
-    (block): block is Anthropic.ToolUseBlock =>
-      block.type === 'tool_use' && block.name === CLARIFY_TOOL_NAME
-  );
+  const toolBlock = toolCalls.find((call) => call.name === CLARIFY_TOOL_NAME);
   if (toolBlock == null) return undefined;
   const input = toolBlock.input;
   if (input == null || typeof input !== 'object') return undefined;
@@ -598,13 +598,17 @@ export interface IChatAttachmentBlobStorage {
 }
 
 export class ChatUseCase {
+  private readonly provider: CardModelProvider;
+
   constructor(
     private readonly messagesRepo: IChatMessagesRepository,
     private readonly conversationsRepo: IConversationsRepository,
-    private readonly anthropic: Anthropic,
+    anthropic: Anthropic,
     private readonly attachmentsRepo?: IChatAttachmentsRepository,
     private readonly attachmentStorage?: IChatAttachmentBlobStorage
-  ) {}
+  ) {
+    this.provider = createAnthropicCardModelProvider(anthropic);
+  }
 
   async execute(input: {
     user: ChatUser;
@@ -649,7 +653,7 @@ export class ChatUseCase {
         attachmentTextBlock.length > 0
           ? `${attachmentTextBlock}\n\n${content}`
           : content;
-      const userContent: Anthropic.MessageParam['content'] =
+      const userContent: TurnContent =
         attachmentBlocks.length > 0
           ? [...attachmentBlocks, { type: 'text', text: promptText }]
           : promptText;
@@ -842,7 +846,7 @@ export class ChatUseCase {
       );
       const foldedLastTurnText =
         lastTurn != null ? contents[contents.length - 1] : '';
-      let userContent: Anthropic.MessageParam['content'] = foldedLastTurnText;
+      let userContent: TurnContent = foldedLastTurnText;
       if (lastTurn?.hadBinaryAttachments) {
         if (
           isPastAttachmentRetention(
@@ -888,9 +892,9 @@ export class ChatUseCase {
     templateSlug?: string | null;
     historyMessages: Array<{
       role: 'user' | 'assistant';
-      content: Anthropic.MessageParam['content'];
+      content: TurnContent;
     }>;
-    userContent: Anthropic.MessageParam['content'];
+    userContent: TurnContent;
     onToken?: (text: string) => void;
     draftToClear: string | null;
   }): Promise<SendMessageResult> {
@@ -925,53 +929,30 @@ export class ChatUseCase {
         ? `${baseSystemPrompt}\n\n${templateSuffix.trim()}`
         : baseSystemPrompt;
 
-    const messages: Anthropic.MessageParam[] = [
-      ...historyMessages.map((m) => ({ role: m.role, content: m.content })),
-      { role: 'user', content: userContent },
-    ];
-
-    const stream = this.anthropic.messages.stream({
-      model: MODEL,
-      max_tokens: mcqForced ? MCQ_MAX_TOKENS : MAX_TOKENS,
-      system: [
-        {
-          type: 'text',
-          text: systemPromptText,
-          cache_control: { type: 'ephemeral' },
-        },
+    const reply = await this.provider.chatTurn({
+      systemPrompt: systemPromptText,
+      turns: [
+        ...historyMessages.map((m) => ({ role: m.role, content: m.content })),
+        { role: 'user', content: userContent },
       ],
-      messages,
-      ...(mcqForced
-        ? {
-            tools: [MCQ_TOOL, CLARIFY_TOOL],
-            tool_choice: { type: 'any' },
-          }
-        : {}),
+      maxTokens: mcqForced ? MCQ_MAX_TOKENS : MAX_TOKENS,
+      ...(mcqForced ? { requiredTools: [MCQ_TOOL, CLARIFY_TOOL] } : {}),
+      ...(onToken == null ? {} : { onText: onToken }),
     });
-
-    if (onToken != null) {
-      stream.on('text', onToken);
-    }
-
-    const finalMessage = await stream.finalMessage();
     recordClaudeUsage({
       surface: 'chat',
-      model: finalMessage.model,
-      usage: finalMessage.usage,
+      model: reply.model,
+      usage: reply.usage,
       userId: user.owner,
+      provider: this.provider.id,
     });
 
-    const assistantContent = finalMessage.content
-      .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-      .map((block) => block.text)
-      .join('');
+    const assistantContent = reply.text;
 
     if (mcqForced) {
-      const mcqCards = extractMcqCardsFromToolUse(finalMessage.content);
+      const mcqCards = extractMcqCardsFromToolUse(reply.toolCalls);
       if (mcqCards == null) {
-        const clarification = extractClarifyMessageFromToolUse(
-          finalMessage.content
-        );
+        const clarification = extractClarifyMessageFromToolUse(reply.toolCalls);
         if (clarification != null) {
           await persistAssistantTurn(clarification);
           return { content: clarification, conversationId };

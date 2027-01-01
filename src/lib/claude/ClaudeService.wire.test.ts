@@ -333,6 +333,7 @@ const surfaces: Surface[] = [
   },
   {
     name: 'chat',
+    usageProvider: 'anthropic',
     reply: 'Here is an answer.',
     run: () => askChat(CHAT_OWNER),
     reads: { userIds: [CHAT_OWNER], passIds: [] },
@@ -344,6 +345,7 @@ const surfaces: Surface[] = [
   },
   {
     name: 'chat tagging',
+    usageProvider: 'anthropic',
     reply: '[["biology"]]',
     run: () => tagCards(),
     reads: NO_READS,
@@ -355,6 +357,7 @@ const surfaces: Surface[] = [
   },
   {
     name: 'note type AI',
+    usageProvider: 'anthropic',
     reply: `\`\`\`json\n${JSON.stringify({ reply: 'Done.', starter: sampleStarter })}\n\`\`\``,
     run: () => generateNoteType(),
     reads: NO_READS,
@@ -374,6 +377,7 @@ const surfaces: Surface[] = [
   },
   {
     name: 'photo to deck',
+    usageProvider: 'anthropic',
     reply: COMPACT_DECK_REPLY,
     run: () => photoToDeck('anonymous-visitor'),
     reads: NO_READS,
@@ -466,7 +470,7 @@ describe('Anthropic client requests at the HTTP edge', () => {
   );
 
   it.each(surfaces)(
-    '$name names its provider on ai_usage_recorded only when it writes cards',
+    '$name names its provider on ai_usage_recorded unless it is the no-account preview',
     async (surface) => {
       vi.mocked(track).mockClear();
       await firstRequestOf(surface);
