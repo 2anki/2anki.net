@@ -54,7 +54,6 @@ export interface FileConversionRequest {
 
 export interface CardModelProvider {
   readonly id: CardModelProviderId;
-  readonly conversionModel: string;
   writeChunkCards(request: ChunkCardsRequest): Promise<CardModelReply>;
   readPdfPage(request: PdfPageRequest): Promise<CardModelReply>;
   convertFile(request: FileConversionRequest): Promise<CardModelReply>;

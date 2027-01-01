@@ -134,7 +134,7 @@ The three card-writing paths (text chunks in `generateDeckInfoFromChunk`, PDF pa
 
 ### Behavior
 
-- With no provider chosen, every AI path calls Anthropic with the same request as before: the HTTP-edge wire tests in `ClaudeService.wire.test.ts` pin it.
+- With no provider chosen, every AI path calls Anthropic with the same request as before: the HTTP-edge wire tests in `ClaudeService.wire.test.ts` pin it, and `ClaudeService.wireBudget.test.ts` pins the model and `max_tokens` the conversion, PDF page vision and file conversion requests send.
 - `ai_usage_recorded` carries `provider` on conversion, PDF page vision and file conversion; chat, tagging, note types and the preview carry none, which means Anthropic.
 - Every signed-in AI user may pick a provider: free, gift-credit and paid. Pass holders have no `users` row and stay on Anthropic.
 - `/account` shows "AI provider" only when two or more providers are available; picking one saves at once: "Saved. {{provider}} writes your AI cards from now on."

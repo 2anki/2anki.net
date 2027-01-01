@@ -93,7 +93,6 @@ export function createAnthropicCardModelProvider(
 ): CardModelProvider {
   return {
     id: 'anthropic',
-    conversionModel: ANTHROPIC_CARD_MODEL,
     isTransientError: isTransientAnthropicError,
 
     async writeChunkCards(request: ChunkCardsRequest) {

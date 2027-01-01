@@ -46,12 +46,11 @@ describe('the Anthropic card model provider', () => {
     vi.unstubAllEnvs();
   });
 
-  it('is the anthropic provider writing cards with Sonnet 5', () => {
+  it('is the anthropic provider', () => {
     const { client } = fakeClient({});
     const provider = createAnthropicCardModelProvider(client);
 
     expect(provider.id).toBe('anthropic');
-    expect(provider.conversionModel).toBe('claude-sonnet-5');
   });
 
   it('sends a chunk at low effort with the cache breakpoint on the document part', async () => {
