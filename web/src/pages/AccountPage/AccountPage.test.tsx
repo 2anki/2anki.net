@@ -518,7 +518,11 @@ describe('AccountPage AI provider picker', () => {
 
     expect(screen.getByText('AI provider')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
-    ).toHaveAttribute('aria-pressed', 'true');
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /OpenAI/ })).toHaveAttribute(
+      'aria-checked',
+      'false'
+    );
   });
 });

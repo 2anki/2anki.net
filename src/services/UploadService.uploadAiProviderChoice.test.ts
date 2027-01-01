@@ -53,6 +53,12 @@ vi.mock('./events/eventsSinkInstance', async () =>
 
 vi.mock('./events/track', () => ({ track: vi.fn() }));
 
+vi.mock('../lib/conversionPool', async (importActual) => {
+  const actual = await importActual<typeof import('../lib/conversionPool')>();
+  const worker = await import('../usecases/uploads/worker');
+  return { ...actual, runUploadGeneration: worker.runUploadGenerationInWorker };
+});
+
 import UploadService from './UploadService';
 import type JobRepository from '../data_layer/JobRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
