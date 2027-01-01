@@ -3,14 +3,14 @@ title: Foto zu Deck
 description: Fotografiere oder lade ein Foto deiner Notizen hoch und bekomme ein Anki-Deck zurück. Lehrbuchseite, Vorlesungsfolie, handschriftliche Notizen.
 ---
 
-Foto zu Deck nimmt ein einzelnes Bild und schickt es an Claudes Vision-Modell, das den Inhalt liest und Frage-und-Antwort-Karten zurückgibt. Die Seite liegt unter [2anki.net/photo-to-deck](https://2anki.net/photo-to-deck).
+Foto zu Deck nimmt ein einzelnes Bild und schickt es an die API von Anthropic, die den Inhalt liest und Frage-und-Antwort-Karten zurückgibt. Die Seite liegt unter [2anki.net/photo-to-deck](https://2anki.net/photo-to-deck).
 
 **Plan:** Der kostenlose Plan bekommt 5 Fotos pro Monat. Kostenpflichtige Pläne nutzen KI-Credits.
 
 ## Wann du das nutzt
 
 - Eine Lehrbuchseite, Vorlesungsfolie oder fotografierte Notizseite, die du als Karteikarten willst.
-- Handschriftliche Notizen: Claude liest Schreibschrift und Druckschrift recht gut.
+- Handschriftliche Notizen: Die KI liest Schreibschrift und Druckschrift recht gut.
 - Ein Whiteboard-Foto aus dem Unterricht oder einer Lernsitzung.
 
 PDF, Markdown, eine Notion-Seite: Wenn deine Quelle schon eine Datei ist, nutze stattdessen den standardmäßigen Upload-Ablauf auf der Startseite. Foto zu Deck ist für die Momente, in denen die einfachste Eingabe ein Foto ist.
@@ -46,7 +46,7 @@ Das Modell zielt auf den Bereich; es trifft nicht immer die exakte Zahl. Deine W
 
 ## Was auf der Karte landet
 
-- **Vorderseite:** die Frage oder der Begriff, den Claude aus dem Bild extrahiert hat.
+- **Vorderseite:** die Frage oder der Begriff, den die KI aus dem Bild extrahiert hat.
 - **Rückseite:** die Antwort oder Definition. Wenn **Show source image on the back of each card** ein ist (Standard), wird das Originalfoto unter dem Antworttext eingebettet, sodass du beim Lernen gegen die Quelle prüfen kannst.
 - **Tags:** jede Karte kommt mit 1 bis 3 Themen-Tags an, aus dem tatsächlichen Inhalt gezogen: kurz, klein geschrieben, snake_case (`enzymes`, `michaelis_menten`). Filtere in Ankis Tag-Browser nach Tag, um eine Teilmenge zu lernen.
 
@@ -58,10 +58,10 @@ Kostenpflichtige Pläne (Subscription oder Lifetime) nutzen KI-Credits statt des
 
 ## Tipps für bessere Ergebnisse
 
-- **Eng zuschneiden.** Wenn nur ein Viertel des Fotos der Inhalt ist, der dich interessiert, schneide es vor dem Upload zu. Claude verschwendet Tokens (und dein Kontingent) mit dem Rest.
+- **Eng zuschneiden.** Wenn nur ein Viertel des Fotos der Inhalt ist, der dich interessiert, schneide es vor dem Upload zu. Die KI verschwendet Tokens (und dein Kontingent) mit dem Rest.
 - **Tageslicht schlägt Neonröhren.** Scharfe, kontrastreiche Fotos werden sauberer extrahiert als dunkle oder verschattete.
 - **Eine Folie pro Foto.** Ein Foto von zwei Lehrbuchseiten auf einmal zwingt das Modell zu wählen, was es priorisiert. Zwei Einzelseiten-Fotos schlagen meist ein Doppelseiten-Foto.
-- **Handschrift funktioniert: ordentliche Handschrift besser.** Wenn deine für einen Freund unleserlich ist, ist sie es auch für Claude.
+- **Handschrift funktioniert: ordentliche Handschrift besser.** Wenn deine für einen Freund unleserlich ist, ist sie es auch für die KI.
 - **Balanced probiert und zu wenige Karten bekommen?** Wechsle zu Dense und lade erneut hoch. Ein erneuter Lauf kostet im kostenlosen Plan einen weiteren Kontingentpunkt, wähle die Dichte also möglichst vor dem ersten Lauf.
 
 ## Wenn etwas nicht funktioniert

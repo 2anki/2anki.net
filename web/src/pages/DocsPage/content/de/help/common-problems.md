@@ -77,11 +77,11 @@ Wenn du irgendwo anders klickst und das Feld verschwindet, wirf die Datei erneut
 
 **Wie du es behebst.** Öffne [Kartenoptionen](/documentation/cards/card-options/) und schalte die Option ein, die zu deiner Quelle passt: für Markdown-Aufzählungshierarchien **Markdown Nested Bullet Points**; für Notion-Exporte ohne Toggles strukturiere deine Quelle um, oder [kontaktiere uns](/documentation/help/contact/) mit einem Beispiel.
 
-## "Claude couldn't find any content to turn into flashcards in this Notion page."
+## "The AI couldn't find any content to turn into flashcards in this Notion page."
 
-**Was du gesehen hast.** Du hast die Claude-KI-Generierung aktiviert, und die Konvertierung schlug mit dieser Meldung fehl.
+**Was du gesehen hast.** Du hast die KI-Generierung aktiviert, und die Konvertierung schlug mit dieser Meldung fehl.
 
-**Warum es passiert ist.** Die Seite, die Claude erhalten hat, war leer oder enthielt nur Layout-Elemente (Buttons, Platzhalter), nichts, das es in eine Frage verwandeln konnte.
+**Warum es passiert ist.** Die Seite, die die KI erhalten hat, war leer oder enthielt nur Layout-Elemente (Buttons, Platzhalter), nichts, das sie in eine Frage verwandeln konnte.
 
 **Wie du es behebst.** Füge der Seite Überschriften mit Erklärungen, Toggle-Listen oder Frage-und-Antwort-Text hinzu, und konvertiere dann erneut.
 

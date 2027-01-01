@@ -47,4 +47,4 @@ If applicable, attach screenshots or a short screen recording.
 
 ## Additional context
 
-Anything else that might help us reproduce the issue: upload IDs, file sizes, whether Claude AI generation was enabled, etc.
+Anything else that might help us reproduce the issue: upload IDs, file sizes, whether AI generation was on, etc.

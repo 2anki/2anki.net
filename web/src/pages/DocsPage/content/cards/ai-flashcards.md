@@ -17,7 +17,7 @@ Notion toggles, Obsidian bullets, a spreadsheet with question and answer columns
 
 ## Generate flashcards with AI
 
-The general-purpose option. Sends your content to Anthropic's Claude and uses the response as your deck.
+The general-purpose option. Sends your content to Anthropic's API and uses the response as your deck.
 
 1. On the upload screen, open the settings panel.
 2. Switch **Generate flashcards with AI** on.
@@ -57,12 +57,12 @@ We send the content to the model only to build your deck. We don't train on it. 
 
 ## Common mistakes
 
-- **Empty PDF.** If the model can't find anything to turn into a card, the conversion fails with _Claude couldn't find any content to turn into flashcards in this Notion page_ (the same message fires for PDFs). Check that the PDF has selectable text. Scanned images won't work without OCR first.
-- **Conflicting options.** Turning on both **Generate flashcards with AI** and the standard toggle options doesn't double the cards. Claude takes over for the whole document.
+- **Empty PDF.** If the model can't find anything to turn into a card, the conversion fails with _The AI couldn't find any content to turn into flashcards in this Notion page_ (the same message fires for PDFs). Check that the PDF has selectable text. Scanned images won't work without OCR first.
+- **Conflicting options.** Turning on both **Generate flashcards with AI** and the standard toggle options doesn't double the cards. The AI takes over for the whole document.
 - **Cost expectation.** Each AI conversion uses model credits on our end. We don't pass per-card pricing through, but very large PDFs may take several minutes to finish.
 
 ## Related
 
 - [Card options](/documentation/cards/card-options/): the rest of the toggles
 - [File formats](/documentation/reference/file-formats/): what PDFs we accept
-- [Limits and quotas](/documentation/help/limits/): Claude AI is a paid option
+- [Limits and quotas](/documentation/help/limits/): AI is a paid option

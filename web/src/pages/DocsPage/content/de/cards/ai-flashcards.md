@@ -17,7 +17,7 @@ Notion-Toggles, Obsidian-Aufzählungen, eine Tabelle mit Frage- und Antwortspalt
 
 ## Karteikarten mit KI erstellen
 
-Die Allzweckoption. Schickt deinen Inhalt an Anthropics Claude und nutzt die Antwort als dein Deck.
+Die Allzweckoption. Schickt deinen Inhalt an die API von Anthropic und nutzt die Antwort als dein Deck.
 
 1. Öffne im Upload-Bildschirm das Einstellungspanel.
 2. Schalte **Karteikarten mit KI erstellen** ein.
@@ -57,12 +57,12 @@ Wir schicken den Inhalt nur an das Modell, um dein Deck zu bauen. Wir trainieren
 
 ## Häufige Fehler
 
-- **Leeres PDF.** Wenn das Modell nichts findet, woraus es eine Karte machen könnte, scheitert die Konvertierung mit _Claude couldn't find any content to turn into flashcards in this Notion page_ (dieselbe Meldung erscheint für PDFs). Prüfe, ob das PDF auswählbaren Text hat. Gescannte Bilder funktionieren ohne vorheriges OCR nicht.
-- **Widersprüchliche Optionen.** Beide einzuschalten, **Karteikarten mit KI erstellen** und die Standard-Toggle-Optionen, verdoppelt die Karten nicht. Claude übernimmt für das ganze Dokument.
+- **Leeres PDF.** Wenn das Modell nichts findet, woraus es eine Karte machen könnte, scheitert die Konvertierung mit _The AI couldn't find any content to turn into flashcards in this Notion page_ (dieselbe Meldung erscheint für PDFs). Prüfe, ob das PDF auswählbaren Text hat. Gescannte Bilder funktionieren ohne vorheriges OCR nicht.
+- **Widersprüchliche Optionen.** Beide einzuschalten, **Karteikarten mit KI erstellen** und die Standard-Toggle-Optionen, verdoppelt die Karten nicht. Die KI übernimmt für das ganze Dokument.
 - **Kostenerwartung.** Jede KI-Konvertierung nutzt auf unserer Seite Modell-Credits. Wir geben keine Preise pro Karte weiter, aber sehr große PDFs können mehrere Minuten bis zum Abschluss brauchen.
 
 ## Verwandt
 
 - [Kartenoptionen](/documentation/cards/card-options/): der Rest der Schalter
 - [Dateiformate](/documentation/reference/file-formats/): welche PDFs wir akzeptieren
-- [Grenzen und Kontingente](/documentation/help/limits/): Claude AI ist eine kostenpflichtige Option
+- [Grenzen und Kontingente](/documentation/help/limits/): KI ist eine kostenpflichtige Option

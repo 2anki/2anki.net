@@ -54,13 +54,13 @@ Der Chat-Lernassistent ist Teil jedes bezahlten Plans — Subscription, Day Pass
 
 Was „Speicherung“ bedeutet, hängt davon ab, welchen Weg du genutzt hast.
 
-### Datei-Upload (ohne Claude AI)
+### Datei-Upload (ohne KI)
 
 Deine Datei liegt nur so lange auf der Festplatte, wie es dauert, das Deck zu bauen. Die `.apkg` wird direkt als Antwort zurückgeschickt — wir behalten keine Kopie. Die temporären Arbeitsdateien werden nach **zwei Stunden** gelöscht.
 
 **Plan:** beliebig (anonym, kostenloses Konto, Subscription, Lifetime — dasselbe Zeitfenster für alle).
 
-### Notion-Konvertierung und Claude-KI-Uploads
+### Notion-Konvertierung und KI-Uploads
 
 Diese Wege bauen dein Deck im Hintergrund und speichern die `.apkg` in unserem Bucket, damit du es unter **Meine Stapel** erneut herunterladen kannst und damit [Sync](/documentation/sync/how-it-works/) etwas zum Aktualisieren hat.
 
@@ -81,7 +81,7 @@ Free deckt die Konvertierungswege ab, die die meisten Leute brauchen: eine Datei
 | Karten pro Monat                               | 100 (21 anonym) | Unbegrenzt                 | Unbegrenzt   | Unbegrenzt |
 | Anonymer Datei-Upload                          | ✓               | ✓                          | ✓            | ✓          |
 | Kontofunktionen (Verlauf, Favoriten, Vorlagen) | Anmeldung nötig | ✓                          | ✓            | ✓          |
-| KI-generierte Karteikarten (Claude)            | —               | ✓                          | ✓            | ✓          |
+| KI-generierte Karteikarten                     | —               | ✓                          | ✓            | ✓          |
 | Chat (Lernassistent)                           | —               | KI-Credits                 | KI-Credits   | KI-Credits |
 | Langzeit-Deckspeicherung                       | 24 h            | aktiver Pass               | aktives Abo  | unbegrenzt |
 | Auto Sync (Notion → Anki)                      | —               | —                          | —            | ✓          |
