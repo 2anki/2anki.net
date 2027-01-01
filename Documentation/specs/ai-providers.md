@@ -5,11 +5,11 @@
 - Designer: one radio group on /account after the cookie settings, hidden when only Anthropic is available; the upload consent line names the provider the server will use.
 - Engineer: carve a `CardModelProvider` interface out of the Anthropic calls with no behaviour change, then one PR per provider behind its own `feature_flags` row; credits are already priced in USD cost, so parity is a pricing-table entry, not a plan change.
 - Agreement: Anthropic stays the default; one provider at a time; an offline quality check gates each one; consent rules unchanged.
-- Conflict: the designer's draft fell back to Claude when a chosen provider is switched off; the PM and engineer refuse instead, because a silent fallback sends the file to the company the user chose to avoid. Resolved as refuse, pending Alexander (open question 3).
+- Conflict: the designer's draft fell back to Claude when a chosen provider is switched off; the PM and engineer refuse instead, because a silent fallback sends the file to the company the user chose to avoid. Resolved as refuse; Alexander confirmed it on 2027-01-01.
 - Resulting plan: interface refactor first, then OpenAI, Gemini and Mistral, each shipped dark and flipped by Alexander after its quality check passes.
 
 ### Outcome
-Share of AI users whose cards come from a provider they chose. Read from `ai_usage_recorded` (one row = one model call, not a user or a card): distinct `userId` with a billable non-Anthropic row over distinct `userId` with any billable row, per 30 days. Guardrails per provider: AI conversion success and `deck_feedback_tapped` happy share no lower than Anthropic's. [NEEDS CLARIFICATION: keep threshold N distinct users per provider; no baseline exists]
+Share of AI users whose cards come from a provider they chose. Read from `ai_usage_recorded` (one row = one model call, not a user or a card): distinct `userId` with a billable non-Anthropic row over distinct `userId` with any billable row, per 30 days. Guardrails per provider: AI conversion success and `deck_feedback_tapped` happy share no lower than Anthropic's. Keep threshold (decided 2027-01-01, the recommended one): a provider stays when at least 10 distinct signed-in users have a billable `ai_usage_recorded` row with its `provider` in the 30 days after its flag flips, and both guardrails hold. Reachable population: signed-in users with any billable `ai_usage_recorded` row in that window while the flag was on, because they could open the picker (`count(distinct userId)` over billable rows between the flip and T+30). Pass holders and the no-account preview are outside it. Power check: the rule has no support- or email-volume condition, so none is needed. Passive use: the verdict reads billable usage rows, which keep coming from a saved choice; `ai_provider_selected` fires only on change, so it is reported but never decides.
 
 ### Goal alignment
 None of simpler, faster or more beautiful directly. It earns its place because a user who distrusts one vendor stops using AI cards; a provider they trust keeps them creating decks on 2anki. A cheaper model also spends fewer credits per card.
@@ -30,7 +30,7 @@ The single-vendor answer in support replies and on the privacy page. Not buildin
 Choose which company's AI writes my cards, once, on /account.
 
 ### Default behavior
-Anthropic for everyone who never opens the picker: `users.ai_provider` is `NULL` and resolves to Anthropic, so existing users, pass holders, the no-account AI preview, MCP and the iOS/Mac app see no change. A chosen provider that is unavailable is never replaced silently (see Open questions).
+Anthropic for everyone who never opens the picker: `users.ai_provider` is `NULL` and resolves to Anthropic, so existing users, pass holders, the no-account AI preview, MCP and the iOS/Mac app see no change. A chosen provider that is unavailable is refused, never replaced (Open question 3).
 
 ### Surface vocabulary
 `/account`, beside `CookieSettings`, reusing `pickerStyles.labeledRow` from the language picker. The upload consent line in `AiChoice` (`web/src/components/AiChoice/AiChoice.tsx`) names the provider.
@@ -39,7 +39,7 @@ Anthropic for everyone who never opens the picker: `users.ai_provider` is `NULL`
 **In.** The card-writing paths a signed-in account's uploads and Notion conversions reach: text chunks (`generateDeckInfo`, via `UploadService` and `PrepareDeck`), PDF page vision (`generateDeckInfoFromPdfImages.ts`) and image/document conversion (`infrastracture/adapters/fileConversion/claudeFileConversion.ts`).
 
 - **Setting.** Migration adds nullable `users.ai_provider text` with a CHECK on `anthropic | openai | gemini | mistral`; `NULL` means Anthropic, so there is no backfill. kanel regenerates `src/data_layer/public/Users.ts` in the same PR. Layers: route `PUT /api/users/ai-provider` → controller → use case (validates the provider is available) → `UsersRepository`. The session payload gains `aiProviders: { selected, available[] }`.
-- **Who picks:** every signed-in AI user. [NEEDS CLARIFICATION: all AI users, including free and gift-credit holders, or paid only?]
+- **Who picks:** every signed-in AI user: free, gift-credit and paid (decided 2027-01-01).
 - **Callers.** The iOS/Mac app calls `/api/upload` with `claudeAIFlashcards`, `/api/chat/*` and `/api/ai/credits` (read in `Laer-Smart/2anki.app` `APIClient.swift`); it sends no provider and shows no Claude-branded copy, so it inherits the account's setting with no app change. MCP converts under the owner's account and does the same. Pass holders have no `users` row and stay on Anthropic.
 
 **Provider interface.** Extract `CardModelProvider` from the Anthropic calls, one implementation per provider under `src/lib/claude/providers/`:
@@ -57,7 +57,7 @@ Anthropic for everyone who never opens the picker: `users.ai_provider` is `NULL`
 
 Structured output stays a JSON array in plain text, so parsing stays shared; JSON mode or tool use per provider is a later change. A generic multi-provider SDK or a router service was considered and rejected: the router adds a subprocessor, which defeats the privacy point, and rewriting the Anthropic path onto an abstraction risks the no-change refactor.
 
-**Card-quality parity.** `scripts/ai-provider-quality.ts`, run by hand (never in CI, never on user data), sends about 12 synthetic fixtures through Anthropic and the candidate with the same prompt: prose notes, a table, a list (one cloze note), heading-driven, field mapping, each card size, media references, a PDF page image, non-English text, LaTeX math, and an image-only document. The candidate passes when, over three runs: every fixture parses with no repair; the existing contract tests (heading-driven, field mapping, card size, cloze, media) pass on its recorded outputs, which become its wire fixtures; card count is within 0.75 to 1.25 of Anthropic's; median chunk latency is at most 1.5 times Anthropic's; and Alexander, reading the two decks side by side with the names hidden, rates it no worse on at least 10 of 12. [NEEDS CLARIFICATION: is Alexander the blind judge, or a rubric scored by a model?]
+**Card-quality parity.** `scripts/ai-provider-quality.ts`, run by hand (never in CI, never on user data), sends about 12 synthetic fixtures through Anthropic and the candidate with the same prompt: prose notes, a table, a list (one cloze note), heading-driven, field mapping, each card size, media references, a PDF page image, non-English text, LaTeX math, and an image-only document. The candidate passes when, over three runs: every fixture parses with no repair; the existing contract tests (heading-driven, field mapping, card size, cloze, media) pass on its recorded outputs, which become its wire fixtures; card count is within 0.75 to 1.25 of Anthropic's; median chunk latency is at most 1.5 times Anthropic's; and a scored rubric, run by an agent on the two decks with the provider names hidden, rates it at parity with Anthropic or better (decided 2027-01-01). The rubric scores each deck on faithfulness to the source, one fact per card, a clear question, and a correct card type, and the script records the per-fixture scores in the PR body.
 
 **Cost envelope** (per provider PR, per `.claude/docs/prod-ops.md` "Model swaps"). Credits are USD cost (`CREDIT_UNIT_USD = 0.01`, `pricing.ts`), so a user spends what the call cost; no plan, price or allowance changes. Each PR:
 - Adds its model to `MODEL_PRICES`, cited from the provider's price page, with its own cache-read and cache-write rates. `CACHE_READ_DISCOUNT` and `CACHE_WRITE_PREMIUM` are Anthropic's. A test fails if any provider model resolves to `FALLBACK_PRICING`, which would bill at $3/$15 silently.
@@ -74,7 +74,7 @@ Structured output stays a JSON array in plain text, so parsing stays shared; JSO
 | Gemini (paid tier only) | No on the paid tier; the unpaid tier trains and may be read by humans | Logged "for a limited period"; no zero retention on this API | Any country | aistudio.google.com/docs/terms and /docs/zdr |
 | Mistral | UNVERIFIED for the API; Labs and preview models may train | UNVERIFIED | EU company; EU hosting for our account UNVERIFIED | legal.mistral.ai/terms/commercial-terms-of-service and /data-processing-addendum |
 
-The Gemini key must sit on a Cloud Billing project: the unpaid tier may not serve EEA, Swiss or UK users and trains on their data. Mistral's EU hosting line ships only once confirmed, and its PR uses no Labs or preview model. [NEEDS CLARIFICATION: does adding each subprocessor need a privacy-policy or DPA update before its flag flips?]
+The Gemini key must sit on a Cloud Billing project: the unpaid tier may not serve EEA, Swiss or UK users and trains on their data. Mistral's EU hosting line ships only once confirmed, and its PR uses no Labs or preview model. The privacy policy and DPA list a provider before its flag flips, so each provider PR updates the privacy policy page (decided 2027-01-01).
 
 **Secrets and flags.** Keys only Alexander holds: `OPENAI_API_KEY`, `GEMINI_API_KEY` and `MISTRAL_API_KEY` (`ANTHROPIC_API_KEY` exists), documented in `src/env.example`. A provider is available only when its `feature_flags` row (`ai_provider_openai`, `ai_provider_gemini`, `ai_provider_mistral`, seeded `false` by migration) is true and its key is non-empty. Otherwise it is missing from `available[]`, never shown disabled. Model ids are code constants: no `*_MODEL` env var, unlike `CLAUDE_FILE_CONVERSION_MODEL`, and no other env toggle.
 
@@ -93,11 +93,11 @@ As a privacy-minded AI user, I want to pick the company that processes my notes,
 - [ ] Chat, chat tagging, AI note types and the no-account preview stay on Anthropic, and their copy keeps naming Anthropic.
 
 ### Open questions
-1. Who may pick (Scope marker).
-2. Should the picker show the cost difference per card, or only company and data location?
-3. Chosen provider down or switched off: refuse (recommended) or fall back to Anthropic with the user's opt-in? [NEEDS CLARIFICATION: refuse or fall back]
-4. Privacy policy and DPA update before the first flip (marker above).
-5. Keep threshold N and the quality judge (markers above).
+1. Who may pick: every AI user, free, gift-credit and paid (decided 2027-01-01).
+2. The picker shows the company and where data is processed, not a cost per card (default taken 2027-01-01).
+3. Chosen provider down or switched off: refuse, make no call and charge nothing. Never fall back to Anthropic (decided 2027-01-01).
+4. The privacy policy and DPA list each provider before its flip; each provider PR updates the page (decided 2027-01-01).
+5. Keep threshold: 10 distinct billable users per provider at T+30 (Outcome). Quality judge: an agent-run scored rubric, parity or better (Card-quality parity).
 
 Surface lifecycle: each provider gets a T+30 keep-or-remove item in `Laer-Smart/follow-ups` at its flip, judged on billable `ai_usage_recorded` rows (which see passive use) over accounts that could reach the picker with that flag on.
 
@@ -108,6 +108,6 @@ Chat, tagging, AI note types and the no-account preview on other providers; a ch
 1. `refactor:` extract `CardModelProvider` and the Anthropic provider; usage gains `provider`. No behaviour change, proven by the existing `ClaudeService.*`, `generateDeckInfoFromPdfImages` and `claudeFileConversion` tests staying green unedited.
 2. `feat:` migration for `users.ai_provider`, the three flag rows (false) and kanel output; route, use case and session field; /account picker and consent line; `ai_provider_selected`. With only Anthropic available, nothing renders.
 3. `chore:` the quality-check script and synthetic fixtures.
-4. `feat:` OpenAI provider: quality result and cost envelope in the body, `OPENAI_API_KEY` in `src/env.example`, a T+30 item and spend reads at flip.
+4. `feat:` OpenAI provider: quality result and cost envelope in the body, `OPENAI_API_KEY` in `src/env.example`, the privacy policy page names OpenAI, a T+30 item and spend reads at flip.
 5. `feat:` Gemini provider, same shape, after OpenAI's T+30 read.
 6. `feat:` Mistral provider, same shape, with EU hosting and training terms confirmed first.
