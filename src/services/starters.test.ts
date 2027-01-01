@@ -160,8 +160,8 @@ describe('community layouts', () => {
     s.tags.includes('community')
   );
 
-  it('ships seven layouts with distinct Anki model ids and sample fields in note order', () => {
-    expect(layouts).toHaveLength(7);
+  it('ships ten layouts with distinct Anki model ids and sample fields in note order', () => {
+    expect(layouts).toHaveLength(10);
     const ids = getStarters().map(({ noteType }) => noteType.id);
     for (const { noteType, previewData } of layouts) {
       expect(ids.filter((id) => id === noteType.id)).toHaveLength(1);

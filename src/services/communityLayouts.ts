@@ -25,6 +25,14 @@ const sources = {
     url: 'https://github.com/anki-boi/True-Anki-MCQ-Note-Template/tree/00e73dfa89d21fab231315fe8cd9cdd344bd10f9',
     copyright: 'Copyright (c) 2025 anki-boi',
   },
+  frenchDelights: {
+    url: 'https://github.com/ShoroukAziz/French-Delights-for-Anki/tree/533d8408e26afcb4efe004faac3500fac0251b2d',
+    copyright: 'Copyright (c) 2020 Shorouk Abdelaziz',
+  },
+  jpMiningNote: {
+    url: 'https://github.com/Aquafina-water-bottle/jp-mining-note/tree/ed40cc1d447a7c3bd216fb7efcccd79845e75c3a',
+    copyright: 'Copyright (c) 2022-2023 Austin S.',
+  },
 } as const;
 
 function licensedStyles(source: keyof typeof sources, styles: string) {
@@ -337,6 +345,112 @@ small { color: #cadaee; }`
 #explanation { padding-top: .65em; border-top: 1px solid #acc3bc; font-size: .92em; }
 .card.nightMode, .card.night_mode { color: #f3f9ff; background: #122827; }
 .nightMode #answer, .night_mode #answer { color: #8de4c1; }`
+    ),
+  },
+  {
+    id: 1000000000027,
+    slug: 'french-delights',
+    name: 'French Delights (Recall)',
+    description:
+      'Recall a French word from its translation, then see it in a sentence.',
+    tags: ['basic', 'language', 'french', 'pastel', 'vocabulary'],
+    previewData: {
+      Translation: 'a butterfly',
+      French: 'un papillon',
+      Type: 'Noun',
+      Example: 'Un papillon se pose sur une fleur.',
+    },
+    front: `<div class="frontCard">
+  {{#Type}}<span class="type">{{Type}}</span>{{/Type}}
+  <div class="prompt">How do you say this in French?</div>
+  <div class="translation">{{Translation}}</div>
+</div>`,
+    back: `<div class="frontCard">
+  <div class="prompt">{{Translation}}</div>
+  <div id="answer" class="translation" lang="fr">{{French}}</div>
+  {{#Example}}<div class="example" lang="fr">{{Example}}</div>{{/Example}}
+</div>`,
+    css: licensedStyles(
+      'frenchDelights',
+      `.card { padding: 1em; font: 18px/1.45 system-ui, sans-serif; color: #372940; background: linear-gradient(76deg, #efb6b7, #aec9e7); text-align: center; }
+.frontCard { box-sizing: border-box; width: 100%; max-width: 30em; margin: auto; padding: 1.15em; border-radius: 15px; background: #fff; box-shadow: 0 4px 14px #44294e12; }
+.type { display: inline-block; border-radius: 1em; padding: .28em .9em; background: #ffe1de; color: #903e4e; font-weight: 600; font-size: .72em; margin-bottom: .8em; }
+.prompt { font-size: .83em; color: #6b536d; }
+.translation { font: bold 1.65em/1.2 Georgia, serif; margin-top: .25em; overflow-wrap: anywhere; }
+.example { margin-top: .65em; font-size: .92em; }
+.card.nightMode, .card.night_mode { background: linear-gradient(76deg, #4a273e, #293b5b); color: #fff8fb; }
+.nightMode .frontCard, .night_mode .frontCard { background: #282437; }
+.nightMode .prompt, .night_mode .prompt { color: #d9c3df; }`
+    ),
+  },
+  {
+    id: 1000000000028,
+    slug: 'prettify-dracula',
+    name: 'Prettify Dracula (Cloze)',
+    description:
+      'Fill in the blank on a dark card. Add examples to the answer.',
+    tags: ['cloze', 'night-mode', 'dracula'],
+    previewData: {
+      Text: 'A {{c1::palindrome}} reads the same forward and backward.',
+      Extra: 'Examples include level, radar and civic.',
+      Topic: 'Wordplay',
+    },
+    front: `<div class="prettify-flashcard">
+  {{#Topic}}<div class="prettify-tag">{{Topic}}</div>{{/Topic}}
+  <div class="prettify-field">{{cloze:Text}}</div>
+</div>`,
+    back: `<div class="prettify-flashcard">
+  <div class="prettify-field">{{cloze:Text}}</div>
+  {{#Extra}}<hr id="answer"><div class="prettify-extra">{{Extra}}</div>{{/Extra}}
+</div>`,
+    css: licensedStyles(
+      'prettify',
+      `.card { font: 19px/1.45 system-ui, sans-serif; text-align: left; color: #f8f8f2; background: #1d1f27; padding: 1em; }
+.prettify-flashcard { margin: auto; padding: 1em 1.2em; width: 100%; max-width: 40em; box-sizing: border-box; background: #282a36; border: 1px solid #44475a; border-radius: .5em; overflow-wrap: anywhere; }
+.prettify-tag { display: inline-block; font-size: .7em; color: #282a36; background: #bd93f9; border-radius: .45em; padding: .2em .7em; margin-bottom: .9em; }
+.cloze { color: #8be9fd; font-weight: bold; }
+.prettify-field b { color: #ff79c6; }
+.prettify-field i { color: #f1fa8c; }
+hr#answer { border: 0; border-top: 1px solid #6272a4; margin: .7em 0; }
+.prettify-extra { font-size: .85em; color: #e2dcf0; }`
+    ),
+  },
+  {
+    id: 1000000000029,
+    slug: 'jp-mining-sentence',
+    name: 'JP Mining Note (Sentence)',
+    description:
+      'Read a Japanese sentence, then check the highlighted word’s reading and meaning.',
+    tags: ['basic', 'language', 'japanese', 'vocabulary', 'sentence'],
+    previewData: {
+      Sentence: '今日は<b>晴れ</b>です。',
+      Word: '晴れ',
+      WordReading: 'はれ',
+      Definition: 'Clear weather',
+      Translation: 'It’s sunny today.',
+    },
+    front: `<div class="expression-box" lang="ja">
+  <div class="expression--sentence highlight-bold">{{Sentence}}</div>
+</div>`,
+    back: `<div class="expression-box">
+  <div class="expression--word" id="answer" lang="ja"><ruby>{{Word}}{{#WordReading}}<rt>{{WordReading}}</rt>{{/WordReading}}</ruby></div>
+  <div class="definition">{{Definition}}</div>
+  <div class="highlight-bold" lang="ja">{{Sentence}}</div>
+  {{#Translation}}<div class="translation">{{Translation}}</div>{{/Translation}}
+</div>`,
+    css: licensedStyles(
+      'jpMiningNote',
+      `.card { font: 18px/1.5 system-ui, sans-serif; text-align: center; color: #232635; background: #fff; padding: 1em; }
+.expression-box { width: 100%; max-width: 36em; margin: auto; }
+.expression--sentence { font-size: clamp(23px, 7vw, 36px); line-height: 1.8; }
+.expression--word { font-size: 1.6em; line-height: 1.4; }
+.highlight-bold b, rt { color: #4058cf; }
+rt { font-weight: 500; }
+.definition { margin: .3em 0 .65em; padding-bottom: .55em; border-bottom: 1px solid #dce1f2; }
+.translation { font-size: .85em; color: #58617a; }
+.card.nightMode, .card.night_mode { color: #f8f9ff; background: #20212b; }
+.nightMode .highlight-bold b, .night_mode .highlight-bold b, .nightMode rt, .night_mode rt { color: #a0b7ff; }
+.nightMode .translation, .night_mode .translation { color: #c7cfe3; }`
     ),
   },
 ];
