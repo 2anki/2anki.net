@@ -231,7 +231,14 @@ describe('emitLandingPages', () => {
     const rootAt = html.indexOf('<div id="root">');
     const head = html.slice(0, rootAt);
     const body = html.slice(rootAt);
-    const faqs = CONVERT_LANDING_PAGES.get('txt-to-anki')?.faqs ?? [];
+    const txtCopy = CONVERT_LANDING_PAGES.get('txt-to-anki');
+    expect(body).toContain(
+      `<p class="pre-subhead">${(txtCopy?.subhead ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')}</p>`
+    );
+    const faqs = txtCopy?.faqs ?? [];
     expect(faqs.map((faq) => faq.q)).toContain(
       'Can I write questions and answers instead?'
     );

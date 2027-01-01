@@ -1147,12 +1147,12 @@ const txtToAnki: LandingCopy = {
     'Upload a plain text or Markdown file and download an Anki deck. Question-and-answer lines become cards you can edit in Anki in seconds.',
   h1: 'Text file to Anki: turn a plain .txt list into flashcards',
   subhead:
-    'Upload a plain .txt or .md file and download a .apkg deck. Term-and-definition lines become cards you can edit in Anki.',
+    "Upload a plain .txt or .md file and download a .apkg deck. Each line with a term and its meaning becomes a card, like 'Mitochondria - the powerhouse of the cell'. A line of prose with no separator makes no card.",
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'How should I format each line in the .txt file?',
-      a: "Put the term and its meaning on one line, separated by ' - ' or ' = ' (a space on each side), or by a Tab. For example: 'Mitochondria - the powerhouse of the cell'. Each line becomes one card.",
+      a: "Put the term and its meaning on one line, with a separator between them: ' - ' or ' = ' (a space on each side), a Tab, a colon and a space, a double colon (::), a full-width colon (：), or an en or em dash with a space on each side. For example: 'Mitochondria - the powerhouse of the cell' or 'Mitochondria: the powerhouse of the cell'. Each line becomes one card. Use the same separator on every line. With ::, a colon, a full-width colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines.",
     },
     {
       q: 'Can I write questions and answers instead?',
@@ -1160,7 +1160,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Will plain paragraphs of notes become cards?',
-      a: "No. A line needs a separator (' - ', ' = ', or a Tab), or a Q: and A: pair, to split into a front and back. A prose line with no separator is skipped instead of becoming a blank card. If you have running notes, add the separator or use a bullet structure.",
+      a: "No. A card needs a line with a term, a separator and its meaning, or a Q: and A: pair. A line of prose with no separator is skipped instead of becoming a blank card. In a file that is mostly paragraphs, a line split by ::, a colon or an en or em dash makes no card, but a line with ' - ' or ' = ' still does. If you have running notes, rewrite them as one term and its meaning per line.",
     },
     {
       q: 'Can I make cloze deletion cards from a text file?',
@@ -1172,7 +1172,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Is .md any different from .txt?',
-      a: 'A little. A .txt is read line by line, in the shapes above. A .md is read as Markdown first, so its nested bullets and its headings with text under them can become cards too.',
+      a: "A little. A .txt is read line by line, in the shapes above. A .md is read as Markdown first, so its nested bullets and its headings with text under them can become cards too. In a .md, a single colon, a full-width colon and an en or em dash do not split a line: use ' - ' or '::' there.",
     },
   ],
 };

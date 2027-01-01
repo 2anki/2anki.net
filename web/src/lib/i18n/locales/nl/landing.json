@@ -2045,7 +2045,7 @@
     },
     "convert-txt-to-anki": {
       "h1": "Tekstbestand naar Anki: maak flashcards van een gewone .txt-lijst",
-      "subhead": "Upload een gewoon .txt- of .md-bestand en download een .apkg-deck. Regels met een term en definitie worden kaarten die je in Anki kunt bewerken.",
+      "subhead": "Upload een gewoon .txt- of .md-bestand en download een .apkg-deck. Elke regel met een term en de betekenis wordt een kaart, zoals 'Mitochondriën - de energiecentrale van de cel'. Een regel lopende tekst zonder scheidingsteken levert geen kaart op.",
       "whatComesAcross": {
         "0": {
           "title": "Clozes blijven klikbaar",
@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Hoe moet ik elke regel in het .txt-bestand opmaken?",
-          "a": "Zet de term en de betekenis op één regel, gescheiden door ' - ' of ' = ' (met een spatie aan elke kant), of door een Tab. Bijvoorbeeld: 'Mitochondriën - de energiecentrale van de cel'. Elke regel wordt één kaart."
+          "a": "Zet de term en de betekenis op één regel, met een scheidingsteken ertussen: ' - ' of ' = ' (met een spatie aan elke kant), een Tab, een dubbele punt met een spatie erna, twee dubbele punten (::), een dubbele punt van volle breedte (：), of een en- of em-dash met een spatie aan elke kant. Bijvoorbeeld: 'Mitochondriën - de energiecentrale van de cel' of 'Mitochondriën: de energiecentrale van de cel'. Elke regel wordt één kaart. Gebruik op elke regel hetzelfde scheidingsteken. Met ::, een dubbele punt, een dubbele punt van volle breedte of een en- of em-dash mag de term tot 80 tekens lang zijn, en moeten de meeste regels in het bestand termregels zijn."
         },
         "1": {
           "q": "Kan ik in plaats daarvan vragen en antwoorden schrijven?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Worden gewone alinea's uit mijn aantekeningen kaarten?",
-          "a": "Nee. Een regel heeft een scheidingsteken nodig (' - ', ' = ' of een Tab), of een paar Q: en A:, om in een voor- en achterkant te splitsen. Een regel lopende tekst zonder scheidingsteken wordt overgeslagen in plaats van een lege kaart te worden. Heb je doorlopende aantekeningen, voeg dan het scheidingsteken toe of gebruik een opsommingsstructuur."
+          "a": "Nee. Een kaart heeft een regel nodig met een term, een scheidingsteken en de betekenis, of een paar Q: en A:. Een regel lopende tekst zonder scheidingsteken wordt overgeslagen in plaats van een lege kaart te worden. In een bestand dat vooral uit alinea's bestaat, levert een regel met ::, een dubbele punt of een en- of em-dash geen kaart op, maar een regel met ' - ' of ' = ' wel. Heb je doorlopende aantekeningen, herschrijf ze dan als één term en de betekenis per regel."
         },
         "3": {
           "q": "Kan ik clozekaarten maken van een tekstbestand?",
@@ -2091,7 +2091,7 @@
         },
         "5": {
           "q": "Is .md anders dan .txt?",
-          "a": "Een beetje. Een .txt wordt regel voor regel gelezen, in de vormen hierboven. Een .md wordt eerst als Markdown gelezen, dus ook de geneste opsommingstekens en de koppen met tekst eronder kunnen kaarten worden."
+          "a": "Een beetje. Een .txt wordt regel voor regel gelezen, in de vormen hierboven. Een .md wordt eerst als Markdown gelezen, dus ook de geneste opsommingstekens en de koppen met tekst eronder kunnen kaarten worden. In een .md splitsen een enkele dubbele punt, een dubbele punt van volle breedte en een en- of em-dash een regel niet: gebruik daar ' - ' of '::'."
         }
       },
       "relatedLinks": {
