@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import type { CardModelProviderId } from './providers/CardModelProvider';
+
 export interface ConversionCacheKeyInput {
   content: string;
   mediaFiles: string[];
@@ -9,6 +11,7 @@ export interface ConversionCacheKeyInput {
   fieldMapping?: unknown;
   comprehensive?: boolean;
   isPaying?: boolean;
+  provider: CardModelProviderId;
   model: string;
   promptVersion: string;
   documentDeckName?: string;
@@ -24,6 +27,12 @@ export interface ConversionResultCacheSave<T> {
 export interface ConversionResultCacheStore<T> {
   get(key: string): Promise<T | undefined>;
   save(entry: ConversionResultCacheSave<T>): Promise<void>;
+}
+
+function providerKeyPart(
+  provider: CardModelProviderId
+): CardModelProviderId | undefined {
+  return provider === 'anthropic' ? undefined : provider;
 }
 
 function normalizeContent(content: string): string {
@@ -52,6 +61,9 @@ export function buildConversionCacheKey(
     // Dropped from the JSON when undefined, so a document sent as one chunk
     // keeps the key it had before chunked documents were given one deck name.
     documentDeckName: input.documentDeckName,
+    // Dropped from the JSON for Anthropic, so the entries written before a
+    // second provider existed keep their keys and stay valid.
+    provider: providerKeyPart(input.provider),
   });
   return createHash('sha256').update(canonical).digest('hex');
 }
@@ -98,6 +110,7 @@ export async function withConversionResultCache<T>(
   if (cached != null) {
     console.log('[Claude] conversion cache hit', {
       key: key.slice(0, 12),
+      provider: keyInput.provider,
       model: keyInput.model,
     });
     return cached;
