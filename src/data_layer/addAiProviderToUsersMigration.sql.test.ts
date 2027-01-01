@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises';
 import knex from 'knex';
 
 const migration = require('../../migrations/20270101120000_add_ai_provider_to_users.js');
+const {
+  READONLY_GRANTS_SCRIPT,
+} = require('../../migrations/support/readonlyGrants.js');
 
 const PROVIDER_FLAGS = [
   'ai_provider_openai',
@@ -24,7 +28,7 @@ describe('20270101120000 add ai_provider to users', () => {
     capturedSql = [];
   });
 
-  const recordingKnex = () =>
+  const recordingKnex = ({ readonlyRolePresent = false } = {}) =>
     Object.assign(
       (table: string) => {
         const builder = db(table);
@@ -39,6 +43,11 @@ describe('20270101120000 add ai_provider to users', () => {
       {
         raw: (sql: string) => {
           capturedSql.push(sql);
+          if (sql.includes('pg_roles')) {
+            return Promise.resolve({
+              rows: [{ present: readonlyRolePresent }],
+            });
+          }
           return Promise.resolve({ rows: [] });
         },
       }
@@ -48,9 +57,22 @@ describe('20270101120000 add ai_provider to users', () => {
     await migration.up(recordingKnex());
 
     const column = capturedSql.find((sql) => /add column/i.test(sql));
-    expect(column).toBe(
-      'ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_provider text'
-    );
+    expect(column).toBe('ALTER TABLE users ADD COLUMN ai_provider text');
+  });
+
+  it('reruns the read-only grants last, so prod-sql.sh can read the new column', async () => {
+    await migration.up(recordingKnex({ readonlyRolePresent: true }));
+
+    const grantsScript = await readFile(READONLY_GRANTS_SCRIPT, 'utf8');
+    expect(capturedSql.at(-1)).toBe(grantsScript);
+  });
+
+  it('skips the grants where the read-only role does not exist', async () => {
+    await migration.up(recordingKnex({ readonlyRolePresent: false }));
+
+    const grantsScript = await readFile(READONLY_GRANTS_SCRIPT, 'utf8');
+    expect(capturedSql).not.toContain(grantsScript);
+    expect(capturedSql.at(-1)).toMatch(/pg_roles/);
   });
 
   it('allows only the four providers, without scanning existing rows', async () => {
