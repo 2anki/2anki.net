@@ -357,6 +357,29 @@ describe('Backend', () => {
         {}
       );
     });
+
+    it.each([
+      [
+        'a provider refusal',
+        { code: 'ai_provider_unavailable', message: 'Pick another provider.' },
+        'Pick another provider.',
+      ],
+      [
+        'a gone workspace',
+        { code: 'workspace_gone', error: 'Workspace files are gone' },
+        'Workspace files are gone',
+      ],
+    ])('throws the status, code and text of %s', async (_label, body, text) => {
+      vi.mocked(api.post).mockResolvedValue(
+        createMockResponse(409, false, 'Conflict', body)
+      );
+
+      await expect(backend.restartClaudeJob('abc-123')).rejects.toMatchObject({
+        status: 409,
+        code: body.code,
+        message: text,
+      });
+    });
   });
 
   describe('resetUserCardOptions', () => {

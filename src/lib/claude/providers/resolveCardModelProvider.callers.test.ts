@@ -316,6 +316,23 @@ describe('the card-writing calls of an account that picked an AI provider', () =
     }
   );
 
+  it('photo to deck for a signed-out owner goes to Anthropic', async () => {
+    storedAiProviderChoices.set(USER, 'openai');
+
+    await new PhotoToFlashcardsUseCase().generateCards({
+      imageBase64: Buffer.from('fake photo bytes').toString('base64'),
+      mediaType: 'image/png',
+      deckName: 'Photo',
+      owner: 'anon-visitor',
+      isPaying: true,
+      imageDimensions: { width: 200, height: 200 },
+    });
+
+    expect(captured.map((body) => body.model)).toEqual([
+      expect.stringMatching(/^claude-/),
+    ]);
+  });
+
   it.each(surfaces)(
     '$name still goes to Anthropic for an account that picked Anthropic',
     async (surface) => {

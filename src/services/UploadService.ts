@@ -1593,7 +1593,7 @@ class UploadService {
     if (providerRefusal != null) {
       res.status(409).json({
         code: providerRefusal.code,
-        error: providerRefusal.message,
+        message: providerRefusal.message,
       });
       return;
     }

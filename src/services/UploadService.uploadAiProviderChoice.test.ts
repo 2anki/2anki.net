@@ -1,7 +1,10 @@
 import { vi } from 'vitest';
 import type express from 'express';
 
-const { mockStreamFn } = vi.hoisted(() => ({ mockStreamFn: vi.fn() }));
+const { mockStreamFn, mockCreateFn } = vi.hoisted(() => ({
+  mockStreamFn: vi.fn(),
+  mockCreateFn: vi.fn(),
+}));
 
 vi.mock('@anthropic-ai/sdk', async () => {
   const actual =
@@ -12,7 +15,7 @@ vi.mock('@anthropic-ai/sdk', async () => {
     ...actual,
     __esModule: true,
     default: vi.fn().mockImplementation(function () {
-      return { messages: { stream: mockStreamFn } };
+      return { messages: { stream: mockStreamFn, create: mockCreateFn } };
     }),
   };
 });
@@ -73,8 +76,12 @@ import { aiBudgetEdge, resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
 import { storedAiProviderChoices } from '../test/fakes/aiProviderChoices';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProviderUnavailableError';
 import { track } from './events/track';
+import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 
 const OWNER = 53;
+
+const ONE_BY_ONE_PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const noFeatureFlags: IFeatureFlagsRepository = {
   getAll: () => Promise.resolve([]),
@@ -95,6 +102,7 @@ function giftReaderSpies() {
 
 function mimetypeOf(name: string): string {
   if (name.endsWith('.pdf')) return 'application/pdf';
+  if (name.endsWith('.png')) return 'image/png';
   return 'text/markdown';
 }
 
@@ -124,11 +132,15 @@ async function upload(
     {} as IUploadRepository,
     jobs as unknown as JobRepository,
     users as unknown as UsersRepository,
-    ...fakeUploadServiceDeps(),
+    ...fakeUploadServiceDeps({
+      photoToFlashcards: new PhotoToFlashcardsUseCase(),
+    }),
     undefined,
     () => giftReaders
   );
-  const buffer = Buffer.from('# Kidney\n\n- What filters blood? The nephron');
+  const buffer = fileName.endsWith('.png')
+    ? Buffer.from(ONE_BY_ONE_PNG_BASE64, 'base64')
+    : Buffer.from('# Kidney\n\n- What filters blood? The nephron');
   const req = {
     files: [
       {
@@ -164,6 +176,7 @@ describe('an upload from an owner whose stored AI provider is not offered', () =
   beforeEach(() => {
     resetAiBudgetEdge();
     mockStreamFn.mockReset();
+    mockCreateFn.mockReset();
     vi.mocked(track).mockClear();
     storedAiProviderChoices.set(OWNER, 'openai');
     vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -228,4 +241,24 @@ describe('an upload from an owner whose stored AI provider is not offered', () =
     expect(jobs.create).not.toHaveBeenCalled();
     expect(mockStreamFn).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a free owner', {}],
+    ['a paying owner', { subscriber: true }],
+  ])(
+    '%s dropping a single photo with AI cards off gets a 409 before any credit is read, with no model call',
+    async (_label, locals) => {
+      const { res, jobs } = await upload(locals, 'slide.png', {});
+
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json).toHaveBeenCalledWith({
+        code: 'ai_provider_unavailable',
+        message: AI_PROVIDER_UNAVAILABLE_MESSAGE,
+      });
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+      expect(jobs.create).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+      expect(mockStreamFn).not.toHaveBeenCalled();
+    }
+  );
 });
