@@ -374,6 +374,17 @@ describe('HomePage (anonymous)', () => {
     expect(trackMock).toHaveBeenCalledWith('home_card_options_link_clicked');
   });
 
+  it('names Anthropic API as the writer in the no-toggles FAQ answer', () => {
+    renderHome();
+    openQuestion('My notes have no toggles or headings. Will it work?');
+
+    expect(
+      screen.getByText(
+        /Anthropic's API reads the text in your file and writes the cards/
+      )
+    ).toBeVisible();
+  });
+
   it('lists popular conversions linking the Notion pillar, PDF, and the hub', () => {
     renderHome();
     expect(

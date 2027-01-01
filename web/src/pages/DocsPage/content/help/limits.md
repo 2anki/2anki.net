@@ -39,7 +39,7 @@ PDFs over the free limit fail with: _This file has more than 100 pages, over the
 
 ## AI-generated flashcards
 
-The **Generate flashcards with Claude AI** card option is part of every paid plan: Subscription, Day Pass, Week Pass, Semester Pass, and Lifetime. Free accounts see the toggle but the conversion falls back to the standard parser.
+The **Generate flashcards with AI** card option is part of every paid plan: Subscription, Day Pass, Week Pass, Semester Pass, and Lifetime. Free accounts see the toggle but the conversion falls back to the standard parser.
 
 ## Chat
 
