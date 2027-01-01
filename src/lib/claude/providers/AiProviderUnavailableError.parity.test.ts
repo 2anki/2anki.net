@@ -11,7 +11,7 @@ function readWebMarker(name: string): string | undefined {
     ),
     'utf8'
   );
-  return new RegExp(`const ${name} = "([^"]+)";`).exec(source)?.[1];
+  return new RegExp(`const ${name} =\\s*"([^"]+)";`).exec(source)?.[1];
 }
 
 describe('AI provider unavailable marker, server and web', () => {
