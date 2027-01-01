@@ -19,6 +19,7 @@ import {
 import { errorName } from '../../lib/log/errorName';
 import {
   aiProviderSubjectOf,
+  assertAiProviderChoiceBuilt,
   resolveCardModelProvider,
 } from '../../lib/claude/providers/resolveCardModelProvider';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
@@ -831,10 +832,8 @@ export class PhotoToFlashcardsUseCase {
     input: PhotoToFlashcardsInput
   ): Promise<PhotoVisionCards> {
     const userId = ownerToUserId(input.owner);
-    const provider = await resolveCardModelProvider(
-      aiProviderSubjectOf(userId),
-      getAnthropicClient()
-    );
+    const subject = aiProviderSubjectOf(userId);
+    await assertAiProviderChoiceBuilt(subject);
 
     if (!input.isPaying && (await this.losesFreePhotos(userId))) {
       console.info(
@@ -871,6 +870,10 @@ export class PhotoToFlashcardsUseCase {
       throw makePayloadTooLargeError();
     }
 
+    const provider = await resolveCardModelProvider(
+      subject,
+      getAnthropicClient()
+    );
     const mcqEnabled = (input.mcqEnabled ?? false) && input.isPaying;
     const mode = input.mode ?? DEFAULT_PHOTO_MODE;
 
