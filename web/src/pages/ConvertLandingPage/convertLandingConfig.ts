@@ -1152,7 +1152,7 @@ const txtToAnki: LandingCopy = {
   faqs: [
     {
       q: 'How should I format each line in the .txt file?',
-      a: "Put the term and its meaning on one line, with a separator between them: ' - ' or ' = ' (a space on each side), a Tab, a colon and a space, a double colon (::), a full-width colon (：), or an en or em dash with a space on each side. For example: 'Mitochondria - the powerhouse of the cell' or 'Mitochondria: the powerhouse of the cell'. Each line becomes one card. Use the same separator on every line. With ::, a colon, a full-width colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines.",
+      a: "Put the term and its meaning on one line, with a separator between them: ' - ' or ' = ' (a space on each side), a Tab, a colon and a space, a double colon (::), a full-width colon (：), or an en or em dash with a space on each side. For example: 'Mitochondria - the powerhouse of the cell' or 'Mitochondria: the powerhouse of the cell'. Each line becomes one card. Use the same separator on every line. With ::, a colon, a full-width colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines. With a Tab, most lines in the file need a Tab.",
     },
     {
       q: 'Can I write questions and answers instead?',

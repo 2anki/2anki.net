@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Hoe moet ik elke regel in het .txt-bestand opmaken?",
-          "a": "Zet de term en de betekenis op één regel, met een scheidingsteken ertussen: ' - ' of ' = ' (met een spatie aan elke kant), een Tab, een dubbele punt met een spatie erna, twee dubbele punten (::), een dubbele punt van volle breedte (：), of een en- of em-dash met een spatie aan elke kant. Bijvoorbeeld: 'Mitochondriën - de energiecentrale van de cel' of 'Mitochondriën: de energiecentrale van de cel'. Elke regel wordt één kaart. Gebruik op elke regel hetzelfde scheidingsteken. Met ::, een dubbele punt, een dubbele punt van volle breedte of een en- of em-dash mag de term tot 80 tekens lang zijn, en moeten de meeste regels in het bestand termregels zijn."
+          "a": "Zet de term en de betekenis op één regel, met een scheidingsteken ertussen: ' - ' of ' = ' (met een spatie aan elke kant), een Tab, een dubbele punt met een spatie erna, twee dubbele punten (::), een dubbele punt van volle breedte (：), of een en- of em-dash met een spatie aan elke kant. Bijvoorbeeld: 'Mitochondriën - de energiecentrale van de cel' of 'Mitochondriën: de energiecentrale van de cel'. Elke regel wordt één kaart. Gebruik op elke regel hetzelfde scheidingsteken. Met ::, een dubbele punt, een dubbele punt van volle breedte of een en- of em-dash mag de term tot 80 tekens lang zijn, en moeten de meeste regels in het bestand termregels zijn. Met een Tab moeten de meeste regels in het bestand een Tab bevatten."
         },
         "1": {
           "q": "Kan ik in plaats daarvan vragen en antwoorden schrijven?",

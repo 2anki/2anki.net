@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Como devo formatar cada linha do arquivo .txt?",
-          "a": "Coloque o termo e o significado em uma linha, com um separador entre eles: ' - ' ou ' = ' (com um espaço de cada lado), um Tab, dois-pontos seguidos de um espaço, dois-pontos duplos (::), dois-pontos de largura total (：), ou uma meia-risca ou um travessão com um espaço de cada lado. Por exemplo: 'Mitocôndria - a usina de energia da célula' ou 'Mitocôndria: a usina de energia da célula'. Cada linha vira um cartão. Use o mesmo separador em todas as linhas. Com ::, dois-pontos, dois-pontos de largura total, uma meia-risca ou um travessão, o termo pode ter até 80 caracteres, e a maioria das linhas do arquivo precisa ser de termos."
+          "a": "Coloque o termo e o significado em uma linha, com um separador entre eles: ' - ' ou ' = ' (com um espaço de cada lado), um Tab, dois-pontos seguidos de um espaço, dois-pontos duplos (::), dois-pontos de largura total (：), ou uma meia-risca ou um travessão com um espaço de cada lado. Por exemplo: 'Mitocôndria - a usina de energia da célula' ou 'Mitocôndria: a usina de energia da célula'. Cada linha vira um cartão. Use o mesmo separador em todas as linhas. Com ::, dois-pontos, dois-pontos de largura total, uma meia-risca ou um travessão, o termo pode ter até 80 caracteres, e a maioria das linhas do arquivo precisa ser de termos. Com um Tab, a maioria das linhas do arquivo precisa ter um Tab."
         },
         "1": {
           "q": "Posso escrever perguntas e respostas no lugar?",
