@@ -142,6 +142,20 @@ describe('MindmapEditor', () => {
     setInnerWidth(1024);
   });
 
+  it('offers retry and a way back without an editable blank graph on load failure', async () => {
+    const refetch = vi.fn();
+    mockUseMindmapById.mockReturnValue({ isError: true, refetch });
+    const { MindmapEditor } = await import('./MindmapEditor');
+    render(createElement(MindmapEditor), { wrapper });
+    expect(screen.queryByTestId('react-flow')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Mind maps' })).toHaveAttribute(
+      'href',
+      '/mindmaps'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it('renders without crashing', async () => {
     const { MindmapEditor } = await import('./MindmapEditor');
     render(createElement(MindmapEditor), { wrapper });

@@ -250,6 +250,42 @@ test.describe('fixed bars and full-height layouts at 360px', () => {
     await expectAboveBanner(page.locator('[class*="saveBar"]').first(), banner);
   });
 
+  test('Arabic mind map tools leave Fit view clear at 375px', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await useLanguage(page, 'ar');
+    await mockBackend(page, true);
+    const saves: string[] = [];
+    page.on('request', (request) => {
+      if (
+        request.method() === 'PATCH' &&
+        request.url().endsWith('/mindmaps/map-1')
+      )
+        saves.push(request.url());
+    });
+    await page.goto('/mindmaps/map-1');
+    const fit = page.locator('.react-flow__controls-fitview');
+    const add = page.getByRole('button', { name: 'أضف عقدة فرعية' });
+    await expect(add).toBeVisible();
+    await expectAboveBanner(add, page.getByTestId('cookie-banner'));
+    const controls = await boxOf(page.locator('.react-flow__controls'));
+    for (const action of [
+      add,
+      page.getByRole('button', { name: 'رتّب التخطيط', exact: true }),
+    ]) {
+      expect((await boxOf(action)).x).toBeGreaterThan(
+        controls.x + controls.width
+      );
+    }
+    await fit.tap();
+    await expect(page.getByText('تم تحديث التخطيط')).toHaveCount(0);
+    await expect(
+      page.getByTestId('editor-canvas').locator('textarea')
+    ).toHaveCount(0);
+    expect(saves).toEqual([]);
+  });
+
   test('/mindmaps/:id editor ends above the banner', async ({ page }) => {
     await mockBackend(page, true);
     await page.goto('/mindmaps/map-1');

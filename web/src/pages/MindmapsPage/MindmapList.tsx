@@ -15,9 +15,10 @@ import { ConfirmDeleteButton } from '../DownloadsPage/components/ConfirmDeleteBu
 import { track } from '../../lib/analytics/track';
 
 export function MindmapList() {
-  const { t } = useTranslation('tools');
+  const { t, i18n } = useTranslation('tools');
   const navigate = useNavigate();
-  const { data, isLoading } = useMindmapList();
+  const { data, isLoading, isError, isFetching, refetch } = useMindmapList();
+  const [topic, setTopic] = useState('');
   const createMindmap = useCreateMindmap();
   const deleteMindmap = useDeleteMindmap();
   const [showLimitModal, setShowLimitModal] = useState(false);
@@ -56,11 +57,15 @@ export function MindmapList() {
     setCreateFailed(false);
     setSignedOut(false);
     try {
-      const created = await createMindmap.mutateAsync(t('mindmaps.untitled'));
-      if (created?.id != null) {
-        track('mindmap_created');
-        navigate(`/mindmaps/${created.id}`);
+      const created = await createMindmap.mutateAsync(
+        topic.trim() || t('mindmaps.untitled')
+      );
+      if (created?.id == null) {
+        setCreateFailed(true);
+        return;
       }
+      track('mindmap_created');
+      navigate(`/mindmaps/${created.id}`);
     } catch (error) {
       if (error instanceof MindmapMapLimitError) {
         setRefusedMapLimit(error.limit);
@@ -86,60 +91,92 @@ export function MindmapList() {
     );
   }
 
-  if (isLoading) {
-    return (
-      <div className={shared.page}>
-        <p
-          style={{
-            fontSize: 'var(--text-sm)',
-            color: 'var(--color-text-secondary)',
-          }}
-        >
-          {t('mindmaps.readingMaps')}
-        </p>
-      </div>
-    );
-  }
-
+  const empty = data?.maps.length === 0;
+  const dateFormat = new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: 'medium',
+  });
   return (
-    <div className={shared.page}>
-      <div
-        className={shared.pageHeader}
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: '1rem',
-          flexWrap: 'wrap',
-        }}
-      >
+    <div className={styles.page}>
+      <header className={styles.header}>
         <div>
           <h1 className={shared.title}>{t('mindmaps.title')}</h1>
           <p className={shared.subtitle}>{t('mindmaps.subtitle')}</p>
         </div>
-        <button
-          type="button"
-          onClick={handleNewMap}
-          disabled={createMindmap.isPending}
-          className={`${shared.btnPrimary} ${shared.btnInline}`}
-        >
-          {t('mindmaps.newMap')}
-        </button>
-      </div>
+        {data != null && (
+          <div className={empty ? styles.start : undefined}>
+            {empty && (
+              <div className={styles.example} aria-hidden="true">
+                <span className={styles.root}>{t('mindmaps.cell')}</span>
+                <span>{t('mindmaps.nucleus')}</span>
+                <span>{t('mindmaps.membrane')}</span>
+              </div>
+            )}
+            <form
+              className={styles.create}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleNewMap();
+              }}
+            >
+              <label className={styles.topic}>
+                {t('mindmaps.topic')}
+                <input
+                  type="text"
+                  value={topic}
+                  placeholder={t('mindmaps.untitled')}
+                  data-hj-suppress
+                  autoComplete="off"
+                  maxLength={120}
+                  disabled={createMindmap.isPending}
+                  onChange={(event) => setTopic(event.target.value)}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={createMindmap.isPending}
+                className={`${shared.btnPrimary} ${shared.btnInline}`}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                >
+                  <path
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    d="M8 2v12M2 8h12"
+                  />
+                </svg>
+                {t('mindmaps.newMap')}
+              </button>
+            </form>
+          </div>
+        )}
+      </header>
+
+      {isLoading && (
+        <p role="status" className={shared.subtitle}>
+          {t('mindmaps.readingMaps')}
+        </p>
+      )}
+      {isError && (
+        <div role="alert" className={styles.error}>
+          <span>{t('mindmaps.loadFailed')}</span>
+          <button
+            type="button"
+            className={`${shared.btnOutline} ${shared.btnInline}`}
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            {t('mindmaps.tryAgain')}
+          </button>
+        </div>
+      )}
 
       {createFailed && (
-        <div
-          role="alert"
-          className={shared.notificationDanger}
-          style={{
-            marginBottom: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div role="alert" className={styles.error}>
           <span>
             {signedOut
               ? t('mindmaps.createSignedOut')
@@ -167,77 +204,92 @@ export function MindmapList() {
       )}
 
       {nearCap && !atCap && (
-        <div
-          className={shared.notificationInfo}
-          style={{ marginBottom: '1rem' }}
-        >
+        <p className={styles.limit}>
           {t('mindmaps.monthlyLimit', {
             count: data?.access.freeMapLimit ?? 3,
           })}
-        </div>
+        </p>
       )}
 
       {deleteFailed && (
-        <div
-          role="alert"
-          className={shared.alertDanger}
-          style={{ marginBottom: '1rem' }}
-        >
+        <div role="alert" className={styles.error}>
           {t('mindmaps.deleteFailed')}
         </div>
       )}
 
-      {data?.maps.length === 0 && (
-        <div className={shared.emptyState}>
-          <p
-            style={{
-              marginBottom: '1rem',
-              color: 'var(--color-text-primary)',
-              fontSize: 'var(--text-sm)',
-            }}
-          >
-            {t('mindmaps.noMapsYet')}
-          </p>
-          <button
-            type="button"
-            onClick={handleNewMap}
-            disabled={createMindmap.isPending}
-            className={`${shared.btnOutline} ${shared.btnInline}`}
-          >
-            {t('mindmaps.newMap')}
-          </button>
-        </div>
+      {data != null && !empty && (
+        <ul className={styles.maps}>
+          {data.maps.map((map) => {
+            const updated = new Date(map.updated_at);
+            return (
+              <li key={map.id} className={styles.mapRow}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/mindmaps/${map.id}`)}
+                  className={styles.mapOpen}
+                  aria-labelledby={`mindmap-name-${map.id}`}
+                  aria-describedby={`mindmap-details-${map.id}`}
+                >
+                  <svg
+                    aria-hidden="true"
+                    className={styles.branch}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M8 12h1a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3h1M8 12h1a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3h1" />
+                    <rect x="2" y="9" width="6" height="6" rx="2" />
+                    <rect x="16" y="2" width="6" height="6" rx="2" />
+                    <rect x="16" y="16" width="6" height="6" rx="2" />
+                  </svg>
+                  <span className={styles.details}>
+                    <span
+                      id={`mindmap-name-${map.id}`}
+                      className={styles.mapTitle}
+                      data-hj-suppress
+                    >
+                      {map.title.trim() || t('mindmaps.untitled')}
+                    </span>
+                    <span
+                      id={`mindmap-details-${map.id}`}
+                      className={styles.meta}
+                    >
+                      {map.data != null && (
+                        <span>
+                          {t('mindmaps.nodeCount', {
+                            count: map.data.nodes.length,
+                          })}{' '}
+                          ·{' '}
+                          {t('mindmaps.edgeCount', {
+                            count: map.data.edges.length,
+                          })}
+                        </span>
+                      )}
+                      {Number.isFinite(updated.getTime()) && (
+                        <time dateTime={map.updated_at}>
+                          {t('mindmaps.updated', {
+                            date: dateFormat.format(updated),
+                          })}
+                        </time>
+                      )}
+                    </span>
+                  </span>
+                </button>
+                <span className={styles.deleteSlot}>
+                  <ConfirmDeleteButton
+                    label={t('mindmaps.deleteAria')}
+                    title={t('mindmaps.deleteAria')}
+                    describedBy={`mindmap-name-${map.id}`}
+                    onConfirm={() => handleDeleteMap(map.id)}
+                  />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
-
-      {(data?.maps ?? []).map((map) => {
-        const displayTitle =
-          map.title.length === 0 ? t('mindmaps.untitled') : map.title;
-        return (
-          <div key={map.id} className={styles.mapRow}>
-            <button
-              type="button"
-              onClick={() => navigate(`/mindmaps/${map.id}`)}
-              className={styles.mapOpen}
-            >
-              <span
-                id={`mindmap-name-${map.id}`}
-                className={styles.mapTitle}
-                data-hj-suppress
-              >
-                {displayTitle}
-              </span>
-            </button>
-            <span className={styles.deleteSlot}>
-              <ConfirmDeleteButton
-                label={t('mindmaps.deleteAria')}
-                title={t('mindmaps.deleteAria')}
-                describedBy={`mindmap-name-${map.id}`}
-                onConfirm={() => handleDeleteMap(map.id)}
-              />
-            </span>
-          </div>
-        );
-      })}
     </div>
   );
 }

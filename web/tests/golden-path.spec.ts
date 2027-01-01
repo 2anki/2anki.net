@@ -1013,3 +1013,167 @@ test.describe('golden path @golden', () => {
     expect(realErrors(errors)).toEqual([]);
   });
 });
+
+test.describe('mind map touch controls', () => {
+  test.use({ hasTouch: true });
+  test('mind maps start with a topic and accept a branch at 375px', async ({
+    page,
+  }, info) => {
+    const errors = collectConsoleErrors(page);
+    await mockBackend(page);
+    await page.route('**/api/users/debug/locals**', (route) =>
+      route.fulfill({ json: AUTHED_LOCALS })
+    );
+    const map = {
+      id: 'cell',
+      title: 'Cell',
+      data: {
+        nodes: [{ id: 'root', label: 'Cell', position: { x: 0, y: 0 } }],
+        edges: [],
+      },
+      updated_at: '2026-12-01T00:00:00Z',
+    };
+    let created = false;
+    await page.route('**/api/mindmaps', async (route) => {
+      if (route.request().method() === 'POST') {
+        created = route.request().postDataJSON().title === map.title;
+        await route.fulfill({ status: 201, json: map });
+        return;
+      }
+      await route.fulfill({
+        json: {
+          maps: created ? [map] : [],
+          access: {
+            hasUnlimited: false,
+            currentCount: Number(created),
+            freeMapLimit: 3,
+            maxNodesPerMap: 50,
+            canUpgrade: true,
+          },
+        },
+      });
+    });
+    await page.route('**/api/mindmaps/cell', async (route) => {
+      if (route.request().method() === 'PATCH')
+        Object.assign(map, route.request().postDataJSON());
+      await route.fulfill({ json: map });
+    });
+
+    await page.goto('/mindmaps');
+    await page.getByRole('button', { name: 'Only necessary' }).click();
+    await page.getByRole('textbox', { name: 'Topic (optional)' }).fill('Cell');
+    await info.attach('New mind map', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await page.getByRole('button', { name: 'New map', exact: true }).click();
+    const add = page.getByRole('button', { name: 'Add child', exact: true });
+    await expect(add).toBeInViewport();
+    expect(created).toBe(true);
+    await add.tap();
+    const node = page.getByTestId('editor-canvas').locator('textarea');
+    await expect(node).toBeFocused();
+    await expect(node).toBeInViewport();
+    await node.fill('Nucleus');
+    await node.press('Enter');
+    await page
+      .getByRole('button', { name: 'Download deck', exact: true })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Download deck' });
+    await expect(
+      dialog.getByRole('textbox', { name: 'Deck name' })
+    ).toHaveValue('Cell');
+    await expect(dialog.getByText('1 card', { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: 'Download deck' })
+    ).toBeInViewport();
+    await info.attach('Mind map export', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await dialog.getByRole('button', { name: 'Cancel' }).tap();
+    await expect
+      .poll(() => map.data.nodes.map((n) => n.label))
+      .toEqual(['Cell', 'Nucleus']);
+    await page.reload();
+    const canvas = page.getByTestId('editor-canvas');
+    await canvas.getByText('Nucleus', { exact: true }).tap();
+    await add.tap();
+    await expect(node).toBeFocused();
+    await node.fill('DNA');
+    await node.press('Enter');
+    await expect
+      .poll(() => map.data.nodes.map((n) => n.label))
+      .toEqual(['Cell', 'Nucleus', 'DNA']);
+    expect(map.data.edges).toContainEqual({
+      source: map.data.nodes[1].id,
+      target: map.data.nodes[2].id,
+    });
+    await page.keyboard.press('Backspace');
+    await expect
+      .poll(() => map.data.nodes.map((n) => n.label))
+      .toEqual(['Cell', 'Nucleus']);
+    await page.reload();
+    await expect(canvas.getByText('Nucleus', { exact: true })).toBeVisible();
+    const edge = canvas.locator('.react-flow__edge');
+    // A horizontal SVG edge has a zero-height bounding box. Select it by keyboard.
+    await edge.press('Enter');
+    await expect(edge).toHaveClass(/selected/);
+    await page.evaluate(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', 'Pasted node');
+      document.body.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, clipboardData })
+      );
+    });
+    await expect(
+      canvas.getByText('Pasted node', { exact: true })
+    ).toBeVisible();
+    await expect(edge).not.toHaveClass(/selected/);
+    await page.keyboard.press('Backspace');
+    await expect(canvas.getByText('Pasted node', { exact: true })).toHaveCount(
+      0
+    );
+    await expect(edge).toHaveCount(1);
+
+    await page.route('**/api/mindmaps/cell/images', (route) =>
+      route.fulfill({
+        status: 201,
+        json: { url: '/mascot/navbar-logo.png', width: 80, height: 28 },
+      })
+    );
+    await edge.press('Enter');
+    await expect(edge).toHaveClass(/selected/);
+    await page.evaluate(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(
+        new File(['test image'], 'example.png', { type: 'image/png' })
+      );
+      document.body.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, clipboardData })
+      );
+    });
+    await expect(canvas.locator('.react-flow__node img')).toHaveCount(1);
+    await expect(edge).not.toHaveClass(/selected/);
+    await page.keyboard.press('Backspace');
+    await expect(canvas.locator('.react-flow__node img')).toHaveCount(0);
+    await expect(edge).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Add node', exact: true }).tap();
+    await expect(node).toBeFocused();
+    await node.fill('Membrane');
+    await node.press('Enter');
+    await expect
+      .poll(() => map.data.nodes.map((n) => n.label))
+      .toEqual(['Cell', 'Nucleus', 'Membrane']);
+    expect(map.data.edges).toEqual([
+      { source: 'root', target: map.data.nodes[1].id },
+    ]);
+    const leaf = canvas.getByText('Membrane', { exact: true });
+    await leaf.click({ modifiers: ['ControlOrMeta'] });
+    await expect(canvas.locator('.react-flow__node.selected')).toHaveCount(0);
+    await page.keyboard.press('Backspace');
+    await expect(leaf).toBeVisible();
+    expect(realErrors(errors)).toEqual([]);
+  });
+});
