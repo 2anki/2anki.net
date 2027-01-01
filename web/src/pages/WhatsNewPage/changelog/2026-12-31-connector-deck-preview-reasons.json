@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-31-connector-deck-preview-reasons",
+  "date": "2026-12-31",
+  "type": "fix",
+  "title": "Claude and ChatGPT preview only your decks that have a file, and say why one can't be opened"
+}

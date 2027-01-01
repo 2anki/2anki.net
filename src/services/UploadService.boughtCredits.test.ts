@@ -251,7 +251,10 @@ import {
 import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
 import { resolveSignedInWallArm } from '../lib/upload/signedInWallArm';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
-import { resetCreditMarkers } from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
+import {
+  resetCreditMarkers,
+  takeCreditMarker,
+} from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 import type { AiGiftGrant } from '../lib/claude/aiCredits/gift/giftBalance';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
 import type { AiCreditBalanceReaders } from '../lib/claude/aiCredits/balance';
@@ -1050,6 +1053,10 @@ describe('bought credits in the wall arm of the signed-in wall split', () => {
     expect(exposures()).toEqual([]);
   }, 20_000);
 
+  function eventsWithAnArm() {
+    return recordedEvents.filter((event) => 'wall_split_arm' in event.props);
+  }
+
   it.each([
     ['Claude off', { 'claude-ai-flashcards': 'false' }, packReaders()],
     ['a spent pack', claudeOn, packReaders({ spendUsd: 2.5 })],
@@ -1059,9 +1066,9 @@ describe('bought credits in the wall arm of the signed-in wall split', () => {
       packReaders({ plan: { ...NO_PLAN, ankifyAccess: true } }),
     ],
   ])(
-    'splits a single file like any free upload with %s',
+    'keeps the cards that fit for a pack holder with %s, outside the test',
     async (_case, body, credits) => {
-      const { redirectedTo, users } = await upload({
+      const { status, headers, redirectedTo, users } = await upload({
         files: [htmlFile('alpha')],
         cardsUsed: MONTHLY_CARD_LIMIT - 5,
         locals: FREE,
@@ -1070,18 +1077,57 @@ describe('bought credits in the wall arm of the signed-in wall split', () => {
       });
 
       expect(generateDeckInfo).not.toHaveBeenCalled();
-      expect(redirectedTo()).toEqual(cardLimitWall);
-      expect(users.incrementCardUsage).not.toHaveBeenCalled();
-      expect(exposures()).toEqual([
-        expect.objectContaining({
-          wall_split_arm: 'wall',
-          outcome: 'wall',
-          source: 'upload',
-        }),
-      ]);
+      expect(redirectedTo()).toBeNull();
+      expect(status()).toBe(200);
+      expect(headers['X-Cards-Held-Back']).toBe(
+        String(CLAUDE_CARDS_PER_FILE - 5)
+      );
+      expect(users.incrementCardUsage).toHaveBeenCalledWith(OWNER, 5);
+      expect(exposures()).toEqual([]);
+      expect(eventsWithAnArm()).toEqual([]);
     },
     20_000
   );
+
+  it('gives a pack holder whose credits are busy the busy notice and the cards that fit, not the wall', async () => {
+    const otherConversion = takeCreditMarker(OWNER);
+    expect(otherConversion).not.toBeNull();
+
+    const { status, headers, redirectedTo } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 5,
+      locals: FREE,
+    });
+
+    expect(generateDeckInfo).not.toHaveBeenCalled();
+    expect(redirectedTo()).toBeNull();
+    expect(status()).toBe(200);
+    expect(headers['X-Warning-Code']).toBe('ai-credits-busy');
+    expect(headers['X-Cards-Held-Back']).toBe(
+      String(CLAUDE_CARDS_PER_FILE - 5)
+    );
+    expect(exposures()).toEqual([]);
+  }, 20_000);
+
+  it('still splits a free account with no pack', async () => {
+    const { redirectedTo, users } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 5,
+      locals: FREE,
+      body: { 'claude-ai-flashcards': 'false' },
+      credits: NO_PACK,
+    });
+
+    expect(redirectedTo()).toEqual(cardLimitWall);
+    expect(users.incrementCardUsage).not.toHaveBeenCalled();
+    expect(exposures()).toEqual([
+      expect.objectContaining({
+        wall_split_arm: 'wall',
+        outcome: 'wall',
+        source: 'upload',
+      }),
+    ]);
+  }, 20_000);
 });
 
 describe('a pack beside the free AI credits gift', () => {

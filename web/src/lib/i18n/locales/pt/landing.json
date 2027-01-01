@@ -2045,7 +2045,7 @@
     },
     "convert-txt-to-anki": {
       "h1": "Arquivo de texto para Anki: transforme uma lista .txt simples em flashcards",
-      "subhead": "Envie um arquivo .txt ou .md simples e baixe um baralho .apkg. As linhas de termo e definição viram cartões que você pode editar no Anki.",
+      "subhead": "Envie um arquivo .txt ou .md simples e baixe um baralho .apkg. Cada linha com um termo e o significado dele vira um cartão, como 'Mitocôndria - a usina de energia da célula'. Uma linha de texto corrido sem separador não vira cartão.",
       "whatComesAcross": {
         "0": {
           "title": "As omissões cloze continuam clicáveis",
@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Como devo formatar cada linha do arquivo .txt?",
-          "a": "Coloque o termo e o significado em uma linha, separados por ' - ' ou ' = ' (com um espaço de cada lado), ou por um Tab. Por exemplo: 'Mitocôndria - a usina de energia da célula'. Cada linha vira um cartão."
+          "a": "Coloque o termo e o significado em uma linha, com um separador entre eles: ' - ' ou ' = ' (com um espaço de cada lado), um Tab, dois-pontos seguidos de um espaço, dois-pontos duplos (::), dois-pontos de largura total (：), ou uma meia-risca ou um travessão com um espaço de cada lado. Por exemplo: 'Mitocôndria - a usina de energia da célula' ou 'Mitocôndria: a usina de energia da célula'. Cada linha vira um cartão. Use o mesmo separador em todas as linhas. Com ::, dois-pontos, dois-pontos de largura total, uma meia-risca ou um travessão, o termo pode ter até 80 caracteres, e a maioria das linhas do arquivo precisa ser de termos."
         },
         "1": {
           "q": "Posso escrever perguntas e respostas no lugar?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Parágrafos comuns das anotações viram cartões?",
-          "a": "Não. Uma linha precisa de um separador (' - ', ' = ' ou um Tab), ou de um par Q: e A:, para se dividir em frente e verso. Uma linha de texto corrido sem separador é pulada em vez de virar um cartão em branco. Se você tem anotações corridas, adicione o separador ou use uma estrutura de marcadores."
+          "a": "Não. Um cartão precisa de uma linha com um termo, um separador e o significado, ou de um par Q: e A:. Uma linha de texto corrido sem separador é pulada em vez de virar um cartão em branco. Em um arquivo feito quase todo de parágrafos, uma linha separada por ::, dois-pontos, meia-risca ou travessão não vira cartão, mas uma linha com ' - ' ou ' = ' vira. Se você tem anotações corridas, reescreva-as com um termo e o significado dele por linha."
         },
         "3": {
           "q": "Posso fazer cartões cloze a partir de um arquivo de texto?",
@@ -2091,7 +2091,7 @@
         },
         "5": {
           "q": "O .md é diferente do .txt?",
-          "a": "Um pouco. Um .txt é lido linha por linha, nos formatos acima. Um .md é lido primeiro como Markdown, então os marcadores aninhados e os títulos com texto embaixo também podem virar cartões."
+          "a": "Um pouco. Um .txt é lido linha por linha, nos formatos acima. Um .md é lido primeiro como Markdown, então os marcadores aninhados e os títulos com texto embaixo também podem virar cartões. Em um .md, os dois-pontos simples, os dois-pontos de largura total, a meia-risca e o travessão não dividem a linha: use ' - ' ou '::'."
         }
       },
       "relatedLinks": {

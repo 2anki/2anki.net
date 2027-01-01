@@ -94,7 +94,12 @@ import {
   lineBreakTermsDocx,
   wordLayouts,
 } from '../test/fakes/wordQuestionAnswerDocx';
-import { buildDocx, docxParagraph, docxRun } from '../test/fakes/buildDocx';
+import {
+  buildDocx,
+  docxLineBreak,
+  docxParagraph,
+  docxRun,
+} from '../test/fakes/buildDocx';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
 
 const OWNER = 42;
@@ -754,6 +759,60 @@ describe('a signed-out visitor over the 21-card cap', () => {
     expect(builtDecks).toEqual([{ cards: 30, blankBacks: 0 }]);
   }, 30_000);
 
+  const loneLinesThenLineBreakTerms = () => {
+    const terms = Array.from({ length: 25 }, (_unused, index) =>
+      docxParagraph(
+        docxRun(`Term ${index + 1}`) +
+          docxLineBreak() +
+          docxRun(`Definition ${index + 1}`)
+      )
+    ).join('');
+    const loneLines = Array.from({ length: 15 }, (_unused, index) =>
+      docxParagraph(docxRun(`Lone line ${index + 1}`))
+    ).join('');
+    return docx('notes.docx', buildDocx({ body: loneLines + terms }));
+  };
+
+  it.each([
+    [
+      'a picked layout',
+      docx('terms.docx', lineBreakTermsDocx(30)),
+      { 'rescue-rule': 'line-break' },
+      {
+        word_layout: 'line-break',
+        word_layout_source: 'picked',
+        blank_backs_after: false,
+      },
+    ],
+    [
+      'a picked layout that leaves blank backs',
+      loneLinesThenLineBreakTerms(),
+      { 'rescue-rule': 'line-break' },
+      {
+        word_layout: 'line-break',
+        word_layout_source: 'picked',
+        blank_backs_after: true,
+      },
+    ],
+  ])(
+    'records the Word layout on the held conversion for %s',
+    async (_label, file, body, expected) => {
+      const heldDeck = new InMemoryHeldDeckRepository();
+      await upload({
+        locals: {},
+        cookies: { anon_id: 'visitor-word', cookie_consent: 'granted' },
+        heldDeck,
+        files: [file],
+        body,
+      });
+      expect(heldDeck.rows).toHaveLength(1);
+      expect(
+        eventsNamed('conversion_succeeded').map((event) => event.props)
+      ).toEqual([expect.objectContaining({ held: true, ...expected })]);
+    },
+    30_000
+  );
+
   it('keeps a signed-out hold of any other upload without card options, as before', async () => {
     const heldDeck = new InMemoryHeldDeckRepository();
     const toggles = Array.from(
@@ -778,6 +837,11 @@ describe('a signed-out visitor over the 21-card cap', () => {
     });
     expect(heldDeck.rows).toHaveLength(1);
     expect(heldDeck.rows[0].card_options).toBeNull();
+    const [held] = eventsNamed('conversion_succeeded');
+    expect(held?.props).toMatchObject({ held: true });
+    expect(held?.props).not.toHaveProperty('word_layout');
+    expect(held?.props).not.toHaveProperty('word_layout_source');
+    expect(held?.props).not.toHaveProperty('blank_backs_after');
   }, 30_000);
 });
 

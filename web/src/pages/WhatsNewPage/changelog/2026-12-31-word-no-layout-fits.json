@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-31-word-no-layout-fits",
+  "date": "2026-12-31",
+  "type": "fix",
+  "title": "When 2anki can't find the answers in a Word file, the screen leads with downloading it as it is and shows how to use headings so the answers land on the back"
+}

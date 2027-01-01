@@ -39,6 +39,20 @@ vi.mock('../services/events/track', () => ({
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
 }));
+const heldCredits = vi.hoisted(() => ({
+  giftGrant: null as null | { id: number },
+  purchased: 0,
+}));
+vi.mock('../data_layer/createAiGiftReaders', () => ({
+  createAiGiftReaders: () => ({
+    findGrant: async () => heldCredits.giftGrant,
+  }),
+}));
+vi.mock('../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => ({
+    sumActivePurchasedCredits: async () => heldCredits.purchased,
+  }),
+}));
 vi.mock('../data_layer/JobRepository');
 vi.mock('../usecases/jobs/FindOrCreateJobUseCase');
 vi.mock('../usecases/jobs/ClaimJobForRestartUseCase');
@@ -812,7 +826,11 @@ describe('NotionController', () => {
         return (runConversion as Mock).mock.calls[0][0];
       }
 
-      afterEach(() => __resetFeatureFlagModuleForTests());
+      afterEach(() => {
+        __resetFeatureFlagModuleForTests();
+        heldCredits.giftGrant = null;
+        heldCredits.purchased = 0;
+      });
 
       it.each([
         ['42', 'wall'],
@@ -825,6 +843,25 @@ describe('NotionController', () => {
           const queued = await queuedRequest(owner, BROWSER);
 
           expect(queued.wallSplitArm).toBe(arm);
+        }
+      );
+
+      it.each([
+        ['a gift holder', () => (heldCredits.giftGrant = { id: 3 })],
+        ['a pack holder', () => (heldCredits.purchased = 250)],
+      ])(
+        'queues %s in the wall arm with no arm, so it keeps the cards that fit',
+        async (_label, holdCredits) => {
+          splitFlag(true);
+          holdCredits();
+
+          const queued = await queuedRequest('42', BROWSER);
+
+          expect(queued).not.toHaveProperty('wallSplitArm');
+          expect(track).not.toHaveBeenCalledWith(
+            'signed_in_wall_split_exposed',
+            expect.anything()
+          );
         }
       );
 

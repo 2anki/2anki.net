@@ -12,6 +12,22 @@ import {
 } from '../lib/featureFlags/getFeatureFlag';
 import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
 
+const heldCredits = vi.hoisted(() => ({
+  giftGrant: null as null | { id: number },
+  purchased: 0,
+}));
+vi.mock('../data_layer', () => ({ getDatabase: () => ({}) }));
+vi.mock('../data_layer/createAiGiftReaders', () => ({
+  createAiGiftReaders: () => ({
+    findGrant: async () => heldCredits.giftGrant,
+  }),
+}));
+vi.mock('../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => ({
+    sumActivePurchasedCredits: async () => heldCredits.purchased,
+  }),
+}));
+
 function makeFakeRepository(): IEventsRepository {
   return {
     insertEvents: vi.fn(async () => undefined),
@@ -617,7 +633,26 @@ describe('EventsController — the signed-in wall split arm on the partial offer
     return executeSpy.mock.calls[0][0].props;
   }
 
-  afterEach(() => __resetFeatureFlagModuleForTests());
+  afterEach(() => {
+    __resetFeatureFlagModuleForTests();
+    heldCredits.giftGrant = null;
+    heldCredits.purchased = 0;
+  });
+
+  it.each([
+    ['a gift holder', () => (heldCredits.giftGrant = { id: 3 })],
+    ['a pack holder', () => (heldCredits.purchased = 250)],
+  ])(
+    'adds no arm for %s, who is outside the test',
+    async (_label, holdCredits) => {
+      splitFlag(true);
+      holdCredits();
+
+      await expect(
+        recordedProps('monthly_partial_offer_shown', 42)
+      ).resolves.toEqual({ cards_held_back: 5, saved: true });
+    }
+  );
 
   it.each([
     [42, 'wall'],

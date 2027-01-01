@@ -29,6 +29,8 @@ const ALLOWED_REDIRECT_PATHS = [
   '/account/claim',
 ];
 
+const ACCOUNT_PATH = '/account';
+
 const ALLOWED_REDIRECT_ORIGINS = ALLOWED_ORIGINS.map((origin) => {
   try {
     return new URL(origin).origin;
@@ -42,6 +44,9 @@ const resolveInternalPath = (candidate: string): string | null => {
     const isSafeDownloadPath =
       DOWNLOAD_PATH.test(candidate) && !candidate.includes('..');
     return isSafeDownloadPath ? candidate : null;
+  }
+  if (candidate === ACCOUNT_PATH) {
+    return candidate;
   }
   const match = ALLOWED_REDIRECT_PATHS.find(
     (allowedPath) =>

@@ -18,7 +18,14 @@ class JobRepository {
   constructor(private readonly database: Knex) {}
 
   getJobsByOwner(owner: string): Promise<JobWithDownloadKey[]> {
-    return this.jobsWithDownloadKey(owner);
+    return this.jobsByOwnerQuery(owner);
+  }
+
+  jobsByOwnerQuery(owner: string) {
+    return this.jobsWithDownloadKey(owner)
+      .orderByRaw('?? is null', ['jobs.created_at'])
+      .orderBy('jobs.created_at', 'desc')
+      .orderBy('jobs.id', 'desc');
   }
 
   findJobWithDownloadKey(

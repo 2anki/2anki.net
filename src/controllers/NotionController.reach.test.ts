@@ -22,6 +22,12 @@ vi.mock('../services/events/track', () => ({
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
 }));
+vi.mock('../data_layer/createAiGiftReaders', () => ({
+  createAiGiftReaders: () => ({ findGrant: async () => null }),
+}));
+vi.mock('../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => ({ sumActivePurchasedCredits: async () => 0 }),
+}));
 vi.mock('../data_layer/JobRepository');
 vi.mock('../usecases/jobs/FindOrCreateJobUseCase');
 vi.mock('../usecases/jobs/ClaimJobForRestartUseCase');

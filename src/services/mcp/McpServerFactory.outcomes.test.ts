@@ -498,28 +498,109 @@ describe('convert_to_deck with a file from the chat', () => {
 });
 
 describe('get_deck_preview over the connector', () => {
-  it('answers a deck with no .apkg yet with an ordinary result and the same text', async () => {
+  it.each(['started', 'step2_creating_flashcards', 'processing'])(
+    'answers a %s deck as still converting with an ordinary result',
+    async (status) => {
+      const { client, results } = await connect({
+        jobs: async () => [
+          job({ object_id: 'job-1', status, download_key: null }),
+        ],
+      });
+
+      const result = await call(client, 'get_deck_preview', {
+        jobId: 'job-1',
+      });
+
+      const message =
+        'This deck is still converting, so there is nothing to preview yet. Try again in a moment.';
+      expect(result.isError).not.toBe(true);
+      expect(result.content).toEqual([{ type: 'text', text: message }]);
+      expect(result.structuredContent).toEqual({
+        code: 'preview_failed',
+        message,
+        status: 'not_ready',
+        reason: 'no_apkg_yet',
+      });
+      expect(results).toEqual([
+        {
+          tool: 'get_deck_preview',
+          success: false,
+          errorCode: 'no_apkg_yet',
+          props: { returned_as_error: false },
+        },
+      ]);
+      expectNoModelCall();
+    }
+  );
+
+  it.each(['mcp', 'page', 'database'])(
+    'answers a finished %s deck whose file is not stored as having no .apkg, not as still converting',
+    async (type) => {
+      const { client, results } = await connect({
+        jobs: async () => [job({ status: 'done', type, download_key: null })],
+      });
+
+      const result = await call(client, 'get_deck_preview', {
+        jobId: 'job-1',
+      });
+
+      const message =
+        '2anki has no stored .apkg for this deck, so there is nothing to preview. Convert it again to make a new deck.';
+      expect(result.isError).not.toBe(true);
+      expect(result.content).toEqual([{ type: 'text', text: message }]);
+      expect(result.structuredContent).toEqual({
+        code: 'preview_failed',
+        message,
+        status: 'unavailable',
+        reason: 'no_stored_file',
+      });
+      expect(results).toEqual([
+        {
+          tool: 'get_deck_preview',
+          success: false,
+          errorCode: 'no_stored_file',
+          props: { returned_as_error: false },
+        },
+      ]);
+      expectNoModelCall();
+    }
+  );
+
+  it.each([
+    ['an Anki-to-Notion import', { type: 'apkg_import', download_key: null }],
+    [
+      'an import still running',
+      { type: 'apkg_import', status: 'processing', download_key: null },
+    ],
+    [
+      'an import that failed',
+      { type: 'apkg_import', status: 'failed', download_key: null },
+    ],
+    ['a stored file that is not an .apkg', { download_key: 'notes.zip' }],
+  ])('answers %s as not an .apkg deck', async (_label, overrides) => {
     const { client, results } = await connect({
-      jobs: async () => [job({ object_id: 'job-1', download_key: null })],
+      jobs: async () => [job({ status: 'done', ...overrides })],
     });
 
-    const result = await call(client, 'get_deck_preview', { jobId: 'job-1' });
+    const result = await call(client, 'get_deck_preview', {
+      jobId: 'job-1',
+    });
 
+    const message =
+      'This conversion did not make an .apkg deck, so there is nothing to preview. Convert your notes to make a deck.';
     expect(result.isError).not.toBe(true);
-    expect(result.content).toEqual([
-      { type: 'text', text: 'This deck has no .apkg to preview yet.' },
-    ]);
+    expect(result.content).toEqual([{ type: 'text', text: message }]);
     expect(result.structuredContent).toEqual({
       code: 'preview_failed',
-      message: 'This deck has no .apkg to preview yet.',
-      status: 'not_ready',
-      reason: 'no_apkg_yet',
+      message,
+      status: 'unavailable',
+      reason: 'not_an_apkg',
     });
     expect(results).toEqual([
       {
         tool: 'get_deck_preview',
         success: false,
-        errorCode: 'no_apkg_yet',
+        errorCode: 'not_an_apkg',
         props: { returned_as_error: false },
       },
     ]);
@@ -527,14 +608,15 @@ describe('get_deck_preview over the connector', () => {
   });
 
   it.each([
-    ['failed', 'job_failed'],
-    ['interrupted', 'job_interrupted'],
-    ['cancelled', 'job_cancelled'],
+    ['failed', 'job_failed', null],
+    ['interrupted', 'job_interrupted', null],
+    ['cancelled', 'job_cancelled', null],
+    ['failed', 'job_failed', 'notes.zip'],
   ])(
-    'answers a %s job with no .apkg as an ordinary result saying no deck was made',
-    async (status, reason) => {
+    'answers a %s job with no .apkg as an ordinary result saying no deck was made (%s, stored file %s)',
+    async (status, reason, download_key) => {
       const { client, results } = await connect({
-        jobs: async () => [job({ status, download_key: null })],
+        jobs: async () => [job({ status, download_key })],
       });
 
       const result = await call(client, 'get_deck_preview', {
@@ -643,6 +725,25 @@ describe('list_my_decks over the connector', () => {
         props: { empty: false, returned_as_error: false },
       },
     ]);
+  });
+
+  it('marks a listed deck without an .apkg as not previewable', async () => {
+    const { client } = await connect({
+      jobs: async () => [
+        job({ object_id: 'job-2', status: 'done', download_key: 'deck.apkg' }),
+        job({ object_id: 'job-1', status: 'done', download_key: null }),
+      ],
+    });
+
+    const result = await call(client, 'list_my_decks', {});
+
+    expect(result.structuredContent).toMatchObject({
+      decks: [
+        { jobId: 'job-2', previewable: true },
+        { jobId: 'job-1', previewable: false },
+      ],
+      total: 2,
+    });
   });
 
   it("tells a new account with no decks how one gets made, that its Anki app's decks are not listed, and records the empty list", async () => {
