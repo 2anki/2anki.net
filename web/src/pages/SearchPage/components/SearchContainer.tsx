@@ -23,6 +23,7 @@ export default function SearchContainer({
     myPages,
     inProgress,
     triggerSearch,
+    onFavoriteChange,
     isLoading,
     setSearchQuery,
     searchQuery,
@@ -36,6 +37,7 @@ export default function SearchContainer({
       setSearchQuery={setSearchQuery}
       searchQuery={searchQuery}
       triggerSearch={triggerSearch}
+      onFavoriteChange={onFavoriteChange}
       workSpace={workSpace}
       isLoggedIn={isLoggedIn}
       freePlan={freePlan}

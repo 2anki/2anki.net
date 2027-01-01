@@ -314,8 +314,7 @@
   },
   "page": {
     "loadingWorkspace": "Загружаем твоё рабочее пространство…",
-    "welcomePrefix": "Синхронизация готова. Мы добавили в Anki два типа заметок, ",
-    "welcomeSuffix": ", чтобы твои карты выглядели правильно.",
+    "defaultNoteTypes": "По умолчанию Auto Sync использует типы заметок Ankify Basic и Ankify Cloze.",
     "gotIt": "Понятно",
     "conflictsToResolve": "нужно решить: {{count}}.",
     "reviewConflicts": "Повторить →",

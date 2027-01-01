@@ -82,45 +82,44 @@
   padding: 0.25rem 0 1rem;
 }
 
-.searchInput {
-  width: 100%;
-  border: none;
-  border-bottom: 1px solid var(--color-border);
-  background: transparent;
-  font-size: var(--text-xl);
-  font-weight: var(--font-semibold);
-  padding: 0.5rem 0;
-  color: var(--color-text-primary);
-  outline: none;
-  letter-spacing: var(--tracking-tight);
-  transition: border-color var(--transition-fast);
+.searchField {
+  position: relative;
 }
 
 .searchInput[type='text'] {
-  font-size: var(--text-xl);
-}
-
-.searchInput::placeholder {
-  color: var(--color-text-tertiary);
-  font-weight: var(--font-normal);
-}
-
-.searchInput:focus {
-  border-bottom-color: var(--color-primary);
+  min-height: 44px;
+  padding-inline-end: 3rem;
+  font-size: 1rem;
 }
 
 .searchInput[data-searching='true'] {
-  border-bottom-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.clearSearch {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+
+.clearSearch:hover {
+  color: var(--color-text-primary);
 }
 
 .workspaceLine {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  font-weight: var(--font-normal);
-  margin: -0.25rem 0 1.5rem;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-4)) 0 var(--space-2);
+  font-size: var(--text-sm);
 }
 
 .workspaceDot {
@@ -133,33 +132,30 @@
 
 .workspaceName {
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .workspaceSwitch {
-  color: var(--color-text-tertiary);
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-inline-start: auto;
+  color: var(--color-text-link);
+  text-decoration: none;
+  text-align: end;
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow-wrap: anywhere;
 }
 
 .workspaceSwitch:hover {
-  color: var(--color-text-primary);
+  color: var(--color-text-link-hover);
   text-decoration: underline;
 }
 
-@media (min-width: 480px) {
-  .searchInput,
-  .searchInput[type='text'] {
-    font-size: var(--text-2xl);
-  }
-
-  .workspaceLine {
-    font-size: var(--text-sm);
-  }
-}
-
-@media (min-width: 769px) {
-  .searchInput,
-  .searchInput[type='text'] {
-    font-size: var(--text-3xl);
-  }
+.pickerHelp {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
 }

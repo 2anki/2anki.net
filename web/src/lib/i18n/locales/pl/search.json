@@ -24,6 +24,10 @@
     "label": "Szukaj w Notion",
     "placeholder": "Szukaj w Notion"
   },
+  "favorites": {
+    "empty": "Nie masz jeszcze ulubionych stron.",
+    "hint": "Wybierz gwiazdkę obok strony w Notion, aby ją tutaj zapisać."
+  },
   "results": {
     "scopeWorkspace": "w „{{workSpace}}”",
     "scopeGeneric": "w Twojej przestrzeni roboczej Notion",

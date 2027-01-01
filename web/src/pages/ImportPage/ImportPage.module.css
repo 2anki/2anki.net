@@ -1,275 +1,127 @@
-/* Shared .page has no gap and is not a flex container; the stacked step
-   cards need this column layout to breathe (see web/CLAUDE.md gotcha). */
 .page {
   composes: page from '../../styles/shared.module.css';
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
+  overflow-wrap: anywhere;
 }
 
-.dropZone {
-  border: 2px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 2rem;
-  text-align: center;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.dropZone:hover {
-  border-color: var(--color-primary);
-}
-
-.dropZoneActive {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-}
-
-.dropZoneHasFile {
-  border-style: solid;
-  border-color: var(--color-success);
-  background: var(--color-success-light);
-}
-
-.dropZoneTitle {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: var(--font-medium);
-}
-
-.dropZoneSubtitle {
-  margin: 0.25rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-}
-
-.dropZoneFileName {
-  margin: 0;
-  font-weight: var(--font-medium);
-}
-
-.dropZoneError {
-  color: var(--color-danger);
-  font-size: var(--text-xs);
-  margin-top: 0.5rem;
-}
-
-.pagePicker {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.pagePickerSearch {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.pagePickerInput {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
-  background: var(--color-bg-primary);
-}
-
-.pagePickerInput:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
-}
-
-.pagePickerList {
-  max-height: 320px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pagePickerRow {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: none;
-  cursor: pointer;
-  text-align: start;
-  font-size: var(--text-sm);
+div.page {
+  max-width: 46rem;
+  padding-block: var(--space-6);
   width: 100%;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
 }
 
-.pagePickerRow:hover {
-  border-color: var(--color-primary);
-}
-
-.pagePickerRowSelected {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-}
-
-.pagePickerIcon {
-  flex-shrink: 0;
-}
-
-.pagePickerTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pagePickerEmpty {
-  text-align: center;
-  color: var(--color-text-tertiary);
-  padding: 1rem;
-  font-size: var(--text-sm);
-}
-
-.progressContainer {
-  text-align: center;
-  padding: 2rem 1rem;
-}
-
-.progressTitle {
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  margin: 0 0 0.25rem;
-}
-
-.progressSummary {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  margin: 0 0 1rem;
-}
-
-.progressBar {
-  height: 8px;
-  background: var(--color-border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  margin-bottom: 0.5rem;
-}
-
-.progressFill {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: var(--radius-sm);
-  transition: width var(--transition-normal);
-}
-
-.progressCount {
-  font-size: var(--text-sm);
-  margin: 0 0 0.5rem;
-}
-
-.progressReassurance {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  margin: 0;
-}
-
-.completeActions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 1rem;
-}
-
-.errorActions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 1rem;
-}
-
-.connectPrivacy {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  margin-top: 1rem;
-  text-align: center;
-}
-
-.connectCta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1.5rem 0;
-}
-
-.stepCard {
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-lg);
-  padding: 1.5rem;
-  box-shadow: var(--shadow-xs);
-}
-
-.stepCardDisabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-.stepCardHeader {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.stepNumber {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
+.page > a {
+  align-self: flex-start;
 }
 
 .stepTitle {
   font-size: var(--text-base);
   font-weight: var(--font-semibold);
   color: var(--color-text-primary);
+  margin: 0 0 var(--space-3);
+}
+
+.dropZone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-8) var(--space-4);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.dropZoneHasFile {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+}
+
+.dropZone:hover,
+.dropZoneActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.dropZoneTitle,
+.dropZoneFileName {
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+
+.dropZoneFileName {
+  text-align: start;
+  min-width: 0;
+}
+
+.changeFile {
+  color: var(--color-text-link);
+  font-size: var(--text-sm);
+}
+
+.planNotice,
+.dropZoneError,
+.dropZoneSubtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.planNotice,
+.dropZoneError {
+  margin: var(--space-2) 0 0;
+}
+
+.dropZoneError {
+  color: var(--color-text-danger);
+}
+
+.destination,
+.pagePicker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.destination {
+  border-block-start: 1px solid var(--color-border);
+  padding-block-start: var(--space-5);
+}
+
+.destination .stepTitle {
   margin: 0;
 }
 
-.destinationGroup {
+.quickImportBlock,
+.actions {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
-.quickImportBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.quickImportHelp {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+.quickImportBlock p {
+  flex: 1 1 15rem;
 }
 
 .quickImportDivider {
   display: flex;
   align-items: center;
-  margin: 0;
+  gap: var(--space-3);
+  margin-block: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .quickImportDivider::before,
@@ -280,29 +132,90 @@
   background: var(--color-border);
 }
 
-.quickImportDividerText {
-  padding: 0 0.75rem;
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-}
-
-.pagePickerBlock {
+.pagePickerSearch {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.pagePickerHelp {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+.pagePickerInput {
+  flex: 1 1 10rem;
+  min-width: 0;
 }
 
-.pagePickerActions {
-  margin-top: 0.25rem;
+.pagePickerList {
+  max-height: 15rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
-@media (max-width: 640px) {
-  .dropZone {
-    padding: 2rem 1rem;
-  }
+.pagePickerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  text-align: start;
+  font-size: var(--text-sm);
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.pagePickerRow + .pagePickerRow {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.pagePickerRow:hover {
+  background: var(--color-bg-secondary);
+}
+
+.pagePickerRow:focus-visible {
+  outline-offset: -2px;
+}
+
+.pagePickerRow[aria-pressed='true'] {
+  background: var(--color-primary-light);
+}
+
+.pagePickerTitle {
+  flex: 1;
+  font-weight: var(--font-medium);
+}
+
+.progressContainer {
+  text-align: center;
+  padding-block: var(--space-8);
+}
+
+.progressTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  margin: 0 0 var(--space-1);
+}
+
+.progressSummary {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-4);
+}
+
+.progressBar {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--color-primary);
+}
+
+.progressCount {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  margin: var(--space-2) 0;
+}
+
+.progressReassurance {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
 }

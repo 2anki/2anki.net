@@ -242,7 +242,28 @@ describe('TemplatesPage', () => {
     expect(screen.getByText('No matching note types')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('offers a single reset while filters still match and restores the full library', async () => {
+    getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
+    renderPage();
+    const search = await screen.findByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'Extra' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cloze' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Results 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('');
+    expect(
+      screen.getByRole('button', { name: /^All/, pressed: true })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      screen.queryByRole('button', { name: 'Clear filters' })
+    ).not.toBeInTheDocument();
   });
 
   it('keeps search terms and template details out of the gallery usage event', async () => {

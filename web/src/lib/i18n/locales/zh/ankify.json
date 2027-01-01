@@ -299,8 +299,7 @@
   },
   "page": {
     "loadingWorkspace": "正在加载你的工作区…",
-    "welcomePrefix": "你已同步。我们在 Anki 中添加了两个笔记类型：",
-    "welcomeSuffix": "，以便卡片显示正确。",
+    "defaultNoteTypes": "Auto Sync 默认使用 Ankify Basic 和 Ankify Cloze 两种笔记类型。",
     "gotIt": "知道了",
     "conflictsToResolve": "{{count}} 项待处理。",
     "reviewConflicts": "查看",

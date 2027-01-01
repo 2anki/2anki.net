@@ -17,18 +17,18 @@ export default function ConnectNotion({
   return (
     <div className={styles.wrapper}>
       <div className={styles.card}>
-        <h3 className={styles.title}>{t('connect.title')}</h3>
+        <h2 className={styles.title}>{t('connect.title')}</h2>
         <p className={styles.body}>{t('connect.body')}</p>
-        <a className={shared.btnPrimary} href={connectionLink}>
+        <a
+          className={`${shared.btnPrimary} ${shared.btnInline}`}
+          href={connectionLink}
+        >
           {t('connect.connectButton')}
         </a>
       </div>
       <div className={styles.fallback}>
         <p className={styles.fallbackText}>{t('connect.fallbackText')}</p>
-        <a
-          className={`${shared.btnSecondary} ${styles.fallbackAction}`}
-          href="/upload/"
-        >
+        <a className={styles.fallbackAction} href="/upload/">
           {t('connect.uploadFile')}
         </a>
       </div>

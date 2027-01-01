@@ -324,8 +324,7 @@
   },
   "page": {
     "loadingWorkspace": "نحمّل مساحة عملك…",
-    "welcomePrefix": "تمت المزامنة. أضفنا نوعَي ملاحظة في Anki، ",
-    "welcomeSuffix": "، لتظهر بطاقاتك بالشكل الصحيح.",
+    "defaultNoteTypes": "يستخدم Auto Sync نوعَي الملاحظات Ankify Basic وAnkify Cloze افتراضيًا.",
     "gotIt": "فهمت",
     "conflictsToResolve": "{{count}} تحتاج إلى حل.",
     "reviewConflicts": "راجع",

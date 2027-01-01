@@ -32,6 +32,12 @@ describe('FavoritesContainer in German', () => {
     ).toBeInTheDocument();
     expect(deCommon.nav.favorites).not.toBe('Favorites');
     expect(
+      await screen.findByText('Noch keine Favoriten.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Notion durchsuchen' })
+    ).toHaveAttribute('href', '/notion');
+    expect(
       screen.getByText(deCommon.favoritesPage.subtitle)
     ).toBeInTheDocument();
   });

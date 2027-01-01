@@ -24,6 +24,10 @@
     "label": "搜索 Notion",
     "placeholder": "搜索 Notion"
   },
+  "favorites": {
+    "empty": "还没有收藏。",
+    "hint": "选择 Notion 页面旁的星号，即可将页面收藏到这里。"
+  },
   "results": {
     "scopeWorkspace": "在“{{workSpace}}”中",
     "scopeGeneric": "在你的 Notion 工作区中",

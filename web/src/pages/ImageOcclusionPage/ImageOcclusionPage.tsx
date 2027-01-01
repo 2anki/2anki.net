@@ -483,7 +483,7 @@ export function ImageOcclusionPage() {
 
   if (!hydrated) {
     return (
-      <div className={pageStyles.pageRoot} data-viewport-sized>
+      <div className={pageStyles.emptyPage} data-viewport-sized>
         <div className={pageStyles.pageChrome}>
           <h1 className={pageStyles.pageTitle}>{t('occlusion.title')}</h1>
           <p className={pageStyles.pageSubtitle}>{t('occlusion.restoring')}</p>
@@ -492,6 +492,7 @@ export function ImageOcclusionPage() {
     );
   }
 
+  const empty = entries.length === 0;
   const activeEntry = entries[activeIndex] ?? null;
 
   let ctaLabel: string;
@@ -502,12 +503,15 @@ export function ImageOcclusionPage() {
       cards: t('occlusion.cardCount', { count: totalCards }),
     });
   } else {
-    ctaLabel = t('occlusion.addImageToStart');
+    ctaLabel = t('occlusion.drawMaskFirst');
   }
 
   return (
-    <div className={pageStyles.pageRoot} data-viewport-sized>
-      {!mobileDismissed && (
+    <div
+      className={empty ? pageStyles.emptyPage : pageStyles.pageRoot}
+      data-viewport-sized
+    >
+      {!empty && !mobileDismissed && (
         <div
           className={`${styles.notificationInfo} ${pageStyles.mobileBanner}`}
         >
@@ -548,6 +552,7 @@ export function ImageOcclusionPage() {
             </label>
             <input
               id="io-deck-name"
+              data-hj-suppress
               type="text"
               value={deckName}
               onChange={(e) => setDeckName(e.target.value)}
@@ -568,22 +573,26 @@ export function ImageOcclusionPage() {
             onImportFromNotion={() => setDrawerOpen(true)}
           />
           <div className={pageStyles.panelFooter}>
-            <div className={pageStyles.modeToggle}>
-              <button
-                type="button"
-                className={`${pageStyles.modeBtn} ${mode === 'hide_all' ? pageStyles.modeActive : ''}`}
-                onClick={() => setMode('hide_all')}
-              >
-                {t('occlusion.hideAllRevealOne')}
-              </button>
-              <button
-                type="button"
-                className={`${pageStyles.modeBtn} ${mode === 'hide_one' ? pageStyles.modeActive : ''}`}
-                onClick={() => setMode('hide_one')}
-              >
-                {t('occlusion.hideOneAtATime')}
-              </button>
-            </div>
+            {!empty && (
+              <div className={pageStyles.modeToggle}>
+                <button
+                  type="button"
+                  className={`${pageStyles.modeBtn} ${mode === 'hide_all' ? pageStyles.modeActive : ''}`}
+                  aria-pressed={mode === 'hide_all'}
+                  onClick={() => setMode('hide_all')}
+                >
+                  {t('occlusion.hideAllRevealOne')}
+                </button>
+                <button
+                  type="button"
+                  className={`${pageStyles.modeBtn} ${mode === 'hide_one' ? pageStyles.modeActive : ''}`}
+                  aria-pressed={mode === 'hide_one'}
+                  onClick={() => setMode('hide_one')}
+                >
+                  {t('occlusion.hideOneAtATime')}
+                </button>
+              </div>
+            )}
             {imageLimitHit && (
               <div className={styles.notificationInfo} aria-live="polite">
                 {t('occlusion.paywallImages')}{' '}
@@ -591,39 +600,32 @@ export function ImageOcclusionPage() {
               </div>
             )}
             {error != null && (
-              <div className={styles.notificationDanger}>
+              <div className={styles.notificationDanger} role="alert">
                 {error.complete
                   ? error.text
                   : t('occlusion.errorWrapper', { error: error.text })}
               </div>
             )}
-            <button
-              type="button"
-              className={styles.btnPrimary}
-              onClick={handleDownload}
-              disabled={isDownloading || totalCards === 0}
-            >
-              {ctaLabel}
-            </button>
+            {!empty && (
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={handleDownload}
+                disabled={isDownloading || totalCards === 0}
+              >
+                {ctaLabel}
+              </button>
+            )}
           </div>
         </div>
-        <div className={pageStyles.rightPanel}>
-          {activeEntry == null ? (
-            <div className={pageStyles.emptyCanvas}>
-              <p className={pageStyles.emptyCanvasTitle}>
-                {t('occlusion.noImageSelected')}
-              </p>
-              <p className={pageStyles.emptyCanvasHint}>
-                {t('occlusion.uploadToStart')}
-              </p>
-            </div>
-          ) : (
+        {activeEntry != null && (
+          <div className={pageStyles.rightPanel}>
             <OcclusionCanvas
               entry={activeEntry}
               onRectsChange={handleRectsChange}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

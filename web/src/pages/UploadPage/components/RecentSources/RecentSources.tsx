@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -9,16 +10,18 @@ import styles from './RecentSources.module.css';
 
 function RecentSourceRow({ source }: Readonly<{ source: RecentSource }>) {
   const { t } = useTranslation();
+  const titleId = useId();
   return (
     <li className={styles.row}>
       <div className={styles.meta}>
-        <span data-hj-suppress className={styles.title} title={source.title}>
+        <span data-hj-suppress className={styles.title} id={titleId}>
           {source.title}
         </span>
         <span className={styles.timeAgo}>{getDistance(source.updatedAt)}</span>
       </div>
       <Link
         to={source.convertUrl}
+        aria-describedby={titleId}
         className={styles.action}
         onClick={() =>
           track('recent_page_reconvert_clicked', { type: source.type })

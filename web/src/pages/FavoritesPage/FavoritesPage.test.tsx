@@ -9,11 +9,13 @@ import NotionObject from '../../lib/interfaces/NotionObject';
 const mockConvert = vi.fn();
 const mockGetJobs = vi.fn();
 const mockGetFavorites = vi.fn();
+const mockDeleteFavorite = vi.fn();
 vi.mock('../../lib/backend/get2ankiApi', () => ({
   get2ankiApi: () => ({
     convert: mockConvert,
     getJobs: mockGetJobs,
     getFavorites: mockGetFavorites,
+    deleteFavorite: mockDeleteFavorite,
   }),
 }));
 
@@ -91,6 +93,24 @@ describe('FavoritesPage one conversion at a time on the free plan', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('returns to the Notion search link after removing the last favorite', async () => {
+    mockGetFavorites.mockResolvedValueOnce([favorites[0]]);
+    mockDeleteFavorite.mockResolvedValueOnce(true);
+    await renderFavorites(FREE);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove from favorites' })
+    );
+    await advance(0);
+
+    expect(mockDeleteFavorite).toHaveBeenCalledWith('page-first');
+    expect(screen.queryByText('Cell Biology')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Search Notion' })).toHaveAttribute(
+      'href',
+      '/notion'
+    );
   });
 
   it('clears the cue after a one-at-a-time refusal once the running deck is done', async () => {

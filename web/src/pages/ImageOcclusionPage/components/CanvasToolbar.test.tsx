@@ -47,6 +47,19 @@ describe('CanvasToolbar', () => {
     expect(screen.getByTitle('Polygon tool').className).toMatch(/btnActive/);
   });
 
+  it('exposes which drawing tool is active', () => {
+    render(<CanvasToolbar {...defaultProps()} activeTool="ellipse" />);
+    expect(
+      screen.getByRole('button', { name: 'Ellipse tool' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Rectangle tool' })
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.getByRole('button', { name: 'Polygon tool' })
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('calls onToolChange when ellipse is clicked', () => {
     const props = defaultProps();
     render(<CanvasToolbar {...props} />);

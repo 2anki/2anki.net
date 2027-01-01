@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import sharedStyles from '../../../../styles/shared.module.css';
 import { track } from '../../../../lib/analytics/track';
@@ -28,12 +34,14 @@ const BAR_HEIGHT_PROPERTY = '--selection-bar-height';
 function useReserveBarHeight(
   spacerRef: RefObject<HTMLElement | null>,
   barRef: RefObject<HTMLElement | null>,
-  visible: boolean
+  mode: 'notice' | 'selection' | null
 ) {
-  useEffect(() => {
+  // Reserve the new notice height before the next paint. A ResizeObserver
+  // alone leaves the old, shorter selection bar's space for one frame.
+  useLayoutEffect(() => {
     const spacer = spacerRef.current;
     const bar = barRef.current;
-    if (!visible || spacer == null || bar == null) return;
+    if (mode == null || spacer == null || bar == null) return;
     const reserve = () => {
       const height = Math.ceil(bar.getBoundingClientRect().height);
       spacer.style.setProperty(BAR_HEIGHT_PROPERTY, `${height}px`);
@@ -45,7 +53,7 @@ function useReserveBarHeight(
         : new ResizeObserver(reserve);
     observer?.observe(bar);
     return () => observer?.disconnect();
-  }, [spacerRef, barRef, visible]);
+  }, [spacerRef, barRef, mode]);
 }
 
 function DownloadNotice({
@@ -203,9 +211,10 @@ export function DeckSelectionBar({
   }
 
   const showNotice = count === 0 && built != null;
-  const visible = count > 0 || showNotice;
-  useReserveBarHeight(spacerRef, barRef, visible);
-  if (!visible) return null;
+  const selectionMode = count > 0 ? 'selection' : null;
+  const mode = showNotice ? 'notice' : selectionMode;
+  useReserveBarHeight(spacerRef, barRef, mode);
+  if (mode == null) return null;
 
   return (
     <section ref={spacerRef} className={styles.bar} aria-label={t('barLabel')}>

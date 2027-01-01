@@ -314,8 +314,7 @@
   },
   "page": {
     "loadingWorkspace": "Wczytywanie Twojej przestrzeni roboczej…",
-    "welcomePrefix": "Jesteś zsynchronizowany. Dodaliśmy w Anki dwa typy notatek, ",
-    "welcomeSuffix": ", aby Twoje karty wyglądały poprawnie.",
+    "defaultNoteTypes": "Auto Sync domyślnie używa typów notatek Ankify Basic i Ankify Cloze.",
     "gotIt": "Rozumiem",
     "conflictsToResolve": "{{count}} do rozwiązania.",
     "reviewConflicts": "Przejrzyj →",

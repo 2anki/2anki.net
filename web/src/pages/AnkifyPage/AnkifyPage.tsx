@@ -107,22 +107,14 @@ export default function AnkifyPage({ backend }: Readonly<AnkifyPageProps>) {
 
   return (
     <main className={sharedStyles.page}>
-      <WorkspaceBar backend={backend} title="Ankify" />
+      <WorkspaceBar backend={backend} title={t('common:nav.autoSync')} />
 
-      {!welcomeSeen && !dismissed && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`${sharedStyles.alertSuccess} ${styles.welcomeBanner}`}
-        >
-          <span>
-            {t('page.welcomePrefix')}
-            <span>Ankify Basic and Ankify Cloze</span>
-            {t('page.welcomeSuffix')}
-          </span>
+      {userLocals && !welcomeSeen && !dismissed && (
+        <div role="status" className={styles.welcomeBanner}>
+          <span>{t('page.defaultNoteTypes')}</span>
           <button
             type="button"
-            className={sharedStyles.btnSecondary}
+            className={styles.inlineLinkButton}
             onClick={dismissWelcome}
           >
             {t('page.gotIt')}

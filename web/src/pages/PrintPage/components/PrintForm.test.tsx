@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -128,6 +129,28 @@ describe('PrintForm', () => {
       '/api/apkg/pdf/preview',
       expect.objectContaining({ method: 'POST' })
     );
+  });
+
+  test('offers a fresh preview when the layout changes, then returns focus to the file picker on reset', async () => {
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    renderForm();
+    pickApkg('Biology.apkg');
+    await screen.findByText(/first 3 of 42 cards/i);
+
+    fireEvent.change(screen.getByLabelText('Orientation'), {
+      target: { value: 'landscape' },
+    });
+    expect(screen.queryByText(/first 3 of 42 cards/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Update preview' }));
+    await screen.findByText(/first 3 of 42 cards/i);
+    const requests = vi.mocked(globalThis.fetch).mock.calls;
+    expect(requests).toHaveLength(2);
+    const formData = requests[1][1]?.body as FormData;
+    expect(formData.get('orientation')).toBe('landscape');
+    expect((formData.get('file') as File).name).toBe('Biology.apkg');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview another' }));
+    expect(screen.getByLabelText(/Drop an Anki deck/i)).toHaveFocus();
   });
 
   test('says to confirm the email when the pass is refused over an unproven plan', async () => {
@@ -1123,6 +1146,106 @@ describe('PrintForm Google Analytics events', () => {
     await waitFor(() =>
       expect(gtagEventNames()).toEqual(['print_started', 'print_downloaded'])
     );
+  });
+
+  test.each([
+    [200, 'Print another deck'],
+    [402, 'Preview another'],
+  ] as const)(
+    'keeps the free PDF used across a reset and remount while the session refresh is pending after %i',
+    async (status, action) => {
+      refetchMock.mockClear();
+      refetchMock.mockReturnValueOnce(new Promise(() => {}));
+      routeFetch({
+        preview: jsonResponse(200, PREVIEW_OK),
+        download: status === 200 ? pdfResponse() : jsonResponse(402, {}),
+      });
+      const client = new QueryClient();
+      const mount = () =>
+        render(
+          <QueryClientProvider client={client}>
+            <MemoryRouter>
+              <PrintForm />
+            </MemoryRouter>
+          </QueryClientProvider>
+        );
+      const view = mount();
+      expect(
+        screen.getByText('1 free PDF available this month.')
+      ).toBeVisible();
+
+      pickApkg();
+      fireEvent.click(
+        await screen.findByRole('button', { name: /Download the full PDF/i })
+      );
+      if (status === 402)
+        await screen.findByRole('button', { name: /Get a day pass/i });
+      fireEvent.click(await screen.findByRole('button', { name: action }));
+      expect(refetchMock).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByText('Your free PDF for this month has been used.')
+      ).toBeVisible();
+      expect(
+        screen.queryByText('1 free PDF available this month.')
+      ).not.toBeInTheDocument();
+
+      view.unmount();
+      mount();
+      expect(
+        screen.getByText('Your free PDF for this month has been used.')
+      ).toBeVisible();
+      pickApkg('Next.apkg');
+      expect(
+        await screen.findByRole('button', { name: /Get a day pass/i })
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: /Download the full PDF/i })
+      ).not.toBeInTheDocument();
+      expect(trackMock).toHaveBeenLastCalledWith(
+        'print_preview_shown',
+        expect.objectContaining({ freePrintAvailable: false })
+      );
+    }
+  );
+
+  test('scopes the spent PDF to the account and UTC month', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-10-31T23:59:00Z'));
+      routeFetch({
+        preview: jsonResponse(200, PREVIEW_OK),
+        download: pdfResponse(),
+      });
+      const rerender = renderRerenderableForm();
+      pickApkg();
+      fireEvent.click(
+        await screen.findByRole('button', { name: /Download the full PDF/i })
+      );
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Print another deck' })
+      );
+      expect(
+        screen.getByText('Your free PDF for this month has been used.')
+      ).toBeVisible();
+
+      localsHolder.value = {
+        ...SIGNED_IN,
+        data: { ...SIGNED_IN.data, user: { id: 8 } },
+      };
+      rerender();
+      expect(
+        screen.getByText('1 free PDF available this month.')
+      ).toBeVisible();
+
+      localsHolder.value = SIGNED_IN;
+      vi.setSystemTime(new Date('2026-11-01T00:01:00Z'));
+      rerender();
+      expect(
+        screen.getByText('1 free PDF available this month.')
+      ).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('sends print_started for a signed-out visitor before the sign-in step', async () => {

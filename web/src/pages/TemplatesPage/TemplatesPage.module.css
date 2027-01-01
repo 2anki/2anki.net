@@ -126,6 +126,21 @@ div.gallery {
   margin-inline-start: var(--space-2);
 }
 
+.results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.results + .section {
+  margin-block-start: var(--space-2);
+}
+
 .section {
   margin-block-start: var(--space-6);
 }
@@ -447,10 +462,6 @@ div.gallery {
   margin-top: 2rem;
   padding: 3rem 1rem;
   text-align: center;
-}
-
-.emptyCard button {
-  margin-top: var(--space-4);
 }
 
 .card .dialog {

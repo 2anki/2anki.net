@@ -171,7 +171,7 @@
 }
 
 .howItWorks {
-  margin: var(--space-16) 0 0;
+  margin: var(--space-10) 0 0;
 }
 
 .steps {
@@ -218,7 +218,19 @@
 @media (max-width: 640px) {
   .steps {
     grid-template-columns: 1fr;
-    gap: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-1);
+    padding-top: var(--space-3);
+  }
+
+  .step > :not(.stepNumber) {
+    grid-column: 2;
   }
 }
 

@@ -24,6 +24,10 @@
     "label": "Notion を検索",
     "placeholder": "Notion を検索"
   },
+  "favorites": {
+    "empty": "お気に入りはまだありません。",
+    "hint": "Notion ページの横にある星を選ぶと、ここに保存できます。"
+  },
   "results": {
     "scopeWorkspace": "「{{workSpace}}」内",
     "scopeGeneric": "あなたの Notion ワークスペース内",

@@ -12,7 +12,7 @@ interface TopBarProps {
   locals: SidebarLocals | undefined | null;
   onLogOut: (event: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => void;
   isDrawerOpen: boolean;
-  onOpenDrawer: () => void;
+  onOpenDrawer: (opener: HTMLButtonElement) => void;
   onCloseDrawer: () => void;
 }
 
@@ -26,7 +26,10 @@ export function TopBar({
 }: Readonly<TopBarProps>) {
   const { t } = useTranslation('chrome');
   const appLanguage = useAppLanguage();
-  const onBurgerClick = isDrawerOpen ? onCloseDrawer : onOpenDrawer;
+  const onBurgerClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (isDrawerOpen) onCloseDrawer();
+    else onOpenDrawer(event.currentTarget);
+  };
   const theme = useTheme();
   const logoSrc =
     theme === 'light' ? '/mascot/navbar-logo.png' : '/mascot/Notion 1.png';

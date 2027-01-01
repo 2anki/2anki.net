@@ -25,6 +25,30 @@ describe('OcclusionCanvas', () => {
     expect(getByRole('img')).toBeTruthy();
   });
 
+  it('fits the rendered image without applying its responsive scale twice', () => {
+    const { getByRole, getByText } = render(
+      <OcclusionCanvas entry={makeEntry()} onRectsChange={vi.fn()} />
+    );
+    const renderedSize = {
+      clientWidth: { value: 600 },
+      clientHeight: { value: 150 },
+    };
+    Object.defineProperties(getByRole('img'), {
+      ...renderedSize,
+      naturalWidth: { value: 1200 },
+      naturalHeight: { value: 300 },
+    });
+    Object.defineProperties(getByRole('application'), renderedSize);
+
+    const zoom = getByRole('button', { name: 'Zoom level' });
+    fireEvent.click(zoom);
+    fireEvent.click(getByText('200%'));
+    expect(zoom).toHaveTextContent('200%');
+    fireEvent.click(zoom);
+    fireEvent.click(getByText('Fit'));
+    expect(zoom).toHaveTextContent('100%');
+  });
+
   it('renders existing rects as SVG rect elements', () => {
     const entry = makeEntry({
       rects: [
@@ -133,6 +157,37 @@ describe('OcclusionCanvas', () => {
     });
     const input = getByRole('textbox', { name: /Rect label/ });
     expect(input).toBeTruthy();
+  });
+
+  it('keeps spaces and backspace in the label editor without moving or deleting its mask', () => {
+    const rect = {
+      id: 'r1',
+      x: 0.1,
+      y: 0.1,
+      w: 0.5,
+      h: 0.5,
+      label: 'Heart',
+      shape: 'rect' as const,
+    };
+    const onRectsChange = vi.fn();
+    const { container, getByRole } = render(
+      <OcclusionCanvas
+        entry={makeEntry({ rects: [rect] })}
+        onRectsChange={onRectsChange}
+      />
+    );
+    fireEvent.pointerDown(container.querySelector('[data-rect]')!, {
+      clientX: 10,
+      clientY: 10,
+    });
+    const input = getByRole('textbox', { name: /Rect label/ });
+    expect(fireEvent.keyDown(input, { key: ' ' })).toBe(true);
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    expect(onRectsChange).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: 'Heart valve' } });
+    expect(onRectsChange).toHaveBeenCalledWith([
+      { ...rect, label: 'Heart valve' },
+    ]);
   });
 
   it('calls onRectsChange when Delete key pressed with selected rect', () => {

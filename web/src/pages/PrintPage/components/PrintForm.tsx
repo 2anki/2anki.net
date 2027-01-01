@@ -1,4 +1,5 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { purchaseConflictMessage } from '../../../lib/checkout/purchaseConflictMessage';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -75,6 +76,11 @@ const CARD_LIMIT_PATTERN = /PDF export supports up to/i;
 const INVALID_DECK_PATTERN = /Couldn't read this \.apkg file/i;
 const SIGN_IN_RETURN = '/print';
 const RENDERER_LOST_CODE = 'renderer_lost';
+const USED_PRINT_MONTH = ['usedFreePrintMonth'] as const;
+
+function currentPrintMonth(): string {
+  return new Date().toISOString().slice(0, 7);
+}
 
 function optionsKey(options: PrintOptions): string {
   return `${options.backgroundColor}|${options.paperSize}|${options.orientation}|${options.margins}`;
@@ -184,8 +190,22 @@ export default function PrintForm({
     refetch: refetchLocals,
   } = useUserLocals();
   const paying = isPayingUser(data?.locals);
-  const freePrintAvailable = data?.freePrintAvailable ?? null;
-  const session = sessionOf(data?.user?.id, data != null, localsFailed);
+  const userId = data?.user?.id ?? null;
+  const session = sessionOf(userId, data != null, localsFailed);
+  const queryClient = useContext(QueryClientContext);
+  const usageKey = [...USED_PRINT_MONTH, userId] as const;
+  const [usedFreePrint, setUsedFreePrint] = useState<{
+    userId: number | null;
+    month: string;
+  } | null>(null);
+  const spentMonth =
+    usedFreePrint != null && usedFreePrint.userId === userId
+      ? usedFreePrint.month
+      : queryClient?.getQueryData<string>(usageKey);
+  const freePrintAvailable =
+    spentMonth === currentPrintMonth()
+      ? false
+      : (data?.freePrintAvailable ?? null);
 
   const [state, setState] = useState<PrintState>('idle');
   const [pickError, setPickError] = useState<string | null>(null);
@@ -199,7 +219,6 @@ export default function PrintForm({
   const [previewedKey, setPreviewedKey] = useState<string | null>(null);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const [passBusy, setPassBusy] = useState(false);
-  const [freePrintUsedOverride, setFreePrintUsedOverride] = useState(false);
   const selectedFileRef = useRef<File | null>(null);
   const chosenEntryRef = useRef<string | null>(null);
   const [deckChoices, setDeckChoices] = useState<string[]>([]);
@@ -237,6 +256,7 @@ export default function PrintForm({
   };
 
   const resetForm = () => {
+    focusDropZoneRef.current = true;
     setState('idle');
     setPickError(null);
     setPreviewError(null);
@@ -245,7 +265,6 @@ export default function PrintForm({
     setTotalCards(0);
     setPreviewedCards(0);
     setPreviewedKey(null);
-    setFreePrintUsedOverride(false);
     setDeckChoices([]);
     selectedFileRef.current = null;
     chosenEntryRef.current = null;
@@ -364,7 +383,6 @@ export default function PrintForm({
     void heldFile.sweep();
   }, [heldFile]);
 
-  const userId = data?.user?.id ?? null;
   useEffect(() => {
     if (userId != null) lastUserIdRef.current = userId;
   }, [userId]);
@@ -391,11 +409,6 @@ export default function PrintForm({
       fileInputRef.current?.focus();
     }
   }, [state]);
-
-  const cancelSignIn = () => {
-    resetForm();
-    focusDropZoneRef.current = true;
-  };
 
   const handleFile = async (file: File) => {
     if (!isDeckUploadName(file.name)) {
@@ -445,6 +458,18 @@ export default function PrintForm({
     await runPreview(file);
   };
 
+  const markFreePrintUsed = () => {
+    // The server increments usage after the PDF response finishes, so an
+    // immediate session refresh can still report the old allowance.
+    const month = currentPrintMonth();
+    setUsedFreePrint({ userId, month });
+    if (userId != null && queryClient != null) {
+      queryClient.setQueryDefaults(USED_PRINT_MONTH, { gcTime: Infinity });
+      queryClient.setQueryData(usageKey, month);
+    }
+    void refetchLocals();
+  };
+
   const downloadFullPdf = async () => {
     const file = selectedFileRef.current;
     if (file == null) return;
@@ -468,12 +493,12 @@ export default function PrintForm({
         link.click();
         globalThis.URL.revokeObjectURL(url);
         fireAnalyticsEvent('print_downloaded');
+        if (!paying && freePrintAvailable === true) markFreePrintUsed();
         setState('done');
       } else if (response.status === 401) {
         askToSignIn('session_ended');
       } else if (response.status === 402) {
-        setFreePrintUsedOverride(true);
-        void refetchLocals();
+        markFreePrintUsed();
         setDownloadError({ status: 402, message: messages.upgrade });
       } else if (await answerDeckUpload(response)) {
         return;
@@ -532,12 +557,9 @@ export default function PrintForm({
   const previewState = toPreviewState(state);
   const optionsChanged =
     state === 'preview' && previewedKey !== optionsKey(currentOptions);
-  const effectiveFreePrintAvailable = freePrintUsedOverride
-    ? false
-    : freePrintAvailable;
 
   const downloadErrorNode: ReactNode = downloadError && (
-    <p className={sharedStyles.notificationDanger}>
+    <p className={sharedStyles.notificationDanger} role="alert">
       {downloadError.message}
       {CARD_LIMIT_PATTERN.test(downloadError.message) && (
         <>
@@ -556,73 +578,6 @@ export default function PrintForm({
 
   return (
     <form onSubmit={(event) => event.preventDefault()}>
-      <div className={styles.optionsGrid}>
-        <div>
-          <label htmlFor="print-paper-size" className={sharedStyles.fieldLabel}>
-            {t('print.paperSize')}
-          </label>
-          <select
-            id="print-paper-size"
-            className={sharedStyles.select}
-            value={paperSize}
-            onChange={(e) => setPaperSize(e.target.value as PaperSize)}
-          >
-            <option value="A4">A4</option>
-            <option value="Letter">Letter</option>
-            <option value="Legal">Legal</option>
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor="print-orientation"
-            className={sharedStyles.fieldLabel}
-          >
-            {t('print.orientation')}
-          </label>
-          <select
-            id="print-orientation"
-            className={sharedStyles.select}
-            value={orientation}
-            onChange={(e) => setOrientation(e.target.value as Orientation)}
-          >
-            <option value="portrait">{t('print.portrait')}</option>
-            <option value="landscape">{t('print.landscape')}</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="print-margins" className={sharedStyles.fieldLabel}>
-            {t('print.margins')}
-          </label>
-          <select
-            id="print-margins"
-            className={sharedStyles.select}
-            value={margins}
-            onChange={(e) => setMargins(e.target.value as Margins)}
-          >
-            <option value="narrow">{t('print.marginNarrow')}</option>
-            <option value="normal">{t('print.marginNormal')}</option>
-            <option value="wide">{t('print.marginWide')}</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="print-bg-color" className={sharedStyles.fieldLabel}>
-            {t('print.pageBackground')}
-          </label>
-          <div className={styles.colorField}>
-            <input
-              id="print-bg-color"
-              type="color"
-              value={backgroundColor}
-              onChange={(e) => setBackgroundColor(e.target.value)}
-              className={styles.colorInput}
-            />
-            <span className={styles.colorHex}>
-              {backgroundColor.toUpperCase()}
-            </span>
-          </div>
-        </div>
-      </div>
-
       {state === 'idle' && (
         <>
           <label
@@ -631,7 +586,6 @@ export default function PrintForm({
             {...dragProps}
           >
             <span className={styles.dropLabel}>{t('print.dropLabel')}</span>
-            <span className={styles.dropHint}>{t('print.or')}</span>
             <span className={styles.chooseButton}>{t('print.selectFile')}</span>
             <input
               ref={fileInputRef}
@@ -645,8 +599,15 @@ export default function PrintForm({
               }}
             />
           </label>
+          {!paying && freePrintAvailable != null && (
+            <p className={styles.availability}>
+              {freePrintAvailable
+                ? t('print.statusFree')
+                : t('print.statusUsed')}
+            </p>
+          )}
           {pickError != null && (
-            <p className={sharedStyles.notificationDanger}>
+            <p className={sharedStyles.notificationDanger} role="alert">
               {pickError}
               {pickError === messages.wrongType && (
                 <>
@@ -659,9 +620,87 @@ export default function PrintForm({
         </>
       )}
 
+      {(state === 'idle' ||
+        state === 'preview' ||
+        state === 'previewing' ||
+        state === 'error') && (
+        <fieldset
+          className={styles.optionsGrid}
+          disabled={downloadBusy || passBusy}
+        >
+          <div>
+            <label
+              htmlFor="print-paper-size"
+              className={sharedStyles.fieldLabel}
+            >
+              {t('print.paperSize')}
+            </label>
+            <select
+              id="print-paper-size"
+              className={sharedStyles.select}
+              value={paperSize}
+              onChange={(e) => setPaperSize(e.target.value as PaperSize)}
+            >
+              <option value="A4">A4</option>
+              <option value="Letter">Letter</option>
+              <option value="Legal">Legal</option>
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="print-orientation"
+              className={sharedStyles.fieldLabel}
+            >
+              {t('print.orientation')}
+            </label>
+            <select
+              id="print-orientation"
+              className={sharedStyles.select}
+              value={orientation}
+              onChange={(e) => setOrientation(e.target.value as Orientation)}
+            >
+              <option value="portrait">{t('print.portrait')}</option>
+              <option value="landscape">{t('print.landscape')}</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="print-margins" className={sharedStyles.fieldLabel}>
+              {t('print.margins')}
+            </label>
+            <select
+              id="print-margins"
+              className={sharedStyles.select}
+              value={margins}
+              onChange={(e) => setMargins(e.target.value as Margins)}
+            >
+              <option value="narrow">{t('print.marginNarrow')}</option>
+              <option value="normal">{t('print.marginNormal')}</option>
+              <option value="wide">{t('print.marginWide')}</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="print-bg-color" className={sharedStyles.fieldLabel}>
+              {t('print.pageBackground')}
+            </label>
+            <div className={styles.colorField}>
+              <input
+                id="print-bg-color"
+                type="color"
+                value={backgroundColor}
+                onChange={(e) => setBackgroundColor(e.target.value)}
+                className={styles.colorInput}
+              />
+              <span className={styles.colorHex}>
+                {backgroundColor.toUpperCase()}
+              </span>
+            </div>
+          </div>
+        </fieldset>
+      )}
+
       {state === 'done' && (
         <>
-          <p className={sharedStyles.notificationSuccess}>
+          <p className={sharedStyles.notificationSuccess} role="status">
             {t('print.doneMessage')}
           </p>
           <div className={styles.doneActions}>
@@ -732,7 +771,7 @@ export default function PrintForm({
             <button
               type="button"
               className={styles.previewAnotherLink}
-              onClick={cancelSignIn}
+              onClick={resetForm}
             >
               {t('print.cancel')}
             </button>
@@ -751,7 +790,7 @@ export default function PrintForm({
             totalCards={totalCards}
             previewedCards={previewedCards}
             paying={paying}
-            freePrintAvailable={effectiveFreePrintAvailable}
+            freePrintAvailable={freePrintAvailable}
             optionsChanged={optionsChanged}
             downloadBusy={downloadBusy}
             passBusy={passBusy}

@@ -78,6 +78,59 @@ const renderSubs = (backend: Backend, schedule: Schedule = null) => {
   );
 };
 
+describe('Auto Sync tab navigation', () => {
+  test('moves in visual order and wraps in right-to-left layouts', async () => {
+    const direction = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      renderSubs(
+        makeBackend({
+          listAnkifySubscriptions: vi.fn(async () => [sampleSubscription()]),
+        })
+      );
+      await screen.findByText('My deck');
+      const decks = screen.getByRole('tab', { name: /Decks/, selected: true });
+      const review = screen.getByRole('tab', { name: 'Review' });
+      fireEvent.keyDown(decks, { key: 'ArrowRight' });
+      expect(review).toHaveFocus();
+      expect(review).toHaveAttribute('aria-selected', 'true');
+      fireEvent.keyDown(review, { key: 'ArrowLeft' });
+      expect(decks).toHaveFocus();
+      expect(decks).toHaveAttribute('aria-selected', 'true');
+    } finally {
+      document.documentElement.dir = direction;
+    }
+  });
+
+  test('arrow keys move between tabs and wrap, with Home and End shortcuts', async () => {
+    renderSubs(
+      makeBackend({
+        listAnkifySubscriptions: vi.fn(async () => [sampleSubscription()]),
+      })
+    );
+    await screen.findByText('My deck');
+    const decks = screen.getByRole('tab', { name: /Decks/, selected: true });
+    const find = screen.getByRole('tab', { name: 'Find pages' });
+    const review = screen.getByRole('tab', { name: 'Review' });
+
+    expect(find).toHaveAttribute('tabindex', '-1');
+    fireEvent.keyDown(decks, { key: 'ArrowRight' });
+    expect(find).toHaveFocus();
+    expect(find).toHaveAttribute('aria-selected', 'true');
+    expect(
+      screen.getByRole('tabpanel', { name: 'Find pages' })
+    ).toBeInTheDocument();
+    fireEvent.keyDown(find, { key: 'End' });
+    expect(review).toHaveFocus();
+    fireEvent.keyDown(review, { key: 'ArrowRight' });
+    expect(decks).toHaveFocus();
+    fireEvent.keyDown(decks, { key: 'ArrowLeft' });
+    expect(review).toHaveFocus();
+    fireEvent.keyDown(review, { key: 'Home' });
+    expect(decks).toHaveFocus();
+  });
+});
+
 describe('NotionSubscriptions sync copy', () => {
   test('renders the page-level helper exactly once above the deck list', async () => {
     const backend = makeBackend({

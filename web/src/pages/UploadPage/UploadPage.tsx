@@ -1,4 +1,5 @@
 import { AiChoice } from '../../components/AiChoice/AiChoice';
+import { SessionCta } from '../../components/SessionCta/SessionCta';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
@@ -421,16 +422,29 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     return <Navigate to="/card-options" replace />;
   }
 
+  const signedInHeader = (
+    <header className={styles.pageHeader}>
+      <h1 className={styles.title}>{t('nav.makeFlashcards')}</h1>
+    </header>
+  );
+  const signedOutHeader = (
+    <header className={pageStyles.header}>
+      <h1 className={pageStyles.title}>{t('upload.page.title')}</h1>
+      <p className={pageStyles.subtitle}>{t('upload.page.subtitle')}</p>
+    </header>
+  );
+
   return (
     <div className={styles.page}>
       <Helmet>
         <title>{t('upload.page.metaTitle')}</title>
       </Helmet>
       <div className={pageStyles.column}>
-        <header className={pageStyles.header}>
-          <h1 className={pageStyles.title}>{t('upload.page.title')}</h1>
-          <p className={pageStyles.subtitle}>{t('upload.page.subtitle')}</p>
-        </header>
+        <SessionCta
+          signedIn={signedInHeader}
+          signedOut={signedOutHeader}
+          pending={sessionHint ? signedInHeader : signedOutHeader}
+        />
         {creditsConfirmation != null && (
           <div className={pageStyles.notice} role="status" aria-live="polite">
             <span>{creditsConfirmation}</span>
@@ -715,9 +729,11 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
           <h2 className={pageStyles.sectionHeading}>
             {t('upload.page.howItWorks')}
           </h2>
-          <ol className={pageStyles.steps}>
+          <ol className={pageStyles.steps} role="list">
             <li className={pageStyles.step}>
-              <span className={pageStyles.stepNumber}>1</span>
+              <span className={pageStyles.stepNumber} aria-hidden="true">
+                1
+              </span>
               <p className={pageStyles.stepTitle}>
                 {t('upload.page.step1Title')}
               </p>
@@ -726,7 +742,9 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
               </p>
             </li>
             <li className={pageStyles.step}>
-              <span className={pageStyles.stepNumber}>2</span>
+              <span className={pageStyles.stepNumber} aria-hidden="true">
+                2
+              </span>
               <p className={pageStyles.stepTitle}>
                 {t('upload.page.step2Title')}
               </p>
@@ -735,7 +753,9 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
               </p>
             </li>
             <li className={pageStyles.step}>
-              <span className={pageStyles.stepNumber}>3</span>
+              <span className={pageStyles.stepNumber} aria-hidden="true">
+                3
+              </span>
               <p className={pageStyles.stepTitle}>
                 {t('upload.page.step3Title')}
               </p>

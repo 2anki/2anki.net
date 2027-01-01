@@ -29,11 +29,12 @@ function renderPresenter(overrides: {
   searchQuery: string;
   myPages: NotionObject[];
   freePlan?: boolean;
+  inProgress?: boolean;
 }) {
   return render(
     <MemoryRouter>
       <SearchPresenter
-        inProgress={false}
+        inProgress={overrides.inProgress ?? false}
         myPages={overrides.myPages}
         setSearchQuery={vi.fn()}
         searchQuery={overrides.searchQuery}
@@ -48,6 +49,12 @@ function renderPresenter(overrides: {
 }
 
 describe('SearchPresenter sharing note', () => {
+  it('shows that a search is pending instead of reporting no matches', () => {
+    renderPresenter({ searchQuery: 'shared', myPages: [], inProgress: true });
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(screen.queryByText(/No pages match/)).not.toBeInTheDocument();
+  });
+
   it('explains the list when the box is empty and pages are shown', () => {
     renderPresenter({ searchQuery: '', myPages: [sharedPage] });
 

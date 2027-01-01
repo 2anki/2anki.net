@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import ChevronRightIcon from '../../components/icons/ChevronRightIcon';
@@ -114,6 +114,7 @@ export function TemplateLibrary({
     Partial<Record<keyof Collections, boolean>>
   >({});
   const [query, setQuery] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<Category>('all');
 
   useEffect(() => {
@@ -249,6 +250,7 @@ export function TemplateLibrary({
               <path d="M16 16l5 5" />
             </svg>
             <input
+              ref={searchInput}
               data-hj-suppress=""
               type="search"
               aria-label={t('templates.search')}
@@ -330,25 +332,34 @@ export function TemplateLibrary({
               <span>{saved.title}</span>
             </a>
           )}
-          <span className={sharedStyles.srOnly} role="status">
-            {t('templates.results')} {resultCount}
-          </span>
         </div>
       )}
 
-      {hasTemplates && resultCount === 0 && (
-        <div className={styles.emptyCard}>
-          <h2>{t('templates.noMatches')}</h2>
-          <button
-            type="button"
-            className={sharedStyles.btnSecondary}
-            onClick={() => {
-              setQuery('');
-              setCategory('all');
-            }}
-          >
-            {t('templates.clearFilters')}
-          </button>
+      {hasTemplates && (
+        <div className={filtered ? styles.results : sharedStyles.srOnly}>
+          <span role="status">
+            {resultCount === 0 ? (
+              t('templates.noMatches')
+            ) : (
+              <>
+                {t('templates.results')}{' '}
+                <span className={styles.count}>{resultCount}</span>
+              </>
+            )}
+          </span>
+          {filtered && (
+            <button
+              type="button"
+              className={styles.viewAll}
+              onClick={() => {
+                setQuery('');
+                setCategory('all');
+                searchInput.current?.focus();
+              }}
+            >
+              {t('templates.clearFilters')}
+            </button>
+          )}
         </div>
       )}
 

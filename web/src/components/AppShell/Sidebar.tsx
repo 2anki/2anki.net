@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../lib/hooks/useTheme';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
+import { useDialogFocus } from '../../lib/hooks/useDialogFocus';
 import ArrowLeftIcon from '../icons/ArrowLeftIcon';
 import ArrowRightIcon from '../icons/ArrowRightIcon';
+import CloseIcon from '../icons/CloseIcon';
 import ArrowUpTrayIcon from '../icons/ArrowUpTrayIcon';
 import ChatBubbleIcon from '../icons/ChatBubbleIcon';
 import CloudArrowUpIcon from '../icons/CloudArrowUpIcon';
@@ -17,7 +19,7 @@ import CommandLineIcon from '../icons/CommandLineIcon';
 import PrinterIcon from '../icons/PrinterIcon';
 import StarIcon from '../icons/StarIcon';
 import WrenchIcon from '../icons/WrenchIcon';
-import ShareIcon from '../icons/ShareIcon';
+import { FromNotionIcon, ToNotionIcon, MindMapIcon } from './StudyIcons';
 import {
   OPS_MAIN_TABS,
   OPS_MESSAGES_PATH,
@@ -84,8 +86,8 @@ function SidebarCount({ count }: Readonly<{ count: number }>) {
   );
 }
 
-function labelWithUnread(label: string, count: number): string | undefined {
-  return count > 0 ? `${label}, ${count} unread` : undefined;
+function labelWithUnread(label: string, count: number): string {
+  return count > 0 ? `${label}, ${count} unread` : label;
 }
 
 function SidebarRow({
@@ -131,11 +133,9 @@ function OpsSidebarFolder({
 }: Readonly<OpsSidebarFolderProps>) {
   const { t } = useTranslation();
   const opsActive = pathname === '/ops' || pathname.startsWith('/ops/');
-  const [open, setOpen] = useState(opsActive);
-  const expanded = open || opsActive;
+  const [expanded, setOpen] = useState(opsActive);
   const moreActive = OPS_MORE_TABS.some((tab) => tab.match(pathname));
-  const [moreOpen, setMoreOpen] = useState(moreActive);
-  const moreExpanded = moreOpen || moreActive;
+  const [moreExpanded, setMoreOpen] = useState(moreActive);
   const unread = useUnreadMessageCount(expanded && !collapsed);
   const { search } = useLocation();
   const opsWindow = new URLSearchParams(search).get(OPS_WINDOW_PARAM);
@@ -249,7 +249,10 @@ export function Sidebar({
   const { t } = useTranslation();
   const appLanguage = useAppLanguage();
   const theme = useTheme();
-  const { collapsed, onToggleClick } = useSidebarCollapseState();
+  const drawerRef = useRef<HTMLElement>(null);
+  useDialogFocus(drawerRef, () => onNavigate?.(), isOpen);
+  const { collapsed: railCollapsed, onToggleClick } = useSidebarCollapseState();
+  const collapsed = railCollapsed && !isOpen;
   const logoSrc = getLogoSrc(collapsed, theme);
   const showAnkify =
     locals?.patreon === true || locals?.autoSyncActive === true;
@@ -267,6 +270,7 @@ export function Sidebar({
   return (
     <>
       <aside
+        ref={drawerRef}
         id={drawerId}
         className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ''} ${collapsed ? styles.sidebarCollapsed : ''}`}
         aria-label={t('chrome:nav.sidebarLabel')}
@@ -283,6 +287,16 @@ export function Sidebar({
           >
             <img src={logoSrc} alt="" />
           </Link>
+          {isOpen && (
+            <button
+              type="button"
+              className={styles.closeDrawer}
+              onClick={onNavigate}
+              aria-label={t('chrome:nav.closeNavigation')}
+            >
+              <CloseIcon width={20} height={20} />
+            </button>
+          )}
         </div>
         <nav className={styles.sidebarNav}>
           <div className={styles.sidebarGroup}>
@@ -299,7 +313,7 @@ export function Sidebar({
               href="/notion"
               pathname={pathname}
               onClick={handleNavClick()}
-              icon={ArrowRightIcon}
+              icon={FromNotionIcon}
             >
               {t('nav.notionToAnki')}
             </SidebarRow>
@@ -347,7 +361,7 @@ export function Sidebar({
               href="/mindmaps"
               pathname={pathname}
               onClick={handleNavClick()}
-              icon={ShareIcon}
+              icon={MindMapIcon}
             >
               {t('nav.mindMaps')}
             </SidebarRow>
@@ -372,7 +386,6 @@ export function Sidebar({
             <SidebarRow
               href="/templates/"
               pathname={pathname}
-              matchPrefix={false}
               onClick={handleNavClick()}
               icon={SwatchIcon}
             >
@@ -383,7 +396,7 @@ export function Sidebar({
               pathname={pathname}
               matchPrefix={false}
               onClick={handleNavClick()}
-              icon={ArrowLeftIcon}
+              icon={ToNotionIcon}
             >
               {t('nav.ankiToNotion')}
             </SidebarRow>
@@ -412,6 +425,7 @@ export function Sidebar({
               )}
               {showOps && (
                 <OpsSidebarFolder
+                  key={pathname}
                   pathname={pathname}
                   collapsed={collapsed}
                   onNavigate={handleNavClick()}

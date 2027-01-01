@@ -304,8 +304,7 @@
   },
   "page": {
     "loadingWorkspace": "Dein Arbeitsbereich wird geladen…",
-    "welcomePrefix": "Du bist synchronisiert. Wir haben in Anki zwei Notiztypen hinzugefügt, ",
-    "welcomeSuffix": ", damit deine Karten richtig aussehen.",
+    "defaultNoteTypes": "Auto-Sync verwendet standardmäßig die Notiztypen Ankify Basic und Ankify Cloze.",
     "gotIt": "Verstanden",
     "conflictsToResolve": "{{count}} zu klären.",
     "reviewConflicts": "Prüfen →",

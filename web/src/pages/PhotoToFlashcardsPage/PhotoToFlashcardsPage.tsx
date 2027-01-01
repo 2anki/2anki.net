@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,6 +15,7 @@ import {
 } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { useDropZone } from '../../lib/hooks/useDropZone';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
@@ -192,7 +199,7 @@ export function PhotoToFlashcardsPage() {
       replace: true,
     });
   }, [searchParams, navigate, queryClient, tCredits, i18n.language]);
-  const card1Ref = useRef<HTMLDivElement>(null);
+  const modeGroupRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const convertButtonRef = useRef<HTMLButtonElement>(null);
@@ -300,18 +307,44 @@ export function PhotoToFlashcardsPage() {
     }
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
-    e.preventDefault();
-    const next = Array.from(e.dataTransfer.files ?? []);
-    appendPhotos(next, 'library');
-  };
+  const { dropHover, dragProps } = useDropZone<HTMLLabelElement>({
+    onDrop: (e) => {
+      if (status !== 'reading')
+        appendPhotos(Array.from(e.dataTransfer.files), 'library');
+    },
+  });
 
-  const handlePaste = (e: React.ClipboardEvent<HTMLLabelElement>) => {
-    const items = Array.from(e.clipboardData?.files ?? []);
-    if (items.length === 0) return;
+  const pastePhotos = useEffectEvent((e: ClipboardEvent) => {
+    if (e.defaultPrevented || status === 'reading' || pendingChoice != null)
+      return;
+    const target = e.target;
+    if (
+      target instanceof Element &&
+      target.closest(
+        'textarea, [contenteditable]:not([contenteditable="false"]), [role="textbox"], dialog, [role="dialog"], [aria-modal="true"]'
+      )
+    )
+      return;
+    if (
+      target instanceof HTMLInputElement &&
+      !['radio', 'checkbox', 'button', 'submit', 'reset', 'file'].includes(
+        target.type
+      )
+    )
+      return;
+    const images = Array.from(e.clipboardData?.files ?? []).filter((file) =>
+      file.type.startsWith('image/')
+    );
+    if (images.length === 0) return;
     e.preventDefault();
-    appendPhotos(items, 'library');
-  };
+    appendPhotos(images, 'library');
+  });
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => pastePhotos(e);
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
 
   const removePhoto = (id: string) => {
     setPhotos((current) => {
@@ -606,7 +639,10 @@ export function PhotoToFlashcardsPage() {
   const retryWithGenerative = () => {
     setMode('generative');
     setVerbatimEmptyState(false);
-    card1Ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    modeGroupRef.current?.scrollIntoView?.({
+      behavior: 'smooth',
+      block: 'start',
+    });
     track('photo_verbatim_switch_to_generate');
     void runConversion('generative');
   };
@@ -632,7 +668,7 @@ export function PhotoToFlashcardsPage() {
 
   return (
     <section className={pageStyles.page} aria-label={t('photo.title')}>
-      <header className={styles.pageHeader}>
+      <header>
         <h1 className={styles.title}>{t('photo.title')}</h1>
         <p className={styles.subtitle}>
           {t('photo.subtitle')}
@@ -664,68 +700,12 @@ export function PhotoToFlashcardsPage() {
         />
       )}
 
-      <div
-        className={pendingChoice == null ? pageStyles.form : undefined}
+      <fieldset
+        className={pageStyles.form}
+        disabled={status === 'reading'}
         hidden={pendingChoice != null}
       >
-        <div ref={card1Ref} className={styles.sectionCard} data-section-card>
-          <div
-            className={pageStyles.modeGroup}
-            role="radiogroup"
-            aria-label={t('photo.modeGroupLabel')}
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-label={t('photo.generateLabel')}
-              aria-checked={mode === 'generative'}
-              className={`${pageStyles.modeCard} ${mode === 'generative' ? pageStyles.modeCardActive : ''}`}
-              onClick={() => setMode('generative')}
-            >
-              <span className={pageStyles.modeCardTitle} aria-hidden>
-                {t('photo.generateLabel')}
-              </span>
-              <span className={pageStyles.modeCardHelper}>
-                {t('photo.generateHelper')}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-label={t('photo.copyLabel')}
-              aria-checked={mode === 'verbatim'}
-              className={`${pageStyles.modeCard} ${mode === 'verbatim' ? pageStyles.modeCardActive : ''}`}
-              onClick={() => setMode('verbatim')}
-            >
-              <span className={pageStyles.modeCardTitle} aria-hidden>
-                {t('photo.copyLabel')}
-              </span>
-              <span className={pageStyles.modeCardHelper}>
-                {t('photo.copyHelper')}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <div className={styles.sectionCard} data-section-card>
-          <div className={pageStyles.row}>
-            <label
-              className={pageStyles.deckNameLabel}
-              htmlFor="photo-deck-name"
-            >
-              {t('photo.deckName')}
-            </label>
-            <input
-              id="photo-deck-name"
-              type="text"
-              value={deckName}
-              onChange={(e) => setDeckName(e.target.value)}
-              className={pageStyles.deckNameInput}
-              data-hj-suppress
-              placeholder={t('photo.deckNamePlaceholder')}
-            />
-          </div>
-
+        <div data-section-card>
           <div className={pageStyles.cameraButtonContainer}>
             <button
               type="button"
@@ -748,11 +728,9 @@ export function PhotoToFlashcardsPage() {
           <p className={pageStyles.dropzoneLabel}>{t('photo.orPick')}</p>
 
           <label
-            className={pageStyles.dropzone}
+            className={`${pageStyles.dropzone} ${dropHover ? pageStyles.dropActive : ''}`}
             htmlFor="photo-file-input"
-            onDrop={handleDrop}
-            onDragOver={(e) => e.preventDefault()}
-            onPaste={handlePaste}
+            {...dragProps}
           >
             {photoCount === 0 ? (
               <>
@@ -768,7 +746,7 @@ export function PhotoToFlashcardsPage() {
                 <span className={pageStyles.dropzoneTitle}>
                   {t('photo.addMoreTitle')}
                 </span>
-                <span className={pageStyles.dropzoneHint}>
+                <span className={pageStyles.dropzoneHint} role="status">
                   {t('photo.photosReady', { count: photoCount })}
                 </span>
               </>
@@ -780,7 +758,7 @@ export function PhotoToFlashcardsPage() {
               accept={PICKER_ACCEPT}
               multiple
               onChange={handleFileInput}
-              hidden
+              className={styles.srOnly}
             />
           </label>
 
@@ -814,10 +792,68 @@ export function PhotoToFlashcardsPage() {
               ))}
             </ul>
           )}
+          <div className={pageStyles.row}>
+            <label
+              className={pageStyles.deckNameLabel}
+              htmlFor="photo-deck-name"
+            >
+              {t('photo.deckName')}
+            </label>
+            <input
+              id="photo-deck-name"
+              type="text"
+              value={deckName}
+              onChange={(e) => setDeckName(e.target.value)}
+              className={pageStyles.deckNameInput}
+              data-hj-suppress
+              placeholder={t('photo.deckNamePlaceholder')}
+            />
+          </div>
+        </div>
+
+        <div
+          ref={modeGroupRef}
+          data-section-card
+          className={pageStyles.modeGroup}
+          role="radiogroup"
+          aria-label={t('photo.modeGroupLabel')}
+        >
+          <label className={pageStyles.modeOption}>
+            <input
+              type="radio"
+              name="photo-mode"
+              checked={mode === 'generative'}
+              aria-labelledby="generate-title"
+              aria-describedby="generate-hint"
+              onChange={() => setMode('generative')}
+            />
+            <span id="generate-title" className={pageStyles.modeTitle}>
+              {t('photo.generateLabel')}
+            </span>
+            <span id="generate-hint" className={pageStyles.modeHelper}>
+              {t('photo.generateHelper')}
+            </span>
+          </label>
+          <label className={pageStyles.modeOption}>
+            <input
+              type="radio"
+              name="photo-mode"
+              checked={mode === 'verbatim'}
+              aria-labelledby="copy-title"
+              aria-describedby="copy-hint"
+              onChange={() => setMode('verbatim')}
+            />
+            <span id="copy-title" className={pageStyles.modeTitle}>
+              {t('photo.copyLabel')}
+            </span>
+            <span id="copy-hint" className={pageStyles.modeHelper}>
+              {t('photo.copyHelper')}
+            </span>
+          </label>
         </div>
 
         {mode === 'generative' && (
-          <div className={styles.sectionCard} data-section-card>
+          <div data-section-card>
             <div className={pageStyles.row}>
               <label
                 className={pageStyles.deckNameLabel}
@@ -827,6 +863,8 @@ export function PhotoToFlashcardsPage() {
               </label>
               <input
                 id="photo-card-count"
+                aria-describedby="photo-count-hint"
+                inputMode="numeric"
                 type="number"
                 min={MIN_CARDS}
                 max={MAX_CARDS}
@@ -835,16 +873,19 @@ export function PhotoToFlashcardsPage() {
                 className={pageStyles.deckNameInput}
               />
             </div>
-            <p className={pageStyles.densityHint}>{t('photo.densityHint')}</p>
+            <p id="photo-count-hint" className={pageStyles.densityHint}>
+              {t('photo.densityHint')}
+            </p>
           </div>
         )}
 
-        <div className={styles.sectionCard} data-section-card>
+        <div data-section-card>
           <label className={pageStyles.checkboxRow}>
             <span className={pageStyles.toggleSwitch}>
               <input
                 type="checkbox"
                 role="switch"
+                aria-describedby="photo-source-hint"
                 checked={includeSourceImage}
                 onChange={(e) => setIncludeSourceImage(e.target.checked)}
               />
@@ -852,13 +893,16 @@ export function PhotoToFlashcardsPage() {
             </span>
             {t('photo.showSourceImage')}
           </label>
-          <p className={pageStyles.densityHint}>{t('photo.showSourceHint')}</p>
+          <p id="photo-source-hint" className={pageStyles.densityHint}>
+            {t('photo.showSourceHint')}
+          </p>
 
           <label className={pageStyles.checkboxRow}>
             <span className={pageStyles.toggleSwitch}>
               <input
                 type="checkbox"
                 role="switch"
+                aria-describedby="photo-mcq-hint"
                 checked={isPaying && includeMcq}
                 disabled={!isPaying}
                 onChange={(e) => {
@@ -876,7 +920,7 @@ export function PhotoToFlashcardsPage() {
             </span>
             {t('photo.includeMcq')}
           </label>
-          <p className={pageStyles.densityHint}>
+          <p id="photo-mcq-hint" className={pageStyles.densityHint}>
             {isPaying ? (
               t('photo.mcqPayingHint')
             ) : (
@@ -910,18 +954,20 @@ export function PhotoToFlashcardsPage() {
         )}
 
         {error != null && (
-          <div className={styles.notificationDanger}>{error}</div>
+          <div className={styles.notificationDanger} role="alert">
+            {error}
+          </div>
         )}
 
         {creditsError != null && (
-          <div className={styles.notificationDanger}>
+          <div className={styles.notificationDanger} role="alert">
             {creditsError}{' '}
             <BuyCreditsButton source="credits_photo" variant="secondary" />
           </div>
         )}
 
         {status === 'done' && !verbatimEmptyState && (
-          <div className={styles.notificationSuccess}>
+          <div className={styles.notificationSuccess} role="status">
             {renderSuccessLabel()}
           </div>
         )}
@@ -959,7 +1005,7 @@ export function PhotoToFlashcardsPage() {
             {renderConvertLabel()}
           </button>
         </div>
-      </div>
+      </fieldset>
     </section>
   );
 }

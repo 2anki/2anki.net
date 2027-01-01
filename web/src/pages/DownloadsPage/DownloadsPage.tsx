@@ -417,11 +417,7 @@ function FilterChip({
   return (
     <button
       type="button"
-      className={
-        active
-          ? `${sharedStyles.chip} ${sharedStyles.chipActive}`
-          : sharedStyles.chip
-      }
+      className={styles.filter}
       onClick={() => onSelect(value)}
       aria-pressed={active}
     >
@@ -738,8 +734,9 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
           {(!isGloballyEmpty || activeFilter !== 'all') && (
             <div className={styles.section}>
               <div
-                className={sharedStyles.flexWrap}
-                style={{ marginBottom: '1rem' }}
+                className={styles.filters}
+                role="group"
+                aria-label={t('downloads.title')}
               >
                 <FilterChip
                   label={t('downloads.filters.all')}
@@ -765,18 +762,23 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                   active={activeFilter === 'failed'}
                   onSelect={setFilter}
                 />
-                <FilterChip
-                  label={t('downloads.filters.fromDropbox')}
-                  value="dropbox"
-                  active={activeFilter === 'dropbox'}
-                  onSelect={setFilter}
-                />
-                <FilterChip
-                  label={t('downloads.filters.fromDrive')}
-                  value="drive"
-                  active={activeFilter === 'drive'}
-                  onSelect={setFilter}
-                />
+                {(dropboxUploads.length > 0 || activeFilter === 'dropbox') && (
+                  <FilterChip
+                    label={t('downloads.filters.fromDropbox')}
+                    value="dropbox"
+                    active={activeFilter === 'dropbox'}
+                    onSelect={setFilter}
+                  />
+                )}
+                {(googleDriveUploads.length > 0 ||
+                  activeFilter === 'drive') && (
+                  <FilterChip
+                    label={t('downloads.filters.fromDrive')}
+                    value="drive"
+                    active={activeFilter === 'drive'}
+                    onSelect={setFilter}
+                  />
+                )}
               </div>
 
               <div className={styles.card}>
@@ -785,6 +787,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                     ref={deckTableRef}
                     tabIndex={-1}
                     role="table"
+                    aria-label={t('downloads.title')}
                     className={`${styles.table} ${styles.deckTable} ${selection.enabled ? styles.deckTableSelectable : ''}`}
                   >
                     <thead role="rowgroup">
@@ -916,6 +919,10 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                           <button
                                             type="button"
                                             className={styles.reportLink}
+                                            aria-describedby={rowNameId(
+                                              'job',
+                                              row.job.id
+                                            )}
                                             aria-haspopup="dialog"
                                             onClick={() =>
                                               setReportModalJob(row.job)
@@ -991,6 +998,10 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                           <button
                                             type="button"
                                             onClick={() => restartJob(row.job)}
+                                            aria-describedby={rowNameId(
+                                              'job',
+                                              row.job.id
+                                            )}
                                             className={styles.iconButton}
                                             disabled={
                                               restartUi[row.job.object_id]

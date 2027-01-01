@@ -24,6 +24,10 @@
     "label": "ابحث في Notion",
     "placeholder": "ابحث في Notion"
   },
+  "favorites": {
+    "empty": "لا توجد مفضّلات بعد.",
+    "hint": "اختر النجمة بجانب صفحة Notion لحفظها هنا."
+  },
   "results": {
     "scopeWorkspace": "في «{{workSpace}}»",
     "scopeGeneric": "في مساحة عمل Notion الخاصة بك",

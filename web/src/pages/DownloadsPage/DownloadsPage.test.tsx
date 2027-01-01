@@ -286,6 +286,10 @@ describe('DownloadsPage empty state', () => {
   it('shows empty state when all four sources are empty', () => {
     renderAt('/downloads');
     expect(screen.getByText('No decks yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upload a file' })).toHaveAttribute(
+      'href',
+      '/upload/'
+    );
   });
 
   it('hides empty state when doneJobs has entries', () => {
@@ -343,6 +347,30 @@ describe('DownloadsPage chip filters', () => {
     renderAt('/downloads?filter=in-progress');
     expect(screen.getByText('Active job')).toBeInTheDocument();
     expect(screen.queryByText('Done job')).not.toBeInTheDocument();
+  });
+
+  it('only offers source filters for sources in the list', () => {
+    mockJobs = [];
+    renderAt('/downloads');
+    expect(
+      screen.getByRole('button', { name: 'From Dropbox' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'From Drive' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps an empty source filter visible until the user switches back to All', () => {
+    mockJobs = [buildJob({ status: 'done', title: 'Notion deck' })];
+    renderAt('/downloads?filter=drive');
+    expect(
+      screen.getByRole('button', { name: 'From Drive', pressed: true })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(
+      screen.queryByRole('button', { name: 'From Drive' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Notion deck')).toBeInTheDocument();
   });
 
   it('chip filter ?filter=dropbox shows only Dropbox rows', () => {

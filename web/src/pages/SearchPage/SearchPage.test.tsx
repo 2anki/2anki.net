@@ -228,6 +228,15 @@ describe('SearchPage Notion connect links', () => {
     );
 
     expect(
+      screen.getByRole('heading', { level: 1, name: 'Notion' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Connect your Notion workspace',
+      })
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole('link', { name: 'Connect to Notion' })
     ).toHaveAttribute('href', START_PATH);
   });

@@ -1,4 +1,4 @@
-import React, { ReactNode, Suspense, useEffect, useState } from 'react';
+import React, { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { Sidebar, SidebarFeatures, SidebarLocals } from './Sidebar';
@@ -31,15 +31,22 @@ export function SidebarLayout({
 }: Readonly<SidebarLayoutProps>) {
   const { t } = useTranslation('chrome');
   const appLanguage = useAppLanguage();
+  const drawerOpener = useRef<HTMLButtonElement | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   useEffect(() => {
-    if (!isDrawerOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsDrawerOpen(false);
+    if (!isDrawerOpen) {
+      // The page is no longer inert. Tapping the opener need not have focused it.
+      drawerOpener.current?.focus();
+      drawerOpener.current = null;
+      return;
+    }
+    const desktop = window.matchMedia?.('(min-width: 1024px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setIsDrawerOpen(false);
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    desktop?.addEventListener?.('change', closeOnDesktop);
+    return () => desktop?.removeEventListener?.('change', closeOnDesktop);
   }, [isDrawerOpen]);
 
   return (
@@ -58,18 +65,21 @@ export function SidebarLayout({
       <button
         type="button"
         data-testid="sidebar-backdrop"
-        aria-hidden={!isDrawerOpen}
+        aria-hidden="true"
         tabIndex={-1}
         className={isDrawerOpen ? styles.backdropVisible : styles.backdrop}
         onClick={() => setIsDrawerOpen(false)}
       />
-      <div className={styles.main}>
+      <div className={styles.main} inert={isDrawerOpen}>
         <TopBar
           email={email}
           locals={locals}
           onLogOut={onLogOut}
           isDrawerOpen={isDrawerOpen}
-          onOpenDrawer={() => setIsDrawerOpen(true)}
+          onOpenDrawer={(opener) => {
+            drawerOpener.current = opener;
+            setIsDrawerOpen(true);
+          }}
           onCloseDrawer={() => setIsDrawerOpen(false)}
         />
         <AccessBanner

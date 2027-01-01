@@ -633,8 +633,8 @@ export function OcclusionCanvas({ entry, onRectsChange }: Readonly<Props>) {
     const container = containerRef.current;
     if (!img || !container) return;
     fitZoom(
-      img.naturalWidth,
-      img.naturalHeight,
+      img.clientWidth,
+      img.clientHeight,
       container.clientWidth,
       container.clientHeight
     );
@@ -708,6 +708,7 @@ export function OcclusionCanvas({ entry, onRectsChange }: Readonly<Props>) {
             transform: `scale(${zoom}) translate(${panX}px, ${panY}px)`,
             transformOrigin: '0 0',
             display: 'inline-block',
+            maxWidth: '100%',
           }}
         >
           <img
@@ -1053,19 +1054,20 @@ export function OcclusionCanvas({ entry, onRectsChange }: Readonly<Props>) {
               {t('occlusion.dragBoxHint')}
             </div>
           )}
-        {selectedOne != null && (
-          <div className={styles.labelInputWrapper}>
-            <input
-              type="text"
-              value={labelInput}
-              onChange={(e) => handleLabelChange(e.target.value)}
-              placeholder={t('occlusion.labelPlaceholder')}
-              className={styles.labelInput}
-              aria-label={t('occlusion.rectLabelAria')}
-            />
-          </div>
-        )}
       </div>
+      {selectedOne != null && (
+        <div className={styles.labelInputWrapper}>
+          <input
+            type="text"
+            value={labelInput}
+            onChange={(e) => handleLabelChange(e.target.value)}
+            placeholder={t('occlusion.labelPlaceholder')}
+            className={styles.labelInput}
+            data-hj-suppress
+            aria-label={t('occlusion.rectLabelAria')}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ interface ListSearchResultsProps {
   setFavorites: Dispatch<SetStateAction<NotionObject[]>>;
   handleEmpty?: boolean;
   setError: ErrorHandlerType;
+  onFavoriteChange?: (id: string, favorite: boolean) => void;
   searchQuery?: string;
   workSpace?: string | null;
   freePlan?: boolean;
@@ -93,9 +94,11 @@ export default function ListSearchResults(
         <SearchObjectEntry
           setError={setError}
           setFavorites={setFavorites}
+          onFavoriteChange={props.onFavoriteChange}
           isFavorite={p.isFavorite}
+          favoriteResult={p}
           type={p.object}
-          key={p.url}
+          key={p.id}
           title={p.title}
           icon={p.icon}
           url={p.url}

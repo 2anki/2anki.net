@@ -79,7 +79,8 @@ export default function SendToAnkifyButton({ uploadId, describedBy }: Props) {
         fontSize: 'var(--text-sm)',
         color: 'var(--color-text-secondary)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        whiteSpace: 'nowrap',
+        maxWidth: '100%',
+        overflowWrap: 'anywhere',
       }}
     >
       {label}

@@ -74,7 +74,7 @@ export default function PrintPreview({
           gap: '0.75rem',
           marginTop: '1rem',
         }}
-        aria-busy="true"
+        role="status"
       >
         <div className={sharedStyles.spinnerSmall} />
         <span>{t('print.makingPreview')}</span>
@@ -85,7 +85,9 @@ export default function PrintPreview({
   if (state === 'error') {
     return (
       <div className={styles.previewPanel}>
-        <p className={sharedStyles.notificationDanger}>{errorMessage}</p>
+        <p className={sharedStyles.notificationDanger} role="alert">
+          {errorMessage}
+        </p>
         <div className={styles.previewActions}>
           {onRetry != null && (
             <button
@@ -111,7 +113,9 @@ export default function PrintPreview({
   if (state === 'empty') {
     return (
       <div className={styles.previewPanel}>
-        <p className={sharedStyles.notificationInfo}>{t('print.emptyDeck')}</p>
+        <p className={sharedStyles.notificationInfo} role="status">
+          {t('print.emptyDeck')}
+        </p>
         <div className={styles.previewActions}>
           <button
             type="button"
@@ -134,42 +138,43 @@ export default function PrintPreview({
 
   return (
     <div className={styles.previewPanel}>
-      {!paying && <p className={styles.previewLede}>{freePrintLede}</p>}
-      <figure className={styles.previewFigure}>
-        <div
-          className={styles.previewImageWrap}
-          data-zoomed={zoomed}
-          data-hj-suppress
-        >
-          <button
-            type="button"
-            className={styles.previewImageButton}
-            aria-label={caption}
-            aria-pressed={zoomed}
-            onClick={() => setZoomed((value) => !value)}
-          >
-            {imageSrc != null && (
-              <img src={imageSrc} alt="" className={styles.previewImage} />
-            )}
-          </button>
-        </div>
-        <figcaption className={styles.previewCaption}>
-          <span className={styles.previewCaptionLine}>{caption}</span>
-          <span className={styles.previewCaptionNote}>
-            {t('print.previewPaperNote')}
-          </span>
-        </figcaption>
-      </figure>
-
-      {optionsChanged && (
+      {optionsChanged ? (
         <button
           type="button"
           className={sharedStyles.btnOutline}
           onClick={onUpdatePreview}
+          disabled={downloadBusy || passBusy}
         >
           {t('print.updatePreview')}
         </button>
+      ) : (
+        <figure className={styles.previewFigure}>
+          <div
+            className={styles.previewImageWrap}
+            data-zoomed={zoomed}
+            data-hj-suppress
+          >
+            <button
+              type="button"
+              className={styles.previewImageButton}
+              aria-label={caption}
+              aria-pressed={zoomed}
+              onClick={() => setZoomed((value) => !value)}
+            >
+              {imageSrc != null && (
+                <img src={imageSrc} alt="" className={styles.previewImage} />
+              )}
+            </button>
+          </div>
+          <figcaption className={styles.previewCaption} aria-live="polite">
+            <span className={styles.previewCaptionLine}>{caption}</span>
+            <span className={styles.previewCaptionNote}>
+              {t('print.previewPaperNote')}
+            </span>
+          </figcaption>
+        </figure>
       )}
+      {!paying && <p className={styles.previewLede}>{freePrintLede}</p>}
 
       {downloadError}
 
@@ -195,8 +200,9 @@ export default function PrintPreview({
               className={sharedStyles.btnPrimary}
               onClick={onDownload}
               disabled={downloadBusy}
+              aria-live="polite"
             >
-              {t('print.downloadFullPdf')}
+              {downloadBusy ? t('print.makingPdf') : t('print.downloadFullPdf')}
             </button>
             {!paying && (
               <span className={styles.previewHint}>
@@ -210,6 +216,7 @@ export default function PrintPreview({
       <button
         type="button"
         className={styles.previewAnotherLink}
+        disabled={downloadBusy || passBusy}
         onClick={onPreviewAnother}
       >
         {t('print.previewAnother')}

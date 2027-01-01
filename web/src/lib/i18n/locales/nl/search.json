@@ -24,6 +24,10 @@
     "label": "Zoek in Notion",
     "placeholder": "Zoek in Notion"
   },
+  "favorites": {
+    "empty": "Nog geen favorieten.",
+    "hint": "Selecteer de ster naast een Notion-pagina om die hier op te slaan."
+  },
   "results": {
     "scopeWorkspace": "in “{{workSpace}}”",
     "scopeGeneric": "in je Notion-workspace",
