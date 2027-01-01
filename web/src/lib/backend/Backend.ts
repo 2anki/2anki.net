@@ -818,10 +818,13 @@ export class Backend {
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as {
         error?: string;
+        message?: string;
         code?: string;
       };
       const error = new Error(
-        body.error ?? `Restart failed with status ${response.status}`
+        body.message ??
+          body.error ??
+          `Restart failed with status ${response.status}`
       ) as Error & { status?: number; code?: string };
       error.status = response.status;
       error.code = body.code;

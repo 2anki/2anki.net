@@ -203,7 +203,7 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
       expect(res.status).toHaveBeenCalledWith(409);
       expect(res.json).toHaveBeenCalledWith({
         code: 'ai_provider_unavailable',
-        error: AI_PROVIDER_UNAVAILABLE_MESSAGE,
+        message: AI_PROVIDER_UNAVAILABLE_MESSAGE,
       });
       expect(
         await db('jobs').where({ object_id: 'job-restart' }).first()
