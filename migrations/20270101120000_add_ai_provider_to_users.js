@@ -23,7 +23,7 @@ const PROVIDER_FLAGS = [
     key: 'ai_provider_mistral',
     value: false,
     description:
-      'Mistral as an AI card provider. On, with MISTRAL_API_KEY set: signed-in accounts can pick Mistral on /account to write their AI cards from uploads and Notion conversions. Off: Mistral is not offered, and an account that picked it is refused with no model call and no charge. Flip from /ops only after the quality check passes, the privacy policy lists Mistral, and the Mistral account is on a paid plan (the free tier may train on API data).',
+      'Mistral as an AI card provider. On, with MISTRAL_API_KEY set: signed-in accounts can pick Mistral on /account to write their AI cards from uploads and Notion conversions. Off: Mistral is not offered, and an account that picked it is refused with no model call and no charge. Flip from /ops only after the quality check passes, the privacy policy lists Mistral, the Mistral account is on a paid plan (the free tier may train on API data), and its training terms and EU hosting are confirmed.',
   },
 ];
 
