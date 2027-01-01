@@ -26,6 +26,10 @@ import {
 import { convertPPTToPDF } from './ConvertPPTToPDF';
 import { convertImageToHTML } from './convertImageToHTML';
 import {
+  aiProviderSubjectOf,
+  assertAiProviderChoiceBuilt,
+} from '../../../lib/claude/providers/resolveCardModelProvider';
+import {
   convertPDFToImages,
   PDF_FREE_MAX_PAGES,
   renderPdfPageImages,
@@ -1728,6 +1732,9 @@ async function resolveAiConversionGate(
   const willInvokeAi =
     claudeCardsAllowed(input) && conversionInvokesAi(input.settings, files);
   if (willInvokeAi) {
+    await assertAiProviderChoiceBuilt(
+      aiProviderSubjectOf(input.userId ?? null)
+    );
     const status = await getAiBudgetStatus({
       userId: input.userId ?? null,
       anonymousPassId: input.anonymousPassId ?? null,

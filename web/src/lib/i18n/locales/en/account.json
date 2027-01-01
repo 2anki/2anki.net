@@ -153,7 +153,7 @@
   },
   "aiProvider": {
     "title": "AI provider",
-    "description": "Pick the company whose AI writes your cards, tags and chat replies.",
+    "description": "Pick the company whose AI writes your cards, tags, and chat replies.",
     "current": "{{provider}} writes your AI cards.",
     "saved": "Saved. {{provider}} writes your AI cards from now on.",
     "storedGone": "The AI provider you picked isn't available right now. Pick another one to keep using AI.",

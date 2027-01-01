@@ -124,6 +124,24 @@ describe('ConversionResult in German', () => {
     expect(screen.queryByText(/isn't a PowerPoint/)).toBeNull();
   });
 
+  it('translates an upload refused because the picked AI provider is not available', () => {
+    renderResult(
+      <ConversionResult
+        variant="failed"
+        title={null}
+        failureReason="The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+        source="upload"
+        onMapColumns={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde nichts gesendet und kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/isn't available right now/)).toBeNull();
+  });
+
   it.each([
     ['the current wording', 'then upload the file again.'],
     ['the wording stored before', 'then upload it again.'],

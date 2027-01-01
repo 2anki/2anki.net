@@ -85,10 +85,10 @@ describe('AiProviderPicker', () => {
     renderPicker(TWO_OFFERED);
 
     expect(
-      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /OpenAI/ })).toHaveAttribute(
-      'aria-pressed',
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /OpenAI/ })).toHaveAttribute(
+      'aria-checked',
       'false'
     );
     expect(
@@ -101,10 +101,49 @@ describe('AiProviderPicker', () => {
     );
   });
 
+  it('offers the providers as one choice named by its title', () => {
+    renderPicker(TWO_OFFERED);
+
+    const group = screen.getByRole('radiogroup', { name: 'AI provider' });
+    expect(group).toContainElement(
+      screen.getByRole('radio', { name: /OpenAI/ })
+    );
+  });
+
+  it('keeps focus on the picked option while the choice saves and sends it once', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementation((url: string) =>
+      url === '/api/users/ai-provider'
+        ? new Promise<Response>((resolve) => {
+            answer = resolve;
+          })
+        : Promise.resolve(jsonResponse(200, {}))
+    );
+    renderPicker(TWO_OFFERED);
+    const openai = screen.getByRole('radio', { name: /OpenAI/ });
+    openai.focus();
+
+    fireEvent.click(openai);
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
+    );
+
+    expect(openai).not.toBeDisabled();
+    expect(openai).toHaveAttribute('aria-disabled', 'true');
+    expect(openai).toHaveFocus();
+    expect(providerPuts()).toHaveLength(1);
+    answer(
+      jsonResponse(200, { offered: ['anthropic', 'openai'], chosen: 'openai' })
+    );
+    await waitFor(() =>
+      expect(openai).toHaveAttribute('aria-disabled', 'false')
+    );
+  });
+
   it('saves a pick, says so, records the event and refreshes the session', async () => {
     const { invalidate } = renderPicker(TWO_OFFERED);
 
-    fireEvent.click(screen.getByRole('button', { name: /OpenAI/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
 
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -117,8 +156,8 @@ describe('AiProviderPicker', () => {
         body: JSON.parse(String((init as RequestInit).body)),
       }))
     ).toEqual([{ method: 'PUT', body: { provider: 'openai' } }]);
-    expect(screen.getByRole('button', { name: /OpenAI/ })).toHaveAttribute(
-      'aria-pressed',
+    expect(screen.getByRole('radio', { name: /OpenAI/ })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
     expect(trackedEvents()).toEqual([
@@ -131,7 +170,7 @@ describe('AiProviderPicker', () => {
     renderPicker(TWO_OFFERED);
 
     fireEvent.click(
-      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
     );
 
     expect(providerPuts()).toEqual([]);
@@ -148,7 +187,7 @@ describe('AiProviderPicker', () => {
     );
     renderPicker(TWO_OFFERED);
 
-    fireEvent.click(screen.getByRole('button', { name: /OpenAI/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
 
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -156,8 +195,8 @@ describe('AiProviderPicker', () => {
       )
     );
     expect(
-      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
-    ).toHaveAttribute('aria-pressed', 'true');
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-checked', 'true');
     expect(trackedEvents()).toEqual([]);
   });
 
@@ -167,7 +206,7 @@ describe('AiProviderPicker', () => {
     );
     renderPicker(TWO_OFFERED);
 
-    fireEvent.click(screen.getByRole('button', { name: /OpenAI/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
 
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -183,8 +222,8 @@ describe('AiProviderPicker', () => {
       "The AI provider you picked isn't available right now. Pick another one to keep using AI."
     );
     expect(
-      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
-    ).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('button', { name: /OpenAI/ })).toBeNull();
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('radio', { name: /OpenAI/ })).toBeNull();
   });
 });

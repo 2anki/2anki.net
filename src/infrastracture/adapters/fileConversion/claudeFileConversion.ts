@@ -1,5 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk';
-
 import { recordClaudeUsage } from '../../../lib/claude/recordClaudeUsage';
 import {
   runAsDocumentPart,
@@ -7,11 +5,8 @@ import {
 } from '../../../lib/claude/aiSpendGuard';
 import { ClaudeRefusalError } from '../../../lib/claude/ClaudeService';
 import { carryClaudeApiMarker } from '../../../lib/errors/claudeApiError';
-import {
-  aiProviderSubjectOf,
-  resolveCardModelProvider,
-} from '../../../lib/claude/providers/resolveCardModelProvider';
 import type {
+  CardModelProvider,
   CardModelStop,
   FileConversionPart,
 } from '../../../lib/claude/providers/CardModelProvider';
@@ -49,7 +44,7 @@ export interface FileConversionCaller {
 }
 
 export async function convertWithClaude(
-  client: Anthropic,
+  provider: CardModelProvider,
   systemPrompt: string,
   userContent: FileConversionPart[],
   caller: FileConversionCaller
@@ -62,10 +57,6 @@ export async function convertWithClaude(
     withAiBudget(
       { userId: caller.userId, anonymousPassId: caller.anonymousPassId },
       async () => {
-        const provider = await resolveCardModelProvider(
-          aiProviderSubjectOf(caller.userId),
-          client
-        );
         try {
           const response = await provider.convertFile({
             systemPrompt,

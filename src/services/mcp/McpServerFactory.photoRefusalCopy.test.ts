@@ -8,6 +8,8 @@ import type ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
 import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
 import { buildPhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
+import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../../lib/claude/providers/AiProviderUnavailableError';
+import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
 import { freshPhotoTermsAccount } from '../../test/fakes/photoTermsAccount';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
@@ -160,6 +162,23 @@ describe('photo_to_deck refusal copy on MCP', () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toBe(
       'Photo is too large. Try a smaller or lower-resolution image.'
+    );
+    expect(anthropicCreate).not.toHaveBeenCalled();
+  });
+
+  it('answers an owner whose picked AI provider is not offered with the account-page message and calls no model', async () => {
+    storedAiProviderChoices.set(7, 'openai');
+    const client = await connect();
+
+    const result = (await client.callTool({
+      name: 'photo_to_deck',
+      arguments: { image: ONE_PIXEL_PNG_BASE64 },
+    })) as CallResult;
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(AI_PROVIDER_UNAVAILABLE_MESSAGE);
+    expect(result.content[0].text).toContain(
+      'Pick another one on your account page'
     );
     expect(anthropicCreate).not.toHaveBeenCalled();
   });

@@ -1,6 +1,10 @@
 import { getAnthropicClient } from '../../../lib/claude/ClaudeService';
 import { detectFileMime } from '../../../lib/detectFileMime';
 import {
+  aiProviderSubjectOf,
+  resolveCardModelProvider,
+} from '../../../lib/claude/providers/resolveCardModelProvider';
+import {
   convertWithClaude,
   type FileConversionCaller,
 } from './claudeFileConversion';
@@ -57,9 +61,12 @@ export const convertImageToHTML = async (
   imageData: string,
   caller: FileConversionCaller
 ): Promise<string> => {
-  const client = getAnthropicClient();
+  const provider = await resolveCardModelProvider(
+    aiProviderSubjectOf(caller.userId),
+    getAnthropicClient()
+  );
   const htmlContent = await convertWithClaude(
-    client,
+    provider,
     IMAGE_TO_HTML_SYSTEM_PROMPT,
     [
       {

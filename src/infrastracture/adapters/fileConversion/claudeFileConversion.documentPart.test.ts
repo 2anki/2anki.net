@@ -27,6 +27,7 @@ vi.mock('../../../services/events/eventsSinkInstance', () => ({
   resetEventsSinkForTesting: () => undefined,
 }));
 
+import { createAnthropicCardModelProvider } from '../../../lib/claude/providers/anthropicCardModel';
 import { convertWithClaude } from './claudeFileConversion';
 import {
   planHoldWaitersFor,
@@ -100,7 +101,7 @@ describe('convertWithClaude as a part of a document', () => {
     const { client, finishNext } = clientWithHeldCalls();
     const convertFile = () =>
       convertWithClaude(
-        client,
+        createAnthropicCardModelProvider(client),
         'system prompt',
         [{ type: 'text', text: 'f' }],
         { userId: USER, anonymousPassId: null }

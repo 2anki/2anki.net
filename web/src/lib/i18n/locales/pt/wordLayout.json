@@ -5,7 +5,7 @@
   "savedMissed": "Sua escolha salva, {{layout}}, não serviu para este documento.",
   "freeLimit": "Só o baralho que você criar conta para o seu limite mensal.",
   "legend": "Como o seu documento está escrito?",
-  "claudeHint": "Usa créditos de IA. Seu documento vai para a API de {{provider}}.",
+  "claudeHint": "Usa créditos de IA. Seu documento vai para a API {{provider}}.",
   "remember": "Lembrar isto para meus arquivos do Word",
   "rememberInstead": "Lembrar isto no lugar",
   "rememberHint": "Você pode mudar isso a qualquer momento nas Opções de cartão.",

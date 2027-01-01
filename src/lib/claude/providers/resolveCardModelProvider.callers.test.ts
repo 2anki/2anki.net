@@ -30,7 +30,11 @@ vi.mock('../../../services/events/eventsSinkInstance', async () =>
 );
 
 import { generateDeckInfo } from '../ClaudeService';
-import { resetAiBudgetEdge } from '../../../test/fakes/aiBudgetEdge';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../../test/fakes/aiBudgetEdge';
 import { storedAiProviderChoices } from '../../../test/fakes/aiProviderChoices';
 import { reservedCreditsFor } from '../aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
@@ -222,10 +226,26 @@ describe('the card-writing calls of an account that picked an AI provider', () =
 
       expect(captured).toEqual([]);
       expect(reservedCreditsFor(USER)).toBe(0);
+      expect(aiBudgetEdge.balanceReads).toBe(0);
       expect(console.warn).toHaveBeenCalledWith(
         '[ai-provider] refused a call',
         { provider: 'openai', reason: 'not_offered' }
       );
+    }
+  );
+
+  it.each(surfaces)(
+    '$name with no credits left refuses the provider that is not offered, not the empty balance',
+    async (surface) => {
+      storedAiProviderChoices.set(USER, 'openai');
+      spendEveryCredit();
+
+      await expect(surface.run()).rejects.toBeInstanceOf(
+        AiProviderUnavailableError
+      );
+
+      expect(captured).toEqual([]);
+      expect(aiBudgetEdge.balanceReads).toBe(0);
     }
   );
 

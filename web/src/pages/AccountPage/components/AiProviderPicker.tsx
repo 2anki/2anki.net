@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import pickerStyles from '../../../components/LanguagePicker/LanguagePicker.module.css';
@@ -44,12 +44,14 @@ export function AiProviderPicker({
   const stored = parseAiProviderId(aiProviders?.chosen);
   const [picked, setPicked] = useState<AiProviderId | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const titleId = useId();
+  const saving = saveState === 'saving';
 
   const storedGone = storedChoiceIsGone(stored, offered);
   const current = picked ?? (storedGone ? null : (stored ?? 'anthropic'));
 
   const choose = async (id: AiProviderId) => {
-    if (id === current || saveState === 'saving') return;
+    if (id === current || saving) return;
     setSaveState('saving');
     const result = await get2ankiApi()
       .setAiProvider(id)
@@ -73,21 +75,28 @@ export function AiProviderPicker({
 
   return (
     <div className={pickerStyles.labeledRow}>
-      <p className={pickerStyles.rowLabel}>{t('aiProvider.title')}</p>
+      <p id={titleId} className={pickerStyles.rowLabel}>
+        {t('aiProvider.title')}
+      </p>
       <p className={pickerStyles.rowDescription}>
         {t('aiProvider.description')}
       </p>
       <p className={styles.status} role="status">
         {statusText()}
       </p>
-      <div className={styles.options}>
+      <div
+        className={styles.options}
+        role="radiogroup"
+        aria-labelledby={titleId}
+      >
         {offered.map((id) => (
           <button
             key={id}
             type="button"
             className={styles.option}
-            aria-pressed={id === current}
-            disabled={saveState === 'saving'}
+            role="radio"
+            aria-checked={id === current}
+            aria-disabled={saving}
             onClick={() => choose(id)}
           >
             <span className={styles.optionName}>

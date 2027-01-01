@@ -29,15 +29,15 @@
   background: var(--color-bg-primary);
 }
 
-.option:disabled {
+.option[aria-disabled='true'] {
   cursor: progress;
 }
 
-.option[aria-pressed='true'] {
+.option[aria-checked='true'] {
   border-color: var(--color-text-primary);
 }
 
-.option[aria-pressed='true'] .optionName {
+.option[aria-checked='true'] .optionName {
   font-weight: var(--font-semibold);
 }
 

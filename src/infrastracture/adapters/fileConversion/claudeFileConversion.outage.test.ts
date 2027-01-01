@@ -27,6 +27,7 @@ vi.mock('../../../services/events/eventsSinkInstance', () => ({
   resetEventsSinkForTesting: () => undefined,
 }));
 
+import { createAnthropicCardModelProvider } from '../../../lib/claude/providers/anthropicCardModel';
 import { convertWithClaude } from './claudeFileConversion';
 import { resetAiSpendClaims } from '../../../lib/claude/aiSpendGuard';
 import {
@@ -74,7 +75,7 @@ async function convertFilesFourAtATime(client: Anthropic): Promise<void> {
       cursor += 1;
       if (index >= FILES) return;
       await convertWithClaude(
-        client,
+        createAnthropicCardModelProvider(client),
         'system prompt',
         [{ type: 'text', text: `file ${index}` }],
         { userId: USER, anonymousPassId: null }

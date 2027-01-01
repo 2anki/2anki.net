@@ -35,17 +35,22 @@ export type AiProviderSubject = { anonymous: true } | { userId: number };
 export const aiProviderSubjectOf = (userId: number | null): AiProviderSubject =>
   userId == null ? { anonymous: true } : { userId };
 
+export async function assertAiProviderChoiceBuilt(
+  subject: AiProviderSubject
+): Promise<void> {
+  if ('anonymous' in subject) return;
+  const stored = await choices().get(subject.userId);
+  if (stored == null) return;
+  const chosen = parseAiProviderId(stored);
+  if (chosen == null) return refuse(stored, 'unknown');
+  if (chosen === 'anthropic') return;
+  return refusalFor(chosen);
+}
+
 export async function resolveCardModelProvider(
   subject: AiProviderSubject,
   anthropic: Anthropic
 ): Promise<CardModelProvider> {
-  if ('anonymous' in subject)
-    return createAnthropicCardModelProvider(anthropic);
-  const stored = await choices().get(subject.userId);
-  if (stored == null) return createAnthropicCardModelProvider(anthropic);
-  const chosen = parseAiProviderId(stored);
-  if (chosen == null) return refuse(stored, 'unknown');
-  if (chosen === 'anthropic')
-    return createAnthropicCardModelProvider(anthropic);
-  return refusalFor(chosen);
+  await assertAiProviderChoiceBuilt(subject);
+  return createAnthropicCardModelProvider(anthropic);
 }
