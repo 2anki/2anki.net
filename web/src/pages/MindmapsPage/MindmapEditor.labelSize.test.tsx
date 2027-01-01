@@ -334,6 +334,35 @@ describe('MindmapEditor label size', () => {
     expect(within(canvas).queryByRole('textbox')).toBeNull();
   });
 
+  it('places a new child below occupied nodes in another branch', async () => {
+    const { MindmapEditor } = await import('./MindmapEditor');
+    mockUseMindmapById.mockReturnValue({
+      data: mapWith({
+        nodes: [
+          { id: 'a', label: 'A', position: { x: 0, y: 0 } },
+          { id: 'b', label: 'B', position: { x: 0, y: 66 } },
+          { id: 'a1', label: 'A1', position: { x: 156, y: 0 } },
+          { id: 'b1', label: 'B1', position: { x: 156, y: 66 } },
+        ],
+        edges: [
+          { source: 'a', target: 'a1' },
+          { source: 'b', target: 'b1' },
+        ],
+      }),
+    });
+    render(createElement(MindmapEditor), { wrapper });
+    fireEvent.click(screen.getByTestId('node-a'));
+    fireEvent.keyDown(document, { key: 'Tab' });
+    const label = screen.getByRole('textbox');
+    fireEvent.change(label, { target: { value: 'A2' } });
+    fireEvent.keyDown(label, { key: 'Enter' });
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    const child = lastSavedData().nodes.find((n) => n.label === 'A2');
+    expect(child?.position).toEqual({ x: 156, y: 132 });
+  });
+
   it('lets a node fit its longer label after the edit is committed', async () => {
     const { MindmapEditor } = await import('./MindmapEditor');
     render(createElement(MindmapEditor), { wrapper });

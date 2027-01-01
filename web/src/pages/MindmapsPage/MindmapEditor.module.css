@@ -349,7 +349,8 @@
 
 .canvasActions {
   position: absolute;
-  inset-inline-end: 1rem;
+  /* React Flow pins zoom controls to the physical left in both directions. */
+  right: 1rem;
   bottom: 1rem;
   z-index: 4;
   display: flex;
@@ -397,7 +398,7 @@
 
 .exportModal {
   position: fixed;
-  inset: 0;
+  inset: 0 0 var(--cookie-banner-reserve, 0px);
   background: var(--color-backdrop);
   display: flex;
   align-items: center;
@@ -410,8 +411,7 @@
   border-radius: var(--radius-lg);
   padding: clamp(1rem, 5vw, 1.75rem);
   width: min(28rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem - var(--cookie-banner-reserve, 0px));
-  margin-bottom: var(--cookie-banner-reserve, 0px);
+  max-height: calc(100% - 2rem);
   overflow-y: auto;
   box-sizing: border-box;
   box-shadow: var(--shadow-xl);

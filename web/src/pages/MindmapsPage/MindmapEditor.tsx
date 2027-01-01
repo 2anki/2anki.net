@@ -80,6 +80,10 @@ const NODE_STYLE = {
   boxSizing: 'border-box' as const,
 };
 
+function clearSelection<T extends Node | Edge>(item: T): T {
+  return item.selected ? { ...item, selected: false } : item;
+}
+
 function finishEditing(node: Node, data: Node['data']): Node {
   const { sizePinnedForEdit, ...rest } = data as Node['data'] & {
     sizePinnedForEdit?: boolean;
@@ -774,7 +778,10 @@ export function MindmapEditor() {
         style: NODE_STYLE,
       };
       setNodes((ns) => {
-        const updated = [...ns, placeholderNode];
+        const updated = [
+          ...ns.map(clearSelection),
+          { ...placeholderNode, selected: true },
+        ];
         persistData(updated, edges);
         return updated;
       });
@@ -851,7 +858,10 @@ export function MindmapEditor() {
         style: NODE_STYLE,
       };
       setNodes((ns) => {
-        const updated = [...ns, newNode];
+        const updated = [
+          ...ns.map(clearSelection),
+          { ...newNode, selected: true },
+        ];
         persistData(updated, edges);
         return updated;
       });
@@ -932,6 +942,23 @@ export function MindmapEditor() {
     setTimeout(() => setToast(null), 4000);
   }
 
+  // The next spot under a sibling may be occupied by another branch.
+  function freePosition(x: number, startY: number) {
+    let y = startY;
+    for (const node of nodes) {
+      const right =
+        node.position.x + (node.measured?.width ?? node.width ?? NODE_WIDTH);
+      if (node.position.x >= x + NODE_WIDTH || right <= x) continue;
+      y = Math.max(
+        y,
+        node.position.y +
+          (node.measured?.height ?? node.height ?? NODE_HEIGHT) +
+          30
+      );
+    }
+    return { x, y };
+  }
+
   function addChildNode(parentId: string) {
     const parent = nodes.find((node) => node.id === parentId);
     if (parent == null) return;
@@ -939,71 +966,35 @@ export function MindmapEditor() {
       parent.position.x +
       (parent.measured?.width ?? parent.width ?? NODE_WIDTH) +
       60;
-    const children = new Set(
-      edges
-        .filter((edge) => edge.source === parentId)
-        .map((edge) => edge.target)
-    );
-    const y = nodes.reduce(
-      (next, node) =>
-        children.has(node.id)
-          ? Math.max(
-              next,
-              node.position.y +
-                (node.measured?.height ?? node.height ?? NODE_HEIGHT) +
-                30
-            )
-          : next,
-      parent.position.y
-    );
-    return createNodeAt({ x, y }, parentId);
+    return createNodeAt(freePosition(x, parent.position.y), parentId);
   }
 
   function addSiblingNode(siblingId: string) {
-    if (refuseIfAtNodeLimit(nodes.length)) return;
-    const parentEdge = edges.find((e) => e.target === siblingId);
-    const parentId = parentEdge?.source ?? null;
-    const newId = crypto.randomUUID();
-    const siblingNode = nodes.find((n) => n.id === siblingId);
-    const newNode: Node = {
-      id: newId,
-      type: 'mindmap',
-      data: { label: t('mindmaps.newNode'), editing: true },
-      position: {
-        x: siblingNode?.position.x ?? 0,
-        y: (siblingNode?.position.y ?? 0) + NODE_HEIGHT + 20,
-      },
-      style: NODE_STYLE,
-    };
-
-    const updatedNodes = [...nodes, newNode];
-    const updatedEdges =
-      parentId == null
-        ? [...edges]
-        : [
-            ...edges,
-            {
-              id: `${parentId}-${newId}`,
-              source: parentId,
-              target: newId,
-            },
-          ];
-
-    setNodes(updatedNodes);
-    setEdges(updatedEdges);
-    setSelectedNodeId(newId);
-    persistData(updatedNodes, updatedEdges);
+    const sibling = nodes.find((node) => node.id === siblingId);
+    if (sibling == null) return;
+    const parent = edges.find((edge) => edge.target === siblingId)?.source;
+    createNodeAt(freePosition(sibling.position.x, sibling.position.y), parent);
   }
 
   function deleteNode(nodeId: string) {
-    const childCount = edges.filter((e) => e.source === nodeId).length;
-    if (childCount > 0) {
-      const confirmed = window.confirm(t('mindmaps.deleteNodeConfirm'));
-      if (!confirmed) return;
-    }
-    const updatedNodes = nodes.filter((n) => n.id !== nodeId);
+    deleteSelection(new Set([nodeId]), false);
+  }
+
+  function deleteSelection(
+    nodeIds: Set<string>,
+    includeSelectedEdges: boolean
+  ) {
+    if (
+      edges.some((edge) => nodeIds.has(edge.source)) &&
+      !window.confirm(t('mindmaps.deleteNodeConfirm'))
+    )
+      return;
+    const updatedNodes = nodes.filter((node) => !nodeIds.has(node.id));
     const updatedEdges = edges.filter(
-      (e) => e.source !== nodeId && e.target !== nodeId
+      (edge) =>
+        !nodeIds.has(edge.source) &&
+        !nodeIds.has(edge.target) &&
+        !(includeSelectedEdges && edge.selected)
     );
     setNodes(updatedNodes);
     setEdges(updatedEdges);
@@ -1061,16 +1052,26 @@ export function MindmapEditor() {
     const newNode: Node = {
       id: newId,
       type: 'mindmap',
-      data: { label: t('mindmaps.newNode'), editing: true },
+      // React Flow hides unmeasured nodes, so the first focus would fail.
+      // These dimensions apply only while editing and never reach the save.
+      data: {
+        label: t('mindmaps.newNode'),
+        editing: true,
+        sizePinnedForEdit: true,
+      },
+      width: NODE_WIDTH,
+      height: NODE_HEIGHT + 12,
+      selected: true,
       position,
       style: NODE_STYLE,
     };
-    const updatedNodes = [...nodes, newNode];
+    const updatedNodes = [...nodes.map(clearSelection), newNode];
+    const previousEdges = edges.map(clearSelection);
     const updatedEdges =
       parentId == null
-        ? edges
+        ? previousEdges
         : [
-            ...edges,
+            ...previousEdges,
             {
               id: `${parentId}-${newId}`,
               source: parentId,
@@ -1086,9 +1087,9 @@ export function MindmapEditor() {
 
   // A new map starts with a single topic. Once it branches, use the
   // visible selection to decide where a new branch belongs.
-  const selected =
-    nodes.length === 1 ? nodes : nodes.filter((node) => node.selected);
-  const branchParent = selected.length === 1 ? selected[0] : null;
+  const selected = nodes.filter((node) => node.selected);
+  const singleSelection = selected.length === 1 ? selected[0] : null;
+  const branchParent = nodes.length === 1 ? nodes[0] : singleSelection;
 
   function addFromCanvas() {
     if (branchParent != null) {
@@ -1096,17 +1097,7 @@ export function MindmapEditor() {
       if (childId != null) centerOnNode(childId);
       return;
     }
-    const y = nodes.reduce(
-      (next, node) =>
-        Math.max(
-          next,
-          node.position.y +
-            (node.measured?.height ?? node.height ?? NODE_HEIGHT) +
-            30
-        ),
-      0
-    );
-    const newId = createNodeAt({ x: 0, y }, null);
+    const newId = createNodeAt(freePosition(0, 0), null);
     if (newId != null) centerOnNode(newId);
   }
 
@@ -1187,20 +1178,29 @@ export function MindmapEditor() {
         return;
       }
 
-      if (selectedNodeId == null) return;
+      if (e.key === 'Backspace') {
+        const ids = new Set(selected.map((node) => node.id));
+        const hasSelectedEdges = edges.some((edge) => edge.selected);
+        if (ids.size === 0 && !hasSelectedEdges && selectedNodeId != null)
+          ids.add(selectedNodeId);
+        if (ids.size === 0 && !hasSelectedEdges) return;
+        e.preventDefault();
+        deleteSelection(ids, true);
+        return;
+      }
+
+      const targetId = singleSelection?.id ?? selectedNodeId;
+      if (targetId == null) return;
 
       if (e.key === 'Tab') {
         e.preventDefault();
-        addChildNode(selectedNodeId);
+        addChildNode(targetId);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        addSiblingNode(selectedNodeId);
-      } else if (e.key === 'Backspace') {
-        e.preventDefault();
-        deleteNode(selectedNodeId);
+        addSiblingNode(targetId);
       } else if (e.key === 'F2') {
         e.preventDefault();
-        startRename(selectedNodeId);
+        startRename(targetId);
       }
     }
     document.addEventListener('keydown', handleKeyDown);
@@ -1604,6 +1604,8 @@ export function MindmapEditor() {
             edges={edges}
             nodeTypes={mindmapNodeTypes}
             onInit={setRfInstance}
+            deleteKeyCode={null}
+            onPaneClick={() => setSelectedNodeId(null)}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onEdgesDelete={onEdgesDelete}
