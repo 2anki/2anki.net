@@ -71,6 +71,8 @@ export default interface Users {
   signup_attribution: unknown | null;
 
   disposable_email: boolean;
+
+  ai_provider: string | null;
 }
 
 /** Represents the initializer for the table public.users */
@@ -155,6 +157,8 @@ export interface UsersInitializer {
 
   /** Default value: false */
   disposable_email?: boolean;
+
+  ai_provider?: string | null;
 }
 
 /** Represents the mutator for the table public.users */
@@ -224,4 +228,6 @@ export interface UsersMutator {
   signup_attribution?: unknown | null;
 
   disposable_email?: boolean;
+
+  ai_provider?: string | null;
 }

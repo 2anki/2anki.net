@@ -35,6 +35,7 @@ import {
   type GenerateDeckInfoOptions,
 } from './ClaudeService';
 import { AiCreditsExhaustedError } from './aiSpendGuard';
+import { track } from '../../services/events/track';
 import {
   aiBudgetEdge,
   resetAiBudgetEdge,
@@ -214,6 +215,7 @@ interface Surface {
   billed: BilledRun | null;
   cacheMarkers: CacheMarker[];
   outputConfig?: unknown;
+  usageProvider?: string;
 }
 
 const LEAF_HTML =
@@ -301,6 +303,7 @@ const surfaces: Surface[] = [
       { path: 'messages[0].content[0]', cache_control: EPHEMERAL },
     ],
     outputConfig: { effort: 'low' },
+    usageProvider: 'anthropic',
   },
   {
     name: 'PDF page vision',
@@ -314,6 +317,7 @@ const surfaces: Surface[] = [
     cacheMarkers: [
       { path: 'messages[0].content[1]', cache_control: EPHEMERAL },
     ],
+    usageProvider: 'anthropic',
   },
   {
     name: 'file conversion',
@@ -325,6 +329,7 @@ const surfaces: Surface[] = [
       reads: { userIds: [42], passIds: [] },
     },
     cacheMarkers: [{ path: 'system[0]', cache_control: EPHEMERAL }],
+    usageProvider: 'anthropic',
   },
   {
     name: 'chat',
@@ -457,6 +462,22 @@ describe('Anthropic client requests at the HTTP edge', () => {
       const request = await firstRequestOf(surface);
 
       expect(request.body.output_config).toEqual(surface.outputConfig);
+    }
+  );
+
+  it.each(surfaces)(
+    '$name names its provider on ai_usage_recorded only when it writes cards',
+    async (surface) => {
+      vi.mocked(track).mockClear();
+      await firstRequestOf(surface);
+
+      const usageEvents = vi
+        .mocked(track)
+        .mock.calls.filter(([name]) => name === 'ai_usage_recorded');
+      expect(usageEvents.length).toBeGreaterThan(0);
+      for (const [, event] of usageEvents) {
+        expect(event?.props?.provider).toBe(surface.usageProvider);
+      }
     }
   );
 

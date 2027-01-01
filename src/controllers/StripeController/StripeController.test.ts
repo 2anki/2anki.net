@@ -60,6 +60,7 @@ function buildUser(overrides: Partial<UserWithOwner> = {}): UserWithOwner {
     signup_country: null,
     chat_consent_at: null,
     stripe_customer_id: null,
+    ai_provider: null,
     owner: 1,
     ...overrides,
   };

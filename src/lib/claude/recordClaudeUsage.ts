@@ -2,6 +2,7 @@ import { track } from '../../services/events/track';
 import { ClaudeUsage, computeUsageCostUsd } from './pricing';
 import { currentGiftId, noteGiftCharge } from './aiCredits/gift/giftFunding';
 import { paidWithBoughtCredits } from './aiCredits/creditPaidUpload/boughtCreditsFunding';
+import type { CardModelProviderId } from './providers/CardModelProvider';
 
 export type { ClaudeUsage } from './pricing';
 
@@ -17,6 +18,7 @@ export interface RecordClaudeUsageOptions {
   // False for a call Claude declined without writing anything usable: its cost
   // is still recorded for ops, but never counted against anyone's AI credits.
   billable?: boolean;
+  provider?: CardModelProviderId;
 }
 
 export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
@@ -30,6 +32,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
     documentId,
     durationMs,
     billable: billableByCaller = true,
+    provider,
   } = options;
   if (usage == null) return;
   const input = usage.input_tokens ?? 0;
@@ -60,6 +63,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
         surface,
         model: model ?? 'unknown',
         cost_usd: costUsd,
+        ...(provider == null ? {} : { provider }),
         ...(requestId != null ? { request_id: requestId } : {}),
         ...(documentId != null ? { document_id: documentId } : {}),
         ...(durationMs != null ? { duration_ms: durationMs } : {}),

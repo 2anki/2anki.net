@@ -4,12 +4,12 @@ import {
   APIError,
 } from '@anthropic-ai/sdk';
 
-import { isTransientChunkError } from './ClaudeService';
+import { isTransientAnthropicError } from './anthropicCardModel';
 
-describe('isTransientChunkError', () => {
+describe('isTransientAnthropicError', () => {
   it('retries a dropped connection (APIConnectionError)', () => {
     expect(
-      isTransientChunkError(
+      isTransientAnthropicError(
         new APIConnectionError({ message: 'socket hang up' })
       )
     ).toBe(true);
@@ -17,7 +17,7 @@ describe('isTransientChunkError', () => {
 
   it('retries a connection timeout (APIConnectionTimeoutError)', () => {
     expect(
-      isTransientChunkError(
+      isTransientAnthropicError(
         new APIConnectionTimeoutError({ message: 'timed out' })
       )
     ).toBe(true);
@@ -32,7 +32,7 @@ describe('isTransientChunkError', () => {
         'busy',
         new Headers()
       );
-      expect(isTransientChunkError(err)).toBe(true);
+      expect(isTransientAnthropicError(err)).toBe(true);
     }
   );
 
@@ -48,16 +48,16 @@ describe('isTransientChunkError', () => {
         'bad',
         new Headers()
       );
-      expect(isTransientChunkError(err)).toBe(false);
+      expect(isTransientAnthropicError(err)).toBe(false);
     }
   );
 
   it('does not retry a plain Error', () => {
-    expect(isTransientChunkError(new Error('boom'))).toBe(false);
+    expect(isTransientAnthropicError(new Error('boom'))).toBe(false);
   });
 
   it('does not retry a non-Error value', () => {
-    expect(isTransientChunkError('nope')).toBe(false);
-    expect(isTransientChunkError(undefined)).toBe(false);
+    expect(isTransientAnthropicError('nope')).toBe(false);
+    expect(isTransientAnthropicError(undefined)).toBe(false);
   });
 });
