@@ -283,7 +283,7 @@ describe('the card-writing calls of an account that picked an AI provider', () =
     { account: 'an account with no stored choice', userId: USER + 1 },
     { account: 'a signed-out conversion', userId: null },
   ])(
-    'document conversion for $account asks the cache for the Anthropic key main built',
+    'document conversion for $account asks the cache for the Anthropic key',
     async ({ userId }) => {
       storedAiProviderChoices.set(USER, 'anthropic');
       const html =
