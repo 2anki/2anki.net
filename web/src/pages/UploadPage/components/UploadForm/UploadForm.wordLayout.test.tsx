@@ -544,6 +544,30 @@ describe('UploadForm: how a Word file is written', () => {
     expect(resend.has('rescue-rule')).toBe(false);
   });
 
+  it.each([
+    ['no stored choice', null, "Your document goes to Anthropic's API."],
+    [
+      'a stored Anthropic choice',
+      'anthropic',
+      "Your document goes to Anthropic's API.",
+    ],
+    ['a stored Gemini choice', 'gemini', "Your document goes to Google's API."],
+  ])(
+    'names the AI provider from the session for %s',
+    async (_label, chosen, line) => {
+      setUserLocals({
+        ...paying,
+        aiProviders: { offered: ['anthropic', 'gemini'], chosen },
+      } as unknown as Locals);
+      stubServer([wordQuestion]);
+      const { container } = renderForm();
+      await submitFiles(container, ['notes.docx']);
+
+      const option = await screen.findByRole('radio', { name: CLAUDE });
+      expect(option.closest('label')).toHaveTextContent(line);
+    }
+  );
+
   it('shows the no-fit state with the AI block for a free account', async () => {
     stubServer([
       jsonAnswer(409, {

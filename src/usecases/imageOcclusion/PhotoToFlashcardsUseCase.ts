@@ -17,7 +17,8 @@ import {
   withAiBudget,
 } from '../../lib/claude/aiSpendGuard';
 import { errorName } from '../../lib/log/errorName';
-import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
+import { resolveCardModelProvider } from '../../lib/claude/providers/resolveCardModelProvider';
+import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
 import {
   countVisionTokens,
   VISION_TOKEN_CEILING,
@@ -863,7 +864,10 @@ export class PhotoToFlashcardsUseCase {
       throw makePayloadTooLargeError();
     }
 
-    const provider = createAnthropicCardModelProvider(getAnthropicClient());
+    const provider = await resolveCardModelProvider(
+      userId,
+      getAnthropicClient()
+    );
     const mcqEnabled = (input.mcqEnabled ?? false) && input.isPaying;
     const mode = input.mode ?? DEFAULT_PHOTO_MODE;
 
@@ -1075,7 +1079,10 @@ export class PhotoToFlashcardsUseCase {
     try {
       return await this.readPhoto(input);
     } catch (readError) {
-      if (readError instanceof AiCreditsExhaustedError) {
+      if (
+        readError instanceof AiCreditsExhaustedError ||
+        readError instanceof AiProviderUnavailableError
+      ) {
         reservation.release();
       }
       throw readError;
@@ -1135,10 +1142,13 @@ export class PhotoToFlashcardsUseCase {
       });
     };
 
+    const provider = await resolveCardModelProvider(
+      userId,
+      getAnthropicClient()
+    );
     let rawText: string;
     try {
       const response = await withAiBudget(userId, async () => {
-        const provider = createAnthropicCardModelProvider(getAnthropicClient());
         const readResponse = await provider.readPhoto({
           image: { data: input.imageBase64, mediaType: input.mediaType },
           prompt: buildPhotoReadPrompt(input.language),

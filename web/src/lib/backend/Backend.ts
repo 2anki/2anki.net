@@ -31,7 +31,15 @@ import {
   type UploadErrorBody,
 } from '../../types/UploadErrorBody';
 import { AnkifyStats } from '../../pages/AnkifyPage/stats/types';
-import { del, get, getLoginURL, patch, post, redirectToLogin } from './api';
+import {
+  del,
+  get,
+  getLoginURL,
+  patch,
+  post,
+  put,
+  redirectToLogin,
+} from './api';
 import { getResourceUrl } from './getResourceUrl';
 import { getStoredPassToken } from '../anonymousPass';
 import {
@@ -198,6 +206,8 @@ export interface CheckoutPrices {
   lockInDeadline: string | null;
 }
 
+export type SetAiProviderResult = 'saved' | 'not_offered' | 'failed';
+
 export type DeleteAccountProof = { password: string } | { code: string };
 
 export type DeleteAccountProofMethod = 'password' | 'email_code';
@@ -337,6 +347,23 @@ export class Backend {
       }
       return null;
     }
+  }
+
+  async setAiProvider(provider: string): Promise<SetAiProviderResult> {
+    const response = await put(`${this.baseURL}users/ai-provider`, {
+      provider,
+    });
+    if (response.ok) return 'saved';
+    if (response.status === UNAUTHORIZED) {
+      redirectToLogin();
+      throw this.authRequiredError('PUT');
+    }
+    const body: unknown = await response.json().catch(() => null);
+    const code =
+      body != null && typeof body === 'object' && 'code' in body
+        ? body.code
+        : null;
+    return code === 'ai_provider_not_offered' ? 'not_offered' : 'failed';
   }
 
   deleteSettings(pageId: string) {

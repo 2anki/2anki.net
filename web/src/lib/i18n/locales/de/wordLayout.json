@@ -5,7 +5,7 @@
   "savedMissed": "Deine gespeicherte Wahl, {{layout}}, passt nicht zu diesem Dokument.",
   "freeLimit": "Nur der Stapel, den du erstellst, zählt für dein Monatslimit.",
   "legend": "Wie ist dein Dokument aufgebaut?",
-  "claudeHint": "Verbraucht KI-Guthaben. Dein Dokument geht an die API von Anthropic.",
+  "claudeHint": "Verbraucht KI-Guthaben. Dein Dokument geht an die API von {{provider}}.",
   "remember": "Für meine Word-Dateien merken",
   "rememberInstead": "Stattdessen dies merken",
   "rememberHint": "Du kannst das jederzeit in den Kartenoptionen ändern.",

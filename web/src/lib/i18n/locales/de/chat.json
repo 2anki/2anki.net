@@ -68,7 +68,8 @@
     "regenerateLongText": "Beim Neugenerieren kann der Text aus deinen angehängten Dateien nicht wiederverwendet werden: Er ist zu lang, um ihn vollständig aufzubewahren. Hänge die Dateien erneut an und sende eine neue Nachricht.",
     "regenerateUnanswered": "Deine letzte Nachricht hat noch keine Antwort, daher können die Karten oben nicht neu erstellt werden. Sende diese Nachricht zuerst erneut.",
     "addTags": "Tags konnten nicht hinzugefügt werden. Versuch es erneut.",
-    "deckGenerate": "Der Stapel konnte nicht erstellt werden. Versuch es erneut."
+    "deckGenerate": "Der Stapel konnte nicht erstellt werden. Versuch es erneut.",
+    "aiProviderUnavailable": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde nichts gesendet und kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen."
   },
   "tags": {
     "success_one": "Tags zu {{count}} Karte hinzugefügt",

@@ -26,6 +26,8 @@ import {
 } from '../test/fakes/aiBudgetEdge';
 import { fakeAnthropicReturning } from '../test/fakes/anthropicClient';
 import { FreePhotoReadAllowance } from '../usecases/imageOcclusion/FreePhotoReadAllowance';
+import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
+import { storedAiProviderChoices } from '../test/fakes/aiProviderChoices';
 import {
   buildHeadingDrivenVisionPrompt,
   buildVerbatimPrompt,
@@ -578,6 +580,31 @@ describe('photo to deck asks what to make (clarify=1)', () => {
     expect(trackedNames()).not.toContain('photo_options_read_failed');
     expect(retry.body).toMatchObject({ status: 'needs_choice' });
     expect(messageCreate).toHaveBeenCalledTimes(3);
+  });
+
+  it('refuses the read and gives back the read slot when the picked provider goes away mid-request', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const freeReads = new FreePhotoReadAllowance(1);
+    messageCreate
+      .mockImplementationOnce(async () => {
+        storedAiProviderChoices.set(42, 'openai');
+        return reply('[]');
+      })
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ));
+
+    await expect(
+      post({ ...BASE_BODY, clarify: '1' }, { locals: FREE, freeReads })
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(messageCreate).toHaveBeenCalledTimes(1);
+    storedAiProviderChoices.delete(42);
+    const retry = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: FREE, freeReads }
+    );
+
+    expect(trackedNames()).not.toContain('photo_options_read_failed');
+    expect(retry.body).toMatchObject({ status: 'needs_choice' });
   });
 
   it('asks the read for the interface language the page sends', async () => {

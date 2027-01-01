@@ -1,7 +1,7 @@
 import { getAnthropicClient } from '../../lib/claude/ClaudeService';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
-import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
+import { resolveCardModelProvider } from '../../lib/claude/providers/resolveCardModelProvider';
 
 const MAX_TOKENS = 8192;
 
@@ -258,7 +258,7 @@ async function askClaude(
   messages: ClaudeMessage[],
   userId?: number | null
 ): Promise<string> {
-  const provider = createAnthropicCardModelProvider(getAnthropicClient());
+  const provider = await resolveCardModelProvider(userId, getAnthropicClient());
   return withAiBudget(userId ?? null, async () => {
     const reply = await provider.designNoteType({
       systemPrompt: SYSTEM_PROMPT,

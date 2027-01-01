@@ -68,7 +68,8 @@
     "regenerateLongText": "Regenerate can't reuse the text from your attached files: it is too long to keep in full. Re-attach the files and send a new message.",
     "regenerateUnanswered": "Your last message has no reply yet, so the cards above can't be rebuilt. Send that message again first.",
     "addTags": "Couldn't add tags. Try again.",
-    "deckGenerate": "Couldn't generate the deck. Try again."
+    "deckGenerate": "Couldn't generate the deck. Try again.",
+    "aiProviderUnavailable": "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
   },
   "tags": {
     "success_one": "Tags added to {{count}} card",

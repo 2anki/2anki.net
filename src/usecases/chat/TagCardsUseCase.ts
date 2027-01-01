@@ -1,7 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
-import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
-import type { CardModelProvider } from '../../lib/claude/providers/CardModelProvider';
+import { resolveCardModelProvider } from '../../lib/claude/providers/resolveCardModelProvider';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
 import type { IChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
 import {
@@ -91,14 +90,10 @@ export function parseTagsResponse(
 }
 
 export class TagCardsUseCase {
-  private readonly provider: CardModelProvider;
-
   constructor(
-    anthropic: Anthropic,
+    private readonly anthropic: Anthropic,
     private readonly messagesRepo?: IChatMessagesRepository
-  ) {
-    this.provider = createAnthropicCardModelProvider(anthropic);
-  }
+  ) {}
 
   async execute(input: TagCardsInput): Promise<TagCardsResult> {
     if (input.cards.length === 0) {
@@ -139,8 +134,12 @@ export class TagCardsUseCase {
       back: c.back,
     }));
 
+    const provider = await resolveCardModelProvider(
+      input.userId,
+      this.anthropic
+    );
     const reply = await withAiBudget(input.userId ?? null, async () => {
-      const suggested = await this.provider.suggestTags({
+      const suggested = await provider.suggestTags({
         systemPrompt: TAGGING_SYSTEM_PROMPT,
         prompt: `Tag these ${userPayload.length} cards:\n\n${JSON.stringify(userPayload)}`,
         maxTokens: MAX_TOKENS,
@@ -151,7 +150,7 @@ export class TagCardsUseCase {
         model: suggested.model,
         usage: suggested.usage,
         userId: input.userId ?? null,
-        provider: this.provider.id,
+        provider: provider.id,
       });
 
       return suggested;

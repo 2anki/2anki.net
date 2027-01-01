@@ -5,7 +5,12 @@ import {
   AiCreditsExhaustedError,
   resetAiSpendClaims,
 } from '../../../lib/claude/aiSpendGuard';
-import { resetInflightReservations } from '../../../lib/claude/aiCredits/inflightReservations';
+import {
+  reservedCreditsFor,
+  resetInflightReservations,
+} from '../../../lib/claude/aiCredits/inflightReservations';
+import { AiProviderUnavailableError } from '../../../lib/claude/providers/AiProviderUnavailableError';
+import { storedAiProviderChoices } from '../../../test/fakes/aiProviderChoices';
 import * as trackModule from '../../../services/events/track';
 import {
   aiBudgetEdge,
@@ -106,6 +111,41 @@ describe('convertWithClaude budget guard', () => {
     expect(aiBudgetEdge.readUserIds).toEqual([7]);
     expect(mock.messages.stream).not.toHaveBeenCalled();
     expect(mock.beta.messages.stream).not.toHaveBeenCalled();
+  });
+});
+
+describe('convertWithClaude with a stored AI provider', () => {
+  it('refuses a user whose picked provider is not offered, sends nothing and holds no credits', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    storedAiProviderChoices.set(7, 'openai');
+    const mock = makeAnthropicMock('<p>ok</p>');
+
+    await expect(
+      convertWithClaude(
+        mock as unknown as Anthropic,
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        { userId: 7 }
+      )
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(mock.messages.stream).not.toHaveBeenCalled();
+    expect(mock.beta.messages.stream).not.toHaveBeenCalled();
+    expect(reservedCreditsFor(7)).toBe(0);
+  });
+
+  it('converts for a user who picked Anthropic', async () => {
+    storedAiProviderChoices.set(7, 'anthropic');
+    const mock = makeAnthropicMock('<p>ok</p>');
+
+    const result = await convertWithClaude(
+      mock as unknown as Anthropic,
+      'system prompt',
+      [{ type: 'text', text: 'user text' }],
+      { userId: 7 }
+    );
+
+    expect(result).toBe('<p>ok</p>');
+    expect(mock.messages.stream).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -150,5 +150,20 @@
     "minutes": "{{count}} minuten",
     "aboutHours_one": "ongeveer {{count}} uur",
     "aboutHours_other": "ongeveer {{count}} uur"
+  },
+  "aiProvider": {
+    "title": "AI-aanbieder",
+    "description": "Kies het bedrijf waarvan de AI je kaarten, tags en chatantwoorden schrijft.",
+    "current": "{{provider}} schrijft je AI-kaarten.",
+    "saved": "Opgeslagen. Vanaf nu schrijft {{provider}} je AI-kaarten.",
+    "storedGone": "De AI-aanbieder die je koos is nu niet beschikbaar. Kies een andere om AI te blijven gebruiken.",
+    "notOffered": "Die aanbieder is nu niet beschikbaar. Kies een andere.",
+    "saveFailed": "Je keuze kon niet worden opgeslagen. Controleer je verbinding en probeer het opnieuw.",
+    "detail": {
+      "anthropic": "Gemaakt door Anthropic. Verwerkt in de Verenigde Staten.",
+      "openai": "Gemaakt door OpenAI. Verwerkt in de Verenigde Staten.",
+      "gemini": "Gemaakt door Google. Verwerkt in de datacenters van Google over de hele wereld.",
+      "mistral": "Gemaakt door Mistral AI. Verwerkt op de servers van Mistral AI."
+    }
   }
 }

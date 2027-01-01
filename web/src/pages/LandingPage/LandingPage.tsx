@@ -5,6 +5,7 @@ import UploadForm from '../UploadPage/components/UploadForm/UploadForm';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { track } from '../../lib/analytics/track';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { SIGNED_OUT_AI_PROVIDER_COMPANY } from '../../lib/aiProvider/aiProviders';
 import { hasSessionHint } from '../../lib/sessionHint';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import { landingViewProps } from '../../lib/adClick';
@@ -108,7 +109,13 @@ function HeroAction({
   }
   return (
     <>
-      {showAiChoice && <AiChoice aiOn={aiOn} onChange={onChooseAi} />}
+      {showAiChoice && (
+        <AiChoice
+          aiOn={aiOn}
+          onChange={onChooseAi}
+          providerName={SIGNED_OUT_AI_PROVIDER_COMPANY}
+        />
+      )}
       <div className={styles.uploadWrapper}>
         <UploadForm
           setErrorMessage={setErrorMessage}

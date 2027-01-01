@@ -1,0 +1,66 @@
+import type { Knex } from 'knex';
+
+import {
+  AiProviderChoiceRepository,
+  type IAiProviderChoiceRepository,
+} from '../../data_layer/AiProviderChoiceRepository';
+import { HttpCodedError } from '../../lib/errors/HttpCodedError';
+import {
+  isAiProviderOffered,
+  offeredAiProviders,
+  parseAiProviderId,
+} from '../../lib/claude/providers/aiProviderOffer';
+import type { CardModelProviderId } from '../../lib/claude/providers/CardModelProvider';
+
+export interface AiProviderChoice {
+  offered: CardModelProviderId[];
+  chosen: CardModelProviderId | null;
+}
+
+export class AiProviderNotOfferedError extends HttpCodedError {
+  constructor() {
+    super(
+      "That AI provider isn't available. Pick one of the providers listed.",
+      400,
+      'ai_provider_not_offered'
+    );
+  }
+}
+
+export class GetAiProviderChoiceUseCase {
+  constructor(private readonly repository: IAiProviderChoiceRepository) {}
+
+  async execute(userId: number): Promise<AiProviderChoice> {
+    const [offered, stored] = await Promise.all([
+      offeredAiProviders(),
+      this.repository.get(userId),
+    ]);
+    return { offered, chosen: parseAiProviderId(stored) };
+  }
+}
+
+export class SetAiProviderUseCase {
+  constructor(private readonly repository: IAiProviderChoiceRepository) {}
+
+  async execute(userId: number, requested: unknown): Promise<AiProviderChoice> {
+    const provider = parseAiProviderId(requested);
+    if (provider == null || !(await isAiProviderOffered(provider))) {
+      throw new AiProviderNotOfferedError();
+    }
+    await this.repository.set(userId, provider);
+    return { offered: await offeredAiProviders(), chosen: provider };
+  }
+}
+
+export interface AiProviderUseCases {
+  getChoice: GetAiProviderChoiceUseCase;
+  setChoice: SetAiProviderUseCase;
+}
+
+export function createAiProviderUseCases(database: Knex): AiProviderUseCases {
+  const repository = new AiProviderChoiceRepository(database);
+  return {
+    getChoice: new GetAiProviderChoiceUseCase(repository),
+    setChoice: new SetAiProviderUseCase(repository),
+  };
+}

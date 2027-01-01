@@ -12,7 +12,14 @@ const CONSENT =
 
 function Controlled({ giftHelp }: Readonly<{ giftHelp?: string | null }>) {
   const [aiOn, setAiOn] = useState(false);
-  return <AiChoice aiOn={aiOn} onChange={setAiOn} giftHelp={giftHelp} />;
+  return (
+    <AiChoice
+      aiOn={aiOn}
+      onChange={setAiOn}
+      giftHelp={giftHelp}
+      providerName="Anthropic"
+    />
+  );
 }
 
 function describedTexts(): (string | null | undefined)[] {
@@ -53,9 +60,19 @@ describe('AiChoice', () => {
     expect(describedTexts()).toEqual([SAMPLE_LINE]);
   });
 
+  it('names the provider it is given in the consent line', () => {
+    render(<AiChoice aiOn={true} onChange={vi.fn()} providerName="Google" />);
+
+    expect(
+      screen.getByText("Your file goes to Google's API to write the cards.")
+    ).toBeInTheDocument();
+  });
+
   it('reports each change with the new value', () => {
     const onChange = vi.fn();
-    render(<AiChoice aiOn={false} onChange={onChange} />);
+    render(
+      <AiChoice aiOn={false} onChange={onChange} providerName="Anthropic" />
+    );
 
     fireEvent.click(screen.getByRole('checkbox'));
 

@@ -152,5 +152,20 @@
     "aboutHours_few": "około {{count}} godzin",
     "aboutHours_many": "około {{count}} godzin",
     "aboutHours_other": "około {{count}} godziny"
+  },
+  "aiProvider": {
+    "title": "Dostawca AI",
+    "description": "Wybierz firmę, której AI pisze twoje fiszki, tagi i odpowiedzi na czacie.",
+    "current": "{{provider}} pisze twoje fiszki AI.",
+    "saved": "Zapisano. Od teraz {{provider}} pisze twoje fiszki AI.",
+    "storedGone": "Wybrany dostawca AI jest teraz niedostępny. Wybierz innego, aby dalej korzystać z AI.",
+    "notOffered": "Ten dostawca jest teraz niedostępny. Wybierz innego.",
+    "saveFailed": "Nie udało się zapisać twojego wyboru. Sprawdź połączenie i spróbuj ponownie.",
+    "detail": {
+      "anthropic": "Od Anthropic. Przetwarzane w Stanach Zjednoczonych.",
+      "openai": "Od OpenAI. Przetwarzane w Stanach Zjednoczonych.",
+      "gemini": "Od Google. Przetwarzane w centrach danych Google na całym świecie.",
+      "mistral": "Od Mistral AI. Przetwarzane na serwerach Mistral AI."
+    }
   }
 }

@@ -10,9 +10,12 @@ import { recordClaudeUsage } from './recordClaudeUsage';
 import {
   ANTHROPIC_CARD_MODEL,
   anthropicChunkContent,
-  createAnthropicCardModelProvider,
 } from './providers/anthropicCardModel';
-import type { CardModelReply } from './providers/CardModelProvider';
+import type {
+  CardModelProvider,
+  CardModelReply,
+} from './providers/CardModelProvider';
+import { resolveCardModelProvider } from './providers/resolveCardModelProvider';
 import {
   AiCreditsExhaustedError,
   assertAiBudget,
@@ -1155,6 +1158,7 @@ function salvageTruncatedDecks(
 }
 
 async function generateDeckInfoFromChunk(
+  provider: CardModelProvider,
   strippedContent: string,
   availableMediaFiles: string[],
   userInstructions: string | undefined,
@@ -1173,7 +1177,6 @@ async function generateDeckInfoFromChunk(
   const anonymousPassId = attribution?.anonymousPassId;
   const requestId = attribution?.requestId;
   const documentId = attribution?.documentId;
-  const provider = createAnthropicCardModelProvider(getAnthropicClient());
 
   const cardStyleFragment = getCardStylePromptFragment(cardStyle);
   const { documentPart, jobPart } = splitUserMessage(
@@ -2123,6 +2126,10 @@ async function generateDocumentDeckInfo(
     );
   }
 
+  const provider = await resolveCardModelProvider(
+    options?.userId,
+    getAnthropicClient()
+  );
   const document = await readHtmlOffThread(
     'claudeDocument',
     htmlContent,
@@ -2165,7 +2172,8 @@ async function generateDocumentDeckInfo(
       options,
       () => {
         missingSections = true;
-      }
+      },
+      provider
     );
 
   const store = options?.conversionResultCache;
@@ -2205,7 +2213,8 @@ async function generateDeckInfoUncached(
   cardSize: string | undefined,
   fieldMapping: FieldMapping | undefined,
   options: GenerateDeckInfoOptions | undefined,
-  onPartial: () => void
+  onPartial: () => void,
+  provider: CardModelProvider
 ): Promise<DeckInfo[]> {
   const t0 = Date.now();
 
@@ -2247,6 +2256,7 @@ async function generateDeckInfoUncached(
       rootedAnswer(
         withAiBudget(aiSubjectOf(options), () =>
           generateDeckInfoFromChunk(
+            provider,
             content,
             availableMediaFiles,
             userInstructions,
@@ -2316,7 +2326,8 @@ async function generateDeckInfoUncached(
       fieldMapping,
       attribution,
       naming,
-      onPartial
+      onPartial,
+      provider
     );
     const deckInfo = result.deckInfo;
     const elapsedMs = Date.now() - t0;
@@ -2387,7 +2398,8 @@ async function runFloorV1(
   fieldMapping: FieldMapping | undefined,
   attribution: SpendAttribution | undefined,
   naming: DocumentDeckNaming,
-  onPartial: () => void
+  onPartial: () => void,
+  provider: CardModelProvider
 ): Promise<FloorV1Result> {
   const tStart = Date.now();
   const usages: ChunkUsage[] = [];
@@ -2406,6 +2418,7 @@ async function runFloorV1(
             rootedAnswer(
               withAiBudget(aiSubjectOf(attribution), () =>
                 generateDeckInfoFromChunk(
+                  provider,
                   content,
                   availableMediaFiles,
                   userInstructions,
@@ -2477,6 +2490,7 @@ async function runFloorV1(
               rootedAnswer(
                 withAiBudget(aiSubjectOf(attribution), () =>
                   generateDeckInfoFromChunk(
+                    provider,
                     content,
                     availableMediaFiles,
                     combinedInstructions,

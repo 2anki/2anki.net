@@ -18,6 +18,10 @@ import {
   LogOutEverywhere,
 } from './components';
 import { LanguagePicker } from '../../components/LanguagePicker/LanguagePicker';
+import {
+  AiProviderPicker,
+  aiProviderPickerShown,
+} from './components/AiProviderPicker';
 import { CookieSettings } from './components/CookieSettings';
 import { SemesterRenewalBanner } from './components/SemesterRenewalBanner';
 import sharedStyles from '../../styles/shared.module.css';
@@ -187,6 +191,12 @@ export default function AccountPage() {
       <section className={styles.section}>
         <CookieSettings />
       </section>
+
+      {aiProviderPickerShown(data.aiProviders) && (
+        <section className={styles.section}>
+          <AiProviderPicker aiProviders={data.aiProviders} />
+        </section>
+      )}
 
       {checkingPlan ? (
         <section className={styles.section} aria-busy="true">

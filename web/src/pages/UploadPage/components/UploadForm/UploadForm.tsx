@@ -23,6 +23,7 @@ import {
   isTooLargeUploadCode,
 } from '../../../../components/IosAppLink/IosAppLink';
 import handleRedirect from '../../../../lib/handleRedirect';
+import { aiProviderCompany } from '../../../../lib/aiProvider/aiProviders';
 import {
   getStoredPassToken,
   storePassToken,
@@ -5405,6 +5406,7 @@ function UploadForm({
         prompt={wordChoice}
         plan={wordLayoutPlan()}
         claudeOffered={wordLayoutClaudeOffered}
+        aiProviderName={aiProviderCompany(userLocals?.aiProviders?.chosen)}
         canRemember={isAuthenticated}
         reopenedFromDeck={wordChoiceFromDeck}
         busy={resendPending}

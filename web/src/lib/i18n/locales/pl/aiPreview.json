@@ -15,7 +15,7 @@
   "previewError": "Nie udało się utworzyć podglądu z AI dla tego pliku. Utwórz talię bez AI albo spróbuj innego pliku.",
   "choiceLabel": "Niech AI napisze fiszki",
   "choiceSampleHelp": "Do notatek bez nagłówków i list rozwijanych. Najpierw zobaczysz darmową próbkę.",
-  "choiceConsent": "Twój plik trafia do API Anthropic, aby napisać fiszki.",
+  "choiceConsent": "Twój plik trafia do API {{provider}}, aby napisać fiszki.",
   "choicePrivacy": "Polityka prywatności",
   "unavailableNotice": "Podgląd z AI jest teraz niedostępny, więc oto fiszki na podstawie struktury Twojego pliku. Spróbuj AI później albo zachowaj tę talię.",
   "resumeActiveDropAgain": "Twój Day Pass jest aktywny. Upuść plik ponownie, aby otrzymać wszystkie fiszki.",

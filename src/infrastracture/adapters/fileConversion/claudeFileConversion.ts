@@ -7,7 +7,7 @@ import {
 } from '../../../lib/claude/aiSpendGuard';
 import { ClaudeRefusalError } from '../../../lib/claude/ClaudeService';
 import { carryClaudeApiMarker } from '../../../lib/errors/claudeApiError';
-import { createAnthropicCardModelProvider } from '../../../lib/claude/providers/anthropicCardModel';
+import { resolveCardModelProvider } from '../../../lib/claude/providers/resolveCardModelProvider';
 import type {
   CardModelStop,
   FileConversionPart,
@@ -51,8 +51,6 @@ export async function convertWithClaude(
   userContent: FileConversionPart[],
   options: ConvertOptions = {}
 ): Promise<string> {
-  const provider = createAnthropicCardModelProvider(client);
-
   // Reserve credits for the duration of the call so concurrent file
   // conversions (PrepareDeck fans these out at FILE_CONVERSION_CONCURRENCY)
   // coordinate through the in-flight ledger instead of all passing on the same
@@ -61,6 +59,7 @@ export async function convertWithClaude(
     withAiBudget(
       { userId: options.userId, anonymousPassId: options.anonymousPassId },
       async () => {
+        const provider = await resolveCardModelProvider(options.userId, client);
         try {
           const response = await provider.convertFile({
             systemPrompt,

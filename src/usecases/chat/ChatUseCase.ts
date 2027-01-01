@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
+import { resolveCardModelProvider } from '../../lib/claude/providers/resolveCardModelProvider';
 import type {
   CardModelProvider,
   ModelPart,
@@ -598,17 +598,13 @@ export interface IChatAttachmentBlobStorage {
 }
 
 export class ChatUseCase {
-  private readonly provider: CardModelProvider;
-
   constructor(
     private readonly messagesRepo: IChatMessagesRepository,
     private readonly conversationsRepo: IConversationsRepository,
-    anthropic: Anthropic,
+    private readonly anthropic: Anthropic,
     private readonly attachmentsRepo?: IChatAttachmentsRepository,
     private readonly attachmentStorage?: IChatAttachmentBlobStorage
-  ) {
-    this.provider = createAnthropicCardModelProvider(anthropic);
-  }
+  ) {}
 
   async execute(input: {
     user: ChatUser;
@@ -621,6 +617,7 @@ export class ChatUseCase {
   }): Promise<SendMessageResult> {
     const { user, content, conversationHistory, onToken } = input;
     const attachments = input.attachments ?? [];
+    const provider = await resolveCardModelProvider(user.owner, this.anthropic);
 
     return withAiBudget(user.owner, async () => {
       let existingConversationId: number | null = null;
@@ -678,6 +675,7 @@ export class ChatUseCase {
       });
 
       const result = await this.streamAssistantTurn({
+        provider,
         user,
         conversationId,
         templateSlug: input.templateSlug,
@@ -803,6 +801,7 @@ export class ChatUseCase {
     onToken?: (text: string) => void;
   }): Promise<SendMessageResult> {
     const { user, onToken } = input;
+    const provider = await resolveCardModelProvider(user.owner, this.anthropic);
 
     return withAiBudget(user.owner, async () => {
       const conversation = await this.conversationsRepo.findForUser({
@@ -870,6 +869,7 @@ export class ChatUseCase {
       }
 
       return this.streamAssistantTurn({
+        provider,
         user,
         conversationId: conversation.id,
         replacesMessageId: latestAssistant?.id,
@@ -886,6 +886,7 @@ export class ChatUseCase {
   }
 
   private async streamAssistantTurn(params: {
+    provider: CardModelProvider;
     user: ChatUser;
     conversationId: number;
     replacesMessageId?: number;
@@ -899,6 +900,7 @@ export class ChatUseCase {
     draftToClear: string | null;
   }): Promise<SendMessageResult> {
     const {
+      provider,
       user,
       conversationId,
       historyMessages,
@@ -929,7 +931,7 @@ export class ChatUseCase {
         ? `${baseSystemPrompt}\n\n${templateSuffix.trim()}`
         : baseSystemPrompt;
 
-    const reply = await this.provider.chatTurn({
+    const reply = await provider.chatTurn({
       systemPrompt: systemPromptText,
       turns: [
         ...historyMessages.map((m) => ({ role: m.role, content: m.content })),
@@ -944,7 +946,7 @@ export class ChatUseCase {
       model: reply.model,
       usage: reply.usage,
       userId: user.owner,
-      provider: this.provider.id,
+      provider: provider.id,
     });
 
     const assistantContent = reply.text;

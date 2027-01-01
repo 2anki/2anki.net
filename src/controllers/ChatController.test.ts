@@ -2,6 +2,10 @@ import { vi, type Mock } from 'vitest';
 import { Request, Response } from 'express';
 import ChatController from './ChatController';
 import {
+  AI_PROVIDER_UNAVAILABLE_MESSAGE,
+  AiProviderUnavailableError,
+} from '../lib/claude/providers/AiProviderUnavailableError';
+import {
   ChatConversationNotFoundError,
   ChatAttachmentsNotReplayableError,
   ChatRegenerateUnansweredTurnError,
@@ -249,6 +253,20 @@ describe('ChatController.sendMessage', () => {
         type: 'attachment_unreadable',
         message:
           "Couldn't read an attached Word file. Try again, or attach it as a PDF.",
+      },
+    });
+    expect(res.end).toHaveBeenCalled();
+  });
+
+  it('tells the caller their picked AI provider is not available', async () => {
+    const { execute, controller, res } = buildMocks();
+    execute.mockRejectedValueOnce(new AiProviderUnavailableError());
+    await controller.sendMessage(buildReq({ content: 'Hi' }), res);
+    expect(writtenEvents(res)).toContainEqual({
+      event: 'error',
+      data: {
+        type: 'ai_provider_unavailable',
+        message: AI_PROVIDER_UNAVAILABLE_MESSAGE,
       },
     });
     expect(res.end).toHaveBeenCalled();

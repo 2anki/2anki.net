@@ -1,0 +1,190 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AiProvidersSession } from '../../../lib/aiProvider/aiProviders';
+import { AiProviderPicker, aiProviderPickerShown } from './AiProviderPicker';
+
+const TWO_OFFERED: AiProvidersSession = {
+  offered: ['anthropic', 'openai'],
+  chosen: null,
+};
+
+let fetchMock: ReturnType<typeof vi.fn>;
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function providerPuts() {
+  return fetchMock.mock.calls.filter(
+    ([url]) => url === '/api/users/ai-provider'
+  );
+}
+
+function trackedEvents() {
+  return fetchMock.mock.calls
+    .filter(([url]) => url === '/api/events/track')
+    .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+}
+
+function renderPicker(aiProviders: AiProvidersSession) {
+  const queryClient = new QueryClient();
+  const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+  render(
+    <QueryClientProvider client={queryClient}>
+      <AiProviderPicker aiProviders={aiProviders} />
+    </QueryClientProvider>
+  );
+  return { invalidate };
+}
+
+beforeEach(() => {
+  fetchMock = vi.fn((url: string) =>
+    Promise.resolve(
+      url === '/api/users/ai-provider'
+        ? jsonResponse(200, {
+            offered: ['anthropic', 'openai'],
+            chosen: 'openai',
+          })
+        : jsonResponse(200, {})
+    )
+  );
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('aiProviderPickerShown', () => {
+  it.each([
+    ['no session', null, false],
+    ['only Anthropic offered', { offered: ['anthropic'], chosen: null }, false],
+    [
+      'only Anthropic offered, Anthropic chosen',
+      { offered: ['anthropic'], chosen: 'anthropic' },
+      false,
+    ],
+    ['two offered', TWO_OFFERED, true],
+    [
+      'a stored choice that is no longer offered',
+      { offered: ['anthropic'], chosen: 'openai' },
+      true,
+    ],
+  ])('%s', (_label, session, shown) => {
+    expect(aiProviderPickerShown(session)).toBe(shown);
+  });
+});
+
+describe('AiProviderPicker', () => {
+  it('lists each offered provider with its company and where data is processed, Anthropic chosen by default', () => {
+    renderPicker(TWO_OFFERED);
+
+    expect(
+      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /OpenAI/ })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    expect(
+      screen.getByText('Made by OpenAI. Processed in the United States.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Gemini|Mistral/)).toBeNull();
+    expect(screen.queryByText(/\$|per card/i)).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Anthropic writes your AI cards.'
+    );
+  });
+
+  it('saves a pick, says so, records the event and refreshes the session', async () => {
+    const { invalidate } = renderPicker(TWO_OFFERED);
+
+    fireEvent.click(screen.getByRole('button', { name: /OpenAI/ }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Saved. OpenAI writes your AI cards from now on.'
+      )
+    );
+    expect(
+      providerPuts().map(([, init]) => ({
+        method: (init as RequestInit).method,
+        body: JSON.parse(String((init as RequestInit).body)),
+      }))
+    ).toEqual([{ method: 'PUT', body: { provider: 'openai' } }]);
+    expect(screen.getByRole('button', { name: /OpenAI/ })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(trackedEvents()).toEqual([
+      { name: 'ai_provider_selected', props: { provider: 'openai' } },
+    ]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['userLocals'] });
+  });
+
+  it('does not send a request for the provider already chosen', () => {
+    renderPicker(TWO_OFFERED);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
+    );
+
+    expect(providerPuts()).toEqual([]);
+  });
+
+  it('says the provider is not available when the server refuses it, and records nothing', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        jsonResponse(400, {
+          code: 'ai_provider_not_offered',
+          message: 'not offered',
+        })
+      )
+    );
+    renderPicker(TWO_OFFERED);
+
+    fireEvent.click(screen.getByRole('button', { name: /OpenAI/ }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        "That provider isn't available right now. Pick another one."
+      )
+    );
+    expect(
+      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(trackedEvents()).toEqual([]);
+  });
+
+  it('says the save failed when the request does not go through', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.reject(new TypeError('offline'))
+    );
+    renderPicker(TWO_OFFERED);
+
+    fireEvent.click(screen.getByRole('button', { name: /OpenAI/ }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        "Couldn't save your choice. Check your connection and try again."
+      )
+    );
+  });
+
+  it('asks for a new pick when the stored provider is no longer offered', () => {
+    renderPicker({ offered: ['anthropic'], chosen: 'openai' });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "The AI provider you picked isn't available right now. Pick another one to keep using AI."
+    );
+    expect(
+      screen.getByRole('button', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: /OpenAI/ })).toBeNull();
+  });
+});

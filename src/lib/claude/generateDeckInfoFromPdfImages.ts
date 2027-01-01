@@ -5,8 +5,11 @@ import { escapeAttribute } from '../notion-render/escape';
 import { ANKI_MATH_FRAGMENT } from './ankiMathFragment';
 import { VisionMediaType } from './countVisionTokens';
 import { recordClaudeUsage } from './recordClaudeUsage';
-import { createAnthropicCardModelProvider } from './providers/anthropicCardModel';
-import type { CardModelReply } from './providers/CardModelProvider';
+import type {
+  CardModelProvider,
+  CardModelReply,
+} from './providers/CardModelProvider';
+import { resolveCardModelProvider } from './providers/resolveCardModelProvider';
 import type { AiGiftMode } from './aiCredits/gift/giftBalance';
 import {
   AiCreditsExhaustedError,
@@ -143,6 +146,7 @@ export function attachPageImageToCompactDecks(
 }
 
 async function visionCardsForPage(
+  provider: CardModelProvider,
   image: ResolvedPageImage,
   prompt: string,
   pageIndex: number,
@@ -150,8 +154,6 @@ async function visionCardsForPage(
   requestId?: string,
   anonymousPassId?: number | null
 ): Promise<CompactDeck[]> {
-  const provider = createAnthropicCardModelProvider(getAnthropicClient());
-
   const callVision = (maxTokens: number) =>
     provider.readPdfPage({
       image: { data: image.data, mediaType: image.mediaType },
@@ -267,6 +269,7 @@ interface PageVisionResult {
 }
 
 async function runPagesWithConcurrency(
+  provider: CardModelProvider,
   images: ResolvedPageImage[],
   prompt: string,
   attachPageImages: boolean,
@@ -296,6 +299,7 @@ async function runPagesWithConcurrency(
           { userId, anonymousPassId, aiGift, boughtCredits },
           () =>
             visionCardsForPage(
+              provider,
               images[index],
               prompt,
               index,
@@ -361,6 +365,7 @@ export async function generateDeckInfoFromPdfImages(
   boughtCredits?: boolean
 ): Promise<DeckInfo[]> {
   const t0 = Date.now();
+  const provider = await resolveCardModelProvider(userId, getAnthropicClient());
   await assertAiBudget({ userId, anonymousPassId, aiGift, boughtCredits });
   const images = resolvePageImages(htmlContent, context.mediaBaseDir);
 
@@ -378,6 +383,7 @@ export async function generateDeckInfoFromPdfImages(
   const attachPageImages = context.attachPageImages ?? true;
   const prompt = buildPdfPageVisionPrompt(userInstructions);
   const { compactDecks, tripped, failures } = await runPagesWithConcurrency(
+    provider,
     images,
     prompt,
     attachPageImages,

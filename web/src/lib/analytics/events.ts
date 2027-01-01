@@ -51,6 +51,7 @@ export const KNOWN_EVENTS = new Set([
   'notion_column_mapping_submitted',
   'database_preview_viewed',
   'convert_clicked_from_preview',
+  'ai_provider_selected',
   'upload_ai_turned_on',
   'upload_ai_turned_off',
   'upload_ai_free_badge_clicked',

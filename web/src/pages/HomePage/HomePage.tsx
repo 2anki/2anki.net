@@ -8,6 +8,7 @@ import { useSettingsCardsOptions } from '../../components/modals/SettingsModal/u
 import { track } from '../../lib/analytics/track';
 import { landingViewProps } from '../../lib/adClick';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { aiProviderCompany } from '../../lib/aiProvider/aiProviders';
 import { useAiGift } from '../../lib/hooks/useAiGift';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
@@ -111,6 +112,9 @@ export function HomePage({
                   aiOn={aiChoiceOn}
                   onChange={setAi}
                   giftHelp={giftHelp}
+                  providerName={aiProviderCompany(
+                    userLocals?.aiProviders?.chosen
+                  )}
                 />
               )}
             </div>

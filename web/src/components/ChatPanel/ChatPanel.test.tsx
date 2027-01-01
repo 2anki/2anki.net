@@ -892,6 +892,30 @@ describe('ChatPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('says the picked AI provider is unavailable on ai_provider_unavailable', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'error', data: { type: 'ai_provider_unavailable' } },
+      ])
+    );
+
+    renderChatPanel();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Help me' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(
+      await screen.findByText(
+        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't send this message. Try again.")
+    ).not.toBeInTheDocument();
+  });
+
   it('shows a calm notice and refetches locals on ai_credits_exhausted', async () => {
     mockPost.mockResolvedValueOnce(
       makeSseResponse([
@@ -1967,6 +1991,38 @@ describe('ChatPanel — regenerate with attachments', () => {
         )
       ).toBeInTheDocument();
     });
+  });
+
+  it('says the picked AI provider is unavailable when regenerate is refused', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'error', data: { type: 'ai_provider_unavailable' } },
+      ])
+    );
+    renderChatPanel({
+      initialMessages: [
+        { role: 'user', content: 'Create flashcards from my notes.' },
+        {
+          role: 'assistant',
+          content: 'Reply',
+          cards: [{ front: 'Capital?', back: 'Oslo' }],
+        },
+      ],
+      initialTemplateSlug: 'basic',
+      initialConversationId: 7,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Note type: Basic' }));
+    fireEvent.click(
+      screen.getByRole('option', { name: /Cloze/ }).querySelector('button')!
+    );
+    expect(
+      await screen.findByText(
+        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't rebuild your cards. Try again.")
+    ).not.toBeInTheDocument();
   });
 
   it('says the text file was too long when regenerate refuses for that reason', async () => {
