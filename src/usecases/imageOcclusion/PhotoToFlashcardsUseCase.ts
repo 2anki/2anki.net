@@ -831,6 +831,10 @@ export class PhotoToFlashcardsUseCase {
     input: PhotoToFlashcardsInput
   ): Promise<PhotoVisionCards> {
     const userId = ownerToUserId(input.owner);
+    const provider = await resolveCardModelProvider(
+      aiProviderSubjectOf(userId),
+      getAnthropicClient()
+    );
 
     if (!input.isPaying && (await this.losesFreePhotos(userId))) {
       console.info(
@@ -867,10 +871,6 @@ export class PhotoToFlashcardsUseCase {
       throw makePayloadTooLargeError();
     }
 
-    const provider = await resolveCardModelProvider(
-      aiProviderSubjectOf(userId),
-      getAnthropicClient()
-    );
     const mcqEnabled = (input.mcqEnabled ?? false) && input.isPaying;
     const mode = input.mode ?? DEFAULT_PHOTO_MODE;
 

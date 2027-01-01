@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import pickerStyles from '../../../components/LanguagePicker/LanguagePicker.module.css';
@@ -15,6 +15,13 @@ import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
 import styles from './AiProviderPicker.module.css';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'not_offered' | 'failed';
+
+const ARROW_STEPS = new Map<string, number>([
+  ['ArrowDown', 1],
+  ['ArrowRight', 1],
+  ['ArrowUp', -1],
+  ['ArrowLeft', -1],
+]);
 
 interface AiProviderPickerProps {
   aiProviders: AiProvidersSession | null | undefined;
@@ -46,6 +53,7 @@ export function AiProviderPicker({
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const titleId = useId();
   const saving = saveState === 'saving';
+  const optionRefs = useRef(new Map<AiProviderId, HTMLButtonElement>());
 
   const storedGone = storedChoiceIsGone(stored, offered);
   const current = picked ?? (storedGone ? null : (stored ?? 'anthropic'));
@@ -61,6 +69,19 @@ export function AiProviderPicker({
     setPicked(id);
     track('ai_provider_selected', { provider: id });
     queryClient.invalidateQueries({ queryKey: ['userLocals'] });
+  };
+
+  const tabStop =
+    current != null && offered.includes(current) ? current : offered[0];
+
+  const moveWithArrow = (event: KeyboardEvent, index: number) => {
+    const step = ARROW_STEPS.get(event.key);
+    if (step == null) return;
+    event.preventDefault();
+    if (saving) return;
+    const next = offered[(index + step + offered.length) % offered.length];
+    optionRefs.current.get(next)?.focus();
+    choose(next);
   };
 
   const statusText = () => {
@@ -89,15 +110,21 @@ export function AiProviderPicker({
         role="radiogroup"
         aria-labelledby={titleId}
       >
-        {offered.map((id) => (
+        {offered.map((id, index) => (
           <button
             key={id}
+            ref={(element) => {
+              if (element == null) optionRefs.current.delete(id);
+              else optionRefs.current.set(id, element);
+            }}
             type="button"
             className={styles.option}
             role="radio"
             aria-checked={id === current}
             aria-disabled={saving}
+            tabIndex={id === tabStop ? 0 : -1}
             onClick={() => choose(id)}
+            onKeyDown={(event) => moveWithArrow(event, index)}
           >
             <span className={styles.optionName}>
               {aiProviderProductName(id)}

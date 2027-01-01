@@ -1033,6 +1033,14 @@ async function aiProviderRefusalOf(
   }
 }
 
+function onceAsync<T>(read: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | null = null;
+  return () => {
+    pending ??= read();
+    return pending;
+  };
+}
+
 function positiveId(owner: unknown): number | null {
   const id = Number(owner);
   return owner != null && Number.isFinite(id) && id > 0 ? id : null;
@@ -1582,13 +1590,22 @@ class UploadService {
     const paying = isPaying(res.locals);
     const restartUserId = positiveId(owner);
     const providerRefusal = await aiProviderRefusalOf(restartUserId);
-    const restartGift =
-      providerRefusal == null
-        ? await restartAiGiftMode(restartUserId, paying, this.aiGiftReaders)
-        : null;
-    const restartBought =
-      providerRefusal == null &&
-      (await this.restartOnBoughtCredits(restartUserId, paying));
+    if (providerRefusal != null) {
+      res.status(409).json({
+        code: providerRefusal.code,
+        error: providerRefusal.message,
+      });
+      return;
+    }
+    const restartGift = await restartAiGiftMode(
+      restartUserId,
+      paying,
+      this.aiGiftReaders
+    );
+    const restartBought = await this.restartOnBoughtCredits(
+      restartUserId,
+      paying
+    );
     const mayDrawOnGift = restartGift != null && restartGift !== 'off';
     const mayDrawOnCredits = mayDrawOnGift || restartBought;
     const creditMarker =
@@ -1641,23 +1658,21 @@ class UploadService {
         reasonAtShutdown: WORKER_INTERRUPTED_REASON,
       },
       () =>
-        providerRefusal == null
-          ? this.runClaudeRestart(
-              job,
+        this.runClaudeRestart(
+          job,
+          owner,
+          workspaceDir,
+          paying,
+          { gift: restartGift, boughtCredits: restartBought },
+          res.locals.requestId,
+          async (step) => {
+            await this.jobRepository.updateJobStatus(
+              job.object_id,
               owner,
-              workspaceDir,
-              paying,
-              { gift: restartGift, boughtCredits: restartBought },
-              res.locals.requestId,
-              async (step) => {
-                await this.jobRepository.updateJobStatus(
-                  job.object_id,
-                  owner,
-                  step
-                );
-              }
-            )
-          : Promise.reject(providerRefusal)
+              step
+            );
+          }
+        )
     ).then(releaseRestartHold, (err: unknown) => {
       // Only the write is tracked: shutdown waits for it, not for a restart
       // still running, which failInProcessJobs ends.
@@ -2070,12 +2085,16 @@ class UploadService {
         owner == null
           ? null
           : await this.usersRepository.getCardOptions(String(owner));
+      const providerRefusal = onceAsync(() =>
+        aiProviderRefusalOf(positiveId(owner))
+      );
       req.body = await this.withClaudeCardsByDefault(
         req,
         res,
         owner,
         storedCardOptions,
-        UploadService.mergedCardOptionInput(owner, storedCardOptions, req.body)
+        UploadService.mergedCardOptionInput(owner, storedCardOptions, req.body),
+        providerRefusal
       );
       if (!this.wordLayoutCanAsk(req, res)) {
         req.body = withoutWordLayoutFields(req.body);
@@ -2087,6 +2106,8 @@ class UploadService {
         settings.claudeAIFlashcards &&
         mayReachClaude(req.files as UploadedFile[])
       ) {
+        const refusal = await providerRefusal();
+        if (refusal != null) throw refusal;
         Object.assign(
           res.locals,
           await this.creditsForUpload(
@@ -2958,7 +2979,8 @@ class UploadService {
     res: express.Response,
     owner: string | number | null | undefined,
     storedCardOptions: unknown,
-    options: Record<string, unknown>
+    options: Record<string, unknown>,
+    providerRefusal: () => Promise<AiProviderUnavailableError | null>
   ): Promise<Record<string, unknown>> {
     const files = (req.files as UploadedFile[] | undefined) ?? [];
     const ownerId = owner == null ? null : Number(owner);
@@ -2974,12 +2996,15 @@ class UploadService {
         giftPays:
           ownerId == null
             ? undefined
-            : () =>
+            : async () =>
+                (await providerRefusal()) == null &&
                 giftWouldPayForUpload(ownerId, { gift: this.aiGiftReaders }),
       },
       this.usersRepository
     );
     if (!turnOn) return options;
+    const refusal = await providerRefusal();
+    if (refusal != null) throw refusal;
     // With no credits left the job would only fall back to the parser, later
     // and through a queue, so the default is not applied.
     const budget = paying

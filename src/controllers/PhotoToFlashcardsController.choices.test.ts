@@ -902,6 +902,22 @@ describe('photo to deck request validation', () => {
 });
 
 describe('photo to deck without clarify (web before this change, MCP, iOS, upload)', () => {
+  it('refuses a free account whose stored AI provider is not offered before its bought credits are read', async () => {
+    storedAiProviderChoices.set(42, 'openai');
+    const accounts: PhotoTermsReader = {
+      isThrowawayAddress: vi.fn(async () => true),
+      boughtCreditsCover: vi.fn(async () => true),
+    };
+
+    await expect(post(BASE_BODY, { accounts })).rejects.toBeInstanceOf(
+      AiProviderUnavailableError
+    );
+
+    expect(accounts.isThrowawayAddress).not.toHaveBeenCalled();
+    expect(accounts.boughtCreditsCover).not.toHaveBeenCalled();
+    expect(messageCreate).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['the web app', 'web'],
     ['the iOS app', 'ios'],

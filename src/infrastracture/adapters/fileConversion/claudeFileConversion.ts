@@ -1,4 +1,5 @@
 import { recordClaudeUsage } from '../../../lib/claude/recordClaudeUsage';
+import type { AiGiftMode } from '../../../lib/claude/aiCredits/gift/giftBalance';
 import {
   runAsDocumentPart,
   withAiBudget,
@@ -41,6 +42,8 @@ export interface FileConversionCaller {
   userId: number | null;
   anonymousPassId: number | null;
   requestId?: string;
+  aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
 }
 
 export async function convertWithClaude(
@@ -55,7 +58,12 @@ export async function convertWithClaude(
   // pre-call balance, mirroring the chunk and PDF-page fan-outs.
   return runAsDocumentPart(() =>
     withAiBudget(
-      { userId: caller.userId, anonymousPassId: caller.anonymousPassId },
+      {
+        userId: caller.userId,
+        anonymousPassId: caller.anonymousPassId,
+        aiGift: caller.aiGift ?? null,
+        boughtCredits: caller.boughtCredits === true,
+      },
       async () => {
         try {
           const response = await provider.convertFile({

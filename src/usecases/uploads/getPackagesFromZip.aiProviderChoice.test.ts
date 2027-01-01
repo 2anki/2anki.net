@@ -27,6 +27,32 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+const giftReaders = vi.hoisted(() => ({
+  grant: null as null | {
+    id: number;
+    userId: number;
+    credits: number;
+    claimedAt: Date;
+    expiresAt: Date;
+  },
+}));
+
+vi.mock('../../data_layer/createAiGiftReaders', () => {
+  const readers = () => ({
+    isEnabled: async () => true,
+    findGrant: async () => giftReaders.grant,
+    giftCostSince: async () => 0,
+    now: () => new Date(),
+    planSpent: async () => true,
+    startGrant: async () => null,
+  });
+  return {
+    getAiGiftReaders: readers,
+    createAiGiftReaders: readers,
+    markAiGiftFirstUse: async () => undefined,
+  };
+});
+
 import { getPackagesFromZip } from './getPackagesFromZip';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -39,6 +65,8 @@ import { track } from '../../services/events/track';
 import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
+import { AiCreditsExhaustedError } from '../../lib/claude/aiSpendGuard';
+import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
 
 const USER = 46;
 const PNG_HEADER = Uint8Array.from([
@@ -140,16 +168,20 @@ function zipOfQuizPhotos(): Uint8Array {
   );
 }
 
-function uploadZipOfQuizPhotos() {
+function uploadZipOfQuizPhotos(aiGift?: AiGiftMode) {
   return getPackagesFromZip(
     zipOfQuizPhotos(),
     true,
     new CardOption({ 'image-quiz-html-to-anki': 'true' }),
     new Workspace(true, 'fs'),
     undefined,
-    USER
+    USER,
+    aiGift == null ? {} : { aiGift }
   );
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const GIFT_ID = 901;
 
 function uploadZipOfNotesForClaudeCards() {
   return getPackagesFromZip(
@@ -272,5 +304,64 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
     await Promise.allSettled([uploadZipOfQuizPhotos()]);
 
     expect(modelCalls.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a zip of image-quiz photos from a paying account whose plan credits are spent', () => {
+  beforeAll(() => {
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-test-zip-provider-choice';
+    vi.stubGlobal('fetch', vi.fn(fakeAnthropicEdge));
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  });
+
+  beforeEach(() => {
+    resetAiBudgetEdge();
+    spendEveryCredit();
+    modelCalls.length = 0;
+    giftReaders.grant = null;
+    vi.mocked(track).mockClear();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('reads each photo on the unspent gift when the upload may fall back to it', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    giftReaders.grant = {
+      id: GIFT_ID,
+      userId: USER,
+      credits: 100,
+      claimedAt: new Date(Date.now() - DAY_MS),
+      expiresAt: new Date(Date.now() + 30 * DAY_MS),
+    };
+
+    await uploadZipOfQuizPhotos('fallback');
+
+    const charges = vi
+      .mocked(track)
+      .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
+    expect(charges).toHaveLength(2);
+    for (const [, payload] of charges) {
+      expect(payload).toMatchObject({
+        userId: USER,
+        props: { surface: 'file_conversion', gift_id: GIFT_ID },
+      });
+    }
+    expect(modelCalls).toHaveLength(2);
+  });
+
+  it('with no gift is refused for the spent credits, reads no photo, and converts none of the zip', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+
+    await expect(uploadZipOfQuizPhotos()).rejects.toBeInstanceOf(
+      AiCreditsExhaustedError
+    );
+
+    expect(modelCalls).toEqual([]);
   });
 });

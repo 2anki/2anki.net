@@ -226,4 +226,33 @@ describe('AiProviderPicker', () => {
     ).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByRole('radio', { name: /OpenAI/ })).toBeNull();
   });
+
+  it('moves focus and the choice with the arrow keys, tabbing only into the checked option', async () => {
+    renderPicker(TWO_OFFERED);
+    const claude = screen.getByRole('radio', { name: /Claude \(Anthropic\)/ });
+    const openai = screen.getByRole('radio', { name: /OpenAI/ });
+    expect(claude).toHaveAttribute('tabindex', '0');
+    expect(openai).toHaveAttribute('tabindex', '-1');
+
+    claude.focus();
+    fireEvent.keyDown(claude, { key: 'ArrowDown' });
+
+    expect(openai).toHaveFocus();
+    await waitFor(() => expect(openai).toHaveAttribute('aria-checked', 'true'));
+    expect(providerPuts()).toHaveLength(1);
+    expect(openai).toHaveAttribute('tabindex', '0');
+    expect(claude).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('puts the first option in the tab order when no offered option is checked', () => {
+    renderPicker({ offered: ['anthropic', 'openai'], chosen: 'mistral' });
+
+    expect(
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('radio', { name: /OpenAI/ })).toHaveAttribute(
+      'tabindex',
+      '-1'
+    );
+  });
 });

@@ -27,8 +27,12 @@ vi.mock('../../../services/events/eventsSinkInstance', () => ({
   resetEventsSinkForTesting: () => undefined,
 }));
 
-import { createAnthropicCardModelProvider } from '../../../lib/claude/providers/anthropicCardModel';
-import { convertWithClaude } from './claudeFileConversion';
+import { convertImageToHTML } from './convertImageToHTML';
+import { storedAiProviderChoices } from '../../../test/fakes/aiProviderChoices';
+import {
+  aiProviderSubjectOf,
+  resolveCardModelProvider,
+} from '../../../lib/claude/providers/resolveCardModelProvider';
 import { resetAiSpendClaims } from '../../../lib/claude/aiSpendGuard';
 import {
   reservedCreditsFor,
@@ -68,17 +72,21 @@ function clientWhoseCallsFail(): { client: Anthropic; calls: () => number } {
 }
 
 async function convertFilesFourAtATime(client: Anthropic): Promise<void> {
+  const caller = { userId: USER, anonymousPassId: null };
+  const provider = await resolveCardModelProvider(
+    aiProviderSubjectOf(USER),
+    client
+  );
   let cursor = 0;
   const worker = async (): Promise<void> => {
     for (;;) {
       const index = cursor;
       cursor += 1;
       if (index >= FILES) return;
-      await convertWithClaude(
-        createAnthropicCardModelProvider(client),
-        'system prompt',
-        [{ type: 'text', text: `file ${index}` }],
-        { userId: USER, anonymousPassId: null }
+      await convertImageToHTML(
+        Buffer.from(`file ${index}`).toString('base64'),
+        caller,
+        provider
       ).catch(() => undefined);
     }
   };
@@ -106,13 +114,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('convertWithClaude for many files of one upload during an outage', () => {
-  it('stops after 30 calls of 200 files, four at a time, and releases every hold', async () => {
-    const { client, calls } = clientWhoseCallsFail();
+describe('convertImageToHTML for many photos of one upload during an outage', () => {
+  it.each([
+    ['has no stored AI provider', () => undefined],
+    ['picked Anthropic', () => storedAiProviderChoices.set(USER, 'anthropic')],
+  ])(
+    'for an account that %s stops after 30 calls of 200 photos, four at a time, and releases every hold',
+    async (_label, choose) => {
+      choose();
+      const { client, calls } = clientWhoseCallsFail();
 
-    await convertFilesFourAtATime(client);
+      await convertFilesFourAtATime(client);
 
-    expect(calls()).toBe(30);
-    expect(reservedCreditsFor(USER)).toBe(0);
-  });
+      expect(calls()).toBe(30);
+      expect(reservedCreditsFor(USER)).toBe(0);
+    }
+  );
 });

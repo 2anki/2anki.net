@@ -719,7 +719,13 @@ export const getPackagesFromZip = async (
     options.remoteImageDownloads ?? createRemoteImageDownloader();
 
   const zipHandler = new ZipHandler(
-    { userId, anonymousPassId: anonymousPassId ?? null, requestId },
+    {
+      userId,
+      anonymousPassId: anonymousPassId ?? null,
+      requestId,
+      aiGift,
+      boughtCredits,
+    },
     getMaxUploadCount(paying)
   );
   await zipHandler.build(

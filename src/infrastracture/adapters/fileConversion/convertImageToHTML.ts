@@ -4,6 +4,7 @@ import {
   aiProviderSubjectOf,
   resolveCardModelProvider,
 } from '../../../lib/claude/providers/resolveCardModelProvider';
+import type { CardModelProvider } from '../../../lib/claude/providers/CardModelProvider';
 import {
   convertWithClaude,
   type FileConversionCaller,
@@ -57,15 +58,12 @@ export function removeFirstAndLastLine(content: string): string {
   return lines.slice(1, -1).join('\n');
 }
 
-export const convertImageToHTML = async (
+function readImageWith(
+  provider: CardModelProvider,
   imageData: string,
   caller: FileConversionCaller
-): Promise<string> => {
-  const provider = await resolveCardModelProvider(
-    aiProviderSubjectOf(caller.userId),
-    getAnthropicClient()
-  );
-  const htmlContent = await convertWithClaude(
+): Promise<string> {
+  return convertWithClaude(
     provider,
     IMAGE_TO_HTML_SYSTEM_PROMPT,
     [
@@ -79,6 +77,17 @@ export const convertImageToHTML = async (
       },
     ],
     caller
-  );
-  return removeFirstAndLastLine(htmlContent);
-};
+  ).then(removeFirstAndLastLine);
+}
+
+export const convertImageToHTML = (
+  imageData: string,
+  caller: FileConversionCaller,
+  provider?: CardModelProvider
+): Promise<string> =>
+  provider == null
+    ? resolveCardModelProvider(
+        aiProviderSubjectOf(caller.userId),
+        getAnthropicClient()
+      ).then((resolved) => readImageWith(resolved, imageData, caller))
+    : readImageWith(provider, imageData, caller);

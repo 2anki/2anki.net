@@ -97,4 +97,67 @@ describe('PrepareDeck: several toggles in one list from the image quiz', () => {
       },
     ]);
   });
+
+  it('reads a photo for an upload that may fall back to the gift on the same gift as the rest of the upload', async () => {
+    convertImageToHTMLMock.mockResolvedValue(
+      MULTI_TOGGLE_LIST_PAGES['ul.toggle in a page body']
+    );
+    const workspace = new Workspace(true, 'fs');
+    workspaces.push(workspace);
+
+    await PrepareDeck({
+      name: 'quiz.png',
+      files: [{ name: 'quiz.png', contents: Buffer.from('png-bytes') }],
+      settings: new CardOption({
+        ...CardOption.LoadDefaultOptions(),
+        'image-quiz-html-to-anki': 'true',
+      }),
+      noLimits: true,
+      workspace,
+      userId: 46,
+      aiGift: 'fallback',
+    });
+
+    expect(convertImageToHTMLMock).toHaveBeenCalledWith(
+      expect.any(String),
+      {
+        userId: 46,
+        anonymousPassId: null,
+        requestId: undefined,
+        aiGift: 'fallback',
+        boughtCredits: false,
+      },
+      expect.objectContaining({ id: 'anthropic' })
+    );
+  });
+
+  it('hands every photo of one upload the provider it resolved once before the reads', async () => {
+    convertImageToHTMLMock.mockResolvedValue(
+      MULTI_TOGGLE_LIST_PAGES['ul.toggle in a page body']
+    );
+    const workspace = new Workspace(true, 'fs');
+    workspaces.push(workspace);
+
+    await PrepareDeck({
+      name: 'quiz.zip',
+      files: [
+        { name: 'quiz-1.png', contents: Buffer.from('png-bytes-1') },
+        { name: 'quiz-2.png', contents: Buffer.from('png-bytes-2') },
+      ],
+      settings: new CardOption({
+        ...CardOption.LoadDefaultOptions(),
+        'image-quiz-html-to-anki': 'true',
+      }),
+      noLimits: true,
+      workspace,
+      userId: 46,
+    });
+
+    const providers = convertImageToHTMLMock.mock.calls.map(
+      ([, , provider]) => provider
+    );
+    expect(providers).toHaveLength(2);
+    expect(providers[0]).toMatchObject({ id: 'anthropic' });
+    expect(providers[1]).toBe(providers[0]);
+  });
 });

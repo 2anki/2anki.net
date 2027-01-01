@@ -146,19 +146,37 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
     await db.destroy();
   });
 
-  async function restartAs(locals: Record<string, unknown>) {
+  function giftReaderSpies() {
+    return {
+      isEnabled: vi.fn().mockResolvedValue(true),
+      findGrant: vi.fn().mockResolvedValue(null),
+      giftCostSince: vi.fn().mockResolvedValue(0),
+      now: () => new Date(),
+      planSpent: vi.fn().mockResolvedValue(true),
+      startGrant: vi.fn().mockResolvedValue(null),
+    };
+  }
+
+  async function restartAs(
+    locals: Record<string, unknown>,
+    giftReaders: ReturnType<typeof giftReaderSpies>
+  ) {
     const res = {
       locals: { owner: OWNER, ...locals },
-      status: () => res,
-      json: () => res,
+      status: vi.fn(),
+      json: vi.fn(),
     };
+    res.status.mockReturnValue(res);
+    res.json.mockReturnValue(res);
     await new UploadService(
       {} as IUploadRepository,
       new JobRepository(db),
       {
         getCardOptions: vi.fn().mockResolvedValue(null),
       } as unknown as UsersRepository,
-      ...fakeUploadServiceDeps()
+      ...fakeUploadServiceDeps(),
+      undefined,
+      () => giftReaders
     ).restartClaudeJob(
       {
         params: { jobId: 'job-restart' },
@@ -166,24 +184,34 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
       } as unknown as express.Request,
       res as unknown as express.Response
     );
-    await vi.waitFor(async () => {
-      const job = await db('jobs').where({ object_id: 'job-restart' }).first();
-      expect(job.status).toBe('failed');
-      expect(job.job_reason_failure).not.toBeNull();
-    });
-    return db('jobs').where({ object_id: 'job-restart' }).first();
+    return res;
   }
 
   it.each([
     ['a free owner', {}],
     ['a paying owner', { subscriber: true }],
   ])(
-    'with no credits left, %s gets the provider refusal as the failure reason, with no balance read and no model call',
+    'with no credits left, %s gets a 409 with the provider refusal, the job row untouched, with no balance or gift read and no model call',
     async (_label, locals) => {
-      const job = await restartAs(locals);
+      const before = await db('jobs')
+        .where({ object_id: 'job-restart' })
+        .first();
+      const giftReaders = giftReaderSpies();
 
-      expect(job.job_reason_failure).toBe(AI_PROVIDER_UNAVAILABLE_MESSAGE);
+      const res = await restartAs(locals, giftReaders);
+
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json).toHaveBeenCalledWith({
+        code: 'ai_provider_unavailable',
+        error: AI_PROVIDER_UNAVAILABLE_MESSAGE,
+      });
+      expect(
+        await db('jobs').where({ object_id: 'job-restart' }).first()
+      ).toEqual(before);
       expect(aiBudgetEdge.balanceReads).toBe(0);
+      expect(giftReaders.findGrant).not.toHaveBeenCalled();
+      expect(giftReaders.isEnabled).not.toHaveBeenCalled();
+      expect(giftReaders.planSpent).not.toHaveBeenCalled();
       expect(mockStreamFn).not.toHaveBeenCalled();
     }
   );
