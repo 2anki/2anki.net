@@ -2045,7 +2045,7 @@
     },
     "convert-txt-to-anki": {
       "h1": "Archivo de texto a Anki: convierte una lista .txt sencilla en tarjetas",
-      "subhead": "Sube un archivo .txt o .md sencillo y descarga un mazo .apkg. Cada línea con un término y su significado se convierte en una tarjeta, como 'Mitocondria - la central energética de la célula'. Los párrafos de texto seguido no dan tarjetas.",
+      "subhead": "Sube un archivo .txt o .md sencillo y descarga un mazo .apkg. Cada línea con un término y su significado se convierte en una tarjeta, como 'Mitocondria - la central energética de la célula'. Una línea de prosa sin separador no da ninguna tarjeta.",
       "whatComesAcross": {
         "0": {
           "title": "Los huecos cloze siguen siendo clicables",
@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "¿Cómo debo formatear cada línea del archivo .txt?",
-          "a": "Pon el término y su significado en una línea, con un separador entre ellos: ' - ' o ' = ' (con un espacio a cada lado), un tabulador, dos puntos seguidos de un espacio, dos puntos dobles (::), dos puntos de ancho completo (：), o una semirraya o una raya con un espacio a cada lado. Por ejemplo: 'Mitocondria - la central energética de la célula' o 'Mitocondria: la central energética de la célula'. Cada línea se convierte en una tarjeta. Usa el mismo separador en todas las líneas. Con dos puntos, una semirraya o una raya, el término puede tener hasta 80 caracteres, y la mayoría de las líneas del archivo tienen que ser líneas de término."
+          "a": "Pon el término y su significado en una línea, con un separador entre ellos: ' - ' o ' = ' (con un espacio a cada lado), un tabulador, dos puntos seguidos de un espacio, dos puntos dobles (::), dos puntos de ancho completo (：), o una semirraya o una raya con un espacio a cada lado. Por ejemplo: 'Mitocondria - la central energética de la célula' o 'Mitocondria: la central energética de la célula'. Cada línea se convierte en una tarjeta. Usa el mismo separador en todas las líneas. Con ::, dos puntos, dos puntos de ancho completo, una semirraya o una raya, el término puede tener hasta 80 caracteres, y la mayoría de las líneas del archivo tienen que ser líneas de término."
         },
         "1": {
           "q": "¿Puedo escribir preguntas y respuestas en su lugar?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "¿Los párrafos normales de mis apuntes se convertirán en tarjetas?",
-          "a": "No. Una tarjeta necesita una línea con un término, un separador y su significado, o un par Q: y A:. Una línea de prosa sin separador se salta en lugar de dar una tarjeta vacía. Un archivo que es sobre todo párrafos de texto seguido no da ninguna tarjeta, aunque algunas de sus líneas tengan dos puntos. Si tienes apuntes seguidos, reescríbelos con un término y su significado por línea."
+          "a": "No. Una tarjeta necesita una línea con un término, un separador y su significado, o un par Q: y A:. Una línea de prosa sin separador se salta en lugar de dar una tarjeta vacía. En un archivo que es sobre todo párrafos, una línea separada por ::, dos puntos, una semirraya o una raya no da tarjeta, pero una línea con ' - ' o ' = ' sí. Si tienes apuntes seguidos, reescríbelos con un término y su significado por línea."
         },
         "3": {
           "q": "¿Puedo hacer tarjetas cloze a partir de un archivo de texto?",

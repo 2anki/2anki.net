@@ -147,7 +147,7 @@ describe('ConvertLandingPage', () => {
       return faq?.a ?? '';
     }
 
-    it('lists every separator a .txt line can split on', () => {
+    it('lists the separators a .txt line can split on', () => {
       const answer = txtFaqAnswer(
         'How should I format each line in the .txt file?'
       );
@@ -161,15 +161,15 @@ describe('ConvertLandingPage', () => {
         expect(answer).toContain(separator);
       }
       expect(answer).toContain(
-        'With a colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines.'
+        'With ::, a colon, a full-width colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines.'
       );
     });
 
-    it('says a file of running paragraphs makes no cards', () => {
+    it('says which lines still make a card in a file of paragraphs', () => {
       expect(
         txtFaqAnswer('Will plain paragraphs of notes become cards?')
       ).toContain(
-        'A file that is mostly running paragraphs makes no cards, even when a few of its lines have a colon.'
+        "In a file that is mostly paragraphs, a line split by ::, a colon or an en or em dash makes no card, but a line with ' - ' or ' = ' still does."
       );
     });
 
@@ -179,14 +179,18 @@ describe('ConvertLandingPage', () => {
       );
     });
 
-    it('says beside the upload area that running paragraphs make no cards', () => {
+    it('says beside the upload area that a prose line makes no card', () => {
       const subhead = txtCopy?.subhead ?? '';
-      expect(subhead).toContain('Running paragraphs make no cards.');
+      expect(subhead).toContain(
+        'A line of prose with no separator makes no card.'
+      );
       expect(enLanding.pages['convert-txt-to-anki'].subhead).toBe(subhead);
 
       const { container } = renderAtSlug('txt-to-anki');
       const hero = container.querySelector('#upload');
-      expect(hero?.textContent).toContain('Running paragraphs make no cards.');
+      expect(hero?.textContent).toContain(
+        'A line of prose with no separator makes no card.'
+      );
       expect(hero?.textContent).toContain('Drop your files here');
     });
 

@@ -2,5 +2,5 @@
   "id": "2027-01-01-txt-page-line-shapes",
   "date": "2027-01-01",
   "type": "fix",
-  "title": "The text file page shows which lines become cards before you upload, and lists every separator a .txt can use"
+  "title": "The text file page shows which lines become cards before you upload, and lists the separators a .txt can use"
 }

@@ -2045,7 +2045,7 @@
     },
     "convert-txt-to-anki": {
       "h1": "Fichier texte vers Anki : transforme une simple liste .txt en cartes",
-      "subhead": "Téléverse un simple fichier .txt ou .md et télécharge un paquet .apkg. Chaque ligne avec un terme et sa signification devient une carte, par exemple 'Mitochondrie - la centrale énergétique de la cellule'. Les paragraphes de texte suivi ne donnent aucune carte.",
+      "subhead": "Téléverse un simple fichier .txt ou .md et télécharge un paquet .apkg. Chaque ligne avec un terme et sa signification devient une carte, par exemple 'Mitochondrie - la centrale énergétique de la cellule'. Une ligne de texte sans séparateur ne donne aucune carte.",
       "whatComesAcross": {
         "0": {
           "title": "Les textes à trous restent cliquables",
@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Comment formater chaque ligne du fichier .txt ?",
-          "a": "Mets le terme et sa signification sur une ligne, avec un séparateur entre les deux : ' - ' ou ' = ' (avec une espace de chaque côté), une tabulation, un deux-points suivi d'une espace, un double deux-points (::), un deux-points pleine chasse (：), ou un tiret demi-cadratin ou cadratin avec une espace de chaque côté. Par exemple : 'Mitochondrie - la centrale énergétique de la cellule' ou 'Mitochondrie : la centrale énergétique de la cellule'. Chaque ligne devient une carte. Utilise le même séparateur sur chaque ligne. Avec un deux-points ou un tiret demi-cadratin ou cadratin, le terme peut faire jusqu'à 80 caractères, et la plupart des lignes du fichier doivent être des lignes de terme."
+          "a": "Mets le terme et sa signification sur une ligne, avec un séparateur entre les deux : ' - ' ou ' = ' (avec une espace de chaque côté), une tabulation, un deux-points suivi d'une espace, un double deux-points (::), un deux-points pleine chasse (：), ou un tiret demi-cadratin ou cadratin avec une espace de chaque côté. Par exemple : 'Mitochondrie - la centrale énergétique de la cellule' ou 'Mitochondrie : la centrale énergétique de la cellule'. Chaque ligne devient une carte. Utilise le même séparateur sur chaque ligne. Avec ::, un deux-points, un deux-points pleine chasse ou un tiret demi-cadratin ou cadratin, le terme peut faire jusqu'à 80 caractères, et la plupart des lignes du fichier doivent être des lignes de terme."
         },
         "1": {
           "q": "Puis-je écrire des questions et des réponses à la place ?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Les simples paragraphes de notes deviendront-ils des cartes ?",
-          "a": "Non. Une carte a besoin d'une ligne avec un terme, un séparateur et sa signification, ou d'une paire Q: et A:. Une ligne de texte sans séparateur est ignorée au lieu de devenir une carte vide. Un fichier fait surtout de paragraphes de texte suivi ne donne aucune carte, même si quelques-unes de ses lignes contiennent un deux-points. Si tu as des notes au fil du texte, réécris-les avec un terme et sa signification par ligne."
+          "a": "Non. Une carte a besoin d'une ligne avec un terme, un séparateur et sa signification, ou d'une paire Q: et A:. Une ligne de texte sans séparateur est ignorée au lieu de devenir une carte vide. Dans un fichier fait surtout de paragraphes, une ligne séparée par ::, un deux-points ou un tiret demi-cadratin ou cadratin ne donne pas de carte, mais une ligne avec ' - ' ou ' = ' en donne une. Si tu as des notes au fil du texte, réécris-les avec un terme et sa signification par ligne."
         },
         "3": {
           "q": "Puis-je créer des cartes à trous à partir d'un fichier texte ?",

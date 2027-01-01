@@ -2045,7 +2045,7 @@
     },
     "convert-txt-to-anki": {
       "h1": "Textdatei zu Anki: Mach aus einer einfachen .txt-Liste Karteikarten",
-      "subhead": "Lade eine einfache .txt- oder .md-Datei hoch und lade einen .apkg-Stapel herunter. Jede Zeile mit einem Begriff und seiner Bedeutung wird zu einer Karte, etwa 'Mitochondrien - das Kraftwerk der Zelle'. Fließtext-Absätze ergeben keine Karten.",
+      "subhead": "Lade eine einfache .txt- oder .md-Datei hoch und lade einen .apkg-Stapel herunter. Jede Zeile mit einem Begriff und seiner Bedeutung wird zu einer Karte, etwa 'Mitochondrien - das Kraftwerk der Zelle'. Eine Fließtextzeile ohne Trennzeichen ergibt keine Karte.",
       "whatComesAcross": {
         "0": {
           "title": "Cloze-Lücken bleiben anklickbar",
@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Wie soll ich jede Zeile in der .txt-Datei formatieren?",
-          "a": "Schreib den Begriff und seine Bedeutung in eine Zeile, mit einem Trennzeichen dazwischen: ' - ' oder ' = ' (mit einem Leerzeichen auf jeder Seite), einem Tab, einem Doppelpunkt mit einem Leerzeichen danach, einem doppelten Doppelpunkt (::), einem Doppelpunkt in voller Breite (：) oder einem Halbgeviert- oder Geviertstrich mit einem Leerzeichen auf jeder Seite. Zum Beispiel: 'Mitochondrien - das Kraftwerk der Zelle' oder 'Mitochondrien: das Kraftwerk der Zelle'. Jede Zeile wird zu einer Karte. Nimm in jeder Zeile dasselbe Trennzeichen. Mit einem Doppelpunkt oder einem Halbgeviert- oder Geviertstrich darf der Begriff bis zu 80 Zeichen lang sein, und die meisten Zeilen der Datei müssen Begriffszeilen sein."
+          "a": "Schreib den Begriff und seine Bedeutung in eine Zeile, mit einem Trennzeichen dazwischen: ' - ' oder ' = ' (mit einem Leerzeichen auf jeder Seite), einem Tab, einem Doppelpunkt mit einem Leerzeichen danach, einem doppelten Doppelpunkt (::), einem Doppelpunkt in voller Breite (：) oder einem Halbgeviert- oder Geviertstrich mit einem Leerzeichen auf jeder Seite. Zum Beispiel: 'Mitochondrien - das Kraftwerk der Zelle' oder 'Mitochondrien: das Kraftwerk der Zelle'. Jede Zeile wird zu einer Karte. Nimm in jeder Zeile dasselbe Trennzeichen. Mit ::, einem Doppelpunkt, einem Doppelpunkt in voller Breite oder einem Halbgeviert- oder Geviertstrich darf der Begriff bis zu 80 Zeichen lang sein, und die meisten Zeilen der Datei müssen Begriffszeilen sein."
         },
         "1": {
           "q": "Kann ich stattdessen Fragen und Antworten schreiben?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Werden einfache Absätze aus Notizen zu Karten?",
-          "a": "Nein. Eine Karte braucht eine Zeile mit Begriff, Trennzeichen und Bedeutung oder ein Paar aus Q: und A:. Eine Fließtextzeile ohne Trennzeichen wird übersprungen, statt eine leere Karte zu ergeben. Eine Datei, die vor allem aus fortlaufenden Absätzen besteht, ergibt keine Karten, auch wenn ein paar ihrer Zeilen einen Doppelpunkt haben. Wenn du fortlaufende Notizen hast, schreib sie um: ein Begriff und seine Bedeutung pro Zeile."
+          "a": "Nein. Eine Karte braucht eine Zeile mit Begriff, Trennzeichen und Bedeutung oder ein Paar aus Q: und A:. Eine Fließtextzeile ohne Trennzeichen wird übersprungen, statt eine leere Karte zu ergeben. In einer Datei, die vor allem aus Absätzen besteht, ergibt eine Zeile mit ::, Doppelpunkt oder Halbgeviert- oder Geviertstrich keine Karte, eine Zeile mit ' - ' oder ' = ' aber schon. Wenn du fortlaufende Notizen hast, schreib sie um: ein Begriff und seine Bedeutung pro Zeile."
         },
         "3": {
           "q": "Kann ich aus einer Textdatei Cloze-Karten erstellen?",

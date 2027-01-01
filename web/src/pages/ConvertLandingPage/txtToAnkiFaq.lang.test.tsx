@@ -76,6 +76,14 @@ describe('the text-file landing FAQ in every other app language', () => {
   );
 
   it.each(NON_ENGLISH_LANGUAGES)(
+    'promises no AI step in the translated answers under %s',
+    (language) => {
+      const answers = txtFaqsIn(language).map((faq) => faq.a);
+      expect(answers.filter((answer) => MENTIONS_AI.test(answer))).toEqual([]);
+    }
+  );
+
+  it.each(NON_ENGLISH_LANGUAGES)(
     'names the colon and dash separators and the .md limits under %s',
     (language) => {
       const [format, , , , , markdown] = txtFaqsIn(language);
