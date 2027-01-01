@@ -352,6 +352,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   const paying = userLocals == null || isPayingUser(userLocals.locals);
   const navigate = useNavigate();
   const [draft, replaceDraft] = useState<NoteTypeStarter>(initialStarter);
+  const needsCopy = shouldFork && draft.id === initialStarter.id;
   const [pane, setPane] = useState<Pane>('front');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -370,7 +371,9 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
 
   useEffect(() => {
     revision.current += 1;
-    replaceDraft(initialStarter);
+    replaceDraft((current) =>
+      current.id === initialStarter.id ? current : initialStarter
+    );
   }, [initialStarter]);
 
   function setDraft(update: React.SetStateAction<NoteTypeStarter>) {
@@ -434,14 +437,30 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
     setSaving(true);
     setSaveError(null);
     try {
-      const starterToSave = shouldFork
+      const starterToSave = needsCopy
         ? duplicateStarter(draft, initialStarter.name)
         : draft;
       await saveUserTemplate(starterToSave);
-      track('note_type_gallery_used', { action: shouldFork ? 'copy' : 'save' });
+      track('note_type_gallery_used', { action: needsCopy ? 'copy' : 'save' });
+      if (needsCopy) {
+        // The server owns this copy now. Preserve edits made during the request
+        // and use its ID on the next save, even if we cannot navigate yet.
+        replaceDraft((current) => {
+          if (current.id !== draft.id) return current;
+          const name =
+            current.name === draft.name ? starterToSave.name : current.name;
+          return {
+            ...current,
+            id: starterToSave.id,
+            tags: starterToSave.tags,
+            name,
+            noteType: { ...current.noteType, name },
+          };
+        });
+      }
       if (submitted !== revision.current) return;
       setSavedId(starterToSave.id);
-      if (starterToSave.id !== draft.id) {
+      if (shouldFork) {
         navigate(`/templates/edit/${encodeURIComponent(starterToSave.id)}`, {
           replace: true,
         });
@@ -590,7 +609,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
                 onClick={handleSave}
                 disabled={saving || !draft.name.trim()}
               >
-                {getSaveLabel(saving, shouldFork, t)}
+                {getSaveLabel(saving, needsCopy, t)}
               </button>
             }
           />

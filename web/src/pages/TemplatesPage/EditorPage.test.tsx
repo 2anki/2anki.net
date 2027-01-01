@@ -434,6 +434,50 @@ describe('EditorPage (edit)', () => {
     ).toHaveAttribute('href', url);
   });
 
+  it('updates the same copy when styling changes while Save as copy is pending', async () => {
+    const source = {
+      ...sampleStarter,
+      id: 'community-library',
+      tags: ['community'],
+    };
+    vi.mocked(templatesApi.getDefaultNoteTypes).mockResolvedValue([source]);
+    const save = vi.mocked(templatesApi.saveUserTemplate);
+    let complete!: () => void;
+    save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          complete = () => resolve({ templates: [], hiddenIds: [] });
+        })
+    );
+    save.mockImplementationOnce(async (copy) => {
+      const result = { templates: [copy], hiddenIds: [] };
+      vi.mocked(templatesApi.getUserTemplates).mockResolvedValue(result);
+      return result;
+    });
+    renderEditor('edit', '/templates/edit/community-library');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Styling' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as copy' }));
+    const css = '.card { color: blue; }';
+    fireEvent.change(screen.getByRole('textbox', { name: 'css editor' }), {
+      target: { value: css },
+    });
+    await act(async () => complete());
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    const first = save.mock.calls[0][0];
+    expect(first.id).not.toBe(source.id);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1][0]).toMatchObject({
+      id: first.id,
+      name: first.name,
+      noteType: { name: first.name, css },
+    });
+    expect(screen.getByRole('textbox', { name: 'css editor' })).toHaveValue(
+      css
+    );
+  });
+
   it('shows "Save as copy" when editing a default (not owned)', async () => {
     renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
     expect(
