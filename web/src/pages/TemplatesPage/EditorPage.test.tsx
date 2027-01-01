@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@testing-library/jest-dom';
@@ -64,7 +70,11 @@ const sampleStarter: NoteTypeStarter = {
 };
 
 function renderEditor(mode: 'new' | 'edit', initialEntry: string) {
-  return render(
+  return render(editorRoutes(mode, initialEntry));
+}
+
+function editorRoutes(mode: 'new' | 'edit', initialEntry: string) {
+  return (
     <HelmetProvider>
       <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
@@ -136,7 +146,7 @@ describe('EditorPage (new)', () => {
   it('offers sign-in in a separate tab while preserving the draft and the download', async () => {
     mockOwner = undefined;
     try {
-      renderEditor('new', '/templates/new');
+      const editor = renderEditor('new', '/templates/new');
       fireEvent.click(
         await screen.findByRole('button', { name: /Blank Basic/ })
       );
@@ -149,6 +159,21 @@ describe('EditorPage (new)', () => {
       expect(
         screen.queryByRole('button', { name: 'Save' })
       ).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole('textbox', { name: 'Template name' }), {
+        target: { value: 'My draft' },
+      });
+      mockOwner = 1;
+      editor.rerender(editorRoutes('new', '/templates/new'));
+      expect(
+        screen.getByRole('textbox', { name: 'Template name' })
+      ).toHaveValue('My draft');
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(
+        await screen.findByRole('link', { name: 'Open Card options' })
+      ).toBeInTheDocument();
+      expect(templatesApi.saveUserTemplate).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'My draft' })
+      );
     } finally {
       mockOwner = 1;
     }
@@ -253,6 +278,69 @@ describe('EditorPage (new)', () => {
     expect(screen.getByRole('tab', { name: 'Front' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Back' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Styling' })).toBeInTheDocument();
+  });
+
+  it('keeps edits made during a pending save and only confirms the submitted draft', async () => {
+    let complete!: () => void;
+    vi.mocked(templatesApi.saveUserTemplate).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          complete = () => resolve({ templates: [], hiddenIds: [] });
+        })
+    );
+    renderEditor('new', '/templates/new');
+    fireEvent.click(await screen.findByRole('button', { name: /Blank Basic/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Template name' }), {
+      target: { value: 'Still editing' },
+    });
+    await act(async () => complete());
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Open Card options' })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(templatesApi.saveUserTemplate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'Still editing' })
+    );
+  });
+
+  it('offers an Anki download instead of a conversion link for a custom field layout', async () => {
+    const layout = {
+      ...sampleStarter,
+      id: 'community-french-delights',
+      name: 'French Delights',
+      tags: ['community'],
+      noteType: {
+        ...sampleStarter.noteType,
+        flds: [
+          { name: 'French', ord: 0 },
+          { name: 'Translation', ord: 1 },
+        ],
+        tmpls: [
+          {
+            name: 'French',
+            ord: 0,
+            qfmt: '{{French}}',
+            afmt: '{{Translation}}',
+          },
+        ],
+      },
+    };
+    vi.mocked(templatesApi.getDefaultNoteTypes).mockResolvedValue([layout]);
+    renderEditor('new', '/templates/new');
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'French Delights' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('.apkg');
+    expect(
+      screen.getByRole('button', { name: 'Download .apkg' })
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole('link', { name: 'Open Card options' })
+    ).not.toBeInTheDocument();
   });
 
   it('saves a new template via saveUserTemplate', async () => {

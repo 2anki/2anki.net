@@ -297,6 +297,7 @@
     "viewAll": "Ver las {{total}}",
     "showLess": "Ver menos",
     "useSaved": "En Opciones de tarjeta, elige «{{style}}» y selecciona esta plantilla para tu tipo de tarjeta.",
+    "useInAnki": "Este diseño usa campos personalizados. Descarga el archivo .apkg y ábrelo en Anki.",
     "openOptions": "Abrir opciones de tarjeta",
     "category": {
       "all": "Todas",

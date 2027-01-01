@@ -297,6 +297,7 @@
     "viewAll": "Mostra tutti ({{total}})",
     "showLess": "Mostra meno",
     "useSaved": "Nelle opzioni delle carte scegli «{{style}}», poi seleziona questo modello per il tuo tipo di carta.",
+    "useInAnki": "Questo modello usa campi personalizzati. Scarica il file .apkg e aprilo in Anki.",
     "openOptions": "Apri le opzioni delle carte",
     "category": {
       "all": "Tutti",

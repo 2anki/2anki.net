@@ -333,6 +333,46 @@ describe('TemplatesPage', () => {
     ).toHaveAttribute('href', url);
   });
 
+  it('does not print arbitrary saved license labels beside a valid source', async () => {
+    getDefaults.mockResolvedValue([]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          source: {
+            url:
+              'https://github.com/2anki/2anki.net/tree/' +
+              'a'.repeat(40) +
+              '/src/templates/anking',
+            license: 'Private title',
+          },
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderPage();
+    expect(await screen.findByText(sampleStarter.name)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Private title/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('includes science-only layouts in Math & science', async () => {
+    getDefaults.mockResolvedValue([
+      { ...sampleStarter, tags: ['science'] },
+      clozeStarter,
+    ]);
+    renderPage();
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'More categories' }),
+      { target: { value: 'math' } }
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: sampleStarter.name })
+    ).toBeInTheDocument();
+  });
+
   it('ignores arbitrary source links on saved templates', async () => {
     getDefaults.mockResolvedValue([]);
     vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({

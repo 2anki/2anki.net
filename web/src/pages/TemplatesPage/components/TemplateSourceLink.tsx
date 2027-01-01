@@ -18,7 +18,7 @@ export function TemplateSourceLink({
     !source ||
     typeof source.url !== 'string' ||
     !templateSource.test(source.url) ||
-    typeof source.license !== 'string'
+    (source.license !== 'AGPLv3' && source.license !== 'MIT')
   ) {
     return null;
   }

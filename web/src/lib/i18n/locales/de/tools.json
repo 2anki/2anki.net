@@ -297,6 +297,7 @@
     "viewAll": "Alle anzeigen ({{total}})",
     "showLess": "Weniger anzeigen",
     "useSaved": "Wähle in den Kartenoptionen „{{style}}“ und dann diese Vorlage für deinen Kartentyp.",
+    "useInAnki": "Diese Vorlage verwendet eigene Felder. Lade die .apkg-Datei herunter und öffne sie in Anki.",
     "openOptions": "Kartenoptionen öffnen",
     "category": {
       "all": "Alle",

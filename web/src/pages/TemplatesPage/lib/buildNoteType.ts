@@ -1,4 +1,5 @@
 import { AnkiNoteType, NoteTypeStarter } from '../../../lib/backend/templates';
+import { isCommunityTemplate } from '../../../lib/isCommunityTemplate';
 
 export type BaseType = 'basic' | 'cloze';
 
@@ -126,6 +127,8 @@ export function duplicateStarter(
       flds: starter.noteType.flds.map((f) => ({ ...f })),
     },
     previewData: { ...starter.previewData },
-    tags: [...starter.tags],
+    tags: isCommunityTemplate(starter)
+      ? [...new Set([...starter.tags, 'community'])]
+      : [...starter.tags],
   };
 }

@@ -287,6 +287,7 @@
     "viewAll": "查看全部（{{total}}）",
     "showLess": "收起",
     "useSaved": "在卡片选项中选择“{{style}}”，然后为你的卡片类型选择此模板。",
+    "useInAnki": "此模板使用自定义字段。请下载 .apkg 文件并在 Anki 中打开。",
     "openOptions": "打开卡片选项",
     "category": {
       "all": "全部",

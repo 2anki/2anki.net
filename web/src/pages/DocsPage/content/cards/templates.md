@@ -50,14 +50,14 @@ Templates downloaded this way work with Anki on desktop, mobile, and AnkiWeb. Yo
 1. Choose **Customize** on a starter, official, or community template, or **Edit** on one of your saved templates.
 2. Edit the HTML for the front and back, then adjust the CSS. The preview updates as you type.
 3. Save your template. It appears in **Your note types**.
-4. To use it for conversions, choose **Open Card options**, set **Visual style** to **My note types**, then select your saved template for the matching card type. Saving a template leaves your existing settings unchanged.
+4. If the saved template fits the fields used for conversions, choose **Open Card options**, set **Visual style** to **My note types**, then select your copy for the matching card type. Templates with custom fields work directly in Anki.
 5. To use it directly in Anki, choose **Download .apkg** and import the file.
 
 When you customize a template, you save a separate copy. The original stays in its collection.
 
 Choose [New note type](https://2anki.net/templates/new) to start with **Blank Basic** or **Blank Cloze**, or select any design to copy it. **Ask Claude** opens the optional AI drafting tools on a paid plan.
 
-Edit the sample values next to the field names. Use **Show answer** or **Show front** to check both sides without switching code tabs. If you need to sign in to save, the sign-in page opens in another tab. Return to the editor to save your draft.
+Edit the sample values next to the field names. Use **Show answer** or **Show front** to check both sides without switching code tabs. Sign in before opening the editor to save your work.
 
 ## Common mistakes
 

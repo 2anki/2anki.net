@@ -297,6 +297,7 @@
     "viewAll": "View all {{total}}",
     "showLess": "Show less",
     "useSaved": "To use this template, choose “{{style}}” in Card options, then select it for your card type.",
+    "useInAnki": "This layout uses custom fields. Download the .apkg and open it in Anki.",
     "openOptions": "Open Card options",
     "category": {
       "all": "All",

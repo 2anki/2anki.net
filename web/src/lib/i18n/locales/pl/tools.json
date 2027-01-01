@@ -317,6 +317,7 @@
     "viewAll": "Pokaż wszystkie ({{total}})",
     "showLess": "Pokaż mniej",
     "useSaved": "W opcjach kart wybierz „{{style}}”, a następnie ten szablon dla swojego typu karty.",
+    "useInAnki": "Ten szablon używa niestandardowych pól. Pobierz plik .apkg i otwórz go w Anki.",
     "openOptions": "Otwórz opcje kart",
     "category": {
       "all": "Wszystkie",

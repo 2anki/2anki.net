@@ -14,6 +14,7 @@ import { CardOptionsForm } from './CardOptionsForm';
 import {
   getDefaultNoteTypes,
   getOfficialNoteTypes,
+  getUserTemplates,
 } from '../../lib/backend/templates';
 import CardOptionModel from '../../lib/data_layer/model/CardOption';
 import { cancelPendingSync } from '../../lib/data_layer/userPreferencesSync';
@@ -189,63 +190,60 @@ describe('CardOptionsForm reset for the account-default view', () => {
   });
 });
 
-it('groups community templates from both endpoints without changing Anki model names', async () => {
+it('offers only saved Community layouts supported by the conversion fields', async () => {
   localStorage.clear();
   localStorage.setItem('template', 'custom');
   setUserLocalsPaying(false);
   mockGetSettingsCardOptions.mockResolvedValue([]);
-  vi.mocked(getDefaultNoteTypes).mockResolvedValueOnce([
-    {
-      id: 'community-prettify-nord',
-      name: 'Prettify Nord',
-      description: 'Questions grouped by topic',
+  function layout(id: string, name: string, front: string) {
+    return {
+      id,
+      name,
+      description: '',
       baseType: 'basic',
-      tags: ['community', 'basic'],
+      tags: ['community'],
       previewData: {},
       noteType: {
         id: 2,
-        name: 'Prettify Nord',
+        name,
         type: 0,
-        tmpls: [],
-        flds: [],
+        tmpls: [
+          { name: 'Card', ord: 0, qfmt: '{{' + front + '}}', afmt: '{{Back}}' },
+        ],
+        flds: [
+          { name: front, ord: 0 },
+          { name: 'Back', ord: 1 },
+        ],
         css: '',
       },
-    },
+    };
+  }
+  vi.mocked(getDefaultNoteTypes).mockResolvedValueOnce([
+    layout('community-prettify-nord', 'Prettify Nord', 'Front'),
   ]);
   vi.mocked(getOfficialNoteTypes).mockResolvedValueOnce([
     {
-      id: 'official-abhiyan-basic',
-      name: 'Abhiyan Bhandari (Night Mode)',
-      description: 'Night Mode',
-      baseType: 'basic',
-      tags: ['abhiyan', 'night-mode'],
-      previewData: {},
-      noteType: {
-        id: 1,
-        name: 'Abhiyan Basic',
-        type: 0,
-        tmpls: [],
-        flds: [],
-        css: '',
-      },
+      ...layout('official-abhiyan-basic', 'Night Mode', 'Front'),
+      tags: ['night-mode'],
     },
   ]);
+  vi.mocked(getUserTemplates).mockResolvedValueOnce({
+    templates: [
+      layout('user-french', 'French Delights', 'French'),
+      layout('user-library', 'My Library', 'Front'),
+    ],
+    hiddenIds: [],
+  });
   renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
-
-  const basicPicker = await screen.findByLabelText('Basic note type');
-  const option = await within(basicPicker).findByRole('option', {
-    name: /Abhiyan Bhandari/,
-  });
-  expect(option.closest('optgroup')).toHaveAttribute(
-    'label',
-    'Community templates'
-  );
-  expect(option).toHaveValue('Abhiyan Basic');
-  const nord = within(basicPicker).getByRole('option', {
-    name: 'Prettify Nord',
-  });
-  expect(nord.closest('optgroup')).toBe(option.closest('optgroup'));
-  expect(nord).toHaveValue('Prettify Nord');
+  const picker = within(await screen.findByLabelText('Basic note type'));
+  const saved = await picker.findByRole('option', { name: 'My Library' });
+  expect(saved).toHaveValue('My Library');
+  expect(saved.closest('optgroup')).toHaveAttribute('label', 'Your note types');
+  expect(
+    picker.queryByRole('option', {
+      name: /Prettify Nord|French Delights|Night Mode/,
+    })
+  ).not.toBeInTheDocument();
 });
 
 describe('CardOptionsForm reset clears all stored card options', () => {

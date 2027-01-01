@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -16,6 +16,7 @@ import {
   saveUserTemplate,
 } from '../../lib/backend/templates';
 import { track } from '../../lib/analytics/track';
+import { supportsCardOptions } from '../../lib/isCommunityTemplate';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import { SessionCta } from '../../components/SessionCta/SessionCta';
@@ -354,6 +355,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   const [pane, setPane] = useState<Pane>('front');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const revision = useRef(0);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -367,10 +369,12 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   } | null>(null);
 
   useEffect(() => {
+    revision.current += 1;
     replaceDraft(initialStarter);
   }, [initialStarter]);
 
   function setDraft(update: React.SetStateAction<NoteTypeStarter>) {
+    revision.current += 1;
     setSavedId(null);
     replaceDraft(update);
   }
@@ -426,6 +430,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   };
 
   const handleSave = async () => {
+    const submitted = revision.current;
     setSaving(true);
     setSaveError(null);
     try {
@@ -433,8 +438,9 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         ? duplicateStarter(draft, initialStarter.name)
         : draft;
       await saveUserTemplate(starterToSave);
-      setSavedId(starterToSave.id);
       track('note_type_gallery_used', { action: shouldFork ? 'copy' : 'save' });
+      if (submitted !== revision.current) return;
+      setSavedId(starterToSave.id);
       if (starterToSave.id !== draft.id) {
         navigate(`/templates/edit/${encodeURIComponent(starterToSave.id)}`, {
           replace: true,
@@ -599,19 +605,25 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       {savedId === draft.id && !saveError && (
         <div className={editorStyles.savedHint} role="status">
           <strong>{t('templates.saved')}</strong>
-          <span>
-            {t('templates.useSaved', {
-              style: t('common:cardOptions.templates.names.custom'),
-            })}
-          </span>
-          <Link
-            to="/card-options#note-type-options"
-            onClick={() =>
-              track('note_type_gallery_used', { action: 'card_options' })
-            }
-          >
-            {t('templates.openOptions')}
-          </Link>
+          {supportsCardOptions(draft) ? (
+            <>
+              <span>
+                {t('templates.useSaved', {
+                  style: t('common:cardOptions.templates.names.custom'),
+                })}
+              </span>
+              <Link
+                to="/card-options#note-type-options"
+                onClick={() =>
+                  track('note_type_gallery_used', { action: 'card_options' })
+                }
+              >
+                {t('templates.openOptions')}
+              </Link>
+            </>
+          ) : (
+            <span>{t('templates.useInAnki')}</span>
+          )}
         </div>
       )}
       <div className={editorStyles.descriptionRow}>

@@ -24,12 +24,11 @@ export function NoteTypePicker({
   onChange,
   hint,
 }: Readonly<NoteTypePickerProps>) {
-  const { t } = useTranslation(['chrome', 'tools']);
+  const { t } = useTranslation('chrome');
   const selectedIsCustom =
     value.length > 0 && !options.some((option) => option.value === value);
 
   const groups = [
-    { origin: 'community', label: t('tools:templates.communityTemplates') },
     { origin: 'user', label: t('noteType.yourNoteTypes') },
     { origin: 'official', label: t('noteType.officialTemplates') },
     { origin: 'starter', label: t('noteType.starterNoteTypes') },

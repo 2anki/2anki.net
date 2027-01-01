@@ -6,12 +6,15 @@ import {
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
-import { isCommunityTemplate } from '../../lib/isCommunityTemplate';
+import {
+  isCommunityTemplate,
+  supportsCardOptions,
+} from '../../lib/isCommunityTemplate';
 
 export interface NoteTypeOption {
   value: string;
   label: string;
-  origin: 'user' | 'official' | 'community' | 'starter';
+  origin: 'user' | 'official' | 'starter';
 }
 
 export interface NoteTypeOptions {
@@ -46,8 +49,7 @@ function toOption(
   return {
     value,
     label,
-    origin:
-      origin !== 'user' && isCommunityTemplate(starter) ? 'community' : origin,
+    origin,
   };
 }
 
@@ -84,9 +86,17 @@ export function useAvailableNoteTypes(): {
       .then(([userPayload, published, defaults]) => {
         if (cancelled) return;
         const hidden = new Set(userPayload.hiddenIds);
-        setUser(userPayload.templates);
-        setConversions(published.filter((s) => !hidden.has(s.id)));
-        setStarters(defaults.filter((s) => !hidden.has(s.id)));
+        // Custom conversion resolves saved templates by name. A published
+        // Community layout alone cannot supply the user's conversion model.
+        const selectable = (starter: NoteTypeStarter) =>
+          !hidden.has(starter.id) && !isCommunityTemplate(starter);
+        setUser(
+          userPayload.templates.filter(
+            (item) => !isCommunityTemplate(item) || supportsCardOptions(item)
+          )
+        );
+        setConversions(published.filter(selectable));
+        setStarters(defaults.filter(selectable));
         setError(null);
       })
       .catch((err: unknown) => {

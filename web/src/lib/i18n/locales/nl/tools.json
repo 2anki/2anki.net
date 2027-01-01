@@ -297,6 +297,7 @@
     "viewAll": "Alles bekijken ({{total}})",
     "showLess": "Minder tonen",
     "useSaved": "Kies ‘{{style}}’ in de kaartopties en selecteer deze sjabloon voor je kaarttype.",
+    "useInAnki": "Deze lay-out gebruikt aangepaste velden. Download het .apkg-bestand en open het in Anki.",
     "openOptions": "Kaartopties openen",
     "category": {
       "all": "Alle",

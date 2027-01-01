@@ -50,14 +50,14 @@ Auf diese Weise heruntergeladene Vorlagen funktionieren mit Anki auf Desktop, Mo
 1. Wähle bei einer Starter-Vorlage, einer offiziellen Vorlage oder einer Community-Vorlage **Anpassen**. Wähle bei einer eigenen Vorlage **Bearbeiten**.
 2. Bearbeite das HTML für die Vorder- und Rückseite und passe das CSS an. Die Vorschau aktualisiert sich beim Tippen.
 3. Speichere die Vorlage. Sie erscheint unter **Deine Notiztypen**.
-4. Für Konvertierungen wähle **Kartenoptionen öffnen** und dann **Meine Notiztypen** als Stil. Wähle deine Vorlage für den passenden Kartentyp. Das Speichern allein ändert deine Einstellungen nicht.
+4. Wenn die Felder zur Konvertierung passen, wähle **Kartenoptionen öffnen** und dann **Meine Notiztypen** als Stil. Wähle deine gespeicherte Kopie für den passenden Kartentyp. Vorlagen mit eigenen Feldern kannst du direkt in Anki verwenden.
 5. Um die Vorlage direkt in Anki zu verwenden, lade die `.apkg`-Datei herunter und importiere sie.
 
 Wenn du eine Vorlage anpasst, speicherst du deine Änderungen als Kopie. Das Original bleibt in seiner Sammlung.
 
 Unter [Neuer Notiztyp](https://2anki.net/templates/new) beginnst du mit **Leere Basic-Vorlage** oder **Leere Cloze-Vorlage**. Du kannst auch ein Design als Kopie öffnen. **Claude fragen** erstellt mit einem kostenpflichtigen Abo einen Entwurf.
 
-Ändere die Beispielwerte neben den Feldnamen. Mit **Antwort zeigen** und **Vorderseite zeigen** prüfst du beide Seiten, ohne den Code-Tab zu wechseln. Die Anmeldung zum Speichern öffnet sich bei Bedarf in einem anderen Tab. Kehre danach zum Editor zurück und speichere deinen Entwurf.
+Ändere die Beispielwerte neben den Feldnamen. Mit **Antwort zeigen** und **Vorderseite zeigen** prüfst du beide Seiten, ohne den Code-Tab zu wechseln. Melde dich vor dem Öffnen des Editors an, um deine Arbeit zu speichern.
 
 ## Häufige Fehler
 

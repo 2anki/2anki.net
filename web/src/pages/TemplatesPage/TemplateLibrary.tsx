@@ -30,7 +30,11 @@ function inCategory(starter: NoteTypeStarter, category: Category) {
   if (category === 'basic' || category === 'cloze') {
     return starter.baseType === category;
   }
-  return Array.isArray(starter.tags) && starter.tags.includes(category);
+  if (!Array.isArray(starter.tags)) return false;
+  return (
+    starter.tags.includes(category) ||
+    (category === 'math' && starter.tags.includes('science'))
+  );
 }
 
 function matchesSearch(
@@ -211,7 +215,7 @@ export function TemplateLibrary({
 
       {loadError && (
         <div className={styles.error} role="alert">
-          {t('templates.loadErrorPrefix')} {t('templates.couldNotLoad')}
+          {t('templates.couldNotLoad')}
         </div>
       )}
 

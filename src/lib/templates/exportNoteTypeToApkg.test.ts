@@ -3,6 +3,9 @@ import { unzipSync, strFromU8 } from 'fflate';
 const initSqlJs = require('sql.js');
 
 import { exportNoteTypeToApkg, AnkiNoteType } from './exportNoteTypeToApkg';
+import { listEditorStarters } from '../../services/starters';
+import { normalizeStoredTemplates, pickCustomTemplate } from '../parser/Settings/helpers/normalizeStoredTemplates';
+import { buildBasicModelFromTemplate } from '../../services/ankify/templateOverrides';
 import { TemplateFieldValidationError } from './validateTemplateFields';
 
 async function readColJson<T>(apkg: Buffer, column: 'decks' | 'models'): Promise<Record<string, T>> {
@@ -74,6 +77,33 @@ describe('exportNoteTypeToApkg', () => {
     const values = db.exec('SELECT ord FROM cards ORDER BY ord')[0].values;
     db.close();
     expect(values).toEqual([[0], [1], [3]]);
+  });
+
+  it('preserves custom fields in Anki and limits conversion and sync to compatible saved copies', async () => {
+    const layouts = listEditorStarters();
+    const french = layouts.find((item) => item.id === 'community-french-delights')!;
+    const math = layouts.find((item) => item.id === 'community-pqrac-math')!;
+    const library = layouts.find((item) => item.id === 'community-library')!;
+    for (const starter of [french, math]) {
+      const bytes = await exportNoteTypeToApkg(starter.noteType, starter.previewData);
+      const [model] = Object.values(await readModelsJson(bytes));
+      expect(model.flds.map((field) => field.name)).toEqual(starter.noteType.flds.map((field) => field.name));
+      expect(model.tmpls[0]).toMatchObject({
+        qfmt: starter.noteType.tmpls[0].qfmt,
+        afmt: starter.noteType.tmpls[0].afmt,
+      });
+    }
+    const saved = [french, math, library].map((item) => ({...item, id: 'user-' + item.id}));
+    const available = normalizeStoredTemplates({templates: saved});
+    expect(available.map((file) => file.name)).toEqual([library.name]);
+    const selected = pickCustomTemplate(available, 'n2a-basic', library.name)!;
+    const sync = buildBasicModelFromTemplate(selected, library.name);
+    expect(sync.inOrderFields).toEqual(['Front', 'Back', 'MyMedia']);
+    expect(sync.cardTemplates[0]).toMatchObject({
+      Front: library.noteType.tmpls[0].qfmt,
+      Back: library.noteType.tmpls[0].afmt,
+    });
+    expect(sync.css).toBe(library.noteType.css);
   });
 
   it('preserves license comments in the exported model stylesheet', async () => {
