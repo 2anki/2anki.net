@@ -134,9 +134,9 @@
     "emptyToggles_other": "此页面只生成了 {{count}} 张卡片。有 {{skipped}} 个折叠列表内没有答案而被跳过。请在每个折叠列表内补上答案，然后再次转换。",
     "notConnected_other": "此页面只生成了 {{count}} 张卡片。有 {{skipped}} 个部分未连接到 2anki 而被跳过。请在 Notion 的“连接”下，将 2anki 添加到此页面及其子页面，然后再次转换。",
     "generic_other": "此页面只生成了 {{count}} 张卡片，有 {{skipped}} 个部分被跳过。打开报告查看原因。",
-    "fewCards_other": "此文件只生成了 {{count}} 张卡片。请开启上方的 Claude 卡片，然后再次转换以获得更多卡片。",
-    "fewCardsNoCredits_other": "此文件只生成了 {{count}} 张卡片。Claude 可以使用 AI 积分编写更多卡片。",
-    "fewCardsPaidAi_other": "此文件只生成了 {{count}} 张卡片。使用付费方案，Claude 可以根据它编写更多卡片。",
+    "fewCards_other": "此文件只生成了 {{count}} 张卡片。请开启上方的 AI 卡片，然后再次转换以获得更多卡片。",
+    "fewCardsNoCredits_other": "此文件只生成了 {{count}} 张卡片。AI 可以使用 AI 积分编写更多卡片。",
+    "fewCardsPaidAi_other": "此文件只生成了 {{count}} 张卡片。使用付费方案，AI 可以根据它编写更多卡片。",
     "fewCardsGift_other": "此文件只生成了 {{count}} 张卡片。",
     "seeReport": "查看完整报告"
   },
@@ -144,10 +144,10 @@
     "lead_other": "有 {{count}} 个文件没有生成卡片。其他文件都在此牌组中。",
     "more_other": "还有 {{count}} 个。",
     "why": {
-      "declined": "Claude 拒绝处理它。请改写或删除它不愿回答的部分，然后重新上传。",
+      "declined": "AI 拒绝处理它。请改写或删除它不愿回答的部分，然后重新上传。",
       "too_large": "某个部分太大。请将其拆分后重新上传。",
-      "no_text": "Claude 没有找到可用于制作卡片的文字。请检查文件中是否有文字。",
-      "unreadable": "无法读取 Claude 的回答。请重新上传。"
+      "no_text": "AI 没有找到可用于制作卡片的文字。请检查文件中是否有文字。",
+      "unreadable": "无法读取 AI 的回答。请重新上传。"
     },
     "partial": "你剩余的 AI 积分不足以完成，因此此牌组只涵盖此文件的一部分：",
     "partialSlow": "转换耗时过长，因此此牌组只涵盖此文件的前一部分：",

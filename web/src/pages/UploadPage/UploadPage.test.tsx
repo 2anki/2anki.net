@@ -242,7 +242,7 @@ describe('UploadPage one centred column', () => {
       expect(inColumn.getByRole('heading', { level: 1 })).toBeInTheDocument();
       expect(inColumn.getByTestId('upload-form-stub')).toBeInTheDocument();
       expect(
-        inColumn.getByRole('checkbox', { name: 'Let Claude write the cards' })
+        inColumn.getByRole('checkbox', { name: 'Let AI write the cards' })
       ).toBeInTheDocument();
       expect(
         inColumn.getByText('Coming from Notion?', { selector: 'span' })
@@ -301,7 +301,7 @@ describe('UploadPage one centred column', () => {
     expect(row.queryByRole('link', { name: 'Card options' })).toBeNull();
     expect(
       follows(
-        screen.getByRole('checkbox', { name: 'Let Claude write the cards' }),
+        screen.getByRole('checkbox', { name: 'Let AI write the cards' }),
         linkRow()
       )
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -318,7 +318,7 @@ describe('UploadPage one centred column', () => {
     expect(cardOptions).toHaveAttribute('href', '/card-options');
     expect(
       within(settingsRow).getByRole('checkbox', {
-        name: 'Let Claude write the cards',
+        name: 'Let AI write the cards',
       })
     ).toBeInTheDocument();
     expect(follows(screen.getByTestId('upload-form-stub'), settingsRow)).toBe(
@@ -365,7 +365,7 @@ describe('UploadPage one centred column', () => {
         );
       }
       expect(
-        screen.queryByRole('checkbox', { name: 'Let Claude write the cards' })
+        screen.queryByRole('checkbox', { name: 'Let AI write the cards' })
       ).not.toBeInTheDocument();
     } finally {
       globalThis.fetch = originalFetch;
@@ -541,9 +541,7 @@ describe('UploadPage AI badge while user locals load', () => {
 
   it('shows the AI choice from the first render for a visitor with no session', () => {
     renderPage();
-    expect(
-      screen.getByLabelText('Let Claude write the cards')
-    ).not.toBeChecked();
+    expect(screen.getByLabelText('Let AI write the cards')).not.toBeChecked();
     expect(
       screen.queryByRole('link', { name: /sign in to turn on AI/i })
     ).not.toBeInTheDocument();
@@ -552,7 +550,7 @@ describe('UploadPage AI badge while user locals load', () => {
   it('keeps the visitor saved choice while locals load', () => {
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     renderPage();
-    expect(screen.getByLabelText('Let Claude write the cards')).toBeChecked();
+    expect(screen.getByLabelText('Let AI write the cards')).toBeChecked();
   });
 
   it('holds the signed-in badge space hidden when the page is marked signed in', () => {
@@ -561,7 +559,7 @@ describe('UploadPage AI badge while user locals load', () => {
     const badge = container.querySelector('[role="status"]');
     expect(badge).toHaveAttribute('aria-hidden', 'true');
     expect(
-      screen.queryByLabelText('Let Claude write the cards')
+      screen.queryByLabelText('Let AI write the cards')
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: /sign in to turn on AI/i })
@@ -592,14 +590,14 @@ describe('UploadPage AI toggle', () => {
     fakeFeatures = {};
     renderPage();
     expect(
-      screen.getByRole('checkbox', { name: 'Let Claude write the cards' })
+      screen.getByRole('checkbox', { name: 'Let AI write the cards' })
     ).not.toBeChecked();
     expect(screen.queryAllByRole('radio')).toEqual([]);
     expect(
-      screen.queryByText(/reads the text in your file/)
+      screen.queryByText(/goes to Anthropic's API/)
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Generate flashcards with Claude AI')
+      screen.queryByText('Generate flashcards with AI')
     ).not.toBeInTheDocument();
   });
 
@@ -608,7 +606,7 @@ describe('UploadPage AI toggle', () => {
     fakeFeatures = {};
     trackMock.mockClear();
     renderPage();
-    fireEvent.click(screen.getByLabelText('Let Claude write the cards'));
+    fireEvent.click(screen.getByLabelText('Let AI write the cards'));
     expect(trackMock).toHaveBeenCalledWith('upload_ai_turned_on', {
       surface: 'upload',
     });
@@ -634,7 +632,7 @@ describe('UploadPage AI toggle', () => {
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     renderPage();
     const upgrade = await screen.findByRole('link', {
-      name: /upgrade to write cards with claude/i,
+      name: /upgrade to write cards with ai/i,
     });
     expect(upgrade).toHaveAttribute('href', '/pricing/');
     expect(
@@ -677,12 +675,12 @@ describe('UploadPage AI toggle', () => {
     expect(callsFor('upload_ai_turned_off')).toHaveLength(1);
   });
 
-  it('turns AI on from the inline "Turn on Claude cards" button in the off state', async () => {
+  it('turns AI on from the inline "Turn on AI cards" button in the off state', async () => {
     fakeUser = { id: 42 };
     fakeLocals = { patreon: true, subscriber: false };
     renderPage();
     const turnOn = screen.getByRole('button', {
-      name: /turn on claude cards/i,
+      name: /turn on ai cards/i,
     });
     turnOn.click();
     await waitFor(() => {
@@ -697,7 +695,7 @@ describe('UploadPage AI toggle', () => {
   });
 });
 
-describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => {
+describe('UploadPage AI cards on by default for PDFs and PowerPoint', () => {
   beforeEach(() => {
     trackMock.mockClear();
     fakeUser = { id: 42 };
@@ -721,11 +719,11 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
 
     expect(screen.queryByText('AI is on for PDF and PowerPoint')).toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Turn on Claude cards' })
+      screen.getByRole('button', { name: 'Turn on AI cards' })
     ).toBeInTheDocument();
   });
 
-  it('tells a paying account with no AI choice that Claude writes PDF and PowerPoint cards', () => {
+  it('tells a paying account with no AI choice that AI writes PDF and PowerPoint cards', () => {
     globalThis.localStorage.setItem('claude-ai-flashcards', 'false');
     renderPage();
 
@@ -734,7 +732,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     ).toHaveTextContent('AI is on for PDF and PowerPoint');
     expect(
       screen.getByText(
-        /Claude writes them when you upload only PDF or PowerPoint files/
+        /AI writes them when you upload only PDF or PowerPoint files/
       )
     ).toBeInTheDocument();
   });
@@ -804,7 +802,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeNull();
     expect(
@@ -862,7 +860,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
 
     expect(
       await screen.findByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeInTheDocument();
     fakeGift = null;
@@ -874,7 +872,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
 
     expect(
       await screen.findByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeInTheDocument();
     expect(
@@ -887,7 +885,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     fakeLocals = undefined;
     fakeFeatures = {};
     renderPage();
-    fireEvent.click(screen.getByLabelText('Let Claude write the cards'));
+    fireEvent.click(screen.getByLabelText('Let AI write the cards'));
 
     expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
       'true'
@@ -925,7 +923,7 @@ describe('UploadPage AI badge settings link', () => {
     renderPage();
     expect(
       await screen.findByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toHaveAttribute('href', '/pricing/');
     expect(
@@ -1026,7 +1024,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       { subscriber: true, passKind: 'unlimited', planSource: 'apple' },
     ],
   ])(
-    'tells %s that Claude cards are included and shows the credits left',
+    'tells %s that AI cards are included and shows the credits left',
     async (_population, locals) => {
       fakeLocals = locals;
       globalThis.localStorage.setItem('claude-ai-flashcards', 'false');
@@ -1034,13 +1032,13 @@ describe('UploadPage AI off badge for a paying account', () => {
       renderPage();
 
       expect(
-        screen.getByText('Claude cards are included in your plan.')
+        screen.getByText('AI cards are included in your plan.')
       ).toBeInTheDocument();
       expect(
         await screen.findByText('1347 AI credits left.')
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Turn on Claude cards' })
+        screen.getByRole('button', { name: 'Turn on AI cards' })
       ).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: 'Manage in Settings' })
@@ -1125,7 +1123,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       renderPage();
 
       expect(
-        screen.getByText('Claude cards are included in your plan.')
+        screen.getByText('AI cards are included in your plan.')
       ).toBeInTheDocument();
       expect(await screen.findByText(line)).toBeInTheDocument();
     }
@@ -1140,10 +1138,10 @@ describe('UploadPage AI off badge for a paying account', () => {
       renderPage();
 
       const sentence = screen.getByText(
-        'Claude カードはご利用のプランに含まれています。'
+        'AI カードはご利用のプランに含まれています。'
       );
       expect(sentence.textContent).toBe(
-        'Claude カードはご利用のプランに含まれています。'
+        'AI カードはご利用のプランに含まれています。'
       );
     } finally {
       await i18n.changeLanguage('en');
@@ -1170,7 +1168,7 @@ describe('UploadPage AI off badge for a paying account', () => {
     }
   });
 
-  it('keeps Turn on Claude cards when the plan is spent but gift credits remain', async () => {
+  it('keeps Turn on AI cards when the plan is spent but gift credits remain', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-24T19:15:00.000Z'));
     fakeLocals = { subscriber: true };
@@ -1186,7 +1184,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       renderPage();
 
       expect(
-        await screen.findByRole('button', { name: 'Turn on Claude cards' })
+        await screen.findByRole('button', { name: 'Turn on AI cards' })
       ).toBeInTheDocument();
       expect(screen.queryByText(/builds without AI/)).toBeNull();
     } finally {
@@ -1195,7 +1193,7 @@ describe('UploadPage AI off badge for a paying account', () => {
     }
   });
 
-  it('leaves out Turn on Claude cards once the plan has no AI credits left', async () => {
+  it('leaves out Turn on AI cards once the plan has no AI credits left', async () => {
     fakeLocals = { subscriber: true };
     globalThis.localStorage.setItem('claude-ai-flashcards', 'false');
     stubCredits(0);
@@ -1207,7 +1205,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Turn on Claude cards' })
+      screen.queryByRole('button', { name: 'Turn on AI cards' })
     ).toBeNull();
     expect(
       screen.getByRole('link', { name: 'Manage in Settings' })
@@ -1238,7 +1236,7 @@ describe('UploadPage AI off badge for a paying account', () => {
     },
     {
       state: 'signed-out',
-      label: 'Claude がカードを作成できます：',
+      label: 'AI がカードを作成できます：',
       user: null,
       locals: undefined,
       ai: 'false',
@@ -1282,7 +1280,7 @@ describe('UploadPage AI off badge for a paying account', () => {
     },
     {
       state: 'signed-out',
-      label: 'Claude 可以为你编写卡片：',
+      label: 'AI 可以为你编写卡片：',
       user: null,
       locals: undefined,
       ai: 'false',
@@ -1321,7 +1319,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       .getByText('AI is on')
       .closest('[role="status"]') as HTMLElement;
     expect(badge.textContent).toBe(
-      'AI is on Claude writes your cards. Tell it what to focus on: high-yield topics, more multiple choice, one cloze per list. Manage in Settings.1347 AI credits left.'
+      'AI is on AI writes your cards. Tell it what to focus on: high-yield topics, more multiple choice, one cloze per list. Manage in Settings.1347 AI credits left.'
     );
   });
 
@@ -1342,11 +1340,11 @@ describe('UploadPage AI off badge for a paying account', () => {
     await waitFor(() => expect(creditsRequests(fetchMock)).toHaveLength(1));
     expect(
       await screen.findByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeInTheDocument();
     expect(
-      screen.queryByText('Claude cards are included in your plan.')
+      screen.queryByText('AI cards are included in your plan.')
     ).toBeNull();
   });
 
@@ -1363,7 +1361,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       user: null,
       locals: undefined,
       features: {},
-      badge: () => screen.getByLabelText('Let Claude write the cards'),
+      badge: () => screen.getByLabelText('Let AI write the cards'),
     },
   ])(
     'does not claim a plan or read credits for $population',
@@ -1377,7 +1375,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       expect(badge()).toBeInTheDocument();
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(
-        screen.queryByText('Claude cards are included in your plan.')
+        screen.queryByText('AI cards are included in your plan.')
       ).toBeNull();
       expect(creditsRequests(fetchMock)).toHaveLength(0);
     }
@@ -1621,15 +1619,15 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
     renderPage();
 
     expect(
-      await screen.findByText('Your AI credits pay for Claude cards.')
+      await screen.findByText('Your AI credits pay for AI cards.')
     ).toBeInTheDocument();
     expect(screen.getByText('250 AI credits left.')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Turn on Claude cards' })
+      screen.getByRole('button', { name: 'Turn on AI cards' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeNull();
   });
@@ -1639,7 +1637,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
     renderPage();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Turn on Claude cards' })
+      await screen.findByRole('button', { name: 'Turn on AI cards' })
     );
 
     expect(await screen.findByText('AI is on')).toBeInTheDocument();
@@ -1657,11 +1655,11 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
     renderPage();
 
     expect(
-      await screen.findByText('Your AI credits pay for Claude cards.')
+      await screen.findByText('Your AI credits pay for AI cards.')
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeNull();
   });
@@ -1672,7 +1670,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
 
     expect(
       await screen.findByText(
-        '30 AI credits left. That is too few for an upload with Claude.'
+        '30 AI credits left. That is too few for an upload with AI.'
       )
     ).toBeInTheDocument();
     expect(
@@ -1680,7 +1678,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeNull();
   });
@@ -1699,7 +1697,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
 
     expect(
       screen.queryByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeNull();
     answer(
@@ -1718,7 +1716,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
       )
     );
     expect(
-      await screen.findByText('Your AI credits pay for Claude cards.')
+      await screen.findByText('Your AI credits pay for AI cards.')
     ).toBeInTheDocument();
   });
 
@@ -1729,7 +1727,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
 
     expect(
       await screen.findByRole('link', {
-        name: /upgrade to write cards with claude/i,
+        name: /upgrade to write cards with ai/i,
       })
     ).toBeInTheDocument();
     expect(screen.getByTestId('upload-form-stub')).toHaveAttribute(
@@ -1761,7 +1759,7 @@ describe('UploadPage AI badge survives browser translation', () => {
   it('renders no bare text nodes in the anon branch', () => {
     renderPage();
     expect(
-      collectUnwrappedTextNodes(badgeFor(/Claude can write your cards/))
+      collectUnwrappedTextNodes(badgeFor(/AI can write your cards/))
     ).toEqual([]);
   });
 
@@ -2044,7 +2042,7 @@ describe('UploadPage after the Day Pass credit offer was retired', () => {
 });
 
 describe('UploadPage signed-out Claude checkbox', () => {
-  const CLAUDE_BOX = 'Let Claude write the cards';
+  const CLAUDE_BOX = 'Let AI write the cards';
   const SAMPLE_LINE =
     'For notes without headings or toggles. See a free sample first.';
   const GIFT_OPEN: AiGiftStatus = {
@@ -2091,7 +2089,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
       expect(box()).not.toBeChecked();
       expect(screen.queryAllByRole('radio')).toEqual([]);
       expect(screen.queryByRole('button', { name: 'As written' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'With AI' })).toBeNull();
       expect(screen.queryByText('Free')).toBeNull();
       expect(screen.queryByText(/Free account needed/)).toBeNull();
       expect(form()).toBeVisible();
@@ -2140,7 +2138,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
       expect(form()).not.toBeVisible();
       expect(
         screen.getByText(
-          /Claude \(Anthropic\) reads the text in your file to write the cards\./
+          /Your file goes to Anthropic's API to write the cards\. Anthropic does not train on API data\. With the box unticked, 2anki sends nothing to AI\./
         )
       ).toBeInTheDocument();
       expect(
@@ -2164,7 +2162,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
       expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
       expect(form()).toBeVisible();
       expect(form()).toHaveAttribute('data-ai-on', 'false');
-      expect(screen.queryByText(/reads the text in your file/)).toBeNull();
+      expect(screen.queryByText(/goes to Anthropic's API/)).toBeNull();
     });
 
     it('fires the same on and off events the radios fired', () => {
@@ -2207,11 +2205,11 @@ describe('UploadPage signed-out Claude checkbox', () => {
 
       expect(describedBy()).toEqual([
         'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits, one gift per account.',
-        'Claude (Anthropic) reads the text in your file to write the cards. Privacy policy',
+        "Your file goes to Anthropic's API to write the cards. Anthropic does not train on API data. With the box unticked, 2anki sends nothing to AI. Privacy policy",
       ]);
       expect(
         screen
-          .getByText(/reads the text in your file/)
+          .getByText(/goes to Anthropic's API/)
           .closest('[aria-live="polite"]')
       ).not.toBeNull();
     });
@@ -2286,7 +2284,7 @@ describe('UploadPage gift switch for a signed-in free account', () => {
     fakeGift = null;
   });
 
-  it('names the two modes As written and With Claude, with no Free pill and no Claude checkbox', async () => {
+  it('names the two modes As written and With AI, with no Free pill and no Claude checkbox', async () => {
     fakeUser = { id: 42 };
     fakeLocals = { patreon: false, subscriber: false };
     fakeGift = {
@@ -2304,12 +2302,12 @@ describe('UploadPage gift switch for a signed-in free account', () => {
     expect(
       await screen.findByRole('button', { name: 'As written' })
     ).toHaveTextContent(/^As written$/);
-    expect(
-      screen.getByRole('button', { name: 'With Claude' })
-    ).toHaveTextContent(/^With Claude$/);
+    expect(screen.getByRole('button', { name: 'With AI' })).toHaveTextContent(
+      /^With AI$/
+    );
     expect(screen.queryByText('Free')).toBeNull();
     expect(
-      screen.queryByRole('checkbox', { name: 'Let Claude write the cards' })
+      screen.queryByRole('checkbox', { name: 'Let AI write the cards' })
     ).toBeNull();
   });
 });

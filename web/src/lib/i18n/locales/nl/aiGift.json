@@ -6,30 +6,30 @@
   "balanceAlone_one": "Nog {{count}} gratis AI-credit tot {{date}}.",
   "balanceAlone_other": "Nog {{count}} gratis AI-credits tot {{date}}.",
   "feedback": {
-    "question": "Zijn de Claude-kaarten geworden zoals je wilde?",
+    "question": "Zijn de AI-kaarten geworden zoals je wilde?",
     "yes": "Ja",
     "no": "Nee",
     "commentLabel": "Wat had anders moeten zijn? (optioneel)",
     "send": "Versturen",
-    "thanks": "Bedankt. Dit helpt ons Claude-kaarten te verbeteren.",
+    "thanks": "Bedankt. Dit helpt ons AI-kaarten te verbeteren.",
     "close": "Sluiten"
   },
-  "busy": "Een andere conversie gebruikt je gratis AI-credits. Dit deck is zonder Claude gemaakt. Probeer het opnieuw als de andere klaar is.",
+  "busy": "Een andere conversie gebruikt je gratis AI-credits. Dit deck is zonder AI gemaakt. Probeer het opnieuw als de andere klaar is.",
   "busyRestart": "Een andere conversie gebruikt je gratis AI-credits. Probeer het opnieuw als die klaar is.",
-  "redo": "Claude kan dit deck uit hetzelfde bestand schrijven, gratis met je cadeaucredits.",
-  "redoAction": "Maak het met Claude",
+  "redo": "AI kan dit deck uit hetzelfde bestand schrijven, gratis met je cadeaucredits.",
+  "redoAction": "Maak het met AI",
   "uploadChoiceHelp_one": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credit, één cadeau per account.",
   "uploadChoiceHelp_other": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credits, één cadeau per account.",
   "card": {
     "modeLabel": "Zo maak je je deck",
     "modeAsWritten": "Zoals geschreven",
-    "modeClaude": "Met Claude",
+    "modeClaude": "Met AI",
     "dropTitle": "Sleep een PDF, foto of notities hierheen",
-    "dropBody": "Claude schrijft de kaarten",
+    "dropBody": "AI schrijft de kaarten",
     "chooseFile": "Bestand kiezen",
-    "rejected": "Claude-kaarten lezen PDF’s, foto’s, notities en Notion-zipbestanden. Probeer er een van.",
+    "rejected": "AI-kaarten lezen PDF’s, foto’s, notities en Notion-zipbestanden. Probeer er een van.",
     "removeFile": "Verwijderen",
-    "signupLead": "Feestdagenactie: maak een gratis account en Claude maakt dit deck. Eén cadeau per account. Je bestand blijft hier.",
+    "signupLead": "Feestdagenactie: maak een gratis account en AI maakt dit deck. Eén cadeau per account. Je bestand blijft hier.",
     "notKept": "Deze browser kan je bestand niet bewaren terwijl je je aanmeldt. Maak je account en sleep het bestand daarna opnieuw hierheen.",
     "footnoteSignedIn_one": "Feestdagenactie: nog {{count}} gratis credit",
     "footnoteSignedIn_other": "Feestdagenactie: nog {{count}} gratis credits",
@@ -38,7 +38,7 @@
     "returnedConvert": "Omzetten"
   },
   "convert": {
-    "toggle": "Claude schrijft de kaarten (kost credits)",
+    "toggle": "AI schrijft de kaarten (kost credits)",
     "convert": "Maak mijn deck",
     "left_one": "Nog {{count}} credit.",
     "left_other": "Nog {{count}} credits.",
@@ -46,7 +46,7 @@
     "estimate_other": "Ongeveer {{count}} credits, nog {{left}} over.",
     "over_one": "Ongeveer {{count}} credit, meer dan de {{left}} die je nog hebt.",
     "over_other": "Ongeveer {{count}} credits, meer dan de {{left}} die je nog hebt.",
-    "stops": "Claude stopt als je credits op zijn."
+    "stops": "AI stopt als je credits op zijn."
   },
   "pill": {
     "credits_one": "{{count}} credit",

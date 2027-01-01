@@ -13,14 +13,14 @@
   "signupLeadIn": "Albo załóż darmowe konto, aby zapisywać talie i zwiększyć darmowy limit.",
   "resuming": "Day Pass aktywny. Tworzymy teraz Twoją pełną talię z AI.",
   "previewError": "Nie udało się utworzyć podglądu z AI dla tego pliku. Utwórz talię bez AI albo spróbuj innego pliku.",
-  "choiceLabel": "Niech Claude napisze fiszki",
+  "choiceLabel": "Niech AI napisze fiszki",
   "choiceSampleHelp": "Do notatek bez nagłówków i list rozwijanych. Najpierw zobaczysz darmową próbkę.",
-  "choiceConsent": "Claude (Anthropic) czyta tekst z Twojego pliku, aby napisać fiszki.",
+  "choiceConsent": "Twój plik trafia do API Anthropic, aby napisać fiszki. Anthropic nie trenuje modeli na danych z API. Bez zaznaczenia pola 2anki nie wysyła niczego do AI.",
   "choicePrivacy": "Polityka prywatności",
   "unavailableNotice": "Podgląd z AI jest teraz niedostępny, więc oto fiszki na podstawie struktury Twojego pliku. Spróbuj AI później albo zachowaj tę talię.",
   "resumeActiveDropAgain": "Twój Day Pass jest aktywny. Upuść plik ponownie, aby otrzymać wszystkie fiszki.",
   "resumeOutOfCredits": "Twój Day Pass nie ma już kredytów AI. Zaloguj się, aby doładować kredyty, a potem upuść plik ponownie.",
   "resumeEmpty": "Nie znaleźliśmy fiszek w tym pliku. Spróbuj innego pliku lub napisz na support@2anki.net.",
-  "resumeDeclined": "Claude odmówił utworzenia fiszek z tego pliku. Wyłącz AI i upuść plik ponownie, aby utworzyć talię na podstawie jego struktury.",
+  "resumeDeclined": "AI odmówiła utworzenia fiszek z tego pliku. Wyłącz AI i upuść plik ponownie, aby utworzyć talię na podstawie jego struktury.",
   "resumeError": "Coś poszło nie tak przy kończeniu Twojej talii z AI. Napisz na support@2anki.net, a zajmiemy się tym."
 }

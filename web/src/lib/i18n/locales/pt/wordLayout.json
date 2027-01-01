@@ -5,7 +5,7 @@
   "savedMissed": "Sua escolha salva, {{layout}}, não serviu para este documento.",
   "freeLimit": "Só o baralho que você criar conta para o seu limite mensal.",
   "legend": "Como o seu documento está escrito?",
-  "claudeHint": "Usa créditos de IA. O Claude lê o texto do seu documento.",
+  "claudeHint": "Usa créditos de IA. A IA lê o texto do seu documento.",
   "remember": "Lembrar isto para meus arquivos do Word",
   "rememberInstead": "Lembrar isto no lugar",
   "rememberHint": "Você pode mudar isso a qualquer momento nas Opções de cartão.",
@@ -32,7 +32,7 @@
     "labels": "Rótulos como Pergunta: e Resposta:",
     "line-break": "Pergunta e resposta em um parágrafo, em linhas separadas",
     "term-definition": "Termo e definição em uma linha",
-    "claude": "Deixar o Claude escrever os cartões"
+    "claude": "Deixar a IA escrever os cartões"
   },
   "cardOptions": {
     "label": "Como seus documentos do Word estão escritos",

@@ -118,8 +118,8 @@
       "description": "Intègre les octets des images dans le paquet pour que les cartes s'affichent hors ligne. Désactive-le pour un paquet plus léger quand les images font dépasser la limite de taille du téléversement."
     },
     "claude-ai-flashcards": {
-      "label": "Générer des cartes avec Claude AI",
-      "description": "Utilise Claude AI pour rédiger des cartes à partir de ton contenu. Donne de meilleurs résultats sur les documents denses ou non structurés."
+      "label": "Générer des cartes avec l’IA",
+      "description": "Utilise l’IA pour rédiger des cartes à partir de ton contenu. Donne de meilleurs résultats sur les documents denses ou non structurés."
     },
     "ai-comprehensive": {
       "label": "Mode IA exhaustif",

@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "KI-Karteikarten-Generator für deine PDFs, Folien und Notizen",
-      "subhead": "Lade ein PDF, Folien oder Notizen hoch, und Claude schreibt die Karten. Ohne Konto siehst du bei einem PDF, einer Markdown- oder Textdatei kostenlos einige KI-Beispielkarten. Den vollständigen KI-Stapel gibt es mit jedem bezahlten Plan, schon ab einem Day Pass.",
+      "subhead": "Lade ein PDF, Folien oder Notizen hoch, und die KI schreibt die Karten. Ohne Konto siehst du bei einem PDF, einer Markdown- oder Textdatei kostenlos einige KI-Beispielkarten. Den vollständigen KI-Stapel gibt es mit jedem bezahlten Plan, schon ab einem Day Pass.",
       "steps": {
         "0": {
           "title": "Leg deine Datei ab",
@@ -151,7 +151,7 @@
       "faqs": {
         "0": {
           "q": "Was macht die KI?",
-          "a": "Claude liest den Text in deinem Upload und schreibt daraus Frage-Antwort-Karten. Es arbeitet mit deiner Datei, nicht mit einem Themennamen, deshalb passen die Karten zu dem, was du gelernt hast. Schalte in den Upload-Optionen „Karteikarten mit Claude AI erstellen“ ein."
+          "a": "Die KI liest den Text in deinem Upload und schreibt daraus Frage-Antwort-Karten. Sie arbeitet mit deiner Datei, nicht mit einem Themennamen, deshalb passen die Karten zu dem, was du gelernt hast. Schalte in den Upload-Optionen „Karteikarten mit KI erstellen“ ein."
         },
         "1": {
           "q": "Ist die KI kostenlos?",

@@ -110,7 +110,7 @@ export const DOCX_UNREADABLE_REASON =
   "We couldn't read this .docx. It may have been renamed from another format. Try re-exporting it from Word or Google Docs.";
 
 export const CLAUDE_PARSE_FAILED_REASON =
-  "Claude's answer couldn't be turned into cards this time. Convert again, or try a smaller part of the file.";
+  "The AI's answer couldn't be turned into cards this time. Convert again, or try a smaller part of the file.";
 
 export const DECK_TOO_LARGE_REASON =
   'This deck is too large to build as one file. Split the source and convert each part separately.';

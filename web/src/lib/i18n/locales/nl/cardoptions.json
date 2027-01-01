@@ -118,8 +118,8 @@
       "description": "Sluit de afbeeldingsdata in het deck in, zodat kaarten offline worden weergegeven. Zet uit voor een lichter deck als afbeeldingen de upload boven de maximale grootte duwen."
     },
     "claude-ai-flashcards": {
-      "label": "Flashcards genereren met Claude AI",
-      "description": "Gebruik Claude AI om kaarten uit je inhoud te schrijven. Geeft sterkere resultaten bij informatiedichte of ongestructureerde documenten."
+      "label": "Flashcards genereren met AI",
+      "description": "Gebruik AI om kaarten uit je inhoud te schrijven. Geeft sterkere resultaten bij informatiedichte of ongestructureerde documenten."
     },
     "ai-comprehensive": {
       "label": "Volledige AI-modus",

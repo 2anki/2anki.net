@@ -15,10 +15,10 @@ const aiFlashcardGeneratorCopy: LandingCopy = {
   homeHero: true,
   title: 'AI flashcard generator: cards from your PDF or notes | 2anki',
   description:
-    'Drop a PDF or notes and Claude writes Anki flashcards. With no account, a PDF or text file shows sample AI cards free. The full AI deck comes with a paid plan.',
+    'Drop a PDF or notes and AI writes Anki flashcards. With no account, a PDF or text file shows sample AI cards free. The full AI deck comes with a paid plan.',
   h1: 'AI flashcard generator for your PDFs, slides, and notes',
   subhead:
-    'Drop a PDF, slides, or notes and Claude writes the cards. With no account, a PDF, Markdown, or text file shows you sample AI cards free. The full AI deck comes with any paid plan, from a Day Pass up.',
+    'Drop a PDF, slides, or notes and AI writes the cards. With no account, a PDF, Markdown, or text file shows you sample AI cards free. The full AI deck comes with any paid plan, from a Day Pass up.',
   steps: [
     DEFAULT_LANDING_STEPS[0],
     DEFAULT_LANDING_STEPS[1],
@@ -30,7 +30,7 @@ const aiFlashcardGeneratorCopy: LandingCopy = {
   faqs: [
     {
       q: 'What does the AI do?',
-      a: 'Claude reads the text in your upload and writes question-and-answer cards from it. It works from your file, not from a topic name, so the cards match what you studied. Turn on "Generate flashcards with Claude AI" in the upload options.',
+      a: 'AI reads the text in your upload and writes question-and-answer cards from it. It works from your file, not from a topic name, so the cards match what you studied. Turn on "Generate flashcards with AI" in the upload options.',
     },
     {
       q: 'Is the AI free?',

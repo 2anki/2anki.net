@@ -172,12 +172,12 @@
     "notConnected_other": "Er kwamen maar {{count}} kaarten uit deze pagina. {{skipped}} delen zijn niet met 2anki verbonden en zijn overgeslagen. Voeg 2anki in Notion onder Connections toe aan deze pagina en de subpagina's en converteer opnieuw.",
     "generic_one": "Er kwam maar {{count}} kaart uit deze pagina en {{skipped}} delen zijn overgeslagen. Open het rapport om te zien waarom.",
     "generic_other": "Er kwamen maar {{count}} kaarten uit deze pagina en {{skipped}} delen zijn overgeslagen. Open het rapport om te zien waarom.",
-    "fewCards_one": "Er kwam maar {{count}} kaart uit dit bestand. Schakel Claude-kaarten hierboven in en converteer opnieuw om er meer te krijgen.",
-    "fewCards_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Schakel Claude-kaarten hierboven in en converteer opnieuw om er meer te krijgen.",
-    "fewCardsNoCredits_one": "Er kwam maar {{count}} kaart uit dit bestand. Met AI-credits kan Claude er meer schrijven.",
-    "fewCardsNoCredits_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Met AI-credits kan Claude er meer schrijven.",
-    "fewCardsPaidAi_one": "Er kwam maar {{count}} kaart uit dit bestand. Met een betaald plan kan Claude er meer kaarten uit halen.",
-    "fewCardsPaidAi_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Met een betaald plan kan Claude er meer kaarten uit halen.",
+    "fewCards_one": "Er kwam maar {{count}} kaart uit dit bestand. Schakel AI-kaarten hierboven in en converteer opnieuw om er meer te krijgen.",
+    "fewCards_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Schakel AI-kaarten hierboven in en converteer opnieuw om er meer te krijgen.",
+    "fewCardsNoCredits_one": "Er kwam maar {{count}} kaart uit dit bestand. Met AI-credits kan AI er meer kaarten uit halen.",
+    "fewCardsNoCredits_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Met AI-credits kan AI er meer kaarten uit halen.",
+    "fewCardsPaidAi_one": "Er kwam maar {{count}} kaart uit dit bestand. Met een betaald plan kan AI er meer kaarten uit halen.",
+    "fewCardsPaidAi_other": "Er kwamen maar {{count}} kaarten uit dit bestand. Met een betaald plan kan AI er meer kaarten uit halen.",
     "fewCardsGift_one": "Er kwam maar {{count}} kaart uit dit bestand.",
     "fewCardsGift_other": "Er kwamen maar {{count}} kaarten uit dit bestand.",
     "seeReport": "Volledig rapport bekijken"
@@ -188,10 +188,10 @@
     "more_one": "En nog {{count}}.",
     "more_other": "En nog {{count}}.",
     "why": {
-      "declined": "Claude heeft het geweigerd. Herschrijf of verwijder het deel dat Claude niet wilde beantwoorden en upload het opnieuw.",
+      "declined": "AI heeft het geweigerd. Herschrijf of verwijder het deel dat AI niet wilde beantwoorden en upload het opnieuw.",
       "too_large": "Een sectie was te groot. Splits die en upload het bestand opnieuw.",
-      "no_text": "Claude vond geen tekst om kaarten van te maken. Controleer of het bestand tekst bevat.",
-      "unreadable": "Het antwoord van Claude kon niet worden gelezen. Upload het bestand opnieuw."
+      "no_text": "AI vond geen tekst om kaarten van te maken. Controleer of het bestand tekst bevat.",
+      "unreadable": "Het antwoord van AI kon niet worden gelezen. Upload het bestand opnieuw."
     },
     "partial": "Je had te weinig AI-credits over om af te maken, dus dit deck dekt maar een deel van dit bestand:",
     "partialSlow": "Het omzetten duurde te lang, dus dit deck dekt alleen het eerste deel van dit bestand:",

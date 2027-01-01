@@ -182,8 +182,8 @@ const supportedOptions = (): CardOptionDetail[] => {
     ),
     new CardOptionDetail(
       'claude-ai-flashcards',
-      'Generate flashcards with Claude AI',
-      'Use Claude AI to draft cards from your content. Produces stronger results on dense or unstructured documents.',
+      'Generate flashcards with AI',
+      'Use AI to draft cards from your content. Produces stronger results on dense or unstructured documents.',
       defaultFor('claude-ai-flashcards')
     ),
     new CardOptionDetail(

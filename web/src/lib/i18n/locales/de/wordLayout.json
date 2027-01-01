@@ -5,7 +5,7 @@
   "savedMissed": "Deine gespeicherte Wahl, {{layout}}, passt nicht zu diesem Dokument.",
   "freeLimit": "Nur der Stapel, den du erstellst, zählt für dein Monatslimit.",
   "legend": "Wie ist dein Dokument aufgebaut?",
-  "claudeHint": "Verbraucht KI-Guthaben. Claude liest den Text deines Dokuments.",
+  "claudeHint": "Verbraucht KI-Guthaben. Die KI liest den Text deines Dokuments.",
   "remember": "Für meine Word-Dateien merken",
   "rememberInstead": "Stattdessen dies merken",
   "rememberHint": "Du kannst das jederzeit in den Kartenoptionen ändern.",
@@ -32,7 +32,7 @@
     "labels": "Beschriftungen wie Frage: und Antwort:",
     "line-break": "Frage und Antwort in einem Absatz, in getrennten Zeilen",
     "term-definition": "Begriff und Definition in einer Zeile",
-    "claude": "Claude die Karten schreiben lassen"
+    "claude": "Die KI die Karten schreiben lassen"
   },
   "cardOptions": {
     "label": "Wie deine Word-Dokumente aufgebaut sind",

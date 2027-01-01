@@ -652,7 +652,7 @@ describe('LandingPage funnel instrumentation', () => {
 });
 
 describe('LandingPage anonymous AI choice', () => {
-  const CLAUDE_OPTION = 'Let Claude write the cards';
+  const CLAUDE_OPTION = 'Let AI write the cards';
 
   afterEach(() => {
     mockUserLocals = undefined;
@@ -669,13 +669,13 @@ describe('LandingPage anonymous AI choice', () => {
         'For notes without headings or toggles. See a free sample first.'
       )
     ).toBeInTheDocument();
-    expect(screen.queryByText(/reads the text in your file/)).toBeNull();
+    expect(screen.queryByText(/goes to Anthropic's API/)).toBeNull();
 
     fireEvent.click(screen.getByLabelText(CLAUDE_OPTION));
 
     expect(
       screen.getByText(
-        /Claude \(Anthropic\) reads the text in your file to write the cards\./
+        /Your file goes to Anthropic's API to write the cards\. Anthropic does not train on API data\. With the box unticked, 2anki sends nothing to AI\./
       )
     ).toBeInTheDocument();
   });
@@ -720,7 +720,7 @@ describe('LandingPage anonymous AI choice', () => {
 });
 
 describe('LandingPage AI choice while user locals load', () => {
-  const CLAUDE_OPTION = 'Let Claude write the cards';
+  const CLAUDE_OPTION = 'Let AI write the cards';
 
   beforeEach(() => {
     mockUserLocals = undefined;

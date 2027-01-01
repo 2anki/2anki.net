@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "Limites de conversion",
-    "ai": "IA (Claude)",
+    "ai": "IA",
     "studyTools": "Outils d'étude",
     "syncSupport": "Assistance",
     "billing": "Facturation"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Notes Anki → Notion",
     "aiCredits": "Crédits IA",
     "aiFlashcards": "Cartes IA depuis des PDF et documents",
-    "photoToDeck": "Photo vers paquet (Claude Vision)",
+    "photoToDeck": "Photo vers paquet",
     "aiMcq": "QCM par IA (MCQ)",
     "aiCardTemplate": "Ébauche de modèles de cartes par IA",
     "imageOcclusion": "Occlusion d'image",

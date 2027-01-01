@@ -5,7 +5,7 @@
   "savedMissed": "Je opgeslagen keuze, {{layout}}, past niet bij dit document.",
   "freeLimit": "Alleen het deck dat je maakt telt mee voor je maandlimiet.",
   "legend": "Hoe is je document geschreven?",
-  "claudeHint": "Gebruikt AI-tegoed. Claude leest de tekst van je document.",
+  "claudeHint": "Gebruikt AI-tegoed. AI leest de tekst van je document.",
   "remember": "Onthouden voor mijn Word-bestanden",
   "rememberInstead": "Dit in plaats daarvan onthouden",
   "rememberHint": "Je kunt dit altijd wijzigen in Kaartopties.",
@@ -32,7 +32,7 @@
     "labels": "Labels zoals Vraag: en Antwoord:",
     "line-break": "Vraag en antwoord in één alinea, op aparte regels",
     "term-definition": "Term en definitie op één regel",
-    "claude": "Laat Claude de kaarten schrijven"
+    "claude": "Laat AI de kaarten schrijven"
   },
   "cardOptions": {
     "label": "Hoe je Word-documenten geschreven zijn",

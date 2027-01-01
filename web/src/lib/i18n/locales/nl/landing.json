@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "AI-flashcardgenerator voor je PDF's, slides en aantekeningen",
-      "subhead": "Upload een PDF, slides of aantekeningen en Claude schrijft de kaarten. Zonder account zie je bij een PDF, Markdown- of tekstbestand gratis een voorbeeld van AI-kaarten. Het volledige AI-deck krijg je met elk betaald plan, al vanaf een Day Pass.",
+      "subhead": "Upload een PDF, slides of aantekeningen en AI schrijft de kaarten. Zonder account zie je bij een PDF, Markdown- of tekstbestand gratis een voorbeeld van AI-kaarten. Het volledige AI-deck krijg je met elk betaald plan, al vanaf een Day Pass.",
       "steps": {
         "0": {
           "title": "Sleep je bestand hierheen",
@@ -151,7 +151,7 @@
       "faqs": {
         "0": {
           "q": "Wat doet de AI?",
-          "a": "Claude leest de tekst in je upload en schrijft er vraag-en-antwoordkaarten van. Het werkt vanuit je bestand, niet vanuit een onderwerpnaam, dus de kaarten passen bij wat je hebt geleerd. Zet \"Flashcards genereren met Claude AI\" aan in de uploadopties."
+          "a": "AI leest de tekst in je upload en schrijft er vraag-en-antwoordkaarten van. Het werkt vanuit je bestand, niet vanuit een onderwerpnaam, dus de kaarten passen bij wat je hebt geleerd. Zet \"Flashcards genereren met AI\" aan in de uploadopties."
         },
         "1": {
           "q": "Is de AI gratis?",

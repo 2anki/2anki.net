@@ -398,7 +398,7 @@ describe('UploadForm after a refusal', () => {
 
     expect(toggle.textContent).toContain('Chat ausblenden');
     const panel = screen.getByRole('region', {
-      name: 'Mit Claude über diese Datei sprechen',
+      name: 'Mit der KI über diese Datei sprechen',
     });
     expect(panel.querySelector('p')?.textContent).toBe('Zu vorlesung.pdf');
     expect(panel.querySelector('textarea')?.value).toBe(
@@ -413,7 +413,7 @@ describe('UploadForm after a refusal', () => {
     ]) {
       expect(visible).not.toContain(english);
     }
-    expect(container.innerHTML).not.toContain('Talk to Claude about');
+    expect(container.innerHTML).not.toContain('Talk to the AI about');
     expect(container.innerHTML).not.toContain('I tried to convert');
   });
 });

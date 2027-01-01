@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "AI flashcard generator for your PDFs, slides, and notes",
-      "subhead": "Drop a PDF, slides, or notes and Claude writes the cards. With no account, a PDF, Markdown, or text file shows you sample AI cards free. The full AI deck comes with any paid plan, from a Day Pass up.",
+      "subhead": "Drop a PDF, slides, or notes and AI writes the cards. With no account, a PDF, Markdown, or text file shows you sample AI cards free. The full AI deck comes with any paid plan, from a Day Pass up.",
       "steps": {
         "0": {
           "title": "Drop your file",
@@ -151,7 +151,7 @@
       "faqs": {
         "0": {
           "q": "What does the AI do?",
-          "a": "Claude reads the text in your upload and writes question-and-answer cards from it. It works from your file, not from a topic name, so the cards match what you studied. Turn on \"Generate flashcards with Claude AI\" in the upload options."
+          "a": "AI reads the text in your upload and writes question-and-answer cards from it. It works from your file, not from a topic name, so the cards match what you studied. Turn on \"Generate flashcards with AI\" in the upload options."
         },
         "1": {
           "q": "Is the AI free?",

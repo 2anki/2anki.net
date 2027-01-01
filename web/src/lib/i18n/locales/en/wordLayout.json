@@ -5,7 +5,7 @@
   "savedMissed": "Your saved choice, {{layout}}, didn't fit this document.",
   "freeLimit": "Only the deck you make counts toward your monthly limit.",
   "legend": "How is your document written?",
-  "claudeHint": "Uses AI credits. Claude reads the text of your document.",
+  "claudeHint": "Uses AI credits. AI reads the text of your document.",
   "remember": "Remember this for my Word files",
   "rememberInstead": "Remember this instead",
   "rememberHint": "Change it any time in Card options.",
@@ -32,7 +32,7 @@
     "labels": "Labels such as Question: and Answer:",
     "line-break": "Question and answer in one paragraph, on separate lines",
     "term-definition": "Term and definition on one line",
-    "claude": "Let Claude write the cards"
+    "claude": "Let AI write the cards"
   },
   "cardOptions": {
     "label": "How your Word documents are written",

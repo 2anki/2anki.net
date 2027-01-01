@@ -16,7 +16,7 @@ describe('FeatureGrid', () => {
     render(<FeatureGrid />);
     expect(screen.getByText('AI chat')).toBeInTheDocument();
     expect(
-      screen.getByText('Draft and refine cards with Claude')
+      screen.getByText('Draft and refine cards with AI')
     ).toBeInTheDocument();
     expect(screen.getByText('Photo to deck')).toBeInTheDocument();
   });

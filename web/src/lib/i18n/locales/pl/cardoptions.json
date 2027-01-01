@@ -118,8 +118,8 @@
       "description": "Zapisz dane obrazów w talii, aby karty wyświetlały się offline. Wyłącz, aby otrzymać lżejszą talię, gdy obrazy powodują przekroczenie limitu rozmiaru przesyłania."
     },
     "claude-ai-flashcards": {
-      "label": "Generuj fiszki za pomocą Claude AI",
-      "description": "Użyj Claude AI, aby naszkicować karty z Twoich treści. Daje lepsze wyniki przy gęstych lub nieustrukturyzowanych dokumentach."
+      "label": "Generuj fiszki za pomocą AI",
+      "description": "Użyj AI, aby naszkicować karty z Twoich treści. Daje lepsze wyniki przy gęstych lub nieustrukturyzowanych dokumentach."
     },
     "ai-comprehensive": {
       "label": "Kompleksowy tryb AI",

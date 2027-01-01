@@ -908,7 +908,7 @@ describe('UploadForm', () => {
       renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
       expect(
         await screen.findByText(
-          'Claude declined to make cards from that file. Turn AI off and drop it again to make a deck from its structure.'
+          'The AI declined to make cards from that file. Turn AI off and drop it again to make a deck from its structure.'
         )
       ).toBeInTheDocument();
       expect(
@@ -1941,7 +1941,7 @@ describe('UploadForm Google Drive picker interaction', () => {
       ).toBeGreaterThan(0);
       expect(
         screen.queryByText(
-          'Claude can write this deck from the same file, free with your gift credits.'
+          'AI can write this deck from the same file, free with your gift credits.'
         )
       ).toBeNull();
     } finally {
@@ -3477,7 +3477,7 @@ describe('UploadForm analytics events', () => {
 
       const panel = container.querySelector(`#${panelId}`);
       expect(panel?.getAttribute('aria-label')).toBe(
-        'Talk to Claude about this file'
+        'Talk to the AI about this file'
       );
       expect(
         screen
@@ -3519,7 +3519,7 @@ describe('UploadForm analytics events', () => {
     await waitFor(() => {
       const toggle = container.querySelector('button[aria-expanded]');
       expect(toggle).not.toBeNull();
-      expect(toggle?.textContent).toContain('Ask Claude about this file');
+      expect(toggle?.textContent).toContain('Ask AI about this file');
       expect(toggle?.getAttribute('aria-controls')).toBe(
         'empty-deck-chat-panel'
       );
@@ -3614,7 +3614,7 @@ describe('UploadForm analytics events', () => {
     const panel = container.querySelector('#empty-deck-chat-panel');
     expect(
       panel === null ||
-        panel.getAttribute('aria-label') === 'Talk to Claude about this file'
+        panel.getAttribute('aria-label') === 'Talk to the AI about this file'
     ).toBe(true);
   });
 
@@ -9203,7 +9203,7 @@ describe('UploadForm thin-deck notice', () => {
 
     expect(
       await screen.findByText(
-        'Only 2 cards came from this file. Claude can write more cards from it on a paid plan.'
+        'Only 2 cards came from this file. AI can write more cards from it on a paid plan.'
       )
     ).toBeInTheDocument();
     expect(vi.mocked(track)).toHaveBeenCalledWith('thin_deck_notice_shown', {
@@ -9225,12 +9225,12 @@ describe('UploadForm thin-deck notice', () => {
 
     expect(
       await screen.findByText(
-        'Only 1 card came from this file. Claude can write more cards from it on a paid plan.'
+        'Only 1 card came from this file. AI can write more cards from it on a paid plan.'
       )
     ).toBeInTheDocument();
   });
 
-  it('shows the turn-on copy for a paying user with Claude off and some credits left', async () => {
+  it('shows the turn-on copy for a paying user with AI off and some credits left', async () => {
     setUserLocals(payingData);
     stubSuccess({ 'X-Card-Count': '2' });
     const deckFetch = globalThis.fetch;
@@ -9265,7 +9265,7 @@ describe('UploadForm thin-deck notice', () => {
 
     expect(
       await screen.findByText(
-        'Only 2 cards came from this file. Turn on Claude cards above and convert again to get more.'
+        'Only 2 cards came from this file. Turn on AI cards above and convert again to get more.'
       )
     ).toBeInTheDocument();
     expect(vi.mocked(track)).toHaveBeenCalledWith('thin_deck_notice_shown', {
@@ -9294,7 +9294,7 @@ describe('UploadForm thin-deck notice', () => {
 
     expect(
       await screen.findByText(
-        'Only 2 cards came from this file. Turn on Claude cards above and convert again to get more.'
+        'Only 2 cards came from this file. Turn on AI cards above and convert again to get more.'
       )
     ).toBeInTheDocument();
     expect(
@@ -9314,7 +9314,7 @@ describe('UploadForm thin-deck notice', () => {
   }
 
   const TURN_ON_COPY =
-    'Only 2 cards came from this file. Turn on Claude cards above and convert again to get more.';
+    'Only 2 cards came from this file. Turn on AI cards above and convert again to get more.';
 
   // Fake time moves only when a test moves it, in small steps, so a slow
   // machine cannot run the two-second wait out early.
@@ -9435,7 +9435,7 @@ describe('UploadForm thin-deck notice', () => {
 
     expect(
       await screen.findByText(
-        'Only 2 cards came from this file. Turn on Claude cards above and convert again to get more.'
+        'Only 2 cards came from this file. Turn on AI cards above and convert again to get more.'
       )
     ).toBeInTheDocument();
     expect(
@@ -9443,7 +9443,7 @@ describe('UploadForm thin-deck notice', () => {
     ).toBeNull();
   });
 
-  it('hides the notice when Claude cards are already on', async () => {
+  it('hides the notice when AI cards are already on', async () => {
     setUserLocals(payingData);
     stubSuccess({ 'X-Card-Count': '2' });
 
@@ -9882,7 +9882,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(globalThis.URL.createObjectURL).toHaveBeenCalled();
     await settle();
     expect(
-      screen.queryByRole('button', { name: 'Rebuild with Claude' })
+      screen.queryByRole('button', { name: 'Rebuild with AI' })
     ).toBeNull();
     expect(screen.queryByText(/made without AI/)).toBeNull();
     expect(retiredRebuildEvents()).toEqual([]);
@@ -9966,7 +9966,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
-  it('sends a pass holder converting a PDF with AI on to the background job with Claude on', async () => {
+  it('sends a pass holder converting a PDF with AI on to the background job with AI on', async () => {
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     const locationStub = stubLeavingPage();
     const fetchMock = stubServer([asyncJobAccepted]);
@@ -9987,7 +9987,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     { credits: 25, balance: 'a low balance of 25 credits' },
     { credits: 1347, balance: 'plenty of credits' },
   ])(
-    'tells a paying account with $balance to turn on Claude cards on a thin PDF deck',
+    'tells a paying account with $balance to turn on AI cards on a thin PDF deck',
     async ({ credits }) => {
       const fetchMock = stubServer([deckResponse(2)], credits);
       const { container } = renderUploadForm(
@@ -9997,12 +9997,12 @@ describe('UploadForm deck result and resends of kept files', () => {
 
       expect(
         await screen.findByText(
-          'Only 2 cards came from this file. Turn on Claude cards above and convert again to get more.'
+          'Only 2 cards came from this file. Turn on AI cards above and convert again to get more.'
         )
       ).toBeInTheDocument();
       expect(callsTo(fetchMock, '/api/ai/credits').length).toBeGreaterThan(0);
       expect(
-        screen.queryByRole('button', { name: 'Rebuild with Claude' })
+        screen.queryByRole('button', { name: 'Rebuild with AI' })
       ).toBeNull();
       expect(retiredRebuildEvents()).toEqual([]);
     }
@@ -10041,14 +10041,14 @@ describe('UploadForm deck result and resends of kept files', () => {
     );
     expect(
       await screen.findByText(
-        'Only 2 cards came from this file. Claude can write more with AI credits.'
+        'Only 2 cards came from this file. AI can write more cards from it with AI credits.'
       )
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Buy 250 credits for $5' })
     ).toBeInTheDocument();
     await settle();
-    expect(screen.queryByText(/Turn on Claude cards above/)).toBeNull();
+    expect(screen.queryByText(/Turn on AI cards above/)).toBeNull();
   });
 
   it('keeps the turn-on notice on a thin .txt deck', async () => {
@@ -10060,7 +10060,7 @@ describe('UploadForm deck result and resends of kept files', () => {
 
     expect(
       await screen.findByText(
-        'Only 1 card came from this file. Turn on Claude cards above and convert again to get more.'
+        'Only 1 card came from this file. Turn on AI cards above and convert again to get more.'
       )
     ).toBeInTheDocument();
   });
@@ -10716,7 +10716,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     ).toBeInTheDocument();
   });
 
-  it("sends the PDF back with Claude on from the PDF question's Make cards with AI", async () => {
+  it("sends the PDF back with AI on from the PDF question's Make cards with AI", async () => {
     stubLeavingPage();
     const fetchMock = stubServer([pdfQuestion, asyncJobAccepted]);
     const { container } = renderUploadForm(
@@ -10761,7 +10761,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     ).toBeInTheDocument();
   });
 
-  it('sends a Claude resend with Claude even while this browser makes two pages one card', async () => {
+  it('sends a Claude resend with AI even while this browser makes two pages one card', async () => {
     globalThis.localStorage.setItem('pdf-page-pairs', 'true');
     stubLeavingPage();
     const fetchMock = stubServer([pdfQuestion, asyncJobAccepted]);
@@ -11076,7 +11076,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
-  it('resumes an interrupted Claude resend with Claude on and two pages make one card off', async () => {
+  it('resumes an interrupted Claude resend with AI on and two pages make one card off', async () => {
     stubLeavingPage();
     const fetchMock = stubServer([
       pdfQuestion,
@@ -11515,7 +11515,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       );
       await submitFiles(first.container, ['notes.docx']);
       fireEvent.click(
-        await screen.findByRole('radio', { name: 'Let Claude write the cards' })
+        await screen.findByRole('radio', { name: 'Let AI write the cards' })
       );
       fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
       const claudePick = await nthUpload(fetchMock, 2);
@@ -13490,7 +13490,7 @@ describe('UploadForm deck result and resends of kept files', () => {
 
   describe('making the same deck again with the free AI gift', () => {
     const REDO_LINE =
-      'Claude can write this deck from the same file, free with your gift credits.';
+      'AI can write this deck from the same file, free with your gift credits.';
     const activeGift = {
       state: 'claimed',
       credits: 100,
@@ -13612,7 +13612,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       await submitFiles(container, ['notes.pdf']);
 
       const redo = await screen.findByRole('button', {
-        name: 'Make it with Claude',
+        name: 'Make it with AI',
       });
       const makeAnother = screen.getByRole('button', {
         name: 'Make another deck',
@@ -13623,16 +13623,14 @@ describe('UploadForm deck result and resends of kept files', () => {
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('offers a free account holding unused gift credits one action that sends the same file with Claude on', async () => {
+    it('offers a free account holding unused gift credits one action that sends the same file with AI on', async () => {
       stubLeavingPage();
       const fetchMock = stubServer([eligibleDeck(64), asyncJobAccepted]);
       const { container } = renderWithHeaderGift(activeGift);
       await submitFiles(container, ['notes.pdf']);
 
       expect(await screen.findByText(REDO_LINE)).toBeInTheDocument();
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Make it with Claude' })
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Make it with AI' }));
 
       await waitFor(() =>
         expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
@@ -13796,7 +13794,7 @@ describe('UploadForm deck result and resends of kept files', () => {
         const first = renderWithHeaderGift(activeGift);
         await submitFiles(first.container, ['notes.pdf']);
         fireEvent.click(
-          await screen.findByRole('button', { name: 'Make it with Claude' })
+          await screen.findByRole('button', { name: 'Make it with AI' })
         );
         await waitFor(() =>
           expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
@@ -13921,7 +13919,7 @@ describe('UploadForm deck result and resends of kept files', () => {
 
       expect(
         await screen.findByText(
-          'Only 2 cards came from this file. Claude can write more cards from it on a paid plan.'
+          'Only 2 cards came from this file. AI can write more cards from it on a paid plan.'
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(REDO_LINE)).toBeNull();
@@ -14008,7 +14006,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     });
 
     it.each([
-      ['with Claude off', boughtCredits(true), false],
+      ['with AI off', boughtCredits(true), false],
       ['once the credits no longer pay', boughtCredits(false), true],
     ])('keeps the wall %s, as for any free account', (_case, credits, aiOn) => {
       const { container } = renderWithCredits(credits, aiOn);
@@ -16944,7 +16942,7 @@ describe('UploadForm folded toggles notice, signed in', () => {
       name: 'Make cards from the inner toggles too',
     });
     expect(
-      screen.queryByRole('button', { name: 'Rebuild with Claude' })
+      screen.queryByRole('button', { name: 'Rebuild with AI' })
     ).toBeNull();
     await act(async () => {
       promote.click();

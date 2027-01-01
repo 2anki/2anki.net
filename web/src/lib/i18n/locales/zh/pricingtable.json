@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "转换额度",
-    "ai": "AI（Claude）",
+    "ai": "AI",
     "studyTools": "学习工具",
     "syncSupport": "支持",
     "billing": "计费"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Anki → Notion 笔记",
     "aiCredits": "AI 积分",
     "aiFlashcards": "由 PDF 和文档生成 AI 闪卡",
-    "photoToDeck": "照片转牌组（Claude Vision）",
+    "photoToDeck": "照片转牌组",
     "aiMcq": "AI 选择题（MCQ）",
     "aiCardTemplate": "AI 卡片模板草拟",
     "imageOcclusion": "图片遮挡",

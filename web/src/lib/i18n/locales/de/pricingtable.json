@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "Konvertierungslimits",
-    "ai": "KI (Claude)",
+    "ai": "KI",
     "studyTools": "Lernwerkzeuge",
     "syncSupport": "Support",
     "billing": "Abrechnung"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Anki → Notion Notizen",
     "aiCredits": "KI-Credits",
     "aiFlashcards": "KI-Karteikarten aus PDFs und Dokumenten",
-    "photoToDeck": "Foto zu Deck (Claude Vision)",
+    "photoToDeck": "Foto zu Deck",
     "aiMcq": "KI-Multiple-Choice (MCQ)",
     "aiCardTemplate": "KI-Kartenvorlagen-Entwurf",
     "imageOcclusion": "Bildausblendung",

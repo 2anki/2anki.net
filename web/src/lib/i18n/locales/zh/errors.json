@@ -167,14 +167,14 @@
     },
     "ai_credits_exhausted": {
       "title": "你的 AI 积分已用完。",
-      "detail": "额度重置后，AI 积分会恢复。关闭 Claude 卡片，即可用标准解析器立即转换。"
+      "detail": "额度重置后，AI 积分会恢复。关闭 AI 卡片，即可用标准解析器立即转换。"
     },
     "deck_builder_crash": {
       "title": "我们这边在生成此牌组时出了问题。",
       "detail": "请重试。如果仍然失败，请发邮件到 support@2anki.net。"
     },
     "claude_refusal": {
-      "title": "Claude 拒绝用此文件生成卡片。",
+      "title": "AI 拒绝用此文件生成卡片。",
       "detail": "如果你为 PDF 转换添加了用户指令，请在“设置”的“PDF 和 AI”中删除，然后重试。如果问题持续出现，请发邮件到 support@2anki.net。"
     },
     "nested_too_deeply": {

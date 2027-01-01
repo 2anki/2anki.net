@@ -118,8 +118,8 @@
       "description": "Incluye los bytes de las imágenes en el mazo para que las tarjetas se vean sin conexión. Desactívalo para crear un mazo más ligero cuando las imágenes hagan que la subida supere el límite de tamaño."
     },
     "claude-ai-flashcards": {
-      "label": "Generar tarjetas con Claude AI",
-      "description": "Usa Claude AI para redactar tarjetas a partir de tu contenido. Da mejores resultados con documentos densos o sin estructura."
+      "label": "Generar tarjetas con IA",
+      "description": "Usa la IA para redactar tarjetas a partir de tu contenido. Da mejores resultados con documentos densos o sin estructura."
     },
     "ai-comprehensive": {
       "label": "Modo de IA exhaustivo",

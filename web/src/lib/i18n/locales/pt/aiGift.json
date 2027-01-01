@@ -6,30 +6,30 @@
   "balanceAlone_one": "Resta {{count}} crédito de IA grátis até {{date}}.",
   "balanceAlone_other": "Restam {{count}} créditos de IA grátis até {{date}}.",
   "feedback": {
-    "question": "Os cartões do Claude saíram como você queria?",
+    "question": "Os cartões com IA saíram como você queria?",
     "yes": "Sim",
     "no": "Não",
     "commentLabel": "O que deveria ter sido diferente? (opcional)",
     "send": "Enviar",
-    "thanks": "Obrigado. Isso nos ajuda a ajustar os cartões do Claude.",
+    "thanks": "Obrigado. Isso nos ajuda a ajustar os cartões com IA.",
     "close": "Fechar"
   },
-  "busy": "Outra conversão está usando seus créditos de IA grátis. Este baralho foi feito sem o Claude. Tente de novo quando a outra terminar.",
+  "busy": "Outra conversão está usando seus créditos de IA grátis. Este baralho foi feito sem IA. Tente de novo quando a outra terminar.",
   "busyRestart": "Outra conversão está usando seus créditos de IA grátis. Tente de novo quando ela terminar.",
-  "redo": "O Claude pode escrever este baralho com o mesmo arquivo, grátis com seus créditos de presente.",
-  "redoAction": "Fazer com o Claude",
+  "redo": "A IA pode escrever este baralho com o mesmo arquivo, grátis com seus créditos de presente.",
+  "redoAction": "Fazer com IA",
   "uploadChoiceHelp_one": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} crédito, um presente por conta.",
   "uploadChoiceHelp_other": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} créditos, um presente por conta.",
   "card": {
     "modeLabel": "Como criar seu baralho",
     "modeAsWritten": "Como está",
-    "modeClaude": "Com o Claude",
+    "modeClaude": "Com IA",
     "dropTitle": "Solte um PDF, uma foto ou notas",
-    "dropBody": "O Claude escreve os cartões",
+    "dropBody": "A IA escreve os cartões",
     "chooseFile": "Escolher arquivo",
-    "rejected": "Os cartões do Claude leem PDFs, fotos, notas e arquivos zip do Notion. Tente um desses.",
+    "rejected": "Os cartões com IA leem PDFs, fotos, notas e arquivos zip do Notion. Tente um desses.",
     "removeFile": "Remover",
-    "signupLead": "Especial de fim de ano: crie uma conta grátis e o Claude faz este baralho. Um presente por conta. Seu arquivo fica aqui.",
+    "signupLead": "Especial de fim de ano: crie uma conta grátis e a IA faz este baralho. Um presente por conta. Seu arquivo fica aqui.",
     "notKept": "Este navegador não consegue guardar seu arquivo enquanto você se cadastra. Crie sua conta e solte o arquivo de novo.",
     "footnoteSignedIn_one": "Especial de fim de ano: resta {{count}} crédito grátis",
     "footnoteSignedIn_other": "Especial de fim de ano: restam {{count}} créditos grátis",
@@ -38,7 +38,7 @@
     "returnedConvert": "Converter"
   },
   "convert": {
-    "toggle": "O Claude escreve os cartões (usa créditos)",
+    "toggle": "A IA escreve os cartões (usa créditos)",
     "convert": "Criar meu baralho",
     "left_one": "Resta {{count}} crédito.",
     "left_other": "Restam {{count}} créditos.",
@@ -46,7 +46,7 @@
     "estimate_other": "Cerca de {{count}} créditos, restam {{left}}.",
     "over_one": "Cerca de {{count}} crédito, mais do que os {{left}} que você tem.",
     "over_other": "Cerca de {{count}} créditos, mais do que os {{left}} que você tem.",
-    "stops": "O Claude para quando seus créditos acabam."
+    "stops": "A IA para quando seus créditos acabam."
   },
   "pill": {
     "credits_one": "{{count}} crédito",

@@ -13,14 +13,14 @@
   "signupLeadIn": "Oppure crea un account gratuito per salvare i tuoi mazzi e aumentare il tuo limite gratuito.",
   "resuming": "Day Pass attivo. Stiamo creando il tuo mazzo IA completo.",
   "previewError": "Impossibile creare un'anteprima IA da questo file. Crea il mazzo senza IA o prova un altro file.",
-  "choiceLabel": "Lascia che Claude scriva le carte",
+  "choiceLabel": "Lascia che l’IA scriva le carte",
   "choiceSampleHelp": "Per appunti senza titoli né toggle. Prima vedi un campione gratuito.",
-  "choiceConsent": "Claude (Anthropic) legge il testo del tuo file per scrivere le carte.",
+  "choiceConsent": "Il tuo file va all’API di Anthropic per scrivere le carte. Anthropic non addestra i suoi modelli sui dati dell’API. Senza la spunta, 2anki non invia nulla all’IA.",
   "choicePrivacy": "Informativa sulla privacy",
   "unavailableNotice": "L'anteprima IA non è disponibile al momento, quindi ecco delle carte basate sulla struttura del tuo file. Riprova con l'IA più tardi o tieni questo mazzo.",
   "resumeActiveDropAgain": "Il tuo Day Pass è attivo. Rilascia di nuovo il tuo file per ottenere tutte le carte.",
   "resumeOutOfCredits": "Il tuo Day Pass non ha più crediti IA. Accedi per aggiungere una ricarica, poi rilascia di nuovo il file.",
   "resumeEmpty": "Non abbiamo trovato carte in quel file. Prova un altro file o scrivi a support@2anki.net.",
-  "resumeDeclined": "Claude ha rifiutato di creare carte da quel file. Disattiva l'IA e rilascia di nuovo il file per creare un mazzo dalla sua struttura.",
+  "resumeDeclined": "L’IA ha rifiutato di creare carte da quel file. Disattiva l'IA e rilascia di nuovo il file per creare un mazzo dalla sua struttura.",
   "resumeError": "Qualcosa è andato storto nel completare il tuo mazzo IA. Scrivi a support@2anki.net e risolviamo."
 }

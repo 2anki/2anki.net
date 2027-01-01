@@ -201,7 +201,7 @@ test.describe('golden path @golden', () => {
     ).toBeVisible({ timeout: 10_000 });
     await expect(
       page.getByRole('listitem').filter({ hasText: 'week 3.pdf' })
-    ).toContainText('Claude declined it.');
+    ).toContainText('The AI declined it.');
     await page.waitForLoadState('networkidle');
     expect(realErrors(errors)).toEqual([]);
   });
@@ -359,7 +359,7 @@ test.describe('golden path @golden', () => {
 
     await expect(
       page.getByText(
-        'Claude declined to make cards from that file. Turn AI off and drop it again to make a deck from its structure.'
+        'The AI declined to make cards from that file. Turn AI off and drop it again to make a deck from its structure.'
       )
     ).toBeVisible({ timeout: 10_000 });
     await expect(

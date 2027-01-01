@@ -3,29 +3,29 @@
   "balanceAfterPlan_other": "さらに無料のAIクレジットが{{count}}あり、{{date}}まで使えます。",
   "balanceAlone_other": "無料のAIクレジットが残り{{count}}あり、{{date}}まで使えます。",
   "feedback": {
-    "question": "Claudeカードは思いどおりにできましたか？",
+    "question": "AIカードは思いどおりにできましたか？",
     "yes": "はい",
     "no": "いいえ",
     "commentLabel": "どこが違っていればよかったですか？（任意）",
     "send": "送信",
-    "thanks": "ありがとうございます。Claudeカードの改善に役立てます。",
+    "thanks": "ありがとうございます。AIカードの改善に役立てます。",
     "close": "閉じる"
   },
-  "busy": "別の変換が無料のAIクレジットを使用中です。このデッキはClaudeを使わずに作成されました。もう一方が終わってから、もう一度お試しください。",
+  "busy": "別の変換が無料のAIクレジットを使用中です。このデッキはAIを使わずに作成されました。もう一方が終わってから、もう一度お試しください。",
   "busyRestart": "別の変換が無料のAIクレジットを使用中です。終わってから、もう一度お試しください。",
-  "redo": "同じファイルからClaudeがこのデッキを書けます。プレゼントのクレジットで無料です。",
-  "redoAction": "Claudeで作る",
+  "redo": "同じファイルからAIがこのデッキを書けます。プレゼントのクレジットで無料です。",
+  "redoAction": "AIで作る",
   "uploadChoiceHelp_other": "見出しやトグルのないノート向けです。ホリデー特典（{{date}}まで）：アカウントがあれば{{count}}クレジット無料（1アカウントにつき1回）。",
   "card": {
     "modeLabel": "デッキの作り方",
     "modeAsWritten": "書いたとおり",
-    "modeClaude": "Claudeで",
+    "modeClaude": "AIで",
     "dropTitle": "PDF、写真、ノートをドロップ",
-    "dropBody": "Claude がカードを書きます",
+    "dropBody": "AI がカードを書きます",
     "chooseFile": "ファイルを選択",
-    "rejected": "Claude のカードが読めるのは PDF、写真、ノート、Notion の zip ファイルです。いずれかをお試しください。",
+    "rejected": "AI カードが読めるのは PDF、写真、ノート、Notion の zip ファイルです。いずれかをお試しください。",
     "removeFile": "削除",
-    "signupLead": "ホリデー特典：無料アカウントを作成すると、Claude がこのデッキを作ります。1アカウントにつき1回です。ファイルはここに残ります。",
+    "signupLead": "ホリデー特典：無料アカウントを作成すると、AI がこのデッキを作ります。1アカウントにつき1回です。ファイルはここに残ります。",
     "notKept": "このブラウザでは、登録中にファイルを保持できません。アカウントを作成してから、もう一度ファイルをドロップしてください。",
     "footnoteSignedIn_other": "ホリデー特典：無料クレジット残り {{count}}",
     "returnedLine": "このアップロードには無料 AI クレジットを使えないため、通常の方法で変換されます。",
@@ -33,12 +33,12 @@
     "returnedConvert": "変換"
   },
   "convert": {
-    "toggle": "Claude がカードを書きます（クレジットを使います）",
+    "toggle": "AI がカードを書きます（クレジットを使います）",
     "convert": "デッキを作成",
     "left_other": "残り {{count}} クレジット。",
     "estimate_other": "約 {{count}} クレジット、残り {{left}}。",
     "over_other": "約 {{count}} クレジットで、残りの {{left}} を超えます。",
-    "stops": "クレジットを使い切ると Claude は止まります。"
+    "stops": "クレジットを使い切ると AI は止まります。"
   },
   "pill": {
     "credits_other": "{{count}} クレジット",

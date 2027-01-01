@@ -31,7 +31,7 @@ export const AI_GIFT_BUSY_WARNING_CODE = 'ai-gift-busy';
 
 export const AI_GIFT_BUSY_WARNING_TEXT =
   'Another conversion is using your free AI credits. This deck was made ' +
-  'without Claude. Try again when the other one finishes.';
+  'without AI. Try again when the other one finishes.';
 
 // The same for an upload paid with bought credits: another conversion of the
 // account holds the marker, and the credits are still there.
@@ -39,7 +39,7 @@ export const AI_CREDITS_BUSY_WARNING_CODE = 'ai-credits-busy';
 
 export const AI_CREDITS_BUSY_WARNING_TEXT =
   'Another conversion is using your AI credits. This deck was made without ' +
-  'Claude. Try again when the other one finishes.';
+  'AI. Try again when the other one finishes.';
 
 export type AiCreditsWarningAudience = CreditWindowReset | 'signed-out-pass';
 

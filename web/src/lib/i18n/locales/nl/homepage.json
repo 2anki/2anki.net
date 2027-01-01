@@ -125,7 +125,7 @@
     "notesQuestion": "Hoe schrijf ik mijn aantekeningen zodat ze kaarten worden?",
     "notesAnswer": "Zet in Notion de vraag in de titel van een toggle en het antwoord in de toggle. Schrijf in andere bestanden vraag-en-antwoordparen, of gebruik koppen met het antwoord eronder.",
     "claudeQuestion": "Mijn aantekeningen hebben geen toggles of koppen. Werkt het toch?",
-    "claudeAnswer": "Vink ‘{{choice}}’ aan. Claude (Anthropic) leest de tekst in je bestand en schrijft de kaarten, en je ziet eerst een gratis voorbeeld. Het werkt op AI-credits, die bij elke pass en bij Pro zitten.",
+    "claudeAnswer": "Vink ‘{{choice}}’ aan. AI leest de tekst in je bestand en schrijft de kaarten, en je ziet eerst een gratis voorbeeld. Het werkt op AI-credits, die bij elke pass en bij Pro zitten.",
     "typesQuestion": "Kan het cloze- en meerkeuzekaarten maken?",
     "typesAnswer": "Ja. 2anki maakt basis-, cloze-, typ-het-antwoord- en meerkeuzekaarten, en in de <page>kaartopties</page> kies je hoe de voor- en achterkant eruitzien.",
     "cancelAnswer": "Ja, met één klik vanuit je account. Passes zijn een eenmalige betaling, dus er valt niets op te zeggen."

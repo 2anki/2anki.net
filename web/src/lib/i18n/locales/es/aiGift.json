@@ -6,30 +6,30 @@
   "balanceAlone_one": "Te queda {{count}} crédito de IA gratis hasta el {{date}}.",
   "balanceAlone_other": "Te quedan {{count}} créditos de IA gratis hasta el {{date}}.",
   "feedback": {
-    "question": "¿Las tarjetas de Claude quedaron como querías?",
+    "question": "¿Las tarjetas con IA quedaron como querías?",
     "yes": "Sí",
     "no": "No",
     "commentLabel": "¿Qué debería haber sido diferente? (opcional)",
     "send": "Enviar",
-    "thanks": "Gracias. Esto nos ayuda a ajustar las tarjetas de Claude.",
+    "thanks": "Gracias. Esto nos ayuda a ajustar las tarjetas con IA.",
     "close": "Cerrar"
   },
-  "busy": "Otra conversión está usando tus créditos de IA gratis. Este mazo se hizo sin Claude. Vuelve a intentarlo cuando termine la otra.",
+  "busy": "Otra conversión está usando tus créditos de IA gratis. Este mazo se hizo sin IA. Vuelve a intentarlo cuando termine la otra.",
   "busyRestart": "Otra conversión está usando tus créditos de IA gratis. Vuelve a intentarlo cuando termine.",
-  "redo": "Claude puede escribir este mazo con el mismo archivo, gratis con tus créditos de regalo.",
-  "redoAction": "Hacerlo con Claude",
+  "redo": "La IA puede escribir este mazo con el mismo archivo, gratis con tus créditos de regalo.",
+  "redoAction": "Hacerlo con IA",
   "uploadChoiceHelp_one": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} crédito, un regalo por cuenta.",
   "uploadChoiceHelp_other": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} créditos, un regalo por cuenta.",
   "card": {
     "modeLabel": "Cómo crear tu mazo",
     "modeAsWritten": "Tal como está",
-    "modeClaude": "Con Claude",
+    "modeClaude": "Con IA",
     "dropTitle": "Suelta un PDF, una foto o apuntes",
-    "dropBody": "Claude escribe las tarjetas",
+    "dropBody": "La IA escribe las tarjetas",
     "chooseFile": "Elegir archivo",
-    "rejected": "Las tarjetas de Claude leen PDF, fotos, apuntes y archivos zip de Notion. Prueba con uno de esos.",
+    "rejected": "Las tarjetas con IA leen PDF, fotos, apuntes y archivos zip de Notion. Prueba con uno de esos.",
     "removeFile": "Quitar",
-    "signupLead": "Especial de fiestas: crea una cuenta gratis y Claude hará este mazo. Un regalo por cuenta. Tu archivo se queda aquí.",
+    "signupLead": "Especial de fiestas: crea una cuenta gratis y la IA hará este mazo. Un regalo por cuenta. Tu archivo se queda aquí.",
     "notKept": "Este navegador no puede guardar tu archivo mientras te registras. Crea tu cuenta y vuelve a soltar el archivo.",
     "footnoteSignedIn_one": "Especial de fiestas: te queda {{count}} crédito gratis",
     "footnoteSignedIn_other": "Especial de fiestas: te quedan {{count}} créditos gratis",
@@ -38,7 +38,7 @@
     "returnedConvert": "Convertir"
   },
   "convert": {
-    "toggle": "Claude escribe las tarjetas (usa créditos)",
+    "toggle": "La IA escribe las tarjetas (usa créditos)",
     "convert": "Crear mi mazo",
     "left_one": "Te queda {{count}} crédito.",
     "left_other": "Te quedan {{count}} créditos.",
@@ -46,7 +46,7 @@
     "estimate_other": "Unos {{count}} créditos, te quedan {{left}}.",
     "over_one": "Unos {{count}} crédito, más de los {{left}} que te quedan.",
     "over_other": "Unos {{count}} créditos, más de los {{left}} que te quedan.",
-    "stops": "Claude se detiene cuando se acaban tus créditos."
+    "stops": "La IA se detiene cuando se acaban tus créditos."
   },
   "pill": {
     "credits_one": "{{count}} crédito",

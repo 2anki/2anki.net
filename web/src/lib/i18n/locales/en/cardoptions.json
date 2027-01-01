@@ -118,8 +118,8 @@
       "description": "Pack image bytes into the deck so cards render offline. Turn off to ship a leaner deck when images are pushing the upload over the size cap."
     },
     "claude-ai-flashcards": {
-      "label": "Generate flashcards with Claude AI",
-      "description": "Use Claude AI to draft cards from your content. Produces stronger results on dense or unstructured documents."
+      "label": "Generate flashcards with AI",
+      "description": "Use AI to draft cards from your content. Produces stronger results on dense or unstructured documents."
     },
     "ai-comprehensive": {
       "label": "Comprehensive AI mode",

@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "Conversielimieten",
-    "ai": "AI (Claude)",
+    "ai": "AI",
     "studyTools": "Studiehulpmiddelen",
     "syncSupport": "Ondersteuning",
     "billing": "Facturering"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "Anki → Notion notities",
     "aiCredits": "AI-credits",
     "aiFlashcards": "AI-flashcards uit PDF's en documenten",
-    "photoToDeck": "Foto naar deck (Claude Vision)",
+    "photoToDeck": "Foto naar deck",
     "aiMcq": "AI-meerkeuze (MCQ)",
     "aiCardTemplate": "AI-kaartsjablonen opstellen",
     "imageOcclusion": "Afbeeldingsocclusie",

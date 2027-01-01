@@ -118,8 +118,8 @@
       "description": "将图片数据打包进牌组，使卡片可离线显示。当图片导致上传超出大小上限时，可关闭此项以得到更精简的牌组。"
     },
     "claude-ai-flashcards": {
-      "label": "用 Claude AI 生成闪卡",
-      "description": "使用 Claude AI 根据你的内容草拟卡片。对内容密集或缺乏结构的文档效果更好。"
+      "label": "用 AI 生成闪卡",
+      "description": "使用 AI 根据你的内容草拟卡片。对内容密集或缺乏结构的文档效果更好。"
     },
     "ai-comprehensive": {
       "label": "全面 AI 模式",

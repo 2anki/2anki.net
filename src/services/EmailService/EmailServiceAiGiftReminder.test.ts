@@ -61,7 +61,7 @@ describe('AI gift reminder email', () => {
     expect(msg.text).toBe(
       [
         'You still have 100 free AI credits on 2anki. They end on 2 January 2027 at 12:00 UTC.',
-        'Upload notes, a PDF, or slides, and Claude writes the flashcards.',
+        'Upload notes, a PDF, or slides, and AI writes the flashcards.',
         'Upload a file: https://2anki.net/r/email?t=tok-gift&c=ai_gift_reminder&to=/upload',
         'Questions? Reply to this email.',
         'The 2anki Team',

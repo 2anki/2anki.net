@@ -133,7 +133,7 @@
   "pages": {
     "ai-flashcard-generator": {
       "h1": "Generador de tarjetas con IA para tus PDF, diapositivas y apuntes",
-      "subhead": "Sube un PDF, diapositivas o apuntes y Claude escribe las tarjetas. Sin cuenta, con un PDF, un archivo Markdown o uno de texto ves gratis una muestra de tarjetas con IA. El mazo completo con IA viene con cualquier plan de pago, desde un Day Pass.",
+      "subhead": "Sube un PDF, diapositivas o apuntes y la IA escribe las tarjetas. Sin cuenta, con un PDF, un archivo Markdown o uno de texto ves gratis una muestra de tarjetas con IA. El mazo completo con IA viene con cualquier plan de pago, desde un Day Pass.",
       "steps": {
         "0": {
           "title": "Suelta tu archivo",
@@ -151,7 +151,7 @@
       "faqs": {
         "0": {
           "q": "¿Qué hace la IA?",
-          "a": "Claude lee el texto de lo que subes y escribe tarjetas de pregunta y respuesta a partir de él. Trabaja con tu archivo, no con el nombre de un tema, así que las tarjetas coinciden con lo que estudiaste. Activa «Generar tarjetas con Claude AI» en las opciones de subida."
+          "a": "La IA lee el texto de lo que subes y escribe tarjetas de pregunta y respuesta a partir de él. Trabaja con tu archivo, no con el nombre de un tema, así que las tarjetas coinciden con lo que estudiaste. Activa «Generar tarjetas con IA» en las opciones de subida."
         },
         "1": {
           "q": "¿La IA es gratis?",

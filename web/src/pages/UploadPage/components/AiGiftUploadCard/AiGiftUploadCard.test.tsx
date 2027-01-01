@@ -132,7 +132,7 @@ function eventsNamed(name: string) {
 }
 
 const chooseAi = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'With Claude' }));
+  fireEvent.click(screen.getByRole('button', { name: 'With AI' }));
 const chooseNotion = () =>
   fireEvent.click(screen.getByRole('button', { name: 'As written' }));
 
@@ -192,7 +192,7 @@ describe('the upload card with the gift off or not for this account', () => {
     renderCard(false);
 
     await waitFor(() => expect(getAiGift).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'With AI' })).toBeNull();
     expect(screen.queryByText('Free')).toBeNull();
     expect(screen.queryByLabelText('Email')).toBeNull();
     expect(screen.getByTestId('upload-form')).toBeVisible();
@@ -255,7 +255,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
     dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
     expect(
       await screen.findByText(
-        'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
+        'Holiday special: create a free account and AI makes this deck. One gift per account. Your file stays right here.'
       )
     ).toBeInTheDocument();
     expect(eventsNamed('file_dropped')).toEqual([
@@ -279,7 +279,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
       file('lecture.pdf'),
     ]);
     await screen.findByText(
-      'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
+      'Holiday special: create a free account and AI makes this deck. One gift per account. Your file stays right here.'
     );
     await act(async () => {});
     const eventsBefore = vi.mocked(track).mock.calls.length;
@@ -288,7 +288,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
 
     expect(
       screen.queryByText(
-        'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
+        'Holiday special: create a free account and AI makes this deck. One gift per account. Your file stays right here.'
       )
     ).toBeNull();
     expect(screen.queryByText('lecture.pdf')).toBeNull();
@@ -357,13 +357,13 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
     await openAiDropzone();
 
     expect(screen.getByText('Drop a PDF, photo or notes')).toBeInTheDocument();
-    expect(screen.getByText('Claude writes the cards')).toBeInTheDocument();
+    expect(screen.getByText('AI writes the cards')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Choose file' })).toHaveLength(
       1
     );
     expect(screen.getByTestId('upload-form')).not.toBeVisible();
     expect(screen.queryByRole('group')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'With AI' })).toBeNull();
     expect(screen.queryByText(/Free account needed/)).toBeNull();
   });
 
@@ -388,7 +388,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
       expect(screen.getByText('2 KB')).toBeInTheDocument();
       expect(
         await screen.findByText(
-          'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
+          'Holiday special: create a free account and AI makes this deck. One gift per account. Your file stays right here.'
         )
       ).toBeInTheDocument();
       expect(screen.getByLabelText('Email')).toBeInTheDocument();
@@ -420,7 +420,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
 
       expect(
         screen.getByText(
-          'Claude cards read PDFs, photos, notes and Notion zip files. Try one of those.'
+          'AI cards read PDFs, photos, notes and Notion zip files. Try one of those.'
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(name)).toBeNull();
@@ -498,7 +498,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
     expect(await screen.findByText('lecture.txt')).toBeInTheDocument();
     expect(
       await screen.findByRole('switch', {
-        name: 'Claude writes the cards (uses credits)',
+        name: 'AI writes the cards (uses credits)',
       })
     ).toBeChecked();
   });
@@ -644,12 +644,12 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(
       await screen.findByRole('switch', {
-        name: 'Claude writes the cards (uses credits)',
+        name: 'AI writes the cards (uses credits)',
       })
     ).toBeChecked();
     expect(
       screen.getByText(
-        'About 15 credits, 100 left. Claude stops when your credits run out.'
+        'About 15 credits, 100 left. AI stops when your credits run out.'
       )
     ).toBeInTheDocument();
     expect(
@@ -669,12 +669,12 @@ describe('the convert step for an account with gift credits', () => {
     ]);
   });
 
-  it('shows no number for a PDF, only what is left and that Claude stops', async () => {
+  it('shows no number for a PDF, only what is left and that AI stops', async () => {
     await dropInAiMode([file('scan.pdf', 2_000_000)]);
 
     expect(
       await screen.findByText(
-        '100 credits left. Claude stops when your credits run out.'
+        '100 credits left. AI stops when your credits run out.'
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('switch')).toBeChecked();
@@ -685,7 +685,7 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(
       await screen.findByText(
-        'About 120 credits, more than the 100 you have left. Claude stops when your credits run out.'
+        'About 120 credits, more than the 100 you have left. AI stops when your credits run out.'
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('switch')).not.toBeChecked();
@@ -764,7 +764,7 @@ describe('the convert step for an account with gift credits', () => {
     expect(screen.getByText('export.zip')).toBeInTheDocument();
   });
 
-  it('says Claude writes the cards on the switch for a Notion zip chosen in As written mode', async () => {
+  it('says AI writes the cards on the switch for a Notion zip chosen in As written mode', async () => {
     renderCard(true);
     await screen.findByRole('group');
     expect(
@@ -777,7 +777,7 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(
       await screen.findByRole('switch', {
-        name: 'Claude writes the cards (uses credits)',
+        name: 'AI writes the cards (uses credits)',
       })
     ).toBeInTheDocument();
   });
@@ -809,7 +809,7 @@ describe('the convert step for an account with gift credits', () => {
     }
   );
 
-  it('starts with the switch on for a file dropped in the With Claude mode', async () => {
+  it('starts with the switch on for a file dropped in the With AI mode', async () => {
     await dropInAiMode([file('lecture.pdf', 1_000)]);
 
     expect(await screen.findByRole('switch')).toBeChecked();
@@ -876,7 +876,7 @@ describe('the convert step for an account with gift credits', () => {
     expect(await screen.findByRole('switch')).not.toBeChecked();
     expect(
       screen.getByText(
-        'About 15 credits, 100 left. Claude stops when your credits run out.'
+        'About 15 credits, 100 left. AI stops when your credits run out.'
       )
     ).toBeInTheDocument();
   });
@@ -1387,7 +1387,7 @@ describe('the upload card in every language', () => {
   );
 
   it.each([...SUPPORTED_LANGUAGES])(
-    'names the convert switch with the dropzone line that Claude writes the cards in %s',
+    'names the convert switch with the dropzone line that AI writes the cards in %s',
     async (language) => {
       await i18n.changeLanguage(language);
       vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_IN);

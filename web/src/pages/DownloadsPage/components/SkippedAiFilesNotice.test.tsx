@@ -27,8 +27,8 @@ describe('SkippedAiFilesNotice', () => {
     ).toBeInTheDocument();
     const items = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(items).toEqual([
-      'week 3.pdf: Claude declined it. Reword or remove the part it would not answer, then upload it again.',
-      'scans.pdf: Claude found no text to make cards from. Check the file has text in it.',
+      'week 3.pdf: The AI declined it. Reword or remove the part it would not answer, then upload it again.',
+      'scans.pdf: The AI found no text to make cards from. Check the file has text in it.',
     ]);
   });
 

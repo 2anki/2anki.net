@@ -405,7 +405,7 @@ export interface HeldSourceFile {
 }
 
 const MARKDOWN_HEURISTIC_WARNING =
-  'Your Markdown file was processed using heuristic detection. For reliable results, use the nested bullet format or enable Claude AI in settings.';
+  'Your Markdown file was processed using heuristic detection. For reliable results, use the nested bullet format or turn on AI cards in settings.';
 
 const STRAY_CLOZE_WARNING_RE = /^stray-cloze:(\d+)$/;
 
@@ -2284,7 +2284,7 @@ class UploadService {
       } else if (err instanceof DeckTooLargeError) {
         const body: DeckTooLargeResponse = {
           message:
-            'This export is too large to process in one go. Try splitting it into smaller pages, removing embedded images, or enabling Claude AI in settings to process it in chunks.',
+            'This export is too large to process in one go. Try splitting it into smaller pages, removing embedded images, or turning on AI cards in settings to process it in chunks.',
         };
         return res.status(400).json(body);
       } else if (isWorkerTerminationError(err)) {

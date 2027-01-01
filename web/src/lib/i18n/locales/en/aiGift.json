@@ -6,30 +6,30 @@
   "balanceAlone_one": "{{count}} free AI credit left until {{date}}.",
   "balanceAlone_other": "{{count}} free AI credits left until {{date}}.",
   "feedback": {
-    "question": "Did the Claude cards come out the way you wanted?",
+    "question": "Did the AI cards come out the way you wanted?",
     "yes": "Yes",
     "no": "No",
     "commentLabel": "What should have been different? (optional)",
     "send": "Send",
-    "thanks": "Thanks. This helps us tune Claude cards.",
+    "thanks": "Thanks. This helps us tune AI cards.",
     "close": "Close"
   },
-  "busy": "Another conversion is using your free AI credits. This deck was made without Claude. Try again when the other one finishes.",
+  "busy": "Another conversion is using your free AI credits. This deck was made without AI. Try again when the other one finishes.",
   "busyRestart": "Another conversion is using your free AI credits. Try again when it finishes.",
-  "redo": "Claude can write this deck from the same file, free with your gift credits.",
-  "redoAction": "Make it with Claude",
+  "redo": "AI can write this deck from the same file, free with your gift credits.",
+  "redoAction": "Make it with AI",
   "uploadChoiceHelp_one": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credit, one gift per account.",
   "uploadChoiceHelp_other": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credits, one gift per account.",
   "card": {
     "modeLabel": "How to make your deck",
     "modeAsWritten": "As written",
-    "modeClaude": "With Claude",
+    "modeClaude": "With AI",
     "dropTitle": "Drop a PDF, photo or notes",
-    "dropBody": "Claude writes the cards",
+    "dropBody": "AI writes the cards",
     "chooseFile": "Choose file",
-    "rejected": "Claude cards read PDFs, photos, notes and Notion zip files. Try one of those.",
+    "rejected": "AI cards read PDFs, photos, notes and Notion zip files. Try one of those.",
     "removeFile": "Remove",
-    "signupLead": "Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.",
+    "signupLead": "Holiday special: create a free account and AI makes this deck. One gift per account. Your file stays right here.",
     "notKept": "This browser can't keep your file while you sign up. Create your account, then drop the file again.",
     "footnoteSignedIn_one": "Holiday special: {{count}} free credit left",
     "footnoteSignedIn_other": "Holiday special: {{count}} free credits left",
@@ -38,7 +38,7 @@
     "returnedConvert": "Convert"
   },
   "convert": {
-    "toggle": "Claude writes the cards (uses credits)",
+    "toggle": "AI writes the cards (uses credits)",
     "convert": "Make my deck",
     "left_one": "{{count}} credit left.",
     "left_other": "{{count}} credits left.",
@@ -46,7 +46,7 @@
     "estimate_other": "About {{count}} credits, {{left}} left.",
     "over_one": "About {{count}} credit, more than the {{left}} you have left.",
     "over_other": "About {{count}} credits, more than the {{left}} you have left.",
-    "stops": "Claude stops when your credits run out."
+    "stops": "AI stops when your credits run out."
   },
   "pill": {
     "credits_one": "{{count}} credit",

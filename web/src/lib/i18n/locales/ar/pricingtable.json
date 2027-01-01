@@ -14,7 +14,7 @@
   },
   "groups": {
     "conversionLimits": "حدود التحويل",
-    "ai": "الذكاء الاصطناعي (Claude)",
+    "ai": "الذكاء الاصطناعي",
     "studyTools": "أدوات الدراسة",
     "syncSupport": "الدعم",
     "billing": "الفوترة"
@@ -27,7 +27,7 @@
     "ankiNotionNotes": "ملاحظات Anki → Notion",
     "aiCredits": "أرصدة الذكاء الاصطناعي",
     "aiFlashcards": "بطاقات تعليمية بالذكاء الاصطناعي من ملفات PDF والمستندات",
-    "photoToDeck": "من صورة إلى رزمة (Claude Vision)",
+    "photoToDeck": "من صورة إلى رزمة",
     "aiMcq": "اختيار من متعدد بالذكاء الاصطناعي (MCQ)",
     "aiCardTemplate": "صياغة قوالب البطاقات بالذكاء الاصطناعي",
     "imageOcclusion": "حجب أجزاء من الصورة",
