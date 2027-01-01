@@ -416,9 +416,11 @@ async function convertFile(
         name: `${file.name}.html`,
         contents: await convertImageToHTML(
           (file.contents as Buffer).toString('base64'),
-          input.userId ?? null,
-          input.requestId,
-          input.anonymousPassId ?? null
+          {
+            userId: input.userId ?? null,
+            anonymousPassId: input.anonymousPassId ?? null,
+            requestId: input.requestId,
+          }
         ),
       };
       console.log('[PrepareDeck] convertFile image', {

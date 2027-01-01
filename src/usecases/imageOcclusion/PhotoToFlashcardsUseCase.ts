@@ -17,7 +17,10 @@ import {
   withAiBudget,
 } from '../../lib/claude/aiSpendGuard';
 import { errorName } from '../../lib/log/errorName';
-import { resolveCardModelProvider } from '../../lib/claude/providers/resolveCardModelProvider';
+import {
+  aiProviderSubjectOf,
+  resolveCardModelProvider,
+} from '../../lib/claude/providers/resolveCardModelProvider';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
 import {
   countVisionTokens,
@@ -865,7 +868,7 @@ export class PhotoToFlashcardsUseCase {
     }
 
     const provider = await resolveCardModelProvider(
-      userId,
+      aiProviderSubjectOf(userId),
       getAnthropicClient()
     );
     const mcqEnabled = (input.mcqEnabled ?? false) && input.isPaying;
@@ -1143,7 +1146,7 @@ export class PhotoToFlashcardsUseCase {
     };
 
     const provider = await resolveCardModelProvider(
-      userId,
+      aiProviderSubjectOf(userId),
       getAnthropicClient()
     );
     let rawText: string;

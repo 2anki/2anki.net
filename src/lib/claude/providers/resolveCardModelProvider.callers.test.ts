@@ -159,10 +159,10 @@ const surfaces = [
   {
     name: 'file conversion',
     run: () =>
-      convertImageToHTML(
-        Buffer.from('fake image bytes').toString('base64'),
-        USER
-      ),
+      convertImageToHTML(Buffer.from('fake image bytes').toString('base64'), {
+        userId: USER,
+        anonymousPassId: null,
+      }),
   },
   {
     name: 'photo to deck',

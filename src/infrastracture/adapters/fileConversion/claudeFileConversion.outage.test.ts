@@ -77,7 +77,7 @@ async function convertFilesFourAtATime(client: Anthropic): Promise<void> {
         client,
         'system prompt',
         [{ type: 'text', text: `file ${index}` }],
-        { userId: USER }
+        { userId: USER, anonymousPassId: null }
       ).catch(() => undefined);
     }
   };

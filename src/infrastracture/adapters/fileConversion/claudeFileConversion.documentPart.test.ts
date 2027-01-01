@@ -103,9 +103,7 @@ describe('convertWithClaude as a part of a document', () => {
         client,
         'system prompt',
         [{ type: 'text', text: 'f' }],
-        {
-          userId: USER,
-        }
+        { userId: USER, anonymousPassId: null }
       );
     const files = [convertFile(), convertFile(), convertFile()];
     await vi.advanceTimersByTimeAsync(0);

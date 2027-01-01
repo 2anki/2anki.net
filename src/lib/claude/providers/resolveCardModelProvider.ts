@@ -30,12 +30,18 @@ async function refusalFor(chosen: CardModelProviderId): Promise<never> {
   return refuse(chosen, 'not_offered');
 }
 
+export type AiProviderSubject = { anonymous: true } | { userId: number };
+
+export const aiProviderSubjectOf = (userId: number | null): AiProviderSubject =>
+  userId == null ? { anonymous: true } : { userId };
+
 export async function resolveCardModelProvider(
-  userId: number | null | undefined,
+  subject: AiProviderSubject,
   anthropic: Anthropic
 ): Promise<CardModelProvider> {
-  if (userId == null) return createAnthropicCardModelProvider(anthropic);
-  const stored = await choices().get(userId);
+  if ('anonymous' in subject)
+    return createAnthropicCardModelProvider(anthropic);
+  const stored = await choices().get(subject.userId);
   if (stored == null) return createAnthropicCardModelProvider(anthropic);
   const chosen = parseAiProviderId(stored);
   if (chosen == null) return refuse(stored, 'unknown');

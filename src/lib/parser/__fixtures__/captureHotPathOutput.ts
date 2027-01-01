@@ -50,7 +50,7 @@ export async function captureSpilledZipBuild(
   shape: HotPathExportShape
 ): Promise<HotPathOutput> {
   const workspace = new Workspace(true, 'fs');
-  const handler = new ZipHandler(10);
+  const handler = new ZipHandler({ userId: null, anonymousPassId: null }, 10);
   await handler.build(
     zipSync(buildHotPathEntries(shape), { level: 0 }),
     true,

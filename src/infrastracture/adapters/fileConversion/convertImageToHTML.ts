@@ -1,6 +1,9 @@
 import { getAnthropicClient } from '../../../lib/claude/ClaudeService';
 import { detectFileMime } from '../../../lib/detectFileMime';
-import { convertWithClaude } from './claudeFileConversion';
+import {
+  convertWithClaude,
+  type FileConversionCaller,
+} from './claudeFileConversion';
 
 type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
 
@@ -52,9 +55,7 @@ export function removeFirstAndLastLine(content: string): string {
 
 export const convertImageToHTML = async (
   imageData: string,
-  userId?: number | null,
-  requestId?: string,
-  anonymousPassId?: number | null
+  caller: FileConversionCaller
 ): Promise<string> => {
   const client = getAnthropicClient();
   const htmlContent = await convertWithClaude(
@@ -70,7 +71,7 @@ export const convertImageToHTML = async (
         },
       },
     ],
-    { userId, requestId, anonymousPassId }
+    caller
   );
   return removeFirstAndLastLine(htmlContent);
 };

@@ -1,6 +1,9 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
-import { resolveCardModelProvider } from '../../lib/claude/providers/resolveCardModelProvider';
+import {
+  aiProviderSubjectOf,
+  resolveCardModelProvider,
+} from '../../lib/claude/providers/resolveCardModelProvider';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
 import type { IChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
 import {
@@ -135,7 +138,7 @@ export class TagCardsUseCase {
     }));
 
     const provider = await resolveCardModelProvider(
-      input.userId,
+      aiProviderSubjectOf(input.userId ?? null),
       this.anthropic
     );
     const reply = await withAiBudget(input.userId ?? null, async () => {

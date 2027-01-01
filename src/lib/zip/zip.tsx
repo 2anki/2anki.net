@@ -19,6 +19,7 @@ import { isZipContentFileSupported } from '../../usecases/uploads/isZipContentFi
 import CardOption from '../parser/Settings';
 import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
+import type { FileConversionCaller } from '../../infrastracture/adapters/fileConversion/claudeFileConversion';
 import {
   MAX_ARCHIVE_ENTRIES,
   MAX_EXTRACTED_BYTES,
@@ -147,6 +148,7 @@ class ZipHandler {
   recoveryStartedAt?: number;
 
   constructor(
+    private readonly aiCaller: FileConversionCaller,
     maxNestedZipFiles: number,
     maxInMemoryBytes: number = MAX_IN_MEMORY_BYTES,
     maxDecompressedBytes: number = MAX_EXTRACTED_BYTES,
@@ -423,7 +425,10 @@ class ZipHandler {
       this.photosToSkipOnReopen.splice(readBefore, 1);
       return;
     }
-    const html = await convertImageToHTML(Buffer.from(file).toString('base64'));
+    const html = await convertImageToHTML(
+      Buffer.from(file).toString('base64'),
+      this.aiCaller
+    );
     this.photoTexts.push({ key, html });
     console.log('Converted image to HTML:', name, html);
   }

@@ -249,7 +249,7 @@ function convertPdfPages(anonymousPassId?: number) {
 function convertImage(userId?: number) {
   return convertImageToHTML(
     Buffer.from('fake image bytes').toString('base64'),
-    userId
+    { userId: userId ?? null, anonymousPassId: null }
   );
 }
 

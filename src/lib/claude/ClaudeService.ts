@@ -15,7 +15,10 @@ import type {
   CardModelProvider,
   CardModelReply,
 } from './providers/CardModelProvider';
-import { resolveCardModelProvider } from './providers/resolveCardModelProvider';
+import {
+  aiProviderSubjectOf,
+  resolveCardModelProvider,
+} from './providers/resolveCardModelProvider';
 import {
   AiCreditsExhaustedError,
   assertAiBudget,
@@ -2127,7 +2130,7 @@ async function generateDocumentDeckInfo(
   }
 
   const provider = await resolveCardModelProvider(
-    options?.userId,
+    aiProviderSubjectOf(options?.userId ?? null),
     getAnthropicClient()
   );
   const document = await readHtmlOffThread(

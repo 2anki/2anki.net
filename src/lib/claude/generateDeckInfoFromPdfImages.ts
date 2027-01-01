@@ -9,7 +9,10 @@ import type {
   CardModelProvider,
   CardModelReply,
 } from './providers/CardModelProvider';
-import { resolveCardModelProvider } from './providers/resolveCardModelProvider';
+import {
+  aiProviderSubjectOf,
+  resolveCardModelProvider,
+} from './providers/resolveCardModelProvider';
 import type { AiGiftMode } from './aiCredits/gift/giftBalance';
 import {
   AiCreditsExhaustedError,
@@ -365,7 +368,10 @@ export async function generateDeckInfoFromPdfImages(
   boughtCredits?: boolean
 ): Promise<DeckInfo[]> {
   const t0 = Date.now();
-  const provider = await resolveCardModelProvider(userId, getAnthropicClient());
+  const provider = await resolveCardModelProvider(
+    aiProviderSubjectOf(userId ?? null),
+    getAnthropicClient()
+  );
   await assertAiBudget({ userId, anonymousPassId, aiGift, boughtCredits });
   const images = resolvePageImages(htmlContent, context.mediaBaseDir);
 

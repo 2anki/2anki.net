@@ -59,7 +59,10 @@ afterEach(async () => {
 
 describe('resolveCardModelProvider', () => {
   it('uses Anthropic for a call with no account behind it', async () => {
-    const provider = await resolveCardModelProvider(null, anthropic);
+    const provider = await resolveCardModelProvider(
+      { anonymous: true },
+      anthropic
+    );
 
     expect(provider.id).toBe('anthropic');
   });
@@ -67,7 +70,7 @@ describe('resolveCardModelProvider', () => {
   it('uses Anthropic for an account that has not picked a provider', async () => {
     const userId = await addUser(null);
 
-    const provider = await resolveCardModelProvider(userId, anthropic);
+    const provider = await resolveCardModelProvider({ userId }, anthropic);
 
     expect(provider.id).toBe('anthropic');
   });
@@ -75,13 +78,16 @@ describe('resolveCardModelProvider', () => {
   it('uses Anthropic for an account that picked Anthropic', async () => {
     const userId = await addUser('anthropic');
 
-    const provider = await resolveCardModelProvider(userId, anthropic);
+    const provider = await resolveCardModelProvider({ userId }, anthropic);
 
     expect(provider.id).toBe('anthropic');
   });
 
   it('uses Anthropic for a signed-in id with no users row', async () => {
-    const provider = await resolveCardModelProvider(4242, anthropic);
+    const provider = await resolveCardModelProvider(
+      { userId: 4242 },
+      anthropic
+    );
 
     expect(provider.id).toBe('anthropic');
   });
@@ -92,7 +98,7 @@ describe('resolveCardModelProvider', () => {
       const userId = await addUser(chosen);
 
       await expect(
-        resolveCardModelProvider(userId, anthropic)
+        resolveCardModelProvider({ userId }, anthropic)
       ).rejects.toBeInstanceOf(AiProviderUnavailableError);
       expect(console.warn).toHaveBeenCalledWith(
         '[ai-provider] refused a call',
@@ -110,7 +116,7 @@ describe('resolveCardModelProvider', () => {
     const userId = await addUser('openai');
 
     await expect(
-      resolveCardModelProvider(userId, anthropic)
+      resolveCardModelProvider({ userId }, anthropic)
     ).rejects.toBeInstanceOf(AiProviderUnavailableError);
     expect(console.warn).toHaveBeenCalledWith('[ai-provider] refused a call', {
       provider: 'openai',
@@ -122,6 +128,8 @@ describe('resolveCardModelProvider', () => {
     const userId = await addUser(null);
     await holder.db!.schema.dropTable('users');
 
-    await expect(resolveCardModelProvider(userId, anthropic)).rejects.toThrow();
+    await expect(
+      resolveCardModelProvider({ userId }, anthropic)
+    ).rejects.toThrow();
   });
 });

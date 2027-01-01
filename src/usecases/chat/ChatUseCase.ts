@@ -617,7 +617,10 @@ export class ChatUseCase {
   }): Promise<SendMessageResult> {
     const { user, content, conversationHistory, onToken } = input;
     const attachments = input.attachments ?? [];
-    const provider = await resolveCardModelProvider(user.owner, this.anthropic);
+    const provider = await resolveCardModelProvider(
+      { userId: user.owner },
+      this.anthropic
+    );
 
     return withAiBudget(user.owner, async () => {
       let existingConversationId: number | null = null;
@@ -801,7 +804,10 @@ export class ChatUseCase {
     onToken?: (text: string) => void;
   }): Promise<SendMessageResult> {
     const { user, onToken } = input;
-    const provider = await resolveCardModelProvider(user.owner, this.anthropic);
+    const provider = await resolveCardModelProvider(
+      { userId: user.owner },
+      this.anthropic
+    );
 
     return withAiBudget(user.owner, async () => {
       const conversation = await this.conversationsRepo.findForUser({

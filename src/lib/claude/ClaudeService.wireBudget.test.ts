@@ -151,7 +151,10 @@ const surfaces = [
     name: 'file conversion',
     reply: '```html\n<ul class="toggle"><li>Q</li></ul>\n```',
     run: () =>
-      convertImageToHTML(Buffer.from('fake image bytes').toString('base64')),
+      convertImageToHTML(Buffer.from('fake image bytes').toString('base64'), {
+        userId: null,
+        anonymousPassId: null,
+      }),
     budget: { model: 'claude-sonnet-5', max_tokens: 32768 },
   },
 ];

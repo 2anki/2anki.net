@@ -7,7 +7,10 @@ import {
 } from '../../../lib/claude/aiSpendGuard';
 import { ClaudeRefusalError } from '../../../lib/claude/ClaudeService';
 import { carryClaudeApiMarker } from '../../../lib/errors/claudeApiError';
-import { resolveCardModelProvider } from '../../../lib/claude/providers/resolveCardModelProvider';
+import {
+  aiProviderSubjectOf,
+  resolveCardModelProvider,
+} from '../../../lib/claude/providers/resolveCardModelProvider';
 import type {
   CardModelStop,
   FileConversionPart,
@@ -39,9 +42,9 @@ export class FileConversionError extends Error {
   }
 }
 
-interface ConvertOptions {
-  userId?: number | null;
-  anonymousPassId?: number | null;
+export interface FileConversionCaller {
+  userId: number | null;
+  anonymousPassId: number | null;
   requestId?: string;
 }
 
@@ -49,7 +52,7 @@ export async function convertWithClaude(
   client: Anthropic,
   systemPrompt: string,
   userContent: FileConversionPart[],
-  options: ConvertOptions = {}
+  caller: FileConversionCaller
 ): Promise<string> {
   // Reserve credits for the duration of the call so concurrent file
   // conversions (PrepareDeck fans these out at FILE_CONVERSION_CONCURRENCY)
@@ -57,9 +60,12 @@ export async function convertWithClaude(
   // pre-call balance, mirroring the chunk and PDF-page fan-outs.
   return runAsDocumentPart(() =>
     withAiBudget(
-      { userId: options.userId, anonymousPassId: options.anonymousPassId },
+      { userId: caller.userId, anonymousPassId: caller.anonymousPassId },
       async () => {
-        const provider = await resolveCardModelProvider(options.userId, client);
+        const provider = await resolveCardModelProvider(
+          aiProviderSubjectOf(caller.userId),
+          client
+        );
         try {
           const response = await provider.convertFile({
             systemPrompt,
@@ -76,9 +82,9 @@ export async function convertWithClaude(
             surface: 'file_conversion',
             model: response.model,
             usage: response.usage,
-            userId: options.userId,
-            anonymousPassId: options.anonymousPassId,
-            requestId: options.requestId,
+            userId: caller.userId,
+            anonymousPassId: caller.anonymousPassId,
+            requestId: caller.requestId,
             billable: !declinedWithNothing,
             provider: provider.id,
           });

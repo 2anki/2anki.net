@@ -718,7 +718,10 @@ export const getPackagesFromZip = async (
   const remoteImageDownloads =
     options.remoteImageDownloads ?? createRemoteImageDownloader();
 
-  const zipHandler = new ZipHandler(getMaxUploadCount(paying));
+  const zipHandler = new ZipHandler(
+    { userId, anonymousPassId: anonymousPassId ?? null, requestId },
+    getMaxUploadCount(paying)
+  );
   await zipHandler.build(
     fileContents as Uint8Array,
     paying,

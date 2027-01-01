@@ -45,9 +45,12 @@ function clientRejectingWith(status: number): Anthropic {
 }
 
 async function conversionFailure(status: number): Promise<Error> {
-  const failure = await convertWithClaude(clientRejectingWith(status), 'sys', [
-    { type: 'text', text: 'a page of notes' },
-  ]).then(
+  const failure = await convertWithClaude(
+    clientRejectingWith(status),
+    'sys',
+    [{ type: 'text', text: 'a page of notes' }],
+    { userId: null, anonymousPassId: null }
+  ).then(
     () => null,
     (error: unknown) => error
   );
@@ -110,9 +113,12 @@ it('leaves a deliberate FileConversionError unmarked', async () => {
   });
   const client = { messages: { stream } } as unknown as Anthropic;
 
-  const failure = await convertWithClaude(client, 'sys', [
-    { type: 'text', text: 'a page of notes' },
-  ]).then(
+  const failure = await convertWithClaude(
+    client,
+    'sys',
+    [{ type: 'text', text: 'a page of notes' }],
+    { userId: null, anonymousPassId: null }
+  ).then(
     () => null,
     (error: unknown) => error
   );
