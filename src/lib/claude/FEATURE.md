@@ -142,6 +142,7 @@ The three card-writing paths (text chunks in `generateDeckInfoFromChunk`, PDF pa
 - The upload consent line reads "{{provider}} reads the text in your file to write the cards." with the server-resolved name and a "Change" link; consent rules are unchanged (no automatic AI, no preview before consent, the manual checkbox stays).
 - A chosen provider that is switched off or down makes no model call to any provider and charges nothing; the upload says so and links to /account. It never falls back to Anthropic.
 - `ai_provider_selected` fires when the choice changes; it cannot see passive use, so adoption is read from billable `ai_usage_recorded` rows.
+- A provider keeps no copy of the request: the OpenAI provider sends `store: false` on every call (the Responses API logs a call unless told not to), with a test that fails without it, and every other provider turns off its own default logging the same way.
 - A provider's flag flips only after the privacy policy and DPA list it and its quality check passes: an agent scores its decks against Anthropic's on synthetic fixtures with the names hidden, and it must reach parity or better.
 - Each provider's T+30 keep rule: at least 10 distinct signed-in users with a billable `ai_usage_recorded` row for it in the 30 days after its flip, with AI conversion success and the `deck_feedback_tapped` happy share no lower than Anthropic's.
 
