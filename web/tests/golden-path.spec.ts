@@ -1116,7 +1116,8 @@ test.describe('mind map touch controls', () => {
     await page.reload();
     await expect(canvas.getByText('Nucleus', { exact: true })).toBeVisible();
     const edge = canvas.locator('.react-flow__edge');
-    await edge.locator('.react-flow__edge-interaction').click();
+    // A horizontal SVG edge has a zero-height bounding box. Select it by keyboard.
+    await edge.press('Enter');
     await expect(edge).toHaveClass(/selected/);
     await page.evaluate(() => {
       const clipboardData = new DataTransfer();
@@ -1134,6 +1135,30 @@ test.describe('mind map touch controls', () => {
       0
     );
     await expect(edge).toHaveCount(1);
+
+    await page.route('**/api/mindmaps/cell/images', (route) =>
+      route.fulfill({
+        status: 201,
+        json: { url: '/mascot/navbar-logo.png', width: 80, height: 28 },
+      })
+    );
+    await edge.press('Enter');
+    await expect(edge).toHaveClass(/selected/);
+    await page.evaluate(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(
+        new File(['test image'], 'example.png', { type: 'image/png' })
+      );
+      document.body.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, clipboardData })
+      );
+    });
+    await expect(canvas.locator('.react-flow__node img')).toHaveCount(1);
+    await expect(edge).not.toHaveClass(/selected/);
+    await page.keyboard.press('Backspace');
+    await expect(canvas.locator('.react-flow__node img')).toHaveCount(0);
+    await expect(edge).toHaveCount(1);
+
     await page.getByRole('button', { name: 'Add node', exact: true }).tap();
     await expect(node).toBeFocused();
     await node.fill('Membrane');
