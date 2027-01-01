@@ -304,6 +304,8 @@ export function TemplateLibrary({
           {saved && saved.items.length > 0 && (
             <a
               className={styles.savedJump}
+              aria-label={saved.title}
+              title={saved.title}
               href={'#' + saved.id}
               onClick={() =>
                 track('note_type_gallery_used', { action: 'saved_collection' })
@@ -321,7 +323,7 @@ export function TemplateLibrary({
               >
                 <path d="M6 4a1 1 0 011-1h10a1 1 0 011 1v17l-6-4-6 4z" />
               </svg>
-              {saved.title}
+              <span>{saved.title}</span>
             </a>
           )}
           <span className={sharedStyles.srOnly} role="status">

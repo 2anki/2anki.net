@@ -18,6 +18,7 @@ import {
 import { track } from '../../lib/analytics/track';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
+import { SessionCta } from '../../components/SessionCta/SessionCta';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import sharedStyles from '../../styles/shared.module.css';
 import editorStyles from './EditorPage.module.css';
@@ -349,8 +350,6 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   const { data: userLocals } = useUserLocals();
   const paying = userLocals == null || isPayingUser(userLocals.locals);
   const navigate = useNavigate();
-  const signedOut =
-    userLocals != null && !userLocals.user?.id && !userLocals.locals?.owner;
   const [draft, replaceDraft] = useState<NoteTypeStarter>(initialStarter);
   const [pane, setPane] = useState<Pane>('front');
   const [saving, setSaving] = useState(false);
@@ -563,28 +562,32 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
               ? t('templates.preparingApkg')
               : t('templates.downloadApkg')}
           </button>
-          {signedOut ? (
-            <Link
-              className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
-              to="/login?redirect=/templates/"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                track('note_type_gallery_used', { action: 'sign_in' })
-              }
-            >
-              {t('templates.signInSave')}
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className={sharedStyles.btnPrimary}
-              onClick={handleSave}
-              disabled={saving || !draft.name.trim()}
-            >
-              {getSaveLabel(saving, shouldFork, t)}
-            </button>
-          )}
+          <SessionCta
+            pending={null}
+            signedOut={
+              <Link
+                className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+                to="/login?redirect=/templates/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  track('note_type_gallery_used', { action: 'sign_in' })
+                }
+              >
+                {t('templates.signInSave')}
+              </Link>
+            }
+            signedIn={
+              <button
+                type="button"
+                className={sharedStyles.btnPrimary}
+                onClick={handleSave}
+                disabled={saving || !draft.name.trim()}
+              >
+                {getSaveLabel(saving, shouldFork, t)}
+              </button>
+            }
+          />
         </div>
       </header>
 

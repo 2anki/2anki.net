@@ -124,8 +124,6 @@ div.gallery {
 
 .count {
   margin-inline-start: var(--space-2);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-xs);
 }
 
 .section {
@@ -520,10 +518,6 @@ div.gallery {
   justify-content: flex-end;
 }
 
-.footer .download {
-  margin-inline-start: 0;
-}
-
 @media (max-width: 720px) {
   .modalBody {
     grid-template-columns: minmax(0, 1fr);
@@ -549,31 +543,75 @@ div.gallery {
   color: var(--color-bg-primary);
 }
 
+@container (40rem < width <= 58rem) {
+  .list[data-collapsed='true'] > li:nth-child(3) {
+    display: none;
+  }
+}
 @container (max-width: 58rem) {
   .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .list[data-collapsed='true'] > li:nth-child(3) {
-    display: none;
-  }
+
   .search {
     flex-basis: 100%;
   }
 }
 @container (max-width: 40rem) {
-  .list[data-collapsed='true'] > li:nth-child(3) {
-    display: flex;
-  }
   .list {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
   .pageHeaderRow {
-    gap: var(--space-3);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+  .pageHeaderRow > div {
+    display: contents;
+  }
+  .pageHeaderRow h1 {
+    margin: 0;
+    font-size: var(--text-2xl);
+    overflow-wrap: anywhere;
+  }
+  .pageHeaderRow p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .pageHeaderRow a {
+    grid-area: 1 / 2;
+    max-width: 48cqi;
+    padding-inline: var(--space-3);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .pageHeaderRow a svg {
+    flex-shrink: 0;
   }
   .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin-block-start: var(--space-4);
+  }
+  .toolbar:has(.savedJump) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .savedJump {
+    grid-area: 1 / 2;
+    width: 2.875rem;
+    min-height: 2.875rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-primary);
+  }
+  .savedJump span {
+    display: none;
+  }
+  .filters {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
   .search input {
     font-size: 1rem;
@@ -605,5 +643,23 @@ div.gallery {
   }
   .actions {
     padding-block-start: var(--space-2);
+  }
+}
+
+@container (max-width: 29rem) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .filters button {
+    overflow-wrap: anywhere;
+    line-height: var(--leading-snug);
+    padding-inline: var(--space-1);
+  }
+  .moreFilter select {
+    width: 100%;
+    padding-inline-start: var(--space-2);
+    text-align: center;
+    text-overflow: ellipsis;
   }
 }

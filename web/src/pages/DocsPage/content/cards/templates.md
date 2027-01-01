@@ -55,7 +55,7 @@ Templates downloaded this way work with Anki on desktop, mobile, and AnkiWeb. Yo
 
 When you customize a template, you save a separate copy. The original stays in its collection.
 
-Choose [New note type](/templates/new) to start with **Blank Basic** or **Blank Cloze**, or select any design to copy it. **Ask Claude** opens the optional AI drafting tools on a paid plan.
+Choose [New note type](https://2anki.net/templates/new) to start with **Blank Basic** or **Blank Cloze**, or select any design to copy it. **Ask Claude** opens the optional AI drafting tools on a paid plan.
 
 Edit the sample values next to the field names. Use **Show answer** or **Show front** to check both sides without switching code tabs. If you need to sign in to save, the sign-in page opens in another tab. Return to the editor to save your draft.
 

@@ -55,7 +55,7 @@ Auf diese Weise heruntergeladene Vorlagen funktionieren mit Anki auf Desktop, Mo
 
 Wenn du eine Vorlage anpasst, speicherst du deine Änderungen als Kopie. Das Original bleibt in seiner Sammlung.
 
-Unter [Neuer Notiztyp](/templates/new) beginnst du mit **Leere Basic-Vorlage** oder **Leere Cloze-Vorlage**. Du kannst auch ein Design als Kopie öffnen. **Claude fragen** erstellt mit einem kostenpflichtigen Abo einen Entwurf.
+Unter [Neuer Notiztyp](https://2anki.net/templates/new) beginnst du mit **Leere Basic-Vorlage** oder **Leere Cloze-Vorlage**. Du kannst auch ein Design als Kopie öffnen. **Claude fragen** erstellt mit einem kostenpflichtigen Abo einen Entwurf.
 
 Ändere die Beispielwerte neben den Feldnamen. Mit **Antwort zeigen** und **Vorderseite zeigen** prüfst du beide Seiten, ohne den Code-Tab zu wechseln. Die Anmeldung zum Speichern öffnet sich bei Bedarf in einem anderen Tab. Kehre danach zum Editor zurück und speichere deinen Entwurf.
 

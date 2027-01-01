@@ -238,7 +238,7 @@ export const TemplateCard = memo(function TemplateCard({
   );
   return (
     <li className={styles.card} data-hj-suppress={owned || undefined}>
-      <div className={styles.sample}>
+      <div>
         <Thumbnail starter={starter} back={back} nameId={nameId} />
         <button
           type="button"

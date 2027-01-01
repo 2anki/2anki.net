@@ -14,7 +14,10 @@ let mockPayingLocals = { patreon: false, subscriber: true };
 
 vi.mock('../../lib/hooks/useUserLocals', () => ({
   useUserLocals: () => ({
-    data: { locals: { owner: mockOwner, ...mockPayingLocals } },
+    data: {
+      user: { id: mockOwner },
+      locals: { owner: mockOwner, ...mockPayingLocals },
+    },
     refetch: vi.fn(),
   }),
 }));

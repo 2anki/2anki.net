@@ -34,7 +34,7 @@
   color: var(--color-text-link);
 }
 .cloze {
-  color: var(--color-text-success);
+  color: var(--color-success);
 }
 .ai {
   color: var(--color-text-secondary);
@@ -142,6 +142,10 @@
   width: 100%;
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
+}
+.descriptionRow .descriptionInput:not(:focus),
+.header .nameInput:not(:focus) {
+  text-overflow: ellipsis;
 }
 .header .nameInput:is(:hover, :focus),
 .descriptionRow .descriptionInput:is(:hover, :focus) {

@@ -136,6 +136,7 @@ const previewStyles = {
     .card pre code { white-space: pre-wrap; }
     /* The thumbnail is inert. Show the complete answer here and keep the
        incremental controls in the interactive preview and exported card. */
+    .ak-image:has(svg) { max-width: min(100%, 140vh); }
     .ak-answer .ak-controls, .ak-answer .ak-image .ak-mask, .ak-answer .ak-covered::after { display: none; }
     .ak-answer .ak-covered { font-size: inherit; }
     .ak-answer .ak-covered > * { display: revert; }

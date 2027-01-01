@@ -219,6 +219,10 @@ describe('buildPreviewDocument', () => {
     const detail = buildPreviewDocument(basic, values, 'back', 'detail');
     expect(detail).toContain('overflow: auto');
     expect(sample).toContain('Question<hr>Answer');
+    expect(sample).toContain(
+      '.ak-image:has(svg) { max-width: min(100%, 140vh); }'
+    );
+    expect(detail).not.toContain('140vh');
     expect(detail).toContain('Question<hr>Answer');
     expect(original).not.toContain('overflow: auto');
     expect(buildPreviewDocument(basic, values, 'back')).toBe(original);
