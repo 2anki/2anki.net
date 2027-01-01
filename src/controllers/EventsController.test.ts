@@ -655,6 +655,33 @@ describe('EventsController — the signed-in wall split arm on the partial offer
   );
 
   it.each([
+    ['a subscriber or pass holder', { subscriber: true }],
+    ['a lifetime account', { patreon: true }],
+  ])(
+    'adds no arm for %s, who is paying and outside the test',
+    async (_label, payingLocals) => {
+      splitFlag(true);
+      const { controller, req, res, executeSpy } = buildMocks({ userId: 42 });
+      Object.assign(res.locals, payingLocals);
+      req.body = {
+        name: 'monthly_partial_offer_shown',
+        props: { cards_held_back: 5, saved: true },
+      };
+
+      controller.track(req, res);
+
+      await vi.waitFor(() => expect(executeSpy).toHaveBeenCalledTimes(1));
+      expect(executeSpy.mock.calls[0][0]).toMatchObject({
+        userId: 42,
+        props: { cards_held_back: 5, saved: true },
+      });
+      expect(executeSpy.mock.calls[0][0].props).not.toHaveProperty(
+        'wall_split_arm'
+      );
+    }
+  );
+
+  it.each([
     [42, 'wall'],
     [43, 'control'],
   ])(

@@ -1,9 +1,15 @@
 import express from 'express';
-import { EventsController } from '../controllers/EventsController';
+import {
+  EventsController,
+  takesWallSplitArm,
+} from '../controllers/EventsController';
 import { TrackEventUseCase } from '../usecases/events/TrackEventUseCase';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { anonIdMiddleware } from './middleware/anonIdMiddleware';
-import { optionalAuthMiddleware } from './middleware/optionalAuthMiddleware';
+import {
+  optionalAccountLocalsMiddleware,
+  optionalAuthMiddleware,
+} from './middleware/optionalAuthMiddleware';
 import { ErrorEventController } from '../controllers/ErrorEventController';
 import { IngestErrorEventUseCase } from '../usecases/events/IngestErrorEventUseCase';
 import { ErrorEventRepository } from '../data_layer/ErrorEventRepository';
@@ -18,7 +24,10 @@ const EventsRouter = () => {
   router.post(
     '/api/events/track',
     anonIdMiddleware,
-    optionalAuthMiddleware,
+    (req, res, next) =>
+      takesWallSplitArm(req.body)
+        ? optionalAccountLocalsMiddleware(req, res, next)
+        : optionalAuthMiddleware(req, res, next),
     (req, res) => controller.track(req, res)
   );
 

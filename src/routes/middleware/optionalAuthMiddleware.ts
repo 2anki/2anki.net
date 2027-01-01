@@ -3,6 +3,7 @@ import AuthenticationService from '../../services/AuthenticationService';
 import TokenRepository from '../../data_layer/TokenRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
 import { getDatabase } from '../../data_layer';
+import { configureUserLocal } from './configureUserLocal';
 
 export const sessionAuthService = (): AuthenticationService => {
   const database = getDatabase();
@@ -43,6 +44,19 @@ export const optionalAuthMiddleware = async (
     new UsersRepository(database)
   );
   return makeOptionalAuthMiddleware(authService)(req, res, next);
+};
+
+// Like optionalAuthMiddleware, and also reads the plan (patreon, subscriber,
+// pass) into res.locals, so isPaying works on a route that does not require an
+// account. It costs the subscription and pass reads, so use it only where the
+// plan decides the answer.
+export const optionalAccountLocalsMiddleware = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  await configureUserLocal(req, res, sessionAuthService(), getDatabase());
+  next();
 };
 
 // A download only reads the session to tag deck_downloaded with the user, so
