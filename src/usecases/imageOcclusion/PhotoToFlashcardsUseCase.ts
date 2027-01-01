@@ -17,6 +17,7 @@ import {
   withAiBudget,
 } from '../../lib/claude/aiSpendGuard';
 import { errorName } from '../../lib/log/errorName';
+import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
 import {
   countVisionTokens,
   VISION_TOKEN_CEILING,
@@ -78,7 +79,6 @@ const processFreePhotoReads = new FreePhotoReadAllowance(
 const processFreeUnreadPhotos = new FreePhotoReadAllowance(
   FREE_UNREAD_PHOTOS_PER_MONTH
 );
-const PHOTO_VISION_MODEL = 'claude-sonnet-5';
 const DEFAULT_USAGE_SURFACE = 'photo_to_deck';
 
 export type PhotoDensity = 'sparse' | 'balanced' | 'dense';
@@ -560,13 +560,6 @@ function parseClaudeVisionResponse(
   return decks;
 }
 
-function responseText(content: readonly { type: string }[]): string {
-  return content
-    .filter((b) => b.type === 'text')
-    .map((b) => (b as { type: 'text'; text: string }).text)
-    .join('');
-}
-
 function mediaTypeToExt(mediaType: VisionMediaType): string {
   const extMap: Record<VisionMediaType, string> = {
     'image/jpeg': 'jpg',
@@ -870,33 +863,15 @@ export class PhotoToFlashcardsUseCase {
       throw makePayloadTooLargeError();
     }
 
-    const client = getAnthropicClient();
+    const provider = createAnthropicCardModelProvider(getAnthropicClient());
     const mcqEnabled = (input.mcqEnabled ?? false) && input.isPaying;
     const mode = input.mode ?? DEFAULT_PHOTO_MODE;
 
     const createVisionMessage = (maxTokens: number) =>
-      client.messages.create({
-        model: PHOTO_VISION_MODEL,
-        max_tokens: maxTokens,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                source: {
-                  type: 'base64',
-                  media_type: input.mediaType,
-                  data: input.imageBase64,
-                },
-              },
-              {
-                type: 'text',
-                text: resolvePrompt(input, mode, mcqEnabled),
-              },
-            ],
-          },
-        ],
+      provider.readPhoto({
+        image: { data: input.imageBase64, mediaType: input.mediaType },
+        prompt: resolvePrompt(input, mode, mcqEnabled),
+        maxTokens,
       });
 
     const visionCall = await this.reserveFreeVisionCall(input);
@@ -907,8 +882,9 @@ export class PhotoToFlashcardsUseCase {
         model: visionResponse.model,
         usage: visionResponse.usage,
         userId,
+        provider: provider.id,
       });
-      if (visionResponse.stop_reason === 'max_tokens') {
+      if (visionResponse.stop === 'max_tokens') {
         console.warn(
           '[Claude] Vision response truncated at max_tokens, retrying',
           {
@@ -923,6 +899,7 @@ export class PhotoToFlashcardsUseCase {
           model: visionResponse.model,
           usage: visionResponse.usage,
           userId,
+          provider: provider.id,
         });
       }
       return visionResponse;
@@ -931,7 +908,7 @@ export class PhotoToFlashcardsUseCase {
       throw callError;
     });
 
-    const rawText = responseText(response.content);
+    const rawText = response.text;
 
     let decks: CompactDeck[];
     try {
@@ -1161,35 +1138,22 @@ export class PhotoToFlashcardsUseCase {
     let rawText: string;
     try {
       const response = await withAiBudget(userId, async () => {
-        const readResponse = await getAnthropicClient().messages.create({
-          model: PHOTO_VISION_MODEL,
-          max_tokens: PHOTO_READ_MAX_TOKENS,
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'image',
-                  source: {
-                    type: 'base64',
-                    media_type: input.mediaType,
-                    data: input.imageBase64,
-                  },
-                },
-                { type: 'text', text: buildPhotoReadPrompt(input.language) },
-              ],
-            },
-          ],
+        const provider = createAnthropicCardModelProvider(getAnthropicClient());
+        const readResponse = await provider.readPhoto({
+          image: { data: input.imageBase64, mediaType: input.mediaType },
+          prompt: buildPhotoReadPrompt(input.language),
+          maxTokens: PHOTO_READ_MAX_TOKENS,
         });
         recordClaudeUsage({
           surface: `${surface}_read`,
           model: readResponse.model,
           usage: readResponse.usage,
           userId,
+          provider: provider.id,
         });
         return readResponse;
       });
-      rawText = responseText(response.content);
+      rawText = response.text;
     } catch (readError) {
       if (readError instanceof AiCreditsExhaustedError) throw readError;
       console.warn('[photo-options] read call failed', {

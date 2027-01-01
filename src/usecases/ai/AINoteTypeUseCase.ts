@@ -1,8 +1,8 @@
 import { getAnthropicClient } from '../../lib/claude/ClaudeService';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import { createAnthropicCardModelProvider } from '../../lib/claude/providers/anthropicCardModel';
 
-const MODEL = 'claude-sonnet-5';
 const MAX_TOKENS = 8192;
 
 export interface AnkiCardTemplateInput {
@@ -258,30 +258,21 @@ async function askClaude(
   messages: ClaudeMessage[],
   userId?: number | null
 ): Promise<string> {
-  const client = getAnthropicClient();
+  const provider = createAnthropicCardModelProvider(getAnthropicClient());
   return withAiBudget(userId ?? null, async () => {
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      system: [
-        {
-          type: 'text',
-          text: SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    const reply = await provider.designNoteType({
+      systemPrompt: SYSTEM_PROMPT,
+      turns: messages.map((m) => ({ role: m.role, content: m.content })),
+      maxTokens: MAX_TOKENS,
     });
     recordClaudeUsage({
       surface: 'note_type_ai',
-      model: response.model,
-      usage: response.usage,
+      model: reply.model,
+      usage: reply.usage,
       userId,
+      provider: provider.id,
     });
-    return response.content
-      .filter((b) => b.type === 'text')
-      .map((b) => ('text' in b ? b.text : ''))
-      .join('');
+    return reply.text;
   });
 }
 
