@@ -1,0 +1,111 @@
+/*
+ * AnKing-VIP / AnKing-Note-Types, adapted by 2anki on 2027-01-01.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * Original project https://github.com/AnKing-VIP/AnKing-Note-Types/tree/4d3330297dd3b3bfa06c6a53273fb5664213350b
+ * Modified fields presentation, styling, cloze controls and image masks.
+ * You may redistribute and modify these templates under the GNU AGPL version 3.
+ * No warranty. The full text is included below the styles.
+ */
+.card {
+  background: var(--paper, #d1cfce);
+  color: var(--ink, #141516);
+  font: 20px/1.42 "Arial Greek", Arial, sans-serif;
+  text-align: center;
+  padding: 1em;
+  overflow-wrap: anywhere;
+}
+.ak {
+  margin: auto;
+  width: 100%;
+  max-width: 36em;
+}
+.ak-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: .85em;
+}
+.ak .cloze {
+  font-weight: 700;
+  color: var(--accent);
+}
+.ak hr {
+  margin: .5em 0;
+  border: 0;
+  border-top: 1px solid currentColor;
+  opacity: .35;
+}
+.ak .ak-extra {
+  margin: .7em 0 0;
+  color: var(--accent);
+  font-size: .85em;
+}
+.ak details {
+  margin: .5em auto;
+  font-size: .85em;
+}
+.ak summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: bold;
+}
+.ak .missed summary { color: var(--missed, #98262e); }
+.ak button {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid currentColor;
+  border-radius: .45em;
+  font: inherit;
+  font-size: 15px;
+  padding: .46em .7em;
+  background: transparent;
+  color: var(--accent);
+}
+.ak button:disabled { opacity: .5; cursor: default; }
+.ak-controls { margin: .7em 0; }
+.ak .ak-covered { font-size: 0; }
+.ak .ak-covered::after { content: "[…]"; font-size: 18px; }
+.ak .ak-covered > * { display: none; }
+.ak-image {
+  display: inline-block;
+  max-width: 100%;
+  position: relative;
+  line-height: 0;
+  background: white;
+  border-radius: 8px;
+  margin-top: .55em;
+}
+.ak-image:has(svg) { width: 100%; }
+.ak-image img, .ak-image svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+.ak-image .ak-mask {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  border: 1px solid #748ba2;
+  background: #e4ebf6;
+  color: #234162;
+  font-size: clamp(11px, 3vw, 16px);
+  padding: 0;
+  line-height: 1;
+  box-sizing: border-box;
+}
+.ak-image .ak-mask[hidden] { display: none; }
+.ak-image .ak-next { background: #ffdda2; border-color: #bb7117; color: #653b02; }
+.ak-image p { margin: 0; }
+.ak img { max-width: 100%; }
+.anking-source { margin-top: 1.25em; font-size: 12px; line-height: 1.5; }
+.anking-source a { color: inherit; text-decoration: underline; }
+.card.nightMode, .card.night_mode {
+  --paper: #272828;
+  --ink: #fffafa;
+  --accent: var(--night-accent);
+  --missed: #ffacae;
+}

@@ -1,0 +1,19 @@
+<script>
+(function () {
+  var root = document.getElementById("ak-review");
+  if (!root) return;
+  var active = root.querySelector(".cloze[data-ordinal]");
+  var config = root.querySelector(".ak-window");
+  if (!active || !config || !config.textContent.trim()) return;
+  var settings = config.textContent.trim().split(/[\s,.|]+/);
+  var center = Number(active.dataset.ordinal);
+  var before = /^\d+$/.test(settings[0]) ? Number(settings[0]) : 1;
+  var after = /^\d+$/.test(settings[1]) ? Number(settings[1]) : 0;
+  root.querySelectorAll(".cloze-inactive[data-ordinal]").forEach(function (item) {
+    var offset = Number(item.dataset.ordinal) - center;
+    if (offset >= -before && offset <= after) return;
+    if (settings[2] === "false") item.hidden = true;
+    else item.textContent = "[…]";
+  });
+})();
+</script>

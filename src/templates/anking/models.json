@@ -1,0 +1,564 @@
+[
+  {
+    "id": 1000000000031,
+    "original": "AnKing",
+    "slug": "anking-cloze",
+    "name": "AnKing Cloze (2anki)",
+    "description": "Recall a missing term or reveal several answers one at a time.",
+    "type": "cloze",
+    "theme": ".card { --paper: #d1cfce; --ink: #161718; --accent: #153bab; --night-accent: #9bbdff; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Text": "Plants use {{c1::light}} to make {{c1::sugars}}.",
+      "Extra": "Chlorophyll absorbs light.",
+      "Personal Notes": "Compare chloroplasts with mitochondria.",
+      "Missed Questions": "",
+      "One by one": "yes"
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Cloze</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Cloze</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000032,
+    "original": "Basic-AnKingLanguage",
+    "slug": "anking-language",
+    "name": "AnKing Language (2anki)",
+    "description": "Check a translation, its pronunciation, definitions and example sentences.",
+    "type": "basic",
+    "theme": ".card { --paper: #fbf3e7; --ink: #402621; --accent: #9d403a; --night-accent: #f1b3a7; }",
+    "tags": [
+      "language",
+      "vocabulary"
+    ],
+    "previewData": {
+      "Front": "木漏れ日",
+      "Back": "sunlight filtering through leaves",
+      "Romanization": "komorebi",
+      "Definitions": "Light passing through gaps between leaves.",
+      "Examples": "木漏れ日がきれいです。",
+      "Alternative Translations": "dappled sunlight"
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Language</div>",
+      "  <div id=\"front\" dir=\"auto\">{{Front}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Language</div>",
+      "  <div id=\"front\" dir=\"auto\">{{Front}}</div>",
+      "  <hr id=\"answer\">",
+      "  <div id=\"back\" dir=\"auto\">{{Back}}</div>",
+      "  {{#Romanization}}<div class=\"ak-extra\" dir=\"auto\">{{Romanization}}</div>{{/Romanization}}",
+      "  {{#Definitions}}<details><summary>Definitions</summary><div dir=\"auto\">{{Definitions}}</div></details>{{/Definitions}}",
+      "  {{#Examples}}<details><summary>Examples</summary><div dir=\"auto\">{{Examples}}</div></details>{{/Examples}}",
+      "  {{#Alternative Translations}}<details><summary>Alternative Translations</summary><div dir=\"auto\">{{Alternative Translations}}</div></details>{{/Alternative Translations}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000033,
+    "original": "AnKing MCAT",
+    "slug": "anking-mcat",
+    "name": "AnKing MCAT (2anki)",
+    "description": "Review a science concept with lecture notes, missed questions and visual resources.",
+    "type": "cloze",
+    "theme": ".card { --paper: #333b45; --ink: #e3ebf5; --accent: #75e9ac; --night-accent: #75e9ac; }",
+    "tags": [
+      "medical",
+      "math",
+      "science"
+    ],
+    "previewData": {
+      "Text": "The SI unit of force is the {{c1::newton}}.",
+      "Extra": "1 N = 1 kg·m/s²",
+      "Lecture Notes": "Force equals mass times acceleration.",
+      "Missed Questions": "Which unit measures work? The joule.",
+      "Pixorize": "",
+      "Sketchy": "",
+      "Additional Resources": "",
+      "One by one": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">MCAT</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">MCAT</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Lecture Notes}}<details><summary>Lecture Notes</summary><div dir=\"auto\">{{Lecture Notes}}</div></details>{{/Lecture Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "  {{#Pixorize}}<details><summary>Pixorize</summary><div dir=\"auto\">{{Pixorize}}</div></details>{{/Pixorize}}",
+      "  {{#Sketchy}}<details><summary>Sketchy</summary><div dir=\"auto\">{{Sketchy}}</div></details>{{/Sketchy}}",
+      "  {{#Additional Resources}}<details><summary>Additional Resources</summary><div dir=\"auto\">{{Additional Resources}}</div></details>{{/Additional Resources}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000034,
+    "original": "AnKingOverhaul",
+    "slug": "anking-overhaul",
+    "name": "AnKing Overhaul (2anki)",
+    "description": "Keep lecture notes and separate study resources with one cloze answer.",
+    "type": "cloze",
+    "theme": ".card { --paper: #e2e6ec; --ink: #142a4b; --accent: #235c97; --night-accent: #a8d1ff; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Text": "A {{c1::nephron}} is the functional unit of the kidney.",
+      "Extra": "It includes a renal corpuscle and a tubule.",
+      "Lecture Notes": "Sketch a nephron and label both parts.",
+      "Missed Questions": "",
+      "Pathoma": "",
+      "Boards and Beyond": "",
+      "First Aid": "",
+      "Sketchy": "",
+      "Sketchy 2": "",
+      "Sketchy Extra": "",
+      "Picmonic": "",
+      "Pixorize": "",
+      "Physeo": "",
+      "Bootcamp": "",
+      "OME": "",
+      "Additional Resources": "Review the diagram in your own notes.",
+      "One by one": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Study resources</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Study resources</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Lecture Notes}}<details><summary>Lecture Notes</summary><div dir=\"auto\">{{Lecture Notes}}</div></details>{{/Lecture Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "  {{#Pathoma}}<details><summary>Pathoma</summary><div dir=\"auto\">{{Pathoma}}</div></details>{{/Pathoma}}",
+      "  {{#Boards and Beyond}}<details><summary>Boards and Beyond</summary><div dir=\"auto\">{{Boards and Beyond}}</div></details>{{/Boards and Beyond}}",
+      "  {{#First Aid}}<details><summary>First Aid</summary><div dir=\"auto\">{{First Aid}}</div></details>{{/First Aid}}",
+      "  {{#Sketchy}}<details><summary>Sketchy</summary><div dir=\"auto\">{{Sketchy}}</div></details>{{/Sketchy}}",
+      "  {{#Sketchy 2}}<details><summary>Sketchy 2</summary><div dir=\"auto\">{{Sketchy 2}}</div></details>{{/Sketchy 2}}",
+      "  {{#Sketchy Extra}}<details><summary>Sketchy Extra</summary><div dir=\"auto\">{{Sketchy Extra}}</div></details>{{/Sketchy Extra}}",
+      "  {{#Picmonic}}<details><summary>Picmonic</summary><div dir=\"auto\">{{Picmonic}}</div></details>{{/Picmonic}}",
+      "  {{#Pixorize}}<details><summary>Pixorize</summary><div dir=\"auto\">{{Pixorize}}</div></details>{{/Pixorize}}",
+      "  {{#Physeo}}<details><summary>Physeo</summary><div dir=\"auto\">{{Physeo}}</div></details>{{/Physeo}}",
+      "  {{#Bootcamp}}<details><summary>Bootcamp</summary><div dir=\"auto\">{{Bootcamp}}</div></details>{{/Bootcamp}}",
+      "  {{#OME}}<details><summary>OME</summary><div dir=\"auto\">{{OME}}</div></details>{{/OME}}",
+      "  {{#Additional Resources}}<details><summary>Additional Resources</summary><div dir=\"auto\">{{Additional Resources}}</div></details>{{/Additional Resources}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000035,
+    "original": "AnKingOverlapping",
+    "slug": "anking-overlapping",
+    "name": "AnKing Overlapping (2anki)",
+    "description": "Recall a sequence using the neighboring items as clues. Set how many to show on each side.",
+    "type": "overlap",
+    "theme": ".card { --paper: #e6eef9; --ink: #162645; --accent: #274ba1; --night-accent: #aad0ff; }",
+    "tags": [
+      "sequence",
+      "overlap"
+    ],
+    "previewData": {
+      "Text": "{{c1::Mercury}} → {{c2::Venus}} → {{c3::Earth}} → {{c4::Mars}}",
+      "Extra": "The four inner planets, in order from the Sun.",
+      "Personal Notes": "",
+      "Missed Questions": "",
+      "Overlapping": "1 1 true"
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Sequence</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-window\" hidden>{{Overlapping}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Sequence</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-window\" hidden>{{Overlapping}}</div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000036,
+    "original": "IO-one by one",
+    "slug": "anking-io",
+    "name": "AnKing IO One by One (2anki)",
+    "description": "Identify covered labels on a diagram and reveal them one at a time.",
+    "type": "image",
+    "theme": ".card { --paper: #eff3fa; --ink: #203147; --accent: #2b567d; --night-accent: #a3deff; }",
+    "tags": [
+      "image-occlusion",
+      "math"
+    ],
+    "previewData": {
+      "Image": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 168\" role=\"img\" aria-label=\"Three polygons\"><g fill=\"#246e97\" stroke=\"#155376\" stroke-width=\"2\"><path d=\"M80 14 L132 103 H28 Z\"/><path fill=\"#237d73\" stroke=\"#15564a\" d=\"M240 10 292 48 272 104H208L188 48Z\"/><path fill=\"#935f97\" stroke=\"#703c78\" d=\"M348 57 374 12H426L452 57 426 102H374Z\"/></g><g font-size=\"22\" font-weight=\"600\" text-anchor=\"middle\" fill=\"#192b45\"><text x=\"80\" y=\"147\">Triangle</text><text x=\"240\" y=\"147\">Pentagon</text><text x=\"400\" y=\"147\">Hexagon</text></g></svg>",
+      "Header": "Name each polygon.",
+      "Extra": "Count the sides from left to right.",
+      "Personal Notes": "",
+      "Missed Questions": "",
+      "I0": "3,70,27,23; 36,70,28,23; 69,70,29,23"
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Image occlusion</div>",
+      "  {{#Header}}<div dir=\"auto\">{{Header}}</div>{{/Header}}",
+      "  <div class=\"ak-image\">{{Image}}</div>",
+      "  <div class=\"ak-rects\" hidden>{{I0}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Image occlusion</div>",
+      "  {{#Header}}<div dir=\"auto\">{{Header}}</div>{{/Header}}",
+      "  <div class=\"ak-image\">{{Image}}</div>",
+      "  <div class=\"ak-rects\" hidden>{{I0}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000037,
+    "original": "AnKing-BLS-ACLS",
+    "slug": "anking-bls-acls",
+    "name": "AnKing BLS & ACLS (2anki)",
+    "description": "Practice terminology and keep an algorithm or reference with the answer.",
+    "type": "cloze",
+    "theme": ".card { --paper: #f8e8e7; --ink: #3a2222; --accent: #9f3131; --night-accent: #ffafa9; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Text": "BLS stands for {{c1::basic life support}}.",
+      "Extra": "ACLS stands for advanced cardiovascular life support.",
+      "Personal Notes": "Review the names of both courses.",
+      "Algorithm": "",
+      "Additional Resources": "",
+      "One by one": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">BLS & ACLS</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">BLS & ACLS</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Algorithm}}<details><summary>Algorithm</summary><div dir=\"auto\">{{Algorithm}}</div></details>{{/Algorithm}}",
+      "  {{#Additional Resources}}<details><summary>Additional Resources</summary><div dir=\"auto\">{{Additional Resources}}</div></details>{{/Additional Resources}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000038,
+    "original": "AnKingAnkisthesia",
+    "slug": "anking-ankisthesia",
+    "name": "AnKing Ankisthesia (2anki)",
+    "description": "Connect a cloze question to textbook notes, CA-1 material and missed questions.",
+    "type": "cloze",
+    "theme": ".card { --paper: #dfefeb; --ink: #182a26; --accent: #23634d; --night-accent: #90e9c8; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Text": "The prefix {{c1::hypo-}} means below or under.",
+      "Extra": "Contrast it with hyper-.",
+      "Personal Notes": "",
+      "Missed Questions": "",
+      "Textbook": "Review the glossary of medical prefixes.",
+      "Additional Resources": "",
+      "CA-1": "",
+      "One by one": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Anesthesiology</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Anesthesiology</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "  {{#Textbook}}<details><summary>Textbook</summary><div dir=\"auto\">{{Textbook}}</div></details>{{/Textbook}}",
+      "  {{#Additional Resources}}<details><summary>Additional Resources</summary><div dir=\"auto\">{{Additional Resources}}</div></details>{{/Additional Resources}}",
+      "  {{#CA-1}}<details><summary>CA-1</summary><div dir=\"auto\">{{CA-1}}</div></details>{{/CA-1}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000039,
+    "original": "AnKingDerm",
+    "slug": "anking-derm",
+    "name": "AnKing Dermatology (2anki)",
+    "description": "Study a term alongside dermoscopy notes, textbook references and visual aids.",
+    "type": "cloze",
+    "theme": ".card { --paper: #f6ebe1; --ink: #322323; --accent: #873653; --night-accent: #ffbed1; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Text": "The outermost layer of skin is the {{c1::epidermis}}.",
+      "Extra": "The dermis lies underneath.",
+      "Personal Notes": "Epi- means on or above.",
+      "Missed Questions": "",
+      "DermPath": "Compare the two layers in a cross section.",
+      "Dermoscopy": "",
+      "VisualDx": "",
+      "DermNet": "",
+      "Full Spectrum of Dermatology": "",
+      "Dermnemonics": "",
+      "Dermatographix": "",
+      "Textbook": "",
+      "Additional Resources": "",
+      "One by one": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Dermatology</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Dermatology</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "  {{#DermPath}}<details><summary>DermPath</summary><div dir=\"auto\">{{DermPath}}</div></details>{{/DermPath}}",
+      "  {{#Dermoscopy}}<details><summary>Dermoscopy</summary><div dir=\"auto\">{{Dermoscopy}}</div></details>{{/Dermoscopy}}",
+      "  {{#VisualDx}}<details><summary>VisualDx</summary><div dir=\"auto\">{{VisualDx}}</div></details>{{/VisualDx}}",
+      "  {{#DermNet}}<details><summary>DermNet</summary><div dir=\"auto\">{{DermNet}}</div></details>{{/DermNet}}",
+      "  {{#Full Spectrum of Dermatology}}<details><summary>Full Spectrum of Dermatology</summary><div dir=\"auto\">{{Full Spectrum of Dermatology}}</div></details>{{/Full Spectrum of Dermatology}}",
+      "  {{#Dermnemonics}}<details><summary>Dermnemonics</summary><div dir=\"auto\">{{Dermnemonics}}</div></details>{{/Dermnemonics}}",
+      "  {{#Dermatographix}}<details><summary>Dermatographix</summary><div dir=\"auto\">{{Dermatographix}}</div></details>{{/Dermatographix}}",
+      "  {{#Textbook}}<details><summary>Textbook</summary><div dir=\"auto\">{{Textbook}}</div></details>{{/Textbook}}",
+      "  {{#Additional Resources}}<details><summary>Additional Resources</summary><div dir=\"auto\">{{Additional Resources}}</div></details>{{/Additional Resources}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000040,
+    "original": "AnKingDermPath",
+    "slug": "anking-dermpath",
+    "name": "AnKing DermPath (2anki)",
+    "description": "Ask a question on the front and review your clinical images and references on the back.",
+    "type": "basic",
+    "theme": ".card { --paper: #eeeafa; --ink: #2e2944; --accent: #61459a; --night-accent: #d2baff; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Front": "What gives skin its pigment?",
+      "Back": "Melanin contributes to skin color.",
+      "Personal Notes": "Melanocytes produce melanin.",
+      "Missed Questions": "Which cells produce melanin?",
+      "Clinical Images": "",
+      "Dermoscopy": "",
+      "VisualDx": "",
+      "DermNet": "",
+      "Full Spectrum of Dermatology": "",
+      "Dermnemonics": "",
+      "Dermatographix": "",
+      "Textbook": "",
+      "Additional Resources": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Dermatopathology</div>",
+      "  <div id=\"front\" dir=\"auto\">{{Front}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Dermatopathology</div>",
+      "  <div id=\"front\" dir=\"auto\">{{Front}}</div>",
+      "  <hr id=\"answer\">",
+      "  <div id=\"back\" dir=\"auto\">{{Back}}</div>",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "  {{#Clinical Images}}<details><summary>Clinical Images</summary><div dir=\"auto\">{{Clinical Images}}</div></details>{{/Clinical Images}}",
+      "  {{#Dermoscopy}}<details><summary>Dermoscopy</summary><div dir=\"auto\">{{Dermoscopy}}</div></details>{{/Dermoscopy}}",
+      "  {{#VisualDx}}<details><summary>VisualDx</summary><div dir=\"auto\">{{VisualDx}}</div></details>{{/VisualDx}}",
+      "  {{#DermNet}}<details><summary>DermNet</summary><div dir=\"auto\">{{DermNet}}</div></details>{{/DermNet}}",
+      "  {{#Full Spectrum of Dermatology}}<details><summary>Full Spectrum of Dermatology</summary><div dir=\"auto\">{{Full Spectrum of Dermatology}}</div></details>{{/Full Spectrum of Dermatology}}",
+      "  {{#Dermnemonics}}<details><summary>Dermnemonics</summary><div dir=\"auto\">{{Dermnemonics}}</div></details>{{/Dermnemonics}}",
+      "  {{#Dermatographix}}<details><summary>Dermatographix</summary><div dir=\"auto\">{{Dermatographix}}</div></details>{{/Dermatographix}}",
+      "  {{#Textbook}}<details><summary>Textbook</summary><div dir=\"auto\">{{Textbook}}</div></details>{{/Textbook}}",
+      "  {{#Additional Resources}}<details><summary>Additional Resources</summary><div dir=\"auto\">{{Additional Resources}}</div></details>{{/Additional Resources}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000041,
+    "original": "Physeo-Cloze",
+    "slug": "anking-physeo-cloze",
+    "name": "AnKing Physeo Cloze (2anki)",
+    "description": "Pair a cloze answer with an image field and expandable notes.",
+    "type": "cloze",
+    "theme": ".card { --paper: #f8f9fd; --ink: #1b2855; --accent: #396f73; --night-accent: #78c0ca; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Text": "The {{c1::iris}} regulates the size of the pupil.",
+      "Extra": "The pupil is the opening in the center of the iris.",
+      "Images": "",
+      "Personal Notes": "Compare the iris to a camera aperture.",
+      "Missed Questions": "",
+      "One by one": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Physiology</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Physiology</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Images}}<details><summary>Images</summary><div dir=\"auto\">{{Images}}</div></details>{{/Images}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000042,
+    "original": "Physeo-IO one by one",
+    "slug": "anking-physeo-io",
+    "name": "AnKing Physeo IO One by One (2anki)",
+    "description": "Practice anatomy and diagrams with progressive masks in the Physeo color scheme.",
+    "type": "image",
+    "theme": ".card { --paper: #f8f9fd; --ink: #1b2855; --accent: #396f73; --night-accent: #78c0ca; }",
+    "tags": [
+      "image-occlusion",
+      "medical"
+    ],
+    "previewData": {
+      "Image": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 470 184\" role=\"img\" aria-label=\"Simplified animal cell\"><ellipse cx=\"124\" cy=\"94\" rx=\"105\" ry=\"76\" fill=\"#c4ece6\" stroke=\"#357c76\" stroke-width=\"5\"/><circle cx=\"103\" cy=\"97\" r=\"41\" fill=\"#9282cf\" stroke=\"#5b49a0\" stroke-width=\"4\"/><circle cx=\"94\" cy=\"104\" r=\"13\" fill=\"#574989\"/><g stroke=\"#18486c\" stroke-width=\"2\" fill=\"none\"><path d=\"M175 27 L253 27\"/><path d=\"M127 92 L253 92\"/><path d=\"M170 137 L210 154 H253\"/></g><g fill=\"#183659\" font-size=\"22\"><text x=\"272\" y=\"34\">Membrane</text><text x=\"272\" y=\"100\">Nucleus</text><text x=\"272\" y=\"162\">Cytoplasm</text></g></svg>",
+      "Header": "Label the animal cell.",
+      "Extra": "The cell membrane surrounds the cell.",
+      "Personal Notes": "",
+      "Missed Questions": "",
+      "I0": "56,4,40,22; 56,39,40,22; 56,73,40,23"
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Image occlusion</div>",
+      "  {{#Header}}<div dir=\"auto\">{{Header}}</div>{{/Header}}",
+      "  <div class=\"ak-image\">{{Image}}</div>",
+      "  <div class=\"ak-rects\" hidden>{{I0}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Image occlusion</div>",
+      "  {{#Header}}<div dir=\"auto\">{{Header}}</div>{{/Header}}",
+      "  <div class=\"ak-image\">{{Image}}</div>",
+      "  <div class=\"ak-rects\" hidden>{{I0}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "</div>"
+    ]
+  },
+  {
+    "id": 1000000000043,
+    "original": "Sketchy-Cloze",
+    "slug": "anking-sketchy-cloze",
+    "name": "AnKing Sketchy Cloze (2anki)",
+    "description": "Attach a visual mnemonic, thumbnail and reference to a cloze card.",
+    "type": "cloze",
+    "theme": ".card { --paper: #fef4c4; --ink: #17253b; --accent: #005fab; --night-accent: #83c1ff; }",
+    "tags": [
+      "medical"
+    ],
+    "previewData": {
+      "Text": "Think of a butterfly to recall the shape of the {{c1::thyroid}}.",
+      "Extra": "Two lobes joined by a narrow bridge.",
+      "Personal Notes": "Sketch the two wings from memory.",
+      "Missed Questions": "",
+      "Thumbnail": "",
+      "Link": "",
+      "One by one": ""
+    },
+    "front": [
+      "<div class=\"ak\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Visual memory</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "</div>"
+    ],
+    "back": [
+      "<div class=\"ak ak-answer\" id=\"ak-review\">",
+      "  <div class=\"ak-title\">Visual memory</div>",
+      "  <div class=\"ak-text\" dir=\"auto\">{{cloze:Text}}</div>",
+      "  <div class=\"ak-one\" hidden>{{One by one}}</div>",
+      "  <div class=\"ak-controls\" hidden><button type=\"button\" class=\"ak-next-btn\">Reveal next</button> <button type=\"button\" class=\"ak-all-btn\">Reveal all</button></div>",
+      "  {{#Extra}}<div class=\"ak-extra\" dir=\"auto\">{{Extra}}</div>{{/Extra}}",
+      "  {{#Personal Notes}}<details><summary>Personal Notes</summary><div dir=\"auto\">{{Personal Notes}}</div></details>{{/Personal Notes}}",
+      "  {{#Missed Questions}}<details class=\"missed\"><summary>Missed Questions</summary><div dir=\"auto\">{{Missed Questions}}</div></details>{{/Missed Questions}}",
+      "  {{#Thumbnail}}<details><summary>Thumbnail</summary><div dir=\"auto\">{{Thumbnail}}</div></details>{{/Thumbnail}}",
+      "  {{#Link}}<details><summary>Link</summary><div dir=\"auto\">{{Link}}</div></details>{{/Link}}",
+      "</div>"
+    ]
+  }
+]
