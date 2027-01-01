@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { classifyDevice } from '../lib/analytics/classifyDevice';
+import { isPaying } from '../lib/isPaying';
 import { trackingAllowedFor } from '../lib/http/consentRegion';
 import { isAutomatedUserAgent } from '../lib/http/isAutomatedUserAgent';
 import { KNOWN_EVENTS } from '../types/AnalyticsEvents';
@@ -18,6 +19,10 @@ const PROPS_MAX_BYTES = 1024;
 const WALL_SPLIT_STAMPED_EVENT = 'monthly_partial_offer_shown';
 const EVENT_NAME_MAX_LENGTH = 64;
 const CLIENT_ORIGIN_TOKENS = new Set(['upload_card_ai']);
+
+export function takesWallSplitArm(body: unknown): boolean {
+  return (body as { name?: unknown } | null)?.name === WALL_SPLIT_STAMPED_EVENT;
+}
 
 function keptClientOrigin(value: unknown): string | null {
   if (typeof value === 'string' && CLIENT_ORIGIN_TOKENS.has(value)) {
@@ -80,7 +85,11 @@ export class EventsController {
         },
       });
 
-    if (name === WALL_SPLIT_STAMPED_EVENT && userId != null) {
+    const inWallSplit =
+      name === WALL_SPLIT_STAMPED_EVENT &&
+      userId != null &&
+      !isPaying(res.locals);
+    if (inWallSplit) {
       void this.recordWithWallSplitArm(userId, record);
     } else {
       record('off');

@@ -6,6 +6,7 @@ import { getDatabase } from '../../data_layer';
 import { createAiCreditReaders } from '../../data_layer/createAiCreditReaders';
 import { createAiGiftReaders } from '../../data_layer/createAiGiftReaders';
 import type { AiGiftBalanceReaders } from '../claude/aiCredits/gift/giftBalance';
+import { errorName } from '../log/errorName';
 
 export type SignedInWallTestArm = 'control' | 'wall';
 export type SignedInWallArm = 'off' | SignedInWallTestArm;
@@ -61,6 +62,17 @@ export function aiCreditHolderReaders(
   };
 }
 
+function creditReadFailure(error: unknown): {
+  name: string;
+  code: string | null;
+} {
+  const code = (error as { code?: unknown })?.code;
+  return {
+    name: errorName(error),
+    code: typeof code === 'string' ? code : null,
+  };
+}
+
 async function holdsAiCredits(
   userId: number,
   readers: AiCreditHolderReaders
@@ -72,7 +84,10 @@ async function holdsAiCredits(
     ]);
     return giftGrant != null || purchasedCredits > 0;
   } catch (error) {
-    console.error('[signedInWallArm] credit read failed', error);
+    console.error(
+      '[signedInWallArm] credit read failed',
+      creditReadFailure(error)
+    );
     return true;
   }
 }

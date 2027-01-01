@@ -199,9 +199,43 @@ describe('signedInWallArmFor', () => {
     await expect(signedInWallArmFor(idInArm('wall'), readers)).resolves.toBe(
       'off'
     );
-    expect(error).toHaveBeenCalledWith(
+    expect(error).toHaveBeenCalledWith('[signedInWallArm] credit read failed', {
+      name: 'Error',
+      code: null,
+    });
+    error.mockRestore();
+  });
+
+  it('logs only the class and code of a failed credit read, never its message, SQL or bindings', async () => {
+    flags({ [SIGNED_IN_WALL_SPLIT_FLAG]: true });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const knexError = Object.assign(
+      new Error(
+        'select sum("credits") from "ai_credit_grants" where "user_id" = $1 - relation does not exist'
+      ),
+      {
+        name: 'DatabaseError',
+        code: '42P01',
+        sql: 'select sum("credits") from "ai_credit_grants" where "user_id" = ?',
+        bindings: [4242],
+      }
+    );
+    const readers = {
+      findGrant: vi.fn(async () => {
+        throw knexError;
+      }),
+      sumActivePurchasedCredits: vi.fn(async () => 0),
+    };
+
+    await signedInWallArmFor(idInArm('wall'), readers);
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0]).toEqual([
       '[signedInWallArm] credit read failed',
-      expect.any(Error)
+      { name: 'DatabaseError', code: '42P01' },
+    ]);
+    expect(JSON.stringify(error.mock.calls[0])).not.toMatch(
+      /ai_credit_grants|4242/
     );
     error.mockRestore();
   });
