@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 import CloseIcon from '../../../components/icons/CloseIcon';
 import DownloadIcon from '../../../components/icons/DownloadIcon';
-import EyeIcon from '../../../components/icons/EyeIcon';
+import ArrowRightIcon from '../../../components/icons/ArrowRightIcon';
 import PencilIcon from '../../../components/icons/PencilIcon';
 import TrashIcon from '../../../components/icons/TrashIcon';
 import { track } from '../../../lib/analytics/track';
@@ -24,7 +24,67 @@ interface TemplateCardProps {
   onDelete?: (starter: NoteTypeStarter) => Promise<void>;
 }
 
-async function downloadTemplate(starter: NoteTypeStarter) {
+function Thumbnail({
+  starter,
+  back,
+  nameId,
+}: Readonly<{ starter: NoteTypeStarter; back?: boolean; nameId: string }>) {
+  const { t } = useTranslation('tools');
+  return (
+    <div className={styles.art} inert>
+      <PreviewFrame
+        previewDocument={buildPreviewDocument(
+          starter.noteType,
+          starter.previewData,
+          back ? 'back' : 'front',
+          'gallery'
+        )}
+        title={t('templates.preview')}
+        describedBy={nameId}
+        className={styles.frame}
+      />
+    </div>
+  );
+}
+
+export const TemplatePreset = memo(function TemplatePreset({
+  starter,
+  owned,
+  onPick,
+}: Readonly<{
+  starter: NoteTypeStarter;
+  owned: boolean;
+  onPick: (starter: NoteTypeStarter) => void;
+}>) {
+  const nameId = useId();
+  const language = owned ? undefined : 'en';
+  return (
+    <li className={styles.preset} data-hj-suppress={owned || undefined}>
+      <Thumbnail starter={starter} nameId={nameId} />
+      <div className={styles.titleRow}>
+        <button
+          type="button"
+          id={nameId}
+          lang={language}
+          dir="auto"
+          className={styles.pick}
+          onClick={() => {
+            track('note_type_gallery_used', { action: 'pick' });
+            onPick(starter);
+          }}
+        >
+          {starter.name} <ArrowRightIcon width={18} height={18} />
+        </button>
+        <TemplateSourceLink compact source={starter.source} />
+      </div>
+      <p className={styles.description} lang={language} dir="auto">
+        {starter.description}
+      </p>
+    </li>
+  );
+});
+
+export async function downloadTemplate(starter: NoteTypeStarter) {
   const blob = await downloadNoteTypeApkg(
     starter.noteType,
     starter.previewData
@@ -39,6 +99,7 @@ async function downloadTemplate(starter: NoteTypeStarter) {
   document.body.appendChild(anchor);
   try {
     anchor.click();
+    track('note_type_gallery_used', { action: 'download' });
   } finally {
     anchor.remove();
     URL.revokeObjectURL(anchor.href);
@@ -58,7 +119,6 @@ export const TemplateCard = memo(function TemplateCard({
   const dialog = useDialog(expanded, () => setExpanded(false));
   const owned = Boolean(onDelete);
   const contentLanguage = owned ? undefined : 'en';
-  const side = back ? 'back' : 'front';
 
   function openPreview() {
     setExpanded(true);
@@ -100,8 +160,39 @@ export const TemplateCard = memo(function TemplateCard({
   function actions(labelId: string) {
     return (
       <div className={styles.actions}>
+        {labelId === nameId && (
+          <button
+            type="button"
+            className={styles.flip}
+            aria-describedby={nameId}
+            onClick={() => {
+              setBack(!back);
+              if (!back) track('note_type_gallery_used', { action: 'flip' });
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              strokeWidth="1.8"
+              stroke="currentColor"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8m0-5v5h-5m5 4a9 9 0 0 1-15.5 6.2L3 16m0 5v-5h5" />
+            </svg>
+            {back ? t('templates.showFront') : t('templates.showAnswer')}
+          </button>
+        )}
         <Link
           className={styles.customize}
+          onClick={() =>
+            track('note_type_gallery_used', {
+              action: owned ? 'edit' : 'customize',
+            })
+          }
           to={`/templates/edit/${encodeURIComponent(starter.id)}`}
           aria-describedby={labelId}
         >
@@ -111,6 +202,7 @@ export const TemplateCard = memo(function TemplateCard({
         <button
           type="button"
           className={styles.download}
+          title={t('templates.downloadApkg')}
           onClick={download}
           disabled={busy}
           aria-label={
@@ -119,7 +211,9 @@ export const TemplateCard = memo(function TemplateCard({
           aria-describedby={labelId}
         >
           <DownloadIcon width={17} height={17} />
-          {busy ? t('templates.preparing') : t('templates.download')}
+          <span>
+            {busy ? t('templates.preparing') : t('templates.download')}
+          </span>
         </button>
         {owned && !expanded && (
           <button
@@ -145,43 +239,7 @@ export const TemplateCard = memo(function TemplateCard({
   return (
     <li className={styles.card} data-hj-suppress={owned || undefined}>
       <div className={styles.sample}>
-        <div className={styles.art} inert>
-          <PreviewFrame
-            previewDocument={buildPreviewDocument(
-              starter.noteType,
-              starter.previewData,
-              side,
-              'gallery'
-            )}
-            title={t('templates.preview')}
-            describedBy={nameId}
-            className={styles.frame}
-          />
-        </div>
-        <button
-          type="button"
-          className={styles.flip}
-          aria-describedby={nameId}
-          onClick={() => {
-            setBack(!back);
-            if (!back) track('note_type_gallery_used', { action: 'flip' });
-          }}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            strokeWidth="1.8"
-            stroke="currentColor"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8m0-5v5h-5m5 4a9 9 0 0 1-15.5 6.2L3 16m0 5v-5h5" />
-          </svg>
-          {back ? t('templates.showFront') : t('templates.showAnswer')}
-        </button>
+        <Thumbnail starter={starter} back={back} nameId={nameId} />
         <button
           type="button"
           className={styles.expand}
@@ -189,28 +247,42 @@ export const TemplateCard = memo(function TemplateCard({
           aria-haspopup="dialog"
           onClick={openPreview}
         >
-          <EyeIcon width={17} height={17} />
-          {t('templates.preview')}
+          <span className={sharedStyles.srOnly}>{t('templates.preview')}</span>
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" />
+          </svg>
         </button>
       </div>
       <div className={styles.body}>
-        <h3 id={nameId} lang={contentLanguage} className={styles.name}>
-          <button
-            type="button"
-            dir="auto"
-            aria-haspopup="dialog"
-            className={styles.nameButton}
-            onClick={openPreview}
-          >
-            {starter.name}
-          </button>
-        </h3>
+        <div className={styles.titleRow}>
+          <h3 id={nameId} lang={contentLanguage} className={styles.name}>
+            <button
+              type="button"
+              dir="auto"
+              aria-haspopup="dialog"
+              className={styles.nameButton}
+              onClick={openPreview}
+            >
+              {starter.name}
+            </button>
+          </h3>
+          <TemplateSourceLink compact source={starter.source} />
+        </div>
         {starter.description && (
           <p className={styles.description} dir="auto" lang={contentLanguage}>
             {starter.description}
           </p>
         )}
-        <TemplateSourceLink source={starter.source} />
         {!expanded && alert}
         {actions(nameId)}
       </div>
@@ -244,6 +316,15 @@ export const TemplateCard = memo(function TemplateCard({
               </button>
             </header>
             <div className={styles.modalBody}>
+              {starter.description && (
+                <p
+                  className={styles.modalDescription}
+                  dir="auto"
+                  lang={contentLanguage}
+                >
+                  {starter.description}
+                </p>
+              )}
               {(['front', 'back'] as const).map((face) => (
                 <div key={face} className={styles.modalSide}>
                   <span>{t(`templates.${face}`)}</span>

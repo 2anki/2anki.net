@@ -158,6 +158,58 @@ describe('TemplatesPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('expands a collection in place and searches even the collapsed cards', async () => {
+    getDefaults.mockResolvedValue(
+      ['Moon', 'Sun', 'Venus', 'Earth', 'Mars'].map((name) => ({
+        ...sampleStarter,
+        name,
+        id: name,
+        tags: ['community'],
+      }))
+    );
+    renderPage();
+    const group = within(
+      await screen.findByRole('region', { name: 'Community templates' })
+    );
+    const expand = group.getByRole('button', { name: 'View all 5' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(group.getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(expand);
+    expect(group.getAllByRole('listitem')).toHaveLength(5);
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(group.getByRole('button', { name: 'Show less' }));
+    expect(
+      group.queryByRole('button', { name: 'Mars' })
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'Mars' },
+    });
+    expect(group.getByRole('button', { name: 'Mars' })).toBeInTheDocument();
+    expect(group.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('keeps saved layouts one jump away with the latest saves first', async () => {
+    getDefaults.mockResolvedValue([]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: ['First', 'Middle', 'Next', 'Newest'].map((name) => ({
+        ...sampleStarter,
+        id: name,
+        name,
+      })),
+      hiddenIds: [],
+    });
+    renderPage();
+    const jump = await screen.findByRole('link', { name: 'Your note types' });
+    const group = screen.getByRole('region', { name: 'Your note types' });
+    expect(jump).toHaveAttribute(
+      'href',
+      '#' + group.getAttribute('aria-labelledby')
+    );
+    expect(within(group).getAllByRole('listitem')[0]).toHaveTextContent(
+      'Newest'
+    );
+  });
+
   it('keeps fields in the expanded preview for each note type', async () => {
     getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
     renderPage();

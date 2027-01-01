@@ -114,12 +114,14 @@ export function duplicateStarter(
   sourceName: string = starter.name
 ): NoteTypeStarter {
   const renamed = starter.name.trim() !== sourceName.trim();
+  const name = renamed ? starter.name : `${starter.name} (copy)`;
   return {
     ...starter,
     id: randomId(),
-    name: renamed ? starter.name : `${starter.name} (copy)`,
+    name,
     noteType: {
       ...starter.noteType,
+      name,
       tmpls: starter.noteType.tmpls.map((t) => ({ ...t })),
       flds: starter.noteType.flds.map((f) => ({ ...f })),
     },

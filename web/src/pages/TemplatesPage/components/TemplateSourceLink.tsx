@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import ExternalLinkIcon from '../../../components/icons/ExternalLinkIcon';
 import type { NoteTypeStarter } from '../../../lib/backend/templates';
 import styles from '../TemplatesPage.module.css';
 
@@ -10,7 +11,8 @@ const templateSource =
 
 export function TemplateSourceLink({
   source,
-}: Pick<NoteTypeStarter, 'source'>) {
+  compact = false,
+}: Pick<NoteTypeStarter, 'source'> & { compact?: boolean }) {
   const { t } = useTranslation('tools');
   if (
     !source ||
@@ -21,14 +23,17 @@ export function TemplateSourceLink({
     return null;
   }
 
+  const label = t('templates.sourceAndLicense', { license: source.license });
   return (
     <a
       href={source.url}
-      className={styles.sourceLink}
+      className={compact ? styles.sourceIcon : styles.sourceLink}
+      aria-label={label}
+      title={compact ? label : undefined}
       target="_blank"
       rel="noopener noreferrer"
     >
-      {t('templates.sourceAndLicense', { license: source.license })}
+      {compact ? <ExternalLinkIcon width={15} height={15} /> : label}
     </a>
   );
 }

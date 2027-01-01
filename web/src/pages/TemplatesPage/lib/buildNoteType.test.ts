@@ -36,6 +36,7 @@ describe('duplicateStarter', () => {
     const copy = duplicateStarter(original);
     expect(copy.id).not.toBe(original.id);
     expect(copy.name).toBe(`${original.name} (copy)`);
+    expect(copy.noteType.name).toBe(copy.name);
     expect(copy.noteType.tmpls).toEqual(original.noteType.tmpls);
     expect(copy.noteType.flds).toEqual(original.noteType.flds);
     expect(copy.previewData).toEqual(original.previewData);
@@ -53,6 +54,7 @@ describe('duplicateStarter', () => {
     const renamed = { ...original, name: 'Alex Super Clean Basic' };
     const copy = duplicateStarter(renamed, original.name);
     expect(copy.name).toBe('Alex Super Clean Basic');
+    expect(copy.noteType.name).toBe(copy.name);
   });
 
   it('appends (copy) when the draft name matches its source', () => {
