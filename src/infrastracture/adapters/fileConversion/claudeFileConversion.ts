@@ -46,6 +46,11 @@ export interface FileConversionCaller {
   boughtCredits?: boolean;
 }
 
+export const UNATTRIBUTED_FILE_CONVERSION: FileConversionCaller = {
+  userId: null,
+  anonymousPassId: null,
+};
+
 export async function convertWithClaude(
   provider: CardModelProvider,
   systemPrompt: string,

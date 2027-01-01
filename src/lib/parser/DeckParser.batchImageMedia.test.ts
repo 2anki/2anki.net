@@ -66,7 +66,7 @@ test('embeds a disk-backed (spilled) image with its real bytes into the deck med
     { 'image.png': new Uint8Array(imageBytes) },
     { level: 0 }
   );
-  const handler = new ZipHandler({ userId: null, anonymousPassId: null }, 10);
+  const handler = new ZipHandler({ anonymous: true }, 10);
   await handler.build(zip, true, new CardOption({}), spill);
   const spilledImage = handler.files.find((f) => f.name === 'image.png');
 

@@ -140,7 +140,7 @@ describe('embedFile — disk-backed (spilled) zip entries', () => {
       { level: 0 }
     );
 
-    const handler = new ZipHandler({ userId: null, anonymousPassId: null }, 10);
+    const handler = new ZipHandler({ anonymous: true }, 10);
     await handler.build(zip, true, new CardOption({}), spill);
 
     // The bytes are on disk; the in-memory entry reads them lazily.

@@ -27,32 +27,6 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
-const giftReaders = vi.hoisted(() => ({
-  grant: null as null | {
-    id: number;
-    userId: number;
-    credits: number;
-    claimedAt: Date;
-    expiresAt: Date;
-  },
-}));
-
-vi.mock('../../data_layer/createAiGiftReaders', () => {
-  const readers = () => ({
-    isEnabled: async () => true,
-    findGrant: async () => giftReaders.grant,
-    giftCostSince: async () => 0,
-    now: () => new Date(),
-    planSpent: async () => true,
-    startGrant: async () => null,
-  });
-  return {
-    getAiGiftReaders: readers,
-    createAiGiftReaders: readers,
-    markAiGiftFirstUse: async () => undefined,
-  };
-});
-
 import { getPackagesFromZip } from './getPackagesFromZip';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -65,8 +39,6 @@ import { track } from '../../services/events/track';
 import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
-import { AiCreditsExhaustedError } from '../../lib/claude/aiSpendGuard';
-import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
 
 const USER = 46;
 const PNG_HEADER = Uint8Array.from([
@@ -162,26 +134,22 @@ function zipOfQuizPhotos(): Uint8Array {
     {
       'quiz-1.png': PNG_HEADER,
       'quiz-2.png': PNG_HEADER,
-      'notes.md': strToU8('# Notes'),
+      'notes.md': strToU8('- What holds DNA?\n  - The nucleus\n'),
     },
     { level: 0 }
   );
 }
 
-function uploadZipOfQuizPhotos(aiGift?: AiGiftMode) {
+function uploadZipOfQuizPhotos() {
   return getPackagesFromZip(
     zipOfQuizPhotos(),
     true,
     new CardOption({ 'image-quiz-html-to-anki': 'true' }),
     new Workspace(true, 'fs'),
     undefined,
-    USER,
-    aiGift == null ? {} : { aiGift }
+    USER
   );
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const GIFT_ID = 901;
 
 function uploadZipOfNotesForClaudeCards() {
   return getPackagesFromZip(
@@ -280,7 +248,7 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
     expect(aiBudgetEdge.balanceReads).toBe(0);
   });
 
-  it('charges each photo read through Anthropic to the uploader', async () => {
+  it('reads the photos through Anthropic without charging the uploader or reading a balance', async () => {
     storedAiProviderChoices.set(USER, 'anthropic');
 
     await uploadZipOfQuizPhotos();
@@ -291,11 +259,14 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
     expect(charges).toHaveLength(2);
     for (const [, payload] of charges) {
       expect(payload).toMatchObject({
-        userId: USER,
+        userId: null,
+        anonymousPassId: null,
         props: { surface: 'file_conversion', provider: 'anthropic' },
       });
     }
-    expect(aiBudgetEdge.readUserIds).toContain(USER);
+    expect(modelCalls).toHaveLength(2);
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(reservedCreditsFor(USER)).toBe(0);
   });
 
   it('still reads the photos through Anthropic for an account that picked Anthropic', async () => {
@@ -308,7 +279,10 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
 });
 
 describe('a zip of image-quiz photos from a paying account whose plan credits are spent', () => {
+  const skipCreateDeck = process.env.SKIP_CREATE_DECK;
+
   beforeAll(() => {
+    process.env.SKIP_CREATE_DECK = 'true';
     process.env.ANTHROPIC_API_KEY = 'sk-ant-test-zip-provider-choice';
     vi.stubGlobal('fetch', vi.fn(fakeAnthropicEdge));
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -319,49 +293,32 @@ describe('a zip of image-quiz photos from a paying account whose plan credits ar
     resetAiBudgetEdge();
     spendEveryCredit();
     modelCalls.length = 0;
-    giftReaders.grant = null;
-    vi.mocked(track).mockClear();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   afterAll(() => {
+    if (skipCreateDeck === undefined) {
+      delete process.env.SKIP_CREATE_DECK;
+    } else {
+      process.env.SKIP_CREATE_DECK = skipCreateDeck;
+    }
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it('reads each photo on the unspent gift when the upload may fall back to it', async () => {
+  it('with no gift converts the whole zip, photos read through Anthropic and notes included', async () => {
     storedAiProviderChoices.set(USER, 'anthropic');
-    giftReaders.grant = {
-      id: GIFT_ID,
-      userId: USER,
-      credits: 100,
-      claimedAt: new Date(Date.now() - DAY_MS),
-      expiresAt: new Date(Date.now() + 30 * DAY_MS),
-    };
 
-    await uploadZipOfQuizPhotos('fallback');
+    const result = await uploadZipOfQuizPhotos();
 
-    const charges = vi
-      .mocked(track)
-      .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
-    expect(charges).toHaveLength(2);
-    for (const [, payload] of charges) {
-      expect(payload).toMatchObject({
-        userId: USER,
-        props: { surface: 'file_conversion', gift_id: GIFT_ID },
-      });
-    }
     expect(modelCalls).toHaveLength(2);
-  });
-
-  it('with no gift is refused for the spent credits, reads no photo, and converts none of the zip', async () => {
-    storedAiProviderChoices.set(USER, 'anthropic');
-
-    await expect(uploadZipOfQuizPhotos()).rejects.toBeInstanceOf(
-      AiCreditsExhaustedError
-    );
-
-    expect(modelCalls).toEqual([]);
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(result.warnings).toEqual([]);
+    expect(
+      result.packages.map((pkg) => ({ name: pkg.name, cards: pkg.cardCount }))
+    ).toEqual([
+      { name: '- What holds DNA?.apkg', cards: 1 },
+      { name: 'Image Quiz.apkg', cards: 2 },
+    ]);
   });
 });

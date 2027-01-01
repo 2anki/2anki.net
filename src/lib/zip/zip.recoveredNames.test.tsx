@@ -67,7 +67,7 @@ describe('ZipHandler recovered entry names', () => {
       ...unreadableNames.map((name) => ({ name, contents: '<p>no</p>' })),
       { name: 'ok.html', contents: '<p>yes</p>' },
     ]);
-    const handler = new ZipHandler({ userId: null, anonymousPassId: null }, 20);
+    const handler = new ZipHandler({ anonymous: true }, 20);
 
     await recover(handler);
 
@@ -82,7 +82,7 @@ describe('ZipHandler recovered entry names', () => {
       },
       { name: 'ok.html', contents: '<p>yes</p>' },
     ]);
-    const handler = new ZipHandler({ userId: null, anonymousPassId: null }, 20);
+    const handler = new ZipHandler({ anonymous: true }, 20);
 
     await recover(handler);
 
