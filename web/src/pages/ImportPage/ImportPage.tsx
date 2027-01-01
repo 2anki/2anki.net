@@ -48,13 +48,18 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
   const { t } = useTranslation('tools');
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
-  const [selectedPageTitle, setSelectedPageTitle] = useState<string>('');
+  const [selectedPage, setSelectedPage] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const notionData = useNotionData(get2ankiApi());
   const { data: userLocals } = useUserLocals();
   const paying = isPayingUser(userLocals?.locals);
   const job = useImportJob();
 
+  const heading = (
+    <h1 className={sharedStyles.title}>{t('common:nav.ankiToNotion')}</h1>
+  );
   const isConnected = notionData.connected === true;
   const isUploading = job.phase === 'uploading';
   const isPolling = job.phase === 'polling';
@@ -68,46 +73,32 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
   }, []);
 
   const handleFileRejected = useCallback((message: string) => {
+    setFile(null);
+    setSelectedPage(null);
     setFileError(message);
   }, []);
 
-  const handlePageSelected = useCallback(
-    (pageId: string, pageTitle: string) => {
-      setSelectedPageId(pageId);
-      setSelectedPageTitle(pageTitle);
-    },
-    []
-  );
-
-  const handleStartImport = useCallback(async () => {
-    if (file == null || selectedPageId == null) return;
-    try {
-      await job.submit(file, selectedPageId);
-    } catch (err) {
-      setError(err);
-    }
-  }, [file, selectedPageId, job, setError]);
-
-  const handleQuickImport = useCallback(async () => {
+  const startImport = async (destination: typeof selectedPage) => {
     if (file == null) return;
+    setSelectedPage(destination);
     try {
-      await job.submit(file);
+      await job.submit(file, destination?.id);
     } catch (err) {
       setError(err);
     }
-  }, [file, job, setError]);
+  };
 
   const handleReset = useCallback(() => {
     job.reset();
     setFile(null);
     setFileError(null);
-    setSelectedPageId(null);
-    setSelectedPageTitle('');
+    setSelectedPage(null);
   }, [job]);
 
   if (notionData.loading) {
     return (
-      <div className={sharedStyles.page}>
+      <div className={styles.page}>
+        {heading}
         <div className={sharedStyles.flexCenter}>
           <div className={sharedStyles.spinnerSmall} />
         </div>
@@ -115,38 +106,61 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
     );
   }
 
+  if (notionData.error) {
+    return (
+      <div className={styles.page}>
+        {heading}
+        <p role="alert">
+          {t('errors:messages.notionConnectionLookupFailed.title')}
+        </p>
+        <div>
+          <button
+            type="button"
+            className={sharedStyles.btnSecondary}
+            onClick={notionData.refetch}
+          >
+            {t('import.tryAgain')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!isConnected) {
     return (
-      <div className={sharedStyles.page}>
-        <div className={sharedStyles.pageHeader}>
-          <h1 className={sharedStyles.title}>{t('import.title')}</h1>
+      <div className={styles.page}>
+        <header>
+          {heading}
           <p className={sharedStyles.subtitle}>{t('import.connectSubtitle')}</p>
-        </div>
-        <div className={styles.connectCta}>
-          <a href="/notion" className={sharedStyles.btnPrimary}>
-            {t('import.connectCta')}
-          </a>
-          <p className={styles.connectPrivacy}>{t('import.connectPrivacy')}</p>
-        </div>
+        </header>
+        <Link
+          to="/notion"
+          className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+        >
+          {t('import.connectCta')}
+        </Link>
+        <p className={sharedStyles.subtitle}>{t('import.connectPrivacy')}</p>
       </div>
     );
   }
 
   if (isCompleted) {
     return (
-      <div className={sharedStyles.page}>
-        <div className={sharedStyles.pageHeader}>
-          <h1 className={sharedStyles.title}>{t('import.title')}</h1>
-        </div>
-        <div className={sharedStyles.notificationSuccess} data-hj-suppress>
+      <div className={styles.page}>
+        {heading}
+        <div
+          role="status"
+          className={sharedStyles.notificationSuccess}
+          data-hj-suppress
+        >
           <CompletedNotice
             truncated={job.truncated}
             imported={job.progress.imported}
             totalNotes={job.progress.total_notes}
-            pageTitle={selectedPageTitle}
+            pageTitle={selectedPage?.title ?? ''}
           />
         </div>
-        <div className={styles.completeActions}>
+        <div className={styles.actions}>
           {job.notionPageUrl && (
             <a
               href={
@@ -181,11 +195,9 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
       job.progress.total_notes > 0 &&
       job.errorMessage == null;
     return (
-      <div className={sharedStyles.page}>
-        <div className={sharedStyles.pageHeader}>
-          <h1 className={sharedStyles.title}>{t('import.title')}</h1>
-        </div>
-        <div className={sharedStyles.notificationDanger}>
+      <div className={styles.page}>
+        {heading}
+        <div role="alert" className={sharedStyles.notificationDanger}>
           {isUpgradeError && job.errorMessage}
           {partialProgress &&
             t('import.partialProgress', {
@@ -196,7 +208,7 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
             !partialProgress &&
             (job.errorMessage ?? t('import.genericError'))}
         </div>
-        <div className={styles.errorActions}>
+        <div className={styles.actions}>
           {isUpgradeError ? (
             <Link
               to="/pricing/"
@@ -208,7 +220,10 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
             <button
               type="button"
               className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
-              onClick={handleReset}
+              onClick={() => {
+                setSelectedPage(null);
+                job.reset();
+              }}
             >
               {t('import.tryAgain')}
             </button>
@@ -229,12 +244,12 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
 
   if (isRunning) {
     return (
-      <div className={sharedStyles.page}>
+      <div className={styles.page}>
         <ImportProgress
           imported={job.progress.imported}
           total={job.progress.total_notes}
           fileName={file?.name ?? ''}
-          pageTitle={selectedPageTitle || '2anki Imports'}
+          pageTitle={selectedPage?.title ?? '2anki Imports'}
           statusText={job.statusText}
         />
       </div>
@@ -243,83 +258,71 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
 
   return (
     <div className={styles.page}>
-      <div className={sharedStyles.pageHeader}>
-        <h1 className={sharedStyles.title}>{t('import.title')}</h1>
+      <header>
+        {heading}
         <p className={sharedStyles.subtitle}>{t('import.subtitle')}</p>
-      </div>
+      </header>
 
-      {!paying && (
-        <div className={sharedStyles.notificationWarning}>
-          {t('import.freePlanNotice')}{' '}
-          <Link to="/pricing/">{t('import.upgradeUnlimitedImports')}</Link>
-        </div>
-      )}
-
-      <div className={styles.stepCard}>
-        <div className={styles.stepCardHeader}>
-          <span className={styles.stepNumber}>1</span>
-          <p className={styles.stepTitle}>{t('import.step1')}</p>
-        </div>
+      <section>
+        <h2 className={styles.stepTitle}>{t('import.step1')}</h2>
         <ApkgDropZone
           file={file}
           onFileSelected={handleFileSelected}
           onFileRejected={handleFileRejected}
           disabled={isRunning}
         />
-        {fileError && <p className={styles.dropZoneError}>{fileError}</p>}
-      </div>
+        {fileError && (
+          <p role="alert" className={styles.dropZoneError}>
+            {fileError}
+          </p>
+        )}
+        {userLocals && !paying && (
+          <p className={styles.planNotice}>
+            {t('import.freePlanNotice')}{' '}
+            <Link to="/pricing/">{t('import.upgradeUnlimitedImports')}</Link>
+          </p>
+        )}
+      </section>
 
-      <div
-        className={`${styles.stepCard} ${file == null ? styles.stepCardDisabled : ''}`}
-      >
-        <div className={styles.stepCardHeader}>
-          <span className={styles.stepNumber}>2</span>
-          <p className={styles.stepTitle}>{t('import.step2')}</p>
-        </div>
-
-        <div className={styles.destinationGroup}>
+      {file && (
+        <section className={styles.destination}>
+          <h2 className={styles.stepTitle}>{t('import.step2')}</h2>
           <div className={styles.quickImportBlock}>
             <button
               type="button"
-              className={sharedStyles.btnPrimary}
-              disabled={file == null || isRunning}
-              onClick={handleQuickImport}
+              className={
+                selectedPage
+                  ? sharedStyles.btnSecondary
+                  : `${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`
+              }
+              aria-describedby="quick-import-help"
+              onClick={() => startImport(null)}
             >
               {t('import.quickImport')}
             </button>
-            <p className={styles.quickImportHelp}>
+            <p id="quick-import-help" className={sharedStyles.subtitle}>
               {t('import.quickImportHelp')}
             </p>
           </div>
-
           <div className={styles.quickImportDivider}>
-            <span className={styles.quickImportDividerText}>
-              {t('import.orChoosePage')}
-            </span>
+            {t('import.orChoosePage')}
           </div>
-
-          <div className={styles.pagePickerBlock}>
-            <NotionPagePicker
-              selectedPageId={selectedPageId}
-              onPageSelected={handlePageSelected}
-              disabled={file == null || isRunning}
-            />
-            <p className={styles.pagePickerHelp}>
-              {t('import.pagePickerHelp')}
-            </p>
-            <div className={styles.pagePickerActions}>
-              <button
-                type="button"
-                className={sharedStyles.btnOutline}
-                disabled={file == null || selectedPageId == null || isRunning}
-                onClick={handleStartImport}
-              >
-                {t('import.importToSelected')}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+          <NotionPagePicker
+            selectedPageId={selectedPage?.id ?? null}
+            onPageSelected={setSelectedPage}
+            disabled={isRunning}
+          />
+          <p className={sharedStyles.subtitle}>{t('import.pagePickerHelp')}</p>
+          <button
+            type="button"
+            className={sharedStyles.btnPrimary}
+            disabled={selectedPage == null}
+            onClick={() => selectedPage && startImport(selectedPage)}
+          >
+            {t('import.importToSelected')}
+          </button>
+        </section>
+      )}
     </div>
   );
 }

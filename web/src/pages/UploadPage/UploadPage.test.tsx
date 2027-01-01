@@ -349,6 +349,12 @@ describe('UploadPage one centred column', () => {
       const { container } = renderPage();
       const inColumn = within(column(container));
       const recent = await inColumn.findByRole('region', { name: 'Recent' });
+      expect(
+        inColumn.getByRole('heading', {
+          level: 1,
+          name: i18n.t('nav.makeFlashcards'),
+        })
+      ).toBeInTheDocument();
       const order = [
         inColumn.getByRole('heading', { level: 1 }),
         inColumn.getByTestId('upload-form-stub'),
@@ -557,6 +563,12 @@ describe('UploadPage AI badge while user locals load', () => {
     document.documentElement.dataset.auth = '1';
     const { container } = renderPage();
     const badge = container.querySelector('[role="status"]');
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: i18n.t('nav.makeFlashcards'),
+      })
+    ).toBeInTheDocument();
     expect(badge).toHaveAttribute('aria-hidden', 'true');
     expect(
       screen.queryByLabelText('Let AI write the cards')

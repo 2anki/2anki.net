@@ -417,6 +417,32 @@ describe('Sidebar active state', () => {
     }
   );
 
+  it.each([
+    ['/templates/new', 'Note types'],
+    ['/templates/edit/example', 'Note types'],
+    ['/mindmaps/example', 'Mind maps'],
+    ['/ankify/history', 'Auto Sync'],
+  ])('highlights the parent tool on %s', (pathname, name) => {
+    renderSidebar({ pathname, autoSyncActive: true });
+    expect(screen.getByRole('link', { name, current: 'page' })).toBeVisible();
+    expect(screen.getAllByRole('link', { current: 'page' })).toHaveLength(1);
+  });
+
+  it('lets an operator collapse either folder on an active nested route', () => {
+    renderSidebar({ pathname: '/ops/messages', ops: true });
+    const more = screen.getByRole('button', { name: /^More/ });
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    const ops = screen.getByRole('button', { name: 'Ops' });
+    fireEvent.click(ops);
+    expect(ops).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(ops);
+    expect(screen.getByRole('button', { name: /^More/ })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+  });
+
   it('marks the My Decks row active on /downloads', () => {
     renderSidebar({ pathname: '/downloads' });
     expect(screen.getByRole('link', { name: 'My decks' })).toHaveAttribute(

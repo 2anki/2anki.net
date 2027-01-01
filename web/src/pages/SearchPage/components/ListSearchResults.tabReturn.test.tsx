@@ -36,9 +36,10 @@ async function advance(ms: number) {
 }
 
 function convertButton(): HTMLElement {
-  const row = screen.getByText('Cell Biology').closest('[data-hj-suppress]');
-  if (!(row instanceof HTMLElement)) throw new Error('no row');
-  return row.querySelector('button') as HTMLElement;
+  return screen.getByRole('button', {
+    name: 'Convert to Anki',
+    description: 'Cell Biology',
+  });
 }
 
 describe.each([

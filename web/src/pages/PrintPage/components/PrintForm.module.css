@@ -1,20 +1,66 @@
+.page {
+  max-width: 52rem;
+  padding: var(--space-8) var(--space-5);
+  margin: 0 auto;
+}
+
+.page header {
+  margin-bottom: var(--space-5);
+}
+
+.retention,
+.availability {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.retention {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
 .optionsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  min-width: 0;
+  padding: 0;
+  border: none;
+}
+
+.dropZone ~ .optionsGrid {
+  margin: var(--space-6) 0 0;
+}
+
+.optionsGrid label {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.optionsGrid select {
+  min-height: 2.75rem;
+  padding-inline: var(--space-3) var(--space-8);
+}
+
+:global([dir='rtl']) .optionsGrid select {
+  background-position: left var(--space-3) center;
 }
 
 .colorField {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  height: 2.375rem;
+  height: 2.75rem;
 }
 
 .colorInput {
   width: 3rem;
-  height: 2.375rem;
+  height: 2.75rem;
   padding: 0.125rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -29,10 +75,10 @@
 }
 
 .dropZone {
-  border: 2px dashed var(--color-border);
+  border: 1px dashed var(--color-border);
   border-radius: var(--radius-lg);
-  padding: 2.5rem 2rem;
-  min-height: 200px;
+  padding: var(--space-6);
+  min-height: 10rem;
   max-width: 800px;
   margin: 0 auto;
   display: flex;
@@ -82,13 +128,10 @@
   color: var(--color-text-primary);
 }
 
-.dropHint {
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-}
-
 .chooseButton {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   padding: 0.625rem 1.5rem;
   background: var(--color-primary);
   color: var(--color-bg-primary);
@@ -261,9 +304,25 @@
 .previewAnotherLink {
   background: none;
   border: none;
+  min-height: 2.75rem;
   padding: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-decoration: underline;
   cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .optionsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .optionsGrid select {
+    font-size: 1rem;
+  }
 }

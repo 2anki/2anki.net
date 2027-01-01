@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../../components/errors/helpers/getErrorMessage';
 import DotsHorizontal from '../../../../components/icons/DotsHorizontal';
 import EyeIcon from '../../../../components/icons/EyeIcon';
+import StarIcon from '../../../../components/icons/StarIcon';
 import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import { redirectToLogin } from '../../../../lib/backend/api';
 import NotionObject from '../../../../lib/interfaces/NotionObject';
@@ -84,6 +85,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
     url,
     id,
     type,
+    setFavorites,
     setError,
     conversionRunningElsewhere = false,
     conversionOutcome,
@@ -99,6 +101,11 @@ function SearchObjectEntry(props: Readonly<Props>) {
   const titleId = useId();
   const titleRef = useRef<HTMLSpanElement>(null);
   const location = useLocation();
+  const [favorite, setFavorite] = useState(props.isFavorite === true);
+  const [savingFavorite, setSavingFavorite] = useState(false);
+  const favoriteAction = favorite
+    ? t('tools:rules.removeFromFavorites')
+    : t('tools:rules.favoriteThisPage');
   const [status, setStatus] = useState<ConvertStatus>('idle');
   const [restarted, setRestarted] = useState(false);
   const [runningElsewhereSeen, setRunningElsewhereSeen] = useState(
@@ -123,7 +130,8 @@ function SearchObjectEntry(props: Readonly<Props>) {
     conversionOutcome !== 'removed'
       ? FINISHED_STATUS_KEYS[conversionOutcome]
       : null;
-  const isReady = status === 'idle' || status === 'finished';
+  const isReady =
+    status === 'idle' || status === 'finished' || status === 'error';
   const [monthlyLimit, setMonthlyLimit] = useState<MonthlyLimitRefusal | null>(
     null
   );
@@ -131,6 +139,31 @@ function SearchObjectEntry(props: Readonly<Props>) {
     monthlyLimit == null
       ? null
       : monthlyLimitCopy(t, i18n.language, monthlyLimit);
+
+  const toggleFavorite = async () => {
+    if (savingFavorite) return;
+    setSavingFavorite(true);
+    try {
+      const saved = favorite
+        ? await get2ankiApi().deleteFavorite(id)
+        : await get2ankiApi().addFavorite(id, getType(type));
+      if (!saved) throw new Error(t('tools:rules.failedFavorite'));
+      setFavorite(!favorite);
+      setFavorites((pages) => {
+        const others = pages.filter((page) => page.id !== id);
+        return favorite
+          ? others
+          : [
+              ...others,
+              { id, title, url, icon, object: type, isFavorite: true },
+            ];
+      });
+    } catch (error) {
+      setError(error);
+    } finally {
+      setSavingFavorite(false);
+    }
+  };
 
   const openRules = () => {
     const params = new URLSearchParams();
@@ -197,6 +230,18 @@ function SearchObjectEntry(props: Readonly<Props>) {
   return (
     <div className={styles.entry} data-hj-suppress>
       <div className={styles.objectMeta}>
+        <button
+          type="button"
+          className={styles.iconBtn}
+          aria-pressed={favorite}
+          aria-label={favoriteAction}
+          aria-describedby={titleId}
+          title={favoriteAction}
+          disabled={savingFavorite}
+          onClick={toggleFavorite}
+        >
+          <StarIcon />
+        </button>
         <BlockIcon icon={icon} />
         <span
           id={titleId}
@@ -204,7 +249,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
           tabIndex={-1}
           className={styles.objectTitle}
         >
-          {title}
+          {title?.trim() || t('ankify:subscriptions.untitledPage')}
         </span>
       </div>
       {showsOneAtATimeCue && !isRefusedOneAtATime && oneAtATimeCue}
@@ -272,7 +317,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
           className={styles.convertBtn}
           onClick={handleConvert}
           disabled={isConverting || isQueued}
-          aria-describedby={showsOneAtATimeCue ? oneAtATimeCueId : undefined}
+          aria-describedby={showsOneAtATimeCue ? oneAtATimeCueId : titleId}
           aria-label={
             isConverting || isQueued
               ? t('entry.inProgress')

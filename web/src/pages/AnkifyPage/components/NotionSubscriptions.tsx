@@ -50,10 +50,13 @@ const formatRelativeTime = (iso: string | null | undefined): string | null => {
 
 type Schedule = Awaited<ReturnType<Backend['getAnkifyExportSchedule']>>;
 
+const tabs = ['decks', 'find', 'leeches', 'review'] as const;
+type Tab = (typeof tabs)[number];
+
 interface Props {
   readonly backend?: Backend;
   readonly schedule?: Schedule;
-  readonly onTabChange?: (tab: 'decks' | 'find' | 'leeches' | 'review') => void;
+  readonly onTabChange?: (tab: Tab) => void;
 }
 
 const formatScheduleTime = (
@@ -289,9 +292,7 @@ export default function NotionSubscriptions({
   const queryClient = useQueryClient();
   const [advancedInput, setAdvancedInput] = useState('');
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    'decks' | 'find' | 'leeches' | 'review' | null
-  >(null);
+  const [activeTab, setActiveTab] = useState<Tab | null>(null);
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<DeckSortKey>(readStoredDeckSort);
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
@@ -540,8 +541,43 @@ export default function NotionSubscriptions({
     return undefined;
   }, [openMenuId]);
 
-  const effectiveTab: 'decks' | 'find' | 'leeches' | 'review' =
+  const effectiveTab =
     activeTab ?? (subscriptions.length === 0 ? 'find' : 'decks');
+  const counts: Partial<Record<Tab, number>> = {
+    decks: subscriptions.length,
+    leeches: leechCount,
+  };
+
+  const selectTab = (tab: Tab) => {
+    setActiveTab(tab);
+    document.getElementById(`ankify-tab-${tab}`)?.focus();
+  };
+
+  const navigateTabs = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    const forward = document.documentElement.dir === 'rtl' ? -1 : 1;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = index + forward;
+        break;
+      case 'ArrowLeft':
+        next = index - forward;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = tabs.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    selectTab(tabs[(next + tabs.length) % tabs.length]);
+  };
 
   useEffect(() => {
     onTabChange?.(effectiveTab);
@@ -575,72 +611,27 @@ export default function NotionSubscriptions({
         aria-label={t('subscriptions.tabsLabel')}
         className={styles.tabBar}
       >
-        <button
-          type="button"
-          role="tab"
-          id="ankify-tab-decks"
-          aria-selected={effectiveTab === 'decks'}
-          aria-controls="ankify-tabpanel-decks"
-          className={
-            effectiveTab === 'decks'
-              ? `${styles.tab} ${styles.tabActive}`
-              : styles.tab
-          }
-          onClick={() => setActiveTab('decks')}
-        >
-          {t('subscriptions.tabs.decks')}{' '}
-          {subscriptions.length > 0 && (
-            <span className={styles.tabCount}>{subscriptions.length}</span>
-          )}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="ankify-tab-find"
-          aria-selected={effectiveTab === 'find'}
-          aria-controls="ankify-tabpanel-find"
-          className={
-            effectiveTab === 'find'
-              ? `${styles.tab} ${styles.tabActive}`
-              : styles.tab
-          }
-          onClick={() => setActiveTab('find')}
-        >
-          {t('subscriptions.tabs.find')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="ankify-tab-leeches"
-          aria-selected={effectiveTab === 'leeches'}
-          aria-controls="ankify-tabpanel-leeches"
-          className={
-            effectiveTab === 'leeches'
-              ? `${styles.tab} ${styles.tabActive}`
-              : styles.tab
-          }
-          onClick={() => setActiveTab('leeches')}
-        >
-          {t('subscriptions.tabs.leeches')}{' '}
-          {leechCount > 0 && (
-            <span className={styles.tabCount}>{leechCount}</span>
-          )}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="ankify-tab-review"
-          aria-selected={effectiveTab === 'review'}
-          aria-controls="ankify-tabpanel-review"
-          className={
-            effectiveTab === 'review'
-              ? `${styles.tab} ${styles.tabActive}`
-              : styles.tab
-          }
-          onClick={() => setActiveTab('review')}
-        >
-          {t('subscriptions.tabs.review')}
-        </button>
+        {tabs.map((tab, index) => {
+          const selected = effectiveTab === tab;
+          const count = counts[tab] ?? 0;
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`ankify-tab-${tab}`}
+              aria-selected={selected}
+              aria-controls={`ankify-tabpanel-${tab}`}
+              tabIndex={selected ? 0 : -1}
+              className={styles.tab}
+              onClick={() => setActiveTab(tab)}
+              onKeyDown={(event) => navigateTabs(event, index)}
+            >
+              {t(`subscriptions.tabs.${tab}`)}
+              {count > 0 && <span className={styles.tabCount}>{count}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {effectiveTab === 'leeches' && <LeechesPanel backend={backend} />}
@@ -752,7 +743,7 @@ export default function NotionSubscriptions({
               <button
                 type="button"
                 className={styles.inlineLinkButton}
-                onClick={() => setActiveTab('find')}
+                onClick={() => selectTab('find')}
               >
                 {t('subscriptions.emptyLink')}
               </button>

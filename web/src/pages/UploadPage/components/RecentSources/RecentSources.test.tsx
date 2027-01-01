@@ -69,6 +69,8 @@ describe('RecentSources', () => {
     expect(links).toHaveLength(3);
     expect(screen.getByText('Anatomy')).toBeInTheDocument();
     expect(links[0]).toHaveAttribute('href', '/preview/a');
+    expect(links[0]).toHaveAccessibleDescription('Anatomy');
+    expect(links[1]).toHaveAccessibleDescription('Biochem');
   });
 
   it('opts the recent list out of browser translation', async () => {

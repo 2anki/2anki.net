@@ -21,12 +21,12 @@
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: var(--tracking-tight);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .pageSubtitle {
   font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   margin: 0;
   line-height: var(--leading-normal);
 }
@@ -55,7 +55,7 @@
 .deckNameLabel {
   display: block;
   font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   margin-bottom: 0.375rem;
   font-weight: var(--font-medium);
 }
@@ -102,8 +102,9 @@
 }
 
 .queueItem {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.375rem;
   padding: 0.5rem;
   border-radius: var(--radius-md);
@@ -117,6 +118,7 @@
 }
 
 .queueThumbBtn {
+  grid-column: 1 / -1;
   position: relative;
   background: none;
   border: none;
@@ -177,14 +179,16 @@
   background: var(--color-primary);
   color: var(--color-bg-primary);
   border-radius: var(--radius-full);
-  font-size: 10px;
-  font-weight: var(--font-bold);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
   padding: 2px 6px;
   min-width: 18px;
   text-align: center;
 }
 
 .headerInput {
+  min-width: 0;
   width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -202,35 +206,18 @@
 }
 
 .queueRemoveBtn {
-  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   font-size: var(--text-base);
   line-height: 1;
-  padding: 0 0.25rem;
-  opacity: 0.55;
-  transition:
-    opacity var(--transition-fast),
-    color var(--transition-fast);
-}
-
-@media (hover: hover) {
-  .queueItem:hover .queueRemoveBtn {
-    opacity: 1;
-  }
-}
-
-@media (hover: none) {
-  .queueRemoveBtn {
-    opacity: 1;
-  }
 }
 
 .queueRemoveBtn:hover {
   color: var(--color-danger);
-  opacity: 1;
 }
 
 .addBtn {
@@ -264,6 +251,12 @@
   cursor: not-allowed;
 }
 
+.freePlanCount {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .upgradeNotice {
   margin-top: 0.625rem;
   padding: 0.625rem 0.75rem;
@@ -281,9 +274,9 @@
 .upgradeLink {
   display: inline-block;
   margin-top: 0.25rem;
-  color: var(--color-primary);
+  color: var(--color-text-link);
   font-weight: var(--font-medium);
-  font-size: var(--text-xs);
+  font-size: inherit;
   text-decoration: none;
 }
 
@@ -310,6 +303,8 @@
 
 .modeBtn {
   flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
   padding: 0.375rem 0.5rem;
   font-size: var(--text-xs);
   font-weight: var(--font-medium);
@@ -322,7 +317,7 @@
     background var(--transition-fast),
     color var(--transition-fast),
     box-shadow var(--transition-fast);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .modeActive {
@@ -341,6 +336,11 @@
   padding: 1.5rem;
 }
 
+.canvasContainer:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .canvasContainer {
   position: relative;
   display: inline-block;
@@ -350,6 +350,7 @@
 }
 
 .canvasWrapper {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   max-width: 100%;
@@ -364,6 +365,7 @@
 }
 
 .canvasSvg {
+  touch-action: none;
   position: absolute;
   top: 0;
   inset-inline-start: 0;
@@ -374,24 +376,18 @@
 }
 
 .labelInputWrapper {
-  position: absolute;
-  bottom: -48px;
-  inset-inline-start: 0;
-  display: flex;
-  gap: 0.5rem;
-  background: var(--color-bg-primary);
-  padding: 0.5rem;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--color-border);
+  margin-block-start: var(--space-3);
 }
 
 .labelInput {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-md);
   font-size: var(--text-sm);
-  min-width: 160px;
+  color: var(--color-text-primary);
+  background: var(--color-bg-primary);
 }
 
 .labelInput:focus {
@@ -421,33 +417,109 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   font-size: var(--text-sm);
   pointer-events: none;
 }
 
-.emptyCanvas {
+.emptyPage {
+  max-width: 52rem;
+  padding: var(--space-8) var(--space-5);
+  margin: 0 auto;
+}
+
+.emptyPage .pageChrome {
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-5);
+  border: none;
+  background: none;
+}
+
+.emptyPage .pageTitle {
+  font-size: var(--text-3xl);
+}
+
+.emptyPage .leftPanel {
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: none;
+}
+
+.emptyPage .panelHeader {
+  padding: 0;
+  margin-block-end: var(--space-4);
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.emptyPage .deckNameLabel {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.emptyPage .deckNameInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+
+.emptyPage .queue {
+  padding: 0;
+  overflow: visible;
+  max-height: none;
+  text-align: center;
+}
+
+.emptyPage .queueList,
+.panelFooter:empty {
+  display: none;
+}
+
+.initialUpload {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-  gap: 0.75rem;
-  text-align: center;
+  gap: var(--space-3);
+  min-height: 10rem;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
 }
 
-.emptyCanvasTitle {
+.initialUpload:hover,
+.queueDragOver .initialUpload {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.initialUpload:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+.uploadHint {
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+
+.uploadAction {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-5);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.emptyCanvasHint {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  margin: 0;
+  background: var(--color-primary);
+  color: var(--color-bg-primary);
+  border-radius: var(--radius-md);
 }
 
 .mobileBanner {
@@ -457,6 +529,16 @@
 @media (max-width: 768px) {
   .mobileBanner {
     display: block;
+  }
+
+  .emptyPage {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .deckNameInput,
+  .headerInput,
+  .labelInput {
+    font-size: 1rem;
   }
 
   .pageRoot {
@@ -474,13 +556,36 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  .pageRoot .leftPanel {
+    display: contents;
+  }
+
+  .pageRoot .panelFooter {
+    order: 1;
+  }
+
   .queue {
-    max-height: 240px;
+    flex: auto;
+    max-height: 15rem;
+  }
+
+  .queueList {
+    flex-direction: row;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+
+  .queueItem {
+    flex: 0 0 min(70%, 12rem);
+  }
+
+  .queueThumbBtn {
+    aspect-ratio: 2 / 1;
   }
 
   .rightPanel {
-    padding: 1rem;
-    min-height: 300px;
+    flex: auto;
+    padding: var(--space-3);
   }
 
   .pageChrome {

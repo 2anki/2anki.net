@@ -1,34 +1,58 @@
-/* Shared .page has no gap; the section cards need this column layout for
-   vertical rhythm between them. Don't drop back to bare shared .page — that
-   collapses the cards together (regressed once in #2748). */
 .page {
-  composes: page from '../../styles/shared.module.css';
+  max-width: 52rem;
+  padding: var(--space-8) var(--space-5);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+.form {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.form:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.dropzone + .row,
+.thumbnailStrip + .row {
+  margin-top: var(--space-4);
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
 }
 
 .deckNameLabel {
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  min-width: 6rem;
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
 }
 
 .deckNameInput {
   flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   background: var(--color-bg-primary);
   color: var(--color-text-primary);
+}
+
+.deckNameInput[type='number'] {
+  flex: 0 0 5rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .deckNameInput:focus {
@@ -43,9 +67,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 160px;
+  min-height: 8.5rem;
   padding: var(--space-6);
-  border: 2px dashed var(--color-border);
+  border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-bg-secondary);
   text-align: center;
@@ -53,25 +77,26 @@
   transition: border-color var(--transition-fast);
 }
 
-.dropzone:hover {
+.dropzone:hover,
+.dropActive {
   border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.dropzone:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .dropzoneTitle {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
   color: var(--color-text-primary);
 }
 
 .dropzoneHint {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-}
-
-.preview {
-  max-width: 100%;
-  max-height: 240px;
-  object-fit: contain;
-  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .thumbnailStrip {
@@ -104,8 +129,8 @@
   position: absolute;
   top: 4px;
   inset-inline-end: 4px;
-  width: 22px;
-  height: 22px;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   border: none;
   background: rgba(0, 0, 0, 0.65);
@@ -132,56 +157,57 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);
-  margin-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.footer button {
+  width: auto;
 }
 
 .modeGroup {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-5);
 }
 
-.modeCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-primary);
+.modeOption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-1) var(--space-2);
   cursor: pointer;
-  text-align: start;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.modeCard:hover {
-  border-color: var(--color-primary);
-}
-
-.modeCardActive {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-}
-
-.modeCardTitle {
   font-size: var(--text-sm);
+}
+
+.modeOption input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--color-primary);
+}
+
+.modeTitle {
   font-weight: var(--font-medium);
   color: var(--color-text-primary);
 }
 
-.modeCardHelper {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  line-height: var(--leading-snug);
+.modeHelper {
+  grid-column: 2;
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+}
+
+.checkboxRow + .densityHint {
+  margin-inline-start: calc(2.5rem + var(--space-3));
 }
 
 .densityHint {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
   line-height: var(--leading-normal);
 }
 
@@ -205,8 +231,8 @@
 }
 
 .dropzoneLabel {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
   margin: 0 0 var(--space-2);
   text-align: center;
 }
@@ -216,7 +242,8 @@
   align-items: center;
   gap: var(--space-3);
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
+  font-weight: var(--font-medium);
   cursor: pointer;
 }
 
@@ -300,6 +327,16 @@
   }
 }
 
-.form {
-  display: contents;
+@media (max-width: 480px) {
+  .page {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .deckNameInput {
+    font-size: 1rem;
+  }
+
+  .footer button:last-child {
+    flex: 1;
+  }
 }

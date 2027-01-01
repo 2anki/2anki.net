@@ -24,6 +24,10 @@
     "label": "Искать в Notion",
     "placeholder": "Искать в Notion"
   },
+  "favorites": {
+    "empty": "В избранном пока ничего нет.",
+    "hint": "Нажми на звезду рядом со страницей Notion, чтобы сохранить её здесь."
+  },
   "results": {
     "scopeWorkspace": "в «{{workSpace}}»",
     "scopeGeneric": "в твоём рабочем пространстве Notion",

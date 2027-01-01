@@ -250,7 +250,7 @@ describe('AnkifyPage workspace home', () => {
     globalThis.localStorage?.removeItem(ANKI_WEB_ACK_KEY);
   });
 
-  test('renders the Ankify title and Decks heading when setup is complete', async () => {
+  test('matches the Auto Sync sidebar label when setup is complete', async () => {
     const backend = makeBackend({
       listAnkifyClients: vi.fn(async () => [sampleClient()]),
       checkAnkifyActiveClientReady: vi.fn(async () => ({ ready: true })),
@@ -263,7 +263,7 @@ describe('AnkifyPage workspace home', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole('heading', { name: /^ankify$/i, level: 1 })
+        screen.getByRole('heading', { name: 'Auto Sync', level: 1 })
       ).toBeInTheDocument()
     );
     expect(screen.getByRole('tab', { name: /decks/i })).toBeInTheDocument();
@@ -285,7 +285,7 @@ describe('AnkifyPage workspace home', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole('heading', { name: /^ankify$/i, level: 1 })
+        screen.getByRole('heading', { name: 'Auto Sync', level: 1 })
       ).toBeInTheDocument()
     );
     expect(screen.queryByText(/^beta$/i)).not.toBeInTheDocument();
@@ -354,18 +354,18 @@ describe('AnkifyPage workspace home', () => {
 
     renderAt('/ankify', backend);
 
-    await waitFor(() =>
-      expect(screen.getByText(/you're synced/i)).toBeInTheDocument()
-    );
     expect(
-      screen.getByText(/ankify basic and ankify cloze/i)
+      await screen.findByText(/ankify basic and ankify cloze/i)
     ).toBeInTheDocument();
+    expect(screen.queryByText(/you're synced/i)).not.toBeInTheDocument();
 
     const dismiss = screen.getByRole('button', { name: /got it/i });
     dismiss.click();
 
     await waitFor(() =>
-      expect(screen.queryByText(/you're synced/i)).not.toBeInTheDocument()
+      expect(
+        screen.queryByText(/ankify basic and ankify cloze/i)
+      ).not.toBeInTheDocument()
     );
     expect(markSeen).toHaveBeenCalledTimes(1);
   });
@@ -393,10 +393,12 @@ describe('AnkifyPage workspace home', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole('heading', { name: /^ankify$/i, level: 1 })
+        screen.getByRole('heading', { name: 'Auto Sync', level: 1 })
       ).toBeInTheDocument()
     );
-    expect(screen.queryByText(/you're synced/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/ankify basic and ankify cloze/i)
+    ).not.toBeInTheDocument();
   });
 });
 

@@ -299,8 +299,7 @@
   },
   "page": {
     "loadingWorkspace": "ワークスペースを読み込んでいます…",
-    "welcomePrefix": "同期しました。Anki に 2 つのノートタイプ（",
-    "welcomeSuffix": "）を追加したので、カードが正しく表示されます。",
+    "defaultNoteTypes": "Auto Sync では、デフォルトで Ankify Basic と Ankify Cloze のノートタイプを使います。",
     "gotIt": "了解",
     "conflictsToResolve": "解決すべき項目 {{count}} 件。",
     "reviewConflicts": "確認 →",

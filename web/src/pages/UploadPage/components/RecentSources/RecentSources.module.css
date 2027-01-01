@@ -1,5 +1,5 @@
 .section {
-  margin: var(--space-16) 0 0;
+  margin: var(--space-10) 0 0;
 }
 
 .heading {
@@ -46,6 +46,12 @@
   white-space: nowrap;
 }
 
+.row:hover .title,
+.row:focus-within .title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .timeAgo {
   flex-shrink: 0;
   font-family: var(--font-mono);
@@ -59,10 +65,12 @@
   align-items: center;
   flex-shrink: 0;
   min-height: 44px;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  text-align: end;
   color: var(--color-text-link);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
-  white-space: nowrap;
   text-decoration: none;
 }
 

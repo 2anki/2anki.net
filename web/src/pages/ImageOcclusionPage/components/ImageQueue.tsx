@@ -45,6 +45,7 @@ export function ImageQueue({
 }: Readonly<Props>) {
   const { t } = useTranslation('tools');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const empty = entries.length === 0;
   const atLimit = !isPaying && entries.length >= FREE_TIER_LIMIT;
   const notice = freePlanNotice(isPaying, atLimit, keptFirst);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -91,6 +92,7 @@ export function ImageQueue({
               onClick={() => !entry.uploading && onSelect(i)}
               disabled={entry.uploading}
               aria-busy={entry.uploading || undefined}
+              aria-pressed={i === activeIndex}
               aria-label={
                 entry.uploading
                   ? t('occlusion.importingImage', { index: i + 1 })
@@ -134,13 +136,24 @@ export function ImageQueue({
 
       <button
         type="button"
-        className={styles.addBtn}
+        className={empty ? styles.initialUpload : styles.addBtn}
         onClick={() => !atLimit && fileInputRef.current?.click()}
         disabled={atLimit}
         title={atLimit ? t('occlusion.upgradeToAddMoreImages') : undefined}
         aria-disabled={atLimit}
       >
-        {t('occlusion.uploadImages')}
+        {empty ? (
+          <>
+            <span className={styles.uploadHint}>
+              {t('occlusion.uploadToStart')}
+            </span>
+            <span className={styles.uploadAction}>
+              {t('occlusion.uploadImages')}
+            </span>
+          </>
+        ) : (
+          t('occlusion.uploadImages')
+        )}
       </button>
       {isNotionConnected && (
         <button
@@ -178,7 +191,12 @@ export function ImageQueue({
         style={{ display: 'none' }}
       />
       {notice != null && (
-        <div className={styles.upgradeNotice}>
+        <div
+          className={
+            notice === 'count' ? styles.freePlanCount : styles.upgradeNotice
+          }
+          role="status"
+        >
           {notice === 'kept' && (
             <p>{t('occlusion.keptFirstImages', { count: keptFirst ?? 0 })}</p>
           )}

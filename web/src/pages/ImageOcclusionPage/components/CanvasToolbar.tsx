@@ -72,6 +72,7 @@ export function CanvasToolbar({
         type="button"
         className={`${styles.btn} ${activeTool === 'rect' ? styles.btnActive : ''}`}
         title={t('occlusion.rectTool')}
+        aria-pressed={activeTool === 'rect'}
         aria-label={t('occlusion.rectTool')}
         onClick={() => onToolChange('rect')}
       >
@@ -81,6 +82,7 @@ export function CanvasToolbar({
         type="button"
         className={`${styles.btn} ${activeTool === 'ellipse' ? styles.btnActive : ''}`}
         title={t('occlusion.ellipseTool')}
+        aria-pressed={activeTool === 'ellipse'}
         aria-label={t('occlusion.ellipseTool')}
         onClick={() => onToolChange('ellipse')}
       >
@@ -90,6 +92,7 @@ export function CanvasToolbar({
         type="button"
         className={`${styles.btn} ${activeTool === 'polygon' ? styles.btnActive : ''}`}
         title={t('occlusion.polygonTool')}
+        aria-pressed={activeTool === 'polygon'}
         aria-label={t('occlusion.polygonTool')}
         onClick={() => onToolChange('polygon')}
       >
@@ -164,6 +167,7 @@ export function CanvasToolbar({
           type="button"
           className={styles.zoomReadout}
           title={t('occlusion.zoomLevel')}
+          aria-expanded={zoomOpen}
           aria-label={t('occlusion.zoomLevel')}
           onClick={() => setZoomOpen((o) => !o)}
         >

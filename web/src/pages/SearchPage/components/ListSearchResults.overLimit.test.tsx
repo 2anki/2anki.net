@@ -59,11 +59,14 @@ describe('ListSearchResults job status checks', () => {
       json: async () => ({ reason: 'monthly_limit', code: 'monthly_limit' }),
     });
     renderList(true);
-    const row = screen.getByText('Cell Biology').closest('[data-hj-suppress]');
     fireEvent.click(
-      (row as HTMLElement).querySelector('button') as HTMLElement
+      screen.getByRole('button', {
+        name: 'Convert to Anki',
+        description: 'Cell Biology',
+      })
     );
     await advance(0);
+    expect(mockConvert).toHaveBeenCalledTimes(1);
 
     await advance(FAST_POLL_MS * 3);
 

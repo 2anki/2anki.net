@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import ArrowUpTrayIcon from '../../../components/icons/ArrowUpTrayIcon';
 import styles from '../ImportPage.module.css';
 
 interface ApkgDropZoneProps {
@@ -51,37 +52,15 @@ export default function ApkgDropZone({
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const selectedFile = event.target.files?.[0];
       if (selectedFile) {
+        event.target.value = '';
         handleFile(selectedFile);
       }
     },
     [handleFile]
   );
 
-  const handleClick = useCallback(() => {
-    if (!disabled) {
-      inputRef.current?.click();
-    }
-  }, [disabled]);
-
   return (
-    <div
-      className={`${styles.dropZone} ${dragOver ? styles.dropZoneActive : ''} ${
-        file ? styles.dropZoneHasFile : ''
-      }`}
-      onDragOver={(e) => {
-        e.preventDefault();
-        if (!disabled) setDragOver(true);
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={handleDrop}
-      onClick={handleClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') handleClick();
-      }}
-      role="button"
-      tabIndex={0}
-      aria-label={t('import.dropAriaLabel')}
-    >
+    <>
       <input
         ref={inputRef}
         type="file"
@@ -90,16 +69,42 @@ export default function ApkgDropZone({
         hidden
         disabled={disabled}
       />
-      {file ? (
-        <p className={styles.dropZoneFileName} data-hj-suppress>
-          {file.name}
-        </p>
-      ) : (
-        <>
-          <p className={styles.dropZoneTitle}>{t('import.dropTitle')}</p>
-          <p className={styles.dropZoneSubtitle}>{t('import.dropSubtitle')}</p>
-        </>
-      )}
-    </div>
+      <button
+        type="button"
+        className={`${styles.dropZone} ${dragOver ? styles.dropZoneActive : ''} ${file ? styles.dropZoneHasFile : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!disabled) setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        onClick={() => inputRef.current?.click()}
+        disabled={disabled}
+        aria-label={file ? undefined : t('import.dropAriaLabel')}
+      >
+        {file ? (
+          <>
+            <span className={styles.dropZoneFileName} data-hj-suppress>
+              {file.name}
+            </span>
+            <span className={styles.changeFile}>
+              {t('common:upload.form.networkChooseDifferent')}
+            </span>
+          </>
+        ) : (
+          <>
+            <span aria-hidden="true">
+              <ArrowUpTrayIcon width={28} height={28} />
+            </span>
+            <span className={styles.dropZoneTitle}>
+              {t('import.dropTitle')}
+            </span>
+            <span className={styles.dropZoneSubtitle}>
+              {t('import.dropSubtitle')}
+            </span>
+          </>
+        )}
+      </button>
+    </>
   );
 }

@@ -130,6 +130,28 @@ describe('PrintForm', () => {
     );
   });
 
+  test('offers a fresh preview when the layout changes, then returns focus to the file picker on reset', async () => {
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    renderForm();
+    pickApkg('Biology.apkg');
+    await screen.findByText(/first 3 of 42 cards/i);
+
+    fireEvent.change(screen.getByLabelText('Orientation'), {
+      target: { value: 'landscape' },
+    });
+    expect(screen.queryByText(/first 3 of 42 cards/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Update preview' }));
+    await screen.findByText(/first 3 of 42 cards/i);
+    const requests = vi.mocked(globalThis.fetch).mock.calls;
+    expect(requests).toHaveLength(2);
+    const formData = requests[1][1]?.body as FormData;
+    expect(formData.get('orientation')).toBe('landscape');
+    expect((formData.get('file') as File).name).toBe('Biology.apkg');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview another' }));
+    expect(screen.getByLabelText(/Drop an Anki deck/i)).toHaveFocus();
+  });
+
   test('says to confirm the email when the pass is refused over an unproven plan', async () => {
     localsHolder.value = {
       data: {
@@ -1123,6 +1145,26 @@ describe('PrintForm Google Analytics events', () => {
     await waitFor(() =>
       expect(gtagEventNames()).toEqual(['print_started', 'print_downloaded'])
     );
+  });
+
+  test('refreshes the remaining free PDF after a download before the next deck', async () => {
+    refetchMock.mockClear();
+    routeFetch({
+      preview: jsonResponse(200, PREVIEW_OK),
+      download: pdfResponse(),
+    });
+    renderForm();
+    expect(screen.getByText('1 free PDF available this month.')).toBeVisible();
+
+    pickApkg();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Download the full PDF/i })
+    );
+    await screen.findByRole('button', { name: 'Print another deck' });
+    expect(refetchMock).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByText('1 free PDF available this month.')
+    ).not.toBeInTheDocument();
   });
 
   test('sends print_started for a signed-out visitor before the sign-in step', async () => {

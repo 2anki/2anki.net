@@ -1,11 +1,12 @@
 .toolbar {
   display: flex;
   align-items: center;
-  height: 40px;
+  min-height: 40px;
+  flex-wrap: wrap;
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md) var(--radius-md) 0 0;
-  padding: 0 0.5rem;
+  padding: var(--space-1) var(--space-2);
   gap: 0.25rem;
   flex-shrink: 0;
   user-select: none;
@@ -59,6 +60,8 @@
 }
 
 .zoomReadout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -81,6 +84,7 @@
 }
 
 .zoomSelectWrapper {
+  margin-inline-start: auto;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -89,7 +93,7 @@
 .zoomSelect {
   position: absolute;
   top: 100%;
-  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 20;
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
@@ -114,4 +118,17 @@
 
 .zoomOption:hover {
   background: var(--color-bg-secondary);
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .zoomReadout,
+  .zoomOption {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  .divider {
+    display: none;
+  }
 }

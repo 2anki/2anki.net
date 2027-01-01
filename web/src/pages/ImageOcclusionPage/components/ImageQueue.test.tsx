@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ImageQueue } from './ImageQueue';
 import { ImageEntry } from '../types';
@@ -21,7 +21,8 @@ function renderQueue(
   entries: ImageEntry[],
   isPaying: boolean,
   isNotionConnected = false,
-  keptFirst: number | null = null
+  keptFirst: number | null = null,
+  onAdd = vi.fn()
 ) {
   return render(
     <MemoryRouter>
@@ -30,7 +31,7 @@ function renderQueue(
         activeIndex={0}
         keptFirst={keptFirst}
         onSelect={vi.fn()}
-        onAdd={vi.fn()}
+        onAdd={onAdd}
         onRemove={vi.fn()}
         onHeaderChange={vi.fn()}
         isPaying={isPaying}
@@ -42,6 +43,24 @@ function renderQueue(
 }
 
 describe('ImageQueue', () => {
+  it('accepts dropped images at the initial upload prompt and ignores other files', () => {
+    const onAdd = vi.fn();
+    renderQueue([], false, false, null, onAdd);
+    const file = makeEntry(0).file!;
+    fireEvent.drop(
+      screen.getByRole('button', { name: /Drop or paste images here/ }),
+      {
+        dataTransfer: {
+          files: [
+            file,
+            new File(['notes'], 'notes.pdf', { type: 'application/pdf' }),
+          ],
+        },
+      }
+    );
+    expect(onAdd).toHaveBeenCalledWith([file]);
+  });
+
   it('shows the add button when under the free tier limit', () => {
     renderQueue([makeEntry(0), makeEntry(1)], false);
     expect(screen.getByText('+ Upload images')).toBeTruthy();

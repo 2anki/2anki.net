@@ -666,10 +666,10 @@ describe('PhotoToFlashcardsPage', () => {
       expect(group).toBeTruthy();
       expect(
         screen.getByRole('radio', { name: 'Generate cards' })
-      ).toHaveProperty('ariaChecked', 'true');
+      ).toBeChecked();
       expect(
         screen.getByRole('radio', { name: 'Copy existing questions' })
-      ).toHaveProperty('ariaChecked', 'false');
+      ).not.toBeChecked();
     });
 
     it('selecting Copy existing questions unchecks Generate cards', () => {
@@ -679,10 +679,10 @@ describe('PhotoToFlashcardsPage', () => {
       );
       expect(
         screen.getByRole('radio', { name: 'Generate cards' })
-      ).toHaveProperty('ariaChecked', 'false');
+      ).not.toBeChecked();
       expect(
         screen.getByRole('radio', { name: 'Copy existing questions' })
-      ).toHaveProperty('ariaChecked', 'true');
+      ).toBeChecked();
     });
 
     it('hides the card-count control when verbatim is selected', () => {
@@ -745,10 +745,27 @@ describe('PhotoToFlashcardsPage', () => {
 
     it('shows both mode helpers regardless of selection', () => {
       renderPage();
-      expect(screen.getByText(/AI writes the questions/)).toBeTruthy();
-      expect(
-        screen.getByText(/Cards are copied exactly as written/)
-      ).toBeTruthy();
+      const generate = screen.getByRole('radio', { name: 'Generate cards' });
+      const copy = screen.getByRole('radio', {
+        name: 'Copy existing questions',
+      });
+      const checkHelpers = () => {
+        expect(
+          screen.getByText(/AI writes questions from your notes/)
+        ).toBeVisible();
+        expect(
+          screen.getByText(/Keep the questions and answers as written/)
+        ).toBeVisible();
+        expect(generate).toHaveAccessibleDescription(
+          'AI writes questions from your notes.'
+        );
+        expect(copy).toHaveAccessibleDescription(
+          'Keep the questions and answers as written in the photo.'
+        );
+      };
+      checkHelpers();
+      fireEvent.click(copy);
+      checkHelpers();
     });
 
     function noQuestionsResponse() {
@@ -1034,6 +1051,25 @@ describe('PhotoToFlashcardsPage', () => {
         dataTransfer: { files: [makePhoto('two.jpg'), makePhoto('three.jpg')] },
       });
       expect(getThumbnails()).toHaveLength(3);
+    });
+
+    it('keeps the picker keyboard accessible and accepts a screenshot pasted on the page', () => {
+      renderPage();
+      const picker = screen.getByLabelText(
+        /Drop photos, paste, or click to add/
+      );
+      picker.focus();
+      expect(picker).toHaveFocus();
+      expect(picker).not.toHaveAttribute('hidden');
+
+      fireEvent.paste(document.body, {
+        clipboardData: { files: [makePhoto('screenshot.png', 'image/png')] },
+      });
+      expect(getThumbnails()).toHaveLength(1);
+      fireEvent.paste(screen.getByLabelText('Deck name'), {
+        clipboardData: { files: [makePhoto()] },
+      });
+      expect(getThumbnails()).toHaveLength(1);
     });
 
     it('appends clipboard-pasted images to the existing set', () => {

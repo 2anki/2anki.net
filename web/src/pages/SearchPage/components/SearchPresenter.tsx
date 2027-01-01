@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMessage';
-import Backend from '../../../lib/backend';
+import { SkeletonList } from '../../../components/Skeleton/Skeleton';
+import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
 import NotionObject from '../../../lib/interfaces/NotionObject';
-import sharedStyles from '../../../styles/shared.module.css';
 import useFavorites from '../helpers/useFavorites';
 import searchStyles from '../SearchPage.module.css';
 import ListSearchResults from './ListSearchResults';
@@ -36,7 +36,7 @@ export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
     isLoggedIn,
     freePlan,
   } = props;
-  const [, setFavorites] = useFavorites(new Backend(), isLoggedIn);
+  const [, setFavorites] = useFavorites(get2ankiApi(), isLoggedIn);
   const showsTopLevelPages = searchQuery.trim() === '' && myPages.length > 0;
 
   return (
@@ -54,10 +54,9 @@ export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
           onSearchClicked={() => triggerSearch(false)}
         />
       </div>
+      {inProgress && myPages.length === 0 && <SkeletonList count={3} />}
       {showsTopLevelPages && (
-        <p className={sharedStyles.secondaryText}>
-          {t('import.pagePickerHelp')}
-        </p>
+        <p className={searchStyles.pickerHelp}>{t('import.pagePickerHelp')}</p>
       )}
       <ListSearchResults
         setError={setError}

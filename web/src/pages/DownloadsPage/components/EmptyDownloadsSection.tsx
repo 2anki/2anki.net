@@ -13,38 +13,22 @@ export function EmptyDownloadsSection({ isEmpty }: Readonly<Props>) {
     return null;
   }
   return (
-    <>
-      <div className={sharedStyles.card}>
-        <div className={sharedStyles.emptyState}>
-          <p className={sharedStyles.sectionTitle}>
-            {t('downloads.empty.title')}
-          </p>
-          <p
-            style={{
-              fontSize: 'var(--text-sm)',
-              color: 'var(--color-text-secondary)',
-              margin: '0.5rem 0 1.5rem',
-            }}
-          >
-            {t('downloads.empty.body')}
-          </p>
-          <Link
-            to="/notion"
-            className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
-          >
-            {t('downloads.empty.makeDeck')}
-          </Link>
-        </div>
-      </div>
-      <p className={styles.emptyHint}>
-        {t('downloads.empty.needHelp')}{' '}
+    <section className={styles.empty}>
+      <h2 className={sharedStyles.sectionTitle}>
+        {t('downloads.empty.title')}
+      </h2>
+      <p className={sharedStyles.subtitle}>{t('downloads.empty.body')}</p>
+      <div className={styles.actions}>
         <Link
-          to="/"
-          style={{ color: 'var(--color-primary)', textDecoration: 'none' }}
+          to="/notion"
+          className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
         >
+          {t('downloads.empty.makeDeck')}
+        </Link>
+        <Link to="/upload/" className={sharedStyles.btnSecondary}>
           {t('downloads.empty.uploadFile')}
         </Link>
-      </p>
-    </>
+      </div>
+    </section>
   );
 }

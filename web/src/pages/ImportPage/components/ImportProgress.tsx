@@ -18,38 +18,38 @@ export default function ImportProgress({
 }: Readonly<ImportProgressProps>) {
   const { t } = useTranslation('tools');
   const isUploadingImages = statusText?.startsWith('uploading') ?? false;
-
-  function getPercent() {
-    if (isUploadingImages) return 0;
-    if (total > 0) return Math.round((imported / total) * 100);
-    return 0;
-  }
-  const percent = getPercent();
+  const hasCount = total > 0 && !isUploadingImages;
 
   return (
     <div className={styles.progressContainer}>
-      <p className={styles.progressTitle}>{t('import.progressTitle')}</p>
+      <h1 className={styles.progressTitle}>{t('import.progressTitle')}</h1>
       {fileName && pageTitle && (
         <p className={styles.progressSummary} data-hj-suppress>
           {fileName} &rarr; {pageTitle}
         </p>
       )}
-      <div className={styles.progressBar}>
-        <div className={styles.progressFill} style={{ width: `${percent}%` }} />
-      </div>
-      <p className={styles.progressCount}>
-        {isUploadingImages
-          ? (statusText ?? '').replace(
-              'uploading images ',
-              t('import.uploadingImagesLabel')
-            )
-          : t('import.progressCount', { imported, total })}
-      </p>
-      <p className={styles.progressReassurance}>
-        {isUploadingImages
-          ? t('import.uploadingReassurance')
-          : t('import.progressReassurance')}
-      </p>
+      <progress
+        className={styles.progressBar}
+        aria-label={t('import.progressTitle')}
+        max={hasCount ? total : undefined}
+        value={hasCount ? imported : undefined}
+      />
+      {(isUploadingImages || hasCount) && (
+        <>
+          <p className={styles.progressCount} role="status">
+            {isUploadingImages
+              ? (statusText ?? '').replace('uploading images ', () =>
+                  t('import.uploadingImagesLabel')
+                )
+              : t('import.progressCount', { imported, total })}
+          </p>
+          <p className={styles.progressReassurance}>
+            {isUploadingImages
+              ? t('import.uploadingReassurance')
+              : t('import.progressReassurance')}
+          </p>
+        </>
+      )}
     </div>
   );
 }

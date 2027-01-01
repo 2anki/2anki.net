@@ -10,6 +10,8 @@ import SearchObjectEntry from './index';
 
 const mockNavigate = vi.fn();
 const mockConvert = vi.fn();
+const mockAddFavorite = vi.fn();
+const mockDeleteFavorite = vi.fn();
 
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();
@@ -20,7 +22,11 @@ vi.mock('react-router-dom', async (importOriginal) => {
 });
 
 vi.mock('../../../../lib/backend/get2ankiApi', () => ({
-  get2ankiApi: () => ({ convert: mockConvert }),
+  get2ankiApi: () => ({
+    convert: mockConvert,
+    addFavorite: mockAddFavorite,
+    deleteFavorite: mockDeleteFavorite,
+  }),
 }));
 
 const mockRedirectToLogin = vi.fn();
@@ -47,6 +53,53 @@ function renderEntry(
     </MemoryRouter>
   );
 }
+
+describe('Notion page favorites', () => {
+  it('stars a database and lets the user remove it without leaving the results', async () => {
+    mockAddFavorite.mockResolvedValueOnce(true);
+    mockDeleteFavorite.mockResolvedValueOnce(true);
+    renderEntry({ type: 'database' });
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Favorite this page',
+        description: 'Organic Chemistry',
+        pressed: false,
+      })
+    );
+    const remove = await screen.findByRole('button', {
+      name: 'Remove from favorites',
+      pressed: true,
+    });
+    expect(mockAddFavorite).toHaveBeenCalledWith('page-abc', 'database');
+
+    fireEvent.click(remove);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Favorite this page',
+        pressed: false,
+      })
+    ).toBeInTheDocument();
+    expect(mockDeleteFavorite).toHaveBeenCalledWith('page-abc');
+  });
+
+  it('keeps the star when the server cannot remove a favorite', async () => {
+    mockDeleteFavorite.mockResolvedValueOnce(false);
+    const setError = vi.fn();
+    const setFavorites = vi.fn();
+    renderEntry({ isFavorite: true, setError, setFavorites });
+    const button = screen.getByRole('button', {
+      name: 'Remove from favorites',
+    });
+
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    await waitFor(() => expect(setError).toHaveBeenCalledOnce());
+    expect(setFavorites).not.toHaveBeenCalled();
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+});
 
 describe('SearchObjectEntry rules link', () => {
   beforeEach(() => {
@@ -285,6 +338,25 @@ describe('SearchObjectEntry convert button', () => {
         screen.getByText('Already converting this page.')
       ).toBeInTheDocument();
     });
+  });
+
+  it('lets the user retry a failed request from the same row', async () => {
+    mockConvert
+      .mockResolvedValueOnce({ status: 500 })
+      .mockResolvedValueOnce({ status: 202, json: async () => ({ jobId: 6 }) });
+    renderEntry();
+    const convert = screen.getByRole('button', {
+      name: 'Convert to Anki',
+      description: 'Organic Chemistry',
+    });
+    fireEvent.click(convert);
+    await screen.findByText("Couldn't queue this page. Try again.");
+    fireEvent.click(convert);
+    expect(await screen.findByRole('link', { name: 'view' })).toHaveAttribute(
+      'href',
+      '/downloads'
+    );
+    expect(mockConvert).toHaveBeenCalledTimes(2);
   });
 
   it('on other failure: shows generic error copy', async () => {

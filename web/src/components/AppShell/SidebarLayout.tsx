@@ -35,11 +35,12 @@ export function SidebarLayout({
 
   useEffect(() => {
     if (!isDrawerOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsDrawerOpen(false);
+    const desktop = window.matchMedia?.('(min-width: 1024px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setIsDrawerOpen(false);
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    desktop?.addEventListener?.('change', closeOnDesktop);
+    return () => desktop?.removeEventListener?.('change', closeOnDesktop);
   }, [isDrawerOpen]);
 
   return (
@@ -58,12 +59,12 @@ export function SidebarLayout({
       <button
         type="button"
         data-testid="sidebar-backdrop"
-        aria-hidden={!isDrawerOpen}
+        aria-hidden="true"
         tabIndex={-1}
         className={isDrawerOpen ? styles.backdropVisible : styles.backdrop}
         onClick={() => setIsDrawerOpen(false)}
       />
-      <div className={styles.main}>
+      <div className={styles.main} inert={isDrawerOpen}>
         <TopBar
           email={email}
           locals={locals}

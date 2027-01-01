@@ -249,6 +249,7 @@ export default function WorkspaceBar({
         disabled
       >
         <ExternalLinkIcon width={18} height={18} />
+        {t('workspace.openAnki')}
       </button>
     ) : (
       <a
@@ -257,9 +258,10 @@ export default function WorkspaceBar({
         rel="noreferrer"
         className={`${styles.workspaceBarIconButton} ${styles.workspaceBarIconPrimary}`}
         aria-label={t('workspace.openAnki')}
-        title={sessionUrl}
+        data-hj-suppress
       >
         <ExternalLinkIcon width={18} height={18} />
+        {t('workspace.openAnki')}
       </a>
     );
 
@@ -432,6 +434,7 @@ export default function WorkspaceBar({
           </span>
           <span
             className={styles.workspaceBarProfile}
+            data-hj-suppress
             title={t('workspace.profileTitle', { name: profileName })}
           >
             {t('workspace.profile', { name: profileName })}
@@ -443,7 +446,7 @@ export default function WorkspaceBar({
           <span className={styles.workspaceBarStatusSep} aria-hidden="true">
             ·
           </span>
-          <span className={styles.workspaceBarSession} title={sessionUrl}>
+          <span className={styles.workspaceBarSession}>
             {t('workspace.sessionActive')}
           </span>
         </>

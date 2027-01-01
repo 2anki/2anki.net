@@ -60,13 +60,6 @@ export function SearchPage({ setError }: Readonly<SearchPageProps>) {
     }
   };
 
-  const headerTitle = notionData.connected
-    ? t('page.titleConnected')
-    : t('page.titleGetStarted');
-  const headerSubtitle = notionData.connected
-    ? t('page.subtitleConnected')
-    : t('page.subtitleDisconnected');
-
   let content;
   if (notionData.loading) {
     content = <SkeletonList count={6} />;
@@ -150,8 +143,10 @@ export function SearchPage({ setError }: Readonly<SearchPageProps>) {
   return (
     <div className={styles.page}>
       <header className={styles.pageHeader}>
-        <h1 className={styles.title}>{headerTitle}</h1>
-        <p className={styles.subtitle}>{headerSubtitle}</p>
+        <h1 className={styles.title}>{t('page.titleConnected')}</h1>
+        {notionData.connected && !overLimit && (
+          <p className={styles.subtitle}>{t('page.subtitleConnected')}</p>
+        )}
       </header>
       {notionData.connected && notionData.workSpace && (
         <div className={searchStyles.workspaceLine}>

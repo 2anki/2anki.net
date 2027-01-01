@@ -304,8 +304,7 @@
   },
   "page": {
     "loadingWorkspace": "Carregando sua área de trabalho…",
-    "welcomePrefix": "Você está sincronizado. Adicionamos dois tipos de nota no Anki, ",
-    "welcomeSuffix": ", para que seus cartões fiquem certos.",
+    "defaultNoteTypes": "Por padrão, o Auto Sync usa os tipos de nota Ankify Basic e Ankify Cloze.",
     "gotIt": "Entendi",
     "conflictsToResolve": "{{count}} para resolver.",
     "reviewConflicts": "Revisar →",

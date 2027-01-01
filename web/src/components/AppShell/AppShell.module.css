@@ -20,7 +20,8 @@
   display: flex;
   flex-direction: column;
   width: 240px;
-  height: calc(100vh - var(--cookie-banner-reserve, 0px));
+  height: calc(100dvh - var(--cookie-banner-reserve, 0px));
+  overscroll-behavior: contain;
   position: sticky;
   top: 0;
   overflow-y: auto;
@@ -52,7 +53,12 @@
   background: var(--color-border);
 }
 
+.sidebarRow > svg {
+  flex: none;
+}
+
 .sidebarRowLabel {
+  overflow-wrap: anywhere;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -196,17 +202,23 @@
 }
 
 @media (max-width: 1023px) {
+  .sidebar .sidebarRow {
+    min-height: 2.75rem;
+  }
+
   .sidebar {
     position: fixed;
     top: 0;
     inset-inline-start: 0;
     z-index: 40;
+    visibility: hidden;
     transform: translateX(-100%);
     transition: transform var(--transition-fast);
     box-shadow: var(--shadow-xl);
   }
 
   .sidebarOpen {
+    visibility: visible;
     transform: translateX(0);
   }
 
@@ -217,6 +229,22 @@
   :global([dir='rtl']) .sidebarOpen {
     transform: translateX(0);
   }
+}
+
+.closeDrawer {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 0;
+  cursor: pointer;
+}
+
+.closeDrawer:hover {
+  background: var(--color-bg-tertiary);
 }
 
 .sidebarLogo {
@@ -346,6 +374,10 @@
   transition: transform var(--transition-fast);
 }
 
+:global([dir='rtl']) .sidebarFolderChevron:not(.sidebarFolderChevronOpen) {
+  transform: scaleX(-1);
+}
+
 .sidebarFolderChevronOpen {
   transform: rotate(90deg);
 }
@@ -385,6 +417,7 @@
 }
 
 .sidebarRow {
+  min-height: 2.5rem;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -402,8 +435,10 @@
   color: var(--color-text-primary);
 }
 
+.closeDrawer:focus-visible,
+.mobileBurger:focus-visible,
 .sidebarRow:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -411,6 +446,10 @@
   color: var(--color-primary);
   font-weight: var(--font-medium);
   background: var(--color-primary-light);
+}
+
+.sidebarRowActive > svg {
+  stroke-width: 2;
 }
 
 .sidebarRowActive:hover {
@@ -799,4 +838,11 @@
   transform: translateY(0);
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebarFolderChevron {
+    transition: none;
+  }
 }

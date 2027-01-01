@@ -4,16 +4,38 @@ import SearchBar from './SearchBar';
 
 function renderSearchBar() {
   const onSearchClicked = vi.fn();
+  const onSearchQueryChanged = vi.fn();
   render(
     <SearchBar
       value="photosynthesis"
-      onSearchQueryChanged={vi.fn()}
+      onSearchQueryChanged={onSearchQueryChanged}
       onSearchClicked={onSearchClicked}
       inProgress={false}
     />
   );
-  return { input: screen.getByRole('textbox'), onSearchClicked };
+  return {
+    input: screen.getByRole('textbox'),
+    onSearchClicked,
+    onSearchQueryChanged,
+  };
 }
+
+describe('Clearing a Notion search', () => {
+  it('returns focus to the input after clearing the search', () => {
+    const { input, onSearchQueryChanged } = renderSearchBar();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
+    expect(onSearchQueryChanged).toHaveBeenCalledWith('');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('respects composition when clearing with Escape', () => {
+    const { input, onSearchQueryChanged } = renderSearchBar();
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    expect(onSearchQueryChanged).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(onSearchQueryChanged).toHaveBeenCalledWith('');
+  });
+});
 
 describe('SearchBar Enter during IME composition', () => {
   it('does not search on an Enter that confirms a composition', () => {

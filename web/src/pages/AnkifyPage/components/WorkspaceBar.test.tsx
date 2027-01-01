@@ -113,6 +113,12 @@ describe('WorkspaceBar', () => {
     expect(
       screen.queryByText('https://session.example/abc')
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTitle('https://session.example/abc')
+    ).not.toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Open Anki' });
+    expect(link).toHaveTextContent('Open Anki');
+    expect(link).toHaveAttribute('href', 'https://session.example/abc');
   });
 
   test('shows the active Anki profile in the header', async () => {

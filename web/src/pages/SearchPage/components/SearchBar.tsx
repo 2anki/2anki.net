@@ -1,4 +1,6 @@
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import CloseIcon from '../../../components/icons/CloseIcon';
 import sharedStyles from '../../../styles/shared.module.css';
 import searchStyles from '../SearchPage.module.css';
 import { isImeComposing } from '../../../lib/keyboard/isImeComposing';
@@ -17,13 +19,22 @@ function SearchBar({
   inProgress,
 }: Readonly<SearchBarProps>) {
   const { t } = useTranslation('search');
+  const input = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const clear = () => {
+    onSearchQueryChanged('');
+    input.current?.focus();
+  };
   return (
-    <div>
-      <label className={sharedStyles.srOnly} htmlFor="notion-search-input">
+    <div className={searchStyles.searchField}>
+      <label className={sharedStyles.srOnly} htmlFor={inputId}>
         {t('searchBar.label')}
       </label>
       <input
-        id="notion-search-input"
+        id={inputId}
+        ref={input}
+        enterKeyHint="search"
+        data-hj-suppress
         value={value}
         type="text"
         className={searchStyles.searchInput}
@@ -31,14 +42,24 @@ function SearchBar({
         aria-busy={inProgress}
         data-searching={inProgress ? 'true' : 'false'}
         onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Enter' && !isImeComposing(e)) {
-            onSearchClicked();
-          }
+          if (isImeComposing(e)) return;
+          if (e.key === 'Enter') onSearchClicked();
+          if (e.key === 'Escape' && value) clear();
         }}
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
           onSearchQueryChanged(event.target.value);
         }}
       />
+      {value && (
+        <button
+          type="button"
+          className={searchStyles.clearSearch}
+          aria-label={t('ankify:subscriptions.clearSearch')}
+          onClick={clear}
+        >
+          <CloseIcon />
+        </button>
+      )}
     </div>
   );
 }

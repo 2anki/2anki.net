@@ -304,8 +304,7 @@
   },
   "page": {
     "loadingWorkspace": "Je workspace laden…",
-    "welcomePrefix": "Je bent gesynct. We hebben twee notitietypen in Anki toegevoegd, ",
-    "welcomeSuffix": ", zodat je kaarten er goed uitzien.",
+    "defaultNoteTypes": "Auto Sync gebruikt standaard de notitietypen Ankify Basic en Ankify Cloze.",
     "gotIt": "Begrepen",
     "conflictsToResolve": "{{count}} op te lossen.",
     "reviewConflicts": "Bekijken →",

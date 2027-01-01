@@ -6,11 +6,39 @@
   margin-bottom: 1rem;
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.filter {
+  padding: var(--space-2) 0;
+  min-height: 44px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.filter:hover,
+.filter[aria-pressed='true'] {
+  color: var(--color-text-primary);
+}
+
+.filter[aria-pressed='true'] {
+  border-bottom-color: var(--color-primary);
+}
+
 .card {
   background: var(--color-bg-primary);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
 }
 
 .table {
@@ -52,7 +80,7 @@
 .fileName {
   font-weight: var(--font-medium);
   color: var(--color-text-primary);
-  max-width: 180px;
+  max-width: clamp(11rem, 23vw, 24rem);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,16 +97,18 @@
     white-space: nowrap;
   }
 
+  .deckTable,
   .deckTable tbody {
     display: block;
   }
 
   .deckTable tr {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      'name name actions'
-      'source created created';
+      'name name'
+      'source created'
+      'actions actions';
     align-items: center;
     column-gap: var(--space-3);
     row-gap: var(--space-1);
@@ -123,10 +153,11 @@
   }
 
   .deckTableSelectable tr {
-    grid-template-columns: auto auto minmax(0, 1fr) fit-content(60%);
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      'select name name actions'
-      'select source created created';
+      'select name name'
+      'select source created'
+      'actions actions actions';
   }
 
   .deckTableSelectable td:nth-child(1) {
@@ -158,11 +189,41 @@
     -webkit-box-orient: vertical;
   }
 
-  .deckTable .timeAgo {
-    white-space: nowrap;
+  .deckTable td:nth-last-child(2) {
+    text-align: end;
+  }
+
+  .deckTable .actions,
+  .deckTable .secondaryActions {
+    flex-wrap: wrap;
   }
 
   .deckTable .actions {
+    justify-content: flex-start;
+    margin-top: var(--space-1);
+  }
+
+  .deckTable .secondaryActions {
+    margin-inline-start: auto;
+    justify-content: flex-end;
+  }
+
+  .deckTable .downloadAction,
+  .deckTable .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .deckTable .secondaryActions button,
+  .deckTable .reportLink,
+  .deckTable .statusToggle,
+  .deckTable .confirmDelete,
+  .deckTable .confirmCancel,
+  .deckTable .downloadButton {
+    min-height: 44px;
+  }
+
+  .deckTable .confirmGroup {
     flex-wrap: wrap;
   }
 }
@@ -170,6 +231,7 @@
 .timeAgo {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -407,6 +469,12 @@
 .reportLink:hover,
 .reportLink:focus-visible {
   color: var(--color-text-primary);
+}
+
+.reportLink:focus-visible,
+.statusToggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .thinDeckSeeReport {

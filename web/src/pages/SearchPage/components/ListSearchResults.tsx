@@ -95,7 +95,7 @@ export default function ListSearchResults(
           setFavorites={setFavorites}
           isFavorite={p.isFavorite}
           type={p.object}
-          key={p.url}
+          key={p.id}
           title={p.title}
           icon={p.icon}
           url={p.url}
