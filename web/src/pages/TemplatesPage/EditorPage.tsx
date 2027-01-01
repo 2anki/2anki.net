@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -10,21 +10,27 @@ import {
   NoteTypeStarter,
   aiGenerateNoteType,
   aiModifyNoteType,
-  downloadNoteTypeApkg,
   getDefaultNoteTypes,
   getOfficialNoteTypes,
   getUserTemplates,
   saveUserTemplate,
 } from '../../lib/backend/templates';
 import { track } from '../../lib/analytics/track';
+import { supportsCardOptions } from '../../lib/isCommunityTemplate';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
+import { SessionCta } from '../../components/SessionCta/SessionCta';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import sharedStyles from '../../styles/shared.module.css';
 import editorStyles from './EditorPage.module.css';
 import galleryStyles from './TemplatesPage.module.css';
+import { TemplateLibrary } from './TemplateLibrary';
+import { downloadTemplate } from './components/TemplateCard';
+import DownloadIcon from '../../components/icons/DownloadIcon';
+import CloseIcon from '../../components/icons/CloseIcon';
 import { CodeEditor } from './components/CodeEditor/CodeEditor';
 import { PreviewFrame } from './components/PreviewFrame';
+import { TemplateSourceLink } from './components/TemplateSourceLink';
 import {
   BaseType,
   buildEmptyNoteType,
@@ -40,12 +46,6 @@ import { buildPreviewDocument } from './renderNoteTypePreview';
 import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 
 type Pane = 'front' | 'back' | 'css';
-
-function safeFilename(name: string): string {
-  const trimmed = name.trim();
-  if (trimmed.length === 0) return 'note-type';
-  return trimmed.replace(/[^A-Za-z0-9\-_ ]/g, '_');
-}
 
 function fingerprintStarter(s: NoteTypeStarter): string {
   const nt = s.noteType;
@@ -74,108 +74,147 @@ function getSaveLabel(
   return shouldFork ? t('templates.saveAsCopy') : t('templates.save');
 }
 
+function StartIllustration({ type }: Readonly<{ type: BaseType | 'ai' }>) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={editorStyles[type]}
+      width="66"
+      height="56"
+      viewBox="0 0 72 58"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <g transform="rotate(-11 33 28)">
+        <rect
+          x="6"
+          y="8"
+          width="49"
+          height="34"
+          rx="6"
+          fill="currentColor"
+          fillOpacity=".18"
+        />
+      </g>
+      <g transform="rotate(6 41 32)">
+        <rect
+          x="16"
+          y="14"
+          width="49"
+          height="34"
+          rx="6"
+          fill="var(--color-bg-primary)"
+        />
+        {type === 'basic' && (
+          <>
+            <path d="M26 25h17M26 36h28" />
+            <path d="M26 30.5h26" opacity=".38" />
+          </>
+        )}
+        {type === 'cloze' && (
+          <>
+            <path d="M24 27h7m20 0h6M24 37h24" />
+            <rect
+              x="35"
+              y="23"
+              width="12"
+              height="8"
+              rx="2"
+              fill="currentColor"
+              fillOpacity=".25"
+              strokeDasharray="2 3"
+            />
+          </>
+        )}
+        {type === 'ai' && (
+          <path
+            d="M38 20c1 7 3 10 10 11-7 1-9 4-10 11-1-7-3-10-10-11 7-1 9-4 10-11ZM53 20v7m-3.5-3.5h7"
+            fill="currentColor"
+            fillOpacity=".18"
+          />
+        )}
+      </g>
+    </svg>
+  );
+}
+
 interface PresetPickerProps {
-  loading: boolean;
-  presets: NoteTypeStarter[];
   onPick: (pick: NoteTypeStarter | BaseType) => void;
 }
 
-function PresetPicker({
-  loading,
-  presets,
-  onPick,
-}: Readonly<PresetPickerProps>) {
+function PresetPicker({ onPick }: Readonly<PresetPickerProps>) {
   const { t } = useTranslation('tools');
+  const [showAI, setShowAI] = useState(false);
   return (
-    <div className={sharedStyles.page}>
+    <div className={`${sharedStyles.page} ${galleryStyles.gallery}`}>
       <Helmet>
         <title>{t('templates.newPageTitle')} | 2anki</title>
       </Helmet>
-      <header className={sharedStyles.pageHeader}>
-        <h1 className={sharedStyles.title}>{t('templates.startNew')}</h1>
+      <Link to="/templates/" className={editorStyles.backLink}>
+        <ArrowLeftIcon width={15} height={15} />
+        {t('templates.noteTypesBack')}
+      </Link>
+      <header className={editorStyles.pickerHeader}>
+        <h1 className={sharedStyles.title}>{t('templates.newPageTitle')}</h1>
         <p className={sharedStyles.subtitle}>
           {t('templates.startNewSubtitle')}
         </p>
       </header>
-
-      <AIGenerateSection onGenerated={onPick} />
-
-      <section
-        className={editorStyles.presetSection}
-        aria-labelledby="preset-starter-heading"
+      <div
+        className={editorStyles.starts}
+        role="group"
+        aria-label={t('templates.fromScratch')}
       >
-        <h2 id="preset-starter-heading" className={editorStyles.presetHeading}>
-          {t('templates.fromStarter')}
-        </h2>
-        {loading && (
-          <p className={editorStyles.presetEmpty}>
-            {t('templates.loadingStarters')}
-          </p>
-        )}
-        {!loading && presets.length === 0 && (
-          <p className={editorStyles.presetEmpty}>
-            {t('templates.noStarters')}
-          </p>
-        )}
-        {presets.length > 0 && (
-          <div className={editorStyles.presetGrid}>
-            {presets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className={editorStyles.presetCard}
-                onClick={() => onPick(preset)}
-                lang="en"
-              >
-                <span className={editorStyles.presetName}>{preset.name}</span>
-                <span className={editorStyles.presetDescription}>
-                  {preset.description}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section
-        className={editorStyles.presetSection}
-        aria-labelledby="preset-blank-heading"
-      >
-        <h2 id="preset-blank-heading" className={editorStyles.presetHeading}>
-          {t('templates.fromScratch')}
-        </h2>
-        <div className={editorStyles.presetGrid}>
+        {(['basic', 'cloze'] as const).map((type) => (
           <button
             type="button"
-            className={editorStyles.presetCard}
-            onClick={() => onPick('basic')}
+            key={type}
+            onClick={() => {
+              track('note_type_gallery_used', {
+                action: 'blank',
+                category: type,
+              });
+              onPick(type);
+            }}
           >
-            <span className={editorStyles.presetName}>
-              {t('templates.blankBasic')}
-            </span>
-            <span className={editorStyles.presetDescription}>
-              {t('templates.blankBasicDesc')}
+            <StartIllustration type={type} />
+            <span>
+              <strong>
+                {type === 'basic'
+                  ? t('templates.blankBasic')
+                  : t('templates.blankCloze')}
+              </strong>
+              <span>
+                {type === 'basic'
+                  ? t('templates.blankBasicDesc')
+                  : t('templates.blankClozeDesc')}
+              </span>
             </span>
           </button>
-          <button
-            type="button"
-            className={editorStyles.presetCard}
-            onClick={() => onPick('cloze')}
-          >
-            <span className={editorStyles.presetName}>
-              {t('templates.blankCloze')}
-            </span>
-            <span className={editorStyles.presetDescription}>
-              {t('templates.blankClozeDesc')}
-            </span>
-          </button>
-        </div>
-      </section>
-
-      <Link to="/templates/" className={editorStyles.presetBack}>
-        <ArrowLeftIcon width={14} height={14} />
-        {t('templates.backToNoteTypes')}
-      </Link>
+        ))}
+        <button
+          type="button"
+          aria-expanded={showAI}
+          aria-controls="draft-with-claude"
+          onClick={() => {
+            if (!showAI) track('note_type_gallery_used', { action: 'open_ai' });
+            setShowAI(!showAI);
+          }}
+        >
+          <StartIllustration type="ai" />
+          <span>
+            <strong>{t('templates.askClaude')}</strong>
+            <span>{t('templates.describeNoteType')}</span>
+          </span>
+        </button>
+      </div>
+      <div id="draft-with-claude">
+        {showAI && <AIGenerateSection onGenerated={onPick} />}
+      </div>
+      <TemplateLibrary onPick={onPick} />
     </div>
   );
 }
@@ -215,7 +254,7 @@ interface AIGenerateSectionProps {
 function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
   const { t } = useTranslation('tools');
   const { data: userLocals } = useUserLocals();
-  const paying = userLocals == null || isPayingUser(userLocals.locals);
+  const paying = isPayingUser(userLocals?.locals);
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -238,63 +277,68 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
       className={editorStyles.presetSection}
       aria-labelledby="preset-ai-heading"
     >
-      <h2 id="preset-ai-heading" className={editorStyles.presetHeading}>
+      <h2 id="preset-ai-heading" className={sharedStyles.srOnly}>
         {t('templates.describeNoteType')}
       </h2>
-      <p className={editorStyles.presetSubtitle}>
-        {t('templates.describeSubtitle')}
-      </p>
-      {paying ? (
-        <>
-          <div className={editorStyles.aiPromptRow}>
-            <input
-              className={editorStyles.aiPromptInput}
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
-              placeholder={t('templates.aiPromptPlaceholder')}
-              aria-label={t('templates.aiPromptAria')}
-              disabled={busy}
-              onKeyDown={(event) => {
-                if (
-                  event.key === 'Enter' &&
-                  !isImeComposing(event) &&
-                  !busy &&
-                  prompt.trim().length > 0
-                ) {
-                  onSubmit();
-                }
-              }}
-            />
-            <button
-              type="button"
-              className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
-              onClick={onSubmit}
-              disabled={busy || prompt.trim().length === 0}
-            >
-              {busy ? t('templates.drafting') : t('templates.draftIt')}
-            </button>
-          </div>
-          {error && (
-            <p className={editorStyles.aiError} role="alert">
-              {error}
+      {userLocals &&
+        (paying ? (
+          <>
+            <p className={editorStyles.presetSubtitle}>
+              {t('templates.describeSubtitle')}
             </p>
-          )}
-        </>
-      ) : (
-        <AiUpgradePanel />
-      )}
+            <div className={editorStyles.aiPromptRow}>
+              <input
+                className={editorStyles.aiPromptInput}
+                data-hj-suppress
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder={t('templates.aiPromptPlaceholder')}
+                aria-label={t('templates.aiPromptAria')}
+                disabled={busy}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    !isImeComposing(event) &&
+                    !busy &&
+                    prompt.trim().length > 0
+                  ) {
+                    onSubmit();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+                onClick={onSubmit}
+                disabled={busy || prompt.trim().length === 0}
+              >
+                {busy ? t('templates.drafting') : t('templates.draftIt')}
+              </button>
+            </div>
+            {error && (
+              <p className={editorStyles.aiError} role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        ) : (
+          <AiUpgradePanel />
+        ))}
     </section>
   );
 }
 
-async function findStarter(id: string): Promise<NoteTypeStarter | null> {
+async function findStarter(id: string) {
   const [defaults, official, user] = await Promise.all([
     getDefaultNoteTypes().catch(() => []),
     getOfficialNoteTypes().catch(() => []),
     getUserTemplates().catch(() => ({ templates: [], hiddenIds: [] })),
   ]);
-  const all = [...user.templates, ...official, ...defaults];
-  return all.find((s) => s.id === id) ?? null;
+  const owned = user.templates.find((s) => s.id === id);
+  return {
+    starter: owned ?? [...official, ...defaults].find((s) => s.id === id),
+    owned: !!owned,
+  };
 }
 
 interface EditorBodyProps {
@@ -307,11 +351,15 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   const { data: userLocals } = useUserLocals();
   const paying = userLocals == null || isPayingUser(userLocals.locals);
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<NoteTypeStarter>(initialStarter);
+  const [draft, replaceDraft] = useState<NoteTypeStarter>(initialStarter);
+  const needsCopy = shouldFork && draft.id === initialStarter.id;
   const [pane, setPane] = useState<Pane>('front');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const revision = useRef(0);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [chatHistory, setChatHistory] = useState<AIChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
@@ -322,12 +370,27 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   } | null>(null);
 
   useEffect(() => {
-    setDraft(initialStarter);
+    revision.current += 1;
+    replaceDraft((current) =>
+      current.id === initialStarter.id ? current : initialStarter
+    );
   }, [initialStarter]);
 
-  const previewSide: 'front' | 'back' = pane === 'back' ? 'back' : 'front';
+  function setDraft(update: React.SetStateAction<NoteTypeStarter>) {
+    revision.current += 1;
+    setSavedId(null);
+    replaceDraft(update);
+  }
+
+  const previewSide = (pane === 'back') === flipped ? 'front' : 'back';
   const previewDoc = useMemo(
-    () => buildPreviewDocument(draft.noteType, draft.previewData, previewSide),
+    () =>
+      buildPreviewDocument(
+        draft.noteType,
+        draft.previewData,
+        previewSide,
+        'detail'
+      ),
     [draft, previewSide]
   );
 
@@ -370,15 +433,34 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   };
 
   const handleSave = async () => {
+    const submitted = revision.current;
     setSaving(true);
     setSaveError(null);
     try {
-      const starterToSave = shouldFork
+      const starterToSave = needsCopy
         ? duplicateStarter(draft, initialStarter.name)
         : draft;
       await saveUserTemplate(starterToSave);
-      setSavedAt(Date.now());
-      if (starterToSave.id !== draft.id) {
+      track('note_type_gallery_used', { action: needsCopy ? 'copy' : 'save' });
+      if (needsCopy) {
+        // The server owns this copy now. Preserve edits made during the request
+        // and use its ID on the next save, even if we cannot navigate yet.
+        replaceDraft((current) => {
+          if (current.id !== draft.id) return current;
+          const name =
+            current.name === draft.name ? starterToSave.name : current.name;
+          return {
+            ...current,
+            id: starterToSave.id,
+            tags: starterToSave.tags,
+            name,
+            noteType: { ...current.noteType, name },
+          };
+        });
+      }
+      if (submitted !== revision.current) return;
+      setSavedId(starterToSave.id);
+      if (shouldFork) {
         navigate(`/templates/edit/${encodeURIComponent(starterToSave.id)}`, {
           replace: true,
         });
@@ -448,21 +530,14 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   };
 
   const handleDownload = async () => {
+    setDownloading(true);
+    setSaveError(null);
     try {
-      const blob = await downloadNoteTypeApkg(
-        draft.noteType,
-        draft.previewData
-      );
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${safeFilename(draft.name)}.apkg`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+      await downloadTemplate(draft);
     } catch {
       setSaveError(t('templates.couldNotGenerate'));
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -485,12 +560,12 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
 
   return (
     <div className={editorStyles.layout}>
+      <Link to="/templates/" className={editorStyles.backLink}>
+        <ArrowLeftIcon width={14} height={14} />
+        {t('templates.noteTypesBack')}
+      </Link>
       <header className={editorStyles.header}>
         <div className={editorStyles.headerLeft}>
-          <Link to="/templates/" className={editorStyles.backLink}>
-            <ArrowLeftIcon width={14} height={14} />
-            {t('templates.noteTypesBack')}
-          </Link>
           <input
             className={editorStyles.nameInput}
             data-hj-suppress
@@ -501,34 +576,75 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
           />
         </div>
         <div className={editorStyles.headerActions}>
-          {saveError && (
-            <span className={editorStyles.error} role="alert">
-              {saveError}
-            </span>
-          )}
-          {savedAt && !saveError && (
-            <span className={editorStyles.savedHint}>
-              {t('templates.saved')}
-            </span>
-          )}
           <button
             type="button"
             className={sharedStyles.btnSecondary}
             onClick={handleDownload}
+            disabled={downloading}
           >
-            {t('templates.downloadApkg')}
+            <DownloadIcon width={16} height={16} />
+            {downloading
+              ? t('templates.preparingApkg')
+              : t('templates.downloadApkg')}
           </button>
-          <button
-            type="button"
-            className={sharedStyles.btnPrimary}
-            onClick={handleSave}
-            disabled={saving}
-          >
-            {getSaveLabel(saving, shouldFork, t)}
-          </button>
+          <SessionCta
+            pending={null}
+            signedOut={
+              <Link
+                className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+                to="/login?redirect=/templates/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  track('note_type_gallery_used', { action: 'sign_in' })
+                }
+              >
+                {t('templates.signInSave')}
+              </Link>
+            }
+            signedIn={
+              <button
+                type="button"
+                className={sharedStyles.btnPrimary}
+                onClick={handleSave}
+                disabled={saving || !draft.name.trim()}
+              >
+                {getSaveLabel(saving, needsCopy, t)}
+              </button>
+            }
+          />
         </div>
       </header>
 
+      {saveError && (
+        <p className={editorStyles.error} role="alert">
+          {saveError}
+        </p>
+      )}
+      {savedId === draft.id && !saveError && (
+        <div className={editorStyles.savedHint} role="status">
+          <strong>{t('templates.saved')}</strong>
+          {supportsCardOptions(draft) ? (
+            <>
+              <span>
+                {t('templates.useSaved', {
+                  style: t('common:cardOptions.templates.names.custom'),
+                })}
+              </span>
+              <Link
+                to="/card-options#note-type-options"
+                onClick={() =>
+                  track('note_type_gallery_used', { action: 'card_options' })
+                }
+              >
+                {t('templates.openOptions')}
+              </Link>
+            </>
+          ) : (
+            <span>{t('templates.useInAnki')}</span>
+          )}
+        </div>
+      )}
       <div className={editorStyles.descriptionRow}>
         <input
           className={editorStyles.descriptionInput}
@@ -540,67 +656,75 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         />
       </div>
 
-      <div className={editorStyles.fieldsSection}>
-        <div className={editorStyles.fieldsHeader}>
-          <span className={editorStyles.fieldsLabel}>
-            {t('templates.fields')}
-          </span>
-          <button
-            type="button"
-            className={`${sharedStyles.btnSecondary} ${sharedStyles.btnInline}`}
-            onClick={() => setDraft((current) => addFieldOp(current))}
-          >
-            {t('templates.addField')}
-          </button>
-        </div>
-        <div className={editorStyles.fieldsList} data-hj-suppress>
-          {draft.noteType.flds.map((field, index) => (
-            <div
-              key={`${field.ord}-${field.name}`}
-              className={editorStyles.fieldRow}
-            >
-              <input
-                className={editorStyles.fieldNameInput}
-                value={field.name}
-                onChange={(event) =>
-                  setDraft((current) =>
-                    renameFieldOp(current, index, event.target.value)
-                  )
-                }
-                aria-label={t('templates.fieldNameAria', { index: index + 1 })}
-              />
-              <input
-                className={editorStyles.fieldPreviewInput}
-                value={draft.previewData[field.name] ?? ''}
-                onChange={(event) =>
-                  setDraft((current) =>
-                    setPreviewValueOp(current, field.name, event.target.value)
-                  )
-                }
-                placeholder={t('templates.fieldPreviewPlaceholder')}
-                aria-label={t('templates.fieldPreviewAria', {
-                  index: index + 1,
-                })}
-              />
-              <button
-                type="button"
-                className={`${sharedStyles.btnSecondary} ${editorStyles.fieldRemove}`}
-                onClick={() =>
-                  setDraft((current) => removeFieldOp(current, index))
-                }
-                disabled={draft.noteType.flds.length <= 1}
-                aria-label={t('templates.removeFieldAria', {
-                  index: index + 1,
-                })}
-              >
-                {t('templates.remove')}
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
+      <TemplateSourceLink source={draft.source} />
       <div className={editorStyles.workspace} data-hj-suppress>
+        <div className={editorStyles.fieldsSection}>
+          <div className={editorStyles.fieldsHeader}>
+            <span className={editorStyles.fieldsLabel}>
+              {t('templates.fields')}{' '}
+              <span className={editorStyles.fieldCount}>
+                {draft.noteType.flds.length}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={`${sharedStyles.btnSecondary} ${sharedStyles.btnInline}`}
+              onClick={() => setDraft((current) => addFieldOp(current))}
+            >
+              {t('templates.addField')}
+            </button>
+          </div>
+          <div className={editorStyles.fieldRow} aria-hidden="true">
+            <span>{t('templates.fieldName')}</span>
+            <span>{t('templates.fieldPreviewPlaceholder')}</span>
+          </div>
+          <div className={editorStyles.fieldsList} data-hj-suppress>
+            {draft.noteType.flds.map((field, index) => (
+              <div key={field.ord} className={editorStyles.fieldRow}>
+                <input
+                  className={editorStyles.fieldNameInput}
+                  value={field.name}
+                  onChange={(event) =>
+                    setDraft((current) =>
+                      renameFieldOp(current, index, event.target.value)
+                    )
+                  }
+                  aria-label={t('templates.fieldNameAria', {
+                    index: index + 1,
+                  })}
+                />
+                <input
+                  className={editorStyles.fieldPreviewInput}
+                  value={draft.previewData[field.name] ?? ''}
+                  onChange={(event) =>
+                    setDraft((current) =>
+                      setPreviewValueOp(current, field.name, event.target.value)
+                    )
+                  }
+                  placeholder={t('templates.fieldPreviewPlaceholder')}
+                  aria-label={t('templates.fieldPreviewAria', {
+                    index: index + 1,
+                  })}
+                />
+                <button
+                  type="button"
+                  title={t('templates.removeFieldAria', { index: index + 1 })}
+                  className={`${sharedStyles.btnSecondary} ${editorStyles.fieldRemove}`}
+                  onClick={() =>
+                    setDraft((current) => removeFieldOp(current, index))
+                  }
+                  disabled={draft.noteType.flds.length <= 1}
+                  aria-label={t('templates.removeFieldAria', {
+                    index: index + 1,
+                  })}
+                >
+                  <CloseIcon width={17} height={17} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className={editorStyles.editorPane}>
           <div
             className={editorStyles.tabs}
@@ -614,7 +738,10 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
                 role="tab"
                 aria-selected={pane === value}
                 className={`${editorStyles.tab} ${pane === value ? editorStyles.tabActive : ''}`}
-                onClick={() => setPane(value)}
+                onClick={() => {
+                  setPane(value);
+                  setFlipped(false);
+                }}
               >
                 {value === 'front' && t('templates.front')}
                 {value === 'back' && t('templates.back')}
@@ -633,8 +760,15 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         </div>
 
         <div className={editorStyles.previewPane}>
-          <div className={editorStyles.previewLabel}>
-            {t('templates.livePreview', { side: sideLabel })}
+          <div className={editorStyles.previewHeader}>
+            <span className={editorStyles.previewLabel} aria-live="polite">
+              {t('templates.livePreview', { side: sideLabel })}
+            </span>
+            <button type="button" onClick={() => setFlipped(!flipped)}>
+              {previewSide === 'front'
+                ? t('templates.showAnswer')
+                : t('templates.showFront')}
+            </button>
           </div>
           <div className={editorStyles.previewFrameWrap}>
             <PreviewFrame
@@ -643,89 +777,89 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
               className={editorStyles.previewFrame}
             />
           </div>
-          <div className={editorStyles.chatPanel}>
-            <div className={editorStyles.previewLabel}>
-              {t('templates.askClaude')}
-            </div>
-            {!paying && <AiUpgradePanel />}
-            {paying && (
-              <div
-                className={editorStyles.chatHistory}
-                aria-live="polite"
-                aria-atomic="false"
-              >
-                {chatHistory.length === 0 && !chatBusy && (
-                  <p className={editorStyles.chatEmpty}>
-                    {t('templates.chatEmpty')}
-                  </p>
-                )}
-                {chatHistory.map((message, index) => (
-                  <div
-                    // eslint-disable-next-line react/no-array-index-key
-                    key={index}
-                    className={`${editorStyles.chatBubble} ${message.role === 'user' ? editorStyles.chatBubbleUser : editorStyles.chatBubbleAssistant}`}
-                  >
-                    {message.content}
-                  </div>
-                ))}
-                {chatBusy && (
-                  <div
-                    className={`${editorStyles.chatBubble} ${editorStyles.chatBubbleAssistant} ${editorStyles.chatPending}`}
-                  >
-                    {t('templates.thinking')}
-                  </div>
-                )}
-              </div>
-            )}
-            {paying && chatError && (
-              <p className={editorStyles.aiError} role="alert">
-                {chatError}
-                {lastAttempt && (
-                  <>
-                    {' '}
-                    <button
-                      type="button"
-                      className={editorStyles.aiRetryButton}
-                      onClick={handleRetry}
-                      disabled={chatBusy}
-                    >
-                      {t('templates.tryAgain')}
-                    </button>
-                  </>
-                )}
-              </p>
-            )}
-            {paying && (
-              <div className={editorStyles.chatInputRow}>
-                <input
-                  className={editorStyles.chatInput}
-                  value={chatInput}
-                  onChange={(event) => setChatInput(event.target.value)}
-                  placeholder={t('templates.chatInputPlaceholder')}
-                  disabled={chatBusy}
-                  aria-label={t('templates.askClaude')}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === 'Enter' &&
-                      !event.shiftKey &&
-                      !isImeComposing(event)
-                    ) {
-                      event.preventDefault();
-                      handleSendChat();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
-                  onClick={handleSendChat}
-                  disabled={chatBusy || chatInput.trim().length === 0}
-                >
-                  {t('templates.send')}
-                </button>
-              </div>
-            )}
+        </div>
+        <div className={editorStyles.chatPanel}>
+          <div className={editorStyles.previewLabel}>
+            {t('templates.askClaude')}
           </div>
+          {!paying && <AiUpgradePanel />}
+          {paying && (
+            <div
+              className={editorStyles.chatHistory}
+              aria-live="polite"
+              aria-atomic="false"
+            >
+              {chatHistory.length === 0 && !chatBusy && (
+                <p className={editorStyles.chatEmpty}>
+                  {t('templates.chatEmpty')}
+                </p>
+              )}
+              {chatHistory.map((message, index) => (
+                <div
+                  // eslint-disable-next-line react/no-array-index-key
+                  key={index}
+                  className={`${editorStyles.chatBubble} ${message.role === 'user' ? editorStyles.chatBubbleUser : editorStyles.chatBubbleAssistant}`}
+                >
+                  {message.content}
+                </div>
+              ))}
+              {chatBusy && (
+                <div
+                  className={`${editorStyles.chatBubble} ${editorStyles.chatBubbleAssistant} ${editorStyles.chatPending}`}
+                >
+                  {t('templates.thinking')}
+                </div>
+              )}
+            </div>
+          )}
+          {paying && chatError && (
+            <p className={editorStyles.aiError} role="alert">
+              {chatError}
+              {lastAttempt && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className={editorStyles.aiRetryButton}
+                    onClick={handleRetry}
+                    disabled={chatBusy}
+                  >
+                    {t('templates.tryAgain')}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+          {paying && (
+            <div className={editorStyles.chatInputRow}>
+              <input
+                className={editorStyles.chatInput}
+                value={chatInput}
+                onChange={(event) => setChatInput(event.target.value)}
+                placeholder={t('templates.chatInputPlaceholder')}
+                disabled={chatBusy}
+                aria-label={t('templates.askClaude')}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    !event.shiftKey &&
+                    !isImeComposing(event)
+                  ) {
+                    event.preventDefault();
+                    handleSendChat();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+                onClick={handleSendChat}
+                disabled={chatBusy || chatInput.trim().length === 0}
+              >
+                {t('templates.send')}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -742,51 +876,30 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
   const [initial, setInitial] = useState<NoteTypeStarter | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [shouldFork, setShouldFork] = useState(false);
-  const [presetOptions, setPresetOptions] = useState<NoteTypeStarter[] | null>(
-    null
-  );
-  const [pickedPreset, setPickedPreset] = useState<
-    NoteTypeStarter | BaseType | null
-  >(null);
+  const pick = useCallback((item: NoteTypeStarter | BaseType) => {
+    setInitial(
+      typeof item === 'string'
+        ? buildEmptyNoteType(item)
+        : duplicateStarter(item)
+    );
+    setShouldFork(false);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    if (mode === 'new') {
-      if (pickedPreset == null) {
-        getDefaultNoteTypes()
-          .then((defaults) => {
-            if (!cancelled) setPresetOptions(defaults);
-          })
-          .catch(() => {
-            if (!cancelled) setPresetOptions([]);
-          });
-        return;
-      }
-      if (pickedPreset === 'basic' || pickedPreset === 'cloze') {
-        setInitial(buildEmptyNoteType(pickedPreset));
-      } else {
-        setInitial(duplicateStarter(pickedPreset));
-      }
-      setShouldFork(false);
-      return;
-    }
+    if (mode === 'new') return;
     if (!id) {
       setLoadError(t('templates.missingTemplateId'));
       return;
     }
     setLoadError(null);
     findStarter(id)
-      .then(async (starter) => {
+      .then(({ starter, owned }) => {
         if (cancelled) return;
         if (!starter) {
           setLoadError(t('templates.templateNotFound'));
           return;
         }
-        const userPayload = await getUserTemplates().catch(() => ({
-          templates: [],
-          hiddenIds: [],
-        }));
-        const owned = userPayload.templates.some((t) => t.id === starter.id);
         setShouldFork(!owned);
         setInitial(starter);
       })
@@ -797,7 +910,7 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
     return () => {
       cancelled = true;
     };
-  }, [mode, id, pickedPreset, t]);
+  }, [mode, id, t]);
 
   if (loadError) {
     return (
@@ -812,14 +925,8 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
     );
   }
 
-  if (mode === 'new' && pickedPreset == null) {
-    return (
-      <PresetPicker
-        loading={presetOptions == null}
-        presets={presetOptions ?? []}
-        onPick={setPickedPreset}
-      />
-    );
+  if (mode === 'new' && !initial) {
+    return <PresetPicker onPick={pick} />;
   }
 
   if (!initial) {

@@ -11,6 +11,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { CardOptionsForm } from './CardOptionsForm';
+import {
+  getDefaultNoteTypes,
+  getOfficialNoteTypes,
+  getUserTemplates,
+} from '../../lib/backend/templates';
 import CardOptionModel from '../../lib/data_layer/model/CardOption';
 import { cancelPendingSync } from '../../lib/data_layer/userPreferencesSync';
 import sharedStyles from '../../styles/shared.module.css';
@@ -184,6 +189,78 @@ describe('CardOptionsForm reset for the account-default view', () => {
     expect(onReset).not.toHaveBeenCalled();
   });
 });
+
+it.each(['account', 'page'])(
+  'offers only compatible saved Community layouts for %s settings',
+  async (scope) => {
+    localStorage.clear();
+    localStorage.setItem('template', 'custom');
+    setUserLocalsPaying(false);
+    mockGetSettingsCardOptions.mockResolvedValue([]);
+    function layout(id: string, name: string, front: string) {
+      return {
+        id,
+        name,
+        description: '',
+        baseType: 'basic',
+        tags: ['community'],
+        previewData: {},
+        noteType: {
+          id: 2,
+          name,
+          type: 0,
+          tmpls: [
+            {
+              name: 'Card',
+              ord: 0,
+              qfmt: '{{' + front + '}}',
+              afmt: '{{Back}}',
+            },
+          ],
+          flds: [
+            { name: front, ord: 0 },
+            { name: 'Back', ord: 1 },
+          ],
+          css: '',
+        },
+      };
+    }
+    vi.mocked(getDefaultNoteTypes).mockResolvedValueOnce([
+      layout('community-prettify-nord', 'Prettify Nord', 'Front'),
+    ]);
+    vi.mocked(getOfficialNoteTypes).mockResolvedValueOnce([
+      {
+        ...layout('official-abhiyan-basic', 'Night Mode', 'Front'),
+        tags: ['night-mode'],
+      },
+    ]);
+    vi.mocked(getUserTemplates).mockResolvedValueOnce({
+      templates: [
+        layout('user-french', 'French Delights', 'French'),
+        layout('user-library', 'My Library', 'Front'),
+      ],
+      hiddenIds: [],
+    });
+    if (scope === 'page') {
+      mockGetSettings.mockResolvedValue({ template: 'custom' });
+      renderPageForm({ setError: vi.fn() });
+    } else {
+      renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
+    }
+    const picker = within(await screen.findByLabelText('Basic note type'));
+    const saved = await picker.findByRole('option', { name: 'My Library' });
+    expect(saved).toHaveValue('My Library');
+    expect(saved.closest('optgroup')).toHaveAttribute(
+      'label',
+      'Your note types'
+    );
+    expect(
+      picker.queryByRole('option', {
+        name: /Prettify Nord|French Delights|Night Mode/,
+      })
+    ).not.toBeInTheDocument();
+  }
+);
 
 describe('CardOptionsForm reset clears all stored card options', () => {
   beforeEach(() => {

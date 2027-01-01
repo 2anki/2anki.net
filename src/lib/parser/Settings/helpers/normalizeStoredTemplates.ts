@@ -13,11 +13,13 @@ interface SavedCardTemplate {
 }
 
 interface SavedNoteType {
+  flds?: { name?: unknown }[];
   tmpls?: SavedCardTemplate[];
   css?: unknown;
 }
 
 interface SavedNoteTypeEntry {
+  tags?: unknown;
   name?: unknown;
   baseType?: unknown;
   noteType?: SavedNoteType;
@@ -35,6 +37,14 @@ function isTemplateFile(entry: unknown): entry is TemplateFile {
   );
 }
 
+// A saved gallery copy is also a fallback candidate when the selected model
+// is missing. Never substitute a card with fields the exporter cannot supply.
+const COMMUNITY_FIELDS: Record<string, string[]> = {
+  'n2a-basic': ['Front', 'Back', 'MyMedia'],
+  'n2a-cloze': ['Text', 'Extra', 'MyMedia'],
+  'n2a-input': ['Front', 'Back', 'Input', 'MyMedia'],
+};
+
 function fromSavedNoteType(entry: unknown): TemplateFile | null {
   if (entry == null || typeof entry !== 'object') {
     return null;
@@ -46,6 +56,20 @@ function fromSavedNoteType(entry: unknown): TemplateFile | null {
       : undefined;
   if (storageKey == null) {
     return null;
+  }
+  if (Array.isArray(candidate.tags) && candidate.tags.includes('community')) {
+    const fields = candidate.noteType?.flds;
+    if (
+      candidate.noteType?.tmpls?.length !== 1 ||
+      !Array.isArray(fields) ||
+      !fields.length ||
+      !fields.every(
+        (field) =>
+          typeof field?.name === 'string' &&
+          COMMUNITY_FIELDS[storageKey].includes(field.name)
+      )
+    )
+      return null;
   }
   const card = candidate.noteType?.tmpls?.[0];
   if (

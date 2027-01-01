@@ -1,4 +1,4 @@
-import { previewValueAsText } from './exportBounds';
+import { MAX_EXPORT_TEMPLATES, previewValueAsText } from './exportBounds';
 import crypto from 'node:crypto';
 import path from 'node:path';
 
@@ -208,6 +208,26 @@ function ownPreviewValue(
   return previewValueAsText(previewData[name]);
 }
 
+// A cloze note has one template but generates one card per distinct deletion
+// number. Repeated c1 blanks (including one-by-one reveals) share one card.
+function previewOrdinals(noteType: AnkiNoteType, preview: PreviewData): number[] {
+  const fallback = noteType.tmpls.map((_, i) => i);
+  if (noteType.type !== 1 || noteType.tmpls.length !== 1) return fallback;
+  const fields = new Set<string>();
+  for (const match of noteType.tmpls[0].qfmt.matchAll(/\{\{cloze:([^{}]+)\}\}/g)) {
+    fields.add(match[1].trim());
+  }
+  const ordinals = new Set<number>();
+  for (const name of fields) {
+    for (const match of ownPreviewValue(preview, name).matchAll(/\{\{c([1-9]\d{0,2})::/g)) {
+      ordinals.add(Number(match[1]) - 1);
+      if (ordinals.size === MAX_EXPORT_TEMPLATES) break;
+    }
+    if (ordinals.size === MAX_EXPORT_TEMPLATES) break;
+  }
+  return ordinals.size ? [...ordinals].sort((a, b) => a - b) : fallback;
+}
+
 function insertPreviewNote(
   db: import('sql.js').Database,
   noteType: AnkiNoteType,
@@ -239,7 +259,7 @@ function insertPreviewNote(
     '',
   ]);
 
-  noteType.tmpls.forEach((_tmpl, ord) => {
+  previewOrdinals(noteType, previewData).forEach((ord) => {
     db.run(
       'INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [

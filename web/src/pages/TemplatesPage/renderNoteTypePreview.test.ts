@@ -86,6 +86,20 @@ describe('renderCardSide', () => {
     expect(result).not.toContain('Paris');
   });
 
+  it('supplies the active and neighboring ordinals for overlapping cloze controls', () => {
+    const values = {
+      Text: '{{c1::Sun}} {{c2::Moon}}',
+      Overlapping: '1 1 true',
+    };
+    const front = renderCardSide(cloze, values, 'front');
+    expect(front).toContain('class="cloze" data-ordinal="1">[&hellip;]');
+    expect(front).not.toContain('Sun');
+    expect(front).toContain('class="cloze-inactive" data-ordinal="2">Moon');
+    expect(renderCardSide(cloze, values, 'back')).toContain(
+      'data-ordinal="1">Sun'
+    );
+  });
+
   it('reveals cloze answers on the back', () => {
     const result = renderCardSide(
       cloze,
@@ -197,6 +211,24 @@ describe('conditional blocks', () => {
 });
 
 describe('buildPreviewDocument', () => {
+  it('allows scrolling long answers in the enlarged preview without restyling editor previews or the exported note type', () => {
+    const css = basic.css;
+    const values = { Front: 'Question', Back: 'Answer' };
+    const original = buildPreviewDocument(basic, values, 'back');
+    const sample = buildPreviewDocument(basic, values, 'back', 'gallery');
+    const detail = buildPreviewDocument(basic, values, 'back', 'detail');
+    expect(detail).toContain('overflow: auto');
+    expect(sample).toContain('Question<hr>Answer');
+    expect(sample).toContain(
+      '.ak-image:has(svg) { max-width: min(100%, 140vh); }'
+    );
+    expect(detail).not.toContain('140vh');
+    expect(detail).toContain('Question<hr>Answer');
+    expect(original).not.toContain('overflow: auto');
+    expect(buildPreviewDocument(basic, values, 'back')).toBe(original);
+    expect(basic.css).toBe(css);
+  });
+
   it('wraps the rendered side in a sandbox-friendly HTML document', () => {
     const doc = buildPreviewDocument(basic, { Front: 'Q', Back: 'A' }, 'front');
     expect(doc).toContain('<!doctype html>');

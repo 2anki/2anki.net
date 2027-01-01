@@ -17,18 +17,29 @@ Wenn du nur Karten aus deinen Notizen willst, musst du diese Seite nicht anfasse
 
 ## Die Bibliothek durchstöbern
 
-Öffne [2anki.net/templates](https://2anki.net/templates/). Drei Abschnitte erscheinen, in dieser Reihenfolge:
+Öffne [Notiztypen](https://2anki.net/templates/). Mit **Alle anzeigen** öffnest du eine ganze Sammlung. Die Suche nach Name, Thema oder Feld findet auch eingeklappte Vorlagen. Wähle eine Kategorie, um die Ergebnisse einzugrenzen. Unter **Mehr** findest du Code, Mathe und Naturwissenschaften, den Notion-Stil, Karten zum Eintippen und Bildverdeckung.
 
-- **Your note types**: alles, was du im Browser erstellt oder angepasst hast (nur angemeldet).
-- **Official 2anki templates**: handgefertigte Designs, die wir liefern und pflegen. Beispiele: Abhiyan Night Mode, Alexander Deluxe Blue, Material, Only Notion.
-- **Starter note types**: die schlichten Vorlagen n2a-basic, n2a-cloze, n2a-input, n2a-mcq und Image Occlusion, die 2anki standardmäßig nutzt.
+- **Community-Vorlagen** enthalten Kartenlayouts von anderen Anki-Nutzern. Ergänze fehlenden Code, übe Gleichungen oder wähle eine Antwort aus und dreh die Karte zur Kontrolle um.
+- **Deine Notiztypen** zeigt zuerst deine zuletzt gespeicherten Vorlagen. Der Link mit dem Lesezeichen neben den Filtern führt direkt dorthin.
+- **Starter-Notiztypen** enthalten Layouts für Vokabeln, medizinische Begriffe, Code und weitere Lerninhalte.
+- **Offizielle 2anki-Vorlagen** enthalten die Standardvorlagen für die Konvertierung und weitere Designs wie Material und Only Notion.
 
-Jede Karte hat eine kleine Vorschau der Vorderseite. Klick auf den Kartennamen, um eine **Front / Back**-Vorschau in voller Größe nebeneinander zu öffnen.
+Klick auf eine Beispielkarte, um die Antwort zu sehen. Klick erneut darauf, um die Vorderseite zu sehen. Über das Symbol zum Vergrößern oder den Namen der Vorlage siehst du beide Seiten und die Feldliste. Du kannst die Vorlage direkt in der Vorschau anpassen oder herunterladen.
+
+## AnKing-Vorlagen
+
+Suche nach **AnKing**, um alle 14 angepassten Vorlagen zu finden. Jede enthält ein eigenes Beispiel. In die optionalen Ressourcenfelder kannst du dein eigenes Material eintragen.
+
+- **One by one** deckt mehrere Lücken mit derselben Nummer nacheinander auf. Gib `yes` ein, um die Funktion einzuschalten. Lass das Feld leer, um alle Antworten zusammen zu sehen.
+- **Overlapping** bestimmt, wie viele benachbarte Begriffe sichtbar bleiben. Mit `1 1 true` siehst du auf jeder Seite einen Begriff und für jeden verdeckten Begriff einen Platzhalter.
+- **IO One by One** verwendet dein Bild und eine Liste von Masken im Feld **I0**. Jedes Rechteck hat vier Prozentwerte für den Abstand von links, den Abstand von oben, die Breite und die Höhe. Mit `5,10,25,12; 65,70,20,15` erstellst du zwei Masken. Öffne die große Vorschau und wähle auf der Rückseite **Reveal next**. Diese Version verwendet Prozentwerte anstelle des Formats des ursprünglichen Zeichen-Add-ons.
+
+Wähle das Quellensymbol neben dem Namen oder **Quellcode und Lizenz (AGPLv3)** in der großen Vorschau, um die bearbeitbaren Dateien und Änderungen anzusehen. Die heruntergeladene Karte enthält denselben Link auf beiden Seiten und eine Kopie der Lizenz im CSS. Behalte diese Hinweise bei, wenn du die Vorlage weitergibst.
 
 ## Eine Vorlage in Anki verwenden
 
-1. Finde die gewünschte Vorlage. Klick auf das **Download**-Symbol (Pfeil nach unten) auf ihrer Karte.
-2. Der Browser lädt eine `.apkg` herunter, die ein leeres Deck und den Notiztyp enthält.
+1. Wähle das Downloadsymbol an der Vorlage oder **Herunterladen** in der großen Vorschau.
+2. Der Browser lädt eine `.apkg`-Datei mit dem Notiztyp herunter.
 3. Öffne die `.apkg` in Anki zum Importieren. Der Notiztyp wird für jedes neue Deck verfügbar.
 4. In Anki: **Hinzufügen** einer Karte → wähle diesen Notiztyp aus dem **Typ**-Dropdown.
 
@@ -36,14 +47,17 @@ Auf diese Weise heruntergeladene Vorlagen funktionieren mit Anki auf Desktop, Mo
 
 ## Eine Vorlage anpassen
 
-1. Klick auf das **Stift**-Symbol auf der Karte einer beliebigen Vorlage. Der Editor öffnet sich unter `/templates/edit/<id>`.
-2. Bearbeite das HTML für Vorderseite, Rückseite und CSS. Die Vorschau aktualisiert sich beim Tippen.
-3. Speichere. Die Vorlage landet oben in **Your note types** in der Bibliothek.
-4. Lade sie herunter (dasselbe Download-Symbol auf ihrer Karte) und importiere sie in Anki.
+1. Wähle bei einer Starter-Vorlage, einer offiziellen Vorlage oder einer Community-Vorlage **Anpassen**. Wähle bei einer eigenen Vorlage **Bearbeiten**.
+2. Bearbeite das HTML für die Vorder- und Rückseite und passe das CSS an. Die Vorschau aktualisiert sich beim Tippen.
+3. Speichere die Vorlage. Sie erscheint unter **Deine Notiztypen**.
+4. Wenn die Felder zur Konvertierung passen, wähle **Kartenoptionen öffnen** und dann **Meine Notiztypen** als Stil. Wähle deine gespeicherte Kopie für den passenden Kartentyp. Vorlagen mit eigenen Feldern kannst du direkt in Anki verwenden.
+5. Um die Vorlage direkt in Anki zu verwenden, lade die `.apkg`-Datei herunter und importiere sie.
 
-Wenn du von einer unserer Vorlagen ausgegangen bist, ist deine Bearbeitung eine separate Kopie. Das Original bleibt im Abschnitt **Official**.
+Wenn du eine Vorlage anpasst, speicherst du deine Änderungen als Kopie. Das Original bleibt in seiner Sammlung.
 
-Um einen Notiztyp von Grund auf zu erstellen, klick oben rechts in der Bibliothek auf **New note type**.
+Unter [Neuer Notiztyp](https://2anki.net/templates/new) beginnst du mit **Leere Basic-Vorlage** oder **Leere Cloze-Vorlage**. Du kannst auch ein Design als Kopie öffnen. **Claude fragen** erstellt mit einem kostenpflichtigen Abo einen Entwurf.
+
+Ändere die Beispielwerte neben den Feldnamen. Mit **Antwort zeigen** und **Vorderseite zeigen** prüfst du beide Seiten, ohne den Code-Tab zu wechseln. Melde dich vor dem Öffnen des Editors an, um deine Arbeit zu speichern.
 
 ## Häufige Fehler
 

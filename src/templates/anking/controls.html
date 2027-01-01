@@ -1,0 +1,74 @@
+<script>
+(function () {
+  var root = document.getElementById("ak-review");
+  if (!root) return;
+  var diagram = root.querySelector(".ak-image");
+  var answer = root.classList.contains("ak-answer");
+  var controls = root.querySelector(".ak-controls");
+  var items = [];
+
+  if (diagram) {
+    var pairs = root.querySelector(".ak-rects").textContent.split(";");
+    pairs.slice(0, 100).forEach(function (pair) {
+      var values = pair.trim().split(",").map(Number);
+      if (values.length !== 4 || !values.every(Number.isFinite)) return;
+      var x = values[0], y = values[1], w = values[2], h = values[3];
+      if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > 100 || y + h > 100) return;
+      var mask = document.createElement(answer ? "button" : "span");
+      mask.className = "ak-mask";
+      mask.textContent = String(items.length + 1);
+      mask.style.left = x + "%";
+      mask.style.top = y + "%";
+      mask.style.width = w + "%";
+      mask.style.height = h + "%";
+      if (answer) {
+        mask.type = "button";
+        mask.setAttribute("aria-label", "Reveal label " + mask.textContent);
+        mask.addEventListener("click", function () {
+          mask.hidden = true;
+          sync();
+        });
+      }
+      diagram.appendChild(mask);
+      items.push(mask);
+    });
+  } else {
+    var option = root.querySelector(".ak-one");
+    if (!option || !option.textContent.trim()) return;
+    items = Array.from(root.querySelectorAll(".ak-text .cloze"));
+    if (items.length < 2) return;
+  }
+
+  if (!answer || !controls || !items.length) return;
+  var next = controls.querySelector(".ak-next-btn");
+  var all = controls.querySelector(".ak-all-btn");
+  function covered(item) {
+    return diagram ? !item.hidden : item.classList.contains("ak-covered");
+  }
+  function cover(item, value) {
+    if (diagram) item.hidden = !value;
+    else item.classList.toggle("ak-covered", value);
+  }
+  function sync() {
+    var first = items.find(covered);
+    if (diagram) items.forEach(function (item) {
+      item.classList.toggle("ak-next", item === first);
+    });
+    next.disabled = !first;
+    all.textContent = first ? "Reveal all" : "Cover all";
+  }
+  items.forEach(function (item) { cover(item, true); });
+  next.addEventListener("click", function () {
+    var first = items.find(covered);
+    if (first) cover(first, false);
+    sync();
+  });
+  all.addEventListener("click", function () {
+    var coverAll = !items.some(covered);
+    items.forEach(function (item) { cover(item, coverAll); });
+    sync();
+  });
+  controls.hidden = false;
+  sync();
+})();
+</script>

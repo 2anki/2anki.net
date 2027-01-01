@@ -4,14 +4,27 @@ type PreviewData = Record<string, string>;
 
 const CONDITIONAL_RE = /\{\{([#^])([^}]+?)\}\}([\s\S]*?)\{\{\/\2\}\}/g;
 const CLOZE_FIELD_RE = /\{\{cloze:([^}]+?)\}\}/g;
-const CLOZE_TOKEN_RE = /\{\{c\d+::([^}:]+)(?:::[^}]+)?\}\}/g;
+const CLOZE_TOKEN_RE = /\{\{c(\d+)::([^}:]+)(?:::[^}]+)?\}\}/g;
 const FIELD_RE = /\{\{(?![#^/])([^}]+?)\}\}/g;
 
-function renderClozeContent(value: string, side: 'front' | 'back'): string {
-  return value.replace(CLOZE_TOKEN_RE, (_match, answer) => {
-    if (side === 'front') return '<span class="cloze">[&hellip;]</span>';
-    return `<span class="cloze">${answer}</span>`;
-  });
+function renderClozeContent(
+  value: string,
+  side: 'front' | 'back',
+  overlapping: boolean
+): string {
+  const first = overlapping ? /\{\{c(\d+)::/.exec(value)?.[1] : undefined;
+  return value.replace(
+    CLOZE_TOKEN_RE,
+    (_match, ordinal: string, answer: string) => {
+      if (first) {
+        const active = first === ordinal;
+        const content = active && side === 'front' ? '[&hellip;]' : answer;
+        return `<span class="${active ? 'cloze' : 'cloze-inactive'}" data-ordinal="${ordinal}">${content}</span>`;
+      }
+      if (side === 'front') return '<span class="cloze">[&hellip;]</span>';
+      return `<span class="cloze">${answer}</span>`;
+    }
+  );
 }
 
 function resolveConditionals(format: string, data: PreviewData): string {
@@ -41,7 +54,11 @@ function substituteFields(
   const withCloze = withoutConditionals.replace(
     CLOZE_FIELD_RE,
     (_match, fieldName: string) =>
-      renderClozeContent(data[fieldName.trim()] ?? '', side)
+      renderClozeContent(
+        data[fieldName.trim()] ?? '',
+        side,
+        Boolean(data.Overlapping)
+      )
   );
   return withCloze.replace(
     FIELD_RE,
@@ -68,7 +85,8 @@ export function renderCardSide(
 export function buildPreviewDocument(
   noteType: AnkiNoteType,
   previewData: PreviewData | undefined,
-  side: 'front' | 'back'
+  side: 'front' | 'back',
+  view: 'editor' | 'gallery' | 'detail' = 'editor'
 ): string {
   const body = renderCardSide(noteType, previewData, side);
   return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><script>window.anki={imageOcclusion:{setup(){}}};</script><style>
@@ -90,6 +108,8 @@ input, button, select, textarea { pointer-events: none; }
 ${noteType.css ?? ''}
 html, body { margin: 0 !important; padding: 0 !important; max-width: none !important; width: 100% !important; height: 100% !important; }
 body { display: flex !important; }
+/* The website shows the link outside the sandbox, where it can be opened. */
+footer.anking-source { display: none; }
 #image-occlusion-canvas, #image-occlusion-container > script { display: none !important; }
 #image-occlusion-container::after {
   content: 'Image occlusion preview: install in Anki to see masks';
@@ -100,5 +120,31 @@ body { display: flex !important; }
   font-size: 14px;
   text-align: center;
 }
+${previewStyles[view]}
 </style></head><body><div class="card">${body}</div></body></html>`;
 }
+
+const previewStyles = {
+  editor: '',
+  gallery: `
+    html { font-size: clamp(13px, 3.8vw, 16px); }
+    body > .card { padding: 14px 18px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+    .card img { max-width: 100%; max-height: 85vh; object-fit: contain; }
+    .card :is(.example, .notes, .extra, .code-block, .mnemonic, .solution, .steps) { padding: 6px 10px; margin-block: 6px; }
+    .card :is(.divider, .meaning, .question-small, .problem-echo, .quote-text) { margin-block: 6px; }
+    .card :is(.steps, .code-block code) { line-height: 1.4; }
+    .card pre code { white-space: pre-wrap; }
+    /* The thumbnail is inert. Show the complete answer here and keep the
+       incremental controls in the interactive preview and exported card. */
+    .ak-image:has(svg) { max-width: min(100%, 140vh); }
+    .ak-answer .ak-controls, .ak-answer .ak-image .ak-mask, .ak-answer .ak-covered::after { display: none; }
+    .ak-answer .ak-covered { font-size: inherit; }
+    .ak-answer .ak-covered > * { display: revert; }
+  `,
+  detail: `
+    html { font-size: 16px; }
+    body { overflow: auto; }
+    body > .card { min-width: 0; height: auto; align-self: flex-start; justify-content: safe center; overflow-wrap: anywhere; }
+    .card img { max-width: 100%; }
+  `,
+};

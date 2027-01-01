@@ -77,6 +77,11 @@ describe('EditorPage AI prompt Enter during IME composition', () => {
 
   beforeEach(() => {
     vi.spyOn(templatesApi, 'getDefaultNoteTypes').mockResolvedValue([]);
+    vi.spyOn(templatesApi, 'getOfficialNoteTypes').mockResolvedValue([]);
+    vi.spyOn(templatesApi, 'getUserTemplates').mockResolvedValue({
+      templates: [],
+      hiddenIds: [],
+    });
     generate = vi
       .spyOn(templatesApi, 'aiGenerateNoteType')
       .mockResolvedValue({ reply: 'Drafted it.', starter: sampleStarter });
@@ -88,6 +93,7 @@ describe('EditorPage AI prompt Enter during IME composition', () => {
 
   async function typePrompt() {
     renderEditor('new', '/templates/new');
+    fireEvent.click(await screen.findByRole('button', { name: /Ask Claude/ }));
     const input = await screen.findByRole('textbox', {
       name: 'Describe the note type',
     });

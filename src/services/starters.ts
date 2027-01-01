@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { type CommunityLayout, mitLayouts } from './communityLayouts';
 
 const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
 
@@ -42,6 +43,7 @@ export interface Starter {
   noteType: StarterNoteType;
   previewData: Record<string, string>;
   tags: string[];
+  source?: { url: string; license: string };
   surface: StarterSurface;
 }
 
@@ -336,8 +338,7 @@ function buildConversionStarters(): Starter[] {
     variantStarter({
       id: 'official-abhiyan-basic',
       name: 'Abhiyan Bhandari (Night Mode)',
-      description:
-        'Dark, high-contrast Night Mode template by Abhiyan Bhandari',
+      description: 'Basic cards with a dark background and high-contrast text.',
       baseType: 'basic',
       ankiType: 0,
       qfmtFile: 'abhiyan_basic_front.html',
@@ -1563,16 +1564,155 @@ function buildEditorStarters(): Starter[] {
   ];
 }
 
+// Link to the exact standalone source distributed with this version. Update
+// the permalink when changing anything in src/templates/anking-basic.
+function ankingBasicLayout(): CommunityLayout {
+  const url =
+    'https://github.com/2anki/2anki.net/tree/ee6610bb88d9ba7f0e870fa2e864dc574e557295/src/templates/anking-basic';
+  const notice = readText('anking-basic/source.html').replace(
+    '__SOURCE_URL__',
+    url
+  );
+  const license = readText('anking-basic/LICENSE');
+  return {
+    id: 1000000000030,
+    slug: 'anking-basic',
+    name: 'AnKing Basic (2anki)',
+    description:
+      'Check your answer, then open your personal notes and missed questions separately.',
+    tags: ['basic', 'medical', 'anking'],
+    source: { url, license: 'AGPLv3' },
+    previewData: {
+      Front: 'Which chambers pump blood out of the heart?',
+      Back: 'The right and left ventricles.',
+      'Personal Notes': 'The right ventricle pumps blood to the lungs.',
+      'Missed Questions': 'Which chambers receive blood? The atria.',
+    },
+    front: readText('anking-basic/front.html') + notice,
+    back: readText('anking-basic/back.html') + notice,
+    css: `${readText('anking-basic/style.css')}\n/*\n${license}\n*/`,
+  };
+}
+
+interface AnKingModel {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  tags: string[];
+  type: 'cloze' | 'basic' | 'image' | 'overlap';
+  previewData: Record<string, string>;
+  theme: string;
+  front: string[];
+  back: string[];
+}
+
+function ankingCollection(): CommunityLayout[] {
+  const url =
+    'https://github.com/2anki/2anki.net/tree/a635f0c3e0b6a17bd03f0a9d8f033a8ba17aec55/src/templates/anking';
+  const notice = readText('anking/source.html').replace('__SOURCE_URL__', url);
+  const css = `${readText('anking/style.css')}\n/*\n${readText('anking-basic/LICENSE')}\n*/`;
+  const controls = readText('anking/controls.html');
+  const sharedMarkup = {
+    basic: '',
+    cloze: '',
+    image: controls,
+    overlap: readText('anking/overlap.html'),
+  };
+  const models: AnKingModel[] = JSON.parse(readText('anking/models.json'));
+  return models.map(
+    ({
+      id,
+      slug,
+      name,
+      description,
+      type,
+      tags,
+      previewData,
+      theme,
+      front,
+      back,
+    }) => {
+      const cloze = type === 'cloze' || type === 'overlap';
+      const both = sharedMarkup[type];
+      return {
+        id,
+        slug,
+        name,
+        description,
+        previewData,
+        source: { url, license: 'AGPLv3' },
+        tags: [cloze ? 'cloze' : 'basic', 'anking', ...tags],
+        front: front.join('\n') + '\n' + both + notice,
+        back:
+          back.join('\n') +
+          '\n' +
+          (type === 'cloze' ? controls : both) +
+          notice,
+        css: theme + '\n' + css,
+      };
+    }
+  );
+}
+
+function buildCommunityStarters(): Starter[] {
+  return [ankingBasicLayout(), ...mitLayouts, ...ankingCollection()].map(
+    (layout) => {
+      const {
+        id,
+        slug,
+        name,
+        description,
+        tags,
+        previewData,
+        front,
+        back,
+        css,
+      } = layout;
+      const cloze = tags.includes('cloze');
+      return {
+        id: `community-${slug}`,
+        name,
+        description,
+        baseType: cloze ? 'cloze' : 'basic',
+        surface: 'editor',
+        tags: ['community', ...tags],
+        ...(layout.source && { source: layout.source }),
+        previewData: { ...previewData },
+        noteType: inlineNoteType({
+          id,
+          name,
+          type: cloze ? 1 : 0,
+          flds: Object.keys(previewData).map((key, index) => field(key, index)),
+          tmpls: [
+            {
+              name: cloze ? 'Cloze' : 'Card 1',
+              ord: 0,
+              qfmt: front,
+              afmt: back,
+            },
+          ],
+          css,
+        }),
+      };
+    }
+  );
+}
+
 export function getStarters(): Starter[] {
-  return [...buildConversionStarters(), ...buildEditorStarters()];
+  return [
+    ...buildConversionStarters(),
+    ...buildEditorStarters(),
+    ...buildCommunityStarters(),
+  ];
 }
 
 export function listConversionStarters(): Starter[] {
-  return getStarters().filter((s) => s.surface !== 'editor');
+  return buildConversionStarters();
 }
 
 export function listEditorStarters(): Starter[] {
-  return getStarters().filter((s) => s.surface !== 'conversion');
+  return [...buildEditorStarters(), ...buildCommunityStarters()];
 }
 
 export {

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import baseline from './__fixtures__/starters-baseline.json';
 import {
   Starter,
@@ -9,6 +12,11 @@ import {
   listEditorStarters,
 } from './starters';
 import { validateTemplateFields } from '../lib/templates/validateTemplateFields';
+
+const ankingLicense = readFileSync(
+  path.join(__dirname, '../templates/anking-basic/LICENSE'),
+  'utf8'
+);
 
 function publicShape(starters: Starter[]) {
   return starters.map((starter) => {
@@ -26,8 +34,20 @@ describe('getStarters consolidation', () => {
     expect(publicShape(listConversionStarters())).toEqual(baseline.official);
   });
 
-  it('keeps the defaults endpoint id set byte-identical to main', () => {
-    expect(publicShape(listEditorStarters())).toEqual(baseline.defaults);
+  it('keeps the defaults endpoint consistent with the gallery baseline', () => {
+    // Keep one copy of the shared license rather than repeating its 34 kB in
+    // each fixture. Compare the complete, expanded stylesheet on the wire.
+    const expected = baseline.defaults.map((item) => ({
+      ...item,
+      noteType: {
+        ...item.noteType,
+        css: item.noteType.css.replace(
+          '@@ANKING_LICENSE@@',
+          () => ankingLicense
+        ),
+      },
+    }));
+    expect(publicShape(listEditorStarters())).toEqual(expected);
   });
 
   it('keeps the official id list and order stable', () => {
@@ -152,6 +172,116 @@ describe('conversion starters', () => {
     expect(abhiyanCloze.noteType.tmpls[0].qfmt).toContain('{{#Image}}');
     expect(abhiyanCloze.noteType.tmpls[0].afmt).toContain('{{#Image}}');
     expect(abhiyanCloze.previewData).toHaveProperty('Image');
+  });
+});
+
+describe('community layouts', () => {
+  const layouts = listEditorStarters().filter((s) =>
+    s.tags.includes('community')
+  );
+
+  it('ships distinct Anki model ids and sample fields in note order', () => {
+    expect(layouts).toHaveLength(24);
+    const ids = getStarters().map(({ noteType }) => noteType.id);
+    for (const { noteType, previewData } of layouts) {
+      expect(ids.filter((id) => id === noteType.id)).toHaveLength(1);
+      expect(noteType.flds.map((f) => f.name)).toEqual(
+        Object.keys(previewData)
+      );
+      if (noteType.type === 1) {
+        const prompt = noteType.flds[0].name;
+        expect(previewData[prompt]).toContain('{{c1::');
+        expect(noteType.tmpls[0].qfmt).toContain(`{{cloze:${prompt}}}`);
+        expect(noteType.tmpls[0].afmt).toContain(`{{cloze:${prompt}}}`);
+      }
+    }
+  });
+
+  it('keeps the source and MIT notice in each MIT layout', () => {
+    const mit = layouts.filter((s) => !s.tags.includes('anking'));
+    expect(mit).toHaveLength(10);
+    for (const { noteType } of mit) {
+      expect(noteType.css).toContain(
+        'Adapted for 2anki from https://github.com/'
+      );
+      expect(noteType.css).toContain('MIT License');
+      expect(noteType.css).toContain('Copyright');
+      expect(noteType.css).toContain('Permission is hereby granted');
+      for (const { qfmt, afmt } of noteType.tmpls) {
+        expect(qfmt + afmt).not.toMatch(/https?:\/\//i);
+      }
+    }
+  });
+
+  it('keeps offline templates self-contained and only includes the reviewed local controls', () => {
+    const controls = ['controls', 'overlap'].map((file) =>
+      readFileSync(
+        path.join(__dirname, '../templates/anking', file + '.html'),
+        'utf8'
+      )
+    );
+    for (const { noteType } of layouts) {
+      expect(noteType.css).not.toMatch(/@import|url\s*\(/i);
+      for (const { qfmt, afmt } of noteType.tmpls) {
+        const html = qfmt + afmt;
+        expect(html).not.toMatch(
+          /<iframe|\bsrc\s*=|\bfetch\(|\bimport\(|XMLHttpRequest|\bonclick=/i
+        );
+        const withoutControls = controls.reduce(
+          (text, control) => text.replaceAll(control, ''),
+          html
+        );
+        expect(withoutControls).not.toMatch(/<script/i);
+        if (noteType.id <= 1000000000030) expect(html).not.toMatch(/<script/i);
+      }
+    }
+  });
+
+  it('offers all 14 AnKing layouts with the AGPL and a versioned source on both sides', () => {
+    const family = layouts.filter((s) => s.tags.includes('anking'));
+    expect(family).toHaveLength(14);
+    expect(family.filter((s) => s.baseType === 'cloze')).toHaveLength(9);
+    expect(
+      family.filter((s) => s.tags.includes('image-occlusion'))
+    ).toHaveLength(2);
+    for (const { noteType, source } of family) {
+      expect(source?.license).toBe('AGPLv3');
+      expect(noteType.css).toContain(ankingLicense);
+      expect(noteType.tmpls[0].qfmt).toContain(`href="${source?.url}"`);
+      expect(noteType.tmpls[0].afmt).toContain(`href="${source?.url}"`);
+    }
+    expect(findStarter('community-anking-overhaul').noteType.flds).toHaveLength(
+      17
+    );
+    expect(
+      findStarter('community-anking-overlapping').noteType.tmpls[0].qfmt
+    ).toContain('cloze-inactive');
+    expect(findStarter('community-anking-io').noteType.tmpls[0].afmt).toContain(
+      'Reveal next'
+    );
+  });
+
+  it('ships AnKing Basic with its exact license, dated changes and source on both sides', () => {
+    const { source, noteType } = findStarter('community-anking-basic');
+    expect(source?.license).toBe('AGPLv3');
+    expect(source?.url).toMatch(
+      /^https:\/\/github\.com\/2anki\/2anki\.net\/tree\/[a-f0-9]{40}\/src\/templates\/anking-basic$/
+    );
+    expect(noteType.css).toContain(ankingLicense);
+    expect(noteType.flds.map((field) => field.name)).toEqual([
+      'Front',
+      'Back',
+      'Personal Notes',
+      'Missed Questions',
+    ]);
+    const { qfmt, afmt } = noteType.tmpls[0];
+    for (const side of [qfmt, afmt]) {
+      expect(side).toContain(`href="${source?.url}"`);
+      expect(side).toContain('Adapted by 2anki on 2027-01-01');
+      expect(side).not.toMatch(/__SOURCE_URL__|{{edit:|{{clickable:/);
+    }
+    expect(afmt).toContain('{{#Personal Notes}}');
+    expect(afmt).toContain('{{#Missed Questions}}');
   });
 });
 

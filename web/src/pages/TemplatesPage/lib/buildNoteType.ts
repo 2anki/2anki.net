@@ -1,4 +1,5 @@
 import { AnkiNoteType, NoteTypeStarter } from '../../../lib/backend/templates';
+import { isCommunityTemplate } from '../../../lib/isCommunityTemplate';
 
 export type BaseType = 'basic' | 'cloze';
 
@@ -114,16 +115,20 @@ export function duplicateStarter(
   sourceName: string = starter.name
 ): NoteTypeStarter {
   const renamed = starter.name.trim() !== sourceName.trim();
+  const name = renamed ? starter.name : `${starter.name} (copy)`;
   return {
     ...starter,
     id: randomId(),
-    name: renamed ? starter.name : `${starter.name} (copy)`,
+    name,
     noteType: {
       ...starter.noteType,
+      name,
       tmpls: starter.noteType.tmpls.map((t) => ({ ...t })),
       flds: starter.noteType.flds.map((f) => ({ ...f })),
     },
     previewData: { ...starter.previewData },
-    tags: [...starter.tags],
+    tags: isCommunityTemplate(starter)
+      ? [...new Set([...starter.tags, 'community'])]
+      : [...starter.tags],
   };
 }

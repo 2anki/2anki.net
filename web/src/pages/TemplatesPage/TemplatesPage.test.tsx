@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import '@testing-library/jest-dom';
@@ -93,6 +99,11 @@ describe('TemplatesPage', () => {
 
   beforeEach(() => {
     getDefaults = vi.spyOn(templatesApi, 'getDefaultNoteTypes');
+    vi.spyOn(templatesApi, 'getOfficialNoteTypes').mockResolvedValue([]);
+    vi.spyOn(templatesApi, 'getUserTemplates').mockResolvedValue({
+      templates: [],
+      hiddenIds: [],
+    });
     download = vi.spyOn(templatesApi, 'downloadNoteTypeApkg');
     createObjectURL.mockClear();
     revokeObjectURL.mockClear();
@@ -113,7 +124,7 @@ describe('TemplatesPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: /note types/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/starter anki note types/i)).toBeInTheDocument();
+    expect(screen.getByText(/open the \.apkg in Anki/i)).toBeInTheDocument();
   });
 
   it('marks the English starter name and description from the server as English', async () => {
@@ -147,13 +158,384 @@ describe('TemplatesPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('lists each note type as a row with its field names', async () => {
+  it('expands a collection in place and searches even the collapsed cards', async () => {
+    getDefaults.mockResolvedValue(
+      ['Moon', 'Sun', 'Venus', 'Earth', 'Mars'].map((name) => ({
+        ...sampleStarter,
+        name,
+        id: name,
+        tags: ['community'],
+      }))
+    );
+    renderPage();
+    const group = within(
+      await screen.findByRole('region', { name: 'Community templates' })
+    );
+    const expand = group.getByRole('button', { name: 'View all 5' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(group.getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(expand);
+    expect(group.getAllByRole('listitem')).toHaveLength(5);
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(group.getByRole('button', { name: 'Show less' }));
+    expect(
+      group.queryByRole('button', { name: 'Mars' })
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'Mars' },
+    });
+    expect(group.getByRole('button', { name: 'Mars' })).toBeInTheDocument();
+    expect(group.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('keeps saved layouts one jump away with the latest saves first', async () => {
+    getDefaults.mockResolvedValue([]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: ['First', 'Middle', 'Next', 'Newest'].map((name) => ({
+        ...sampleStarter,
+        id: name,
+        name,
+      })),
+      hiddenIds: [],
+    });
+    renderPage();
+    const jump = await screen.findByRole('link', { name: 'Your note types' });
+    const group = screen.getByRole('region', { name: 'Your note types' });
+    expect(jump).toHaveAttribute(
+      'href',
+      '#' + group.getAttribute('aria-labelledby')
+    );
+    expect(within(group).getAllByRole('listitem')[0]).toHaveTextContent(
+      'Newest'
+    );
+  });
+
+  it('keeps fields in the expanded preview for each note type', async () => {
     getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
     renderPage();
 
-    expect(await screen.findByText('Front · Back')).toBeInTheDocument();
-    expect(screen.getByText('Text · Extra')).toBeInTheDocument();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2);
+    for (const [name, fields] of [
+      ['Clean Basic', 'Front · Back'],
+      ['Modern Cloze', 'Text · Extra'],
+    ]) {
+      expect(screen.queryByText(fields)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name }));
+      const dialog = within(screen.getByRole('dialog', { name }));
+      expect(dialog.getByText(fields)).toBeInTheDocument();
+      fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
+    }
+  });
+
+  it('combines search with the chosen filter and clears both after no matches', async () => {
+    getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
+    renderPage();
+    const search = await screen.findByRole('searchbox', {
+      name: 'Search templates',
+    });
+    fireEvent.change(search, { target: { value: '  EXTRA  ' } });
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: 'Modern Cloze' })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Basic' }));
+    expect(screen.getByText('No matching note types')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(search).toHaveValue('');
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('keeps search terms and template details out of the gallery usage event', async () => {
+    getDefaults.mockResolvedValue([sampleStarter]);
+    renderPage();
+    const input = await screen.findByRole('searchbox');
+    const send = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{}'));
+    fireEvent.change(input, { target: { value: 'private' } });
+    fireEvent.change(input, { target: { value: 'private notes' } });
+    expect(input).toHaveAttribute('data-hj-suppress');
+    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledWith(
+      '/api/events/track',
+      expect.objectContaining({
+        body: JSON.stringify({
+          name: 'note_type_gallery_used',
+          props: { action: 'search' },
+        }),
+      })
+    );
+  });
+
+  it('filters the visible library by subject without restoring hidden or duplicated templates', async () => {
+    const vocabulary = {
+      ...sampleStarter,
+      id: 'vocab',
+      name: 'Words',
+      tags: ['language'],
+    };
+    const code = {
+      ...sampleStarter,
+      id: 'programming',
+      name: 'Code Card',
+      tags: ['code'],
+    };
+    getDefaults.mockResolvedValue([sampleStarter, clozeStarter, vocabulary]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [vocabulary],
+      hiddenIds: [sampleStarter.id],
+    });
+    vi.mocked(templatesApi.getOfficialNoteTypes).mockResolvedValue([code]);
+    renderPage();
+    expect(await screen.findAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('region', { name: 'Your note types' })
+    ).toHaveTextContent('Words');
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'More categories' }),
+      { target: { value: 'code' } }
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('region', { name: 'Official 2anki templates' })
+    ).toHaveTextContent('Code Card');
+    expect(
+      screen.queryByRole('button', { name: 'Clean Basic' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('links to the exact source in the gallery and in the expanded preview', async () => {
+    const url =
+      'https://github.com/2anki/2anki.net/tree/' +
+      'a'.repeat(40) +
+      '/src/templates/anking-basic';
+    getDefaults.mockResolvedValue([
+      {
+        ...sampleStarter,
+        id: 'community-anking-basic',
+        name: 'AnKing Basic (2anki)',
+        tags: ['basic', 'community', 'medical'],
+        source: { url, license: 'AGPLv3' },
+      },
+    ]);
+    renderPage();
+    const name = 'Source and license (AGPLv3)';
+    const link = await screen.findByRole('link', { name });
+    expect(link).toHaveAttribute('href', url);
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'AnKing Basic (2anki)' })
+    );
+    expect(
+      within(screen.getByRole('dialog')).getByRole('link', { name })
+    ).toHaveAttribute('href', url);
+  });
+
+  it('does not print arbitrary saved license labels beside a valid source', async () => {
+    getDefaults.mockResolvedValue([]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          source: {
+            url:
+              'https://github.com/2anki/2anki.net/tree/' +
+              'a'.repeat(40) +
+              '/src/templates/anking',
+            license: 'Private title',
+          },
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderPage();
+    expect(await screen.findByText(sampleStarter.name)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Private title/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('includes science-only layouts in Math & science', async () => {
+    getDefaults.mockResolvedValue([
+      { ...sampleStarter, tags: ['science'] },
+      clozeStarter,
+    ]);
+    renderPage();
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'More categories' }),
+      { target: { value: 'math' } }
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: sampleStarter.name })
+    ).toBeInTheDocument();
+  });
+
+  it('ignores arbitrary source links on saved templates', async () => {
+    getDefaults.mockResolvedValue([]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [
+        {
+          ...sampleStarter,
+          source: { url: 'https://example.org/source', license: 'AGPLv3' },
+        },
+      ],
+      hiddenIds: [],
+    });
+    renderPage();
+    expect(await screen.findByText(sampleStarter.name)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /source and license/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('groups tagged starters under Community while respecting saved copies and hidden layouts', async () => {
+    const layout = {
+      ...sampleStarter,
+      id: 'community-prettify-nord',
+      name: 'Prettify Nord',
+      tags: ['community', 'basic'],
+    };
+    const hidden = {
+      ...layout,
+      id: 'community-library',
+      name: 'AnkiForge Library',
+    };
+    getDefaults.mockResolvedValue([sampleStarter, layout, hidden]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [{ ...layout, id: 'saved-copy', name: 'My copy' }],
+      hiddenIds: [hidden.id],
+    });
+    renderPage();
+
+    const community = await screen.findByRole('region', {
+      name: 'Community templates',
+    });
+    expect(within(community).getAllByRole('listitem')).toHaveLength(1);
+    expect(
+      within(community).getByRole('link', { name: 'Customize' })
+    ).toHaveAttribute('href', '/templates/edit/community-prettify-nord');
+    expect(
+      screen.getByRole('region', { name: 'Your note types' })
+    ).toHaveTextContent('My copy');
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.queryByText(hidden.name)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'nord' },
+    });
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(community).toHaveTextContent(layout.name);
+  });
+
+  it('puts Community templates first and keeps both Night Mode editor links', async () => {
+    getDefaults.mockResolvedValue([{ ...sampleStarter, id: 'starter' }]);
+    vi.mocked(templatesApi.getUserTemplates).mockResolvedValue({
+      templates: [{ ...sampleStarter, id: 'saved', name: 'My copy' }],
+      hiddenIds: [],
+    });
+    const basic = {
+      ...sampleStarter,
+      id: 'official-abhiyan-basic',
+      name: 'Abhiyan Bhandari (Night Mode)',
+    };
+    const cloze = {
+      ...clozeStarter,
+      id: 'official-abhiyan-cloze',
+      name: 'Abhiyan Bhandari (Night Mode — Cloze)',
+    };
+    vi.mocked(templatesApi.getOfficialNoteTypes).mockResolvedValue([
+      sampleStarter,
+      basic,
+      cloze,
+    ]);
+    renderPage();
+
+    const community = await screen.findByRole('region', {
+      name: 'Community templates',
+    });
+    expect(screen.getAllByRole('region')[0]).toBe(community);
+    expect(community).toHaveTextContent(
+      'Try card layouts created by other Anki users.'
+    );
+    const official = screen.getByRole('region', {
+      name: 'Official 2anki templates',
+    });
+    expect(official).toHaveTextContent(sampleStarter.name);
+    expect(official).not.toHaveTextContent('Abhiyan');
+    for (const { name, id } of [basic, cloze]) {
+      expect(
+        within(community).getByRole('link', {
+          name: 'Customize',
+          description: name,
+        })
+      ).toHaveAttribute('href', `/templates/edit/${id}`);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Cloze' }));
+    expect(within(community).getAllByRole('listitem')).toHaveLength(1);
+    expect(community).toHaveTextContent(cloze.name);
+    expect(official).not.toBeInTheDocument();
+  });
+
+  it('flips only the selected sample and keeps the answer out of DOM attributes', async () => {
+    getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
+    renderPage();
+    const first = within((await screen.findAllByRole('listitem'))[0]);
+    fireEvent.click(first.getByRole('button', { name: 'Show answer' }));
+    const frame = first.getByTitle('Preview') as HTMLIFrameElement;
+    const target = frame.contentWindow;
+    if (target == null) throw new Error('frame has no window');
+    const post = vi.spyOn(target, 'postMessage');
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: PREVIEW_READY_TYPE },
+        source: target,
+      })
+    );
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ html: expect.stringContaining('Paris') }),
+      '*'
+    );
+    expect(frame.srcdoc).not.toContain('Paris');
+    expect(
+      screen.getByRole('button', { name: 'Show answer' })
+    ).toHaveAccessibleDescription('Modern Cloze');
+    fireEvent.click(first.getByRole('button', { name: 'Show front' }));
+    expect(screen.getAllByRole('button', { name: 'Show answer' })).toHaveLength(
+      2
+    );
+  });
+
+  it('offers customization and download without leaving the expanded preview', async () => {
+    getDefaults.mockResolvedValue([sampleStarter]);
+    download.mockResolvedValue(new Blob(['deck']));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('link', { name: 'Customize' })).toHaveAttribute(
+      'href',
+      '/templates/edit/basic-clean'
+    );
+    fireEvent.click(dialog.getByRole('button', { name: 'Download .apkg' }));
+    await waitFor(() => expect(clickSpy).toHaveBeenCalledOnce());
+    expect(download).toHaveBeenCalledWith(
+      sampleStarter.noteType,
+      sampleStarter.previewData
+    );
+  });
+
+  it('shows an export error inside the open preview', async () => {
+    getDefaults.mockResolvedValue([sampleStarter]);
+    download.mockRejectedValue(new Error('private detail'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview' }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.click(dialog.getByRole('button', { name: 'Download .apkg' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      /could not generate .apkg/i
+    );
+    expect(dialog.queryByText('private detail')).not.toBeInTheDocument();
   });
 
   it('shows a load error when the API fails', async () => {

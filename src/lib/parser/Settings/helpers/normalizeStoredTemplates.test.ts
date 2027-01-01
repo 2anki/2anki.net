@@ -40,6 +40,38 @@ const SAVED_NOTE_TYPE_ENTRY = {
 };
 
 describe('normalizeStoredTemplates', () => {
+  it('keeps incompatible Community copies out of custom settings and fallback selection', () => {
+    const incompatible = {
+      ...SAVED_NOTE_TYPE_ENTRY,
+      name: 'French Delights',
+      tags: ['community'],
+      noteType: {
+        ...SAVED_NOTE_TYPE_ENTRY.noteType,
+        flds: [
+          { name: 'Translation', ord: 0 },
+          { name: 'French', ord: 1 },
+        ],
+        tmpls: [{ qfmt: '{{Translation}}', afmt: '{{French}}' }],
+      },
+    };
+    const only = normalizeStoredTemplates({ templates: [incompatible] });
+    expect(pickCustomTemplate(only, 'n2a-basic', incompatible.name)).toBeNull();
+    const valid = {
+      ...SAVED_NOTE_TYPE_ENTRY,
+      name: 'Library',
+      tags: ['community'],
+    };
+    const mixed = normalizeStoredTemplates({
+      templates: [incompatible, valid],
+    });
+    expect(mixed).toHaveLength(1);
+    expect(pickCustomTemplate(mixed, 'n2a-basic')).toMatchObject({
+      name: 'Library',
+      front: valid.noteType.tmpls[0].qfmt,
+      back: valid.noteType.tmpls[0].afmt,
+    });
+  });
+
   it('returns legacy array payloads unchanged', () => {
     const result = normalizeStoredTemplates([LEGACY_TEMPLATE]);
 

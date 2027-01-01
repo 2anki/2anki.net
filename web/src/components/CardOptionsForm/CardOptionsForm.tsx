@@ -1892,7 +1892,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
         })}
 
         <div className={fieldStyles.optionGroup}>
-          <h3 className={fieldStyles.groupHeading}>
+          <h3 className={fieldStyles.groupHeading} id="note-type-options">
             {t('cardOptions.templates.heading')}
           </h3>
           <p className={fieldStyles.groupIntro}>

@@ -28,11 +28,11 @@ export function NoteTypePicker({
   const selectedIsCustom =
     value.length > 0 && !options.some((option) => option.value === value);
 
-  const groupedByOrigin = {
-    user: options.filter((o) => o.origin === 'user'),
-    official: options.filter((o) => o.origin === 'official'),
-    starter: options.filter((o) => o.origin === 'starter'),
-  };
+  const groups = [
+    { origin: 'user', label: t('noteType.yourNoteTypes') },
+    { origin: 'official', label: t('noteType.officialTemplates') },
+    { origin: 'starter', label: t('noteType.starterNoteTypes') },
+  ] as const;
 
   return (
     <div>
@@ -51,33 +51,19 @@ export function NoteTypePicker({
         disabled={loading}
       >
         <option value="">{placeholder}</option>
-        {groupedByOrigin.user.length > 0 && (
-          <optgroup label={t('noteType.yourNoteTypes')}>
-            {groupedByOrigin.user.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {groupedByOrigin.official.length > 0 && (
-          <optgroup label={t('noteType.officialTemplates')}>
-            {groupedByOrigin.official.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {groupedByOrigin.starter.length > 0 && (
-          <optgroup label={t('noteType.starterNoteTypes')}>
-            {groupedByOrigin.starter.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </optgroup>
-        )}
+        {groups.map(({ origin, label }) => {
+          const items = options.filter((option) => option.origin === origin);
+          if (!items.length) return null;
+          return (
+            <optgroup key={origin} label={label}>
+              {items.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
         {selectedIsCustom && (
           <option value={value}>{t('noteType.custom', { value })}</option>
         )}

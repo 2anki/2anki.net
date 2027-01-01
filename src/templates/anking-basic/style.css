@@ -1,0 +1,69 @@
+/*
+ * Basic-AnKing by AnKing-VIP
+ * https://github.com/AnKing-VIP/AnKing-Note-Types/tree/4d3330297dd3b3bfa06c6a53273fb5664213350b/Note%20Types/Basic-AnKing
+ * Modified by 2anki on 2027-01-01 for offline use with native HTML and standard Anki fields.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * You may redistribute and modify this template under the GNU AGPL version 3.
+ * This template comes without any warranty. The license follows the styles.
+ */
+.card {
+  font-family: "Arial Greek", Arial, sans-serif;
+  font-size: clamp(18px, 4vw, 28px);
+  line-height: 1.35;
+  text-align: center;
+  color: #151515;
+  background-color: #d1cfce;
+  padding: 1em;
+  overflow-wrap: anywhere;
+}
+#front, #back {
+  max-width: 38em;
+  margin-inline: auto;
+}
+#answer {
+  width: 90%;
+  max-width: 36em;
+  margin: .5em auto;
+  border: 0;
+  border-top: 1px solid #8a8887;
+}
+.hints {
+  font-size: .85em;
+  margin: .5em auto 0;
+  max-width: 34em;
+  color: #124984;
+}
+#missed {
+  color: #98262e;
+}
+.hints summary {
+  cursor: pointer;
+  font-size: .9em;
+  font-weight: bold;
+}
+.hints[open] summary {
+  margin-bottom: .3em;
+}
+.anking-source {
+  margin-top: 1.25em;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #404042;
+}
+.anking-source a {
+  color: inherit;
+  text-decoration: underline;
+}
+.card.nightMode, .card.night_mode {
+  background-color: #272828;
+  color: #fffafa;
+}
+.nightMode .hints, .night_mode .hints {
+  color: #89c6ff;
+}
+.nightMode #missed, .night_mode #missed {
+  color: #ffa7ac;
+}
+.nightMode .anking-source, .night_mode .anking-source {
+  color: #dfdede;
+}
