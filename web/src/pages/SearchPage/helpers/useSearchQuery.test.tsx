@@ -148,6 +148,32 @@ describe('useSearchQuery which endpoint answers', () => {
     expect(mockBackend.search).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])(
+    'keeps a star saved during a search (%s), then accepts a later refresh',
+    async (favorite) => {
+      const original = { ...notionPage('p', 'Biology'), isFavorite: !favorite };
+      let finish: (pages: NotionObject[]) => void = () => {};
+      mockBackend.searchTopLevelPages = vi
+        .fn()
+        .mockResolvedValueOnce([original])
+        .mockImplementationOnce(
+          () =>
+            new Promise<NotionObject[]>((resolve) => {
+              finish = resolve;
+            })
+        )
+        .mockResolvedValue([original]);
+      const { result } = renderSearchHook();
+      await waitFor(() => expect(result.current.myPages).toEqual([original]));
+      act(() => result.current.triggerSearch(false));
+      act(() => result.current.onFavoriteChange('p', favorite));
+      await act(async () => finish([{ ...original }]));
+      expect(result.current.myPages[0].isFavorite).toBe(favorite);
+      await act(async () => result.current.triggerSearch(false));
+      expect(result.current.myPages[0].isFavorite).toBe(!favorite);
+    }
+  );
+
   it('ignores a typed search that finishes after the box was cleared', async () => {
     let finishTypedSearch: (pages: NotionObject[]) => void = () => {};
     mockBackend.search = vi.fn().mockReturnValue(

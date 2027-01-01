@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -1151,7 +1152,7 @@ describe('PrintForm Google Analytics events', () => {
     [200, 'Print another deck'],
     [402, 'Preview another'],
   ] as const)(
-    'keeps the free PDF used across a reset while the session refresh is pending after %i',
+    'keeps the free PDF used across a reset and remount while the session refresh is pending after %i',
     async (status, action) => {
       refetchMock.mockClear();
       refetchMock.mockReturnValueOnce(new Promise(() => {}));
@@ -1159,7 +1160,16 @@ describe('PrintForm Google Analytics events', () => {
         preview: jsonResponse(200, PREVIEW_OK),
         download: status === 200 ? pdfResponse() : jsonResponse(402, {}),
       });
-      renderForm();
+      const client = new QueryClient();
+      const mount = () =>
+        render(
+          <QueryClientProvider client={client}>
+            <MemoryRouter>
+              <PrintForm />
+            </MemoryRouter>
+          </QueryClientProvider>
+        );
+      const view = mount();
       expect(
         screen.getByText('1 free PDF available this month.')
       ).toBeVisible();
@@ -1179,6 +1189,11 @@ describe('PrintForm Google Analytics events', () => {
         screen.queryByText('1 free PDF available this month.')
       ).not.toBeInTheDocument();
 
+      view.unmount();
+      mount();
+      expect(
+        screen.getByText('Your free PDF for this month has been used.')
+      ).toBeVisible();
       pickApkg('Next.apkg');
       expect(
         await screen.findByRole('button', { name: /Get a day pass/i })

@@ -33,6 +33,7 @@ interface Props {
   type: string;
   setFavorites: Dispatch<SetStateAction<NotionObject[]>>;
   setError: ErrorHandlerType;
+  onFavoriteChange?: (id: string, favorite: boolean) => void;
   conversionRunningElsewhere?: boolean;
   conversionOutcome?: ConversionOutcome;
   pollingStopped?: boolean;
@@ -161,6 +162,7 @@ function SearchObjectEntry(props: Readonly<Props>) {
         : await get2ankiApi().addFavorite(id, getType(type));
       if (!saved) throw new Error(t('tools:rules.failedFavorite'));
       setFavorite(!favorite);
+      props.onFavoriteChange?.(id, !favorite);
       setFavorites((pages) => {
         const others = pages.filter((page) => page.id !== id);
         return favorite

@@ -1,4 +1,5 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { purchaseConflictMessage } from '../../../lib/checkout/purchaseConflictMessage';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -75,6 +76,7 @@ const CARD_LIMIT_PATTERN = /PDF export supports up to/i;
 const INVALID_DECK_PATTERN = /Couldn't read this \.apkg file/i;
 const SIGN_IN_RETURN = '/print';
 const RENDERER_LOST_CODE = 'renderer_lost';
+const USED_PRINT_MONTH = ['usedFreePrintMonth'] as const;
 
 function currentPrintMonth(): string {
   return new Date().toISOString().slice(0, 7);
@@ -190,14 +192,18 @@ export default function PrintForm({
   const paying = isPayingUser(data?.locals);
   const userId = data?.user?.id ?? null;
   const session = sessionOf(userId, data != null, localsFailed);
+  const queryClient = useContext(QueryClientContext);
+  const usageKey = [...USED_PRINT_MONTH, userId] as const;
   const [usedFreePrint, setUsedFreePrint] = useState<{
     userId: number | null;
     month: string;
   } | null>(null);
+  const spentMonth =
+    usedFreePrint != null && usedFreePrint.userId === userId
+      ? usedFreePrint.month
+      : queryClient?.getQueryData<string>(usageKey);
   const freePrintAvailable =
-    usedFreePrint != null &&
-    usedFreePrint.userId === userId &&
-    usedFreePrint.month === currentPrintMonth()
+    spentMonth === currentPrintMonth()
       ? false
       : (data?.freePrintAvailable ?? null);
 
@@ -455,7 +461,12 @@ export default function PrintForm({
   const markFreePrintUsed = () => {
     // The server increments usage after the PDF response finishes, so an
     // immediate session refresh can still report the old allowance.
-    setUsedFreePrint({ userId, month: currentPrintMonth() });
+    const month = currentPrintMonth();
+    setUsedFreePrint({ userId, month });
+    if (userId != null && queryClient != null) {
+      queryClient.setQueryDefaults(USED_PRINT_MONTH, { gcTime: Infinity });
+      queryClient.setQueryData(usageKey, month);
+    }
     void refetchLocals();
   };
 

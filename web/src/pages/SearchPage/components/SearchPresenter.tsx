@@ -16,6 +16,7 @@ interface SearchPresenterProps {
   searchQuery: string;
   triggerSearch: (force: boolean) => void;
   setError: ErrorHandlerType;
+  onFavoriteChange?: (id: string, favorite: boolean) => void;
   workSpace: string | null;
   isLoggedIn: boolean;
   freePlan: boolean;
@@ -61,6 +62,7 @@ export default function SearchPresenter(props: Readonly<SearchPresenterProps>) {
       <ListSearchResults
         setError={setError}
         setFavorites={setFavorites}
+        onFavoriteChange={props.onFavoriteChange}
         results={myPages}
         handleEmpty={!inProgress}
         searchQuery={searchQuery}
