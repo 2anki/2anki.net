@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto';
 
 import { getFeatureFlag } from '../featureFlags/getFeatureFlag';
 import { SIGNED_IN_WALL_SPLIT_FLAG } from '../featureFlags/signedInWallSplit';
+import { getDatabase } from '../../data_layer';
+import { createAiCreditReaders } from '../../data_layer/createAiCreditReaders';
+import { createAiGiftReaders } from '../../data_layer/createAiGiftReaders';
+import type { AiGiftBalanceReaders } from '../claude/aiCredits/gift/giftBalance';
 
 export type SignedInWallTestArm = 'control' | 'wall';
 export type SignedInWallArm = 'off' | SignedInWallTestArm;
@@ -39,13 +43,52 @@ export function resolveSignedInWallArm(
   return digest[0] % 2 === 0 ? 'wall' : 'control';
 }
 
+export type AiCreditHolderReaders = Pick<AiGiftBalanceReaders, 'findGrant'> & {
+  sumActivePurchasedCredits(userId: number, now: Date): Promise<number>;
+};
+
+export function aiCreditHolderReaders(
+  gifts: () => Pick<AiGiftBalanceReaders, 'findGrant'> = () =>
+    createAiGiftReaders(getDatabase())
+): AiCreditHolderReaders {
+  return {
+    findGrant: (userId) => gifts().findGrant(userId),
+    sumActivePurchasedCredits: async (userId, now) =>
+      (await createAiCreditReaders(getDatabase()).sumActivePurchasedCredits?.(
+        userId,
+        now
+      )) ?? 0,
+  };
+}
+
+async function holdsAiCredits(
+  userId: number,
+  readers: AiCreditHolderReaders
+): Promise<boolean> {
+  try {
+    const [giftGrant, purchasedCredits] = await Promise.all([
+      readers.findGrant(userId),
+      readers.sumActivePurchasedCredits(userId, new Date()),
+    ]);
+    return giftGrant != null || purchasedCredits > 0;
+  } catch (error) {
+    console.error('[signedInWallArm] credit read failed', error);
+    return true;
+  }
+}
+
 export async function signedInWallArmFor(
-  owner: string | number | null | undefined
+  owner: string | number | null | undefined,
+  readers: AiCreditHolderReaders = aiCreditHolderReaders()
 ): Promise<SignedInWallArm> {
-  if (accountId(owner) == null) {
+  const userId = accountId(owner);
+  if (userId == null || !(await isSignedInWallSplitLive())) {
     return 'off';
   }
-  return resolveSignedInWallArm(owner, await isSignedInWallSplitLive());
+  if (await holdsAiCredits(userId, readers)) {
+    return 'off';
+  }
+  return resolveSignedInWallArm(userId, true);
 }
 
 export function signedInWallArmProps(arm: SignedInWallArm): {
