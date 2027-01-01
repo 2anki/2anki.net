@@ -47,4 +47,4 @@ Falls zutreffend, füge Screenshots oder eine kurze Bildschirmaufnahme bei.
 
 ## Zusätzlicher Kontext
 
-Alles andere, was uns helfen könnte, das Problem zu reproduzieren: Upload-IDs, Dateigrößen, ob die Claude-KI-Generierung aktiviert war, usw.
+Alles andere, was uns helfen könnte, das Problem zu reproduzieren: Upload-IDs, Dateigrößen, ob die KI-Generierung aktiviert war, usw.

@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-01-image-quiz-ai-disclosure",
+  "date": "2027-01-01",
+  "type": "fix",
+  "title": "The image quiz card option says it sends your images to Anthropic's API, and the help pages say AI instead of Claude"
+}

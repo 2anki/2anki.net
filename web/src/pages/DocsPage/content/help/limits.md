@@ -76,13 +76,13 @@ Free accounts can build up to 3 images per deck. Subscription and Lifetime allow
 
 What "storage" means depends on which path you used.
 
-### File upload (no Claude AI)
+### File upload (no AI)
 
 Your file lives on disk only long enough to build the deck. The `.apkg` is sent straight back as the response — we don't keep a copy. The temporary working files are wiped after **two hours**. One exception: when an upload without an account goes over the 21-card cap, we keep the file for **24 hours** so the deck can be built after you sign up, and for **7 days** after that so a pass can release the full deck. The nightly cleanup deletes it within a day after that.
 
 **Plan:** any (anonymous, Free account, Subscription, Lifetime — same window for all).
 
-### Notion convert and Claude AI uploads
+### Notion convert and AI uploads
 
 These paths build your deck in the background and store the `.apkg` in our bucket so you can re-download it from **My decks** and so [sync](/documentation/sync/how-it-works/) has something to update.
 
@@ -103,7 +103,7 @@ Free covers the conversion paths most people need: drag in a file, get a deck ba
 | Cards per month                                  | 100 (21 anonymous) | Unlimited                  | Unlimited    | Unlimited  |
 | Anonymous file upload                            | ✓                  | ✓                          | ✓            | ✓          |
 | Account features (history, favorites, templates) | sign-in required   | ✓                          | ✓            | ✓          |
-| AI-generated flashcards (Claude)                 | —                  | ✓                          | ✓            | ✓          |
+| AI-generated flashcards                          | —                  | ✓                          | ✓            | ✓          |
 | Chat (study assistant)                           | —                  | AI credits                 | AI credits   | AI credits |
 | Long-term deck storage                           | 24 h               | active pass                | active sub   | indefinite |
 | Auto Sync (Notion → Anki)                        | —                  | —                          | —            | ✓          |

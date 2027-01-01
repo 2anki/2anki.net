@@ -39,8 +39,21 @@ function keysNamingClaude(locale: string): string[] {
     .sort();
 }
 
+function imageQuizDescription(locale: string): string {
+  const cardOptions = JSON.parse(
+    readFileSync(join(__dirname, locale, 'cardoptions.json'), 'utf8')
+  ) as { options: Record<string, { description: string }> };
+  return cardOptions.options['image-quiz-html-to-anki'].description;
+}
+
 describe.each(SUPPORTED_LANGUAGES)('Claude naming in %s', (locale) => {
   it('names Claude only in connector copy, and says AI where AI writes the cards', () => {
     expect(keysNamingClaude(locale)).toEqual(CONNECTOR_KEYS_NAMING_CLAUDE);
+  });
+
+  it('says the image quiz option sends the images to Anthropic', () => {
+    expect(imageQuizDescription(locale)).toMatch(
+      /Anthropic.*API|API.*Anthropic/
+    );
   });
 });

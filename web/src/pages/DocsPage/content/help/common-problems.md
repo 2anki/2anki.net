@@ -75,11 +75,11 @@ If you click anywhere else and the input goes away, drop the file in again. The 
 
 **How to fix it.** Give the page a clearer structure: a heading followed by its explanation, a two-column table of terms and definitions, or lines marked `Q:` and `A:`. Then convert again. You can also open [Card options](/documentation/cards/card-options/) and turn on the option that matches your source: for Markdown bullet hierarchies, **Markdown Nested Bullet Points**, or [contact us](/documentation/help/contact/) with an example.
 
-## "Claude couldn't find any content to turn into flashcards in this Notion page."
+## "The AI couldn't find any content to turn into flashcards in this Notion page."
 
-**What you saw.** You enabled Claude AI generation and the conversion failed with this message.
+**What you saw.** You turned on AI generation and the conversion failed with this message.
 
-**Why it happened.** The page Claude received was empty or only contained layout elements (buttons, placeholders): nothing it could turn into a question.
+**Why it happened.** The page the AI received was empty or only contained layout elements (buttons, placeholders): nothing it could turn into a question.
 
 **How to fix it.** Add headings with explanations, toggle lists, or question-and-answer text to the page, then convert again.
 

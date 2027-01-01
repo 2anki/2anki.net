@@ -3,14 +3,14 @@ title: Photo to deck
 description: Snap or upload a photo of your notes and get an Anki deck back. Textbook page, lecture slide, handwritten notes.
 ---
 
-Photo to deck takes a single image and sends it to Claude's vision model, which reads the content and returns question-and-answer cards. The page is at [2anki.net/photo-to-deck](https://2anki.net/photo-to-deck).
+Photo to deck takes a single image and sends it to Anthropic's API, which reads the content and returns question-and-answer cards. The page is at [2anki.net/photo-to-deck](https://2anki.net/photo-to-deck).
 
 **Plan:** Free plan gets 5 photos per month. Paid plans use AI credits.
 
 ## When to use this
 
 - A textbook page, lecture slide, or photographed page of notes you want as flashcards.
-- Handwritten notes: Claude reads cursive and printed handwriting reasonably well.
+- Handwritten notes: the AI reads cursive and printed handwriting reasonably well.
 - A whiteboard photo from class or a study session.
 
 PDF, markdown, a Notion page: if your source is already a file, use the standard upload flow on the home page instead. Photo to deck is for the moments where the easiest input is a photo.
@@ -46,7 +46,7 @@ The model targets the range; it doesn't always hit the exact count. Your choice 
 
 ## What ends up on the card
 
-- **Front:** the question or term Claude extracted from the image.
+- **Front:** the question or term the AI extracted from the image.
 - **Back:** the answer or definition. If **Show source image on the back of each card** is on (default), the original photo is embedded under the answer text so you can verify against the source while reviewing.
 - **Tags:** every card arrives with 1 to 3 topic tags drawn from the actual content: short, lowercase, snake_case (`enzymes`, `michaelis_menten`). Filter by tag in Anki's tag browser to study a subset.
 
@@ -58,10 +58,10 @@ Paid plans (Subscription or Lifetime) draw on AI credits instead of the free mon
 
 ## Tips for better results
 
-- **Crop tight.** If only a quarter of the photo is the content you care about, crop it before upload. Claude wastes tokens (and your quota) reading the rest.
+- **Crop tight.** If only a quarter of the photo is the content you care about, crop it before upload. The AI wastes tokens (and your quota) reading the rest.
 - **Daylight beats fluorescents.** Sharp, high-contrast photos extract more cleanly than dim or shadowed ones.
 - **One slide per photo.** A photo of two textbook pages at once forces the model to choose what to prioritize. Two single-page photos usually beat one double-page photo.
-- **Handwriting works: neat handwriting works better.** If yours is illegible to a friend, it'll be illegible to Claude too.
+- **Handwriting works: neat handwriting works better.** If yours is illegible to a friend, it'll be illegible to the AI too.
 - **Tried Balanced and got too few cards?** Switch to Dense and re-upload. Re-running costs another quota point on the free plan, so pick the density before the first run when you can.
 
 ## When something doesn't work

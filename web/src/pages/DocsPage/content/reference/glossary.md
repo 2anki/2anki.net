@@ -12,7 +12,7 @@ description: Words 2anki and Anki use, in plain language.
 - **Data source**: a third-party integration we read from. The main one is Notion.
 - **Favorites**: pages you've starred in the Notion picker. Quick-access list at [2anki.net/favorites](https://2anki.net/favorites).
 - **Flashcard**: a single front/back pair. 2anki makes basic, reversed, cloze, and input cards.
-- **Image Quiz HTML**: an experimental card option that uses OCR to pull image-and-answer pairs out of HTML quiz exports.
+- **Image Quiz HTML**: an experimental card option that uses OCR to pull image-and-answer pairs out of HTML quiz exports. Sends the images in your file to Anthropic's API to write the questions.
 - **Input card**: a card where you type the answer. Triggered by bold text in HTML when **Treat Bold Text as Input** is on.
 - **Job**: the background task that turns your upload into a deck. It moves through pending → running → done (or failed).
 - **MCQ card**: a multiple-choice card with 2–7 options and one correct answer. Triggered by a Notion toggle whose children are to-do blocks with one checked, or bullets with one fully bolded.

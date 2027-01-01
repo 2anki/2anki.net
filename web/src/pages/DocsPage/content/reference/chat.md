@@ -3,7 +3,7 @@ title: Chat study assistant
 description: Paste notes or attach a file, ask for cards, work through a concept. Conversations are saved.
 ---
 
-Chat is a study assistant built on Claude. Paste your notes or attach a file, then ask it to make cards, explain something, or work through a topic by going back and forth. Open it at [2anki.net/chat](https://2anki.net/chat). Sign-in required.
+Chat is an AI study assistant. Paste your notes or attach a file, then ask it to make cards, explain something, or work through a topic by going back and forth. Open it at [2anki.net/chat](https://2anki.net/chat). Sign-in required.
 
 **Plan:** Part of every paid plan: Subscription, Day Pass, Week Pass, Semester Pass, and Lifetime. On a free account you can read your past conversations and download decks you already made, but sending messages requires a plan.
 
@@ -82,6 +82,6 @@ Delete a conversation any time using the trash icon in the sidebar. Deletion is 
 
 ## Related
 
-- [AI flashcards](/documentation/cards/ai-flashcards/): automatic Claude generation as part of upload, for files instead of pasted text
+- [AI flashcards](/documentation/cards/ai-flashcards/): automatic AI generation as part of upload, for files instead of pasted text
 - [Limits and quotas](/documentation/help/limits/): message quotas by plan
 - [Privacy policy](/documentation/reference/privacy): what we store, what we don't
