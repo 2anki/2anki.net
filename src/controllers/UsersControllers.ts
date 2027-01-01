@@ -109,6 +109,10 @@ import { getOwnerId } from '../lib/User/getOwner';
 import EmailChangeTokenRepository from '../data_layer/EmailChangeTokenRepository';
 import { RequestEmailChangeUseCase } from '../usecases/users/RequestEmailChangeUseCase';
 import { ConfirmEmailChangeUseCase } from '../usecases/users/ConfirmEmailChangeUseCase';
+import {
+  createAiProviderUseCases,
+  type AiProviderChoice,
+} from '../usecases/aiProvider/AiProviderUseCases';
 import type { IEmailService } from '../services/EmailService/EmailService';
 import {
   sessionClientOfSignIn,
@@ -577,6 +581,7 @@ class UsersController {
       user?.owner,
       isPaying(locals)
     );
+    const aiProviders = await this.resolveAiProviders(user?.owner);
 
     const response = {
       user: {
@@ -600,9 +605,27 @@ class UsersController {
       freePrintAvailable,
       pending_email_change: pendingEmailChange,
       claudeCardsByDefault,
+      aiProviders,
     };
 
     return res.json(response);
+  }
+
+  private async resolveAiProviders(
+    owner: UsersId | number | undefined
+  ): Promise<AiProviderChoice | null> {
+    if (owner == null) {
+      return null;
+    }
+    try {
+      const choice = await createAiProviderUseCases(this.db).getChoice.execute(
+        Number(owner)
+      );
+      return { offered: [...choice.offered], chosen: choice.chosen };
+    } catch (error) {
+      console.error('[locals] AI provider read failed', errorName(error));
+      return null;
+    }
   }
 
   private async resolveClaudeCardsByDefault(

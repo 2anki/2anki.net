@@ -149,5 +149,20 @@
     "endsIn": "{{passLabel}} はあと {{time}} で終了 — 保留中の変換を済ませてください。",
     "minutes": "{{count}} 分",
     "aboutHours_other": "約 {{count}} 時間"
+  },
+  "aiProvider": {
+    "title": "AI プロバイダー",
+    "description": "カード、タグ、チャットの返信を書く AI の会社を選んでください。",
+    "current": "{{provider}} が AI カードを書きます。",
+    "saved": "保存しました。これからは {{provider}} が AI カードを書きます。",
+    "storedGone": "選んだ AI プロバイダーは今は使えません。AI を使い続けるには、別のプロバイダーを選んでください。",
+    "notOffered": "そのプロバイダーは今は使えません。別のものを選んでください。",
+    "saveFailed": "選択を保存できませんでした。接続を確認して、もう一度お試しください。",
+    "detail": {
+      "anthropic": "Anthropic 製。米国で処理されます。",
+      "openai": "OpenAI 製。米国で処理されます。",
+      "gemini": "Google 製。世界各地の Google のデータセンターで処理されます。",
+      "mistral": "Mistral AI 製。Mistral AI のサーバーで処理されます。"
+    }
   }
 }

@@ -1,14 +1,13 @@
-import type Anthropic from '@anthropic-ai/sdk';
-
 import { recordClaudeUsage } from '../../../lib/claude/recordClaudeUsage';
+import type { AiGiftMode } from '../../../lib/claude/aiCredits/gift/giftBalance';
 import {
   runAsDocumentPart,
   withAiBudget,
 } from '../../../lib/claude/aiSpendGuard';
 import { ClaudeRefusalError } from '../../../lib/claude/ClaudeService';
 import { carryClaudeApiMarker } from '../../../lib/errors/claudeApiError';
-import { createAnthropicCardModelProvider } from '../../../lib/claude/providers/anthropicCardModel';
 import type {
+  CardModelProvider,
   CardModelStop,
   FileConversionPart,
 } from '../../../lib/claude/providers/CardModelProvider';
@@ -39,27 +38,37 @@ export class FileConversionError extends Error {
   }
 }
 
-interface ConvertOptions {
-  userId?: number | null;
-  anonymousPassId?: number | null;
+export interface FileConversionCaller {
+  userId: number | null;
+  anonymousPassId: number | null;
   requestId?: string;
+  aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
 }
 
+export const UNATTRIBUTED_FILE_CONVERSION: FileConversionCaller = {
+  userId: null,
+  anonymousPassId: null,
+};
+
 export async function convertWithClaude(
-  client: Anthropic,
+  provider: CardModelProvider,
   systemPrompt: string,
   userContent: FileConversionPart[],
-  options: ConvertOptions = {}
+  caller: FileConversionCaller
 ): Promise<string> {
-  const provider = createAnthropicCardModelProvider(client);
-
   // Reserve credits for the duration of the call so concurrent file
   // conversions (PrepareDeck fans these out at FILE_CONVERSION_CONCURRENCY)
   // coordinate through the in-flight ledger instead of all passing on the same
   // pre-call balance, mirroring the chunk and PDF-page fan-outs.
   return runAsDocumentPart(() =>
     withAiBudget(
-      { userId: options.userId, anonymousPassId: options.anonymousPassId },
+      {
+        userId: caller.userId,
+        anonymousPassId: caller.anonymousPassId,
+        aiGift: caller.aiGift ?? null,
+        boughtCredits: caller.boughtCredits === true,
+      },
       async () => {
         try {
           const response = await provider.convertFile({
@@ -77,9 +86,9 @@ export async function convertWithClaude(
             surface: 'file_conversion',
             model: response.model,
             usage: response.usage,
-            userId: options.userId,
-            anonymousPassId: options.anonymousPassId,
-            requestId: options.requestId,
+            userId: caller.userId,
+            anonymousPassId: caller.anonymousPassId,
+            requestId: caller.requestId,
             billable: !declinedWithNothing,
             provider: provider.id,
           });

@@ -30,6 +30,7 @@ interface Props {
   prompt: WordLayoutPrompt;
   plan: WordLayoutPlan;
   claudeOffered: boolean;
+  aiProviderName: string;
   canRemember: boolean;
   reopenedFromDeck?: boolean;
   busy: boolean;
@@ -65,6 +66,7 @@ export default function WordLayoutPicker({
   prompt,
   plan,
   claudeOffered,
+  aiProviderName,
   canRemember,
   reopenedFromDeck = false,
   busy,
@@ -267,7 +269,12 @@ export default function WordLayoutPicker({
               true
             )
           )}
-          {claudeOffered && optionRow('claude', t('claudeHint'), false)}
+          {claudeOffered &&
+            optionRow(
+              'claude',
+              t('claudeHint', { provider: aiProviderName }),
+              false
+            )}
         </div>
         {canRemember && (
           <div className={styles.remember}>

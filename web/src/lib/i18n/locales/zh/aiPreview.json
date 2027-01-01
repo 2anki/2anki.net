@@ -15,7 +15,7 @@
   "previewError": "无法用此文件生成 AI 预览。请不使用 AI 生成牌组，或换一个文件。",
   "choiceLabel": "让 AI 来写卡片",
   "choiceSampleHelp": "适用于没有标题或折叠列表的笔记。可先查看免费示例。",
-  "choiceConsent": "你的文件会发送到 Anthropic 的 API 来写卡片。",
+  "choiceConsent": "你的文件会发送到 {{provider}} 的 API 来写卡片。",
   "choicePrivacy": "隐私政策",
   "unavailableNotice": "AI 预览暂时无法使用，所以这里是根据你文件结构生成的卡片。请稍后再试 AI，或保留这个牌组。",
   "resumeActiveDropAgain": "你的 Day Pass 已生效。请再次拖入文件以获取全部卡片。",

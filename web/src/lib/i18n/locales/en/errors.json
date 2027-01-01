@@ -188,6 +188,10 @@
       "title": "This file isn't a PowerPoint presentation.",
       "detail": "Export it as .pptx from PowerPoint, Keynote, or Google Slides, then upload it again."
     },
+    "ai_provider_unavailable": {
+      "title": "The AI provider you picked isn't available right now.",
+      "detail": "Nothing was sent and no credits were used. Pick another one on your account page."
+    },
     "no_cards_generated": {
       "title": "Read the photo, but found nothing in it to turn into cards.",
       "detail": "Try a photo with more to study."

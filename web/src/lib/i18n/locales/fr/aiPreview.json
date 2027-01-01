@@ -15,7 +15,7 @@
   "previewError": "Impossible de créer un aperçu IA à partir de ce fichier. Crée le paquet sans IA ou essaie un autre fichier.",
   "choiceLabel": "Laisser l’IA écrire les cartes",
   "choiceSampleHelp": "Pour des notes sans titres ni toggles. Vous voyez d'abord un échantillon gratuit.",
-  "choiceConsent": "Ton fichier est envoyé à l’API d’Anthropic pour écrire les cartes.",
+  "choiceConsent": "Ton fichier est envoyé à l’API {{provider}} pour écrire les cartes.",
   "choicePrivacy": "Politique de confidentialité",
   "unavailableNotice": "L'aperçu IA n'est pas disponible pour le moment, voici donc des cartes basées sur la structure de ton fichier. Réessaie l'IA plus tard ou garde ce paquet.",
   "resumeActiveDropAgain": "Ton Day Pass est actif. Dépose à nouveau ton fichier pour obtenir toutes les cartes.",

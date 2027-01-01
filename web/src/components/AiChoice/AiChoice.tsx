@@ -10,12 +10,14 @@ interface AiChoiceProps {
   // the gift is open; null keeps the line's place empty until the gift status
   // loads. Leave it out where the gift is not offered.
   giftHelp?: string | null;
+  providerName: string;
 }
 
 export function AiChoice({
   aiOn,
   onChange,
   giftHelp,
+  providerName,
 }: Readonly<AiChoiceProps>) {
   const { t } = useTranslation('aiPreview');
   const helpId = useId();
@@ -40,7 +42,7 @@ export function AiChoice({
       <div aria-live="polite">
         {aiOn && (
           <p id={consentId} className={styles.consent}>
-            {t('choiceConsent')}{' '}
+            {t('choiceConsent', { provider: providerName })}{' '}
             <a href="/documentation/reference/privacy">{t('choicePrivacy')}</a>
           </p>
         )}

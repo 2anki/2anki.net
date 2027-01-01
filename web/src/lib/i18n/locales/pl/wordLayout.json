@@ -5,7 +5,7 @@
   "savedMissed": "Twój zapisany wybór, {{layout}}, nie pasuje do tego dokumentu.",
   "freeLimit": "Do miesięcznego limitu liczy się tylko talia, którą utworzysz.",
   "legend": "Jak jest napisany twój dokument?",
-  "claudeHint": "Zużywa kredyty AI. Twój dokument trafia do API Anthropic.",
+  "claudeHint": "Zużywa kredyty AI. Twój dokument trafia do API {{provider}}.",
   "remember": "Zapamiętaj to dla moich plików Word",
   "rememberInstead": "Zapamiętaj zamiast tego to",
   "rememberHint": "Możesz to zmienić w każdej chwili w Opcjach kart.",

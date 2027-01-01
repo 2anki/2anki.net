@@ -5,7 +5,7 @@
   "savedMissed": "Je opgeslagen keuze, {{layout}}, past niet bij dit document.",
   "freeLimit": "Alleen het deck dat je maakt telt mee voor je maandlimiet.",
   "legend": "Hoe is je document geschreven?",
-  "claudeHint": "Gebruikt AI-tegoed. Je document gaat naar de API van Anthropic.",
+  "claudeHint": "Gebruikt AI-tegoed. Je document gaat naar de API van {{provider}}.",
   "remember": "Onthouden voor mijn Word-bestanden",
   "rememberInstead": "Dit in plaats daarvan onthouden",
   "rememberHint": "Je kunt dit altijd wijzigen in Kaartopties.",

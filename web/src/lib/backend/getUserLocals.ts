@@ -1,4 +1,5 @@
 import type Users from '@server/data_layer/public/Users';
+import type { AiProvidersSession } from '../aiProvider/aiProviders';
 import { getStoredPassToken } from '../anonymousPass';
 import {
   forgetLastDeck,
@@ -43,6 +44,7 @@ interface GetUserLocalsResponse {
   autoSyncActive?: boolean;
   freePrintAvailable?: boolean | null;
   claudeCardsByDefault?: boolean;
+  aiProviders?: AiProvidersSession | null;
   pending_email_change?: {
     new_email: string;
     requested_at: string;

@@ -35,6 +35,8 @@ import {
   fakeAnthropicReplying,
   fakeAnthropicReturning,
 } from '../../test/fakes/anthropicClient';
+import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
+import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
 
 beforeEach(() => {
   resetAiSpendClaims();
@@ -107,6 +109,18 @@ describe('TagCardsUseCase', () => {
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(create).not.toHaveBeenCalled();
     expect(aiBudgetEdge.balanceReads).toBe(1);
+  });
+
+  it('refuses the tagging call and reads no balance when the picked provider is not offered', async () => {
+    storedAiProviderChoices.set(7, 'openai');
+    const { client, create } = fakeAnthropicReplying('[["geography"]]');
+    const useCase = new TagCardsUseCase(client);
+
+    await expect(
+      useCase.execute({ cards: [{ front: 'q', back: 'a' }], userId: 7 })
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(create).not.toHaveBeenCalled();
+    expect(aiBudgetEdge.balanceReads).toBe(0);
   });
 
   it('reads the balance and runs the tagging call for a user with credits left', async () => {

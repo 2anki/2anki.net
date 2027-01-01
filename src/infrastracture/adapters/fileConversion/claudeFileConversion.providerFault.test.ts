@@ -9,6 +9,7 @@ vi.mock('../../../services/events/eventsSinkInstance', async () =>
   (await import('../../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+import { createAnthropicCardModelProvider } from '../../../lib/claude/providers/anthropicCardModel';
 import { convertWithClaude, FileConversionError } from './claudeFileConversion';
 import { isClaudeApiError } from '../../../lib/errors/claudeApiError';
 import { INTERNAL_FAULT_MESSAGE } from '../../../lib/errors/internalFault';
@@ -45,9 +46,12 @@ function clientRejectingWith(status: number): Anthropic {
 }
 
 async function conversionFailure(status: number): Promise<Error> {
-  const failure = await convertWithClaude(clientRejectingWith(status), 'sys', [
-    { type: 'text', text: 'a page of notes' },
-  ]).then(
+  const failure = await convertWithClaude(
+    createAnthropicCardModelProvider(clientRejectingWith(status)),
+    'sys',
+    [{ type: 'text', text: 'a page of notes' }],
+    { userId: null, anonymousPassId: null }
+  ).then(
     () => null,
     (error: unknown) => error
   );
@@ -110,9 +114,12 @@ it('leaves a deliberate FileConversionError unmarked', async () => {
   });
   const client = { messages: { stream } } as unknown as Anthropic;
 
-  const failure = await convertWithClaude(client, 'sys', [
-    { type: 'text', text: 'a page of notes' },
-  ]).then(
+  const failure = await convertWithClaude(
+    createAnthropicCardModelProvider(client),
+    'sys',
+    [{ type: 'text', text: 'a page of notes' }],
+    { userId: null, anonymousPassId: null }
+  ).then(
     () => null,
     (error: unknown) => error
   );

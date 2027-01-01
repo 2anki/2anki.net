@@ -1,3 +1,4 @@
+import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../../lib/claude/providers/AiProviderUnavailableError';
 import { NotAPowerPointFileError } from '../../infrastracture/adapters/fileConversion/ConvertPPTToPDF';
 import {
   APIResponseError,
@@ -870,6 +871,12 @@ describe('jobFailureReason — expected upload states on the async path', () => 
       NOT_A_POWERPOINT_MESSAGE,
       NOT_A_POWERPOINT_MESSAGE,
       'not_a_powerpoint',
+    ],
+    [
+      'AiProviderUnavailableError',
+      AI_PROVIDER_UNAVAILABLE_MESSAGE,
+      AI_PROVIDER_UNAVAILABLE_MESSAGE,
+      'ai_provider_unavailable',
     ],
     ['EmptyDeckError', 'No cards', EMPTY_DECK_FAILURE_REASON, 'empty_deck'],
     [

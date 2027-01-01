@@ -26,6 +26,8 @@ import {
 } from '../test/fakes/aiBudgetEdge';
 import { fakeAnthropicReturning } from '../test/fakes/anthropicClient';
 import { FreePhotoReadAllowance } from '../usecases/imageOcclusion/FreePhotoReadAllowance';
+import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
+import { storedAiProviderChoices } from '../test/fakes/aiProviderChoices';
 import {
   buildHeadingDrivenVisionPrompt,
   buildVerbatimPrompt,
@@ -580,6 +582,31 @@ describe('photo to deck asks what to make (clarify=1)', () => {
     expect(messageCreate).toHaveBeenCalledTimes(3);
   });
 
+  it('refuses the read and gives back the read slot when the picked provider goes away mid-request', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const freeReads = new FreePhotoReadAllowance(1);
+    messageCreate
+      .mockImplementationOnce(async () => {
+        storedAiProviderChoices.set(42, 'openai');
+        return reply('[]');
+      })
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ));
+
+    await expect(
+      post({ ...BASE_BODY, clarify: '1' }, { locals: FREE, freeReads })
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(messageCreate).toHaveBeenCalledTimes(1);
+    storedAiProviderChoices.delete(42);
+    const retry = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: FREE, freeReads }
+    );
+
+    expect(trackedNames()).not.toContain('photo_options_read_failed');
+    expect(retry.body).toMatchObject({ status: 'needs_choice' });
+  });
+
   it('asks the read for the interface language the page sends', async () => {
     messageCreate
       .mockResolvedValueOnce(reply('[]'))
@@ -875,6 +902,22 @@ describe('photo to deck request validation', () => {
 });
 
 describe('photo to deck without clarify (web before this change, MCP, iOS, upload)', () => {
+  it('refuses a free account whose stored AI provider is not offered before its bought credits are read', async () => {
+    storedAiProviderChoices.set(42, 'openai');
+    const accounts: PhotoTermsReader = {
+      isThrowawayAddress: vi.fn(async () => true),
+      boughtCreditsCover: vi.fn(async () => true),
+    };
+
+    await expect(post(BASE_BODY, { accounts })).rejects.toBeInstanceOf(
+      AiProviderUnavailableError
+    );
+
+    expect(accounts.isThrowawayAddress).not.toHaveBeenCalled();
+    expect(accounts.boughtCreditsCover).not.toHaveBeenCalled();
+    expect(messageCreate).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['the web app', 'web'],
     ['the iOS app', 'ios'],

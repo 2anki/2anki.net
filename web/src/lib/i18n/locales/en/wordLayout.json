@@ -5,7 +5,7 @@
   "savedMissed": "Your saved choice, {{layout}}, didn't fit this document.",
   "freeLimit": "Only the deck you make counts toward your monthly limit.",
   "legend": "How is your document written?",
-  "claudeHint": "Uses AI credits. Your document goes to Anthropic's API.",
+  "claudeHint": "Uses AI credits. Your document goes to {{provider}}'s API.",
   "remember": "Remember this for my Word files",
   "rememberInstead": "Remember this instead",
   "rememberHint": "Change it any time in Card options.",

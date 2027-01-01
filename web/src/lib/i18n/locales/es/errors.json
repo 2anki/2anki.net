@@ -188,6 +188,10 @@
       "title": "Este archivo no es una presentación de PowerPoint.",
       "detail": "Expórtalo como .pptx desde PowerPoint, Keynote o Google Slides y vuelve a subirlo."
     },
+    "ai_provider_unavailable": {
+      "title": "El proveedor de IA que elegiste no está disponible ahora mismo.",
+      "detail": "No se envió nada ni se usaron créditos. Elige otro en la página de tu cuenta."
+    },
     "no_cards_generated": {
       "title": "Foto leída, pero no hay nada en ella que convertir en tarjetas.",
       "detail": "Prueba con una foto con más contenido para estudiar."

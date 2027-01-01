@@ -15,7 +15,7 @@
   "previewError": "Não foi possível criar uma prévia com IA deste arquivo. Crie o baralho sem IA ou tente outro arquivo.",
   "choiceLabel": "Deixar a IA escrever os cartões",
   "choiceSampleHelp": "Para notas sem títulos nem toggles. Primeiro você vê uma amostra grátis.",
-  "choiceConsent": "Seu arquivo vai para a API da Anthropic para escrever os cartões.",
+  "choiceConsent": "Seu arquivo vai para a API {{provider}} para escrever os cartões.",
   "choicePrivacy": "Política de privacidade",
   "unavailableNotice": "A prévia com IA não está disponível agora, então aqui estão cartas baseadas na estrutura do seu arquivo. Tente a IA mais tarde ou fique com este baralho.",
   "resumeActiveDropAgain": "Seu Day Pass está ativo. Solte seu arquivo de novo para obter todas as cartas.",

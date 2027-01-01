@@ -185,6 +185,10 @@
       "title": "此文件不是 PowerPoint 演示文稿。",
       "detail": "请从 PowerPoint、Keynote 或 Google Slides 导出为 .pptx，然后重新上传。"
     },
+    "ai_provider_unavailable": {
+      "title": "你选择的 AI 提供方现在不可用。",
+      "detail": "没有发送任何内容，也没有使用积分。请在账户页面另选一个。"
+    },
     "no_cards_generated": {
       "title": "已读取照片，但其中没有可以变成卡片的内容。",
       "detail": "请换一张学习内容更多的照片。"

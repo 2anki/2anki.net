@@ -47,6 +47,7 @@ function renderPicker(
     prompt: twoLayouts,
     plan: 'free',
     claudeOffered: false,
+    aiProviderName: 'Anthropic',
     canRemember: true,
     busy: false,
     onMake: vi.fn(),
@@ -137,6 +138,15 @@ describe('WordLayoutPicker', () => {
         (radio) => radio.closest('label')?.querySelector('span')?.textContent
       );
     expect(names.at(-1)).toContain(CLAUDE);
+  });
+
+  it('names the AI provider the account picked in the AI option', () => {
+    renderPicker({ claudeOffered: true, aiProviderName: 'OpenAI' });
+
+    expect(
+      screen.getByText("Uses AI credits. Your document goes to OpenAI's API.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Anthropic/)).toBeNull();
   });
 
   it('offers term and definition after line breaks and before Claude, with a sample from the file', () => {

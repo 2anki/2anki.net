@@ -19,6 +19,13 @@ import { isZipContentFileSupported } from '../../usecases/uploads/isZipContentFi
 import CardOption from '../parser/Settings';
 import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
+import { UNATTRIBUTED_FILE_CONVERSION } from '../../infrastracture/adapters/fileConversion/claudeFileConversion';
+import { getAnthropicClient } from '../claude/ClaudeService';
+import {
+  resolveCardModelProvider,
+  type AiProviderSubject,
+} from '../claude/providers/resolveCardModelProvider';
+import type { CardModelProvider } from '../claude/providers/CardModelProvider';
 import {
   MAX_ARCHIVE_ENTRIES,
   MAX_EXTRACTED_BYTES,
@@ -145,8 +152,10 @@ class ZipHandler {
   recoveredBytes = 0;
   recoveredBrokenArchive = false;
   recoveryStartedAt?: number;
+  private photoReader?: Promise<CardModelProvider>;
 
   constructor(
+    private readonly aiProviderSubject: AiProviderSubject,
     maxNestedZipFiles: number,
     maxInMemoryBytes: number = MAX_IN_MEMORY_BYTES,
     maxDecompressedBytes: number = MAX_EXTRACTED_BYTES,
@@ -423,9 +432,21 @@ class ZipHandler {
       this.photosToSkipOnReopen.splice(readBefore, 1);
       return;
     }
-    const html = await convertImageToHTML(Buffer.from(file).toString('base64'));
+    const html = await convertImageToHTML(
+      Buffer.from(file).toString('base64'),
+      UNATTRIBUTED_FILE_CONVERSION,
+      await this.chosenPhotoReader()
+    );
     this.photoTexts.push({ key, html });
     console.log('Converted image to HTML:', name, html);
+  }
+
+  private chosenPhotoReader(): Promise<CardModelProvider> {
+    this.photoReader ??= resolveCardModelProvider(
+      this.aiProviderSubject,
+      getAnthropicClient()
+    );
+    return this.photoReader;
   }
 
   get combinedHTML(): string {

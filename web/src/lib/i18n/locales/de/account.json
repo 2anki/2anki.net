@@ -150,5 +150,20 @@
     "minutes": "{{count}} Minuten",
     "aboutHours_one": "etwa {{count}} Stunde",
     "aboutHours_other": "etwa {{count}} Stunden"
+  },
+  "aiProvider": {
+    "title": "KI-Anbieter",
+    "description": "Wähle das Unternehmen, dessen KI deine Karten, Tags und Chat-Antworten schreibt.",
+    "current": "{{provider}} schreibt deine KI-Karten.",
+    "saved": "Gespeichert. Ab jetzt schreibt {{provider}} deine KI-Karten.",
+    "storedGone": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Wähle einen anderen, um KI weiter zu nutzen.",
+    "notOffered": "Dieser Anbieter ist gerade nicht verfügbar. Wähle einen anderen.",
+    "saveFailed": "Deine Wahl konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es noch einmal.",
+    "detail": {
+      "anthropic": "Von Anthropic. Verarbeitet in den USA.",
+      "openai": "Von OpenAI. Verarbeitet in den USA.",
+      "gemini": "Von Google. Verarbeitet in Googles Rechenzentren weltweit.",
+      "mistral": "Von Mistral AI. Verarbeitet auf den Servern von Mistral AI."
+    }
   }
 }

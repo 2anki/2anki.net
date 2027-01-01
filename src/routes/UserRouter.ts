@@ -36,6 +36,8 @@ import { isLockedOutOfPlan } from '../lib/subscriptions/payerAddressProof';
 import { addressProofMethods } from '../lib/auth/addressProofMethods';
 import { HeardAboutController } from '../controllers/HeardAboutController';
 import { createHeardAboutUseCases } from '../usecases/heardAbout/createHeardAboutUseCases';
+import { AiProviderController } from '../controllers/AiProviderController';
+import { createAiProviderUseCases } from '../usecases/aiProvider/AiProviderUseCases';
 import { createPasswordAttemptCap } from '../usecases/users/createPasswordAttemptCap';
 
 const isRegisterPagePath = (path: string) =>
@@ -98,6 +100,9 @@ const UserRouter = () => {
   );
   const heardAboutController = new HeardAboutController(
     createHeardAboutUseCases(database)
+  );
+  const aiProviderController = new AiProviderController(
+    createAiProviderUseCases(database).setChoice
   );
 
   // No authentication required for new password since user has reset token
@@ -1463,6 +1468,52 @@ const UserRouter = () => {
   );
   router.patch('/api/users/me/heard-about', RequireAuthentication, (req, res) =>
     heardAboutController.addDetail(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/users/ai-provider:
+   *   put:
+   *     summary: Pick which company's AI writes the account's AI cards
+   *     description: |
+   *       Accepts one of the providers on offer: Anthropic always, any other
+   *       only while its flag is on and its API key is set.
+   *     tags: [Users]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [provider]
+   *             properties:
+   *               provider:
+   *                 type: string
+   *                 enum: [anthropic, openai, gemini, mistral]
+   *     responses:
+   *       200:
+   *         description: Saved; the providers on offer and the new choice
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 offered:
+   *                   type: array
+   *                   items:
+   *                     type: string
+   *                 chosen:
+   *                   type: string
+   *       400:
+   *         description: Not a provider on offer
+   *       401:
+   *         description: Not authenticated
+   */
+  router.put('/api/users/ai-provider', RequireAuthentication, (req, res) =>
+    aiProviderController.setAiProvider(req, res)
   );
 
   return router;

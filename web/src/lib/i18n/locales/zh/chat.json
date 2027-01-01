@@ -65,7 +65,8 @@
     "regenerateLongText": "重新生成无法复用附件中的文本：文本太长，无法完整保留。请重新附加文件并发送新消息。",
     "regenerateUnanswered": "你的最后一条消息还没有回复，所以无法重建上面的卡片。请先重新发送那条消息。",
     "addTags": "无法添加标签。请重试。",
-    "deckGenerate": "无法生成牌组。请重试。"
+    "deckGenerate": "无法生成牌组。请重试。",
+    "aiProviderUnavailable": "你选择的 AI 提供方现在不可用。没有发送任何内容，也没有使用积分。请在账户页面另选一个。"
   },
   "tags": {
     "success_other": "已为 {{count}} 张卡片添加标签",

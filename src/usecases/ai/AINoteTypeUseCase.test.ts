@@ -39,6 +39,8 @@ import {
   spendEveryCredit,
 } from '../../test/fakes/aiBudgetEdge';
 import { fakeAnthropicReturning } from '../../test/fakes/anthropicClient';
+import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
+import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
 
 beforeEach(() => {
   resetAiSpendClaims();
@@ -229,6 +231,30 @@ describe('AINoteTypeUseCase system prompt caching', () => {
     expect(mockCreate).not.toHaveBeenCalled();
     expect(aiBudgetEdge.balanceReads).toBe(1);
   });
+
+  it.each([
+    [
+      'generate',
+      (useCase: AINoteTypeUseCase) =>
+        useCase.generate('a flashcard for the krebs cycle', 7),
+    ],
+    [
+      'modify',
+      (useCase: AINoteTypeUseCase) =>
+        useCase.modify(sampleStarter, 'use midnight blue', [], 7),
+    ],
+  ])(
+    'refuses %s and reads no balance when the picked provider is not offered',
+    async (_label, run) => {
+      storedAiProviderChoices.set(7, 'mistral');
+
+      await expect(run(new AINoteTypeUseCase())).rejects.toBeInstanceOf(
+        AiProviderUnavailableError
+      );
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+    }
+  );
 
   it('reads the balance and runs the note-type call for a user with credits left', async () => {
     const useCase = new AINoteTypeUseCase();

@@ -68,7 +68,8 @@
     "regenerateLongText": "Al regenerar no se puede reutilizar el texto de tus archivos adjuntos: es demasiado largo para conservarlo completo. Adjunta los archivos de nuevo y envía un mensaje nuevo.",
     "regenerateUnanswered": "Tu último mensaje aún no tiene respuesta, así que las tarjetas de arriba no se pueden rehacer. Envía ese mensaje de nuevo primero.",
     "addTags": "No se pudieron añadir las etiquetas. Inténtalo de nuevo.",
-    "deckGenerate": "No se pudo generar el mazo. Inténtalo de nuevo."
+    "deckGenerate": "No se pudo generar el mazo. Inténtalo de nuevo.",
+    "aiProviderUnavailable": "El proveedor de IA que elegiste no está disponible ahora mismo. No se envió nada ni se usaron créditos. Elige otro en la página de tu cuenta."
   },
   "tags": {
     "success_one": "Etiquetas añadidas a {{count}} tarjeta",

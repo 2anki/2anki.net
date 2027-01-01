@@ -68,7 +68,8 @@
     "regenerateLongText": "La rigenerazione non può riutilizzare il testo dei file allegati: è troppo lungo per essere conservato per intero. Allega di nuovo i file e invia un nuovo messaggio.",
     "regenerateUnanswered": "Il tuo ultimo messaggio non ha ancora una risposta, quindi le carte qui sopra non possono essere ricreate. Invia di nuovo quel messaggio prima.",
     "addTags": "Non siamo riusciti ad aggiungere i tag. Riprova.",
-    "deckGenerate": "Non siamo riusciti a generare il mazzo. Riprova."
+    "deckGenerate": "Non siamo riusciti a generare il mazzo. Riprova.",
+    "aiProviderUnavailable": "Il fornitore di IA che hai scelto non è disponibile al momento. Non è stato inviato nulla e non sono stati usati crediti. Scegline un altro nella pagina del tuo account."
   },
   "tags": {
     "success_one": "Tag aggiunti a {{count}} carta",

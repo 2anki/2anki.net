@@ -48,6 +48,7 @@ function renderPicker(
     prompt: twoLayouts,
     plan: 'paying',
     claudeOffered: true,
+    aiProviderName: 'Anthropic',
     canRemember: true,
     busy: false,
     onMake: vi.fn(),

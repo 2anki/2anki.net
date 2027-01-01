@@ -481,3 +481,48 @@ describe('AccountPage after an email confirmation link that did not work', () =>
     expect(screen.queryByText(/This link/)).toBeNull();
   });
 });
+
+describe('AccountPage AI provider picker', () => {
+  function renderWithProviders(aiProviders: unknown) {
+    mockUseUserLocals.mockReset();
+    mockUseSubscriptionStatus.mockReset();
+    mockUseSubscriptionStatus.mockReturnValue({
+      subscriptionType: 'free',
+      hasActivePlan: false,
+      isLoading: false,
+    });
+    mockUseUserLocals.mockReturnValue({
+      isLoading: false,
+      data: {
+        user: { email: 'learner@example.com' },
+        locals: {},
+        aiProviders,
+      },
+      refetch: vi.fn(),
+    });
+    renderAccountPage();
+  }
+
+  it.each([
+    ['the session has no AI providers', null],
+    ['only Anthropic is offered', { offered: ['anthropic'], chosen: null }],
+  ])('is hidden when %s', (_label, aiProviders) => {
+    renderWithProviders(aiProviders);
+
+    expect(screen.queryByText('AI provider')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Anthropic/ })).toBeNull();
+  });
+
+  it('shows the offered providers once a second one is offered', () => {
+    renderWithProviders({ offered: ['anthropic', 'openai'], chosen: null });
+
+    expect(screen.getByText('AI provider')).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /OpenAI/ })).toHaveAttribute(
+      'aria-checked',
+      'false'
+    );
+  });
+});

@@ -64,7 +64,7 @@ export default function useJobs(
   backend: Backend,
   setError: ErrorHandlerType
 ): UseJobsResult {
-  const { t } = useTranslation(['downloadsx', 'aiGift']);
+  const { t } = useTranslation(['downloadsx', 'aiGift', 'chat']);
   const [jobs, setJobs] = useState<JobResponse[]>([]);
   const [lastFetchedAt, setLastFetchedAt] = useState<Date | null>(null);
   const [isWarmup, setIsWarmup] = useState(true);
@@ -186,6 +186,11 @@ export default function useJobs(
         codeOf(error) === AI_CREDITS_BUSY_WARNING_CODE
       ) {
         setError(new UserNotice(t('aicredits:busyRestart')));
+      } else if (
+        statusOf(error) === 409 &&
+        codeOf(error) === 'ai_provider_unavailable'
+      ) {
+        setError(new UserNotice(t('chat:errors.aiProviderUnavailable')));
       } else {
         setError(error);
       }

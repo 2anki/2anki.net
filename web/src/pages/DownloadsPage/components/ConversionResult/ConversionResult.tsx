@@ -77,6 +77,8 @@ const TIME_BUDGET_MARKER = 'longer than the time budget';
 // src/infrastracture/adapters/fileConversion/notAPowerPoint.parity.test.ts
 // fails if the server copy drifts.
 const NOT_A_POWERPOINT_MARKER = "isn't a PowerPoint presentation";
+const AI_PROVIDER_UNAVAILABLE_MARKER =
+  "The AI provider you picked isn't available";
 // src/lib/parser/htmlNestedTooDeeply.parity.test.ts fails if the server copy
 // drifts.
 const NESTED_TOO_DEEPLY_MARKER = 'nested inside each other to convert';
@@ -102,6 +104,9 @@ function reasonCode(failureReason: string): UploadErrorCode {
   }
   if (failureReason.includes(NOT_A_POWERPOINT_MARKER)) {
     return 'not_a_powerpoint';
+  }
+  if (failureReason.includes(AI_PROVIDER_UNAVAILABLE_MARKER)) {
+    return 'ai_provider_unavailable';
   }
   if (failureReason.includes(NESTED_TOO_DEEPLY_MARKER)) {
     return 'nested_too_deeply';

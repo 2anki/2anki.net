@@ -36,6 +36,8 @@ import { ConversionProcessPool } from '../../lib/conversionProcessPool';
 import { resetConversionPoolForTesting } from '../../lib/conversionPool';
 import { ConversionChildCrashedError } from '../../lib/workerTermination';
 import { ChatAttachmentUnreadableError } from './extractAttachmentText';
+import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
+import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
 import {
   AiCreditsExhaustedError,
   resetAiSpendClaims,
@@ -170,6 +172,52 @@ describe('ChatUseCase', () => {
       expect(messagesRepo.getAll()).toHaveLength(0);
       expect(anthropic.messages.stream).not.toHaveBeenCalled();
       expect(aiBudgetEdge.balanceReads).toBe(1);
+    });
+
+    it('refuses a user whose picked AI provider is not offered without inserting a user message', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { anthropic, messagesRepo, useCase } = buildUseCase('unused');
+      storedAiProviderChoices.set(PATREON_USER.owner, 'gemini');
+
+      await expect(
+        useCase.execute({
+          user: PATREON_USER,
+          content: 'question',
+          conversationHistory: [],
+        })
+      ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+      expect(messagesRepo.getAll()).toHaveLength(0);
+      expect(anthropic.messages.stream).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+    });
+
+    it('refuses to regenerate for a user whose picked AI provider is not offered', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { anthropic, messagesRepo, conversationsRepo, useCase } =
+        buildUseCase('unused');
+      const conversationId = await conversationsRepo.create({
+        userId: PATREON_USER.owner,
+        title: 'Regenerate after the provider went away',
+      });
+      await messagesRepo.insert({
+        userId: PATREON_USER.owner,
+        conversationId,
+        role: 'user',
+        content: 'first prompt',
+      });
+      storedAiProviderChoices.set(PATREON_USER.owner, 'mistral');
+
+      await expect(
+        useCase.regenerate({
+          user: PATREON_USER,
+          conversationId,
+          templateSlug: null,
+        })
+      ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+      expect(anthropic.messages.stream).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(0);
     });
 
     it('reads the balance and answers a user with credits left', async () => {

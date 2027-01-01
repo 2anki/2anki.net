@@ -150,5 +150,20 @@
     "minutes": "{{count}} minutes",
     "aboutHours_one": "about {{count}} hour",
     "aboutHours_other": "about {{count}} hours"
+  },
+  "aiProvider": {
+    "title": "AI provider",
+    "description": "Pick the company whose AI writes your cards, tags, and chat replies.",
+    "current": "{{provider}} writes your AI cards.",
+    "saved": "Saved. {{provider}} writes your AI cards from now on.",
+    "storedGone": "The AI provider you picked isn't available right now. Pick another one to keep using AI.",
+    "notOffered": "That provider isn't available right now. Pick another one.",
+    "saveFailed": "Couldn't save your choice. Check your connection and try again.",
+    "detail": {
+      "anthropic": "Made by Anthropic. Processed in the United States.",
+      "openai": "Made by OpenAI. Processed in the United States.",
+      "gemini": "Made by Google. Processed in Google's data centers around the world.",
+      "mistral": "Made by Mistral AI. Processed on Mistral AI's servers."
+    }
   }
 }

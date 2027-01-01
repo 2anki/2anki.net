@@ -311,6 +311,45 @@ describe('useJobs restart guard', () => {
     );
   });
 
+  const chatLocales = import.meta.glob<{
+    default: { errors: { aiProviderUnavailable: string } };
+  }>('../../../lib/i18n/locales/*/chat.json', { eager: true });
+
+  describe('a restart refused because the chosen AI provider is not offered', () => {
+    afterEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it.each(SUPPORTED_LANGUAGES)(
+      'shows the translated provider refusal in %s, not the status line',
+      async (language) => {
+        await i18n.changeLanguage(language);
+        await i18n.loadNamespaces('chat');
+        const backend = makeMockBackend();
+        (
+          backend.restartClaudeJob as ReturnType<typeof vi.fn>
+        ).mockRejectedValueOnce(taggedError(409, 'ai_provider_unavailable'));
+        const setError = vi.fn();
+        const { result } = renderHook(() => useJobs(backend, setError));
+        await act(async () => {
+          await Promise.resolve();
+        });
+
+        await act(async () => {
+          await result.current.restartJob(failedClaudeJob('boom'));
+        });
+
+        const notice = setError.mock.calls[0][0] as UserNotice;
+        const expected =
+          chatLocales[`../../../lib/i18n/locales/${language}/chat.json`]
+            ?.default.errors.aiProviderUnavailable;
+        expect(notice).toBeInstanceOf(UserNotice);
+        expect(expected).toEqual(expect.any(String));
+        expect(notice.message).toBe(expected);
+      }
+    );
+  });
+
   it('sends only one restart when the button is hammered before the first resolves', async () => {
     const backend = makeMockBackend();
     let release: () => void = () => {};

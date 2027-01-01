@@ -8,6 +8,7 @@ import type { UploadIdentityContext } from '../../lib/parser/DeckParser';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import { ZIP_PARTLY_RECOVERED_WARNING } from '../../lib/zip/damagedZipMessage';
 import { ZipHandler } from '../../lib/zip/zip';
+import { aiProviderSubjectOf } from '../../lib/claude/providers/resolveCardModelProvider';
 import {
   PrepareDeck,
   prepareDeckInfoOnly,
@@ -718,7 +719,10 @@ export const getPackagesFromZip = async (
   const remoteImageDownloads =
     options.remoteImageDownloads ?? createRemoteImageDownloader();
 
-  const zipHandler = new ZipHandler(getMaxUploadCount(paying));
+  const zipHandler = new ZipHandler(
+    aiProviderSubjectOf(userId),
+    getMaxUploadCount(paying)
+  );
   await zipHandler.build(
     fileContents as Uint8Array,
     paying,

@@ -150,5 +150,20 @@
     "minutes": "{{count}} minuti",
     "aboutHours_one": "circa {{count}} ora",
     "aboutHours_other": "circa {{count}} ore"
+  },
+  "aiProvider": {
+    "title": "Fornitore di IA",
+    "description": "Scegli l’azienda la cui IA scrive le tue carte, i tag e le risposte in chat.",
+    "current": "{{provider}} scrive le tue carte con l’IA.",
+    "saved": "Salvato. D’ora in poi {{provider}} scrive le tue carte con l’IA.",
+    "storedGone": "Il fornitore di IA che hai scelto non è disponibile al momento. Scegline un altro per continuare a usare l’IA.",
+    "notOffered": "Questo fornitore non è disponibile al momento. Scegline un altro.",
+    "saveFailed": "Non è stato possibile salvare la tua scelta. Controlla la connessione e riprova.",
+    "detail": {
+      "anthropic": "Di Anthropic. Elaborato negli Stati Uniti.",
+      "openai": "Di OpenAI. Elaborato negli Stati Uniti.",
+      "gemini": "Di Google. Elaborato nei data center di Google in tutto il mondo.",
+      "mistral": "Di Mistral AI. Elaborato sui server di Mistral AI."
+    }
   }
 }

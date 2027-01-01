@@ -36,6 +36,7 @@ function renderPickerWithLabelsFocused() {
       prompt={twoLayouts}
       plan="paying"
       claudeOffered
+      aiProviderName="Anthropic"
       canRemember
       busy={false}
       onMake={onMake}

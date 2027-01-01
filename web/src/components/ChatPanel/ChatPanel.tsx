@@ -71,7 +71,8 @@ interface ApiErrorPayload {
     | 'attachment_unreadable'
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
-    | 'ai_credits_exhausted';
+    | 'ai_credits_exhausted'
+    | 'ai_provider_unavailable';
   reason?: string;
 }
 
@@ -990,6 +991,10 @@ export default function ChatPanel({
         refetchUserLocals();
         return;
       }
+      if (err.type === 'ai_provider_unavailable') {
+        setNetworkError(t('errors.aiProviderUnavailable'));
+        return;
+      }
       if (err.type === 'conversation_not_found') {
         setNetworkError(t('errors.conversationGone'));
         setActiveConversationId(null);
@@ -1234,6 +1239,10 @@ export default function ChatPanel({
       if (err.type === 'ai_credits_exhausted') {
         setAiCreditsExhausted(true);
         refetchUserLocals();
+        return;
+      }
+      if (err.type === 'ai_provider_unavailable') {
+        setNetworkError(t('errors.aiProviderUnavailable'));
         return;
       }
       if (err.type === 'conversation_not_found') {

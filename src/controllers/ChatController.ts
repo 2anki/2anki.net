@@ -15,6 +15,7 @@ import {
 import { detectFileMime } from '../lib/detectFileMime';
 import { getSafeFilename } from '../lib/getSafeFilename';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
+import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
 
 const MAX_CONTENT_LENGTH = 100_000;
 const ATTACHMENT_UNREADABLE_MESSAGE =
@@ -185,6 +186,11 @@ function parseHistory(raw: unknown): HistoryEntry[] {
 function emitChatError(res: Response, err: unknown): void {
   if (err instanceof AiCreditsExhaustedError) {
     sseWrite(res, 'error', { type: 'ai_credits_exhausted' });
+  } else if (err instanceof AiProviderUnavailableError) {
+    sseWrite(res, 'error', {
+      type: 'ai_provider_unavailable',
+      message: err.message,
+    });
   } else if (err instanceof ChatConversationNotFoundError) {
     sseWrite(res, 'error', { type: 'conversation_not_found' });
   } else if (err instanceof McqExtractionFailedError) {

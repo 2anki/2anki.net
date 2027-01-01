@@ -6,6 +6,7 @@ import {
   resetAiSpendClaims,
 } from '../../../lib/claude/aiSpendGuard';
 import { resetInflightReservations } from '../../../lib/claude/aiCredits/inflightReservations';
+import { createAnthropicCardModelProvider } from '../../../lib/claude/providers/anthropicCardModel';
 import * as trackModule from '../../../services/events/track';
 import {
   aiBudgetEdge,
@@ -80,10 +81,10 @@ describe('convertWithClaude budget guard', () => {
   it('reads the balance of the signed-in user before converting', async () => {
     const mock = makeAnthropicMock('<p>ok</p>');
     const result = await convertWithClaude(
-      mock as unknown as Anthropic,
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
       'system prompt',
       [{ type: 'text', text: 'user text' }],
-      { userId: 7 }
+      { userId: 7, anonymousPassId: null }
     );
     expect(result).toBe('<p>ok</p>');
     expect(aiBudgetEdge.balanceReads).toBe(1);
@@ -96,10 +97,10 @@ describe('convertWithClaude budget guard', () => {
     spendEveryCredit();
     await expect(
       convertWithClaude(
-        mock as unknown as Anthropic,
+        createAnthropicCardModelProvider(mock as unknown as Anthropic),
         'system prompt',
         [{ type: 'text', text: 'user text' }],
-        { userId: 7 }
+        { userId: 7, anonymousPassId: null }
       )
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     expect(aiBudgetEdge.balanceReads).toBe(1);
@@ -113,9 +114,10 @@ describe('convertWithClaude', () => {
   it('returns the text content from the API response', async () => {
     const mock = makeAnthropicMock('<ul class="toggle"><li>Q</li></ul>');
     const result = await convertWithClaude(
-      mock as unknown as Anthropic,
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
       'system prompt',
-      [{ type: 'text', text: 'user text' }]
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
     );
     expect(result).toBe('<ul class="toggle"><li>Q</li></ul>');
   });
@@ -123,26 +125,35 @@ describe('convertWithClaude', () => {
   it('throws FileConversionError when the API call fails', async () => {
     const mock = makeFailingMock('API unavailable');
     await expect(
-      convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-        { type: 'text', text: 'user text' },
-      ])
+      convertWithClaude(
+        createAnthropicCardModelProvider(mock as unknown as Anthropic),
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        { userId: null, anonymousPassId: null }
+      )
     ).rejects.toBeInstanceOf(FileConversionError);
   });
 
   it('throws FileConversionError with upstream message when API fails', async () => {
     const mock = makeFailingMock('rate limit exceeded');
     await expect(
-      convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-        { type: 'text', text: 'user text' },
-      ])
+      convertWithClaude(
+        createAnthropicCardModelProvider(mock as unknown as Anthropic),
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        { userId: null, anonymousPassId: null }
+      )
     ).rejects.toMatchObject({ message: 'rate limit exceeded' });
   });
 
   it('passes cache_control ephemeral on the system prompt block', async () => {
     const mock = makeAnthropicMock('<p>result</p>');
-    await convertWithClaude(mock as unknown as Anthropic, 'my system prompt', [
-      { type: 'text', text: 'user text' },
-    ]);
+    await convertWithClaude(
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
+      'my system prompt',
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
+    );
 
     const callArg = (mock.messages.stream as Mock).mock.calls[0][0];
     expect(callArg.system).toEqual([
@@ -156,9 +167,12 @@ describe('convertWithClaude', () => {
 
   it('uses the streaming messages API, never the beta surface', async () => {
     const mock = makeAnthropicMock('<p>result</p>');
-    await convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-      { type: 'text', text: 'user text' },
-    ]);
+    await convertWithClaude(
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
+      'system prompt',
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
+    );
 
     expect(mock.messages.stream).toHaveBeenCalled();
     expect(mock.beta.messages.stream).not.toHaveBeenCalled();
@@ -166,9 +180,12 @@ describe('convertWithClaude', () => {
 
   it('never uses the non-streaming API, which would throw at this max_tokens', async () => {
     const mock = makeAnthropicMock('<p>result</p>');
-    await convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-      { type: 'text', text: 'user text' },
-    ]);
+    await convertWithClaude(
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
+      'system prompt',
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
+    );
 
     expect(mock.messages.create).not.toHaveBeenCalled();
     expect(mock.beta.messages.create).not.toHaveBeenCalled();
@@ -176,9 +193,12 @@ describe('convertWithClaude', () => {
 
   it('uses 32768 max_tokens, above the SDK non-streaming ceiling', async () => {
     const mock = makeAnthropicMock('<p>result</p>');
-    await convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-      { type: 'text', text: 'user text' },
-    ]);
+    await convertWithClaude(
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
+      'system prompt',
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
+    );
 
     const callArg = (mock.messages.stream as Mock).mock.calls[0][0];
     expect(callArg.max_tokens).toBe(32768);
@@ -189,9 +209,12 @@ describe('convertWithClaude', () => {
     const mock = makeAnthropicMock('<p>first half of the docu', 'max_tokens');
 
     await expect(
-      convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-        { type: 'text', text: 'user text' },
-      ])
+      convertWithClaude(
+        createAnthropicCardModelProvider(mock as unknown as Anthropic),
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        { userId: null, anonymousPassId: null }
+      )
     ).rejects.toThrow(/too large to convert in one pass/);
   });
 
@@ -199,9 +222,12 @@ describe('convertWithClaude', () => {
     const mock = makeAnthropicMock('', 'refusal');
 
     await expect(
-      convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-        { type: 'text', text: 'user text' },
-      ])
+      convertWithClaude(
+        createAnthropicCardModelProvider(mock as unknown as Anthropic),
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        { userId: null, anonymousPassId: null }
+      )
     ).rejects.toMatchObject({ name: 'ClaudeRefusalError' });
     expect(mock.messages.stream).toHaveBeenCalledTimes(1);
   });
@@ -229,10 +255,10 @@ describe('convertWithClaude', () => {
 
       try {
         await convertWithClaude(
-          mock as unknown as Anthropic,
+          createAnthropicCardModelProvider(mock as unknown as Anthropic),
           'system prompt',
           [{ type: 'text', text: 'user text' }],
-          { anonymousPassId: 7 }
+          { userId: null, anonymousPassId: 7 }
         ).catch(() => undefined);
 
         expect(aiBudgetEdge.readPassIds).toEqual([7]);
@@ -251,9 +277,12 @@ describe('convertWithClaude', () => {
     const mock = makeAnthropicMock('<p>Q1</p>', 'refusal');
 
     await expect(
-      convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-        { type: 'text', text: 'user text' },
-      ])
+      convertWithClaude(
+        createAnthropicCardModelProvider(mock as unknown as Anthropic),
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        { userId: null, anonymousPassId: null }
+      )
     ).resolves.toBe('<p>Q1</p>');
   });
 
@@ -270,9 +299,10 @@ describe('convertWithClaude', () => {
     });
 
     const result = await convertWithClaude(
-      mock as unknown as Anthropic,
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
       'system prompt',
-      [{ type: 'text', text: 'user text' }]
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
     );
     expect(result).toBe('<p>part one</p><p>part two</p>');
   });
@@ -280,9 +310,12 @@ describe('convertWithClaude', () => {
   it('uses the default model when CLAUDE_FILE_CONVERSION_MODEL is unset', async () => {
     const mock = makeAnthropicMock('<p>result</p>');
     delete process.env.CLAUDE_FILE_CONVERSION_MODEL;
-    await convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-      { type: 'text', text: 'user text' },
-    ]);
+    await convertWithClaude(
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
+      'system prompt',
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
+    );
 
     const callArg = (mock.messages.stream as Mock).mock.calls[0][0];
     expect(callArg.model).toBe('claude-sonnet-5');
@@ -291,9 +324,12 @@ describe('convertWithClaude', () => {
   it('uses CLAUDE_FILE_CONVERSION_MODEL env when set', async () => {
     const mock = makeAnthropicMock('<p>result</p>');
     process.env.CLAUDE_FILE_CONVERSION_MODEL = 'claude-opus-4-5';
-    await convertWithClaude(mock as unknown as Anthropic, 'system prompt', [
-      { type: 'text', text: 'user text' },
-    ]);
+    await convertWithClaude(
+      createAnthropicCardModelProvider(mock as unknown as Anthropic),
+      'system prompt',
+      [{ type: 'text', text: 'user text' }],
+      { userId: null, anonymousPassId: null }
+    );
     delete process.env.CLAUDE_FILE_CONVERSION_MODEL;
 
     const callArg = (mock.messages.stream as Mock).mock.calls[0][0];

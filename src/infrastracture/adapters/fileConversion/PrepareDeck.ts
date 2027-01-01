@@ -26,6 +26,12 @@ import {
 import { convertPPTToPDF } from './ConvertPPTToPDF';
 import { convertImageToHTML } from './convertImageToHTML';
 import {
+  aiProviderSubjectOf,
+  assertAiProviderChoiceBuilt,
+  resolveCardModelProvider,
+} from '../../../lib/claude/providers/resolveCardModelProvider';
+import type { CardModelProvider } from '../../../lib/claude/providers/CardModelProvider';
+import {
   convertPDFToImages,
   PDF_FREE_MAX_PAGES,
   renderPdfPageImages,
@@ -98,6 +104,7 @@ import {
   absorbFileIntoCrossFileDedup,
   buildTopUpInstruction,
   countOfferedImagesNotUsed,
+  getAnthropicClient,
 } from '../../../lib/claude/ClaudeService';
 import { getConversionResultCache } from '../../../data_layer/ConversionResultCacheRepository';
 import {
@@ -303,6 +310,35 @@ interface AiConversionState {
   exhausted: boolean;
   tripped: boolean;
   declined?: ClaudeRefusalError;
+  imageProvider?: CardModelProvider;
+}
+
+function readsImageQuiz(
+  file: DeckParserInput['files'][number],
+  input: DeckParserInput,
+  ai: AiConversionState
+): boolean {
+  return (
+    isImageFile(file.name) &&
+    input.settings.imageQuizHtmlToAnki &&
+    input.noLimits === true &&
+    !ai.exhausted
+  );
+}
+
+async function conversionStateFor(
+  input: DeckParserInput,
+  files: DeckParserInput['files'],
+  exhausted: boolean
+): Promise<AiConversionState> {
+  const ai: AiConversionState = { exhausted, tripped: false };
+  if (files.some((file) => readsImageQuiz(file, input, ai))) {
+    ai.imageProvider = await resolveCardModelProvider(
+      aiProviderSubjectOf(input.userId ?? null),
+      getAnthropicClient()
+    );
+  }
+  return ai;
 }
 
 // A mid-run guard trip inside a vision/quiz conversion skips that file and flags
@@ -405,20 +441,20 @@ async function convertFile(
     return result;
   }
 
-  if (
-    isImageFile(file.name) &&
-    input.settings.imageQuizHtmlToAnki &&
-    input.noLimits &&
-    !ai.exhausted
-  ) {
+  if (readsImageQuiz(file, input, ai)) {
     return runVisionConversion(ai, async () => {
       const result = {
         name: `${file.name}.html`,
         contents: await convertImageToHTML(
           (file.contents as Buffer).toString('base64'),
-          input.userId ?? null,
-          input.requestId,
-          input.anonymousPassId ?? null
+          {
+            userId: input.userId ?? null,
+            anonymousPassId: input.anonymousPassId ?? null,
+            requestId: input.requestId,
+            aiGift: input.aiGift ?? null,
+            boughtCredits: input.boughtCredits === true,
+          },
+          ai.imageProvider
         ),
       };
       console.log('[PrepareDeck] convertFile image', {
@@ -1726,6 +1762,9 @@ async function resolveAiConversionGate(
   const willInvokeAi =
     claudeCardsAllowed(input) && conversionInvokesAi(input.settings, files);
   if (willInvokeAi) {
+    await assertAiProviderChoiceBuilt(
+      aiProviderSubjectOf(input.userId ?? null)
+    );
     const status = await getAiBudgetStatus({
       userId: input.userId ?? null,
       anonymousPassId: input.anonymousPassId ?? null,
@@ -1763,10 +1802,7 @@ export async function PrepareDeck(
       name: logFileLabel(input.name),
     });
   }
-  const ai: AiConversionState = {
-    exhausted: aiCreditsExhausted,
-    tripped: false,
-  };
+  const ai = await conversionStateFor(input, files, aiCreditsExhausted);
 
   const tConvert = Date.now();
   const results = await mapWithConcurrency(
@@ -1859,10 +1895,7 @@ export async function prepareDeckInfoOnly(
 ): Promise<DeckInfoOnlyResult> {
   const files = dedupeFilesByName(input.files);
   const aiGate = await resolveAiConversionGate(input, files);
-  const ai: AiConversionState = {
-    exhausted: aiGate.exhausted,
-    tripped: false,
-  };
+  const ai = await conversionStateFor(input, files, aiGate.exhausted);
   const results = await mapWithConcurrency(
     files,
     FILE_CONVERSION_CONCURRENCY,

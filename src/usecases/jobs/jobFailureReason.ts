@@ -187,6 +187,7 @@ const MESSAGE_IS_REASON_NAMES = [
   'NotionDatabaseColumnsError',
   'ClaudeRefusalError',
   'NotAPowerPointFileError',
+  'AiProviderUnavailableError',
   MINDMAP_FILE_UNREADABLE,
 ] as const;
 
@@ -251,6 +252,7 @@ export type JobFailureReasonCode =
   | 'no_highlights'
   | 'epub_too_large'
   | 'not_a_powerpoint'
+  | 'ai_provider_unavailable'
   | 'mindmap_unreadable'
   | 'image_only'
   | 'deck_too_large'
@@ -324,6 +326,9 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   }
   if (hasName(error, 'NotAPowerPointFileError')) {
     return 'not_a_powerpoint';
+  }
+  if (hasName(error, 'AiProviderUnavailableError')) {
+    return 'ai_provider_unavailable';
   }
   if (hasName(error, MINDMAP_FILE_UNREADABLE)) {
     return 'mindmap_unreadable';

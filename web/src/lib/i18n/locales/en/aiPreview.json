@@ -15,7 +15,7 @@
   "previewError": "Couldn't make an AI preview from this file. Make your deck without AI, or try a different file.",
   "choiceLabel": "Let AI write the cards",
   "choiceSampleHelp": "For notes without headings or toggles. See a free sample first.",
-  "choiceConsent": "Your file goes to Anthropic's API to write the cards.",
+  "choiceConsent": "Your file goes to {{provider}}'s API to write the cards.",
   "choicePrivacy": "Privacy policy",
   "unavailableNotice": "AI preview isn't available right now, so here are cards from your file's structure. Try AI again later, or keep this deck.",
   "resumeActiveDropAgain": "Your Day Pass is active. Drop your file again to get every card.",
