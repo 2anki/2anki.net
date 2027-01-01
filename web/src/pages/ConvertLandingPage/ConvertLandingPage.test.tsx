@@ -161,7 +161,7 @@ describe('ConvertLandingPage', () => {
         expect(answer).toContain(separator);
       }
       expect(answer).toContain(
-        'With ::, a colon, a full-width colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines.'
+        'With ::, a colon, a full-width colon or an en or em dash, the term can be up to 80 characters, and most lines in the file need to be term lines. With a Tab, most lines in the file need a Tab.'
       );
     });
 
@@ -169,7 +169,7 @@ describe('ConvertLandingPage', () => {
       expect(
         txtFaqAnswer('Will plain paragraphs of notes become cards?')
       ).toContain(
-        "In a file that is mostly paragraphs, a line split by ::, a colon or an en or em dash makes no card, but a line with ' - ' or ' = ' still does."
+        "In a file that is mostly paragraphs, a line split by a Tab, ::, a colon, a full-width colon (：) or an en or em dash makes no card, but a line with ' - ' or ' = ' still does."
       );
     });
 

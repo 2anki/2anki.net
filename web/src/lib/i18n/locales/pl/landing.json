@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Jak sformatować każdy wiersz w pliku .txt?",
-          "a": "Wpisz pojęcie i jego znaczenie w jednym wierszu, oddzielone separatorem: ' - ' albo ' = ' (ze spacją po obu stronach), tabulatorem, dwukropkiem ze spacją po nim, podwójnym dwukropkiem (::), dwukropkiem pełnej szerokości (：) albo półpauzą lub pauzą ze spacją po obu stronach. Na przykład: 'Mitochondria - elektrownia komórki' albo 'Mitochondria: elektrownia komórki'. Każdy wiersz staje się jedną kartą. Używaj tego samego separatora w każdym wierszu. Przy ::, dwukropku, dwukropku pełnej szerokości, półpauzie lub pauzie pojęcie może mieć do 80 znaków, a większość wierszy w pliku musi być wierszami z pojęciem."
+          "a": "Wpisz pojęcie i jego znaczenie w jednym wierszu, oddzielone separatorem: ' - ' albo ' = ' (ze spacją po obu stronach), tabulatorem, dwukropkiem ze spacją po nim, podwójnym dwukropkiem (::), dwukropkiem pełnej szerokości (：) albo półpauzą lub pauzą ze spacją po obu stronach. Na przykład: 'Mitochondria - elektrownia komórki' albo 'Mitochondria: elektrownia komórki'. Każdy wiersz staje się jedną kartą. Używaj tego samego separatora w każdym wierszu. Przy ::, dwukropku, dwukropku pełnej szerokości, półpauzie lub pauzie pojęcie może mieć do 80 znaków, a większość wierszy w pliku musi być wierszami z pojęciem. Przy tabulatorze większość wierszy w pliku musi zawierać tabulator."
         },
         "1": {
           "q": "Czy mogę zamiast tego pisać pytania i odpowiedzi?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Czy zwykłe akapity notatek staną się kartami?",
-          "a": "Nie. Karta potrzebuje wiersza z pojęciem, separatorem i znaczeniem albo pary Q: i A:. Wiersz tekstu bez separatora jest pomijany, zamiast stać się pustą kartą. W pliku złożonym głównie z akapitów wiersz rozdzielony ::, dwukropkiem, półpauzą lub pauzą nie daje karty, ale wiersz z ' - ' albo ' = ' daje. Jeśli masz notatki ciągłym tekstem, przepisz je tak, żeby w każdym wierszu było jedno pojęcie i jego znaczenie."
+          "a": "Nie. Karta potrzebuje wiersza z pojęciem, separatorem i znaczeniem albo pary Q: i A:. Wiersz tekstu bez separatora jest pomijany, zamiast stać się pustą kartą. W pliku złożonym głównie z akapitów wiersz rozdzielony tabulatorem, ::, dwukropkiem, dwukropkiem pełnej szerokości (：), półpauzą lub pauzą nie daje karty, ale wiersz z ' - ' albo ' = ' daje. Jeśli masz notatki ciągłym tekstem, przepisz je tak, żeby w każdym wierszu było jedno pojęcie i jego znaczenie."
         },
         "3": {
           "q": "Czy mogę robić karty cloze z pliku tekstowego?",

@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Como devo formatar cada linha do arquivo .txt?",
-          "a": "Coloque o termo e o significado em uma linha, com um separador entre eles: ' - ' ou ' = ' (com um espaço de cada lado), um Tab, dois-pontos seguidos de um espaço, dois-pontos duplos (::), dois-pontos de largura total (：), ou uma meia-risca ou um travessão com um espaço de cada lado. Por exemplo: 'Mitocôndria - a usina de energia da célula' ou 'Mitocôndria: a usina de energia da célula'. Cada linha vira um cartão. Use o mesmo separador em todas as linhas. Com ::, dois-pontos, dois-pontos de largura total, uma meia-risca ou um travessão, o termo pode ter até 80 caracteres, e a maioria das linhas do arquivo precisa ser de termos."
+          "a": "Coloque o termo e o significado em uma linha, com um separador entre eles: ' - ' ou ' = ' (com um espaço de cada lado), um Tab, dois-pontos seguidos de um espaço, dois-pontos duplos (::), dois-pontos de largura total (：), ou uma meia-risca ou um travessão com um espaço de cada lado. Por exemplo: 'Mitocôndria - a usina de energia da célula' ou 'Mitocôndria: a usina de energia da célula'. Cada linha vira um cartão. Use o mesmo separador em todas as linhas. Com ::, dois-pontos, dois-pontos de largura total, uma meia-risca ou um travessão, o termo pode ter até 80 caracteres, e a maioria das linhas do arquivo precisa ser de termos. Com um Tab, a maioria das linhas do arquivo precisa ter um Tab."
         },
         "1": {
           "q": "Posso escrever perguntas e respostas no lugar?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Parágrafos comuns das anotações viram cartões?",
-          "a": "Não. Um cartão precisa de uma linha com um termo, um separador e o significado, ou de um par Q: e A:. Uma linha de texto corrido sem separador é pulada em vez de virar um cartão em branco. Em um arquivo feito quase todo de parágrafos, uma linha separada por ::, dois-pontos, meia-risca ou travessão não vira cartão, mas uma linha com ' - ' ou ' = ' vira. Se você tem anotações corridas, reescreva-as com um termo e o significado dele por linha."
+          "a": "Não. Um cartão precisa de uma linha com um termo, um separador e o significado, ou de um par Q: e A:. Uma linha de texto corrido sem separador é pulada em vez de virar um cartão em branco. Em um arquivo feito quase todo de parágrafos, uma linha separada por Tab, ::, dois-pontos, dois-pontos de largura total (：), meia-risca ou travessão não vira cartão, mas uma linha com ' - ' ou ' = ' vira. Se você tem anotações corridas, reescreva-as com um termo e o significado dele por linha."
         },
         "3": {
           "q": "Posso fazer cartões cloze a partir de um arquivo de texto?",

@@ -32,7 +32,8 @@ function txtFaqsIn(language: string) {
   );
 }
 
-const MENTIONS_AI = /(?<!\p{L})(AI|KI|IA|ИИ|SI)(?!\p{L})|Claude|人工智能/u;
+const MENTIONS_AI =
+  /(?<!\p{L})(KI|IA|ИИ|SI)(?!\p{L})|(?<!\p{Script=Latin})(AI|ＡＩ)(?!\p{Script=Latin})|Claude|人工智能|人工知能|エーアイ|ذكاء\s+(ال)?اصطناعي/u;
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
@@ -75,11 +76,35 @@ describe('the text-file landing FAQ in every other app language', () => {
     }
   );
 
+  it.each([
+    'AIクレジットが必要です',
+    '次のデッキはAIなしで作成されます',
+    '写真を AI で読み取ります',
+    'ＡＩ',
+    '人工知能',
+    'エーアイ',
+    'إنشاء البطاقات بالذكاء الاصطناعي',
+    'للذكاء الاصطناعي.',
+    'ذكاء اصطناعي',
+    'KI-Karten',
+    'cartes IA',
+    'Claude',
+  ])('the AI wording guard recognizes %s', (text) => {
+    expect(text).toMatch(MENTIONS_AI);
+  });
+
+  it.each(['Tab', 'TAIL', 'Mitochondria', 'タブ', 'Thailand'])(
+    'the AI wording guard ignores %s',
+    (text) => {
+      expect(text).not.toMatch(MENTIONS_AI);
+    }
+  );
+
   it.each(NON_ENGLISH_LANGUAGES)(
-    'promises no AI step in the translated answers under %s',
+    'promises no AI step in the translated questions and answers under %s',
     (language) => {
-      const answers = txtFaqsIn(language).map((faq) => faq.a);
-      expect(answers.filter((answer) => MENTIONS_AI.test(answer))).toEqual([]);
+      const shown = txtFaqsIn(language).flatMap((faq) => [faq.q, faq.a]);
+      expect(shown.filter((text) => MENTIONS_AI.test(text))).toEqual([]);
     }
   );
 

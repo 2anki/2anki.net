@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Hoe moet ik elke regel in het .txt-bestand opmaken?",
-          "a": "Zet de term en de betekenis op één regel, met een scheidingsteken ertussen: ' - ' of ' = ' (met een spatie aan elke kant), een Tab, een dubbele punt met een spatie erna, twee dubbele punten (::), een dubbele punt van volle breedte (：), of een en- of em-dash met een spatie aan elke kant. Bijvoorbeeld: 'Mitochondriën - de energiecentrale van de cel' of 'Mitochondriën: de energiecentrale van de cel'. Elke regel wordt één kaart. Gebruik op elke regel hetzelfde scheidingsteken. Met ::, een dubbele punt, een dubbele punt van volle breedte of een en- of em-dash mag de term tot 80 tekens lang zijn, en moeten de meeste regels in het bestand termregels zijn."
+          "a": "Zet de term en de betekenis op één regel, met een scheidingsteken ertussen: ' - ' of ' = ' (met een spatie aan elke kant), een Tab, een dubbele punt met een spatie erna, twee dubbele punten (::), een dubbele punt van volle breedte (：), of een en- of em-dash met een spatie aan elke kant. Bijvoorbeeld: 'Mitochondriën - de energiecentrale van de cel' of 'Mitochondriën: de energiecentrale van de cel'. Elke regel wordt één kaart. Gebruik op elke regel hetzelfde scheidingsteken. Met ::, een dubbele punt, een dubbele punt van volle breedte of een en- of em-dash mag de term tot 80 tekens lang zijn, en moeten de meeste regels in het bestand termregels zijn. Met een Tab moeten de meeste regels in het bestand een Tab bevatten."
         },
         "1": {
           "q": "Kan ik in plaats daarvan vragen en antwoorden schrijven?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Worden gewone alinea's uit mijn aantekeningen kaarten?",
-          "a": "Nee. Een kaart heeft een regel nodig met een term, een scheidingsteken en de betekenis, of een paar Q: en A:. Een regel lopende tekst zonder scheidingsteken wordt overgeslagen in plaats van een lege kaart te worden. In een bestand dat vooral uit alinea's bestaat, levert een regel met ::, een dubbele punt of een en- of em-dash geen kaart op, maar een regel met ' - ' of ' = ' wel. Heb je doorlopende aantekeningen, herschrijf ze dan als één term en de betekenis per regel."
+          "a": "Nee. Een kaart heeft een regel nodig met een term, een scheidingsteken en de betekenis, of een paar Q: en A:. Een regel lopende tekst zonder scheidingsteken wordt overgeslagen in plaats van een lege kaart te worden. In een bestand dat vooral uit alinea's bestaat, levert een regel met een Tab, ::, een dubbele punt, een dubbele punt van volle breedte (：) of een en- of em-dash geen kaart op, maar een regel met ' - ' of ' = ' wel. Heb je doorlopende aantekeningen, herschrijf ze dan als één term en de betekenis per regel."
         },
         "3": {
           "q": "Kan ik clozekaarten maken van een tekstbestand?",

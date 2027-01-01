@@ -2071,7 +2071,7 @@
       "faqs": {
         "0": {
           "q": "Come devo formattare ogni riga del file .txt?",
-          "a": "Metti il termine e il suo significato su una riga, con un separatore tra i due: ' - ' o ' = ' (con uno spazio da ogni lato), un Tab, i due punti seguiti da uno spazio, i due punti doppi (::), i due punti a larghezza piena (：), oppure un trattino medio o lungo con uno spazio da ogni lato. Per esempio: 'Mitocondri - la centrale energetica della cellula' o 'Mitocondri: la centrale energetica della cellula'. Ogni riga diventa una carta. Usa lo stesso separatore in ogni riga. Con ::, i due punti, i due punti a larghezza piena o un trattino medio o lungo, il termine può avere fino a 80 caratteri, e la maggior parte delle righe del file deve contenere un termine."
+          "a": "Metti il termine e il suo significato su una riga, con un separatore tra i due: ' - ' o ' = ' (con uno spazio da ogni lato), un Tab, i due punti seguiti da uno spazio, i due punti doppi (::), i due punti a larghezza piena (：), oppure un trattino medio o lungo con uno spazio da ogni lato. Per esempio: 'Mitocondri - la centrale energetica della cellula' o 'Mitocondri: la centrale energetica della cellula'. Ogni riga diventa una carta. Usa lo stesso separatore in ogni riga. Con ::, i due punti, i due punti a larghezza piena o un trattino medio o lungo, il termine può avere fino a 80 caratteri, e la maggior parte delle righe del file deve contenere un termine. Con un Tab, la maggior parte delle righe del file deve contenere un Tab."
         },
         "1": {
           "q": "Posso scrivere invece domande e risposte?",
@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "I semplici paragrafi degli appunti diventano carte?",
-          "a": "No. Una carta ha bisogno di una riga con un termine, un separatore e il suo significato, oppure di una coppia Q: e A:. Una riga di testo senza separatore viene saltata invece di diventare una carta vuota. In un file fatto soprattutto di paragrafi, una riga divisa da ::, dai due punti o da un trattino medio o lungo non dà carte, ma una riga con ' - ' o ' = ' sì. Se hai appunti discorsivi, riscrivili con un termine e il suo significato per riga."
+          "a": "No. Una carta ha bisogno di una riga con un termine, un separatore e il suo significato, oppure di una coppia Q: e A:. Una riga di testo senza separatore viene saltata invece di diventare una carta vuota. In un file fatto soprattutto di paragrafi, una riga divisa da un Tab, da ::, dai due punti, dai due punti a larghezza piena (：) o da un trattino medio o lungo non dà carte, ma una riga con ' - ' o ' = ' sì. Se hai appunti discorsivi, riscrivili con un termine e il suo significato per riga."
         },
         "3": {
           "q": "Posso creare carte cloze da un file di testo?",
