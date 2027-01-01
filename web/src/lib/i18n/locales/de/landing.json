@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Werden einfache Absätze aus Notizen zu Karten?",
-          "a": "Nein. Eine Karte braucht eine Zeile mit Begriff, Trennzeichen und Bedeutung oder ein Paar aus Q: und A:. Eine Fließtextzeile ohne Trennzeichen wird übersprungen, statt eine leere Karte zu ergeben. In einer Datei, die vor allem aus Absätzen besteht, ergibt eine Zeile mit ::, Doppelpunkt oder Halbgeviert- oder Geviertstrich keine Karte, eine Zeile mit ' - ' oder ' = ' aber schon. Wenn du fortlaufende Notizen hast, schreib sie um: ein Begriff und seine Bedeutung pro Zeile."
+          "a": "Nein. Eine Karte braucht eine Zeile mit Begriff, Trennzeichen und Bedeutung oder ein Paar aus Q: und A:. Eine Fließtextzeile ohne Trennzeichen wird übersprungen, statt eine leere Karte zu ergeben. In einer Datei, die vor allem aus Absätzen besteht, ergibt eine Zeile mit Tab, ::, Doppelpunkt, Doppelpunkt in voller Breite (：) oder Halbgeviert- oder Geviertstrich keine Karte, eine Zeile mit ' - ' oder ' = ' aber schon. Wenn du fortlaufende Notizen hast, schreib sie um: ein Begriff und seine Bedeutung pro Zeile."
         },
         "3": {
           "q": "Kann ich aus einer Textdatei Cloze-Karten erstellen?",

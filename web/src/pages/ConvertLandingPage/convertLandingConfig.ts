@@ -1160,7 +1160,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Will plain paragraphs of notes become cards?',
-      a: "No. A card needs a line with a term, a separator and its meaning, or a Q: and A: pair. A line of prose with no separator is skipped instead of becoming a blank card. In a file that is mostly paragraphs, a line split by ::, a colon or an en or em dash makes no card, but a line with ' - ' or ' = ' still does. If you have running notes, rewrite them as one term and its meaning per line.",
+      a: "No. A card needs a line with a term, a separator and its meaning, or a Q: and A: pair. A line of prose with no separator is skipped instead of becoming a blank card. In a file that is mostly paragraphs, a line split by a Tab, ::, a colon, a full-width colon (：) or an en or em dash makes no card, but a line with ' - ' or ' = ' still does. If you have running notes, rewrite them as one term and its meaning per line.",
     },
     {
       q: 'Can I make cloze deletion cards from a text file?',

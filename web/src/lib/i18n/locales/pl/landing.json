@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Czy zwykłe akapity notatek staną się kartami?",
-          "a": "Nie. Karta potrzebuje wiersza z pojęciem, separatorem i znaczeniem albo pary Q: i A:. Wiersz tekstu bez separatora jest pomijany, zamiast stać się pustą kartą. W pliku złożonym głównie z akapitów wiersz rozdzielony ::, dwukropkiem, półpauzą lub pauzą nie daje karty, ale wiersz z ' - ' albo ' = ' daje. Jeśli masz notatki ciągłym tekstem, przepisz je tak, żeby w każdym wierszu było jedno pojęcie i jego znaczenie."
+          "a": "Nie. Karta potrzebuje wiersza z pojęciem, separatorem i znaczeniem albo pary Q: i A:. Wiersz tekstu bez separatora jest pomijany, zamiast stać się pustą kartą. W pliku złożonym głównie z akapitów wiersz rozdzielony tabulatorem, ::, dwukropkiem, dwukropkiem pełnej szerokości (：), półpauzą lub pauzą nie daje karty, ale wiersz z ' - ' albo ' = ' daje. Jeśli masz notatki ciągłym tekstem, przepisz je tak, żeby w każdym wierszu było jedno pojęcie i jego znaczenie."
         },
         "3": {
           "q": "Czy mogę robić karty cloze z pliku tekstowego?",

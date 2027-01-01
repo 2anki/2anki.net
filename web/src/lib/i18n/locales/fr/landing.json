@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Les simples paragraphes de notes deviendront-ils des cartes ?",
-          "a": "Non. Une carte a besoin d'une ligne avec un terme, un séparateur et sa signification, ou d'une paire Q: et A:. Une ligne de texte sans séparateur est ignorée au lieu de devenir une carte vide. Dans un fichier fait surtout de paragraphes, une ligne séparée par ::, un deux-points ou un tiret demi-cadratin ou cadratin ne donne pas de carte, mais une ligne avec ' - ' ou ' = ' en donne une. Si tu as des notes au fil du texte, réécris-les avec un terme et sa signification par ligne."
+          "a": "Non. Une carte a besoin d'une ligne avec un terme, un séparateur et sa signification, ou d'une paire Q: et A:. Une ligne de texte sans séparateur est ignorée au lieu de devenir une carte vide. Dans un fichier fait surtout de paragraphes, une ligne séparée par une tabulation, ::, un deux-points, un deux-points pleine chasse (：) ou un tiret demi-cadratin ou cadratin ne donne pas de carte, mais une ligne avec ' - ' ou ' = ' en donne une. Si tu as des notes au fil du texte, réécris-les avec un terme et sa signification par ligne."
         },
         "3": {
           "q": "Puis-je créer des cartes à trous à partir d'un fichier texte ?",

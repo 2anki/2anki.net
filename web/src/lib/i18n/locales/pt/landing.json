@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "Parágrafos comuns das anotações viram cartões?",
-          "a": "Não. Um cartão precisa de uma linha com um termo, um separador e o significado, ou de um par Q: e A:. Uma linha de texto corrido sem separador é pulada em vez de virar um cartão em branco. Em um arquivo feito quase todo de parágrafos, uma linha separada por ::, dois-pontos, meia-risca ou travessão não vira cartão, mas uma linha com ' - ' ou ' = ' vira. Se você tem anotações corridas, reescreva-as com um termo e o significado dele por linha."
+          "a": "Não. Um cartão precisa de uma linha com um termo, um separador e o significado, ou de um par Q: e A:. Uma linha de texto corrido sem separador é pulada em vez de virar um cartão em branco. Em um arquivo feito quase todo de parágrafos, uma linha separada por Tab, ::, dois-pontos, dois-pontos de largura total (：), meia-risca ou travessão não vira cartão, mas uma linha com ' - ' ou ' = ' vira. Se você tem anotações corridas, reescreva-as com um termo e o significado dele por linha."
         },
         "3": {
           "q": "Posso fazer cartões cloze a partir de um arquivo de texto?",

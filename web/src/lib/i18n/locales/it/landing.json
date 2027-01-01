@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "I semplici paragrafi degli appunti diventano carte?",
-          "a": "No. Una carta ha bisogno di una riga con un termine, un separatore e il suo significato, oppure di una coppia Q: e A:. Una riga di testo senza separatore viene saltata invece di diventare una carta vuota. In un file fatto soprattutto di paragrafi, una riga divisa da ::, dai due punti o da un trattino medio o lungo non dà carte, ma una riga con ' - ' o ' = ' sì. Se hai appunti discorsivi, riscrivili con un termine e il suo significato per riga."
+          "a": "No. Una carta ha bisogno di una riga con un termine, un separatore e il suo significato, oppure di una coppia Q: e A:. Una riga di testo senza separatore viene saltata invece di diventare una carta vuota. In un file fatto soprattutto di paragrafi, una riga divisa da un Tab, da ::, dai due punti, dai due punti a larghezza piena (：) o da un trattino medio o lungo non dà carte, ma una riga con ' - ' o ' = ' sì. Se hai appunti discorsivi, riscrivili con un termine e il suo significato per riga."
         },
         "3": {
           "q": "Posso creare carte cloze da un file di testo?",

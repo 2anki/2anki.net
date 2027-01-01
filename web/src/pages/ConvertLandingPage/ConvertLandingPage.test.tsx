@@ -169,7 +169,7 @@ describe('ConvertLandingPage', () => {
       expect(
         txtFaqAnswer('Will plain paragraphs of notes become cards?')
       ).toContain(
-        "In a file that is mostly paragraphs, a line split by ::, a colon or an en or em dash makes no card, but a line with ' - ' or ' = ' still does."
+        "In a file that is mostly paragraphs, a line split by a Tab, ::, a colon, a full-width colon (：) or an en or em dash makes no card, but a line with ' - ' or ' = ' still does."
       );
     });
 

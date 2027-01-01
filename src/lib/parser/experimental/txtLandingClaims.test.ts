@@ -1,5 +1,65 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import FallbackParser from './FallbackParser';
 import CardOption from '../Settings/CardOption';
+
+const localesDir = join(__dirname, '../../../../web/src/lib/i18n/locales');
+const locales = readdirSync(localesDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+
+const FORMAT_FAQ = '0';
+const PARAGRAPH_FAQ = '2';
+
+function txtFaqAnswer(locale: string, faq: string): string {
+  const landing = JSON.parse(
+    readFileSync(join(localesDir, locale, 'landing.json'), 'utf8')
+  );
+  return landing.pages['convert-txt-to-anki'].faqs[faq].a;
+}
+
+interface AcceptedSeparator {
+  line: string;
+  englishName: string;
+  symbolInEveryLanguage?: string;
+}
+
+const acceptedSeparators: AcceptedSeparator[] = [
+  {
+    line: 'Mitochondria - the powerhouse of the cell',
+    englishName: "' - '",
+    symbolInEveryLanguage: ' - ',
+  },
+  {
+    line: 'Mitochondria = the powerhouse of the cell',
+    englishName: "' = '",
+    symbolInEveryLanguage: ' = ',
+  },
+  { line: 'Mitochondria\tthe powerhouse of the cell', englishName: 'a Tab' },
+  {
+    line: 'Mitochondria: the powerhouse of the cell',
+    englishName: 'a colon',
+  },
+  {
+    line: 'Mitochondria::the powerhouse of the cell',
+    englishName: '::',
+    symbolInEveryLanguage: '::',
+  },
+  {
+    line: 'Mitochondria：the powerhouse of the cell',
+    englishName: 'a full-width colon',
+    symbolInEveryLanguage: '：',
+  },
+  {
+    line: 'Mitochondria – the powerhouse of the cell',
+    englishName: 'en or em dash',
+  },
+  {
+    line: 'Mitochondria — the powerhouse of the cell',
+    englishName: 'en or em dash',
+  },
+];
 
 function cardsFromTxt(contents: string) {
   const parser = new FallbackParser([
@@ -68,4 +128,57 @@ describe('the separators the text-file landing page lists', () => {
       { front: 'Nucleus', back: 'holds the DNA' },
     ]);
   });
+});
+
+describe('the text-file landing FAQ names every separator the parser accepts', () => {
+  const acceptedAlone = acceptedSeparators.filter(
+    ({ line }) => cardsFromTxt(line).length === 1
+  );
+  const refusedInProse = acceptedSeparators.filter(
+    ({ line }) => cardsFromTxt([...prose, line].join('\n')).length === 0
+  );
+
+  it('finds separators the parser refuses in a file of prose', () => {
+    expect(acceptedAlone).toEqual(acceptedSeparators);
+    expect(refusedInProse.map(({ englishName }) => englishName)).toEqual([
+      'a Tab',
+      'a colon',
+      '::',
+      'a full-width colon',
+      'en or em dash',
+      'en or em dash',
+    ]);
+  });
+
+  it.each(acceptedAlone)(
+    'the format answer names $englishName',
+    ({ englishName }) => {
+      expect(txtFaqAnswer('en', FORMAT_FAQ)).toContain(englishName);
+    }
+  );
+
+  it.each(refusedInProse)(
+    'the paragraph answer says $englishName makes no card in prose',
+    ({ englishName }) => {
+      expect(txtFaqAnswer('en', PARAGRAPH_FAQ)).toContain(englishName);
+    }
+  );
+
+  const symbols = (separators: AcceptedSeparator[]) =>
+    separators.flatMap(({ symbolInEveryLanguage }) =>
+      symbolInEveryLanguage == null ? [] : [symbolInEveryLanguage]
+    );
+
+  it.each(locales)(
+    'the %s format and paragraph answers carry every separator symbol',
+    (locale) => {
+      expect(symbols(acceptedAlone).length).toBeGreaterThan(0);
+      for (const symbol of symbols(acceptedAlone)) {
+        expect(txtFaqAnswer(locale, FORMAT_FAQ)).toContain(symbol);
+      }
+      for (const symbol of symbols(refusedInProse)) {
+        expect(txtFaqAnswer(locale, PARAGRAPH_FAQ)).toContain(symbol);
+      }
+    }
+  );
 });

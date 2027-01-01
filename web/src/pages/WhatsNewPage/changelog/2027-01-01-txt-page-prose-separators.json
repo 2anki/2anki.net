@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-01-txt-page-prose-separators",
+  "date": "2027-01-01",
+  "type": "fix",
+  "title": "The text file page lists every separator that makes no card in a file of paragraphs, Tab and full-width colon included"
+}

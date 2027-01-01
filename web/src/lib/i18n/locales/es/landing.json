@@ -2079,7 +2079,7 @@
         },
         "2": {
           "q": "¿Los párrafos normales de mis apuntes se convertirán en tarjetas?",
-          "a": "No. Una tarjeta necesita una línea con un término, un separador y su significado, o un par Q: y A:. Una línea de prosa sin separador se salta en lugar de dar una tarjeta vacía. En un archivo que es sobre todo párrafos, una línea separada por ::, dos puntos, una semirraya o una raya no da tarjeta, pero una línea con ' - ' o ' = ' sí. Si tienes apuntes seguidos, reescríbelos con un término y su significado por línea."
+          "a": "No. Una tarjeta necesita una línea con un término, un separador y su significado, o un par Q: y A:. Una línea de prosa sin separador se salta en lugar de dar una tarjeta vacía. En un archivo que es sobre todo párrafos, una línea separada por un tabulador, ::, dos puntos, dos puntos de ancho completo (：), una semirraya o una raya no da tarjeta, pero una línea con ' - ' o ' = ' sí. Si tienes apuntes seguidos, reescríbelos con un término y su significado por línea."
         },
         "3": {
           "q": "¿Puedo hacer tarjetas cloze a partir de un archivo de texto?",
