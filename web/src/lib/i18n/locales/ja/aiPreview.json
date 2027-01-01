@@ -15,7 +15,7 @@
   "previewError": "このファイルからAIプレビューを作成できませんでした。AIなしでデッキを作成するか、別のファイルをお試しください。",
   "choiceLabel": "AIにカードを書いてもらう",
   "choiceSampleHelp": "見出しやトグルのないノート向けです。まず無料サンプルをお見せします。",
-  "choiceConsent": "カードを書くために、ファイルは Anthropic の API に送られます。Anthropic は API のデータで学習しません。チェックを入れない限り、2anki は AI に何も送りません。",
+  "choiceConsent": "カードを書くために、ファイルは Anthropic の API に送られます。",
   "choicePrivacy": "プライバシーポリシー",
   "unavailableNotice": "AIプレビューは現在ご利用いただけないため、ファイルの構造に基づくカードを表示しています。後でもう一度AIをお試しいただくか、このデッキをそのままご利用ください。",
   "resumeActiveDropAgain": "Day Passが有効です。もう一度ファイルをドロップして、すべてのカードを入手してください。",

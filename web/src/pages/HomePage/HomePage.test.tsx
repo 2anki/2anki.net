@@ -926,7 +926,7 @@ describe('HomePage signed-out Claude checkbox', () => {
       expectStripWithoutFormNotes();
       expect(
         screen.getByText(
-          /Your file goes to Anthropic's API to write the cards\. Anthropic does not train on API data\. With the box unticked, 2anki sends nothing to AI\./
+          /Your file goes to Anthropic's API to write the cards\./
         )
       ).toBeInTheDocument();
 
@@ -1039,7 +1039,7 @@ describe('HomePage signed-out Claude checkbox', () => {
       const strip = screen.getByTestId('home-strip');
       expect(
         within(strip).getByText(
-          "Your file goes to Anthropic's API to write the cards. Anthropic does not train on API data. With the box unticked, 2anki sends nothing to AI."
+          "Your file goes to Anthropic's API to write the cards."
         )
       ).toBeInTheDocument();
       expect(

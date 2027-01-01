@@ -15,7 +15,7 @@
   "previewError": "Kon van dit bestand geen AI-voorbeeld maken. Maak het pakket zonder AI of probeer een ander bestand.",
   "choiceLabel": "Laat AI de kaarten schrijven",
   "choiceSampleHelp": "Voor notities zonder koppen of toggles. Je ziet eerst een gratis voorbeeld.",
-  "choiceConsent": "Je bestand gaat naar de API van Anthropic om de kaarten te schrijven. Anthropic traint niet op API-gegevens. Zonder vinkje stuurt 2anki niets naar AI.",
+  "choiceConsent": "Je bestand gaat naar de API van Anthropic om de kaarten te schrijven.",
   "choicePrivacy": "Privacybeleid",
   "unavailableNotice": "Het AI-voorbeeld is nu niet beschikbaar, dus hier zijn kaarten op basis van de structuur van je bestand. Probeer AI later opnieuw of behoud dit pakket.",
   "resumeActiveDropAgain": "Je Day Pass is actief. Zet je bestand opnieuw neer om alle kaarten te krijgen.",

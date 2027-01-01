@@ -125,7 +125,7 @@
     "notesQuestion": "Como escrevo minhas anotações para que virem cartões?",
     "notesAnswer": "No Notion, coloque a pergunta no título de um toggle e a resposta dentro dele. Em outros arquivos, escreva pares de pergunta e resposta, ou use títulos com a resposta embaixo.",
     "claudeQuestion": "Minhas anotações não têm toggles nem títulos. Vai funcionar?",
-    "claudeAnswer": "Marque “{{choice}}”. A IA lê o texto do seu arquivo e escreve os cartões, e você vê uma amostra grátis antes. Isso usa créditos de IA, que vêm com cada passe e com o Pro.",
+    "claudeAnswer": "Marque “{{choice}}”. A API da Anthropic lê o texto do seu arquivo e escreve os cartões, e você vê uma amostra grátis antes. Isso usa créditos de IA, que vêm com cada passe e com o Pro.",
     "typesQuestion": "Ele cria cartões cloze e de múltipla escolha?",
     "typesAnswer": "Sim. O 2anki cria cartões básicos, cloze, de resposta digitada e de múltipla escolha, e você escolhe a aparência da frente e do verso nas <page>opções de cartão</page>.",
     "cancelAnswer": "Sim, com um clique na sua conta. Os passes são um pagamento único, então não há nada para cancelar."

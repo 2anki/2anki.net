@@ -674,9 +674,7 @@ describe('LandingPage anonymous AI choice', () => {
     fireEvent.click(screen.getByLabelText(CLAUDE_OPTION));
 
     expect(
-      screen.getByText(
-        /Your file goes to Anthropic's API to write the cards\. Anthropic does not train on API data\. With the box unticked, 2anki sends nothing to AI\./
-      )
+      screen.getByText(/Your file goes to Anthropic's API to write the cards\./)
     ).toBeInTheDocument();
   });
 

@@ -172,7 +172,7 @@ describe('WordLayoutPicker', () => {
       `${OPTION_1}Term: Mitosis → Meaning: cell division`,
       'Question and answer in one paragraph, on separate linesMitosis - cell division → Meiosis',
       `${TERM_DEFINITION}Mitosis → cell division`,
-      `${CLAUDE}Uses AI credits. AI reads the text of your document.`,
+      `${CLAUDE}Uses AI credits. Your document goes to Anthropic's API.`,
     ]);
     const option = screen.getByRole('radio', { name: TERM_DEFINITION });
     expect(option).toBeChecked();

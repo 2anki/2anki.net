@@ -15,7 +15,7 @@
   "previewError": "No se pudo crear una vista previa con IA de este archivo. Crea el mazo sin IA o prueba con otro archivo.",
   "choiceLabel": "Deja que la IA escriba las tarjetas",
   "choiceSampleHelp": "Para apuntes sin encabezados ni toggles. Primero verás una muestra gratis.",
-  "choiceConsent": "Tu archivo va a la API de Anthropic para escribir las tarjetas. Anthropic no entrena con datos de la API. Sin la casilla marcada, 2anki no envía nada a la IA.",
+  "choiceConsent": "Tu archivo va a la API de Anthropic para escribir las tarjetas.",
   "choicePrivacy": "Política de privacidad",
   "unavailableNotice": "La vista previa con IA no está disponible ahora mismo, así que aquí tienes tarjetas basadas en la estructura de tu archivo. Prueba la IA más tarde o quédate con este mazo.",
   "resumeActiveDropAgain": "Tu Day Pass está activo. Vuelve a soltar tu archivo para obtener todas las tarjetas.",

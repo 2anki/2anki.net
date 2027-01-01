@@ -11,6 +11,10 @@ import {
 } from './aiCredits/uploadWarning';
 import { CLAUDE_PARSE_FAILED_REASON } from '../../usecases/jobs/jobFailureReason';
 import supportedOptions from '../../controllers/CardOptionsController/supportedOptions';
+import {
+  DECK_TOO_LARGE_MESSAGE,
+  MARKDOWN_HEURISTIC_WARNING,
+} from '../../services/UploadService';
 import { en } from '../../services/EmailService/i18n/en';
 import { de } from '../../services/EmailService/i18n/de';
 
@@ -34,6 +38,8 @@ const copyShownToUsers: [string, string][] = [
   ['credits busy warning', AI_CREDITS_BUSY_WARNING_TEXT],
   ['AI card option label', aiCardOption?.label ?? ''],
   ['AI card option description', aiCardOption?.description ?? ''],
+  ['Markdown heuristic warning', MARKDOWN_HEURISTIC_WARNING],
+  ['deck too large message', DECK_TOO_LARGE_MESSAGE],
   ['English emails', JSON.stringify(en)],
   ['German emails', JSON.stringify(de)],
   ...reasonsThatListTheFile.map((reason): [string, string] => [

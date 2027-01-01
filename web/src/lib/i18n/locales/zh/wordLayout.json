@@ -5,7 +5,7 @@
   "savedMissed": "你保存的选择“{{layout}}”不适用于这份文档。",
   "freeLimit": "只有你最终生成的牌组才会计入每月额度。",
   "legend": "你的文档是怎么写的？",
-  "claudeHint": "会使用 AI 积分。AI 会读取你文档中的文字。",
+  "claudeHint": "会使用 AI 积分。你的文档会发送到 Anthropic 的 API。",
   "remember": "为我的 Word 文件记住此选择",
   "rememberInstead": "改为记住此选择",
   "rememberHint": "可随时在“卡片选项”中更改。",

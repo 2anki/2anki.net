@@ -5,7 +5,7 @@
   "savedMissed": "保存した選択「{{layout}}」はこの文書に合いませんでした。",
   "freeLimit": "月間の上限に数えられるのは、作成したデッキだけです。",
   "legend": "文書はどのように書かれていますか？",
-  "claudeHint": "AIクレジットを使います。AI が文書のテキストを読みます。",
+  "claudeHint": "AIクレジットを使います。文書は Anthropic の API に送られます。",
   "remember": "Word ファイルではこの方法を覚えておく",
   "rememberInstead": "代わりにこの方法を覚えておく",
   "rememberHint": "カードのオプションでいつでも変更できます。",

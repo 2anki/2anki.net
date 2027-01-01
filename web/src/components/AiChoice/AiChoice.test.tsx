@@ -8,7 +8,7 @@ import { AiChoice } from './AiChoice';
 const SAMPLE_LINE =
   'For notes without headings or toggles. See a free sample first.';
 const CONSENT =
-  "Your file goes to Anthropic's API to write the cards. Anthropic does not train on API data. With the box unticked, 2anki sends nothing to AI. Privacy policy";
+  "Your file goes to Anthropic's API to write the cards. Privacy policy";
 
 function Controlled({ giftHelp }: Readonly<{ giftHelp?: string | null }>) {
   const [aiOn, setAiOn] = useState(false);

@@ -2138,7 +2138,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
       expect(form()).not.toBeVisible();
       expect(
         screen.getByText(
-          /Your file goes to Anthropic's API to write the cards\. Anthropic does not train on API data\. With the box unticked, 2anki sends nothing to AI\./
+          /Your file goes to Anthropic's API to write the cards\./
         )
       ).toBeInTheDocument();
       expect(
@@ -2205,7 +2205,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
 
       expect(describedBy()).toEqual([
         'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits, one gift per account.',
-        "Your file goes to Anthropic's API to write the cards. Anthropic does not train on API data. With the box unticked, 2anki sends nothing to AI. Privacy policy",
+        "Your file goes to Anthropic's API to write the cards. Privacy policy",
       ]);
       expect(
         screen

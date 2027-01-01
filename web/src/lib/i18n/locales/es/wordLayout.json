@@ -5,7 +5,7 @@
   "savedMissed": "Tu elección guardada, {{layout}}, no encaja con este documento.",
   "freeLimit": "Solo el mazo que crees cuenta para tu límite mensual.",
   "legend": "¿Cómo está escrito tu documento?",
-  "claudeHint": "Usa créditos de IA. La IA lee el texto de tu documento.",
+  "claudeHint": "Usa créditos de IA. Tu documento va a la API de Anthropic.",
   "remember": "Recordar esto para mis archivos de Word",
   "rememberInstead": "Recordar esto en su lugar",
   "rememberHint": "Puedes cambiarlo cuando quieras en Opciones de tarjeta.",

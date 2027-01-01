@@ -5,7 +5,7 @@
   "savedMissed": "La tua scelta salvata, {{layout}}, non va bene per questo documento.",
   "freeLimit": "Solo il mazzo che crei conta per il tuo limite mensile.",
   "legend": "Com’è scritto il tuo documento?",
-  "claudeHint": "Usa crediti IA. L’IA legge il testo del tuo documento.",
+  "claudeHint": "Usa crediti IA. Il tuo documento va all’API di Anthropic.",
   "remember": "Ricorda per i miei file Word",
   "rememberInstead": "Ricorda invece questa scelta",
   "rememberHint": "Puoi cambiarla quando vuoi in Opzioni carta.",

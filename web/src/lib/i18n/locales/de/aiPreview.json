@@ -15,7 +15,7 @@
   "previewError": "Für diese Datei ließ sich keine KI-Vorschau erstellen. Erstell den Stapel ohne KI oder probier eine andere Datei.",
   "choiceLabel": "Die KI die Karten schreiben lassen",
   "choiceSampleHelp": "Für Notizen ohne Überschriften oder Toggles. Du siehst zuerst eine kostenlose Probe.",
-  "choiceConsent": "Deine Datei geht an die API von Anthropic, um die Karten zu schreiben. Anthropic trainiert nicht mit API-Daten. Ohne Haken schickt 2anki nichts an eine KI.",
+  "choiceConsent": "Deine Datei geht an die API von Anthropic, um die Karten zu schreiben.",
   "choicePrivacy": "Datenschutzerklärung",
   "unavailableNotice": "Die KI-Vorschau ist gerade nicht verfügbar, daher hier Karten aus der Struktur deiner Datei. Versuch es später erneut mit KI oder behalte diesen Stapel.",
   "resumeActiveDropAgain": "Dein Day Pass ist aktiv. Leg deine Datei erneut ab, um alle Karten zu erhalten.",
