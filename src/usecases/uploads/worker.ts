@@ -27,6 +27,7 @@ import path from 'path';
 import pLimit from 'p-limit';
 import { asReadableUpload } from '../../lib/rtf/readableUpload';
 import { hasUnknownExtension } from '../../lib/storage/sniffUpload';
+import { mayBeArchive } from './mayBeArchive';
 import { PrepareDeck } from '../../infrastracture/adapters/fileConversion/PrepareDeck';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { scrubPythonRawOutputTail } from '../../lib/anki/redactPythonOutput';
@@ -424,15 +425,7 @@ async function processFile(
 // exceed both budgets. AI uploads share one dedup state across the concurrent
 // files, which absorb their cards synchronously as each file lands.
 function canConvertInParallel(files: UploadedFile[]): boolean {
-  return (
-    files.length > 1 &&
-    !files.some(
-      (file) =>
-        isCompressedFile(file.originalname) ||
-        isCompressedFile(file.key) ||
-        hasUnknownExtension(file.originalname)
-    )
-  );
+  return files.length > 1 && !files.some(mayBeArchive);
 }
 
 interface ConvertedUpload extends FileResult {
