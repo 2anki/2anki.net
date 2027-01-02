@@ -57,13 +57,19 @@ import {
   type OpenAIEdge,
 } from '../../../test/fakes/openaiEdge';
 import { reservedCreditsFor } from '../../../lib/claude/aiCredits/inflightReservations';
-import { AiProviderUnavailableError } from '../../../lib/claude/providers/AiProviderUnavailableError';
+import {
+  AiProviderStoppedError,
+  AiProviderUnavailableError,
+} from '../../../lib/claude/providers/AiProviderUnavailableError';
 import { __resetProviderOutOfCreditAlertsForTests } from '../../../lib/claude/providers/providerOutOfCreditAlert';
 import {
   AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
   AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT,
 } from '../../../lib/claude/aiCredits/uploadWarning';
-import { aiFileFailedWarning } from '../../../lib/claude/aiFileFailure';
+import {
+  aiFileFailedWarning,
+  aiFileFailureReason,
+} from '../../../lib/claude/aiFileFailure';
 import { resolveUploadWarning } from '../../../services/UploadService';
 import { track } from '../../../services/events/track';
 import {
@@ -234,6 +240,30 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
     );
     expect(usageRecorded()).toHaveLength(1);
     expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
+    expect(reservedCreditsFor(USER)).toBe(0);
+  }, 60_000);
+
+  it('answers a two-file upload with the billed file that made no cards, not the no-credits-used refusal, when OpenAI ran out on the other file', async () => {
+    openai.answers.push(
+      {
+        text: JSON.stringify({ deck: 'Heart' }),
+        usage: { input_tokens: 100, output_tokens: 20 },
+      },
+      ...refusedFromHereOn()
+    );
+
+    const outcome = await prepare([
+      { name: 'heart.html', html: SHORT_HTML },
+      { name: 'kidney.html', html: SHORT_HTML.replace('Heart', 'Kidney') },
+    ]).then(
+      () => null,
+      (error: unknown) => error
+    );
+
+    expect(outcome).not.toBeInstanceOf(AiProviderUnavailableError);
+    expect(outcome).not.toBeInstanceOf(AiProviderStoppedError);
+    expect(aiFileFailureReason(outcome)).toBe('unreadable');
+    expect(usageRecorded()).toHaveLength(1);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 

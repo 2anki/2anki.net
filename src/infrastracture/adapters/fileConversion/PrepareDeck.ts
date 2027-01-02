@@ -1643,10 +1643,10 @@ async function buildClaudeDeck(
   // An empty AI deck must never reach the Python exporter — a zero-card deck
   // throws PythonZeroCardsError and fails the whole upload.
   if (deckInfo.length === 0) {
-    if (providerStop.refusal != null && !tripped) throw providerStop.refusal;
     // A skipped file and nothing from the rest: the skipped file's reason
     // answers the upload, as it would have before files could be skipped.
     if (firstSkippedError != null && !tripped) throw firstSkippedError;
+    if (providerStop.refusal != null && !tripped) throw providerStop.refusal;
     // In a multi-file upload a later file whose cards were all covered by
     // earlier files has nothing of its own to export; drop it and let the
     // earlier files carry the upload.

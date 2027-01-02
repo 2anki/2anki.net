@@ -268,6 +268,10 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
       props: { surface: 'zip_image_quiz', provider: 'openai', billable: false },
     });
     expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(zipPhotoReadEdge.reserved).toHaveLength(2);
+    expect(zipPhotoReadEdge.released).toEqual([
+      zipPhotoReadEdge.reserved[1].id,
+    ]);
     expect(reservedCreditsFor(USER)).toBe(0);
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   });
