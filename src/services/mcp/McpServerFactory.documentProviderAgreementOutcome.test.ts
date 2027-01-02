@@ -280,6 +280,18 @@ describe('a connector document on another AI company, outcome of the agreement c
     fs.rmSync(base, { recursive: true, force: true });
   });
 
+  it.each(otherCompanies)(
+    'create_deck builds with no AI and asks nothing when AI is off for an unagreed account on %s',
+    async (stored) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const result = await createCards({ subscriber: true }, {});
+
+      expect(result.structuredContent?.code).not.toBe('consent_required');
+      expectNoAiCall();
+    }
+  );
+
   describeWithPython('with the packaged deck build', () => {
     it.each(otherCompanies)(
       'convert_to_deck delivers a deck with a download link and calls no model when AI is off for an unagreed account on %s',
