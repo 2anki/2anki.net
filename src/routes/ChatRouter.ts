@@ -76,12 +76,30 @@ const ChatRouter = () => {
    * /api/chat/consent:
    *   post:
    *     summary: Record chat consent for the authenticated user
+   *     description: |
+   *       Records consent for the AI provider the user was shown. Consent only
+   *       counts while it matches the user's chosen provider, so a client that
+   *       names a provider in its consent screen must send that provider's id.
+   *       A request without a provider records consent for Anthropic only.
    *     tags: [Chat]
    *     security:
    *       - bearerAuth: []
+   *     requestBody:
+   *       required: false
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               provider:
+   *                 type: string
+   *                 enum: [anthropic, openai, gemini, mistral]
+   *                 description: The provider named in the consent screen. Defaults to anthropic when absent.
    *     responses:
    *       204:
    *         description: Consent recorded
+   *       400:
+   *         description: The provider is not a known AI provider id
    */
   router.post('/api/chat/consent', RequireAuthentication, (req, res) =>
     consentController.recordConsent(req, res)

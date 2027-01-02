@@ -9,36 +9,21 @@ function buildFakeRepo(): FakeUsersRepository {
   return { setChatConsent: vi.fn().mockResolvedValue(undefined) };
 }
 
-function choiceRepoStoring(stored: string | null) {
-  return {
-    get: vi.fn().mockResolvedValue(stored),
-    set: vi.fn(),
-  };
-}
-
 describe('SetChatConsentUseCase', () => {
-  it.each([
-    ['anthropic', null],
-    ['anthropic', 'anthropic'],
-    ['openai', 'openai'],
-    ['anthropic', 'not-a-provider'],
-  ])(
-    'records consent for %s when the stored choice is %s',
-    async (expected, stored) => {
+  it.each([['anthropic'], ['openai'], ['gemini'], ['mistral']] as const)(
+    'records consent for the provider the user was shown: %s',
+    async (provider) => {
       const repo = buildFakeRepo();
-      const useCase = new SetChatConsentUseCase(
-        repo,
-        choiceRepoStoring(stored)
-      );
-      await useCase.execute(42);
-      expect(repo.setChatConsent).toHaveBeenCalledWith(42, expected);
+      const useCase = new SetChatConsentUseCase(repo);
+      await useCase.execute(42, provider);
+      expect(repo.setChatConsent).toHaveBeenCalledWith(42, provider);
     }
   );
 
   it('propagates repository errors', async () => {
     const repo = buildFakeRepo();
     repo.setChatConsent.mockRejectedValueOnce(new Error('DB error'));
-    const useCase = new SetChatConsentUseCase(repo, choiceRepoStoring(null));
-    await expect(useCase.execute(1)).rejects.toThrow('DB error');
+    const useCase = new SetChatConsentUseCase(repo);
+    await expect(useCase.execute(1, 'anthropic')).rejects.toThrow('DB error');
   });
 });

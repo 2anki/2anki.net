@@ -36,7 +36,7 @@ import styles from './ChatPanel.module.css';
 import { TemplateSelector } from './TemplateSelector';
 import { isImeComposing } from '../../lib/keyboard/isImeComposing';
 import {
-  aiProviderCompany,
+  parseAiProviderId,
   sameAiProvider,
 } from '../../lib/aiProvider/aiProviders';
 
@@ -1387,7 +1387,9 @@ export default function ChatPanel({
             setShowConsentModal(false);
             setUserDismissedConsent(true);
           }}
-          providerName={aiProviderCompany(userLocals?.aiProviders?.chosen)}
+          providerId={
+            parseAiProviderId(userLocals?.aiProviders?.chosen) ?? 'anthropic'
+          }
         />
       )}
       <div className={styles.container} data-hj-suppress>

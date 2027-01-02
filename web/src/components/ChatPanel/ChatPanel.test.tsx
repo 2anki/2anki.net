@@ -1257,6 +1257,32 @@ describe('ChatPanel — consent modal names the chosen AI provider', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['no choice', 'Anthropic', null, 'anthropic'],
+    ['OpenAI chosen', 'OpenAI', 'openai', 'openai'],
+    ['an unknown choice', 'Anthropic', 'not-a-provider', 'anthropic'],
+  ])(
+    'with %s, accepting records consent for the provider the heading names (%s)',
+    async (_label, company, chosen, providerId) => {
+      mockUseUserLocals.mockReturnValue(unconsentedLocalsChoosing(chosen));
+      mockPost.mockResolvedValueOnce({ ok: true, status: 204 });
+
+      renderChatPanel();
+
+      expect(
+        screen.getByRole('heading', {
+          name: `Chat sends your messages to ${company}`,
+        })
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Start chatting' }));
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledWith('/api/chat/consent', {
+          provider: providerId,
+        });
+      });
+    }
+  );
+
   function consentedFor(
     consentProvider: string | null,
     chosen: string | null

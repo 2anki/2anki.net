@@ -21,7 +21,7 @@ describe('ConsentModal in German', () => {
         <ConsentModal
           onAccept={vi.fn()}
           onDismiss={vi.fn()}
-          providerName="Anthropic"
+          providerId="anthropic"
         />
       </MemoryRouter>
     );

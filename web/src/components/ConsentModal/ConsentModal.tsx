@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import {
+  aiProviderCompany,
+  type AiProviderId,
+} from '../../lib/aiProvider/aiProviders';
 import { post } from '../../lib/backend/api';
 import { useDialog } from '../../lib/hooks/useDialog';
 import sharedStyles from '../../styles/shared.module.css';
@@ -9,15 +13,16 @@ import styles from './ConsentModal.module.css';
 interface ConsentModalProps {
   onAccept: () => void;
   onDismiss: () => void;
-  providerName: string;
+  providerId: AiProviderId;
 }
 
 export default function ConsentModal({
   onAccept,
   onDismiss,
-  providerName,
+  providerId,
 }: Readonly<ConsentModalProps>) {
   const { t } = useTranslation();
+  const providerName = aiProviderCompany(providerId);
   const [pending, setPending] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const dialogRef = useDialog(true, onDismiss);
@@ -25,7 +30,7 @@ export default function ConsentModal({
   const handleAccept = async () => {
     setPending(true);
     try {
-      const res = await post('/api/chat/consent', {});
+      const res = await post('/api/chat/consent', { provider: providerId });
       if (res.ok) {
         onAccept();
       } else {
