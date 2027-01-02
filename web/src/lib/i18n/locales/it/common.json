@@ -779,7 +779,7 @@
   },
   "modals": {
     "consent": {
-      "title": "La chat invia i tuoi messaggi all'API del fornitore di IA ({{provider}})",
+      "title": "{{provider}} riceve i tuoi messaggi della chat",
       "body": "I tuoi messaggi e i file che alleghi vengono inviati all'API del fornitore di IA ({{provider}}) per generare le risposte. Non vengono usati per addestrare i modelli.",
       "signIn": "Accedi",
       "toChat": " per usare la chat.",

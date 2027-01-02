@@ -49,8 +49,10 @@ describe('ConsentModal in Italian', () => {
   it.each([
     ['anthropic', 'Anthropic'],
     ['openai', 'OpenAI'],
+    ['gemini', 'Google'],
+    ['mistral', 'Mistral AI'],
   ] as const)(
-    'names %s with a preposition that reads for either provider',
+    'names %s without an article that depends on the provider',
     (providerId, provider) => {
       render(
         <MemoryRouter>
@@ -62,11 +64,49 @@ describe('ConsentModal in Italian', () => {
         </MemoryRouter>
       );
       expect(
-        screen.getByText(`La chat invia i tuoi messaggi all'API di ${provider}`)
+        screen.getByText(`${provider} riceve i tuoi messaggi della chat`)
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          `I tuoi messaggi e i file che alleghi vengono inviati all'API di ${provider} per generare le risposte. Non vengono usati per addestrare i modelli.`
+          `I tuoi messaggi e i file che alleghi vengono inviati all'API del fornitore di IA (${provider}) per generare le risposte. Non vengono usati per addestrare i modelli.`
+        )
+      ).toBeInTheDocument();
+    }
+  );
+});
+
+describe('ConsentModal in French', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['anthropic', 'Anthropic'],
+    ['openai', 'OpenAI'],
+    ['gemini', 'Google'],
+    ['mistral', 'Mistral AI'],
+  ] as const)(
+    'names %s without an article that depends on the provider',
+    (providerId, provider) => {
+      render(
+        <MemoryRouter>
+          <ConsentModal
+            onAccept={vi.fn()}
+            onDismiss={vi.fn()}
+            providerId={providerId}
+          />
+        </MemoryRouter>
+      );
+      expect(
+        screen.getByText(`Le chat envoie tes messages à ${provider}`)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          `Tes messages et les fichiers que tu joins sont envoyés au fournisseur d’IA (${provider}) pour générer les réponses. Ils ne servent pas à entraîner des modèles.`
         )
       ).toBeInTheDocument();
     }

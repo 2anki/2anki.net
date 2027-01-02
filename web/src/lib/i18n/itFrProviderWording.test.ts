@@ -16,10 +16,31 @@ function collectStrings(node: unknown, found: string[]): string[] {
 }
 
 const BEFORE_PLACEHOLDER =
-  /\b(la|le|l['’]|di|de|d['’]|del|du)\s*\{\{provider\}\}/i;
+  /(?:(?:^|[^\p{L}])(?:la|le|di|de|del|della|du|des|al|dal|au|aux)\s+|(?:l|d|all|dell|dall)['’]\s*|\bAPI\s+)\{\{provider\}\}/iu;
+
+describe('the article guard', () => {
+  it.each([
+    "all'API di {{provider}}",
+    'L’API di {{provider}}',
+    'à l’API {{provider}}',
+    'dell’{{provider}}',
+    'au {{provider}}',
+  ])('flags the old wording: %s', (line) => {
+    expect(line).toMatch(BEFORE_PLACEHOLDER);
+  });
+
+  it.each([
+    'Le chat envoie tes messages à {{provider}}',
+    '{{provider}} riceve i tuoi messaggi della chat',
+    "all'API del fornitore di IA ({{provider}})",
+  ])('accepts the new wording: %s', (line) => {
+    expect(line).not.toMatch(BEFORE_PLACEHOLDER);
+  });
+});
 
 describe('it and fr copy keeps articles away from the provider name', () => {
   const providerLines = Object.entries(namespaces)
+    // account.json belongs to the in-flight account page work, so this guard leaves it out for now
     .filter(([path]) => !path.endsWith('/account.json'))
     .flatMap(([path, module]) =>
       collectStrings(module.default, [])
