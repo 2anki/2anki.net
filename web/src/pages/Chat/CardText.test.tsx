@@ -347,6 +347,23 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain(second);
   });
 
+  it('does not read a trailing slash in a fallback argument as a regex opener', () => {
+    const line =
+      '<P>(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) => parts';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + line + '</li></ul>',
+            back: '<ul><li>' + line.replace('??', '||') + '</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(line);
+    expect(container.textContent).toContain(line.replace('??', '||'));
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

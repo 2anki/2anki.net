@@ -87,6 +87,9 @@ function beginsArrowSignature(suffix: string): boolean {
     } else if (
       ch === '/' &&
       /[=(,]/.test(previous) &&
+      // An unmatched slash cannot start a regex. Do not cross into a
+      // later HTML tag when looking for its closing delimiter.
+      /^\/[^/<\n]+\//.test(suffix.slice(i)) &&
       !suffix.startsWith('//', i) &&
       !suffix.startsWith('/*', i)
     ) {
