@@ -159,4 +159,41 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
   });
+
+  it('gives the photo read back when OpenAI refused it with an HTTP error before any stream', async () => {
+    openai.answers.splice(0, openai.answers.length, {
+      status: 400,
+      error: {
+        message: 'Invalid image.',
+        type: 'invalid_request_error',
+        code: null,
+      },
+    });
+
+    await expect(uploadZipOfQuizPhotos()).rejects.toMatchObject({
+      name: 'FileConversionError',
+    });
+
+    expect(openai.requests).toHaveLength(1);
+    expect(anthropicRequests).toEqual([]);
+    expect(zipPhotoReadEdge.reserved).toHaveLength(1);
+    expect(zipPhotoReadEdge.released).toEqual(
+      zipPhotoReadEdge.reserved.map((row) => row.id)
+    );
+    expect(reservedCreditsFor(USER)).toBe(0);
+  });
+
+  it('keeps the photo read counted when the OpenAI stream dropped after it began', async () => {
+    openai.answers.splice(0, openai.answers.length, {
+      text: '```html\n<ul>',
+      endsAfterFirstDelta: 'connection_lost',
+    });
+
+    await expect(uploadZipOfQuizPhotos()).rejects.toMatchObject({
+      name: 'FileConversionError',
+    });
+
+    expect(zipPhotoReadEdge.reserved).toHaveLength(1);
+    expect(zipPhotoReadEdge.released).toEqual([]);
+  });
 });

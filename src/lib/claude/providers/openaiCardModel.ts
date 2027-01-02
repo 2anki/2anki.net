@@ -1,6 +1,11 @@
 import type OpenAI from 'openai';
 
-import { markClaudeApiError } from '../../errors/claudeApiError';
+import {
+  markClaudeApiError,
+  markMayHaveBeenAnswered,
+  markRefusedBeforeAnyAnswer,
+  wasRefusedBeforeAnyAnswer,
+} from '../../errors/claudeApiError';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import type {
   CardModelProvider,
@@ -191,13 +196,15 @@ export function createOpenAICardModelProvider(
   const alertOutOfCredit = deps.alertOutOfCredit ?? alertProviderOutOfCredit;
   const sleep = deps.sleep ?? defaultSleep;
 
-  async function refuseOutOfCredit(code: unknown): Promise<never> {
+  async function outOfCredit(
+    code: unknown
+  ): Promise<AiProviderUnavailableError> {
     console.warn('[ai-provider] out of credit', {
       provider: 'openai',
       code: typeof code === 'string' ? code : 'unknown',
     });
     await alertOutOfCredit('openai');
-    throw new AiProviderUnavailableError();
+    return new AiProviderUnavailableError();
   }
 
   async function checked(response: Responses): Promise<Responses> {
@@ -206,7 +213,7 @@ export function createOpenAICardModelProvider(
       throw new OpenAIResponseUnfinishedError(response.status ?? null);
     }
     const code = response.error?.code ?? null;
-    if (isOutOfCreditResponseCode(code)) return refuseOutOfCredit(code);
+    if (isOutOfCreditResponseCode(code)) throw await outOfCredit(code);
     throw new OpenAIResponseFailedError(code);
   }
 
@@ -214,18 +221,30 @@ export function createOpenAICardModelProvider(
     send: () => Promise<Responses>,
     sentText: () => boolean
   ): Promise<Responses> {
+    let earlierAttemptMayHaveBeenAnswered = false;
     for (let attempt = 1; ; attempt++) {
       try {
         return await checked(await send());
       } catch (error) {
+        const refusedBeforeAnyAnswer: boolean =
+          !earlierAttemptMayHaveBeenAnswered &&
+          wasRefusedBeforeAnyAnswer(error);
         if (isOpenAIOutOfCredit(error)) {
-          return refuseOutOfCredit(error.code);
+          const refusal = await outOfCredit(error.code);
+          if (refusedBeforeAnyAnswer) markRefusedBeforeAnyAnswer(refusal);
+          throw refusal;
         }
         const retry =
           attempt < MAX_ATTEMPTS &&
           !sentText() &&
           isTransientOpenAIError(error);
-        if (!retry) throw error;
+        if (!retry) {
+          if (earlierAttemptMayHaveBeenAnswered && error instanceof Error) {
+            markMayHaveBeenAnswered(error);
+          }
+          throw error;
+        }
+        earlierAttemptMayHaveBeenAnswered = !refusedBeforeAnyAnswer;
         await sleep(RETRY_BASE_DELAY_MS * attempt);
       }
     }

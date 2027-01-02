@@ -447,12 +447,12 @@ class ZipHandler {
       this.photosToSkipOnReopen.splice(readBefore, 1);
       return;
     }
+    const reader = await this.chosenPhotoReader();
     const photoRead = await this.photoReads.take();
     if (photoRead == null) {
       this.keepUnreadPhoto(key, name, file);
       return;
     }
-    const reader = await this.chosenPhotoReader();
     let refusedBeforeAnyAnswer = false;
     const watchedReader: CardModelProvider = Object.assign(
       Object.create(reader) as CardModelProvider,

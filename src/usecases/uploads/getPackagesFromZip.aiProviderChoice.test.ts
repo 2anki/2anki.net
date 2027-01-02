@@ -398,6 +398,7 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
     expect(modelCalls).toEqual([]);
     expect(reservedCreditsFor(USER)).toBe(0);
     expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(zipPhotoReadEdge.reserved).toEqual([]);
     expect(console.warn).toHaveBeenCalledWith('[ai-provider] refused a call', {
       provider: 'openai',
       reason: 'not_offered',
