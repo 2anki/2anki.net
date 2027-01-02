@@ -10,6 +10,11 @@
   margin: 0;
   cursor: pointer;
   accent-color: var(--color-primary);
+  vertical-align: middle;
+}
+
+:global([data-theme='dark']) .checkbox {
+  color-scheme: dark;
 }
 
 .checkbox:disabled {

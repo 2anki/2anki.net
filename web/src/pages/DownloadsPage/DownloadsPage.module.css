@@ -35,6 +35,7 @@
 }
 
 .card {
+  container-type: inline-size;
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -80,11 +81,54 @@
 .fileName {
   font-weight: var(--font-medium);
   color: var(--color-text-primary);
-  max-width: clamp(11rem, 23vw, 24rem);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  display: inline-block;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 641px) {
+  .deckTable th:has(input) {
+    text-align: center;
+  }
+
+  .deckTable th:nth-last-child(4) {
+    min-width: 10.5rem;
+  }
+
+  .deckTable th:nth-last-child(3) {
+    width: 14%;
+  }
+
+  .deckTable th:nth-last-child(2) {
+    width: 18%;
+  }
+
+  /* Let the controls set the minimum width and give the deck name the rest. */
+  .deckTable .actionHeading {
+    width: 1%;
+  }
+
+  @container (max-width: 54rem) {
+    .deckTable th,
+    .deckTable td:not([colspan]) {
+      padding-inline: var(--space-2);
+    }
+  }
+
+  .deckTable td:has(> .deckReport) {
+    padding-block: var(--space-2);
+  }
+}
+
+.downloadAction + .secondaryActions {
+  flex: 1 1 auto;
+}
+
+.secondaryActions .iconButtonDanger,
+.secondaryActions .confirmGroup {
+  margin-inline-start: auto;
 }
 
 @media (max-width: 640px) {
@@ -180,15 +224,6 @@
     grid-area: actions;
   }
 
-  .deckTable .fileName {
-    display: -webkit-box;
-    max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-
   .deckTable td:nth-last-child(2) {
     text-align: end;
   }
@@ -199,6 +234,7 @@
   }
 
   .deckTable .actions {
+    gap: var(--space-1);
     justify-content: flex-start;
     margin-top: var(--space-1);
   }
@@ -206,6 +242,15 @@
   .deckTable .secondaryActions {
     margin-inline-start: auto;
     justify-content: flex-end;
+  }
+
+  .downloadAction + .secondaryActions {
+    flex-basis: 0;
+    min-width: 0;
+  }
+
+  .deckTableSelectable td:first-child:not([colspan]) {
+    align-self: start;
   }
 
   .deckTable .downloadAction,
@@ -216,6 +261,7 @@
 
   .deckTable .secondaryActions button,
   .deckTable .reportLink,
+  .deckTable .deckReport,
   .deckTable .statusToggle,
   .deckTable .confirmDelete,
   .deckTable .confirmCancel,
@@ -224,13 +270,32 @@
   }
 
   .deckTable .confirmGroup {
+    justify-content: flex-end;
     flex-wrap: wrap;
   }
 }
 
+@media (max-width: 359px) {
+  .deckTable tr {
+    padding-inline: var(--space-2);
+  }
+}
+
+@container (max-width: 44rem) {
+  .deckTable .sendToAnki {
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+  }
+}
+
+.source,
 .timeAgo {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.timeAgo {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -289,17 +354,67 @@
 .secondaryActions {
   display: inline-flex;
   align-items: center;
-  gap: 0.125rem;
+  gap: var(--space-1);
+}
+
+.actions:has(.confirmGroup) {
+  align-items: flex-start;
+}
+
+.secondaryActions:has(.confirmGroup) {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.sendToAnki {
+  flex: none;
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sendToAnki:enabled:hover {
+  background: var(--color-bg-secondary);
+  border-color: var(--color-text-tertiary);
+}
+
+.sendToAnki:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.sendResult {
+  composes: sendToAnki;
+  white-space: normal;
+  flex: 1 1 6rem;
+  font-size: var(--text-xs);
+  min-width: 6rem;
+  max-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.actions:has(.stopNote) {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
 }
 
 .stopNote {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
+  min-width: 10rem;
   color: var(--color-text-secondary);
   max-width: 14rem;
   text-align: end;
 }
 
 .iconButton {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -310,14 +425,16 @@
   background: transparent;
   color: var(--color-text-tertiary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
   padding: 0;
   text-decoration: none;
 }
 
 .iconButton:hover {
   color: var(--color-text-primary);
-  background: var(--color-bg-secondary);
+  background: var(--color-bg-tertiary);
 }
 
 .iconButton:disabled {
@@ -404,10 +521,18 @@
   }
 }
 
-.emptyTogglePanel {
-  padding: 0;
+.table .emptyTogglePanel {
+  padding: var(--space-3) var(--space-4);
   background: var(--color-bg-secondary);
   border-inline-start: 2px solid var(--color-warning);
+}
+
+.emptyTogglePanel p {
+  margin: 0;
+}
+
+.emptyTogglePanel p + p {
+  margin-top: var(--space-2);
 }
 
 /* Between the stacked phone layout and desktop the table can scroll sideways;
@@ -417,7 +542,6 @@
   position: sticky;
   inset-inline-start: 0;
   max-width: calc(100vw - 2rem);
-  padding: 1rem 1.25rem;
   font-size: var(--text-sm);
   color: var(--color-text-primary);
   line-height: var(--leading-relaxed);
@@ -454,6 +578,7 @@
   gap: 0.375rem;
 }
 
+.deckReport,
 .reportLink {
   all: unset;
   cursor: pointer;
@@ -462,15 +587,52 @@
   gap: 0.375rem;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary-accessible);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
+.deckReport {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 24px;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.reportLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.reportLabel svg {
+  flex-shrink: 0;
+}
+
+.deckReport .skippedCount {
+  padding: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.reportLink,
+.reportLabel {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.deckReport .reportLabel {
+  text-decoration-color: var(--color-border);
+}
+
+.deckReport:hover,
+.deckReport:focus-visible,
 .reportLink:hover,
 .reportLink:focus-visible {
   color: var(--color-text-primary);
 }
 
+.deckReport:focus-visible,
 .reportLink:focus-visible,
 .statusToggle:focus-visible {
   outline: 2px solid var(--color-primary);

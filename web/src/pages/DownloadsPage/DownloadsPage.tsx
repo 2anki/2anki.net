@@ -31,6 +31,7 @@ import {
   SelectDeckCell,
 } from './components/DeckSelection/SelectDeckCell';
 import { getDistance } from '../../lib/getDistance';
+import DocumentIcon from '../../components/icons/DocumentIcon';
 import DownloadIcon from '../../components/icons/DownloadIcon';
 import EyeIcon from '../../components/icons/EyeIcon';
 import TrashIcon from '../../components/icons/TrashIcon';
@@ -811,7 +812,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                         <th
                           scope="col"
                           role="columnheader"
-                          className={sharedStyles.actionColumnWide}
+                          className={styles.actionHeading}
                         >
                           {t('downloads.columns.actions')}
                         </th>
@@ -883,9 +884,35 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     {row.job.title ?? '—'}
                                   </span>
+                                  {isNotionDoneRow && (
+                                    <button
+                                      type="button"
+                                      className={styles.deckReport}
+                                      aria-describedby={rowNameId(
+                                        'job',
+                                        row.job.id
+                                      )}
+                                      aria-haspopup="dialog"
+                                      onClick={() => setReportModalJob(row.job)}
+                                    >
+                                      <span className={styles.reportLabel}>
+                                        <DocumentIcon width={14} height={14} />
+                                        {t('downloadsx:report.link')}
+                                      </span>{' '}
+                                      {candidateSkips > 0 && (
+                                        <span
+                                          className={`${sharedStyles.badgeWarning} ${styles.skippedCount}`}
+                                        >
+                                          {t('downloadsx:report.skipped', {
+                                            count: candidateSkips,
+                                          })}
+                                        </span>
+                                      )}
+                                    </button>
+                                  )}
                                 </td>
                                 <td role="cell">
-                                  <span className={sharedStyles.badge}>
+                                  <span className={styles.source}>
                                     {row.source === 'upload' &&
                                     row.job.type === 'claude'
                                       ? t('downloads.badge.writtenWithClaude')
@@ -901,55 +928,18 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 </td>
                                 <td role="cell">
                                   <div className={styles.actions}>
-                                    {isFailed ? (
-                                      renderJobStatusWithToggle(
-                                        {
-                                          job: row.job,
-                                          isExpanded,
-                                          onToggle: toggleFailurePanel,
-                                        },
-                                        t
-                                      )
-                                    ) : (
-                                      <>
-                                        {renderJobStatusCell(row.job, t, () =>
+                                    {isFailed
+                                      ? renderJobStatusWithToggle(
+                                          {
+                                            job: row.job,
+                                            isExpanded,
+                                            onToggle: toggleFailurePanel,
+                                          },
+                                          t
+                                        )
+                                      : renderJobStatusCell(row.job, t, () =>
                                           markDownloaded(row)
                                         )}
-                                        {isNotionDoneRow && (
-                                          <button
-                                            type="button"
-                                            className={styles.reportLink}
-                                            aria-describedby={rowNameId(
-                                              'job',
-                                              row.job.id
-                                            )}
-                                            aria-haspopup="dialog"
-                                            onClick={() =>
-                                              setReportModalJob(row.job)
-                                            }
-                                          >
-                                            {t('downloadsx:report.link')}
-                                            {candidateSkips > 0 && (
-                                              <>
-                                                {' '}
-                                                <span
-                                                  className={
-                                                    sharedStyles.badgeWarning
-                                                  }
-                                                >
-                                                  {t(
-                                                    'downloadsx:report.skipped',
-                                                    {
-                                                      count: candidateSkips,
-                                                    }
-                                                  )}
-                                                </span>
-                                              </>
-                                            )}
-                                          </button>
-                                        )}
-                                      </>
-                                    )}
                                     <div className={styles.secondaryActions}>
                                       {isDoneJob(row.job.status) &&
                                         row.job.download_key != null &&
@@ -1326,7 +1316,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                     )}
                                 </td>
                                 <td role="cell">
-                                  <span className={sharedStyles.badge}>
+                                  <span className={styles.source}>
                                     {getSourceLabel(row.source, t)}
                                   </span>
                                 </td>
@@ -1476,7 +1466,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 </span>
                               </td>
                               <td role="cell">
-                                <span className={sharedStyles.badge}>
+                                <span className={styles.source}>
                                   {t('downloads.source.dropbox')}
                                 </span>
                               </td>
@@ -1529,7 +1519,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                 </span>
                               </td>
                               <td role="cell">
-                                <span className={sharedStyles.badge}>
+                                <span className={styles.source}>
                                   {t('downloads.source.drive')}
                                 </span>
                               </td>

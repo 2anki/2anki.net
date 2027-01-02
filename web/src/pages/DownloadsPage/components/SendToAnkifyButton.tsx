@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
 import { useUserLocals } from '../../../lib/hooks/useUserLocals';
+import styles from '../DownloadsPage.module.css';
 
 interface Props {
   readonly uploadId: number | string;
@@ -71,17 +72,7 @@ export default function SendToAnkifyButton({ uploadId, describedBy }: Props) {
       disabled={disabled}
       aria-describedby={describedBy}
       title={title}
-      style={{
-        background: 'var(--color-bg-primary)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 'var(--radius-md)',
-        padding: '0.25rem 0.75rem',
-        fontSize: 'var(--text-sm)',
-        color: 'var(--color-text-secondary)',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        maxWidth: '100%',
-        overflowWrap: 'anywhere',
-      }}
+      className={dispatch.isSuccess ? styles.sendResult : styles.sendToAnki}
     >
       {label}
     </button>
