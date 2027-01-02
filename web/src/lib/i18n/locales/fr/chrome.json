@@ -12,7 +12,8 @@
     "skipToContent": "Aller au contenu",
     "sidebarLabel": "Navigation principale",
     "expand": "Développer",
-    "collapse": "Réduire"
+    "collapse": "Réduire",
+    "closeAccountMenu": "Fermer le menu du compte"
   },
   "theme": {
     "appearance": "Apparence",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "Ton offre",
-    "freePlan": "Offre gratuite"
+    "freePlan": "Offre gratuite",
+    "reached": "Limite mensuelle atteinte",
+    "resets": "Renouvellement le {{date}}",
+    "left": "Cartes restantes ce mois-ci",
+    "unavailable": "Impossible de charger le nombre de cartes utilisées. Recharge la page pour réessayer.",
+    "upgradeUnlimited": "Passe aux cartes illimitées"
   }
 }

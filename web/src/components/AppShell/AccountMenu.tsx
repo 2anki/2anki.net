@@ -27,9 +27,17 @@ import {
 import { ThemeSwitcher } from '../ThemeSwitcher/ThemeSwitcher';
 import { LanguagePicker } from '../LanguagePicker/LanguagePicker';
 import type { SidebarLocals } from './Sidebar';
+import CloseIcon from '../icons/CloseIcon';
+import UserCircleIcon from '../icons/UserCircleIcon';
+import ArrowRightOnRectangleIcon from '../icons/ArrowRightOnRectangleIcon';
+import ChevronRightIcon from '../icons/ChevronRightIcon';
+import ChatBubbleIcon from '../icons/ChatBubbleIcon';
+import BookOpenIcon from '../icons/BookOpenIcon';
+import DocumentIcon from '../icons/DocumentIcon';
+import SettingsIcon from '../icons/SettingsIcon';
+import { hasMonthlyCount, MonthlyCards } from './MonthlyCards';
 import styles from './AppShell.module.css';
 
-const NEAR_LIMIT_RATIO = 0.8;
 const LOW_CREDITS_THRESHOLD = 25;
 
 function describeRing(ring: BalanceRing | null, t: TFunction): string | null {
@@ -68,35 +76,15 @@ function AiGiftBalanceLine({
   );
 }
 
-interface CardUsageLineProps {
-  used: number;
-  limit: number;
-}
-
-function CardUsageLine({ used, limit }: Readonly<CardUsageLineProps>) {
-  const { t } = useTranslation();
-  const atLimit = used >= limit;
-  const approaching = !atLimit && used >= limit * NEAR_LIMIT_RATIO;
-  const heroClass =
-    approaching || atLimit
-      ? `${styles.identityUsageHero} ${styles.identityUsageWarning}`
-      : styles.identityUsageHero;
-  const restClass =
-    approaching || atLimit
-      ? `${styles.identityUsageRest} ${styles.identityUsageWarning}`
-      : styles.identityUsageRest;
-  return (
-    <span className={styles.identityUsage}>
-      <span className={heroClass}>{used}</span>
-      <span className={restClass}> / {t('nav.cardsThisMonth', { limit })}</span>
-    </span>
-  );
-}
-
 function AiCreditsLine({
   credits,
   giftActive,
-}: Readonly<{ credits: AiCreditsState | null; giftActive: boolean }>) {
+  onNavigate,
+}: Readonly<{
+  credits: AiCreditsState | null;
+  giftActive: boolean;
+  onNavigate: () => void;
+}>) {
   const { t, i18n } = useTranslation('aicredits');
 
   if (credits == null) {
@@ -135,7 +123,10 @@ function AiCreditsLine({
       {low && (
         <Link
           to="/account"
-          onClick={() => track('credits_sidebar_link_clicked')}
+          onClick={() => {
+            track('credits_sidebar_link_clicked');
+            onNavigate();
+          }}
           className={styles.identityUsageUpgrade}
         >
           {t('buyShort')}
@@ -273,13 +264,21 @@ export function AccountMenu({
     open
   );
   const pastDue = lapsedSubscription != null;
-  const planLabel = pastDue
-    ? t('account:planDetails.pastDue')
-    : getPlanLabel(locals);
   const usage = useCardUsage(isLoggedIn && !paying);
+  const planLabel =
+    paying || holdsDatedPass
+      ? getPlanLabel(locals)
+      : t('account:planDetails.free');
+  const showUsage = hasMonthlyCount(usage);
+  const showUpgrade =
+    showUsage &&
+    !paying &&
+    !holdsDatedPass &&
+    !pastDue &&
+    !checking &&
+    !locals?.autoSyncActive;
   const credits = useAiCredits(isLoggedIn);
   const giftBalance = useSignedInGiftBalance(isLoggedIn);
-  const showUsage = usage != null && !usage.unlimited && !usage.loading;
   const usageForRing = showUsage && usage ? usage : null;
   const ring = usage?.loading ? null : pickBalanceRing(usageForRing, credits);
   const ringDescription = describeRing(ring, t);
@@ -309,8 +308,11 @@ export function AccountMenu({
     });
   }, [open, lapsedSubscriptionId]);
 
-  const toggle = () => {
-    if (!open) track('account_menu_opened');
+  const toggle = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (!open) {
+      event.currentTarget.focus({ preventScroll: true });
+      track('account_menu_opened');
+    }
     setOpen((value) => !value);
   };
 
@@ -343,10 +345,18 @@ export function AccountMenu({
         aria-controls={panelId}
         onClick={toggle}
       >
-        {ring && <AvatarRing ring={ring} />}
-        <span className={styles.avatarInitial} aria-hidden="true">
-          {avatarInitial(email)}
+        <span className={styles.avatarFace} aria-hidden="true" data-hj-suppress>
+          {ring && <AvatarRing ring={ring} />}
+          <span className={styles.avatarInitial}>{avatarInitial(email)}</span>
         </span>
+        <span className={styles.accountLabel} aria-hidden="true">
+          {t('nav.account')}
+        </span>
+        <ChevronRightIcon
+          width={15}
+          height={15}
+          className={styles.accountChevron}
+        />
       </button>
       {open && (
         <dialog
@@ -358,30 +368,49 @@ export function AccountMenu({
           className={styles.accountPanel}
         >
           <div className={styles.accountHeader}>
-            <span
-              className={styles.identityEmail}
-              title={email ?? undefined}
-              data-hj-suppress
+            <div className={styles.identity}>
+              <span
+                className={styles.identityEmail}
+                title={email ?? undefined}
+                data-hj-suppress
+              >
+                {email ?? t('nav.account')}
+              </span>
+              {!checking &&
+                (paying || pastDue || holdsDatedPass || showUsage) && (
+                  <span className={styles.identityPlan}>
+                    {pastDue ? t('account:planDetails.pastDue') : planLabel}
+                  </span>
+                )}
+            </div>
+            <button
+              type="button"
+              className={styles.closeDrawer}
+              onClick={close}
+              aria-label={t('chrome:nav.closeAccountMenu')}
             >
-              {email ?? t('nav.account')}
-            </span>
-            {!checking && (
-              <span className={styles.identityPlan}>{planLabel}</span>
-            )}
+              <CloseIcon width={18} height={18} />
+            </button>
           </div>
           <div className={styles.accountBalance}>
             {showUsage && usage && (
-              <CardUsageLine
-                used={usage.cards_used}
-                limit={usage.cards_limit}
-              />
+              <MonthlyCards used={usage.cards_used} limit={usage.cards_limit} />
             )}
-            {paying && (
+            {usage?.unavailable && !paying && !pastDue && (
+              <span className={styles.identityUsage}>
+                {t('chrome:planCard.unavailable')}
+              </span>
+            )}
+            {(paying || usage?.unlimited) && (
               <span className={styles.identityUsage}>
                 {t('nav.accountMenu.cardsUnlimited')}
               </span>
             )}
-            <AiCreditsLine credits={credits} giftActive={giftBalance != null} />
+            <AiCreditsLine
+              credits={credits}
+              giftActive={giftBalance != null}
+              onNavigate={close}
+            />
             <AiGiftBalanceLine
               balance={giftBalance}
               afterPlanLine={showsAiCreditsLine(credits)}
@@ -397,7 +426,7 @@ export function AccountMenu({
                 {t('account:subscription.updatePayment')}
               </a>
             )}
-            {!paying && !pastDue && !checking && (
+            {showUpgrade && (
               <Link
                 to="/pricing/?from=avatar"
                 onClick={onUpgradeClick}
@@ -424,6 +453,9 @@ export function AccountMenu({
           </div>
           <div className={styles.accountGroup}>
             <Link to="/account" onClick={close} className={styles.accountRow}>
+              <span className={styles.rowIcon} aria-hidden="true">
+                <UserCircleIcon />
+              </span>
               {t('nav.account')}
             </Link>
             <Link
@@ -431,12 +463,15 @@ export function AccountMenu({
               onClick={close}
               className={styles.accountRow}
             >
+              <span className={styles.rowIcon} aria-hidden="true">
+                <SettingsIcon />
+              </span>
               {t('nav.accountMenu.cardSettings')}
             </Link>
           </div>
           <div className={styles.accountPreferences}>
             <ThemeSwitcher />
-            <LanguagePicker />
+            <LanguagePicker variant="menu" />
           </div>
           <div className={styles.accountGroup}>
             <Link
@@ -444,14 +479,25 @@ export function AccountMenu({
               onClick={close}
               className={styles.accountRow}
             >
+              <span className={styles.rowIcon} aria-hidden="true">
+                <BookOpenIcon />
+              </span>
               {t('nav.docs')}
             </Link>
             <Link to="/whats-new" onClick={close} className={styles.accountRow}>
+              <span className={styles.rowIcon} aria-hidden="true">
+                <DocumentIcon />
+              </span>
               {t('nav.whatsNew')}
             </Link>
             <Link to="/contact/" onClick={close} className={styles.accountRow}>
+              <span className={styles.rowIcon} aria-hidden="true">
+                <ChatBubbleIcon />
+              </span>
               {t('nav.contact')}
             </Link>
+          </div>
+          <div className={styles.accountLegal}>
             <Link to="/about/" onClick={close} className={styles.accountRow}>
               {t('nav.about')}
             </Link>
@@ -479,6 +525,9 @@ export function AccountMenu({
                 onLogOut(event);
               }}
             >
+              <span className={styles.rowIcon} aria-hidden="true">
+                <ArrowRightOnRectangleIcon />
+              </span>
               {t('nav.logout')}
             </a>
           </div>

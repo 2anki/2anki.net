@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
-import { useTheme } from '../../lib/hooks/useTheme';
 import { AccountMenu } from './AccountMenu';
 import { AiGiftCreditsPill } from '../AiGift/AiGiftCreditsPill';
 import type { SidebarLocals } from './Sidebar';
@@ -30,9 +29,6 @@ export function TopBar({
     if (isDrawerOpen) onCloseDrawer();
     else onOpenDrawer(event.currentTarget);
   };
-  const theme = useTheme();
-  const logoSrc =
-    theme === 'light' ? '/mascot/navbar-logo.png' : '/mascot/Notion 1.png';
   return (
     <header className={styles.topBar} lang={appLanguage}>
       <button
@@ -48,10 +44,11 @@ export function TopBar({
         <span aria-hidden="true" />
       </button>
       <a className={styles.mobileLogo} href="/" aria-label={t('nav.home')}>
-        <img src={logoSrc} alt="" />
+        <img src="/mascot/Notion 1.png" alt="" />
+        <span translate="no">2anki</span>
       </a>
       <div className={styles.topBarEnd}>
-        <AiGiftCreditsPill signedIn />
+        <AiGiftCreditsPill signedIn className={styles.giftPill} />
         <AccountMenu email={email} locals={locals} onLogOut={onLogOut} />
       </div>
     </header>

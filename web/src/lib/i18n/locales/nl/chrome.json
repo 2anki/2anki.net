@@ -12,7 +12,8 @@
     "skipToContent": "Ga naar inhoud",
     "sidebarLabel": "Hoofdnavigatie",
     "expand": "Uitklappen",
-    "collapse": "Inklappen"
+    "collapse": "Inklappen",
+    "closeAccountMenu": "Accountmenu sluiten"
   },
   "theme": {
     "appearance": "Weergave",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "Je plan",
-    "freePlan": "Gratis plan"
+    "freePlan": "Gratis plan",
+    "reached": "Maandlimiet bereikt",
+    "resets": "De teller wordt op {{date}} gereset",
+    "left": "Resterende kaarten deze maand",
+    "unavailable": "Het kaartgebruik kon niet worden geladen. Herlaad de pagina om het opnieuw te proberen.",
+    "upgradeUnlimited": "Upgrade voor onbeperkte kaarten"
   }
 }

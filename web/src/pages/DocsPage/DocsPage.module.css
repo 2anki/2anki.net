@@ -11,9 +11,11 @@
 .sidebarWrapper {
   display: none;
   position: sticky;
-  top: 1.5rem;
+  top: calc(1.5rem + var(--bar-height, 0px));
   align-self: start;
-  max-height: calc(100vh - 3rem - var(--cookie-banner-reserve, 0px));
+  max-height: calc(
+    100vh - 3rem - var(--bar-height, 0px) - var(--cookie-banner-reserve, 0px)
+  );
   overflow-y: auto;
   padding-inline-end: 0.5rem;
 }
@@ -168,7 +170,7 @@
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   margin: 2rem 0 0.75rem;
-  scroll-margin-top: 1.5rem;
+  scroll-margin-top: calc(1.5rem + var(--bar-height, 0px));
 }
 
 .markdown h1 {

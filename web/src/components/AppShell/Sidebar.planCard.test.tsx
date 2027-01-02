@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { track } from '../../lib/analytics/track';
 import { getCardUsage } from '../../lib/backend/getCardUsage';
 import { getSubscriptionStatus } from '../../lib/backend/getSubscriptionStatus';
 import { AppShell } from './AppShell';
+import { CARD_USAGE_QUERY_KEY } from '../../lib/hooks/useCardUsage';
 import { Sidebar, type SidebarLocals } from './Sidebar';
 
 vi.mock('../../lib/analytics/track', () => ({
@@ -314,4 +315,154 @@ describe('Sidebar plan card without an account', () => {
       screen.queryByRole('link', { name: 'Upgrade' })
     ).not.toBeInTheDocument();
   });
+});
+
+describe('Sidebar monthly allowance', () => {
+  it.each(['free', 'Auto Sync', 'failed renewal'])(
+    'refreshes an open %s tab with the account menu closed, dropping a late read from the previous month',
+    async (kind) => {
+      vi.useFakeTimers();
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      });
+      try {
+        vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+        const key = [...CARD_USAGE_QUERY_KEY, 42];
+        const locals = {
+          ...FREE,
+          autoSyncActive: kind === 'Auto Sync',
+          subscriptionInfo:
+            kind === 'failed renewal'
+              ? { email: 'learner@example.test' }
+              : null,
+        };
+        const previous = {
+          cards_used: kind === 'free' ? 80 : 100,
+          cards_limit: 100,
+          unlimited: false,
+        };
+        client.setQueryData(['userLocals'], { user: { id: 42 }, locals });
+        client.setQueryData(key, previous);
+        client.setQueryData(['aiGift', true], {
+          state: 'closed',
+          feedbackDue: false,
+        });
+        if (kind === 'failed renewal') {
+          client.setQueryData(['stripeSubscriptions'], {
+            subscriptions: [{ id: 'test', status: 'past_due' }],
+          });
+        }
+        const stale = Promise.withResolvers<typeof previous>();
+        const fresh = Promise.withResolvers<typeof previous>();
+        vi.mocked(getCardUsage)
+          .mockReturnValueOnce(stale.promise)
+          .mockReturnValueOnce(fresh.promise);
+        const view = render(
+          <QueryClientProvider client={client}>
+            <MemoryRouter initialEntries={['/downloads']}>
+              <AppShell
+                isLoggedIn
+                email="learner@example.test"
+                locals={locals}
+                features={{}}
+              >
+                <div>Content</div>
+              </AppShell>
+            </MemoryRouter>
+          </QueryClientProvider>
+        );
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        if (kind === 'free') {
+          expect(
+            screen.getByRole('region', { name: 'Your plan' })
+          ).toHaveTextContent('80 / 100');
+        } else {
+          expect(
+            screen.queryByRole('region', { name: 'Your plan' })
+          ).not.toBeInTheDocument();
+        }
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(31 * 86400000 - 1000);
+        });
+        expect(getCardUsage).not.toHaveBeenCalled();
+        const oldRead = client.refetchQueries({ queryKey: key });
+        expect(getCardUsage).toHaveBeenCalledTimes(1);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1010);
+        });
+        expect(getCardUsage).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByRole('button', { name: /^Account menu/ }));
+        const menu = screen.getByRole('dialog', { name: /^Account menu/ });
+        expect(screen.queryByText(/cards this month/)).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('link', { name: /Upgrade/ })
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByTestId('avatar-balance-ring')
+        ).not.toBeInTheDocument();
+        await act(async () => {
+          fresh.resolve({ ...previous, cards_used: 0 });
+          await vi.advanceTimersByTimeAsync(10);
+          stale.resolve(previous);
+          await oldRead;
+          await vi.advanceTimersByTimeAsync(10);
+        });
+        if (kind === 'free') {
+          expect(
+            screen.getByRole('region', { name: 'Your plan' })
+          ).toHaveTextContent('0 / 100');
+        }
+        expect(menu).toHaveTextContent('0 / 100 cards this month');
+        expect(within(menu).getByText(/^Resets /)).toHaveAttribute(
+          'datetime',
+          '2027-03-01T00:00:00.000Z'
+        );
+        view.unmount();
+      } finally {
+        client.clear();
+        vi.useRealTimers();
+      }
+    }
+  );
+
+  it('uses the next UTC month boundary in the local time zone', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-31T23:59:30Z'));
+      freeUsage(80);
+      renderSidebar(FREE);
+      const card = await screen.findByRole('region', { name: 'Your plan' });
+      const label = within(card).getByText(/^Resets /);
+      expect(label).toHaveAttribute('datetime', '2027-01-01T00:00:00.000Z');
+      expect(label.textContent).toContain(
+        new Date('2027-01-01T00:00:00Z').toLocaleString('en', {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      );
+      expect(within(card).getByText('Cards left this month')).toBeVisible();
+      expect(within(card).getByText('20')).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([100, 130])(
+    'explains why there are no more cards at %i',
+    async (used) => {
+      freeUsage(used);
+      renderSidebar(FREE);
+      const card = await screen.findByRole('region', { name: 'Your plan' });
+      expect(within(card).getByText('Monthly limit reached')).toBeVisible();
+      expect(
+        within(card).getByRole('link', { name: 'Upgrade for unlimited cards' })
+      ).toHaveAttribute('href', '/pricing/?from=sidebar');
+      expect(within(card).getByText(/^Resets /)).toBeVisible();
+      expect(
+        within(card).queryByText('Cards left this month')
+      ).not.toBeInTheDocument();
+    }
+  );
 });

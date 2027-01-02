@@ -12,7 +12,7 @@ import GlobeIcon from '../icons/GlobeIcon';
 import styles from './LanguagePicker.module.css';
 
 interface LanguagePickerProps {
-  readonly variant?: 'compact' | 'labeled';
+  readonly variant?: 'compact' | 'labeled' | 'menu';
 }
 
 function isSupportedLanguage(value: string): value is SupportedLanguage {
@@ -41,14 +41,17 @@ export function LanguagePicker({ variant = 'compact' }: LanguagePickerProps) {
       label: LANGUAGE_ENDONYMS[value],
     }));
 
-  if (variant === 'labeled') {
+  if (variant !== 'compact') {
+    const inMenu = variant === 'menu';
     return (
-      <div className={styles.labeledRow}>
+      <div className={inMenu ? styles.menuRow : styles.labeledRow}>
         <div>
           <label htmlFor={selectId} className={styles.rowLabel}>
             {t('language.label')}
           </label>
-          <p className={styles.rowDescription}>{t('language.description')}</p>
+          {!inMenu && (
+            <p className={styles.rowDescription}>{t('language.description')}</p>
+          )}
         </div>
         <div className={styles.field}>
           <span className={styles.globe} aria-hidden="true">

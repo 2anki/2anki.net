@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import { createElement } from 'react';
 
 import { useCardUsage } from './useCardUsage';
@@ -31,6 +35,41 @@ const usageRequests = (fetchMock: ReturnType<typeof stubFetch>) =>
 describe('useCardUsage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('does not show an unused allowance when the read is paused offline', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(['userLocals'], { user: { id: 1 }, locals: {} });
+    const fetchMock = stubFetch(
+      async () =>
+        new Response(
+          JSON.stringify({
+            cards_used: 24,
+            cards_limit: 100,
+            unlimited: false,
+          }),
+          { headers: { 'Content-Type': 'application/json' } }
+        )
+    );
+    const onlineBefore = onlineManager.isOnline();
+    try {
+      onlineManager.setOnline(false);
+      const { result, unmount } = renderHook(() => useCardUsage(true), {
+        wrapper: ({ children }) =>
+          createElement(QueryClientProvider, { client }, children),
+      });
+      expect(result.current?.loading).toBe(true);
+      expect(usageRequests(fetchMock)).toHaveLength(0);
+      onlineManager.setOnline(true);
+      await waitFor(() => expect(result.current?.loading).toBe(false));
+      expect(result.current?.cards_used).toBe(24);
+      unmount();
+    } finally {
+      onlineManager.setOnline(onlineBefore);
+      client.clear();
+    }
   });
 
   it('reports loading while the counts are on their way', () => {

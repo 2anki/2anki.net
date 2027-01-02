@@ -128,6 +128,17 @@ describe('AccountMenu trigger', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('focuses the close control and returns focus to the account button', () => {
+    renderMenu();
+    const trigger = screen.getByRole('button', { name: /^Account menu/ });
+    fireEvent.click(trigger);
+    const close = screen.getByRole('button', { name: 'Close account menu' });
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('closes when clicking outside the menu', () => {
     renderMenu();
     openMenu();
@@ -232,7 +243,7 @@ describe('AccountMenu header and balance', () => {
   it('shows Free with the usage counter and an Upgrade button for free users', async () => {
     renderMenu();
     openMenu();
-    expect(screen.getByText('Free')).toBeInTheDocument();
+    expect(await screen.findByText('Free')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('23')).toBeInTheDocument());
     expect(screen.getByText('/ 100 cards this month')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
@@ -241,10 +252,10 @@ describe('AccountMenu header and balance', () => {
     );
   });
 
-  it('tracks the avatar upgrade click', () => {
+  it('tracks the avatar upgrade click', async () => {
     renderMenu();
     openMenu();
-    fireEvent.click(screen.getByRole('link', { name: 'Upgrade' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Upgrade' }));
     expect(track).toHaveBeenCalledWith('upgrade_clicked', { source: 'avatar' });
   });
 
@@ -410,6 +421,7 @@ describe('AccountMenu AI credits line', () => {
     expect(link).toHaveAttribute('href', '/account');
     fireEvent.click(link);
     expect(track).toHaveBeenCalledWith('credits_sidebar_link_clicked');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows the zero-state copy with a buy link when exhausted', async () => {
@@ -803,7 +815,7 @@ describe('AccountMenu after a failed renewal', () => {
     expect(getSubscriptionStatus).not.toHaveBeenCalled();
   });
 
-  it('keeps Free and Upgrade for someone who has never paid, with no Stripe read', () => {
+  it('keeps Free and Upgrade for someone who has never paid, with no Stripe read', async () => {
     renderMenu({
       locals: {
         patreon: false,
@@ -814,7 +826,7 @@ describe('AccountMenu after a failed renewal', () => {
     openMenu();
 
     expect(getSubscriptionStatus).not.toHaveBeenCalled();
-    expect(screen.getByText('Free')).toBeVisible();
+    expect(await screen.findByText('Free')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Upgrade' })).toBeVisible();
   });
 
@@ -841,7 +853,7 @@ describe('AccountMenu after a failed renewal', () => {
 
     expect(await screen.findByText('100')).toBeVisible();
     expect(getSubscriptionStatus).not.toHaveBeenCalled();
-    expect(screen.getByText('Free')).toBeVisible();
+    expect(await screen.findByText('Free')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Upgrade' })).toBeVisible();
   });
 
@@ -898,5 +910,61 @@ describe('AccountMenu after a failed renewal', () => {
     expect(getSubscriptionStatus).not.toHaveBeenCalled();
     expect(screen.getByText(label)).toBeVisible();
     expect(screen.queryByText('Payment failed')).not.toBeInTheDocument();
+  });
+});
+
+describe('AccountMenu monthly allowance', () => {
+  it('never presents a failed read as an unused allowance', async () => {
+    vi.mocked(getCardUsage).mockResolvedValueOnce(null);
+    renderMenu();
+    openMenu();
+    expect(
+      await screen.findByText(
+        'Couldn’t load card usage. Reload the page to try again.'
+      )
+    ).toBeVisible();
+    expect(screen.queryByText(/cards this month/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('avatar-balance-ring')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Resets /)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('respects unlimited access even if the plan has not caught up', async () => {
+    const request =
+      Promise.withResolvers<Awaited<ReturnType<typeof getCardUsage>>>();
+    vi.mocked(getCardUsage).mockReturnValueOnce(request.promise);
+    renderMenu();
+    openMenu();
+    await waitFor(() => expect(getCardUsage).toHaveBeenCalled());
+    expect(screen.queryByText('Free')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
+    request.resolve({ cards_used: 0, cards_limit: 100, unlimited: true });
+    expect(await screen.findByText('Unlimited cards')).toBeVisible();
+    expect(screen.queryByTestId('avatar-balance-ring')).not.toBeInTheDocument();
+    expect(screen.queryByText('Free')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the personal limit and remaining cards, without selling another plan to Auto Sync users', async () => {
+    vi.mocked(getCardUsage).mockResolvedValueOnce({
+      cards_used: 60,
+      cards_limit: 65,
+      unlimited: false,
+    });
+    renderMenu({ locals: { autoSyncActive: true } });
+    openMenu();
+    expect(await screen.findByText('/ 65 cards this month')).toBeVisible();
+    expect(screen.getByText('Cards left this month')).toBeVisible();
+    expect(screen.getByText('5')).toBeVisible();
+    expect(screen.getByText(/^Resets /)).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
   });
 });

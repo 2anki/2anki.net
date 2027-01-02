@@ -1,5 +1,6 @@
 import React, { ReactNode, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { CardMonthProvider } from '../../lib/limits/CardMonth';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { PageLayout } from '../Layout/PageLayout';
 import { SidebarFeatures, SidebarLocals } from './Sidebar';
@@ -55,17 +56,19 @@ export function AppShell({
 
   if (useSidebar) {
     return (
-      <SidebarLayout
-        email={email}
-        emailVerified={emailVerified}
-        locals={locals}
-        features={features}
-        onLogOut={onLogOut}
-        error={shownError}
-      >
-        <CookieBanner />
-        {children}
-      </SidebarLayout>
+      <CardMonthProvider>
+        <SidebarLayout
+          email={email}
+          emailVerified={emailVerified}
+          locals={locals}
+          features={features}
+          onLogOut={onLogOut}
+          error={shownError}
+        >
+          <CookieBanner />
+          {children}
+        </SidebarLayout>
+      </CardMonthProvider>
     );
   }
 

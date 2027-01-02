@@ -110,3 +110,24 @@
 .compact .select {
   font-size: var(--text-xs);
 }
+
+.menuRow .rowLabel {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-normal);
+}
+.menuRow .field {
+  min-width: 0;
+  width: min(184px, 100%);
+}
+.menuRow .select {
+  width: 100%;
+  background: var(--color-bg-tertiary);
+  border-color: transparent;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .menuRow .select {
+    min-height: 40px;
+  }
+}

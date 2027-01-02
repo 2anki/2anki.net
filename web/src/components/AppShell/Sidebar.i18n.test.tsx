@@ -127,7 +127,7 @@ describe('Sidebar in German', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('translates the visible collapse and expand rail label in German', () => {
+  it('translates the collapse and expand button names and tooltips in German', () => {
     renderWithProviders(<Sidebar {...sidebarProps} />);
     const rail = screen.getByRole('button', {
       name: deChrome.nav.collapseSidebar,
@@ -135,6 +135,7 @@ describe('Sidebar in German', () => {
 
     expect(deChrome.nav.collapse).not.toBe('Collapse');
     expect(rail).toHaveTextContent(deChrome.nav.collapse);
+    expect(rail).toHaveAttribute('title', deChrome.nav.collapseSidebar);
 
     fireEvent.click(rail);
 
@@ -142,6 +143,7 @@ describe('Sidebar in German', () => {
     expect(
       screen.getByRole('button', { name: deChrome.nav.expandSidebar })
     ).toHaveTextContent(deChrome.nav.expand);
+    expect(rail).toHaveAttribute('title', deChrome.nav.expandSidebar);
   });
 
   it('translates the skip link in the layout', () => {

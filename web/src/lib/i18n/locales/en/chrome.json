@@ -12,7 +12,8 @@
     "skipToContent": "Skip to content",
     "sidebarLabel": "Main navigation",
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "closeAccountMenu": "Close account menu"
   },
   "theme": {
     "appearance": "Appearance",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "Your plan",
-    "freePlan": "Free plan"
+    "freePlan": "Free plan",
+    "reached": "Monthly limit reached",
+    "resets": "Resets {{date}}",
+    "left": "Cards left this month",
+    "unavailable": "Couldn’t load card usage. Reload the page to try again.",
+    "upgradeUnlimited": "Upgrade for unlimited cards"
   }
 }
