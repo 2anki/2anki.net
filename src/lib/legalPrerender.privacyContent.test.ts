@@ -1,6 +1,17 @@
+import {
+  CARD_MODEL_PROVIDER_IDS,
+  type CardModelProviderId,
+} from './claude/providers/CardModelProvider';
 import { legalPrerenderFor } from './legalPrerender';
 
 const SHELL = '<html><head></head><body><div id="root"></div></body></html>';
+
+const SERVICE_PROVIDER_ROW: Record<CardModelProviderId, string> = {
+  anthropic: 'Claude (Anthropic)',
+  openai: 'OpenAI',
+  gemini: 'Gemini (Google)',
+  mistral: 'Mistral AI',
+};
 
 describe('legalPrerenderFor with the shipped privacy page', () => {
   it('states that inactive accounts are deleted after the warned date', () => {
@@ -29,11 +40,60 @@ describe('legalPrerenderFor with the shipped privacy page', () => {
     expect(html).toContain('https://openai.com/enterprise-privacy/');
   });
 
-  it('says AI content goes to OpenAI instead of Anthropic only for someone who picked it', () => {
+  it('lists Gemini as a service provider used only when a user picks it, with logging off', () => {
+    const html = legalPrerenderFor('/documentation/reference/privacy', SHELL);
+
+    expect(html).toContain('<td>Gemini (Google)</td>');
+    expect(html).toContain(
+      'used only when you pick Gemini as your AI provider on your account page'
+    );
+    expect(html).toContain('with request logging turned off');
+    expect(html).toContain('may process them in any country');
+    expect(html).toContain('https://aistudio.google.com/docs/terms');
+  });
+
+  it('lists Mistral as a service provider used only when a user picks it, hosted in the EU by default', () => {
+    const html = legalPrerenderFor('/documentation/reference/privacy', SHELL);
+
+    expect(html).toContain('<td>Mistral AI</td>');
+    expect(html).toContain(
+      'used only when you pick Mistral as your AI provider on your account page'
+    );
+    expect(html).toContain(
+      "Mistral doesn't use 2anki's API calls to train its models"
+    );
+    expect(html).toContain('in the European Union by default');
+    expect(html).toContain(
+      'https://legal.mistral.ai/terms/data-processing-addendum'
+    );
+  });
+
+  it('claims no zero data retention for Mistral', () => {
+    const html =
+      legalPrerenderFor('/documentation/reference/privacy', SHELL) ?? '';
+    const mistralStart = html.indexOf('<td>Mistral AI</td>');
+    expect(mistralStart).toBeGreaterThan(-1);
+    const fromMistral = html.slice(mistralStart);
+    const mistralRow = fromMistral.slice(0, fromMistral.indexOf('</tr>'));
+
+    expect(mistralRow).toContain('keeps requests for a time to detect abuse');
+    expect(mistralRow).not.toMatch(/zero data retention|doesn.{1,6}t keep/i);
+  });
+
+  it.each(CARD_MODEL_PROVIDER_IDS)(
+    'names the %s card model provider in the service providers table',
+    (providerId) => {
+      const html = legalPrerenderFor('/documentation/reference/privacy', SHELL);
+
+      expect(html).toContain(`<td>${SERVICE_PROVIDER_ROW[providerId]}</td>`);
+    }
+  );
+
+  it('says AI content goes to another provider instead of Anthropic only for someone who picked it', () => {
     const html = legalPrerenderFor('/documentation/reference/privacy', SHELL);
 
     expect(html).toContain(
-      'go to Claude (Anthropic), or to OpenAI if you picked it as your AI provider, to build your cards'
+      'go to Claude (Anthropic), or to OpenAI, Gemini (Google) or Mistral AI if you picked one as your AI provider, to build your cards'
     );
   });
 });
