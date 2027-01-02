@@ -83,7 +83,16 @@ function protectLiteralAngles(text: string): string {
           closedParagraph != null &&
           text.slice(closedParagraph, index).trim() === '>';
         if (paragraph != null) markup.add(paragraph);
-        if (adjacent || paragraph != null || pending.get('div')?.tags.length)
+        const items = pending.get('li')?.tags;
+        const item = items?.[items.length - 1];
+        const startsItem =
+          item != null && /^<li\b[^>]*>\s*$/i.test(text.slice(item, index));
+        if (
+          adjacent ||
+          startsItem ||
+          paragraph != null ||
+          pending.get('div')?.tags.length
+        )
           markup.add(index);
         paragraph = index;
         closedParagraph = undefined;

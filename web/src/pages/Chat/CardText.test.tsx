@@ -241,6 +241,22 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain('Examples' + expression);
   });
 
+  it('closes the paragraph at the end of its list item and keeps a typed return literal', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<p>Examples<ul><li><p>Identity</li></ul>',
+            back: '<p>const id = <P>(x: P): P => x</p>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain('ExamplesIdentity');
+    expect(container.textContent).toContain('const id = <P>(x: P): P => x');
+    expect(container.textContent).not.toContain('<p>');
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
