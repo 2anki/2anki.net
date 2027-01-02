@@ -141,12 +141,10 @@ describe('landing page translations', () => {
   );
 
   it.each(NON_ENGLISH_LOCALES)(
-    'has every landing page key English has in %s',
+    'has every landing key English has in %s',
     (locale) => {
       const localized = flatten(landingIn(locale));
-      const missing = [...english.keys()].filter(
-        (key) => key.startsWith('pages.') && !localized.has(key)
-      );
+      const missing = [...english.keys()].filter((key) => !localized.has(key));
       expect(missing).toEqual([]);
     }
   );
