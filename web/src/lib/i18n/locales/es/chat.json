@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "Nuevo chat",
-    "empty": "Aún no hay conversaciones. Empieza una abajo.",
+    "empty": "Aún no hay chats.",
     "closeConversations": "Cerrar conversaciones",
     "conversations": "Conversaciones",
     "conversationTitle": "Título de la conversación",
@@ -19,12 +19,16 @@
     "rename": "Renombrar",
     "delete": "Eliminar",
     "justNow": "hace un momento",
-    "deleteAllChats": "Eliminar todos los chats"
+    "deleteAllChats": "Eliminar todos los chats",
+    "search": "Buscar chats",
+    "noResults": "No se encontraron chats",
+    "loadError": "No se pudieron cargar tus chats."
   },
   "message": {
     "showLess": "Ver menos",
     "showFull": "Ver el mensaje completo",
-    "userMessage": "Mensaje del usuario"
+    "userMessage": "Mensaje del usuario",
+    "attached": "Archivo adjunto"
   },
   "composer": {
     "writingCards": "Escribiendo tus tarjetas",
@@ -37,17 +41,20 @@
     "remove": "Quitar archivo",
     "attachFiles": "Adjuntar archivos",
     "attachmentRetention": "Los adjuntos se conservan 90 días",
-    "studyingPlaceholder": "¿Qué estás estudiando?",
+    "studyingPlaceholder": "Haz una pregunta o pega tus apuntes para crear tarjetas",
     "messageInput": "Campo del mensaje",
     "sendMessage": "Enviar mensaje",
     "fileOnlyPrompt_one": "Crea tarjetas a partir del archivo adjunto.",
     "fileOnlyPrompt_other": "Crea tarjetas a partir de los archivos adjuntos.",
     "region": "Redactor de chat con zona para soltar archivos",
-    "scrollToBottom": "Ir al final"
+    "scrollToBottom": "Ir al final",
+    "followUp": "Haz otra pregunta o pide cambios",
+    "preparing": "Preparando archivos"
   },
   "heading": {
     "withFile": "¿Qué te gustaría hacer con este archivo?",
-    "studying": "¿Qué estás estudiando?"
+    "studying": "¿Qué estás estudiando?",
+    "handoff": "Adjunta el archivo aquí para que el chat pueda leerlo."
   },
   "errors": {
     "cantAttachOne": "No se puede adjuntar {{name}}. Adjunta un PDF, una imagen, un documento de Word (.docx), un ZIP o un archivo Markdown o de texto.",
@@ -70,7 +77,10 @@
     "addTags": "No se pudieron añadir las etiquetas. Inténtalo de nuevo.",
     "deckGenerate": "No se pudo generar el mazo. Inténtalo de nuevo.",
     "aiProviderChanged": "Cambiaste de proveedor de IA, así que este archivo no se convirtió. Vuelve a subirlo.",
-    "aiProviderUnavailable": "El proveedor de IA que elegiste no está disponible ahora mismo. No se usaron créditos. Elige otro en la página de tu cuenta."
+    "aiProviderUnavailable": "El proveedor de IA que elegiste no está disponible ahora mismo. No se usaron créditos. Elige otro en la página de tu cuenta.",
+    "attachmentEmpty": "Uno o más archivos no tenían texto legible. Envía menos archivos, adjunta un PDF o pega el texto.",
+    "tooLong": "Divide tu mensaje en partes de hasta 100 000 caracteres.",
+    "interrupted": "La respuesta se interrumpió. Revisa el historial antes de volver a enviar el mensaje."
   },
   "tags": {
     "success_one": "Etiquetas añadidas a {{count}} tarjeta",

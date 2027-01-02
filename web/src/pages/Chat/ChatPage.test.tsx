@@ -42,7 +42,7 @@ vi.mock('../../lib/backend/api', () => ({
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
-import { del, get, post, postMultipart } from '../../lib/backend/api';
+import { del, get, patch, post, postMultipart } from '../../lib/backend/api';
 import { track } from '../../lib/analytics/track';
 
 const mockPost = post as ReturnType<typeof vi.fn>;
@@ -462,6 +462,17 @@ describe('ChatPage — query-param handling', () => {
       })
     ).toBeInTheDocument();
   });
+
+  it('clears the upload context for a new chat', () => {
+    renderChatPage('/chat?from=upload&filename=Biology.epub');
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(screen.getByRole('textbox', { name: 'Message input' })).toHaveValue(
+      ''
+    );
+    expect(
+      screen.getByRole('heading', { name: 'What are you studying?' })
+    ).toBeInTheDocument();
+  });
 });
 
 describe('ChatPage — mobile conversation drawer', () => {
@@ -508,11 +519,23 @@ describe('ChatPage — mobile conversation drawer', () => {
 
   it('closes the drawer when the scrim is tapped', () => {
     renderChatPage();
-    fireEvent.click(getPastChats());
-    fireEvent.click(
-      screen.getByLabelText('Close conversations', { selector: 'button' })
-    );
+    const opener = getPastChats();
+    // jsdom uses the desktop breakpoint and cannot focus a hidden button.
+    opener.parentElement!.style.display = 'flex';
+    expect(opener).toBeVisible();
+    fireEvent.click(opener);
+    const drawer = screen.getByRole('dialog', { name: 'Conversations' });
+    expect(
+      within(drawer).getByRole('button', { name: 'New chat' })
+    ).toHaveFocus();
+    const scrim = screen.getByLabelText('Close conversations', {
+      selector: 'button',
+    });
+    scrim.style.display = 'block';
+    fireEvent.click(scrim);
     expect(queryDrawerScrim()).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+    expect(opener).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('closes the drawer after selecting a conversation', async () => {
@@ -709,6 +732,196 @@ describe('ChatPage — conversation selection', () => {
     await waitFor(() => expect(mockPost).toHaveBeenCalled());
     expect(mockPost.mock.calls[0][1]).toMatchObject({ conversationId: 2 });
   });
+
+  it('lets the user retry a failed history request without leaving the page', async () => {
+    mockGet.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+      conversations: [{ id: 1, title: 'Alpha', updatedAt: '2026-06-10' }],
+    });
+    renderChatPage();
+    const sidebar = screen.getByRole('complementary');
+    fireEvent.click(
+      await within(sidebar).findByRole('button', { name: 'Retry' })
+    );
+    expect(await within(sidebar).findByText('Alpha')).toBeInTheDocument();
+    expect(within(sidebar).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps a deleted chat out of a late history retry while loading the other chats', async () => {
+    const history = deferred<unknown>();
+    mockGet
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValueOnce(history.promise);
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Reply', conversationId: 1 } },
+      ])
+    );
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    const sidebar = within(screen.getByRole('complementary'));
+    await sidebar.findByRole('button', { name: 'Retry' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Alpha' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await sidebar.findByText('Alpha');
+    fireEvent.click(sidebar.getByRole('button', { name: 'Retry' }));
+    expect(sidebar.getByText('Loading')).toBeInTheDocument();
+    fireEvent.click(
+      sidebar.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Alpha',
+      })
+    );
+    fireEvent.click(sidebar.getByRole('menuitem', { name: 'Delete' }));
+    expect(mockDel).toHaveBeenCalledWith('/api/chat/conversations/1', {
+      redirect: false,
+    });
+    expect(sidebar.queryByText('Alpha')).not.toBeInTheDocument();
+
+    history.resolve({
+      conversations: [
+        { id: 1, title: 'Alpha', updatedAt: '2026-06-10' },
+        { id: 2, title: 'Beta', updatedAt: '2026-06-09' },
+      ],
+    });
+    expect(await sidebar.findByText('Beta')).toBeInTheDocument();
+    expect(sidebar.queryByText('Alpha')).not.toBeInTheDocument();
+  });
+
+  it('retries the requested chat without losing the draft on failure', async () => {
+    const first = deferred<unknown>();
+    const load = vi
+      .fn()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(detail(1, 'Alpha', 'Alpha question'));
+    mockConversations({ '/api/chat/conversations/1': load });
+    renderChatPage();
+    const input = screen.getByRole('textbox', { name: 'Message input' });
+    fireEvent.change(input, { target: { value: 'Unsent question' } });
+    fireEvent.click(await screen.findByText('Alpha'));
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    first.reject(new Error('offline'));
+    const alert = await screen.findByRole('alert');
+    expect(input).toHaveValue('Unsent question');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Alpha question')).toBeInTheDocument();
+  });
+
+  it('lists a late first reply without switching away from the selected chat', async () => {
+    const reply = deferred<unknown>();
+    mockPost.mockReturnValueOnce(reply.promise);
+    mockConversations({
+      '/api/chat/conversations/2': () =>
+        Promise.resolve(detail(2, 'Beta', 'Beta question')),
+    });
+    renderChatPage();
+    await screen.findByText('Beta');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Other topic' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    fireEvent.click(screen.getByText('Beta'));
+    await screen.findByText('Beta question');
+    reply.resolve(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Late reply', conversationId: 3 } },
+      ])
+    );
+    await screen.findByText('Other topic');
+    expect(
+      within(rowFor('Beta')).getByRole('button', { current: true })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Beta question')).toBeInTheDocument();
+  });
+
+  it('rolls back only the failed rename when another chat has been deleted', async () => {
+    const rename = deferred<Response>();
+    vi.mocked(patch).mockReturnValueOnce(rename.promise);
+    mockDel.mockResolvedValueOnce({ ok: true });
+    mockConversations({});
+    renderChatPage();
+    await screen.findByText('Alpha');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Alpha',
+      })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    const input = screen.getByRole('textbox', { name: 'Conversation title' });
+    fireEvent.change(input, { target: { value: 'Updated' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Beta',
+      })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    rename.reject(new Error('offline'));
+    expect(await screen.findByText('Alpha')).toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+  });
+
+  it('marks a file that was part of a saved question', async () => {
+    const chat = detail(1, 'Alpha', 'Review my notes');
+    mockConversations({
+      '/api/chat/conversations/1': () =>
+        Promise.resolve({
+          ...chat,
+          messages: [{ ...chat.messages[0], hadAttachments: true }],
+        }),
+    });
+    renderChatPage();
+    fireEvent.click(await screen.findByText('Alpha'));
+    expect(await screen.findByText('File attached')).toBeInTheDocument();
+  });
+
+  it.each([
+    { deckName: undefined, expected: 'Renamed chat' },
+    { deckName: 'Saved deck', expected: 'Saved deck' },
+  ])(
+    'suggests $expected for a reloaded deck after a rename',
+    async ({ deckName, expected }) => {
+      const chat = detail(1, 'Alpha', 'Make cards');
+      mockConversations({
+        '/api/chat/conversations/1': () =>
+          Promise.resolve({
+            ...chat,
+            messages: [
+              ...chat.messages,
+              {
+                role: 'assistant',
+                content: 'Cards',
+                deckName,
+                cards: [{ front: 'Question', back: 'Answer' }],
+              },
+            ],
+          }),
+      });
+      vi.mocked(patch).mockResolvedValueOnce(
+        new Response(null, { status: 204 })
+      );
+      renderChatPage();
+      fireEvent.click(await screen.findByText('Alpha'));
+      await screen.findByText('Question');
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Conversation actions',
+          description: 'Alpha',
+        })
+      );
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+      const input = screen.getByRole('textbox', { name: 'Conversation title' });
+      fireEvent.change(input, { target: { value: 'Renamed chat' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      fireEvent.click(screen.getByRole('button', { name: 'Download deck' }));
+      expect(screen.getByRole('textbox', { name: 'Deck name' })).toHaveValue(
+        expected
+      );
+    }
+  );
 
   it('keeps a new chat when an earlier selection returns late', async () => {
     const alpha = deferred<unknown>();

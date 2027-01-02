@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
+import sanitizeHtml from 'sanitize-html';
 import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 import UsersRepository from '../../data_layer/UsersRepository';
 import { CheckMonthlyCardLimitUseCase } from '../users/CheckMonthlyCardLimitUseCase';
@@ -25,6 +26,217 @@ export interface ChatDeckInput {
   templateSlug?: string | null;
   userId: string | number;
   isPaying: boolean;
+}
+
+// A slash after a punctuation mark may be the end of a regex. A
+// candidate cannot run past the closing parenthesis of the function.
+function regexFitsParameter(text: string, slash: number): boolean {
+  let groups = 0;
+  let inClass = false;
+  for (let i = slash + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\n' || ch === '<') return false;
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (ch === '[') inClass = true;
+    if (ch === ']') inClass = false;
+    if (inClass) continue;
+    if (ch === '/') return true;
+    if (ch === '(') groups++;
+    if (ch === ')') {
+      if (groups === 0) return false;
+      groups--;
+    }
+  }
+  return false;
+}
+
+// An arrow must follow the balanced parameter list. A later example
+// in a numbered paragraph, such as (1) f(x) => x, is separate text.
+function beginsArrowSignature(suffix: string): boolean {
+  if (/^>\s*\([^()\n]*\)\s*(?::[^=\n]+)?=>/.test(suffix)) return true;
+  const start = /^>\s*\(/.exec(suffix);
+  if (!start) return false;
+  let depth = 1;
+  let quote = '';
+  let inClass = false;
+  let previous = '';
+  for (let i = start[0].length; i < suffix.length; i++) {
+    const ch = suffix[i];
+    if (ch === '\n' || ch === '<') return false;
+    if (ch === '\\') {
+      // Escaped punctuation in strings and regular expression defaults
+      // does not open or close the parameter list.
+      i++;
+    } else if (quote) {
+      if (quote === '/' && ch === '[') inClass = true;
+      if (quote === '/' && ch === ']') inClass = false;
+      if (ch === quote && !inClass) quote = '';
+    } else if (
+      ch === '/' &&
+      /[=(,?|:]/.test(previous) &&
+      !suffix.startsWith('//', i) &&
+      !suffix.startsWith('/*', i) &&
+      regexFitsParameter(suffix, i)
+    ) {
+      // A default or call argument can start with a regex literal.
+      quote = '/';
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+      if (depth === 0) return /^\s*(?::[^=\n]+)?=>/.test(suffix.slice(i + 1));
+    }
+    if (!/\s/.test(ch)) previous = ch;
+  }
+  return false;
+}
+
+// Keep comparisons and generic types literal. Only an opening tag with a
+// closing partner, or a void element such as <br>, needs HTML parsing.
+// This is a text preservation step, never the sanitizer.
+function protectLiteralAngles(text: string): string {
+  const markup = new Set<number>();
+  let paragraph: number | undefined;
+  let closedParagraph: number | undefined;
+  const pending = new Map<string, { tags: number[]; types: number[] }>();
+  for (const match of text.matchAll(/<(\/?)([a-z][\w-]*)(?=[\s/>])/gi)) {
+    const [token, slash, name] = match;
+    const tag = name.toLowerCase();
+    const index = match.index;
+    // A comparison or type parameter in a code sample must not consume
+    // the closing tag of its surrounding paragraph.
+    const inCode =
+      pending.get('code')?.tags.length || pending.get('kbd')?.tags.length;
+    const key = tag === 'p' && inCode ? 'code:p' : tag;
+    const stack = pending.get(key) ?? { tags: [], types: [] };
+    if (slash) {
+      // Prefer an actual opener to a possible type argument. For example,
+      // <I>List<I></i> has just one formatting pair, regardless of case.
+      const start = stack.tags.pop() ?? stack.types.pop();
+      if (start != null) markup.add(start);
+      if (tag === 'code' || tag === 'kbd') pending.delete('code:p');
+      // Only an adjacent opener at this level can use a just-closed
+      // block as evidence of an implicit paragraph.
+      if (key === 'p' || /^(div|ol|ul)$/.test(tag)) {
+        paragraph = undefined;
+        closedParagraph = index + token.length;
+      }
+      continue;
+    }
+    const suffix = text.slice(index + token.length);
+    if (/^\s+[&|]/.test(suffix)) continue;
+    const followsWord = /[\w$]/.test(text[index - 1] ?? '');
+    const typeArgument =
+      /^[A-Z]/.test(name) &&
+      suffix.startsWith('>') &&
+      (followsWord || (name === 'P' && beginsArrowSignature(suffix)));
+    if (
+      /^(br|hr|wbr)$/.test(tag) ||
+      (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
+    ) {
+      markup.add(index);
+      continue;
+    }
+    // Infer paragraph boundaries only from plausible HTML openers and
+    // adjacent siblings. The explicit matching stack can include comparisons.
+    if (!inCode && !typeArgument && /^(?:\s*>|\s+[\w:.-]+\s*=)/.test(suffix)) {
+      if (tag === 'p') {
+        const adjacent =
+          closedParagraph != null &&
+          text.slice(closedParagraph, index).trim() === '>';
+        if (paragraph != null) markup.add(paragraph);
+        const items = pending.get('li')?.tags;
+        const item = items?.[items.length - 1];
+        const startsItem =
+          item != null && /^<li\b[^>]*>\s*$/i.test(text.slice(item, index));
+        if (
+          adjacent ||
+          startsItem ||
+          paragraph != null ||
+          pending.get('div')?.tags.length
+        )
+          markup.add(index);
+        paragraph = index;
+        closedParagraph = undefined;
+      } else if (/^(div|ol|ul)$/.test(tag) && paragraph != null) {
+        markup.add(paragraph);
+        paragraph = undefined;
+      } else if (/^(li|rt|rp|rb|rtc)$/.test(tag)) {
+        const previous = stack.tags[stack.tags.length - 1];
+        const parent =
+          tag === 'li'
+            ? pending.get('ul')?.tags.length || pending.get('ol')?.tags.length
+            : pending.get('ruby')?.tags.length;
+        if (previous != null) markup.add(previous);
+        if (previous != null || parent) markup.add(index);
+      }
+    }
+    (typeArgument ? stack.types : stack.tags).push(index);
+    pending.set(key, stack);
+  }
+  return text.replace(/<(?=[a-z])/gi, (_, index: number) =>
+    markup.has(index) ? '<' : '&lt;'
+  );
+}
+
+// Anki renders these fields as HTML. Keep only static formatting, mirroring
+// CardText in the web preview. The exporter escapes MCQ options separately.
+function safeField(text: string): string {
+  return sanitizeHtml(protectLiteralAngles(text), {
+    allowedTags: [
+      'ruby',
+      'rt',
+      'rp',
+      'rb',
+      'rtc',
+      'b',
+      'strong',
+      'i',
+      'em',
+      'u',
+      's',
+      'del',
+      'sub',
+      'sup',
+      'code',
+      'kbd',
+      'mark',
+      'small',
+      'bdi',
+      'br',
+      'p',
+      'div',
+      'ul',
+      'ol',
+      'li',
+    ],
+    allowedAttributes: {},
+    nonTextTags: [
+      'script',
+      'style',
+      'textarea',
+      'option',
+      'xmp',
+      'svg',
+      'math',
+      'noscript',
+      'template',
+      'object',
+      'iframe',
+      'audio',
+      'video',
+      'canvas',
+      'form',
+      'button',
+      'select',
+    ],
+    nestingLimit: 32,
+  });
 }
 
 function isMcqCard(card: ChatDeckCard): boolean {
@@ -133,7 +345,7 @@ export class ChatDeckUseCase {
           },
           cards: normalizedCards.map((c, index) => {
             const base = {
-              name: c.front,
+              name: safeField(c.front),
               tags: c.tags ?? [],
               number: index,
               enableInput: false,
@@ -143,7 +355,7 @@ export class ChatDeckUseCase {
             if (isMcqCard(c)) {
               return {
                 ...base,
-                back: c.rationale ?? '',
+                back: safeField(c.rationale ?? ''),
                 cloze: false,
                 mcq: true,
                 options: c.options,
@@ -152,7 +364,7 @@ export class ChatDeckUseCase {
             }
             return {
               ...base,
-              back: c.back,
+              back: safeField(c.back),
               cloze: looksLikeCloze(c.front),
             };
           }),

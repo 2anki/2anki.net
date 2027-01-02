@@ -251,6 +251,40 @@ describe('TagCardsUseCase persisting tags to the conversation', () => {
     return latest?.content;
   }
 
+  it('keeps multiple-choice answers, rationale and basic cards when adding tags', async () => {
+    const { client } = fakeAnthropicReplying('[["alphabet"],["math"]]');
+    const mcq = {
+      front: 'First letter?',
+      options: ['A', 'B', 'C', 'D'],
+      correct_index: 0,
+      rationale: 'A comes first.',
+    };
+    const basic = { front: '2 + 2', back: '4' };
+    const { repo } = await conversationWithAssistantReply(
+      `Quiz.\nDeck: Mixed\n\`\`\`json\n${JSON.stringify([mcq, basic])}\n\`\`\`\nEnd.`
+    );
+    const result = await new TagCardsUseCase(client, repo).execute({
+      cards: [{ front: mcq.front, back: '' }, basic],
+      userId: 7,
+      conversationId: 13,
+    });
+    expect(result.saved).toBe(true);
+    const content = (await storedContent(repo)) ?? '';
+    expect(storedDeck(content)).toEqual([
+      { ...mcq, tags: ['alphabet'] },
+      { ...basic, tags: ['math'] },
+    ]);
+    expect(extractCards(content, true)).toMatchObject({
+      cards: [
+        { correctIndex: 0, tags: ['alphabet'] },
+        { ...basic, tags: ['math'] },
+      ],
+      contentBefore: 'Quiz.',
+      deckName: 'Mixed',
+      contentAfter: 'End.',
+    });
+  });
+
   it('reports unsaved without a billed call when the conversation has no assistant reply', async () => {
     const { client, create } = fakeAnthropicReplying('[["geography"]]');
     const repo = new InMemoryChatMessagesRepository();

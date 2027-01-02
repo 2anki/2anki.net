@@ -1,7 +1,9 @@
+import { isUtf8 } from 'node:buffer';
 import { Request, Response } from 'express';
 import {
   ChatUseCase,
   ChatConversationNotFoundError,
+  ChatAttachmentEmptyError,
   ChatAttachmentsNotReplayableError,
   ChatRegenerateUnansweredTurnError,
   McqExtractionFailedError,
@@ -63,9 +65,18 @@ function hasZipSignature(buffer: Buffer): boolean {
 }
 
 function looksLikeUtf8Text(buffer: Buffer): boolean {
-  if (buffer.includes(0x00)) return false;
-  const sample = buffer.subarray(0, 8192).toString('utf8');
-  return !sample.includes('�');
+  return !buffer.includes(0x00) && isUtf8(buffer);
+}
+
+// An empty ZIP has an end-of-directory record but no local file header.
+function isEmptyZip(buffer: Buffer): boolean {
+  const recordLength = 22;
+  return (
+    buffer.length >= recordLength &&
+    buffer.readUInt32LE(0) === 0x06054b50 &&
+    buffer.subarray(4, 20).every((byte) => byte === 0) &&
+    buffer.length === recordLength + buffer.readUInt16LE(20)
+  );
 }
 
 function contentMatchesMime(buffer: Buffer, mimeType: string): boolean {
@@ -73,7 +84,9 @@ function contentMatchesMime(buffer: Buffer, mimeType: string): boolean {
     return detectFileMime(buffer) === mimeType;
   }
   if (ZIP_BASED_MIMES.has(mimeType)) {
-    return hasZipSignature(buffer);
+    return (
+      hasZipSignature(buffer) || (mimeType === ZIP_MIME && isEmptyZip(buffer))
+    );
   }
   if (TEXT_MIMES.has(mimeType)) {
     return looksLikeUtf8Text(buffer);
@@ -208,6 +221,8 @@ function emitChatError(res: Response, err: unknown): void {
     });
   } else if (err instanceof ChatRegenerateUnansweredTurnError) {
     sseWrite(res, 'error', { type: 'regenerate_unanswered_turn' });
+  } else if (err instanceof ChatAttachmentEmptyError) {
+    sseWrite(res, 'error', { type: 'attachment_empty' });
   } else if (err instanceof ChatAttachmentUnreadableError) {
     sseWrite(res, 'error', {
       type: 'attachment_unreadable',

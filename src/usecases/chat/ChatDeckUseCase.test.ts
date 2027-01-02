@@ -67,6 +67,215 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it('keeps formatting, literal examples and cloze fields without active content in the exported deck', async () => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Study',
+      templateSlug: 'cloze',
+      cards: [
+        {
+          front:
+            '<ruby style="color:red">日<rt>にち</rt></ruby><img src="https://example.test/image">',
+          back: '<b onclick="bad()">Day</b><script>bad()</script>',
+        },
+        {
+          front: '<code>Map<K, vector<int>></code>',
+          back: '<i>a<b</i> and List<string>',
+        },
+        {
+          front: '<code>List<Input> List<Source> Promise<Input></code>',
+          back: '<i>List<I></i> <u>Set<U></u>',
+        },
+        {
+          front: 'H<SUB>2</sub>O and x<SUP>2</sup>',
+          back: '<I>List<I></I>',
+        },
+        {
+          front: '<p>One<p>Two</p><ul><li>Mercury<li>Venus</li></ul>',
+          back: '<ruby>東<rt>とう</rt></ruby><ruby>京<rt>きょう</ruby>',
+        },
+        {
+          front: '<p>List<P></p>',
+          back: '<div><p>One<p>Two</div>',
+        },
+        { front: 'const id = <P>(x: P) => x', back: '<p>' },
+        {
+          front: '<code>std::vector <P></code>',
+          back: '<code>const id = <P>(x: P) => x</code>',
+        },
+        {
+          front: '<p><code>std::vector <P></code></p>',
+          back: '<code>if x<p and y>q:</code><p>Explanation</p>',
+        },
+        {
+          front: '<p>One</p><p>Two',
+          back: '<p>Examples<ul><li>ATP</li></ul>',
+        },
+        {
+          front: '<p>Examples<ul><li>ATP</li></ul><p>Summary',
+          back: 'const id = <P>(x: P) => x<ul><li>Identity</li></ul>',
+        },
+        {
+          front:
+            '<p>Examples<ul><li>Identity</li></ul>const id = <P>(x: P): P => x',
+          back: '<p>Examples<ul><li>const id = <P>(x: P): P => x</li></ul>',
+        },
+        {
+          front: '<p>Examples<ul><li><p>Identity</li></ul>',
+          back: '<p>const id = <P>(x: P): P => x</p>',
+        },
+        {
+          front: '<ul><li><P>(fn: (x: P) => P, x: P): P => fn(x)</li></ul>',
+          back: '<ul><li><P>(get: () => P): P => get()</li></ul>',
+        },
+        {
+          front: '<ul><li><P>(1) f(x) => x²</li></ul>',
+          back: '<ul><li><P>(A) and (B) => C</li><li><P>(1) (x) => x + 1</li></ul>',
+        },
+        {
+          front:
+            '<ul><li><P>(s: string, parse: (v: string) => P, sep = /\\(/) => s.split(sep).map(parse)</li><li><P>(x: P, pattern = /\\)/) => x</li></ul>',
+          back: '<p>const matches = <P>(value: P, re = /\\(/) => re.test(String(value))</p>',
+        },
+        {
+          front:
+            '<ul><li><P>(value: P, re = /\\([^)]*$/) => re.test(String(value))</li></ul>',
+          back: '<ul><li><P>(s: string, re = /\\([^)]+/) => s.match(re)</li></ul>',
+        },
+        {
+          front:
+            '<ul><li><P>(s: P, parts = String(s).split(/=/)) => parts</li></ul>',
+          back: '<ul><li><P>(x: P, re = /[/)]/) => x</li></ul>',
+        },
+        {
+          front:
+            '<ul><li><P>(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) => parts</li></ul>',
+          back: '<ul><li><P>(s: P, sep?: RegExp, parts = String(s).split(sep || /,/)) => parts</li></ul>',
+        },
+        {
+          front:
+            '<ul><li><P>(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) => parts.length / 2</li></ul>',
+          back: '<ul><li><P>(x: P, re = /\\<[)]/) => x</li></ul>',
+        },
+        {
+          front:
+            '<ul><li><P>(s: P, sep?: RegExp, parts = String(s).split(sep ? sep : /, ?/)) => parts.length / 2</li></ul>',
+          back: 'Answer',
+        },
+        {
+          front:
+            '<ul><li><P>(s: P, local = !/^https?:/.test(String(s))) => local ? 0 : 1 / 2</li></ul>',
+          back: 'Answer',
+        },
+        { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
+        { front: '{{c1::<i>Water</i>}}', back: '' },
+        {
+          front: '<a href="https://example.test/">Choose</a>',
+          back: '',
+          options: ['A', 'B', 'C', 'D'],
+          correctIndex: 0,
+          rationale: '<strong>Yes</strong><iframe src="/bad"></iframe>',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      { name: '<ruby>日<rt>にち</rt></ruby>', back: '<b>Day</b>' },
+      {
+        name: '<code>Map&lt;K, vector&lt;int&gt;&gt;</code>',
+        back: '<i>a&lt;b</i> and List&lt;string&gt;',
+      },
+      {
+        name: '<code>List&lt;Input&gt; List&lt;Source&gt; Promise&lt;Input&gt;</code>',
+        back: '<i>List&lt;I&gt;</i> <u>Set&lt;U&gt;</u>',
+      },
+      {
+        name: 'H<sub>2</sub>O and x<sup>2</sup>',
+        back: '<i>List&lt;I&gt;</i>',
+      },
+      {
+        name: '<p>One</p><p>Two</p><ul><li>Mercury</li><li>Venus</li></ul>',
+        back: '<ruby>東<rt>とう</rt></ruby><ruby>京<rt>きょう</rt></ruby>',
+      },
+      {
+        name: '<p>List&lt;P&gt;</p>',
+        back: '<div><p>One</p><p>Two</p></div>',
+      },
+      { name: 'const id = &lt;P&gt;(x: P) =&gt; x', back: '&lt;p&gt;' },
+      {
+        name: '<code>std::vector &lt;P&gt;</code>',
+        back: '<code>const id = &lt;P&gt;(x: P) =&gt; x</code>',
+      },
+      {
+        name: '<p><code>std::vector &lt;P&gt;</code></p>',
+        back: '<code>if x&lt;p and y&gt;q:</code><p>Explanation</p>',
+      },
+      {
+        name: '<p>One</p><p>Two</p>',
+        back: '<p>Examples</p><ul><li>ATP</li></ul>',
+      },
+      {
+        name: '<p>Examples</p><ul><li>ATP</li></ul><p>Summary</p>',
+        back: 'const id = &lt;P&gt;(x: P) =&gt; x<ul><li>Identity</li></ul>',
+      },
+      {
+        name: '<p>Examples</p><ul><li>Identity</li></ul>const id = &lt;P&gt;(x: P): P =&gt; x',
+        back: '<p>Examples</p><ul><li>const id = &lt;P&gt;(x: P): P =&gt; x</li></ul>',
+      },
+      {
+        name: '<p>Examples</p><ul><li><p>Identity</p></li></ul>',
+        back: '<p>const id = &lt;P&gt;(x: P): P =&gt; x</p>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(fn: (x: P) =&gt; P, x: P): P =&gt; fn(x)</li></ul>',
+        back: '<ul><li>&lt;P&gt;(get: () =&gt; P): P =&gt; get()</li></ul>',
+      },
+      {
+        name: '<ul><li><p>(1) f(x) =&gt; x²</p></li></ul>',
+        back: '<ul><li><p>(A) and (B) =&gt; C</p></li><li><p>(1) (x) =&gt; x + 1</p></li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: string, parse: (v: string) =&gt; P, sep = /\\(/) =&gt; s.split(sep).map(parse)</li><li>&lt;P&gt;(x: P, pattern = /\\)/) =&gt; x</li></ul>',
+        back: '<p>const matches = &lt;P&gt;(value: P, re = /\\(/) =&gt; re.test(String(value))</p>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(value: P, re = /\\([^)]*$/) =&gt; re.test(String(value))</li></ul>',
+        back: '<ul><li>&lt;P&gt;(s: string, re = /\\([^)]+/) =&gt; s.match(re)</li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: P, parts = String(s).split(/=/)) =&gt; parts</li></ul>',
+        back: '<ul><li>&lt;P&gt;(x: P, re = /[/)]/) =&gt; x</li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) =&gt; parts</li></ul>',
+        back: '<ul><li>&lt;P&gt;(s: P, sep?: RegExp, parts = String(s).split(sep || /,/)) =&gt; parts</li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) =&gt; parts.length / 2</li></ul>',
+        back: '<ul><li>&lt;P&gt;(x: P, re = /\\&lt;[)]/) =&gt; x</li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: P, sep?: RegExp, parts = String(s).split(sep ? sep : /, ?/)) =&gt; parts.length / 2</li></ul>',
+        back: 'Answer',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: P, local = !/^https?:/.test(String(s))) =&gt; local ? 0 : 1 / 2</li></ul>',
+        back: 'Answer',
+      },
+      {
+        name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',
+        back: 'a&lt;b &amp;&amp; c&gt;d',
+      },
+      { name: '{{c1::<i>Water</i>}}', cloze: true },
+      {
+        name: 'Choose',
+        back: '<strong>Yes</strong>',
+        options: ['A', 'B', 'C', 'D'],
+      },
+    ]);
+  });
+
   it('passes mcq:true with options and correctIndices to the exporter for MCQ cards', async () => {
     const useCase = buildDeckUseCase();
     await useCase.execute({

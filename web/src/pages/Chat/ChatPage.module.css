@@ -1,45 +1,83 @@
+/* Let the shell's flex layout reserve the actual top bar and any account notice. */
+:global([data-shell]):has(.layout) {
+  height: calc(100dvh - var(--cookie-banner-reserve, 0px));
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+:global([data-shell]) > :has(> :global(main) .layout),
+:global(main):has(> .layout) {
+  min-height: 0;
+}
+
 .layout {
   display: flex;
-  flex-direction: row;
-  height: calc(100vh - var(--cookie-banner-reserve, 0px));
+  height: 100%;
   min-height: 0;
-  background: var(--color-bg-secondary);
+  background: var(--color-bg-primary);
 }
 
 .container {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-height: 0;
   min-width: 0;
-  height: 100%;
+  position: relative;
+}
+
+.loading,
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.error {
+  color: var(--color-text-danger);
+  background: var(--color-danger-light);
+}
+
+.error button {
+  border: none;
+  cursor: pointer;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-medium);
+  color: inherit;
+  text-decoration: underline;
 }
 
 .mobileBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--color-border-light);
-  background: var(--color-bg-secondary);
-  flex-shrink: 0;
+  display: none;
 }
 
-@media (min-width: 769px) {
+@media (max-width: 1023px) {
   .mobileBar {
-    display: none;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--color-border-light);
   }
-}
 
-@media (max-width: 768px) {
-  .mobileBarBtn {
+  .mobileBarBtn,
+  .mobileBarNew {
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.625rem;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: var(--space-2);
     background: transparent;
     border: none;
-    color: var(--color-text-primary);
+    color: var(--color-text-secondary);
+    font-family: inherit;
     font-size: var(--text-sm);
     font-weight: var(--font-medium);
     cursor: pointer;
@@ -47,14 +85,10 @@
   }
 
   .mobileBarNew {
-    appearance: none;
-    border: 1px solid var(--color-primary);
-    background: var(--color-primary-light);
-    color: var(--color-primary);
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    font-weight: var(--font-medium);
-    cursor: pointer;
+    color: var(--color-text-primary);
+  }
+
+  .mobileBar button:hover {
+    background: var(--color-bg-secondary);
   }
 }

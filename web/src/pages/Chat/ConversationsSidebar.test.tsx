@@ -1,9 +1,12 @@
+import { track } from '../../lib/analytics/track';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { describe, expect, it, vi } from 'vitest';
 import ConversationsSidebar, {
   ConversationSummary,
 } from './ConversationsSidebar';
+
+vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
 const conversations: ConversationSummary[] = [
   { id: 1, title: 'Photosynthesis', updatedAt: '2026-06-10T00:00:00.000Z' },
@@ -38,6 +41,50 @@ describe('ConversationsSidebar', () => {
     renderSidebar();
     expect(screen.getByText('Photosynthesis')).toBeInTheDocument();
     expect(screen.getByText('French verbs')).toBeInTheDocument();
+  });
+
+  it('records a search result click without a title, search text or id', () => {
+    renderSidebar();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'photosyn' },
+    });
+    fireEvent.click(screen.getByText('Photosynthesis'));
+    expect(track).toHaveBeenCalledWith('chat_search_result_opened');
+  });
+
+  it('filters titles locally, with a clear no-results state and no bulk deletion while filtered', () => {
+    const props = renderSidebar({ activeId: 2 });
+    const input = screen.getByRole('searchbox');
+    expect(input.closest('[data-hj-suppress]')).not.toBeNull();
+    fireEvent.change(input, { target: { value: '  VERB ' } });
+    expect(screen.getByRole('button', { current: true })).toHaveTextContent(
+      'French verbs'
+    );
+    expect(screen.queryByText('Photosynthesis')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete all chats')).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'organic chemistry' } });
+    expect(screen.getByText(/No chats found/)).toBeInTheDocument();
+    expect(props.onSelect).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.getByText('Photosynthesis')).toBeInTheDocument();
+  });
+
+  it('dismisses the action menu before the drawer and returns focus to its button', () => {
+    const props = renderSidebar({ isOpen: true });
+    const actions = screen.getByRole('button', {
+      name: 'Conversation actions',
+      description: 'French verbs',
+    });
+    fireEvent.click(actions);
+    const rename = screen.getByRole('menuitem', { name: 'Rename' });
+    expect(rename).toHaveFocus();
+    fireEvent.keyDown(rename, { key: 'ArrowDown' });
+    const remove = screen.getByRole('menuitem', { name: 'Delete' });
+    expect(remove).toHaveFocus();
+    fireEvent.keyDown(remove, { key: 'Escape' });
+    expect(actions).toHaveFocus();
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('does not render the scrim when closed', () => {

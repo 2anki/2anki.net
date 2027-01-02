@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "Neuer Chat",
-    "empty": "Noch keine Unterhaltungen. Starte unten eine.",
+    "empty": "Noch keine Chats.",
     "closeConversations": "Unterhaltungen schließen",
     "conversations": "Unterhaltungen",
     "conversationTitle": "Titel der Unterhaltung",
@@ -19,12 +19,16 @@
     "rename": "Umbenennen",
     "delete": "Löschen",
     "justNow": "gerade eben",
-    "deleteAllChats": "Alle Chats löschen"
+    "deleteAllChats": "Alle Chats löschen",
+    "search": "Chats durchsuchen",
+    "noResults": "Keine Chats gefunden",
+    "loadError": "Deine Chats konnten nicht geladen werden."
   },
   "message": {
     "showLess": "Weniger anzeigen",
     "showFull": "Ganze Nachricht anzeigen",
-    "userMessage": "Nutzernachricht"
+    "userMessage": "Nutzernachricht",
+    "attached": "Datei angehängt"
   },
   "composer": {
     "writingCards": "Deine Karten werden geschrieben",
@@ -37,17 +41,20 @@
     "remove": "Datei entfernen",
     "attachFiles": "Dateien anhängen",
     "attachmentRetention": "Anhänge werden 90 Tage aufbewahrt",
-    "studyingPlaceholder": "Was lernst du gerade?",
+    "studyingPlaceholder": "Stell eine Frage oder füge Notizen für Lernkarten ein",
     "messageInput": "Nachrichteneingabe",
     "sendMessage": "Nachricht senden",
     "fileOnlyPrompt_one": "Erstelle Karten aus der angehängten Datei.",
     "fileOnlyPrompt_other": "Erstelle Karten aus den angehängten Dateien.",
     "region": "Chat-Editor mit Datei-Ablagebereich",
-    "scrollToBottom": "Nach unten scrollen"
+    "scrollToBottom": "Nach unten scrollen",
+    "followUp": "Frag nach oder beschreibe deine Änderungswünsche",
+    "preparing": "Dateien werden vorbereitet"
   },
   "heading": {
     "withFile": "Was möchtest du mit dieser Datei tun?",
-    "studying": "Was lernst du gerade?"
+    "studying": "Was lernst du gerade?",
+    "handoff": "Hänge die Datei hier an, damit Chat sie lesen kann."
   },
   "errors": {
     "cantAttachOne": "{{name}} kann nicht angehängt werden. Hänge eine PDF-, Bild-, Word- (.docx), ZIP-, Markdown- oder Textdatei an.",
@@ -70,7 +77,10 @@
     "addTags": "Tags konnten nicht hinzugefügt werden. Versuch es erneut.",
     "deckGenerate": "Der Stapel konnte nicht erstellt werden. Versuch es erneut.",
     "aiProviderChanged": "Du hast den KI-Anbieter gewechselt, deshalb wurde diese Datei nicht umgewandelt. Lade sie noch einmal hoch.",
-    "aiProviderUnavailable": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen."
+    "aiProviderUnavailable": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.",
+    "attachmentEmpty": "Mindestens eine Datei enthielt keinen lesbaren Text. Sende weniger Dateien, hänge ein PDF an oder füge den Text ein.",
+    "tooLong": "Teile deine Nachricht in Abschnitte mit höchstens 100.000 Zeichen auf.",
+    "interrupted": "Die Antwort wurde unterbrochen. Sieh vor dem erneuten Senden im Chatverlauf nach."
   },
   "tags": {
     "success_one": "Tags zu {{count}} Karte hinzugefügt",

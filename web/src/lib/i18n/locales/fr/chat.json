@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "Nouvelle conversation",
-    "empty": "Aucune conversation pour l'instant. Commences-en une ci-dessous.",
+    "empty": "Aucune discussion pour le moment.",
     "closeConversations": "Fermer les conversations",
     "conversations": "Conversations",
     "conversationTitle": "Titre de la conversation",
@@ -19,12 +19,16 @@
     "rename": "Renommer",
     "delete": "Supprimer",
     "justNow": "à l'instant",
-    "deleteAllChats": "Supprimer tous les chats"
+    "deleteAllChats": "Supprimer tous les chats",
+    "search": "Rechercher une discussion",
+    "noResults": "Aucune discussion trouvée",
+    "loadError": "Impossible de charger vos discussions."
   },
   "message": {
     "showLess": "Voir moins",
     "showFull": "Voir le message complet",
-    "userMessage": "Message de l'utilisateur"
+    "userMessage": "Message de l'utilisateur",
+    "attached": "Fichier joint"
   },
   "composer": {
     "writingCards": "Rédaction de tes cartes",
@@ -37,17 +41,20 @@
     "remove": "Retirer le fichier",
     "attachFiles": "Joindre des fichiers",
     "attachmentRetention": "Les pièces jointes sont conservées 90 jours",
-    "studyingPlaceholder": "Qu'est-ce que tu étudies ?",
+    "studyingPlaceholder": "Posez une question ou collez vos notes pour créer des cartes",
     "messageInput": "Saisie du message",
     "sendMessage": "Envoyer le message",
     "fileOnlyPrompt_one": "Crée des cartes à partir du fichier joint.",
     "fileOnlyPrompt_other": "Crée des cartes à partir des fichiers joints.",
     "region": "Rédacteur de conversation avec zone de dépôt de fichiers",
-    "scrollToBottom": "Aller en bas"
+    "scrollToBottom": "Aller en bas",
+    "followUp": "Posez une autre question ou demandez des modifications",
+    "preparing": "Préparation des fichiers"
   },
   "heading": {
     "withFile": "Que veux-tu faire avec ce fichier ?",
-    "studying": "Qu'est-ce que tu étudies ?"
+    "studying": "Qu'est-ce que tu étudies ?",
+    "handoff": "Joignez le fichier ici pour que le chat puisse le lire."
   },
   "errors": {
     "cantAttachOne": "Impossible de joindre {{name}}. Joins un PDF, une image, un document Word (.docx), un ZIP ou un fichier Markdown ou texte.",
@@ -70,7 +77,10 @@
     "addTags": "Impossible d'ajouter les étiquettes. Réessaie.",
     "deckGenerate": "Impossible de générer le paquet. Réessaie.",
     "aiProviderChanged": "Tu as changé de fournisseur d’IA, donc ce fichier n’a pas été converti. Importe-le à nouveau.",
-    "aiProviderUnavailable": "Le fournisseur d’IA que tu as choisi n’est pas disponible pour le moment. Aucun crédit n’a été utilisé. Choisis-en un autre sur la page de ton compte."
+    "aiProviderUnavailable": "Le fournisseur d’IA que tu as choisi n’est pas disponible pour le moment. Aucun crédit n’a été utilisé. Choisis-en un autre sur la page de ton compte.",
+    "attachmentEmpty": "Le texte d’au moins un fichier est illisible. Envoyez moins de fichiers, joignez un PDF ou collez le texte.",
+    "tooLong": "Limitez chaque partie de votre message à 100 000 caractères.",
+    "interrupted": "La réponse a été interrompue. Consultez votre historique avant de renvoyer le message."
   },
   "tags": {
     "success_one": "Étiquettes ajoutées à {{count}} carte",

@@ -731,6 +731,44 @@ describe('extractAttachmentText', () => {
     expect(result[0].text).toContain('truncated');
   });
 
+  it('reserves space for the fifth file and counts truncation markers in the total', async () => {
+    const sources = Array.from({ length: 5 }, (_, i) => ({
+      mimeType: PLAIN_TEXT_MIME,
+      fileName: i + '.txt',
+      data: Buffer.from(i === 4 ? 'z' : 'x'.repeat(50_000)),
+    }));
+    const result = await extractAttachmentText(sources, OWNER);
+    expect(result).toHaveLength(5);
+    expect(result[4].text).toBe('z');
+    expect(
+      result.reduce((size, source) => size + source.text.length, 0)
+    ).toBeLessThanOrEqual(200_000);
+  });
+
+  it.each([
+    [50_000, 1, 1, 1, 1],
+    [1, 1, 1, 1, 50_000],
+    [50_000, 50_000, 49_999, 50_001],
+    [37_497, 37_500, 37_500, 37_500, 50_001],
+  ])(
+    'shares text space after counting smaller files (%s first)',
+    async (...lengths) => {
+      const sources = lengths.map((size, i) => ({
+        mimeType: PLAIN_TEXT_MIME,
+        fileName: i + '.txt',
+        data: Buffer.from('x'.repeat(size)),
+      }));
+      const result = await extractAttachmentText(sources, OWNER);
+      expect(result.map((item) => item.fileName)).toEqual(
+        sources.map((item) => item.fileName)
+      );
+      const used = result.reduce((sum, item) => sum + item.text.length, 0);
+      expect(used).toBeLessThanOrEqual(200_000);
+      if (lengths.includes(1))
+        expect(result.map((item) => item.text.length)).toEqual(lengths);
+    }
+  );
+
   it('drops empty extractions', async () => {
     const attachment: ChatAttachment = {
       mimeType: PLAIN_TEXT_MIME,

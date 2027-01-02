@@ -56,6 +56,81 @@ describe('ConversationsController', () => {
   });
 
   describe('get', () => {
+    async function loadMessage(entry: {
+      role: 'user' | 'assistant';
+      content: string;
+      attachmentText?: string;
+      hadBinaryAttachments?: boolean;
+    }) {
+      const repo = new InMemoryConversationsRepository();
+      const id = await repo.create({ userId: 42, title: 'Quiz' });
+      repo.recordMessage({ userId: 42, conversationId: id, ...entry });
+      const controller = new ConversationsController(
+        new ConversationsUseCase(repo),
+        new DeleteAllConversationsUseCase(
+          repo,
+          new InMemoryChatMessagesRepository()
+        )
+      );
+      const res = buildRes();
+      await controller.get(buildReq({ params: { id: String(id) } }), res);
+      return res;
+    }
+
+    it('reopens tagged multiple-choice cards with their deck name and prose', async () => {
+      const card = {
+        front: 'Capital of Romania?',
+        back: '',
+        options: ['Bucharest', 'Cluj', 'Sibiu', 'Arad'],
+        correctIndex: 0,
+        rationale: 'Bucharest is the capital.',
+        tags: ['geography'],
+      };
+      const res = await loadMessage({
+        role: 'assistant',
+        content: `Quiz time.\nDeck: Romania\n\`\`\`json\n${JSON.stringify([card])}\n\`\`\`\nMore?`,
+      });
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: [
+            expect.objectContaining({
+              cards: [card],
+              deckName: 'Romania',
+              contentBefore: 'Quiz time.',
+              contentAfter: 'More?',
+            }),
+          ],
+        })
+      );
+    });
+
+    it.each([
+      { attachmentText: '<file name="notes.txt">private text</file>' },
+      { hadBinaryAttachments: true },
+    ])(
+      'indicates attachments without exposing saved files or text',
+      async (attachment) => {
+        const res = await loadMessage({
+          role: 'user',
+          content: 'Make a quiz',
+          ...attachment,
+        });
+        expect(res.json).toHaveBeenCalledWith(
+          expect.objectContaining({
+            messages: [
+              {
+                id: expect.any(Number),
+                role: 'user',
+                content: 'Make a quiz',
+                hadAttachments: true,
+                createdAt: expect.any(String),
+              },
+            ],
+          })
+        );
+      }
+    );
+
     it('returns 400 for invalid id', async () => {
       const controller = new ConversationsController(
         new ConversationsUseCase(new InMemoryConversationsRepository()),

@@ -36,6 +36,7 @@ export const KNOWN_EVENTS = new Set([
   'upload_empty_deck_chat_engaged',
   'chat_all_conversations_deleted',
   'chat_message_sent',
+  'chat_search_result_opened',
   'paywall_shown',
   'paywall_upgrade_clicked',
   'paywall_pass_clicked',

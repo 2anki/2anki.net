@@ -1,0 +1,233 @@
+import { createElement, memo, type ReactNode } from 'react';
+
+// Anki fields can contain formatting. Parse in an inert fragment and build
+// fresh React nodes. Never mount a parsed node or copy attributes, URLs or CSS.
+const inline = new Set([
+  'ruby',
+  'rt',
+  'rp',
+  'rb',
+  'rtc',
+  'b',
+  'strong',
+  'i',
+  'em',
+  'u',
+  's',
+  'del',
+  'sub',
+  'sup',
+  'code',
+  'kbd',
+  'mark',
+  'small',
+  'bdi',
+]);
+const omit = new Set([
+  'script',
+  'style',
+  'noscript',
+  'svg',
+  'math',
+  'template',
+  'object',
+  'iframe',
+  'audio',
+  'video',
+  'canvas',
+  'form',
+  'button',
+  'select',
+  'textarea',
+]);
+
+function readNodes(parent: ParentNode, level = 0): ReactNode {
+  if (level >= 32) return null;
+  return Array.from(parent.childNodes, (node, key) => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+    if (!(node instanceof Element)) return null;
+    const tag = node.localName;
+    if (omit.has(tag)) return null;
+    if (tag === 'br') return <br key={key} />;
+    const children = readNodes(node, level + 1);
+    if (inline.has(tag)) return createElement(tag, { key }, children);
+    if (tag === 'p' || tag === 'li' || tag === 'div') {
+      return (
+        <span key={key}>
+          {children}
+          <br />
+        </span>
+      );
+    }
+    return children;
+  });
+}
+
+// A slash after a punctuation mark may be the end of a regex. A
+// candidate cannot run past the closing parenthesis of the function.
+function regexFitsParameter(text: string, slash: number): boolean {
+  let groups = 0;
+  let inClass = false;
+  for (let i = slash + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\n' || ch === '<') return false;
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (ch === '[') inClass = true;
+    if (ch === ']') inClass = false;
+    if (inClass) continue;
+    if (ch === '/') return true;
+    if (ch === '(') groups++;
+    if (ch === ')') {
+      if (groups === 0) return false;
+      groups--;
+    }
+  }
+  return false;
+}
+
+// An arrow must follow the balanced parameter list. A later example
+// in a numbered paragraph, such as (1) f(x) => x, is separate text.
+function beginsArrowSignature(suffix: string): boolean {
+  if (/^>\s*\([^()\n]*\)\s*(?::[^=\n]+)?=>/.test(suffix)) return true;
+  const start = /^>\s*\(/.exec(suffix);
+  if (!start) return false;
+  let depth = 1;
+  let quote = '';
+  let inClass = false;
+  let previous = '';
+  for (let i = start[0].length; i < suffix.length; i++) {
+    const ch = suffix[i];
+    if (ch === '\n' || ch === '<') return false;
+    if (ch === '\\') {
+      // Escaped punctuation in strings and regular expression defaults
+      // does not open or close the parameter list.
+      i++;
+    } else if (quote) {
+      if (quote === '/' && ch === '[') inClass = true;
+      if (quote === '/' && ch === ']') inClass = false;
+      if (ch === quote && !inClass) quote = '';
+    } else if (
+      ch === '/' &&
+      /[=(,?|:]/.test(previous) &&
+      !suffix.startsWith('//', i) &&
+      !suffix.startsWith('/*', i) &&
+      regexFitsParameter(suffix, i)
+    ) {
+      // A default or call argument can start with a regex literal.
+      quote = '/';
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+      if (depth === 0) return /^\s*(?::[^=\n]+)?=>/.test(suffix.slice(i + 1));
+    }
+    if (!/\s/.test(ch)) previous = ch;
+  }
+  return false;
+}
+
+// Keep comparisons and generic types literal. Only an opening tag with a
+// closing partner, or a void element such as <br>, needs HTML parsing.
+// This is a text preservation step, never the sanitizer.
+function protectLiteralAngles(text: string): string {
+  const markup = new Set<number>();
+  let paragraph: number | undefined;
+  let closedParagraph: number | undefined;
+  const pending = new Map<string, { tags: number[]; types: number[] }>();
+  for (const match of text.matchAll(/<(\/?)([a-z][\w-]*)(?=[\s/>])/gi)) {
+    const [token, slash, name] = match;
+    const tag = name.toLowerCase();
+    const index = match.index;
+    // A comparison or type parameter in a code sample must not consume
+    // the closing tag of its surrounding paragraph.
+    const inCode =
+      pending.get('code')?.tags.length || pending.get('kbd')?.tags.length;
+    const key = tag === 'p' && inCode ? 'code:p' : tag;
+    const stack = pending.get(key) ?? { tags: [], types: [] };
+    if (slash) {
+      // Prefer an actual opener to a possible type argument. For example,
+      // <I>List<I></i> has just one formatting pair, regardless of case.
+      const start = stack.tags.pop() ?? stack.types.pop();
+      if (start != null) markup.add(start);
+      if (tag === 'code' || tag === 'kbd') pending.delete('code:p');
+      // Only an adjacent opener at this level can use a just-closed
+      // block as evidence of an implicit paragraph.
+      if (key === 'p' || /^(div|ol|ul)$/.test(tag)) {
+        paragraph = undefined;
+        closedParagraph = index + token.length;
+      }
+      continue;
+    }
+    const suffix = text.slice(index + token.length);
+    if (/^\s+[&|]/.test(suffix)) continue;
+    const followsWord = /[\w$]/.test(text[index - 1] ?? '');
+    const typeArgument =
+      /^[A-Z]/.test(name) &&
+      suffix.startsWith('>') &&
+      (followsWord || (name === 'P' && beginsArrowSignature(suffix)));
+    if (
+      /^(br|hr|wbr)$/.test(tag) ||
+      (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
+    ) {
+      markup.add(index);
+      continue;
+    }
+    // Infer paragraph boundaries only from plausible HTML openers and
+    // adjacent siblings. The explicit matching stack can include comparisons.
+    if (!inCode && !typeArgument && /^(?:\s*>|\s+[\w:.-]+\s*=)/.test(suffix)) {
+      if (tag === 'p') {
+        const adjacent =
+          closedParagraph != null &&
+          text.slice(closedParagraph, index).trim() === '>';
+        if (paragraph != null) markup.add(paragraph);
+        const items = pending.get('li')?.tags;
+        const item = items?.[items.length - 1];
+        const startsItem =
+          item != null && /^<li\b[^>]*>\s*$/i.test(text.slice(item, index));
+        if (
+          adjacent ||
+          startsItem ||
+          paragraph != null ||
+          pending.get('div')?.tags.length
+        )
+          markup.add(index);
+        paragraph = index;
+        closedParagraph = undefined;
+      } else if (/^(div|ol|ul)$/.test(tag) && paragraph != null) {
+        markup.add(paragraph);
+        paragraph = undefined;
+      } else if (/^(li|rt|rp|rb|rtc)$/.test(tag)) {
+        const previous = stack.tags[stack.tags.length - 1];
+        const parent =
+          tag === 'li'
+            ? pending.get('ul')?.tags.length || pending.get('ol')?.tags.length
+            : pending.get('ruby')?.tags.length;
+        if (previous != null) markup.add(previous);
+        if (previous != null || parent) markup.add(index);
+      }
+    }
+    (typeArgument ? stack.types : stack.tags).push(index);
+    pending.set(key, stack);
+  }
+  return text.replace(/<(?=[a-z])/gi, (_, index: number) =>
+    markup.has(index) ? '<' : '&lt;'
+  );
+}
+
+const CardText = memo(function CardText({ text }: { text: string }) {
+  if (
+    typeof document === 'undefined' ||
+    (!text.includes('<') && !text.includes('&'))
+  )
+    return text;
+  const template = document.createElement('template');
+  template.innerHTML = protectLiteralAngles(text);
+  return readNodes(template.content);
+});
+
+export default CardText;

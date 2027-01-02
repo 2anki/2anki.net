@@ -2,14 +2,18 @@ import { onTestFinished, vi, type Mock } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
 import {
   ChatUseCase,
+  type ChatCard,
+  ChatAttachmentEmptyError,
   ChatConversationNotFoundError,
   ChatAttachmentsNotReplayableError,
   McqExtractionFailedError,
   ChatRegenerateUnansweredTurnError,
   extractCards,
+  embedMcqCardsAsJsonBlock,
   rewriteAssistantContentWithTaggedCards,
 } from './ChatUseCase';
 import { ConversationsUseCase } from './ConversationsUseCase';
+import type { ChatAttachment } from './buildAttachmentBlocks';
 import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
 import { InMemoryConversationsRepository } from '../../data_layer/ConversationsRepository';
 import { InMemoryChatAttachmentsRepository } from '../../data_layer/ChatAttachmentsRepository';
@@ -955,6 +959,10 @@ describe('ChatUseCase', () => {
       });
 
       const callArg = anthropic.messages.stream.mock.calls[0][0];
+      expect(callArg.system[0].text).toContain('Read attached images and PDFs');
+      expect(callArg.system[0].text).not.toContain(
+        'works with text, not images'
+      );
       const lastMessage = callArg.messages[callArg.messages.length - 1];
       expect(Array.isArray(lastMessage.content)).toBe(true);
       expect(lastMessage.content).toHaveLength(2);
@@ -1002,6 +1010,61 @@ describe('ChatUseCase', () => {
   });
 
   describe('text-extractable attachments', () => {
+    it.each<[string, ChatAttachment[]]>([
+      ['blank text', [{ mimeType: PLAIN_TEXT_MIME, data: Buffer.from(' \n') }]],
+      ['empty archive', [{ mimeType: ZIP_MIME, data: notionZip({}) }]],
+      [
+        'unreadable archive alongside valid files',
+        [
+          { mimeType: 'application/pdf', data: Buffer.from('%PDF') },
+          { mimeType: MARKDOWN_MIME, data: Buffer.from('Some notes') },
+          { mimeType: ZIP_MIME, data: notionZip({ 'images/a.jpg': 'photo' }) },
+        ],
+      ],
+    ])(
+      'rejects %s before saving or sending a turn',
+      async (_label, attachments) => {
+        const { anthropic, conversationsRepo, messagesRepo, useCase } =
+          buildUseCase('answer');
+        await expect(
+          useCase.execute({
+            user: FREE_USER,
+            content: 'Make cards',
+            conversationHistory: [],
+            attachments,
+          })
+        ).rejects.toBeInstanceOf(ChatAttachmentEmptyError);
+        expect(await conversationsRepo.listForUser(FREE_USER.owner)).toEqual(
+          []
+        );
+        expect(messagesRepo.getAll()).toEqual([]);
+        expect(anthropic.messages.stream).not.toHaveBeenCalled();
+      }
+    );
+
+    it('includes all five long files in one turn within the shared budget', async () => {
+      const { anthropic, useCase } = buildUseCase('answer');
+      const sources = ['a', 'b', 'c', 'd', 'e'];
+      await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+        attachments: sources.map((letter) => ({
+          mimeType: PLAIN_TEXT_MIME,
+          fileName: letter + '.txt',
+          data: Buffer.alloc(50_000, letter),
+        })),
+      });
+      expect(anthropic.messages.stream).toHaveBeenCalledTimes(1);
+      const prompt = lastUserText(anthropic.messages.stream);
+      for (const letter of sources) {
+        expect(prompt).toContain('<file name="' + letter + '.txt">');
+        expect(prompt).toContain(letter.repeat(39_980));
+        expect(prompt).not.toContain(letter.repeat(40_001));
+      }
+      expect(prompt.match(/\[…truncated\]/g)).toHaveLength(5);
+    });
+
     it('injects markdown attachment text into the prompt', async () => {
       const { anthropic, useCase } = buildUseCase('answer');
 
@@ -1754,7 +1817,7 @@ describe('ChatUseCase', () => {
 
     it('persists MCQ cards as a JSON code block that extractCards recovers on reload', async () => {
       const { messagesRepo, useCase } = buildUseCaseWithBlocks([
-        { type: 'text', text: 'Here are your quiz cards:' },
+        { type: 'text', text: 'Here are your quiz cards:\nDeck: Albania' },
         mcqToolBlock({
           cards: [
             {
@@ -1767,12 +1830,16 @@ describe('ChatUseCase', () => {
         }),
       ]);
 
-      const { conversationId } = await useCase.execute({
-        user: FREE_USER,
-        content: 'quiz me on Albania',
-        conversationHistory: [],
-        templateSlug: 'mcq',
-      });
+      const { conversationId, deckName, contentBefore } = await useCase.execute(
+        {
+          user: FREE_USER,
+          content: 'quiz me on Albania',
+          conversationHistory: [],
+          templateSlug: 'mcq',
+        }
+      );
+      expect(deckName).toBe('Albania');
+      expect(contentBefore).toBe('Here are your quiz cards:');
 
       const persisted = await messagesRepo.findLatestAssistantInConversation({
         userId: FREE_USER.owner,
@@ -1962,6 +2029,151 @@ describe('ChatUseCase', () => {
   });
 
   describe('rewriteAssistantContentWithTaggedCards', () => {
+    it.each([
+      'Use ```x``` here.',
+      '```x``` is inline.',
+      'Markdown fence example:\n\n    ~~~',
+      'Unclosed example:\n\n    ~~~js\n    [{"front":"key","back":"value"}]',
+      'Opening delimiter:\n\n    ~~~js\n',
+      'Example:\n\n\t```js',
+    ])('reopens and tags a quiz following %s', (intro) => {
+      const card = {
+        front: 'Which starts a code fence?',
+        back: '',
+        options: ['---', '%%%', '~~~sample~~~', '```'],
+        correctIndex: 3,
+      };
+      const saved = embedMcqCardsAsJsonBlock(intro + '\nDeck: Markdown', [
+        card,
+      ]);
+      expect(extractCards(saved, true).cards).toEqual([card]);
+      const tagged = { ...card, tags: ['markdown'] };
+      expect(
+        extractCards(
+          rewriteAssistantContentWithTaggedCards(saved, [tagged]),
+          true
+        ).cards
+      ).toEqual([tagged]);
+    });
+
+    it('keeps leading spaces on a raw deck separate from indented examples', () => {
+      const card = { front: 'First letter?', back: 'A' };
+      expect(
+        extractCards('Deck: Letters\n    ' + JSON.stringify([card])).cards
+      ).toEqual([card]);
+    });
+
+    it.each([
+      [
+        'Example:\n\n    ~~~js\n    let n = 1\n    ~~~\n\nDeck: Letters\n    ',
+        '',
+      ],
+      ['Deck: Letters\n    ~~~json\n    ', '\n    ~~~'],
+      ['Deck: Letters\n    ```json\n    ', '\n    ```'],
+    ])(
+      'tags the deck following an indented example or marker %s',
+      (prefix, suffix) => {
+        const card = { front: 'First letter?', back: 'A' };
+        const saved = prefix + JSON.stringify([card]) + suffix;
+        const tagged = { ...card, tags: ['letters'] };
+        expect(extractCards(saved, true).cards).toEqual([card]);
+        expect(rewriteAssistantContentWithTaggedCards(saved, [tagged])).toBe(
+          prefix + JSON.stringify([tagged]) + suffix
+        );
+      }
+    );
+
+    it('leaves an indented JSON example alone when reading and tagging a deck', () => {
+      const intro =
+        'Example:\n\n    ~~~json\n    [{"front":"key","back":"value"}]\n    ~~~\n\nDeck: Letters';
+      const basic = { front: 'First letter?', back: 'A' };
+      const quiz = {
+        front: basic.front,
+        back: '',
+        options: ['A', 'B', 'C', 'D'],
+        correctIndex: 0,
+      };
+      const fenced = (card: ChatCard) =>
+        intro + '\n~~~json\n' + JSON.stringify([card]) + '\n~~~';
+      for (const card of [basic, quiz]) {
+        const saved =
+          card === basic
+            ? fenced(basic)
+            : embedMcqCardsAsJsonBlock(intro, [quiz]);
+        const tagged = { ...card, tags: ['letters'] };
+        expect(extractCards(saved, true).cards).toEqual([card]);
+        expect(rewriteAssistantContentWithTaggedCards(saved, [tagged])).toBe(
+          card === basic
+            ? fenced(tagged)
+            : embedMcqCardsAsJsonBlock(intro, [tagged])
+        );
+      }
+    });
+
+    it('leaves unrelated JSON and ordinary code alone', () => {
+      const code =
+        '```json\n[{"color":"red"}]\n```\n```js\n[{"front":"key","back":"value"}]\n```';
+      expect(extractCards(code, true).cards).toBeUndefined();
+      expect(
+        rewriteAssistantContentWithTaggedCards(code, [
+          { front: 'key', back: 'value', tags: ['tag'] },
+        ])
+      ).toBe(code);
+    });
+
+    it.each([
+      ['````', '````'],
+      ['````', '`````'],
+      ['~~~', '~~~'],
+      ['    ~~~', '    ~~~'],
+    ])(
+      'never mistakes an example in %s fences for the following quiz',
+      (opening, closing) => {
+        const example =
+          opening +
+          'js\n' +
+          (opening.startsWith('    ') ? '    ' : '') +
+          '[{"front":"key","back":"value"}]\n' +
+          closing;
+        expect(extractCards(example, true).cards).toBeUndefined();
+        const card = {
+          front: 'First letter?',
+          back: '',
+          options: ['A', 'B', 'C', 'D'],
+          correctIndex: 0,
+        };
+        const saved = embedMcqCardsAsJsonBlock(example, [card]);
+        const tagged = { ...card, tags: ['letters'] };
+        expect(extractCards(saved, true).cards).toEqual([card]);
+        expect(rewriteAssistantContentWithTaggedCards(saved, [tagged])).toBe(
+          embedMcqCardsAsJsonBlock(example, [tagged])
+        );
+      }
+    );
+
+    it('preserves surrounding code and writes tagged raw MCQs in the same shape as fenced cards', () => {
+      const code = '```json\n{"color":"red"}\n```';
+      const card = {
+        front: 'First letter?',
+        back: '',
+        options: ['A', 'B', 'C', 'D'],
+        correctIndex: 0,
+      };
+      const tagged = { ...card, tags: ['alphabet'] };
+      const after = rewriteAssistantContentWithTaggedCards(
+        `${code}\nDeck: Letters\n${JSON.stringify([card])}\nEnd.`,
+        [tagged]
+      );
+      expect(after).toContain('"correct_index":0');
+      expect(after).not.toContain('"correctIndex"');
+      expect(extractCards(after, true)).toEqual({
+        cards: [tagged],
+        deckName: 'Letters',
+        contentBefore: code,
+        contentAfter: 'End.',
+      });
+    });
+
     it('replaces the JSON fence body while preserving surrounding prose', () => {
       const before =
         'Here you go:\n\n```json\n[{"front":"q","back":"a"}]\n```\n\nLet me know.';
@@ -2774,6 +2986,18 @@ const WRONG_MCQ_SHAPES: [string, string][] = [
     `"options":${FOUR_OPTIONS},"correct_index":true`,
   ],
   ['correct_index null', `"options":${FOUR_OPTIONS},"correct_index":null`],
+  [
+    'legacy index as a string',
+    `"options":${FOUR_OPTIONS},"correctIndex":"0","back":""`,
+  ],
+  [
+    'legacy index out of bounds',
+    `"options":${FOUR_OPTIONS},"correctIndex":4,"back":""`,
+  ],
+  [
+    'invalid canonical index alongside a legacy value',
+    `"options":${FOUR_OPTIONS},"correct_index":null,"correctIndex":0,"back":""`,
+  ],
   ['no correct_index', `"options":${FOUR_OPTIONS}`],
   ['correct_index with no options', `"correct_index":0`],
   [

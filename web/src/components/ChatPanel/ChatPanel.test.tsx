@@ -3098,3 +3098,134 @@ describe('ChatPanel AI provider', () => {
     await waitFor(() => expect(provider()).toBeDisabled());
   });
 });
+
+describe('Chat study flow', () => {
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockPatch.mockResolvedValue({ ok: true });
+    mockPostMultipart.mockReset();
+  });
+
+  it('keeps the note type in the composer when a reply contains only prose', () => {
+    renderChatPanel({
+      initialMessages: [
+        { role: 'assistant', content: 'Which topic?', cards: [] },
+      ],
+    });
+    expect(screen.getByText('Which topic?')).toBeInTheDocument();
+    const control = screen.getByRole('button', { name: 'Note type: Basic' });
+    expect(
+      screen.getByRole('region', { name: /Chat composer/ })
+    ).toContainElement(control);
+    expect(
+      screen.queryByRole('button', { name: 'Download deck' })
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(control, { key: 'ArrowDown' });
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(control).toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps Markdown images inert in the introduction to a quiz', () => {
+    const { container } = renderChatPanel({
+      initialMessages: [
+        {
+          role: 'assistant',
+          content: '',
+          contentBefore: '![Study diagram](https://example.test/image.png)',
+          cards: [
+            {
+              front: 'Which one?',
+              back: '',
+              options: ['A', 'B', 'C', 'D'],
+              correctIndex: 0,
+            },
+          ],
+        },
+      ],
+    });
+    expect(screen.getByText('Study diagram')).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('preserves files and instructions after a blank extract', async () => {
+    mockPostMultipart.mockResolvedValueOnce(
+      makeSseResponse([{ event: 'error', data: { type: 'attachment_empty' } }])
+    );
+    renderChatPanel({ initialPrompt: 'Use this outline' });
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
+      target: { files: [new File([' '], 'empty.txt', { type: 'text/plain' })] },
+    });
+    await screen.findByRole('button', { name: 'Remove file' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'no readable text'
+    );
+    expect(screen.getByRole('textbox', { name: 'Message input' })).toHaveValue(
+      'Use this outline'
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Remove file',
+        description: 'empty.txt',
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('User message')).not.toBeInTheDocument();
+  });
+
+  it('shows a warning on an interrupted stream without silently sending again', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([{ event: 'token', data: 'Partial' }])
+    );
+    renderChatPanel({ initialPrompt: 'Explain cells' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'reply was interrupted'
+    );
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the deck title for a new chat started by attaching a file and keeps ruby intact in the download', async () => {
+    const onConversationCreated = vi.fn();
+    const cards = [{ front: '<ruby>日<rt>にち</rt></ruby>', back: 'Day' }];
+    mockPostMultipart.mockResolvedValueOnce(
+      makeSseResponse([
+        {
+          event: 'done',
+          data: { conversationId: 15, content: '', deckName: 'Days', cards },
+        },
+      ])
+    );
+    mockPost.mockResolvedValueOnce({ ok: true, blob: async () => new Blob() });
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:test'),
+      revokeObjectURL: vi.fn(),
+    });
+    renderChatPanel({ onConversationCreated });
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
+      target: {
+        files: [new File(['Day'], 'days.txt', { type: 'text/plain' })],
+      },
+    });
+    await screen.findByRole('button', { name: 'Remove file' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect((await screen.findByText('にち')).tagName).toBe('RT');
+    expect(onConversationCreated).toHaveBeenCalledWith(15, 'Days');
+    expect(mockPatch).toHaveBeenCalledWith('/api/chat/conversations/15', {
+      title: 'Days',
+    });
+    expect(screen.getByText('File attached')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Download deck' }));
+    expect(screen.getByRole('textbox', { name: 'Deck name' })).toHaveValue(
+      'Days'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mockPost).toHaveBeenCalledWith(
+        '/api/chat/deck',
+        expect.objectContaining({ cards })
+      )
+    );
+  });
+});

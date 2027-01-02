@@ -4,6 +4,8 @@ import CodeBlock from './CodeBlock';
 import styles from './AssistantMarkdown.module.css';
 
 const components: Components = {
+  // Model output must not initiate remote requests, including while streaming.
+  img: ({ alt }) => <>{alt}</>,
   a: ({ href, children, ...rest }) => {
     const safe =
       href != null &&

@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "Nowa rozmowa",
-    "empty": "Brak rozmów. Zacznij poniżej.",
+    "empty": "Nie masz jeszcze czatów.",
     "closeConversations": "Zamknij rozmowy",
     "conversations": "Rozmowy",
     "conversationTitle": "Tytuł rozmowy",
@@ -19,12 +19,16 @@
     "rename": "Zmień nazwę",
     "delete": "Usuń",
     "justNow": "przed chwilą",
-    "deleteAllChats": "Usuń wszystkie czaty"
+    "deleteAllChats": "Usuń wszystkie czaty",
+    "search": "Szukaj w czatach",
+    "noResults": "Nie znaleziono czatów",
+    "loadError": "Nie udało się wczytać czatów."
   },
   "message": {
     "showLess": "Pokaż mniej",
     "showFull": "Pokaż całą wiadomość",
-    "userMessage": "Wiadomość użytkownika"
+    "userMessage": "Wiadomość użytkownika",
+    "attached": "Załączono plik"
   },
   "composer": {
     "writingCards": "Tworzenie Twoich kart",
@@ -37,7 +41,7 @@
     "remove": "Usuń plik",
     "attachFiles": "Załącz pliki",
     "attachmentRetention": "Załączniki są przechowywane przez 90 dni",
-    "studyingPlaceholder": "Czego się uczysz?",
+    "studyingPlaceholder": "Zadaj pytanie lub wklej notatki, aby utworzyć fiszki",
     "messageInput": "Pole wiadomości",
     "sendMessage": "Wyślij wiadomość",
     "fileOnlyPrompt_one": "Utwórz karty z załączonego pliku.",
@@ -45,11 +49,14 @@
     "fileOnlyPrompt_many": "Utwórz karty z załączonych plików.",
     "fileOnlyPrompt_other": "Utwórz karty z załączonych plików.",
     "region": "Edytor czatu ze strefą upuszczania plików",
-    "scrollToBottom": "Przewiń na dół"
+    "scrollToBottom": "Przewiń na dół",
+    "followUp": "Dopytaj lub poproś o zmiany",
+    "preparing": "Przygotowywanie plików"
   },
   "heading": {
     "withFile": "Co chcesz zrobić z tym plikiem?",
-    "studying": "Czego się uczysz?"
+    "studying": "Czego się uczysz?",
+    "handoff": "Załącz tutaj plik, aby czat mógł go odczytać."
   },
   "errors": {
     "cantAttachOne": "Nie można załączyć {{name}}. Załącz plik PDF, obraz, dokument Word (.docx), ZIP albo plik Markdown lub tekstowy.",
@@ -76,7 +83,10 @@
     "addTags": "Nie udało się dodać tagów. Spróbuj ponownie.",
     "deckGenerate": "Nie udało się wygenerować talii. Spróbuj ponownie.",
     "aiProviderChanged": "Zmieniono dostawcę AI, więc ten plik nie został przekonwertowany. Prześlij go ponownie.",
-    "aiProviderUnavailable": "Wybrany dostawca AI jest teraz niedostępny. Nie zużyto kredytów. Wybierz innego na stronie konta."
+    "aiProviderUnavailable": "Wybrany dostawca AI jest teraz niedostępny. Nie zużyto kredytów. Wybierz innego na stronie konta.",
+    "attachmentEmpty": "Nie udało się odczytać tekstu z co najmniej jednego pliku. Wyślij mniej plików, załącz PDF lub wklej tekst.",
+    "tooLong": "Podziel wiadomość na części po maksymalnie 100 000 znaków.",
+    "interrupted": "Odpowiedź została przerwana. Przed ponownym wysłaniem sprawdź historię czatu."
   },
   "tags": {
     "success_one": "Tagi dodane do {{count}} karty",

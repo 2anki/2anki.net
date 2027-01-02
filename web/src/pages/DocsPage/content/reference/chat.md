@@ -19,11 +19,11 @@ Chat handles files directly now: attach a PDF, an image, a Notion export, or a d
 ## Start a conversation
 
 1. Open [2anki.net/chat](https://2anki.net/chat).
-2. Either click one of the starter chips ("Make 10 cards from notes I'll paste", "Explain a concept, then make cards", "Turn this into cloze cards: [paste]") or type your own prompt.
+2. Ask a question, paste study notes, or attach a file. Choose a note type if you have a format in mind.
 3. Send. The assistant replies, streaming the response as it generates.
 4. When the assistant proposes cards, you'll see them inline as front/back previews. You can keep iterating or download an `.apkg` from there.
 
-Past conversations stay in the sidebar on the left. Click any to reopen. You can rename a conversation or delete it from the same row.
+Search past chats by title in the sidebar. On a phone, open **Past chats** first. Choose a conversation to reopen it. You can rename a conversation or delete it from the same row.
 
 ## Attach files
 
@@ -52,7 +52,7 @@ A clear prompt beats a long one. Three patterns that work:
 
 **Ask for explanation first.** "Explain why beta-blockers work in heart failure. Then make 5 cards from your explanation." This is useful when you're not sure what the right questions are yet.
 
-**Hand off a stuck upload.** If the upload page told you 0 cards were created, click **Open in chat** from the error. The conversation prefills with the filename and you can describe what's in the file.
+**Hand off a stuck upload.** If the upload page told you 0 cards were created, click **Open in chat** from the error. The conversation starts with the filename. Attach the file in Chat if you want the assistant to read it.
 
 The same advice that works for [AI flashcards](/documentation/cards/ai-flashcards/) works here. Be specific about what to focus on, what to skip, and what tone you want.
 
@@ -72,7 +72,7 @@ See [Limits and quotas](/documentation/help/limits/) for the full plan table.
 - The user account that owns the conversation.
 - Nothing else: we don't run analytics on what you ask, and we don't train models on your conversations.
 
-Delete a conversation any time using the trash icon in the sidebar. Deletion is immediate and final. The conversation can't be restored. For the full data picture, see the [privacy policy](/documentation/reference/privacy).
+Open the menu beside a conversation and choose **Delete** to remove it. Deletion is immediate and final. The conversation can't be restored. For the full data picture, see the [privacy policy](/documentation/reference/privacy).
 
 ## Common mistakes
 
