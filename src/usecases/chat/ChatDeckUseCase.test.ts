@@ -806,10 +806,12 @@ describe('ChatDeckUseCase.execute on very long fields', () => {
 
   async function exportedCards(
     cards: ChatDeckCard[],
-    templateSlug: string | null = null
+    templateSlug: string | null = null,
+    isPaying = true
   ) {
     await buildDeckUseCase().execute({
       ...OWNER,
+      isPaying,
       deckName: 'Long',
       templateSlug,
       cards,
@@ -832,26 +834,33 @@ describe('ChatDeckUseCase.execute on very long fields', () => {
     });
   });
 
-  it('formats fields packed with tag-like text in linear time', async () => {
-    const started = performance.now();
-    const cards = await exportedCards(
-      [
-        { front: fill('<P>(x): '), back: fill('(/[', '<P>(/[') },
-        { front: fill('<p x=', '<li x='), back: fill(' ') + fill('<p x=') },
-        {
-          front: fill('<P>(x): '),
-          back: '',
-          options: ['A', 'B', 'C', 'D'],
-          correctIndex: 0,
-          rationale: fill('<P>(x): '),
-        },
-      ],
-      'basic-and-reversed'
-    );
-    expect(performance.now() - started).toBeLessThan(3000);
-    expect(cards).toHaveLength(5);
-    expect(cards[0].name).toBe('<p>(x): </p>'.repeat(FIELD_LENGTH / 8));
-  });
+  it.each([
+    ['a paying user', true],
+    ['a free user under the cap', false],
+  ])(
+    'formats fields packed with tag-like text in linear time for %s',
+    async (_label, isPaying) => {
+      const started = performance.now();
+      const cards = await exportedCards(
+        [
+          { front: fill('<P>(x): '), back: fill('(/[', '<P>(/[') },
+          { front: fill('<p x=', '<li x='), back: fill(' ') + fill('<p x=') },
+          {
+            front: fill('<P>(x): '),
+            back: '',
+            options: ['A', 'B', 'C', 'D'],
+            correctIndex: 0,
+            rationale: fill('<P>(x): '),
+          },
+        ],
+        'basic-and-reversed',
+        isPaying
+      );
+      expect(performance.now() - started).toBeLessThan(3000);
+      expect(cards).toHaveLength(5);
+      expect(cards[0].name).toBe('<p>(x): </p>'.repeat(FIELD_LENGTH / 8));
+    }
+  );
 
   it.each([
     [
