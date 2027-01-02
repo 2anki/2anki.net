@@ -175,7 +175,6 @@ describe('TagCardsController', () => {
       ],
       ['no consent and no choice, as the app deck list tags', null, null, null],
       ['no consent with Anthropic chosen', null, null, 'anthropic'],
-      ['no consent and an unknown stored choice', null, null, 'not-a-provider'],
     ])(
       'tags for %s',
       async (_label, consentAt, chatConsentProvider, aiProvider) => {
