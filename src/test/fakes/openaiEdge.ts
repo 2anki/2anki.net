@@ -3,6 +3,7 @@ export interface FakeOpenAIReply {
   refusal?: string;
   toolCall?: { name: string; arguments: string };
   incomplete?: 'max_output_tokens' | 'content_filter';
+  failed?: { code: string; message: string };
   model?: string;
   usage?: {
     input_tokens: number;
@@ -71,6 +72,11 @@ function outputOf(reply: FakeOpenAIReply): unknown[] {
   ];
 }
 
+function statusOf(reply: FakeOpenAIReply): string {
+  if (reply.failed != null) return 'failed';
+  return reply.incomplete == null ? 'completed' : 'incomplete';
+}
+
 function responseOf(model: string, reply: FakeOpenAIReply) {
   const usage = reply.usage ?? { input_tokens: 10, output_tokens: 5 };
   return {
@@ -78,10 +84,10 @@ function responseOf(model: string, reply: FakeOpenAIReply) {
     object: 'response',
     created_at: 1,
     model: reply.model ?? model,
-    status: reply.incomplete == null ? 'completed' : 'incomplete',
+    status: statusOf(reply),
     incomplete_details:
       reply.incomplete == null ? null : { reason: reply.incomplete },
-    error: null,
+    error: reply.failed ?? null,
     instructions: null,
     metadata: {},
     parallel_tool_calls: true,

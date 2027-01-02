@@ -1,5 +1,6 @@
 import type OpenAI from 'openai';
 
+import { markClaudeApiError } from '../../errors/claudeApiError';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import type {
   CardModelProvider,
@@ -48,6 +49,7 @@ class OpenAIResponseFailedError extends Error {
   constructor(readonly code: string | null) {
     super(`OpenAI response failed: ${code ?? 'unknown'}`);
     this.name = 'OpenAIResponseFailedError';
+    markClaudeApiError(this);
   }
 }
 

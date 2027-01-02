@@ -1,7 +1,8 @@
 import { AnthropicError } from '@anthropic-ai/sdk/core/error';
+import { OpenAIError } from 'openai';
 
-// The Claude SDK builds its message from the raw response body, which names
-// the organization, the request id and the rate-limit tier. A worker process
+// The Claude and OpenAI SDKs build their message from the raw response body,
+// which names the organization, the request id and the rate-limit tier. A worker process
 // sends errors back as plain data, so the class is lost on the way and the
 // marker carries it instead.
 export interface ClaudeApiErrorMarker {
@@ -9,7 +10,7 @@ export interface ClaudeApiErrorMarker {
 }
 
 export function isClaudeApiError(err: unknown): boolean {
-  if (err instanceof AnthropicError) return true;
+  if (err instanceof AnthropicError || err instanceof OpenAIError) return true;
   return (
     err instanceof Error &&
     (err as Error & ClaudeApiErrorMarker).claudeApiError === true
