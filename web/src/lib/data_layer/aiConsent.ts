@@ -42,7 +42,11 @@ function subscribeToMarker(notify: () => void): () => void {
 }
 
 export function useAiSwitchMarker(): string | null {
-  return useSyncExternalStore(subscribeToMarker, aiSwitchMarker);
+  return useSyncExternalStore(
+    subscribeToMarker,
+    aiSwitchMarker,
+    aiSwitchMarker
+  );
 }
 
 export function rememberAiSettingProvider(key: string): void {
