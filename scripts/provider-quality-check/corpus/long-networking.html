@@ -1,0 +1,101 @@
+<html>
+<head><title>Introduction to computer networks</title></head>
+<body>
+<article class="page">
+<header><h1 class="page-title">Introduction to computer networks</h1></header>
+<div class="page-body">
+<h2>1. What a network is</h2>
+<p>A computer network is a set of devices that exchange data over shared links. The devices are called hosts or end systems when they run applications, and switches or routers when they forward data for others. A link can be a copper cable, an optical fibre or a radio channel.</p>
+<p>Networks are often described by their size. A local area network (LAN) covers a home, an office or a campus. A wide area network (WAN) connects sites across cities or countries. The Internet is a network of networks: thousands of independently run networks that agree to exchange traffic using common protocols.</p>
+<p>A protocol is a set of rules for the format and order of messages between two parties, and for the actions taken when a message is sent or received. Without shared protocols, two machines built by different companies could not understand each other.</p>
+<p>Two measures describe how a link performs. Bandwidth, or capacity, is how many bits per second the link can carry. Latency is how long a single bit takes to travel from sender to receiver. A satellite link can have high bandwidth and still feel slow because its latency is high.</p>
+
+<h2>2. Layered models</h2>
+<p>Network software is organised in layers. Each layer offers a service to the layer above it and uses the service of the layer below. Layering lets one layer change, for example moving from copper to fibre, without rewriting the layers above.</p>
+<p>The OSI reference model has seven layers: physical, data link, network, transport, session, presentation and application. It is mostly used for teaching and vocabulary.</p>
+<p>The Internet protocol suite, often called the TCP/IP model, is what runs in practice. It is usually described with four layers. The link layer moves frames between neighbouring devices on one link. The internet layer moves packets between hosts across many links. The transport layer moves data between processes on two hosts. The application layer holds the protocols that programs use directly, such as HTTP and DNS.</p>
+<p>As data moves down the stack, each layer adds its own header in front of the data it receives. This is called encapsulation. A web request becomes an HTTP message, wrapped in a TCP segment, wrapped in an IP packet, wrapped in an Ethernet frame. The receiver removes the headers in the reverse order.</p>
+
+<h2>3. The link layer and Ethernet</h2>
+<p>Ethernet is the most common wired link-layer technology. Every Ethernet interface has a 48-bit MAC address, normally written as six pairs of hexadecimal digits such as 3c:22:fb:01:9a:7e. The first half of the address identifies the manufacturer.</p>
+<p>An Ethernet frame carries the destination MAC address, the source MAC address, a type field that says which protocol is inside, the payload and a checksum called the frame check sequence. The standard maximum payload is 1,500 bytes, a size known as the MTU, or maximum transmission unit.</p>
+<p>A switch learns which MAC addresses sit behind each of its ports by reading the source address of every frame it receives. When it knows the port for a destination address it sends the frame only there; when it does not, it floods the frame to every port except the one it came in on.</p>
+<p>Wi-Fi, defined by the IEEE 802.11 family of standards, is the common wireless link layer. Because radio is shared and collisions cannot be detected while transmitting, Wi-Fi devices listen before they send and wait a random time when the channel is busy.</p>
+
+<h2>4. IP addressing</h2>
+<p>The Internet Protocol gives every interface a logical address. An IPv4 address is 32 bits long and is written as four decimal numbers from 0 to 255 separated by dots, for example 192.0.2.17. There are about 4.3 billion possible IPv4 addresses, far fewer than the number of connected devices today.</p>
+<p>An address is split into a network part and a host part. CIDR notation writes the length of the network part after a slash: 192.0.2.0/24 means the first 24 bits name the network, leaving 8 bits, or 256 addresses, for hosts on it.</p>
+<p>Some ranges are reserved as private addresses and are not routed on the public Internet: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. A home router usually gives its devices private addresses and uses network address translation (NAT) to share one public address among them.</p>
+<p>IPv6 was designed to replace IPv4. Its addresses are 128 bits long and are written as eight groups of four hexadecimal digits separated by colons. A run of zero groups can be shortened once with a double colon, so 2001:db8:0:0:0:0:0:1 can be written 2001:db8::1.</p>
+<p>Hosts usually get their address automatically from a DHCP server, which also tells them the default gateway and the DNS servers to use. The default gateway is the router a host sends packets to when the destination is not on its own network.</p>
+
+<h2>5. Routing</h2>
+<p>A router connects two or more networks and forwards each packet towards its destination. It looks up the destination address in its forwarding table and picks the entry with the longest matching prefix, because a longer prefix describes a more specific route.</p>
+<p>Every IP packet carries a time-to-live (TTL) field. Each router that forwards the packet lowers the TTL by one, and a router that brings it to zero drops the packet and sends an error back to the source. This stops packets from circling forever when routes form a loop. The traceroute tool uses this behaviour to list the routers on a path.</p>
+<p>Routers build their tables with routing protocols. Inside one organisation, link-state protocols such as OSPF let every router learn the full map of the network and compute the shortest paths itself. Between organisations, the Border Gateway Protocol (BGP) is used. Each independently run network is called an autonomous system and is identified by an autonomous system number.</p>
+<p>BGP chooses routes by policy, not only by distance. A network may prefer a longer path through a partner it has a business agreement with over a shorter path through a competitor.</p>
+
+<h2>6. The transport layer: UDP and TCP</h2>
+<p>The transport layer uses port numbers to deliver data to the right process on a host. A port is a 16-bit number, so it ranges from 0 to 65,535. Well-known services use fixed ports: HTTP uses port 80, HTTPS uses port 443 and DNS uses port 53.</p>
+<p>UDP, the User Datagram Protocol, sends independent messages called datagrams. It adds ports and a checksum to IP and nothing more: no connection, no guarantee of delivery and no guarantee of order. It suits applications that prefer speed to completeness, such as voice calls and online games.</p>
+<p>TCP, the Transmission Control Protocol, gives applications a reliable, ordered stream of bytes. A TCP connection begins with a three-way handshake: the client sends SYN, the server answers SYN-ACK and the client replies ACK. Each byte has a sequence number, and the receiver sends acknowledgements for the data it has received. Data that is not acknowledged in time is sent again.</p>
+<p>TCP also performs flow control and congestion control. Flow control stops a fast sender from overwhelming a slow receiver, using the window size the receiver advertises. Congestion control slows the sender down when the network itself is overloaded; packet loss is the classic signal that the sender should reduce its rate.</p>
+<p>A connection is closed with FIN messages, one from each side, so that each direction of the stream can be shut down separately.</p>
+
+<h2>7. DNS</h2>
+<p>People remember names, while routers work with addresses. The Domain Name System translates names such as example.org into IP addresses. It is a distributed database: no single server holds every name.</p>
+<p>The namespace is a tree. At the top are the root servers. Below them are the top-level domains such as .org, .com and country codes such as .no. Each domain is run by authoritative name servers that hold its records.</p>
+<p>A computer usually asks a recursive resolver, often run by its Internet provider. The resolver asks a root server which servers handle the top-level domain, asks those servers which servers handle the domain, and finally asks the authoritative server for the record. It caches the answers for the time the record's TTL allows, so later lookups are much faster.</p>
+<p>Common record types include A for an IPv4 address, AAAA for an IPv6 address, CNAME for an alias that points to another name, MX for the mail servers of a domain and TXT for free-form text, often used to prove ownership of a domain.</p>
+
+<h2>8. The web and HTTP</h2>
+<p>The Hypertext Transfer Protocol (HTTP) is the application protocol of the web. A client sends a request made of a method, a path, headers and sometimes a body; the server answers with a status code, headers and usually a body.</p>
+<p>The most common methods are GET, which asks for a resource, and POST, which sends data to the server. PUT replaces a resource and DELETE removes one. GET requests should not change anything on the server.</p>
+<p>Status codes are grouped by their first digit. Codes starting with 2 mean success, such as 200 OK. Codes starting with 3 are redirects, such as 301 Moved Permanently. Codes starting with 4 are client errors, such as 404 Not Found. Codes starting with 5 are server errors, such as 500 Internal Server Error.</p>
+<p>HTTP itself is stateless: each request is handled without memory of the previous ones. Cookies let a server store a small piece of data in the browser that is sent back with later requests, which is how a site remembers that a user has signed in.</p>
+<p>HTTPS is HTTP sent over TLS, Transport Layer Security. TLS encrypts the traffic so that others on the path cannot read it, and it uses certificates signed by certificate authorities so that the browser can check it is talking to the real server for that name.</p>
+
+<h2>9. Security basics</h2>
+<p>A firewall filters traffic by rules, for example allowing incoming connections to port 443 and blocking everything else. A stateful firewall remembers outgoing connections so that replies to them are allowed back in.</p>
+<p>Symmetric encryption uses the same secret key to encrypt and decrypt and is fast; AES is the common example. Public-key encryption uses a pair of keys, one public and one private, and lets two parties agree on a secret without meeting first. TLS uses public-key methods to agree on a key and then symmetric encryption for the data itself.</p>
+<p>A denial-of-service attack tries to make a service unavailable by flooding it with traffic. When the traffic comes from many machines at once, often a botnet of compromised devices, it is called a distributed denial-of-service attack.</p>
+<p>A virtual private network (VPN) wraps traffic in an encrypted tunnel between a device and a VPN server, so the local network sees only encrypted packets going to one address.</p>
+
+<h2>10. Email</h2>
+<p>Email is one of the oldest Internet applications and uses several protocols. The Simple Mail Transfer Protocol (SMTP) moves messages from the sender's mail program to its mail server, and from that server to the recipient's mail server. SMTP servers traditionally listen on port 25, while mail programs submitting new messages usually use port 587.</p>
+<p>To read mail, a program fetches it from its own mail server with IMAP or POP3. IMAP keeps messages on the server and synchronises folders across devices; POP3 was designed to download messages and then delete them from the server.</p>
+<p>A sending server finds where to deliver a message by looking up the MX records of the recipient's domain in DNS. Each MX record has a preference number, and lower numbers are tried first.</p>
+<p>Because SMTP was designed without authentication, domains publish extra DNS records to fight forged mail. SPF lists the servers allowed to send mail for a domain, DKIM adds a signature that receivers can verify with a public key published in DNS, and DMARC tells receivers what to do with mail that fails those checks.</p>
+
+<h2>11. Caching and content delivery</h2>
+<p>Many requests ask for the same content, so networks keep copies closer to users. A browser cache stores responses on the user's own device. A proxy cache sits between a group of users and the Internet and serves repeated requests itself.</p>
+<p>HTTP headers control caching. The Cache-Control header can say how many seconds a response stays fresh with max-age, or forbid storing it with no-store. An ETag is an identifier for one version of a resource; a client can send it back with If-None-Match, and the server answers 304 Not Modified when the resource has not changed, saving the transfer of the body.</p>
+<p>A content delivery network (CDN) is a set of servers spread across many locations that hold copies of a site's static files, such as images, scripts and videos. A user is directed to a nearby server, often by DNS answering with a different address depending on where the resolver is, which lowers latency and takes load off the origin server.</p>
+<p>Caching trades freshness for speed. A cached copy can be stale, so sites that change often use short lifetimes or give each new version of a file a new name.</p>
+
+<h2>12. Wireless and mobile networks</h2>
+<p>Mobile phone networks divide an area into cells, each served by a base station. When a phone moves from one cell to the next, the network hands the connection over to the new base station without dropping the call. This is called a handover.</p>
+<p>Each generation of mobile technology has raised data rates. 3G brought practical mobile data, 4G LTE made an all-IP network the norm, and 5G adds higher frequencies, lower latency and support for very large numbers of connected devices.</p>
+<p>Radio signals weaken with distance and are blocked by walls, water and the human body. Higher frequencies can carry more data but travel less far and pass through obstacles less well, which is why 5G in the millimetre-wave bands needs many small cells close together.</p>
+<p>Bluetooth is a short-range wireless technology for connecting nearby devices such as headphones, keyboards and watches. It usually works over a few metres and uses little power, which suits battery-powered accessories.</p>
+
+<h2>13. Diagnosing network problems</h2>
+<p>The ping tool sends ICMP echo request messages to a host and waits for echo replies. It shows whether the host can be reached and how long the round trip takes. Some hosts and firewalls block ICMP, so a failed ping does not always mean a host is down.</p>
+<p>Traceroute lists the routers along the path to a host by sending packets with increasing TTL values, starting at one, and recording which router reports each expired packet. A sudden jump in delay between two hops often shows where a slow link is.</p>
+<p>Name lookup tools such as dig and nslookup query DNS directly and show which records a name returns and which server answered. Many problems that look like a broken network turn out to be DNS records that are wrong or not yet updated in caches.</p>
+<p>A packet capture tool such as Wireshark records the frames crossing an interface and decodes every layer of each one, from the Ethernet header to the HTTP message. It is the most detailed way to see what is actually sent on a link, and it shows why encrypted protocols reveal little beyond addresses and sizes to an observer.</p>
+<p>Bandwidth tests measure how many bits per second a path can carry by sending a large amount of data and timing it. Because the result depends on the busiest link along the path, a test to a nearby server can look fast while a connection to a distant one is slow.</p>
+<p>A common troubleshooting order follows the layers from the bottom up: check the physical link and its lights, then whether the host has an IP address and a default gateway, then whether the gateway answers, then whether names resolve, and finally whether the application itself responds.</p>
+
+<h2>14. Data centres and the cloud</h2>
+<p>A data centre is a building full of servers, storage and network equipment, with its own power supply, cooling and security. Large data centres hold tens of thousands of servers arranged in racks.</p>
+<p>Inside a data centre, servers in one rack usually connect to a top-of-rack switch, and those switches connect to a layer of larger switches above them. Designs with many equal paths between any two racks let traffic spread out and keep working when one switch fails.</p>
+<p>Cloud computing rents this capacity out over the network. A customer can start a virtual machine in minutes and pay only for the time it runs, instead of buying and installing hardware. Cloud providers run data centres in many regions so that customers can place services close to their users and keep copies in more than one place.</p>
+<p>Load balancers spread incoming requests across several servers that run the same service. If one server stops answering health checks, the load balancer stops sending it traffic, so users keep being served while it is repaired.</p>
+
+<h2>15. Summary</h2>
+<p>Networks carry data in layers, each adding its own header. The link layer moves frames on one link, IP moves packets between hosts using addresses and routing, TCP and UDP deliver data to processes using ports, and application protocols such as DNS, HTTP and SMTP do the work users see. Security, caching and careful measurement sit on top of that stack and make it safe, fast and understandable.</p>
+</div>
+</article>
+</body>
+</html>
