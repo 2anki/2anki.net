@@ -229,16 +229,22 @@ describe('a change of AI company after the chat consent was read', () => {
     }
   );
 
-  it('still tags cards with Anthropic without any consent', async () => {
-    const { controller, req } = tagRequest();
-    const { res } = await responseAfterConsentRead({
-      consentedTo: null,
-      chosen: 'anthropic',
-    });
-    storedAiProviderChoices.set(USER, 'anthropic');
+  it.each([
+    ['without any consent', null],
+    ['when the recorded consent is for OpenAI', 'openai'],
+  ] as const)(
+    'still tags cards with Anthropic %s',
+    async (_label, consentedTo) => {
+      const { controller, req } = tagRequest();
+      const { res } = await responseAfterConsentRead({
+        consentedTo,
+        chosen: 'anthropic',
+      });
+      storedAiProviderChoices.set(USER, 'anthropic');
 
-    await Promise.allSettled([controller.tag(req, res)]);
+      await Promise.allSettled([controller.tag(req, res)]);
 
-    expect(fakeProviderCalls).toEqual(['anthropic.suggestTags']);
-  });
+      expect(fakeProviderCalls).toEqual(['anthropic.suggestTags']);
+    }
+  );
 });
