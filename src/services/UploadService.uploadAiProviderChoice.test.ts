@@ -101,6 +101,7 @@ import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProvi
 import { AI_PROVIDER_CONSENT_REQUIRED_MESSAGE } from '../lib/claude/providers/AiProviderConsentRequiredError';
 import { track } from './events/track';
 import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import { zipOfQuizPhotos } from '../test/fakes/zipImageQuizAnthropic';
 
 const OWNER = 53;
 
@@ -127,7 +128,15 @@ function giftReaderSpies() {
 function mimetypeOf(name: string): string {
   if (name.endsWith('.pdf')) return 'application/pdf';
   if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.zip')) return 'application/zip';
   return 'text/markdown';
+}
+
+function contentsOf(name: string): Buffer {
+  if (name.endsWith('.png'))
+    return Buffer.from(ONE_BY_ONE_PNG_BASE64, 'base64');
+  if (name.endsWith('.zip')) return zipOfQuizPhotos();
+  return Buffer.from('# Kidney\n\n- What filters blood? The nephron');
 }
 
 async function upload(
@@ -166,9 +175,7 @@ async function upload(
     undefined,
     () => giftReaders
   );
-  const buffer = fileName.endsWith('.png')
-    ? Buffer.from(ONE_BY_ONE_PNG_BASE64, 'base64')
-    : Buffer.from('# Kidney\n\n- What filters blood? The nephron');
+  const buffer = contentsOf(fileName);
   const req = {
     files: [
       {
@@ -597,45 +604,52 @@ describe('an upload that names the AI company the person agreed to', () => {
       how: 'named',
       stored: 'openai',
       extra: { 'ai-provider': 'openai' },
-      agreement: agreedInChat('openai'),
+      documentAgreement: {},
     },
     {
       how: 'left out by the app',
       stored: 'openai',
       extra: { source: 'app' },
-      agreement: agreedInChat('openai'),
+      documentAgreement: agreedInChat('openai'),
     },
     {
       how: 'named',
       stored: 'gemini',
       extra: { 'ai-provider': 'gemini' },
-      agreement: agreedInChat('gemini'),
+      documentAgreement: {},
     },
     {
       how: 'left out by the app',
       stored: 'gemini',
       extra: { source: 'app' },
-      agreement: agreedInChat('gemini'),
+      documentAgreement: agreedInChat('gemini'),
     },
     {
       how: 'named',
       stored: 'mistral',
       extra: { 'ai-provider': 'mistral' },
-      agreement: agreedInChat('mistral'),
+      documentAgreement: {},
     },
     {
       how: 'left out by the app',
       stored: 'mistral',
       extra: { source: 'app' },
-      agreement: agreedInChat('mistral'),
+      documentAgreement: agreedInChat('mistral'),
     },
   ])(
     'sends a document and a photo to $stored when it is $how',
-    async ({ stored, extra, agreement }) => {
+    async ({ stored, extra, documentAgreement }) => {
       storedAiProviderChoices.set(OWNER, stored);
 
-      await upload({ subscriber: true }, 'notes.md', { ...AI_ON, ...extra });
-      await upload({ subscriber: true, ...agreement }, 'slide.png', extra);
+      await upload({ subscriber: true, ...documentAgreement }, 'notes.md', {
+        ...AI_ON,
+        ...extra,
+      });
+      await upload(
+        { subscriber: true, ...agreedInChat(stored) },
+        'slide.png',
+        extra
+      );
 
       await vi.waitFor(
         () =>
@@ -764,6 +778,150 @@ describe('an upload that names the AI company the person agreed to', () => {
     );
   }, 20_000);
 
+  const otherCompanies = ['openai', 'gemini', 'mistral'];
+
+  it.each(
+    otherCompanies.flatMap((stored) =>
+      [{}, agreedInChat('anthropic'), { ai_provider: stored }].flatMap(
+        (agreement) =>
+          [{ subscriber: true }, {}].map((plan) => ({
+            stored,
+            agreement,
+            plan,
+          }))
+      )
+    )
+  )(
+    'asks for agreement and calls no model when a document from the app goes to $stored with $agreement agreed ($plan)',
+    async ({ stored, agreement, plan }) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const result = await upload(
+        { ...plan, ...agreement },
+        'notes.md',
+        { source: 'app' },
+        AI_ON
+      );
+
+      expectNoAi(result);
+      expect(result.res.status).toHaveBeenCalledWith(409);
+      expect(result.res.json).toHaveBeenCalledWith({
+        code: 'consent_required',
+        message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+      });
+    }
+  );
+
+  it.each(otherCompanies)(
+    'asks for agreement and reads no photo when a zip from the app would read its photos with %s',
+    async (stored) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const result = await upload(
+        { subscriber: true },
+        'photos.zip',
+        { source: 'app' },
+        { 'image-quiz-html-to-anki': 'true' }
+      );
+
+      expectNoAi(result);
+      expect(result.res.status).toHaveBeenCalledWith(409);
+      expect(result.res.json).toHaveBeenCalledWith({
+        code: 'consent_required',
+        message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+      });
+    }
+  );
+
+  it.each(otherCompanies)(
+    'converts a document from the app with no AI and asks nothing when AI is off for %s',
+    async (stored) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const result = await upload({ subscriber: true }, 'notes.md', {
+        source: 'app',
+      });
+
+      expectNoAi(result);
+      expect(result.res.status).not.toHaveBeenCalledWith(409);
+      expect(result.attachCustomTemplates).toHaveBeenCalledWith(
+        String(OWNER),
+        expect.objectContaining({ claudeAIFlashcards: false })
+      );
+    }
+  );
+
+  it.each(
+    [null, 'anthropic'].flatMap((stored) =>
+      [{ subscriber: true }, {}].map((plan) => ({ stored, plan }))
+    )
+  )(
+    'sends a document from the app to Anthropic with no agreement asked for an account on $stored ($plan)',
+    async ({ stored, plan }) => {
+      storeProvider(stored);
+
+      await upload(plan, 'notes.md', { source: 'app' }, AI_ON);
+
+      await vi.waitFor(
+        () => expect(fakeProviderCalls).toEqual(['anthropic.writeChunkCards']),
+        { timeout: 15_000 }
+      );
+    },
+    20_000
+  );
+
+  it.each([null, 'anthropic'])(
+    'converts a document from the app with no AI and asks nothing when AI is off for an account on %s',
+    async (stored) => {
+      storeProvider(stored);
+
+      const result = await upload({ subscriber: true }, 'notes.md', {
+        source: 'app',
+      });
+
+      expectNoAi(result);
+      expect(result.res.status).not.toHaveBeenCalledWith(409);
+      expect(result.attachCustomTemplates).toHaveBeenCalledWith(
+        String(OWNER),
+        expect.objectContaining({ claudeAIFlashcards: false })
+      );
+    }
+  );
+
+  it.each([
+    { who: 'a pass holder', locals: { owner: undefined, subscriber: true } },
+  ])(
+    'sends a document from the app to Anthropic for $who on a signed-out session',
+    async ({ locals }) => {
+      storedAiProviderChoices.set(OWNER, 'openai');
+
+      await upload(locals, 'notes.md', { source: 'app', ...AI_ON });
+
+      await vi.waitFor(
+        () => expect(fakeProviderCalls).toEqual(['anthropic.writeChunkCards']),
+        { timeout: 15_000 }
+      );
+    },
+    20_000
+  );
+
+  it('asks Anthropic for a preview of a document from the app on a signed-out session', async () => {
+    storedAiProviderChoices.set(OWNER, 'openai');
+    mockCreateFn.mockResolvedValue({
+      model: 'claude',
+      content: [{ type: 'text', text: '[]' }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    });
+
+    await upload({ owner: undefined }, 'notes.md', {
+      source: 'app',
+      'claude-ai-flashcards': 'true',
+    });
+
+    expect(mockCreateFn).toHaveBeenCalledTimes(1);
+    expect(fakeProviderCalls).toEqual([]);
+  });
+
   function savedSettings(): Record<string, string>[] {
     return fs
       .readdirSync(workspaceBase)
@@ -773,14 +931,21 @@ describe('an upload that names the AI company the person agreed to', () => {
   }
 
   it.each([
-    { from: 'a page', extra: { 'ai-provider': 'openai' } },
-    { from: 'the app', extra: { source: 'app' } },
+    { from: 'a page', extra: { 'ai-provider': 'openai' }, agreement: {} },
+    {
+      from: 'the app',
+      extra: { source: 'app' },
+      agreement: agreedInChat('openai'),
+    },
   ])(
     'saves the agreed company with a job from $from for its restart',
-    async ({ extra }) => {
+    async ({ extra, agreement }) => {
       storedAiProviderChoices.set(OWNER, 'openai');
 
-      await upload({ subscriber: true }, 'notes.md', { ...AI_ON, ...extra });
+      await upload({ subscriber: true, ...agreement }, 'notes.md', {
+        ...AI_ON,
+        ...extra,
+      });
 
       expect(savedSettings()).toEqual([
         expect.objectContaining({ ...AI_ON, 'ai-provider': 'openai' }),
@@ -841,7 +1006,7 @@ describe('an upload that names the AI company the person agreed to', () => {
       storedAiProviderChoices.set(OWNER, from);
 
       const { jobs } = await upload(
-        { subscriber: true },
+        { subscriber: true, ...(extra == null ? agreedInChat(from) : {}) },
         'notes.md',
         {
           ...AI_ON,

@@ -218,7 +218,13 @@ import {
 } from '../lib/claude/ClaudeService';
 import CustomExporter from '../lib/parser/exporters/CustomExporter';
 import Deck from '../lib/parser/Deck';
-import { isDocxFile, isHTMLFile, isMarkdownFile } from '../lib/storage/checks';
+import {
+  isCompressedFile,
+  isDocxFile,
+  isHTMLFile,
+  isImageFile,
+  isMarkdownFile,
+} from '../lib/storage/checks';
 import { isConnectorPlanHoldEligible } from '../lib/upload/isConnectorPlanHoldEligible';
 import { BytesToMegaBytes, FileSizeInMegaBytes } from '../lib/misc/file';
 import {
@@ -295,6 +301,7 @@ import {
 } from '../lib/claude/providers/resolveCardModelProvider';
 import { consentedChatProviderOf } from '../lib/claude/providers/chatConsent';
 import type { CardModelProviderId } from '../lib/claude/providers/CardModelProvider';
+import { AiProviderConsentRequiredError } from '../lib/claude/providers/AiProviderConsentRequiredError';
 import {
   AiProviderStoppedError,
   AiProviderUnavailableError,
@@ -1088,6 +1095,31 @@ function handOffCreditMarker(res: express.Response): CreditMarker | null {
 function mayReachClaude(files: UploadedFile[]): boolean {
   if (isImageOnlyUpload(files)) return false;
   return !files.every((file) => routedAwayFromClaude(file.originalname));
+}
+
+function documentUploadMayCallAi(
+  files: UploadedFile[],
+  settings: CardOption,
+  paying: boolean
+): boolean {
+  if (isImageOnlyUpload(files)) return false;
+  if (settings.claudeAIFlashcards && mayReachClaude(files)) return true;
+  return (
+    paying &&
+    settings.imageQuizHtmlToAnki &&
+    files.some(
+      (file) =>
+        isCompressedFile(file.originalname) ||
+        Boolean(isImageFile(file.originalname))
+    )
+  );
+}
+
+function appDocumentNeedsAgreement(
+  aiProvider: string,
+  consentedProvider: CardModelProviderId | null
+): boolean {
+  return aiProvider !== 'anthropic' && aiProvider !== consentedProvider;
 }
 
 // The upload card's convert step sends its switch's value with this field.
@@ -2223,6 +2255,20 @@ class UploadService {
       const settings = new CardOption(req.body);
       const ws = new Workspace(true, 'fs');
       const paying = isPaying(res.locals);
+      if (
+        this.uploadEntry(req, res) === 'app' &&
+        documentUploadMayCallAi(
+          req.files as UploadedFile[],
+          settings,
+          paying
+        ) &&
+        appDocumentNeedsAgreement(
+          aiProvider,
+          consentedChatProviderOf(res.locals)
+        )
+      ) {
+        throw (await providerRefusal()) ?? new AiProviderConsentRequiredError();
+      }
       if (
         settings.claudeAIFlashcards &&
         mayReachClaude(req.files as UploadedFile[])
