@@ -207,35 +207,38 @@ describe('a change of AI company after the chat consent was read', () => {
     };
   }
 
-  it('sends no cards for tagging when consent is for Anthropic and the account is now on OpenAI', async () => {
-    const { controller, req } = tagRequest();
-    const { res } = await responseAfterConsentRead({
-      consentedTo: 'anthropic',
-      chosen: 'anthropic',
-    });
-    storedAiProviderChoices.set(USER, 'openai');
-
-    await controller.tag(req, res);
-
-    expect(fakeProviderCalls).toEqual([]);
-    expect(res.status).toHaveBeenCalledWith(403);
-    expect(res.json).toHaveBeenCalledWith({ error: 'consent_required' });
-    expect(aiBudgetEdge.balanceReads).toBe(0);
-  });
-
   it.each([
-    ['without any consent', null, 'anthropic'],
-    ['after a switch back from OpenAI', 'openai', 'openai'],
+    ['anthropic', 'openai'],
+    ['openai', 'anthropic'],
   ] as const)(
-    'still tags cards with Anthropic %s',
-    async (_label, consentedTo, chosen) => {
+    'sends no cards for tagging when consent is for %s and the account is now on %s',
+    async (agreed, now) => {
       const { controller, req } = tagRequest();
-      const { res } = await responseAfterConsentRead({ consentedTo, chosen });
-      storedAiProviderChoices.set(USER, 'anthropic');
+      const { res } = await responseAfterConsentRead({
+        consentedTo: agreed,
+        chosen: agreed,
+      });
+      storedAiProviderChoices.set(USER, now);
 
-      await Promise.allSettled([controller.tag(req, res)]);
+      await controller.tag(req, res);
 
-      expect(fakeProviderCalls).toEqual(['anthropic.suggestTags']);
+      expect(fakeProviderCalls).toEqual([]);
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(res.json).toHaveBeenCalledWith({ error: 'consent_required' });
+      expect(aiBudgetEdge.balanceReads).toBe(0);
     }
   );
+
+  it('still tags cards with Anthropic without any consent', async () => {
+    const { controller, req } = tagRequest();
+    const { res } = await responseAfterConsentRead({
+      consentedTo: null,
+      chosen: 'anthropic',
+    });
+    storedAiProviderChoices.set(USER, 'anthropic');
+
+    await Promise.allSettled([controller.tag(req, res)]);
+
+    expect(fakeProviderCalls).toEqual(['anthropic.suggestTags']);
+  });
 });

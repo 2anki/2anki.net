@@ -485,7 +485,8 @@ class UploadController {
     const requested = {
       ...((req.body as Record<string, string>) || {}),
       'pdf-fallback': 'pairs',
-      [AGREED_AI_PROVIDER_FIELD]: String(agreedAiProvider),
+      [AGREED_AI_PROVIDER_FIELD]:
+        typeof agreedAiProvider === 'string' ? agreedAiProvider : '',
     };
     const settings = new CardOption(
       aiNotAgreed ? withUploadAiOff(requested) : requested

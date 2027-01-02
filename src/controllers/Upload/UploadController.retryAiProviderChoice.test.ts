@@ -123,12 +123,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function retryLockedPdfWithClaudeCards(agreedAiProvider?: string) {
+async function retryLockedPdfWithClaudeCards(
+  agreedAiProvider?: string,
+  agreedField = 'ai-provider'
+) {
   const form = new FormData();
   form.append('credential', 'secret');
   form.append('claude-ai-flashcards', 'true');
   form.append('image-quiz-html-to-anki', 'true');
-  if (agreedAiProvider != null) form.append('ai-provider', agreedAiProvider);
+  if (agreedAiProvider != null) form.append(agreedField, agreedAiProvider);
   form.append(
     'file',
     new Blob(['%PDF-1.4 locked'], { type: 'application/pdf' }),
@@ -177,6 +180,23 @@ describe('retrying a locked PDF for Claude cards from an account that picked an 
       });
     }
   );
+
+  it('opens the PDF with no AI when the agreed company arrives as a nested field', async () => {
+    const execute = vi
+      .spyOn(RetryPdfWithCredentialUseCase.prototype, 'execute')
+      .mockResolvedValue({ needsCredential: true, reason: 'wrong_password' });
+
+    const { status } = await retryLockedPdfWithClaudeCards(
+      'anthropic',
+      'ai-provider[a]'
+    );
+
+    expect(status).not.toBe(500);
+    expect(execute.mock.calls[0][4]).toMatchObject({
+      claudeAIFlashcards: false,
+      imageQuizHtmlToAnki: false,
+    });
+  });
 
   it.each([undefined, 'anthropic'])(
     'keeps the AI cards that were asked for when the company sent is %s',

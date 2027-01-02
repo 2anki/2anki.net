@@ -144,9 +144,7 @@ export class TagCardsUseCase {
       aiProviderSubjectOf(input.userId ?? null),
       this.anthropic
     );
-    if (provider.id !== 'anthropic') {
-      assertChatConsentCovers(provider.id, input.consentedProvider);
-    }
+    assertChatConsentCovers(provider.id, input.consentedProvider);
     const reply = await withAiBudget(input.userId ?? null, async () => {
       const suggested = await provider.suggestTags({
         systemPrompt: TAGGING_SYSTEM_PROMPT,
