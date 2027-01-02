@@ -293,6 +293,8 @@ import {
   uploadAiSubjectOf,
   type AiProviderSubject,
 } from '../lib/claude/providers/resolveCardModelProvider';
+import { consentedChatProviderOf } from '../lib/claude/providers/chatConsent';
+import type { CardModelProviderId } from '../lib/claude/providers/CardModelProvider';
 import {
   AiProviderStoppedError,
   AiProviderUnavailableError,
@@ -2266,7 +2268,8 @@ class UploadService {
           res,
           String(owner),
           paying,
-          uploadAiSubjectOf(positiveId(owner), aiProvider)
+          uploadAiSubjectOf(positiveId(owner), aiProvider),
+          consentedChatProviderOf(res.locals)
         );
       }
       if (isImageOnlyUpload(files)) {
@@ -3753,7 +3756,8 @@ class UploadService {
     res: express.Response,
     owner: string,
     paying: boolean,
-    aiProviderSubject: AiProviderSubject
+    aiProviderSubject: AiProviderSubject,
+    consentedProvider: CardModelProviderId | null
   ) {
     const file = (req.files as UploadedFile[])[0];
     track('conversion_started', {
@@ -3786,6 +3790,7 @@ class UploadService {
         deckName,
         owner,
         aiProviderSubject,
+        consentedProvider,
         isPaying: paying,
         imageDimensions: { width: decoded.width, height: decoded.height },
         usageSurface: 'photo_to_deck_upload',

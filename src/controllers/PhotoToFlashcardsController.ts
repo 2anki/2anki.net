@@ -28,6 +28,7 @@ import {
   isClaudeApiError,
 } from '../lib/errors/internalFault';
 import { sanitizeForLog } from '../lib/log/sanitizeForLog';
+import { consentedChatProviderOf } from '../lib/claude/providers/chatConsent';
 
 const ALLOWED_MEDIA_TYPES: VisionMediaType[] = [
   'image/jpeg',
@@ -263,6 +264,7 @@ export class PhotoToFlashcardsController {
       mediaType,
       deckName,
       owner,
+      consentedProvider: consentedChatProviderOf(res.locals),
       isPaying: paying,
       imageDimensions: { width, height },
       includeSourceImage,

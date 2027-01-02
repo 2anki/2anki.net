@@ -41,11 +41,18 @@ export function consentedChatProviderOf(
   return parseAiProviderId(locals.ai_provider) ?? 'anthropic';
 }
 
+export function chatConsentCovers(
+  providerId: CardModelProviderId,
+  consentedProvider: CardModelProviderId | null | undefined
+): boolean {
+  return providerId === (consentedProvider ?? 'anthropic');
+}
+
 export function assertChatConsentCovers(
   providerId: CardModelProviderId,
   consentedProvider: CardModelProviderId | null | undefined
 ): void {
-  if (providerId !== (consentedProvider ?? 'anthropic')) {
+  if (!chatConsentCovers(providerId, consentedProvider)) {
     throw new ChatConsentRequiredError();
   }
 }

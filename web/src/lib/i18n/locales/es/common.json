@@ -784,7 +784,13 @@
       "signIn": "Inicia sesión",
       "toChat": " para chatear.",
       "start": "Empezar a chatear",
-      "notNow": "Ahora no"
+      "notNow": "Ahora no",
+      "photoTitle": "Foto a mazo envía tus fotos a {{provider}}",
+      "photoBody": "Tus fotos se envían a {{provider}} para escribir tus tarjetas. No se usan para entrenar modelos.",
+      "noteTypeTitle": "Los tipos de nota con IA envían tu solicitud a {{provider}}",
+      "noteTypeBody": "Lo que describes y el tipo de nota que editas se envían a {{provider}} para diseñarlo. No se usan para entrenar modelos.",
+      "agree": "Aceptar y continuar",
+      "toContinue": " para continuar."
     },
     "columnMapping": {
       "title": "Asigna tus columnas",

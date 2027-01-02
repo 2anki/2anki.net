@@ -123,7 +123,10 @@ async function callPhotoToDeck(): Promise<CallResult> {
   );
   const server = buildMcpServer({
     owner: String(OWNER),
-    locals: {},
+    locals: {
+      ai_provider: 'mistral',
+      chat_consent_at: new Date('2026-12-20T10:00:00Z'),
+    },
     toolsService,
     recordToolCall: () => {},
     recordToolResult: () => {},

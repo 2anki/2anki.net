@@ -784,7 +784,13 @@
       "signIn": "Entre",
       "toChat": " para conversar.",
       "start": "Começar a conversar",
-      "notNow": "Agora não"
+      "notNow": "Agora não",
+      "photoTitle": "Foto para baralho envia suas fotos para a {{provider}}",
+      "photoBody": "Suas fotos são enviadas para a {{provider}} escrever seus cartões. Elas não são usadas para treinar modelos.",
+      "noteTypeTitle": "Os tipos de nota com IA enviam seu pedido para a {{provider}}",
+      "noteTypeBody": "O que você descreve e o tipo de nota que você está editando são enviados para a {{provider}} criá-lo. Eles não são usados para treinar modelos.",
+      "agree": "Concordar e continuar",
+      "toContinue": " para continuar."
     },
     "columnMapping": {
       "title": "Mapeie suas colunas",

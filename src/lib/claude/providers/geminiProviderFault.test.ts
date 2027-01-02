@@ -124,7 +124,12 @@ async function uploadFailure(): Promise<Error> {
 
 function photoResponse() {
   const res = {
-    locals: { owner: String(USER), subscriber: true },
+    locals: {
+      owner: String(USER),
+      subscriber: true,
+      ai_provider: 'gemini',
+      chat_consent_at: new Date('2026-12-01T00:00:00Z'),
+    },
     headersSent: false,
     setHeader: vi.fn(),
     status: vi.fn().mockReturnThis(),

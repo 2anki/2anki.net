@@ -784,7 +784,13 @@
       "signIn": "Connecte-toi",
       "toChat": " pour discuter.",
       "start": "Commencer à discuter",
-      "notNow": "Pas maintenant"
+      "notNow": "Pas maintenant",
+      "photoTitle": "Photo vers paquet envoie tes photos à {{provider}}",
+      "photoBody": "Tes photos sont envoyées au fournisseur d’IA ({{provider}}) pour écrire tes cartes. Elles ne servent pas à entraîner des modèles.",
+      "noteTypeTitle": "Les types de notes IA envoient ta demande à {{provider}}",
+      "noteTypeBody": "Ce que tu décris et le type de note que tu modifies sont envoyés au fournisseur d’IA ({{provider}}) pour le concevoir. Ils ne servent pas à entraîner des modèles.",
+      "agree": "Accepter et continuer",
+      "toContinue": " pour continuer."
     },
     "columnMapping": {
       "title": "Associe tes colonnes",

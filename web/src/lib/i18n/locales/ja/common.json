@@ -755,7 +755,13 @@
       "signIn": "サインイン",
       "toChat": " するとチャットできます。",
       "start": "チャットを始める",
-      "notNow": "今はしない"
+      "notNow": "今はしない",
+      "photoTitle": "写真からデッキは写真を {{provider}} に送信します",
+      "photoBody": "写真は、カードを作成するために {{provider}} に送信されます。モデルの学習には使われません。",
+      "noteTypeTitle": "AI ノートタイプはリクエストを {{provider}} に送信します",
+      "noteTypeBody": "入力した説明と編集中のノートタイプは、デザインのために {{provider}} に送信されます。モデルの学習には使われません。",
+      "agree": "同意して続ける",
+      "toContinue": " すると続けられます。"
     },
     "columnMapping": {
       "title": "列を対応付ける",

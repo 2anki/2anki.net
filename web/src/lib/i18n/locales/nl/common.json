@@ -784,7 +784,13 @@
       "signIn": "Inloggen",
       "toChat": " om te chatten.",
       "start": "Beginnen met chatten",
-      "notNow": "Niet nu"
+      "notNow": "Niet nu",
+      "photoTitle": "Foto naar deck stuurt je foto’s naar {{provider}}",
+      "photoBody": "Je foto’s gaan naar {{provider}} om je kaarten te schrijven. Ze worden niet gebruikt om modellen te trainen.",
+      "noteTypeTitle": "AI-notitietypes sturen je verzoek naar {{provider}}",
+      "noteTypeBody": "Wat je beschrijft en het notitietype dat je bewerkt gaan naar {{provider}} om het te ontwerpen. Ze worden niet gebruikt om modellen te trainen.",
+      "agree": "Akkoord en doorgaan",
+      "toContinue": " om door te gaan."
     },
     "columnMapping": {
       "title": "Wijs je kolommen toe",

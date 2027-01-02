@@ -25,6 +25,14 @@ import {
 } from '../../lib/claude/providers/resolveCardModelProvider';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
 import {
+  AiProviderConsentRequiredError,
+  assertAiProviderConsent,
+} from '../../lib/claude/providers/AiProviderConsentRequiredError';
+import type {
+  CardModelProvider,
+  CardModelProviderId,
+} from '../../lib/claude/providers/CardModelProvider';
+import {
   countVisionTokens,
   VISION_TOKEN_CEILING,
   VisionMediaType,
@@ -101,6 +109,7 @@ export interface PhotoToFlashcardsInput {
   deckName: string;
   owner: string;
   aiProviderSubject?: AiProviderSubject;
+  consentedProvider?: CardModelProviderId | null;
   isPaying: boolean;
   imageDimensions: { width: number; height: number };
   tokenCeilingOverride?: number;
@@ -146,6 +155,18 @@ export interface PhotoVisionCards {
 function ownerToUserId(owner: string): number | null {
   const n = Number(owner);
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+async function resolveAgreedProvider(
+  subject: AiProviderSubject,
+  consentedProvider: CardModelProviderId | null | undefined
+): Promise<CardModelProvider> {
+  const provider = await resolveCardModelProvider(
+    subject,
+    getAnthropicClient()
+  );
+  assertAiProviderConsent(provider.id, consentedProvider);
+  return provider;
 }
 
 function startOfMonth(now: Date = new Date()): Date {
@@ -872,9 +893,9 @@ export class PhotoToFlashcardsUseCase {
       throw makePayloadTooLargeError();
     }
 
-    const provider = await resolveCardModelProvider(
+    const provider = await resolveAgreedProvider(
       subject,
-      getAnthropicClient()
+      input.consentedProvider
     );
     const mcqEnabled = (input.mcqEnabled ?? false) && input.isPaying;
     const mode = input.mode ?? DEFAULT_PHOTO_MODE;
@@ -1089,7 +1110,8 @@ export class PhotoToFlashcardsUseCase {
     } catch (readError) {
       if (
         readError instanceof AiCreditsExhaustedError ||
-        readError instanceof AiProviderUnavailableError
+        readError instanceof AiProviderUnavailableError ||
+        readError instanceof AiProviderConsentRequiredError
       ) {
         reservation.release();
       }
@@ -1150,9 +1172,9 @@ export class PhotoToFlashcardsUseCase {
       });
     };
 
-    const provider = await resolveCardModelProvider(
+    const provider = await resolveAgreedProvider(
       aiProviderSubjectOf(userId),
-      getAnthropicClient()
+      input.consentedProvider
     );
     let rawText: string;
     try {

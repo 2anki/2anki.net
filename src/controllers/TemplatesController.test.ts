@@ -70,7 +70,7 @@ describe('TemplatesController.aiGenerate', () => {
     );
     const res = buildRes();
     await controller.aiGenerate(buildReq({ prompt: 'hi' }), res);
-    expect(aiUseCase.generate).toHaveBeenCalledWith('hi', 42);
+    expect(aiUseCase.generate).toHaveBeenCalledWith('hi', 42, null);
     expect(res.json).toHaveBeenCalledWith({ starter: {}, reply: '' });
   });
 
@@ -122,7 +122,13 @@ describe('TemplatesController.aiModify', () => {
       buildReq({ starter, instruction: 'darker', history: [] }),
       res
     );
-    expect(aiUseCase.modify).toHaveBeenCalledWith(starter, 'darker', [], 42);
+    expect(aiUseCase.modify).toHaveBeenCalledWith(
+      starter,
+      'darker',
+      [],
+      42,
+      null
+    );
     expect(res.json).toHaveBeenCalledWith({ starter: {}, reply: '' });
   });
 });

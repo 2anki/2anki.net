@@ -73,6 +73,7 @@ const photo = {
   mediaType: 'image/png' as const,
   deckName: 'Photo',
   owner: String(USER),
+  consentedProvider: 'gemini' as const,
   isPaying: true,
   includeSourceImage: false,
   imageDimensions: { width: 200, height: 200 },

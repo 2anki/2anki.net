@@ -755,7 +755,13 @@
       "signIn": "登录",
       "toChat": "后即可聊天。",
       "start": "开始聊天",
-      "notNow": "暂不"
+      "notNow": "暂不",
+      "photoTitle": "照片转牌组会把你的照片发送给 {{provider}}",
+      "photoBody": "你的照片会发送给 {{provider}} 来编写卡片。它们不会用于训练模型。",
+      "noteTypeTitle": "AI 笔记类型会把你的请求发送给 {{provider}}",
+      "noteTypeBody": "你的描述和正在编辑的笔记类型会发送给 {{provider}} 来设计它。它们不会用于训练模型。",
+      "agree": "同意并继续",
+      "toContinue": "后即可继续。"
     },
     "columnMapping": {
       "title": "映射你的列",

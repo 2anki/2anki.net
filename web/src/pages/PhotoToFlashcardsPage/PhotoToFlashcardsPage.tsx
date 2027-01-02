@@ -23,6 +23,8 @@ import { AI_GIFT_QUERY_KEY } from '../../lib/hooks/useAiGift';
 import { formatCreditPackExpiry } from '../../lib/credits/formatCreditPackExpiry';
 import { aiCreditsExhaustedCopyKey } from '../../components/ChatPanel/aiCreditsExhaustedCopy';
 import { AiProviderRefusal } from '../../components/AiProviderRefusal/AiProviderRefusal';
+import ConsentModal from '../../components/ConsentModal/ConsentModal';
+import { parseAiProviderId } from '../../lib/aiProvider/aiProviders';
 import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import { track } from '../../lib/analytics/track';
@@ -55,8 +57,17 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const PHOTO_ATTEMPTS_LIMITED_CODE = 'photo_attempts_limited';
 const AI_UNAVAILABLE_CODE = 'ai_unavailable';
 const AI_PROVIDER_UNAVAILABLE_CODE = 'ai_provider_unavailable';
+const CONSENT_REQUIRED_CODE = 'consent_required';
 
 type Status = 'idle' | 'reading' | 'done';
+type ResumeAfterConsent =
+  | {
+      from: 'photos';
+      activeMode: PhotoMode;
+      startIndex: number;
+      cardsSoFar: number;
+    }
+  | { from: 'choice'; build: PhotoBuildRequest };
 type UploadSource = 'camera' | 'library';
 type Density = 'sparse' | 'balanced' | 'dense';
 type PhotoMode = 'generative' | 'verbatim';
@@ -180,6 +191,8 @@ export function PhotoToFlashcardsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t: tCredits, i18n } = useTranslation('aicredits');
+  const [resumeAfterConsent, setResumeAfterConsent] =
+    useState<ResumeAfterConsent | null>(null);
   const [creditsConfirmation, setCreditsConfirmation] = useState<string | null>(
     null
   );
@@ -366,6 +379,7 @@ export function PhotoToFlashcardsPage() {
     | { error: ReactNode }
     | { creditsExhausted: string }
     | { noQuestions: true }
+    | { consentRequired: true }
     | { needsChoice: PhotoNeedsChoice };
 
   type ConvertOutcome =
@@ -492,6 +506,9 @@ export function PhotoToFlashcardsPage() {
       if (body.code === AI_PROVIDER_UNAVAILABLE_CODE) {
         return { error: <AiProviderRefusal /> };
       }
+      if (body.code === CONSENT_REQUIRED_CODE) {
+        return { consentRequired: true };
+      }
       return { error: t('photo.somethingBroke') };
     }
 
@@ -559,6 +576,16 @@ export function PhotoToFlashcardsPage() {
           setStatus('idle');
           return;
         }
+        if ('consentRequired' in result) {
+          askForConsent({
+            from: 'photos',
+            activeMode,
+            startIndex: i,
+            cardsSoFar: totalCards,
+          });
+          setStatus('idle');
+          return;
+        }
         if ('needsChoice' in result) {
           setPendingChoice({
             photoIndex: i,
@@ -590,6 +617,24 @@ export function PhotoToFlashcardsPage() {
 
   const handleConvert = () => runConversion(mode);
 
+  const askForConsent = (resume: ResumeAfterConsent) => {
+    queryClient.invalidateQueries({ queryKey: ['userLocals'] });
+    setResumeAfterConsent(resume);
+  };
+
+  const resumeWithConsent = async () => {
+    const resume = resumeAfterConsent;
+    setResumeAfterConsent(null);
+    if (resume == null) return;
+    await queryClient.invalidateQueries({ queryKey: ['userLocals'] });
+    if (resume.from === 'choice') {
+      await buildFromChoice(resume.build);
+      return;
+    }
+    setStatus('reading');
+    await convertFrom(resume.activeMode, resume.startIndex, resume.cardsSoFar);
+  };
+
   const buildFromChoice = async (build: PhotoBuildRequest) => {
     if (pendingChoice == null) return;
     setBuilding(true);
@@ -613,6 +658,11 @@ export function PhotoToFlashcardsPage() {
     }
     if ('creditsExhausted' in outcome) {
       setChoiceCreditsError(outcome.creditsExhausted);
+      setBuilding(false);
+      return;
+    }
+    if ('consentRequired' in outcome) {
+      askForConsent({ from: 'choice', build });
       setBuilding(false);
       return;
     }
@@ -692,6 +742,17 @@ export function PhotoToFlashcardsPage() {
             ))}
         </p>
       </header>
+
+      {resumeAfterConsent != null && (
+        <ConsentModal
+          purpose="photo"
+          providerId={
+            parseAiProviderId(data?.aiProviders?.chosen) ?? 'anthropic'
+          }
+          onAccept={() => void resumeWithConsent()}
+          onDismiss={() => setResumeAfterConsent(null)}
+        />
+      )}
 
       {pendingChoice != null && (
         <PhotoChoiceView

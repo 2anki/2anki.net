@@ -56,9 +56,12 @@ const photo = {
   mediaType: 'image/png' as const,
   deckName: 'Photo',
   owner: String(USER),
+  consentedProvider: 'openai' as const,
   isPaying: true,
   imageDimensions: { width: 200, height: 200 },
 };
+
+const photoAgreedToAnthropic = { ...photo, consentedProvider: null };
 
 const photoCalls: CardModelProviderId[] = [];
 
@@ -137,7 +140,9 @@ describe('reading a photo for its options on a built provider whose flag is off'
     });
 
     await expect(
-      new PhotoToFlashcardsUseCase().executeOrOfferChoices(photo)
+      new PhotoToFlashcardsUseCase().executeOrOfferChoices(
+        photoAgreedToAnthropic
+      )
     ).rejects.toBeInstanceOf(AiProviderUnavailableError);
 
     expect(photoCalls).toEqual(['anthropic']);
@@ -153,7 +158,9 @@ describe('reading a photo for its options on a built provider whose flag is off'
     });
 
     await expect(
-      new PhotoToFlashcardsUseCase().executeOrOfferChoices(photo)
+      new PhotoToFlashcardsUseCase().executeOrOfferChoices(
+        photoAgreedToAnthropic
+      )
     ).rejects.toBeInstanceOf(AiProviderUnavailableError);
 
     expect(photoCalls).toEqual(['anthropic']);

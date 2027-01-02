@@ -784,7 +784,13 @@
       "signIn": "Sign in",
       "toChat": " to chat.",
       "start": "Start chatting",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "photoTitle": "Photo to Deck sends your photos to {{provider}}",
+      "photoBody": "Your photos go to {{provider}} to write your cards. They aren't used to train models.",
+      "noteTypeTitle": "AI note types send your request to {{provider}}",
+      "noteTypeBody": "What you describe and the note type you're editing go to {{provider}} to design it. They aren't used to train models.",
+      "agree": "Agree and continue",
+      "toContinue": " to continue."
     },
     "columnMapping": {
       "title": "Map your columns",
