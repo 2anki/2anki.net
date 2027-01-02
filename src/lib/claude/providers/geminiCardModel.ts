@@ -26,6 +26,7 @@ import {
   isGeminiOutOfCredit,
   isTransientGeminiError,
 } from './geminiErrors';
+import { escapeRawLatexBackslashes } from './geminiLatexEscapes';
 import {
   GEMINI_CARD_MODEL,
   GEMINI_PATHS,
@@ -216,6 +217,10 @@ function replyOf(answer: GeminiAnswer, path: GeminiPath): CardModelReply {
   };
 }
 
+function withLatexEscaped(reply: CardModelReply): CardModelReply {
+  return { ...reply, text: escapeRawLatexBackslashes(reply.text) };
+}
+
 async function sdkCall<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();
@@ -317,10 +322,10 @@ export function createGeminiCardModelProvider(
     cardModel: GEMINI_CARD_MODEL,
     isTransientError: isTransientGeminiError,
 
-    writeChunkCards(request) {
+    async writeChunkCards(request) {
       const parts: Part[] = [{ text: request.documentPart }];
       if (request.jobPart.length > 0) parts.push({ text: request.jobPart });
-      return streamed(
+      const reply = await streamed(
         {
           path: GEMINI_PATHS.cards,
           systemPrompt: request.systemPrompt,
@@ -329,10 +334,11 @@ export function createGeminiCardModelProvider(
         },
         () => request.onText()
       );
+      return withLatexEscaped(reply);
     },
 
-    readPdfPage(request) {
-      return streamed({
+    async readPdfPage(request) {
+      const reply = await streamed({
         path: GEMINI_PATHS.pdfPages,
         contents: userContent([
           imagePart(request.image),
@@ -340,6 +346,7 @@ export function createGeminiCardModelProvider(
         ]),
         maxTokens: request.maxTokens,
       });
+      return withLatexEscaped(reply);
     },
 
     convertFile(request) {
@@ -384,8 +391,8 @@ export function createGeminiCardModelProvider(
       });
     },
 
-    readPhoto(request) {
-      return create({
+    async readPhoto(request) {
+      const reply = await create({
         path: GEMINI_PATHS.photo,
         contents: userContent([
           imagePart(request.image),
@@ -393,6 +400,7 @@ export function createGeminiCardModelProvider(
         ]),
         maxTokens: request.maxTokens,
       });
+      return withLatexEscaped(reply);
     },
   };
 }

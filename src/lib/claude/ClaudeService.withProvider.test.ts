@@ -60,4 +60,29 @@ describe('generateDeckInfoWithProvider', () => {
       { name: 'What does a leaf make?', back: 'Sugar' },
     ]);
   });
+
+  it('keeps correctly escaped LaTeX, newlines and quotes from a provider other than Gemini', async () => {
+    const { provider } = providerReplying(
+      String.raw`[{"deck":"Math","cards":[{"q":"Say \"half\"\nthen \\(\\frac{1}{2}\\)","a":"\\[\\alpha\\]"}]}]`
+    );
+
+    const decks = await generateDeckInfoWithProvider(
+      provider,
+      '<article><h1>Fractions</h1><p>Two halves make one.</p></article>',
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {}
+    );
+
+    expect(decks.flatMap((deck) => deck.cards)).toMatchObject([
+      {
+        name: 'Say "half"\nthen ' + String.raw`\(\frac{1}{2}\)`,
+        back: String.raw`\[\alpha\]`,
+      },
+    ]);
+  });
 });
