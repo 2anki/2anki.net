@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Convertir les quiz d'images HTML en cartes Anki",
-      "description": "Utilise l'OCR pour extraire les images et les réponses des quiz HTML et en faire des cartes. Si tu l'actives, les images de ton fichier sont envoyées à l'API {{provider}} pour écrire les questions."
+      "description": "L'IA lit le texte des images de quiz que tu importes (PNG, JPEG ou GIF) et transforme chaque question et sa réponse en carte. Si tu l'actives, toutes les images que tu importes sont envoyées à l'API {{provider}} pour écrire les questions."
     },
     "embed-images": {
       "label": "Intégrer les images dans les cartes",

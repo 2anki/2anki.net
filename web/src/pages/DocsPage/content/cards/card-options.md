@@ -77,7 +77,7 @@ A toggle nested inside another is answer text for its parent, so it stays on the
 | Process PDF Files                     | On      | Converts PDFs found in ZIP uploads and adds each PowerPoint slide's image to its card. Off: ZIP uploads finish faster, but PowerPoint cards lose their slide images, and older .ppt files and slides with no text make no cards. |
 | Generate flashcards with AI           | Off     | Sends content to Anthropic's API and uses its output as the deck. Paid.                                                                                                                                                          |
 | User instructions                     | —       | Free-form prompt sent to the AI when **Generate flashcards with AI** is on. Example: _"Focus on USMLE high-yield. Skip the introduction."_                                                                                       |
-| Convert Image Quiz HTML to Anki Cards | Off     | Uses OCR to pull image-and-answer pairs from HTML quizzes. Sends the images in your file to Anthropic's API to write the questions. Premium experimental.                                                                        |
+| Convert Image Quiz HTML to Anki Cards | Off     | AI reads the text in quiz images you upload (PNG, JPEG or GIF) and turns each question and answer into a card. Sends every image in your upload to Anthropic's API to write the questions. Premium experimental.                 |
 
 ## Media
 

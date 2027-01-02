@@ -171,7 +171,7 @@ const supportedOptions = (): CardOptionDetail[] => {
     new CardOptionDetail(
       'image-quiz-html-to-anki',
       'Convert image quiz HTML to Anki cards',
-      "Use OCR to pull images and answers out of HTML quizzes and turn them into cards. Turning this on sends the images in your file to your AI provider's API to write the questions.",
+      "AI reads the text in quiz images you upload (PNG, JPEG or GIF) and turns each question and answer into a card. Turning this on sends every image in your upload to your AI provider's API to write the questions.",
       defaultFor('image-quiz-html-to-anki')
     ),
     new CardOptionDetail(
