@@ -27,6 +27,12 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+vi.mock('../../data_layer/createZipPhotoReadReservations', async () =>
+  (
+    await import('../../test/fakes/zipPhotoReads')
+  ).fakeZipPhotoReadReservationsModule()
+);
+
 import { getPackagesFromZip } from './getPackagesFromZip';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -36,6 +42,7 @@ import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import {
   GEMINI_API_ORIGIN,
+  OUT_OF_CREDIT_402,
   createGeminiEdge,
   type GeminiEdge,
 } from '../../test/fakes/geminiEdge';
@@ -43,6 +50,10 @@ import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
 } from '../../lib/featureFlags/getFeatureFlag';
+import {
+  resetZipPhotoReadEdge,
+  zipPhotoReadEdge,
+} from '../../test/fakes/zipPhotoReads';
 
 const USER = 49;
 const PNG_HEADER = Uint8Array.from([
@@ -92,6 +103,7 @@ describe('a zip of image-quiz photos from an account that picked Gemini with the
 
   beforeEach(() => {
     resetAiBudgetEdge();
+    resetZipPhotoReadEdge();
     vi.stubEnv('GEMINI_API_KEY', 'test-gemini-zip');
     vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-gemini-zip');
     __setFeatureFlagDependencies({
@@ -132,21 +144,41 @@ describe('a zip of image-quiz photos from an account that picked Gemini with the
     );
   });
 
-  it('records the photo usage as gemini without charging the uploader or reading a balance', async () => {
+  it('records each photo read as gemini against the uploader without charging or reading a balance', async () => {
     await uploadZipOfQuizPhotos();
 
-    const charges = vi
+    const recorded = vi
       .mocked(track)
       .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
-    expect(charges).toHaveLength(2);
-    for (const [, payload] of charges) {
+    expect(recorded).toHaveLength(2);
+    for (const [, payload] of recorded) {
       expect(payload).toMatchObject({
-        userId: null,
+        userId: USER,
         anonymousPassId: null,
-        props: { surface: 'file_conversion', provider: 'gemini' },
+        props: {
+          surface: 'zip_image_quiz',
+          provider: 'gemini',
+          billable: false,
+        },
       });
     }
+    expect(zipPhotoReadEdge.reserved).toHaveLength(2);
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
+  });
+
+  it('keeps every photo read Gemini refused counted, none given back', async () => {
+    gemini.answers.splice(
+      0,
+      gemini.answers.length,
+      OUT_OF_CREDIT_402,
+      OUT_OF_CREDIT_402
+    );
+
+    await Promise.allSettled([uploadZipOfQuizPhotos()]);
+
+    expect(gemini.requests).toHaveLength(zipPhotoReadEdge.reserved.length);
+    expect(zipPhotoReadEdge.reserved.length).toBeGreaterThan(0);
+    expect(zipPhotoReadEdge.released).toEqual([]);
   });
 });

@@ -158,6 +158,10 @@ import {
   ZIP_PARTLY_RECOVERED_WARNING_TEXT,
 } from '../lib/zip/damagedZipMessage';
 import {
+  parseZipPhotoReadsCappedWarning,
+  zipPhotoReadsCappedWarningText,
+} from '../lib/zip/zipPhotoReadsCappedWarning';
+import {
   logUploadCensuses,
   type CensusLogInput,
 } from '../usecases/uploads/logUploadCensuses';
@@ -483,9 +487,25 @@ function uploadWarningCode(
   if (includesAiCreditsWarning(warnings)) {
     return AI_CREDITS_EXHAUSTED_WARNING_CODE;
   }
-  return warningText === ZIP_PARTLY_RECOVERED_WARNING_TEXT
-    ? ZIP_PARTLY_RECOVERED_WARNING
+  if (warningText === ZIP_PARTLY_RECOVERED_WARNING_TEXT) {
+    return ZIP_PARTLY_RECOVERED_WARNING;
+  }
+  const photoReadsCapped = firstZipPhotoReadsCapped(warnings);
+  return photoReadsCapped != null && warningText === photoReadsCapped.text
+    ? photoReadsCapped.code
     : null;
+}
+
+function firstZipPhotoReadsCapped(
+  warnings: string[] | undefined
+): { code: string; text: string } | null {
+  for (const warning of warnings ?? []) {
+    const notice = parseZipPhotoReadsCappedWarning(warning);
+    if (notice != null) {
+      return { code: warning, text: zipPhotoReadsCappedWarningText(notice) };
+    }
+  }
+  return null;
 }
 
 export function resolveUploadWarning(
@@ -514,6 +534,8 @@ export function resolveUploadWarning(
   if (warnings.includes(ZIP_PARTLY_RECOVERED_WARNING)) {
     return ZIP_PARTLY_RECOVERED_WARNING_TEXT;
   }
+  const photoReadsCapped = firstZipPhotoReadsCapped(warnings);
+  if (photoReadsCapped != null) return photoReadsCapped.text;
   let duplicateGuids = 0;
   for (const warning of warnings) {
     const match = DUPLICATE_GUID_WARNING_RE.exec(warning);
@@ -2654,6 +2676,12 @@ class UploadService {
         } else if (includesAiCreditsWarning(warnings)) {
           console.info(
             '[UploadService] async upload fell back to the parser on AI credits',
+            { job }
+          );
+        }
+        if (firstZipPhotoReadsCapped(warnings) != null) {
+          console.info(
+            '[UploadService] async upload kept zip photos past the AI read cap as plain images',
             { job }
           );
         }

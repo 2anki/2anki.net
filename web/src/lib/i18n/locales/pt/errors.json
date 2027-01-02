@@ -164,6 +164,14 @@
     "zip_partly_recovered": {
       "title": "Não foi possível ler parte deste zip, então alguns arquivos podem estar faltando. Baixe ou compacte os arquivos novamente e envie o novo zip."
     },
+    "zip_photo_reads_capped": {
+      "month_one": "{{count}} imagem deste zip está no baralho como imagem simples, sem IA. A IA leu {{read}} aqui, e as {{cap}} leituras de imagens com IA deste mês acabaram. Elas voltam no dia 1º do próximo mês.",
+      "month_other": "{{count}} imagens deste zip estão no baralho como imagens simples, sem IA. A IA leu {{read}} aqui, e as {{cap}} leituras de imagens com IA deste mês acabaram. Elas voltam no dia 1º do próximo mês.",
+      "zip_one": "{{count}} imagem deste zip está no baralho como imagem simples, sem IA. A IA lê até {{cap}} imagens por zip e leu {{read}} aqui. Procure os cartões com apenas uma imagem na frente. Envie-a em outro zip para a IA ler.",
+      "zip_other": "{{count}} imagens deste zip estão no baralho como imagens simples, sem IA. A IA lê até {{cap}} imagens por zip e leu {{read}} aqui. Procure os cartões com apenas uma imagem na frente. Envie-as em outro zip para a IA ler.",
+      "unavailable_one": "{{count}} imagem deste zip está no baralho como imagem simples, sem IA. Não foi possível verificar as leituras de imagens com IA agora, então a IA não a leu. Envie o zip de novo em alguns minutos para a IA ler.",
+      "unavailable_other": "{{count}} imagens deste zip estão no baralho como imagens simples, sem IA. Não foi possível verificar as leituras de imagens com IA agora, então a IA não as leu. Envie o zip de novo em alguns minutos para a IA ler."
+    },
     "zip_damaged": {
       "title": "Parte deste zip está danificada.",
       "detail": "Baixe ou compacte os arquivos novamente e envie o novo zip."

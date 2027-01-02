@@ -30,6 +30,8 @@ export const ADVISORY_LOCK_NAMESPACES = {
   ankifySync: 21013,
   ankifyClientRestart: 21014,
   ankifyReviewExport: 21016,
+  zipPhotoReadsAccount: 21017,
+  zipPhotoReadsPass: 21018,
 } as const;
 
 export type ExclusiveRun<T> =

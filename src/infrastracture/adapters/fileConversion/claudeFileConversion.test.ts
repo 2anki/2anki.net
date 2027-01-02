@@ -1,6 +1,10 @@
 import { vi, type Mock } from 'vitest';
 import type Anthropic from '@anthropic-ai/sdk';
-import { convertWithClaude, FileConversionError } from './claudeFileConversion';
+import {
+  convertWithClaude,
+  FileConversionError,
+  unchargedFileConversion,
+} from './claudeFileConversion';
 import {
   AiCreditsExhaustedError,
   resetAiSpendClaims,
@@ -107,6 +111,109 @@ describe('convertWithClaude budget guard', () => {
     expect(aiBudgetEdge.readUserIds).toEqual([7]);
     expect(mock.messages.stream).not.toHaveBeenCalled();
     expect(mock.beta.messages.stream).not.toHaveBeenCalled();
+  });
+});
+
+describe('convertWithClaude for an uncharged read', () => {
+  const readUsage = {
+    content: [{ type: 'text', text: '<p>read</p>' }],
+    stop_reason: 'end_turn',
+    model: 'claude-sonnet-5',
+    usage: { input_tokens: 1200, output_tokens: 300 },
+  };
+
+  function usageRecorded(trackSpy: { mock: { calls: unknown[][] } }) {
+    return trackSpy.mock.calls.filter(
+      ([event]) => event === 'ai_usage_recorded'
+    );
+  }
+
+  it.each([
+    ['a user with credits left', () => undefined],
+    ['a user with no credits left', spendEveryCredit],
+  ])(
+    'records the read against %s without a charge or a balance read',
+    async (_label, setCredits) => {
+      setCredits();
+      const mock = {
+        messages: { stream: makeStream(readUsage), create: vi.fn() },
+      };
+      const trackSpy = vi
+        .spyOn(trackModule, 'track')
+        .mockImplementation(() => undefined);
+      vi.spyOn(console, 'info').mockImplementation(() => undefined);
+
+      try {
+        const result = await convertWithClaude(
+          createAnthropicCardModelProvider(mock as unknown as Anthropic),
+          'system prompt',
+          [{ type: 'text', text: 'user text' }],
+          unchargedFileConversion('zip_image_quiz', {
+            userId: 7,
+            anonymousPassId: null,
+            requestId: 'req-zip-1',
+          })
+        );
+
+        expect(result).toBe('<p>read</p>');
+        expect(aiBudgetEdge.balanceReads).toBe(0);
+        const recorded = usageRecorded(trackSpy);
+        expect(recorded).toHaveLength(1);
+        const [, payload] = recorded[0] as [
+          string,
+          {
+            userId: number | null;
+            anonymousPassId: number | null;
+            props: Record<string, unknown>;
+          },
+        ];
+        expect(payload.userId).toBe(7);
+        expect(payload.anonymousPassId).toBeNull();
+        expect(payload.props).toMatchObject({
+          surface: 'zip_image_quiz',
+          provider: 'anthropic',
+          billable: false,
+          request_id: 'req-zip-1',
+          usage: { input_tokens: 1200, output_tokens: 300 },
+        });
+        expect(payload.props.gift_id).toBeUndefined();
+        expect(payload.props.paid_with).toBeUndefined();
+      } finally {
+        trackSpy.mockRestore();
+      }
+    }
+  );
+
+  it('records a read for an anonymous pass against the pass', async () => {
+    const mock = {
+      messages: { stream: makeStream(readUsage), create: vi.fn() },
+    };
+    const trackSpy = vi
+      .spyOn(trackModule, 'track')
+      .mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+
+    try {
+      await convertWithClaude(
+        createAnthropicCardModelProvider(mock as unknown as Anthropic),
+        'system prompt',
+        [{ type: 'text', text: 'user text' }],
+        unchargedFileConversion('zip_image_quiz', {
+          userId: null,
+          anonymousPassId: 31,
+        })
+      );
+
+      expect(aiBudgetEdge.readPassIds).toEqual([]);
+      const [, payload] = usageRecorded(trackSpy)[0] as [
+        string,
+        { anonymousPassId: number | null; props: Record<string, unknown> },
+      ];
+      expect(payload.anonymousPassId).toBe(31);
+      expect(payload.props.billable).toBe(false);
+    } finally {
+      trackSpy.mockRestore();
+    }
   });
 });
 

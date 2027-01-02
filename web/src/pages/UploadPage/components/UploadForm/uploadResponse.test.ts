@@ -885,6 +885,40 @@ describe('displayedUploadWarning', () => {
   const t = (key: string, options: { defaultValue: string }) =>
     `${key}|${options.defaultValue}`;
 
+  it.each([
+    ['month', 'zip-photo-reads-capped:month:3:4:2000'],
+    ['zip', 'zip-photo-reads-capped:zip:200:5:200'],
+    ['unavailable', 'zip-photo-reads-capped:unavailable:0:6:2000'],
+  ])('translates the %s photo read cap note with its counts', (limit, code) => {
+    const seen: Array<[string, Record<string, unknown>]> = [];
+    const recordingT = (key: string, options: Record<string, unknown>) => {
+      seen.push([key, options]);
+      return 'translated';
+    };
+    const [, , read, notRead, cap] = code.split(':');
+
+    expect(displayedUploadWarning(recordingT, 'English note', code)).toBe(
+      'translated'
+    );
+    expect(seen).toEqual([
+      [
+        `errors:upload.zip_photo_reads_capped.${limit}`,
+        {
+          count: Number(notRead),
+          read: Number(read),
+          cap: Number(cap),
+          defaultValue: 'English note',
+        },
+      ],
+    ]);
+  });
+
+  it('shows the server text for a malformed photo read cap code', () => {
+    expect(
+      displayedUploadWarning(t, 'English note', 'zip-photo-reads-capped:week')
+    ).toBe('English note');
+  });
+
   it('translates the partly recovered zip note by its code', () => {
     expect(
       displayedUploadWarning(t, 'English note', 'zip-partly-recovered')

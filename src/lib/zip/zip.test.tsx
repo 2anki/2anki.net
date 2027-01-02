@@ -20,6 +20,10 @@ import CardOption from '../parser/Settings';
 import { processAndPrepareArchiveData } from './fallback/processAndPrepareArchiveData';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
 import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
+import {
+  unlimitedZipPhotoReads,
+  zipPhotoReadsCappedAt,
+} from '../../test/fakes/zipPhotoReads';
 
 const fflateReads = vi.hoisted(() => ({
   acceptedBytes: [] as number[],
@@ -102,7 +106,11 @@ describe('ZipHandler entry-name safety', () => {
       '/etc/passwd.html': '<p>evil</p>',
     });
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, false, new CardOption({}));
 
     const names = handler.getFileNames();
@@ -116,7 +124,11 @@ describe('ZipHandler entry-name safety', () => {
       'a/../../escape.html': '<p>evil</p>',
     });
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, false, new CardOption({}));
 
     const names = handler.getFileNames();
@@ -131,7 +143,11 @@ describe('ZipHandler entry-name safety', () => {
       '../../../../tmp/evil.html': '<p>evil</p>',
     });
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, false, new CardOption({}));
 
     const names = handler.getFileNames();
@@ -145,7 +161,11 @@ describe('ZipHandler entry-name safety', () => {
       'Private & Shared/SLE/notes.md': '# real',
     });
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, false, new CardOption({}));
 
     const names = handler.getFileNames();
@@ -180,7 +200,11 @@ describe('ZipHandler entry named __proto__', () => {
     ['without a spill dir', undefined],
     ['with a spill dir', 'spill'],
   ])('keeps only the real entries when %s', async (_label, spill) => {
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     const spillDir = spill == null ? undefined : makeSpillDir();
 
     await handler.build(
@@ -199,7 +223,12 @@ describe('ZipHandler in-memory text guard', () => {
     const big = 'x'.repeat(3 * 1024);
     const zip = buildZip({ 'a.html': big });
 
-    const handler = new ZipHandler({ anonymous: true }, 10, 2 * 1024);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      2 * 1024
+    );
 
     await expect(handler.build(zip, true, new CardOption({}))).rejects.toThrow(
       /too large to process/
@@ -212,7 +241,12 @@ describe('ZipHandler in-memory text guard', () => {
       pages[`page-${index}.html`] = 'x'.repeat(4 * 1024);
     }
     fflateReads.acceptedBytes.length = 0;
-    const handler = new ZipHandler({ anonymous: true }, 10, 8 * 1024);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      8 * 1024
+    );
 
     await expect(
       handler.build(buildZip(pages), true, new CardOption({}))
@@ -224,7 +258,12 @@ describe('ZipHandler in-memory text guard', () => {
   });
 
   it('inflates text that fills the cap exactly', async () => {
-    const handler = new ZipHandler({ anonymous: true }, 10, 8 * 1024);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      8 * 1024
+    );
 
     await handler.build(
       buildZip({
@@ -241,7 +280,12 @@ describe('ZipHandler in-memory text guard', () => {
   it('accepts a zip whose text stays under the cap', async () => {
     const zip = buildZip({ 'a.html': 'x'.repeat(1024) });
 
-    const handler = new ZipHandler({ anonymous: true }, 10, 8 * 1024);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      8 * 1024
+    );
     await handler.build(zip, true, new CardOption({}));
 
     expect(handler.getFileNames()).toEqual(['a.html']);
@@ -251,7 +295,12 @@ describe('ZipHandler in-memory text guard', () => {
     const inner = buildZip({ 'big.html': 'x'.repeat(4 * 1024) });
     const outer = zipSync({ 'nested.zip': inner }, { level: 0 });
 
-    const handler = new ZipHandler({ anonymous: true }, 10, 2 * 1024);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      2 * 1024
+    );
     await expect(
       handler.build(outer, true, new CardOption({}))
     ).rejects.toThrow(/too large to process/);
@@ -268,6 +317,7 @@ describe('ZipHandler decompressed-size ceiling', () => {
 
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       8 * 1024 * 1024,
       16 * 1024
@@ -287,6 +337,7 @@ describe('ZipHandler decompressed-size ceiling', () => {
 
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       8 * 1024 * 1024,
       64 * 1024
@@ -309,6 +360,7 @@ describe('ZipHandler decompressed-size ceiling', () => {
 
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       1024 * 1024,
       image.length * 4
@@ -325,6 +377,7 @@ describe('ZipHandler decompressed-size ceiling', () => {
 
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       8 * 1024 * 1024,
       16 * 1024
@@ -349,6 +402,7 @@ describe('ZipHandler entry-count ceiling', () => {
   function handlerWithEntryCap(): ZipHandler {
     return new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -436,6 +490,7 @@ describe('ZipHandler batched extraction', () => {
     // Batch budget of 5KB forces ~4 passes; every entry must still land intact.
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       1024,
       1024 * 1024,
@@ -471,6 +526,7 @@ describe('ZipHandler batched extraction', () => {
 
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       1024,
       1024 * 1024,
@@ -496,6 +552,7 @@ describe('ZipHandler batched extraction', () => {
 
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       1024,
       1024 * 1024,
@@ -510,7 +567,11 @@ describe('ZipHandler batched extraction', () => {
     const spill = makeSpillDir();
     const zip = buildBinaryZip({ 'img.png': 2048 });
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, true, new CardOption({}), spill);
 
     const entry = handler.files.find((f) => f.name === 'img.png');
@@ -524,6 +585,7 @@ describe('ZipHandler batched extraction', () => {
 
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       8 * 1024 * 1024,
       16 * 1024
@@ -544,7 +606,11 @@ describe('ZipHandler batched extraction', () => {
       { level: 0 }
     );
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(outer, true, new CardOption({}), spill);
 
     const names = handler.getFileNames();
@@ -558,7 +624,11 @@ describe('ZipHandler disk spill', () => {
     const spill = makeSpillDir();
     const zip = buildBinaryZip({ 'img.png': 2048 });
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, true, new CardOption({}), spill);
 
     // The bytes live on disk, not in the in-memory entry's own storage.
@@ -576,7 +646,12 @@ describe('ZipHandler disk spill', () => {
     // the images go to disk instead of memory.
     const zip = buildBinaryZip({ 'a.png': 4096, 'b.png': 4096 });
 
-    const handler = new ZipHandler({ anonymous: true }, 10, 1024);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      1024
+    );
     await handler.build(zip, true, new CardOption({}), spill);
 
     expect(handler.getFileNames()).toEqual(
@@ -588,7 +663,11 @@ describe('ZipHandler disk spill', () => {
     const spill = makeSpillDir();
     const zip = buildZip({ 'page.html': '<p>real deck</p>' });
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, true, new CardOption({}), spill);
 
     const entry = handler.files.find((f) => f.name === 'page.html');
@@ -610,7 +689,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
 
   it('tells the user the zip is incomplete when nothing can be recovered', async () => {
     mockedFallback.mockResolvedValue([]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await expect(
       handler.build(
@@ -632,7 +715,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     // The recovered nested zip fails its own unzip and re-enters the
     // fallback, which recovers nothing further from the stump.
     mockedFallback.mockResolvedValueOnce([]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await expect(
       handler.build(
@@ -649,7 +736,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     mockedFallback.mockResolvedValue([
       { name: 'ExportBlock-abc-Part-1.zip', contents: inner },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -676,6 +767,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     ]);
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -697,7 +789,12 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     mockedFallback.mockResolvedValue([
       { name: 'page.html', contents: 'x'.repeat(4096) },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 10, 2 * 1024);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      2 * 1024
+    );
 
     await expect(
       handler.build(
@@ -717,7 +814,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       onDisk,
       { name: 'page.html', contents: '<p>recovered</p>' },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -736,7 +837,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     const onDisk = { name: 'Part-1.zip', size: inner.length };
     Object.defineProperty(onDisk, 'contents', { enumerable: true, get: read });
     mockedFallback.mockResolvedValue([onDisk]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -757,7 +862,13 @@ describe('ZipHandler incomplete archives (#4028)', () => {
         { name: 'big.bin', size: 900, contents: undefined },
       ])
       .mockResolvedValueOnce([{ name: 'kept.html', contents: '<p>kept</p>' }]);
-    const handler = new ZipHandler({ anonymous: true }, 10, 10_000, 5000);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      10_000,
+      5000
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -780,6 +891,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       .mockResolvedValueOnce([{ name: 'kept.html', contents: '<p>kept</p>' }]);
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -809,6 +921,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     });
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -842,6 +955,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     ]);
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -868,7 +982,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
         { name: 'Part-2.zip', contents: part },
       ])
       .mockRejectedValueOnce(new ZipRecoveryTooLargeError());
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -884,7 +1002,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
   it('stops the whole file when a nested recovery is refused inside a zip that reads normally', async () => {
     const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
     mockedFallback.mockRejectedValueOnce(new ZipRecoveryTooLargeError());
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await expect(
       handler.build(
@@ -901,7 +1023,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     mockedFallback
       .mockResolvedValueOnce([{ name: 'Part-1.zip', contents: part }])
       .mockRejectedValueOnce(new ZipRecoveryTooLargeError());
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await expect(
       handler.build(
@@ -925,7 +1051,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
         { name: 'Part-1.zip', contents: part },
       ];
     });
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(upload, false, new CardOption({}), makeSpillDir());
     now.mockRestore();
@@ -935,7 +1065,13 @@ describe('ZipHandler incomplete archives (#4028)', () => {
   });
 
   it('says the upload is too large when the first recovery has no budget left', async () => {
-    const handler = new ZipHandler({ anonymous: true }, 10, 10_000, 0);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      10_000,
+      0
+    );
 
     await expect(
       handler.build(
@@ -960,6 +1096,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       .mockResolvedValue({ files: [], entries: 8, directories: 0 });
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -991,6 +1128,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       .mockResolvedValue({ files: [], entries: 0, directories: 44 });
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -1021,7 +1159,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       entries: 1,
       directories: 0,
     });
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -1045,7 +1187,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
         Object.assign(new Error('scandir failed'), { code: 'EACCES' })
       )
       .mockResolvedValue([{ name: 'late.html', contents: '<p>late</p>' }]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -1065,7 +1211,11 @@ describe('ZipHandler incomplete archives (#4028)', () => {
         contents: strToU8('<p>recovered</p>'),
       },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       truncated(buildZip({ 'page.html': '<p>hi</p>' })),
@@ -1129,7 +1279,11 @@ describe('ZipHandler damaged archives', () => {
     async (_label, offset, value) => {
       mockedFallback.mockResolvedValue([]);
       const zip = zipSync({ 'page.html': strToU8(longPage) }, { level: 9 });
-      const handler = new ZipHandler({ anonymous: true }, 10);
+      const handler = new ZipHandler(
+        { anonymous: true },
+        unlimitedZipPhotoReads(),
+        10
+      );
 
       const failure = handler.build(
         damaged(zip, 'page.html', offset, value),
@@ -1156,7 +1310,11 @@ describe('ZipHandler damaged archives', () => {
     mockedFallback.mockResolvedValue([
       { name: 'page.html', contents: '<p>intact</p>' },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       damaged(zip, 'picture.png', 0, 0xff),
@@ -1183,6 +1341,7 @@ describe('ZipHandler damaged archives', () => {
     ]);
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -1224,6 +1383,7 @@ describe('ZipHandler damaged archives', () => {
     const spillDir = makeSpillDir();
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       100,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -1255,8 +1415,16 @@ describe('ZipHandler damaged archives', () => {
     mockedFallback.mockResolvedValue([
       { name: 'page.html', contents: '<p>intact</p>' },
     ]);
-    const damagedUpload = new ZipHandler({ anonymous: true }, 10);
-    const cutOffUpload = new ZipHandler({ anonymous: true }, 10);
+    const damagedUpload = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
+    const cutOffUpload = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await damagedUpload.build(
       damaged(zip, 'picture.png', 0, 0xff),
@@ -1287,7 +1455,11 @@ describe('ZipHandler damaged archives', () => {
       'part.zip': inner,
     });
     mockedFallback.mockResolvedValue([]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(outer, false, new CardOption({}), makeSpillDir());
 
@@ -1304,7 +1476,11 @@ describe('ZipHandler damaged archives', () => {
       0xff
     );
     mockedFallback.mockResolvedValue([]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await expect(
       handler.build(
@@ -1326,6 +1502,7 @@ describe('ZipHandler damaged archives', () => {
     // One entry per batch, so the part opens before the damaged entry inflates.
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       2,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -1351,7 +1528,11 @@ describe('ZipHandler damaged archives', () => {
     mockedFallback.mockResolvedValue([
       { name: 'page.html', contents: '<p>recovered</p>' },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       damaged(zip, 'notes.pdf', 0, 0xff),
@@ -1376,7 +1557,11 @@ describe('ZipHandler damaged archives', () => {
     mockedFallback.mockResolvedValue([
       { name: 'photo.png', contents: strToU8('png bytes') },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       damaged(zip, 'notes.pdf', 0, 0xff),
@@ -1393,7 +1578,11 @@ describe('ZipHandler damaged archives', () => {
 
   it("writes a nested zip's photo text once, not again for the zip around it", async () => {
     const inner = zipSync({ 'photo.png': strToU8('png bytes') });
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       zipSync({ 'part.zip': inner }),
@@ -1423,6 +1612,7 @@ describe('ZipHandler damaged archives', () => {
     // One entry per batch, so the part opens before the damaged entry inflates.
     const handler = new ZipHandler(
       { anonymous: true },
+      unlimitedZipPhotoReads(),
       10,
       MAX_IN_MEMORY_BYTES,
       MAX_EXTRACTED_BYTES,
@@ -1447,7 +1637,11 @@ describe('ZipHandler damaged archives', () => {
   it('reads two entries holding the same photo twice, as before', async () => {
     const convert = vi.mocked(convertImageToHTML);
     convert.mockClear();
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       zipSync({
@@ -1485,7 +1679,11 @@ describe('ZipHandler damaged archives', () => {
   ])('reads %s twice, as before', async (_label, entries) => {
     const convert = vi.mocked(convertImageToHTML);
     convert.mockClear();
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
 
     await handler.build(
       zipSync(entries),
@@ -1503,11 +1701,273 @@ describe('ZipHandler damaged archives', () => {
 
   it('still throws an error that is not a damaged zip as it is', async () => {
     const zip = zipSync({ 'page.html': strToU8(longPage) }, { level: 9 });
-    const handler = new ZipHandler({ anonymous: true }, 10, 1024 * 1024, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10,
+      1024 * 1024,
+      10
+    );
 
     await expect(
       handler.build(zip, false, new CardOption({}), makeSpillDir())
     ).rejects.toThrow('decompresses to over');
     expect(mockedFallback).not.toHaveBeenCalled();
+  });
+
+  function damagedPartsWithUnreadPhotos(parts: number, photoBytes: number) {
+    const entries: Record<string, Uint8Array> = {};
+    for (let part = 1; part <= parts; part += 1) {
+      const inner = zipSync(
+        {
+          'photo.png': new Uint8Array(photoBytes).fill(part),
+          'z-notes.pdf': strToU8(longPage),
+        },
+        { level: 9 }
+      );
+      entries[`part-${part}.zip`] = damaged(inner, 'z-notes.pdf', 0, 0xff);
+    }
+    return zipSync(entries, { level: 0 });
+  }
+
+  it('keeps charging unread photos held in memory after a damaged nested zip is read again', async () => {
+    mockedFallback.mockResolvedValue([]);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      zipPhotoReadsCappedAt({ perZip: 0, perMonth: 10 }),
+      10,
+      100
+    );
+
+    await expect(
+      handler.build(
+        damagedPartsWithUnreadPhotos(2, 60),
+        true,
+        new CardOption({ 'image-quiz-html-to-anki': 'true' })
+      )
+    ).rejects.toMatchObject({ name: 'ZipTextTooLargeError' });
+  });
+
+  it('writes unread photos to disk so damaged nested zips cannot pile them up in memory', async () => {
+    mockedFallback.mockResolvedValue([]);
+    const spillDir = makeSpillDir();
+    const handler = new ZipHandler(
+      { anonymous: true },
+      zipPhotoReadsCappedAt({ perZip: 0, perMonth: 10 }),
+      10,
+      100
+    );
+
+    await handler.build(
+      damagedPartsWithUnreadPhotos(3, 60),
+      true,
+      new CardOption({ 'image-quiz-html-to-anki': 'true' }),
+      spillDir
+    );
+
+    const kept = handler.files.filter((f) => /^ocr-.+\.png$/.test(f.name));
+    expect(kept).toHaveLength(3);
+    for (const image of kept) {
+      expect(fs.existsSync(path.join(spillDir, image.name))).toBe(true);
+      expect(Buffer.from(image.contents as Uint8Array)).toHaveLength(60);
+    }
+  });
+
+  it('keeps a photo left unread by the cap once when a later entry is damaged', async () => {
+    const zip = zipSync(
+      { 'photo.png': strToU8('png bytes'), 'notes.pdf': strToU8(longPage) },
+      { level: 9 }
+    );
+    mockedFallback.mockResolvedValue([
+      { name: 'page.html', contents: '<p>recovered</p>' },
+    ]);
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 0, perMonth: 10 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await handler.build(
+      damaged(zip, 'notes.pdf', 0, 0xff),
+      true,
+      new CardOption({ 'image-quiz-html-to-anki': 'true' }),
+      makeSpillDir()
+    );
+
+    const images = handler.files.filter((f) => f.name.endsWith('.png'));
+    expect(images).toHaveLength(1);
+    expect(photoReads.notice()).toEqual({
+      limit: 'zip',
+      read: 0,
+      notRead: 1,
+      cap: 0,
+    });
+  });
+});
+
+describe('ZipHandler photo read caps', () => {
+  const quizSettings = () =>
+    new CardOption({ 'image-quiz-html-to-anki': 'true' });
+
+  const threePhotos = () =>
+    zipSync({
+      'quiz-1.png': strToU8('png one'),
+      'quiz-2.png': strToU8('png two'),
+      'quiz-3.jpg': strToU8('jpg three'),
+    });
+
+  function quizPage(handler: ZipHandler): string {
+    const page = handler.files.find(
+      (f) => f.name.startsWith('ocr-') && f.name.endsWith('.html')
+    );
+    return String(page?.contents);
+  }
+
+  function unreadImageNames(handler: ZipHandler): string[] {
+    return handler.files
+      .map((f) => f.name)
+      .filter((name) => /^ocr-.+\.(png|jpg)$/.test(name));
+  }
+
+  it('reads each photo without a charge, recorded against the uploader', async () => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockClear();
+    const owner = { userId: null, anonymousPassId: 31, requestId: 'req-9' };
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(owner),
+      10
+    );
+
+    await handler.build(
+      zipSync({ 'quiz-1.png': strToU8('png one') }),
+      true,
+      quizSettings(),
+      makeSpillDir()
+    );
+
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(convert.mock.calls[0][1]).toEqual({
+      uncharged: true,
+      surface: 'zip_image_quiz',
+      userId: null,
+      anonymousPassId: 31,
+      requestId: 'req-9',
+    });
+  });
+
+  it.each([
+    ['a free uploader with the image quiz on', false, quizSettings],
+    [
+      'a paying uploader with the image quiz off',
+      true,
+      () => new CardOption({ 'image-quiz-html-to-anki': 'false' }),
+    ],
+  ])('takes no photo read for %s', async (_who, paying, settings) => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockClear();
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 1, perMonth: 10 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await handler.build(threePhotos(), paying, settings(), makeSpillDir());
+
+    expect(convert).not.toHaveBeenCalled();
+    expect(handler.keptUnreadPhotos).toBe(false);
+    expect(photoReads.notice()).toBeNull();
+  });
+
+  it('keeps the photos past the per-zip cap in the deck as plain images', async () => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockClear();
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 1, perMonth: 10 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await handler.build(threePhotos(), true, quizSettings(), makeSpillDir());
+
+    expect(convert).toHaveBeenCalledTimes(1);
+    const page = quizPage(handler);
+    expect(page.split('<p>read from the photo</p>')).toHaveLength(2);
+    const unread = unreadImageNames(handler);
+    expect(unread).toHaveLength(2);
+    for (const name of unread) {
+      expect(page).toContain(`<img src="${name}">`);
+    }
+    expect(unread.map((name) => name.split('.').pop()).sort()).toEqual([
+      'jpg',
+      'png',
+    ]);
+    const kept = handler.files.filter((f) => unread.includes(f.name));
+    expect(
+      kept.map((f) => Buffer.from(f.contents as Uint8Array).toString()).sort()
+    ).toEqual(['jpg three', 'png two']);
+    expect(photoReads.notice()).toEqual({
+      limit: 'zip',
+      read: 1,
+      notRead: 2,
+      cap: 1,
+    });
+  });
+
+  it('stops reading once the month cap is reached', async () => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockClear();
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 10, perMonth: 10 }, 9);
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await handler.build(threePhotos(), true, quizSettings(), makeSpillDir());
+
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(unreadImageNames(handler)).toHaveLength(2);
+    expect(photoReads.notice()).toEqual({
+      limit: 'month',
+      read: 1,
+      notRead: 2,
+      cap: 10,
+    });
+  });
+
+  it('counts photos in a nested zip against the same per-zip cap', async () => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockClear();
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 1, perMonth: 10 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await handler.build(
+      zipSync({
+        'quiz-1.png': strToU8('png one'),
+        'part.zip': zipSync({ 'quiz-2.png': strToU8('png two') }),
+      }),
+      true,
+      quizSettings(),
+      makeSpillDir()
+    );
+
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(unreadImageNames(handler)).toHaveLength(1);
+    expect(photoReads.notice()?.notRead).toBe(1);
+  });
+
+  it('keeps the read counted when a photo read fails without the API refusing it', async () => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockRejectedValueOnce(new Error('answer could not be read'));
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 10, perMonth: 1 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await expect(
+      handler.build(
+        zipSync({ 'quiz-1.png': strToU8('png one') }),
+        true,
+        quizSettings(),
+        makeSpillDir()
+      )
+    ).rejects.toThrow('answer could not be read');
+    expect(await photoReads.take()).toBeNull();
+  });
+
+  it('gives no notice when every photo is read', async () => {
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 3, perMonth: 10 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await handler.build(threePhotos(), true, quizSettings(), makeSpillDir());
+
+    expect(unreadImageNames(handler)).toEqual([]);
+    expect(photoReads.notice()).toBeNull();
   });
 });

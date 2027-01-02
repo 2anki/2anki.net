@@ -164,6 +164,14 @@
     "zip_partly_recovered": {
       "title": "Une partie de ce zip n'a pas pu être lue, il manque donc peut-être des fichiers. Télécharge ou compresse à nouveau les fichiers, puis importe le nouveau zip."
     },
+    "zip_photo_reads_capped": {
+      "month_one": "{{count}} image de ce zip est dans le paquet comme image simple, sans IA. L'IA en a lu {{read}} ici, et les {{cap}} lectures d'images par IA de ce mois sont épuisées. Elles reviennent le 1er du mois prochain.",
+      "month_other": "{{count}} images de ce zip sont dans le paquet comme images simples, sans IA. L'IA en a lu {{read}} ici, et les {{cap}} lectures d'images par IA de ce mois sont épuisées. Elles reviennent le 1er du mois prochain.",
+      "zip_one": "{{count}} image de ce zip est dans le paquet comme image simple, sans IA. L'IA lit jusqu'à {{cap}} images par zip et en a lu {{read}} ici. Repère les cartes qui n'ont qu'une image au recto. Importe-la dans un autre zip pour que l'IA la lise.",
+      "zip_other": "{{count}} images de ce zip sont dans le paquet comme images simples, sans IA. L'IA lit jusqu'à {{cap}} images par zip et en a lu {{read}} ici. Repère les cartes qui n'ont qu'une image au recto. Importe-les dans un autre zip pour que l'IA les lise.",
+      "unavailable_one": "{{count}} image de ce zip est dans le paquet comme image simple, sans IA. Les lectures d'images par IA n'ont pas pu être vérifiées pour l'instant, donc l'IA ne l'a pas lue. Importe à nouveau le zip dans quelques minutes pour que l'IA la lise.",
+      "unavailable_other": "{{count}} images de ce zip sont dans le paquet comme images simples, sans IA. Les lectures d'images par IA n'ont pas pu être vérifiées pour l'instant, donc l'IA ne les a pas lues. Importe à nouveau le zip dans quelques minutes pour que l'IA les lise."
+    },
     "zip_damaged": {
       "title": "Une partie de ce zip est endommagée.",
       "detail": "Télécharge ou compresse à nouveau les fichiers, puis importe le nouveau zip."

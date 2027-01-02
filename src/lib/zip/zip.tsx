@@ -19,13 +19,17 @@ import { isZipContentFileSupported } from '../../usecases/uploads/isZipContentFi
 import CardOption from '../parser/Settings';
 import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
-import { UNATTRIBUTED_FILE_CONVERSION } from '../../infrastracture/adapters/fileConversion/claudeFileConversion';
+import { unchargedFileConversion } from '../../infrastracture/adapters/fileConversion/claudeFileConversion';
 import { getAnthropicClient } from '../claude/ClaudeService';
 import {
-  resolveCardModelProvider,
   type AiProviderSubject,
+  resolveCardModelProvider,
 } from '../claude/providers/resolveCardModelProvider';
-import type { CardModelProvider } from '../claude/providers/CardModelProvider';
+import type {
+  CardModelProvider,
+  FileConversionRequest,
+} from '../claude/providers/CardModelProvider';
+import { wasRefusedBeforeAnyAnswer } from '../errors/claudeApiError';
 import {
   MAX_ARCHIVE_ENTRIES,
   MAX_EXTRACTED_BYTES,
@@ -35,6 +39,10 @@ import {
 import { RecoveredArchive, RecoveryBudget } from './fallback/types';
 import { ZipRecoveryTooLargeError } from './fallback/ZipRecoveryTooLargeError';
 import { DAMAGED_ZIP_MESSAGE } from './damagedZipMessage';
+import {
+  ZIP_IMAGE_QUIZ_SURFACE,
+  type ZipPhotoReadAllowance,
+} from './zipPhotoReadAllowance';
 import {
   ZipDecompressedTooLargeError,
   ZipTextTooLargeError,
@@ -93,6 +101,12 @@ interface ArchiveStart {
 interface PhotoText {
   key: string;
   html: string;
+  unreadImage?: File;
+  bytesHeldInMemory?: number;
+}
+
+function unreadPhotoHtml(imageName: string): string {
+  return `<ul class="toggle"><li><details><summary><img src="${imageName}"></summary></details></li></ul>`;
 }
 
 function fflateErrorCode(error: unknown): number | undefined {
@@ -156,6 +170,7 @@ class ZipHandler {
 
   constructor(
     private readonly aiProviderSubject: AiProviderSubject,
+    private readonly photoReads: ZipPhotoReadAllowance,
     maxNestedZipFiles: number,
     maxInMemoryBytes: number = MAX_IN_MEMORY_BYTES,
     maxDecompressedBytes: number = MAX_EXTRACTED_BYTES,
@@ -432,13 +447,54 @@ class ZipHandler {
       this.photosToSkipOnReopen.splice(readBefore, 1);
       return;
     }
+    const reader = await this.chosenPhotoReader();
+    const photoRead = await this.photoReads.take();
+    if (photoRead == null) {
+      this.keepUnreadPhoto(key, name, file);
+      return;
+    }
+    let refusedBeforeAnyAnswer = false;
+    const watchedReader: CardModelProvider = Object.assign(
+      Object.create(reader) as CardModelProvider,
+      {
+        convertFile: (request: FileConversionRequest) =>
+          reader.convertFile(request).catch((modelError: unknown) => {
+            refusedBeforeAnyAnswer = wasRefusedBeforeAnyAnswer(modelError);
+            throw modelError;
+          }),
+      }
+    );
+    // A reservation goes back only on proof that nothing was generated: an
+    // HTTP error response before the stream began. Anything else may have
+    // been billed, so a photo built to fail after or during the answer
+    // (truncated, refused, unreadable, cut off) still counts.
     const html = await convertImageToHTML(
       Buffer.from(file).toString('base64'),
-      UNATTRIBUTED_FILE_CONVERSION,
-      await this.chosenPhotoReader()
-    );
+      unchargedFileConversion(ZIP_IMAGE_QUIZ_SURFACE, this.photoReads.owner),
+      watchedReader
+    ).catch(async (readError: unknown) => {
+      if (refusedBeforeAnyAnswer) await photoRead.giveBack();
+      throw readError;
+    });
     this.photoTexts.push({ key, html });
     console.log('Converted image to HTML:', name, html);
+  }
+
+  private keepUnreadPhoto(key: string, name: string, file: Uint8Array) {
+    const imageName = `ocr-${getRandomUUID()}${path.extname(name).toLowerCase()}`;
+    const spilled = this.spillToDisk(imageName, file);
+    this.photoTexts.push({
+      key,
+      html: unreadPhotoHtml(imageName),
+      unreadImage: spilled ?? { name: imageName, contents: file },
+      bytesHeldInMemory: spilled == null ? file.length : 0,
+    });
+  }
+
+  private unreadPhotoBytesHeldSince(photoCount: number): number {
+    return this.photoTexts
+      .slice(photoCount)
+      .reduce((total, photo) => total + (photo.bytesHeldInMemory ?? 0), 0);
   }
 
   private chosenPhotoReader(): Promise<CardModelProvider> {
@@ -447,6 +503,10 @@ class ZipHandler {
       getAnthropicClient()
     );
     return this.photoReader;
+  }
+
+  get keptUnreadPhotos(): boolean {
+    return this.photoTexts.some((photo) => photo.unreadImage != null);
   }
 
   get combinedHTML(): string {
@@ -466,6 +526,11 @@ ${this.combinedHTML}
         name: `ocr-${getRandomUUID()}.html`,
         contents: finalHTML,
       });
+      for (const photo of this.photoTexts) {
+        if (photo.unreadImage != null) {
+          this.files.push(photo.unreadImage);
+        }
+      }
     }
   }
 
@@ -489,9 +554,11 @@ ${this.combinedHTML}
     // decompressed budget never rewind: they are what bound the total work a
     // crafted upload can cause. Photo
     // text already read stays: build() writes it once the whole upload is
-    // read, since the fallback does not read photos again.
+    // read, since the fallback does not read photos again. Unread photos
+    // held in memory stay too, so their bytes stay charged.
     this.files.length = before.fileCount;
     this.inMemoryBytes = before.inMemoryBytes;
+    this.trackInMemoryBytes(this.unreadPhotoBytesHeldSince(before.photoCount));
     this.entryCount = before.entryCount;
 
     const skipStart = this.photosToSkipOnReopen.length;

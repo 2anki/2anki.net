@@ -306,6 +306,7 @@ import {
   ZIP_PARTLY_RECOVERED_WARNING,
   ZIP_PARTLY_RECOVERED_WARNING_TEXT,
 } from '../lib/zip/damagedZipMessage';
+import { zipPhotoReadsCappedWarningText } from '../lib/zip/zipPhotoReadsCappedWarning';
 
 const MockGeneratePackagesUseCase = GeneratePackagesUseCase as MockedClass<
   typeof GeneratePackagesUseCase
@@ -5369,6 +5370,31 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
     );
   });
 
+  it('sends the photo read cap note with its code so the page can translate it', async () => {
+    const capped = 'zip-photo-reads-capped:month:3:4:2000';
+    mockPackages([{ name: 'notes.html', cardCount: 7 }], [capped]);
+    const service = new UploadService(
+      buildRepository(),
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const { res } = buildResponse();
+
+    await service.handleUpload(buildRequest(), res);
+
+    expect(res.set).toHaveBeenCalledWith(
+      'X-Warning',
+      zipPhotoReadsCappedWarningText({
+        limit: 'month',
+        read: 3,
+        notRead: 4,
+        cap: 2000,
+      })
+    );
+    expect(res.set).toHaveBeenCalledWith('X-Warning-Code', capped);
+  });
+
   it('keeps the credits code when credits and a partly recovered zip both warn', async () => {
     mockPackages(
       [{ name: 'notes.html', cardCount: 12 }],
@@ -10363,6 +10389,37 @@ describe('resolveUploadWarning — AI credits exhausted', () => {
     expect(
       resolveUploadWarning([warning, ZIP_PARTLY_RECOVERED_WARNING], null)
     ).toBe(ZIP_PARTLY_RECOVERED_WARNING_TEXT);
+  });
+
+  it('says how many photos AI left unread when a zip hits a read cap', () => {
+    expect(
+      resolveUploadWarning(['zip-photo-reads-capped:zip:200:5:200'], null)
+    ).toBe(
+      zipPhotoReadsCappedWarningText({
+        limit: 'zip',
+        read: 200,
+        notRead: 5,
+        cap: 200,
+      })
+    );
+  });
+
+  it('puts the partly recovered note ahead of the photo read cap', () => {
+    expect(
+      resolveUploadWarning(
+        ['zip-photo-reads-capped:zip:200:5:200', ZIP_PARTLY_RECOVERED_WARNING],
+        null
+      )
+    ).toBe(ZIP_PARTLY_RECOVERED_WARNING_TEXT);
+  });
+
+  it('puts the photo read cap ahead of duplicate cards', () => {
+    expect(
+      resolveUploadWarning(
+        ['duplicate-guid:2', 'zip-photo-reads-capped:month:0:2:2000'],
+        null
+      )
+    ).toMatch(/AI image reads are used up/);
   });
 
   it('keeps the partly recovered text within the Latin-1 warning header', () => {
