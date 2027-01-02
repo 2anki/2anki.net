@@ -267,9 +267,10 @@ it('unlocks an exhausted upload form when the signed-in shell refreshes at midni
     expect(screen.getByText(limitWallTitle)).toBeInTheDocument();
     expect(pendingUsage).toHaveLength(0);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1010);
     });
     expect(pendingUsage).toHaveLength(1);
+    expect(screen.queryByText(limitWallTitle)).not.toBeInTheDocument();
     await act(async () => {
       answerUsage({ ...underLimit, cards_used: 0 });
       await vi.advanceTimersByTimeAsync(50);

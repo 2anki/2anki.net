@@ -353,9 +353,10 @@ describe('Sidebar monthly allowance', () => {
           });
         }
         const stale = Promise.withResolvers<typeof previous>();
+        const fresh = Promise.withResolvers<typeof previous>();
         vi.mocked(getCardUsage)
           .mockReturnValueOnce(stale.promise)
-          .mockResolvedValue({ ...previous, cards_used: 0 });
+          .mockReturnValueOnce(fresh.promise);
         const view = render(
           <QueryClientProvider client={client}>
             <MemoryRouter initialEntries={['/downloads']}>
@@ -390,7 +391,18 @@ describe('Sidebar monthly allowance', () => {
           await vi.advanceTimersByTimeAsync(1010);
         });
         expect(getCardUsage).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByRole('button', { name: /^Account menu/ }));
+        const menu = screen.getByRole('dialog', { name: /^Account menu/ });
+        expect(screen.queryByText(/cards this month/)).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('link', { name: /Upgrade/ })
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByTestId('avatar-balance-ring')
+        ).not.toBeInTheDocument();
         await act(async () => {
+          fresh.resolve({ ...previous, cards_used: 0 });
+          await vi.advanceTimersByTimeAsync(10);
           stale.resolve(previous);
           await oldRead;
           await vi.advanceTimersByTimeAsync(10);
@@ -400,8 +412,6 @@ describe('Sidebar monthly allowance', () => {
             screen.getByRole('region', { name: 'Your plan' })
           ).toHaveTextContent('0 / 100');
         }
-        fireEvent.click(screen.getByRole('button', { name: /^Account menu/ }));
-        const menu = screen.getByRole('dialog', { name: /^Account menu/ });
         expect(menu).toHaveTextContent('0 / 100 cards this month');
         expect(within(menu).getByText(/^Resets /)).toHaveAttribute(
           'datetime',

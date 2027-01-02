@@ -49,11 +49,9 @@ export function CardMonthProvider({
         timer = setTimeout(schedule, Math.min(delay, LONGEST_TIMER_MS));
         return;
       }
-      // A read started before midnight can still be in flight at rollover.
-      const filter = { queryKey: CARD_USAGE_QUERY_KEY };
-      void client
-        .cancelQueries(filter)
-        .then(() => client.invalidateQueries(filter));
+      // Clear the previous month and cancel older reads before publishing
+      // the new date. Active readers refetch, even if they were already busy.
+      void client.resetQueries({ queryKey: CARD_USAGE_QUERY_KEY });
       setReset(nextCardReset());
     };
     schedule();
