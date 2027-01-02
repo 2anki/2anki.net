@@ -901,8 +901,6 @@ export async function runClaudeRestartFiles(
     decks.some((deck) => deck.cards.length > 0)
   );
   if (skipped.length > 0 && !madeCards && !tripped) throw skipped[0];
-  // "No credits were used" is true only when no file came back from the
-  // provider: a file that returned was billed even if it made no cards.
   if (
     providerRefusal != null &&
     !madeCards &&
