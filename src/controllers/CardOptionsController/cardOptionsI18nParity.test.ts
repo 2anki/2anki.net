@@ -15,12 +15,20 @@ const english = JSON.parse(
   readFileSync(EN_CARD_OPTIONS_PATH, 'utf8')
 ) as CardOptionsNamespace;
 const served = supportedOptions();
+const SERVED_PROVIDER_NAME = 'your AI provider';
 
 describe('card option translations', () => {
   it.each(served.map((option) => [option.key, option] as const))(
     'has an English entry matching the server text for %s',
     (key, option) => {
-      expect(english.options[key]).toEqual({
+      const entry = english.options[key];
+      expect({
+        label: entry?.label,
+        description: entry?.description.replaceAll(
+          '{{provider}}',
+          SERVED_PROVIDER_NAME
+        ),
+      }).toEqual({
         label: option.label,
         description: option.description,
       });
