@@ -210,6 +210,7 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
       AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT
     );
     expect(usageRecorded()).toHaveLength(1);
+    expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   }, 60_000);
@@ -231,6 +232,7 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
       AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT
     );
     expect(usageRecorded()).toHaveLength(1);
+    expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 
@@ -253,6 +255,7 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
       );
 
       expect(usageRecorded()).toEqual([]);
+      expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
       expect(reservedCreditsFor(USER)).toBe(0);
     },
     60_000
@@ -304,6 +307,7 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
       expect(shownWarning(result ?? {})).toBe(
         AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT
       );
+      expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
       expect(reservedCreditsFor(USER)).toBe(0);
     }, 60_000);
 
@@ -313,6 +317,8 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
       await expect(uploadTwoQuizPhotos()).rejects.toBeInstanceOf(
         AiProviderUnavailableError
       );
+
+      expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
 
       expect(reservedCreditsFor(USER)).toBe(0);
     }, 60_000);

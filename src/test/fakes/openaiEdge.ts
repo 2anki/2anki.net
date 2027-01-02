@@ -237,6 +237,7 @@ function eventStream(model: string, reply: FakeOpenAIReply): string {
 
 export interface OpenAIEdge {
   requests: Array<Record<string, unknown>>;
+  hosts: string[];
   answers: FakeOpenAIAnswer[];
   fetch: (
     input: string | URL | Request,
@@ -244,13 +245,19 @@ export interface OpenAIEdge {
   ) => Promise<Response>;
 }
 
+function hostOf(input: string | URL | Request): string {
+  return new URL(input instanceof Request ? input.url : String(input)).host;
+}
+
 export function createOpenAIEdge(): OpenAIEdge {
   const edge: OpenAIEdge = {
     requests: [],
+    hosts: [],
     answers: [],
-    fetch: async (_input, init) => {
+    fetch: async (input, init) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       edge.requests.push(body);
+      edge.hosts.push(hostOf(input));
       const answer = edge.answers.shift() ?? { text: '' };
       if (isError(answer)) {
         return new Response(JSON.stringify({ error: answer.error }), {

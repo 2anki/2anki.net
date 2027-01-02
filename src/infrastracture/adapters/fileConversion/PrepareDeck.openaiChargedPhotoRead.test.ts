@@ -197,6 +197,7 @@ describe('PrepareDeck: an image-quiz photo OpenAI read and charged, then OpenAI 
           ],
         },
       });
+      expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
       expect(reservedCreditsFor(USER)).toBe(0);
     },
     60_000
@@ -212,6 +213,7 @@ describe('PrepareDeck: an image-quiz photo OpenAI read and charged, then OpenAI 
     const { error } = outcome as { error: unknown };
     expect(error).not.toBeInstanceOf(AiProviderUnavailableError);
     expect(error).toBeInstanceOf(EmptyDeckError);
+    expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 });

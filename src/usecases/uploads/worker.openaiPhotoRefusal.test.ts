@@ -190,6 +190,7 @@ describe('loose image-quiz photos from an account that picked OpenAI, when OpenA
     expect(resolveUploadWarning(result.warnings, null)).toBe(
       'No cards from quiz-2.png: the AI provider you picked is not available right now, so pick another one on your account page and upload it again. The other files are in your deck.'
     );
+    expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 
@@ -206,6 +207,7 @@ describe('loose image-quiz photos from an account that picked OpenAI, when OpenA
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.name).toBe('AiProviderUnavailableError');
+    expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 });

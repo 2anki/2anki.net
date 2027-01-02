@@ -164,6 +164,7 @@ describe('retrying a locked PDF with AI flashcards on, from an account that pick
     expect(openai.requests.length).toBeGreaterThan(1);
     expect(result).toMatchObject({ cardCount: 1, name: expect.any(String) });
     expect(Object.keys(result).sort()).toEqual(['apkg', 'cardCount', 'name']);
+    expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 });

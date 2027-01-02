@@ -129,6 +129,13 @@ const JOB = 'job-restart-stopped';
 const HEART_SECTION = `<p>${'The heart pumps blood through its four chambers. '.repeat(300)}</p>`;
 const HEART_HTML = `<h1>Heart</h1>${HEART_SECTION}${HEART_SECTION}${HEART_SECTION}`;
 const HEART_CHUNK_COUNT = chunkHtmlByDetails(HEART_HTML).length;
+const KIDNEY_HTML = '<h1>Kidney</h1><p>The kidney filters blood.</p>';
+const LUNG_HTML = '<h1>Lung</h1><p>The lung exchanges gases.</p>';
+const LIVER_HTML = '<h1>Liver</h1><p>The liver stores glycogen.</p>';
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64'
+);
 const ONE_CARD_REPLY = {
   text: JSON.stringify([
     { deck: 'Restarted', cards: [{ q: 'How many chambers?', a: 'Four' }] },
@@ -237,6 +244,20 @@ describe('a Claude restart for an owner on OpenAI when OpenAI runs out of credit
     fs.writeFileSync(path.join(workspaceBase, JOB, name), html);
   }
 
+  function writeWorkspaceFile(name: string, contents: string | Buffer) {
+    fs.writeFileSync(path.join(workspaceBase, JOB, name), contents);
+  }
+
+  function requestsMentioning(text: string) {
+    return openai.requests.filter((request) =>
+      JSON.stringify(request).includes(text)
+    );
+  }
+
+  function expectOnlyOpenAIWasCalled() {
+    expect([...new Set(openai.hosts)]).toEqual(['api.openai.com']);
+  }
+
   function jobRow() {
     return db('jobs').where({ object_id: JOB }).first();
   }
@@ -302,6 +323,7 @@ describe('a Claude restart for an owner on OpenAI when OpenAI runs out of credit
       '[UploadService] Claude restart: chosen AI provider stopped partway, shipping produced cards',
       { job: expect.any(Number) }
     );
+    expectOnlyOpenAIWasCalled();
     expect(reservedCreditsFor(OWNER)).toBe(0);
   }, 30_000);
 
@@ -322,12 +344,13 @@ describe('a Claude restart for an owner on OpenAI when OpenAI runs out of credit
       { timeout: 20_000 }
     );
     expect(storedRows).toEqual([]);
+    expectOnlyOpenAIWasCalled();
     expect(reservedCreditsFor(OWNER)).toBe(0);
   }, 30_000);
 
   it('keeps the file OpenAI charged for and names the refused one, never saying no credits were used', async () => {
-    writePage('kidney.html', '<h1>Kidney</h1><p>The kidney filters blood.</p>');
-    writePage('lung.html', '<h1>Lung</h1><p>The lung exchanges gases.</p>');
+    writePage('a-kidney.html', KIDNEY_HTML);
+    writePage('b-lung.html', LUNG_HTML);
     openai.answers.push(
       ONE_CARD_REPLY,
       ...Array.from({ length: 20 }, () => OUT_OF_CREDIT_429)
@@ -340,11 +363,122 @@ describe('a Claude restart for an owner on OpenAI when OpenAI runs out of credit
     });
     expect(storedRows).toHaveLength(1);
     expect(storedRows[0].skippedAiFiles).toEqual([
+      { name: 'b-lung.html', reason: 'provider_unavailable' },
+    ]);
+    expectOnlyOpenAIWasCalled();
+    expect(reservedCreditsFor(OWNER)).toBe(0);
+  }, 30_000);
+
+  it('fails the job when OpenAI refuses the first of several files, never calling it for the others', async () => {
+    writePage('a-kidney.html', KIDNEY_HTML);
+    writePage('b-lung.html', LUNG_HTML);
+    openai.answers.push(...Array.from({ length: 20 }, () => OUT_OF_CREDIT_429));
+
+    await restart();
+
+    await vi.waitFor(
+      async () =>
+        expect(await jobRow()).toMatchObject({
+          status: 'failed',
+          job_reason_failure: AI_PROVIDER_UNAVAILABLE_MESSAGE,
+        }),
+      { timeout: 20_000 }
+    );
+    expect(storedRows).toEqual([]);
+    expect(openai.requests.length).toBeGreaterThan(0);
+    expect(requestsMentioning('kidney filters')).toHaveLength(
+      openai.requests.length
+    );
+    expect(requestsMentioning('lung exchanges')).toEqual([]);
+    expectOnlyOpenAIWasCalled();
+    expect(reservedCreditsFor(OWNER)).toBe(0);
+  }, 30_000);
+
+  it('names the refused file and every file after it, never sending the later ones to OpenAI', async () => {
+    writePage('a-kidney.html', KIDNEY_HTML);
+    writePage('b-lung.html', LUNG_HTML);
+    writePage('c-liver.html', LIVER_HTML);
+    openai.answers.push(
+      ONE_CARD_REPLY,
+      ...Array.from({ length: 20 }, () => OUT_OF_CREDIT_429)
+    );
+
+    await restart();
+
+    await vi.waitFor(async () => expect(await jobRow()).toBeUndefined(), {
+      timeout: 20_000,
+    });
+    expect(storedRows).toEqual([
       {
-        name: expect.stringMatching(/^(kidney|lung)\.html$/),
-        reason: 'provider_unavailable',
+        skippedAiFiles: [
+          { name: 'b-lung.html', reason: 'provider_unavailable' },
+          { name: 'c-liver.html', reason: 'provider_unavailable' },
+        ],
       },
     ]);
+    expect(requestsMentioning('liver stores')).toEqual([]);
+    expectOnlyOpenAIWasCalled();
+    expect(reservedCreditsFor(OWNER)).toBe(0);
+  }, 30_000);
+
+  it('names one file as stopped early and the next as refused', async () => {
+    writePage('a-heart.html', HEART_HTML);
+    writePage('b-lung.html', LUNG_HTML);
+    openai.answers.push(
+      ONE_CARD_REPLY,
+      ...Array.from(
+        { length: HEART_CHUNK_COUNT * 4 + 20 },
+        () => OUT_OF_CREDIT_429
+      )
+    );
+
+    await restart();
+
+    await vi.waitFor(async () => expect(await jobRow()).toBeUndefined(), {
+      timeout: 20_000,
+    });
+    expect(storedRows).toEqual([
+      {
+        skippedAiFiles: [
+          { name: 'a-heart.html', reason: 'stopped_early' },
+          { name: 'b-lung.html', reason: 'provider_unavailable' },
+        ],
+      },
+    ]);
+    expectOnlyOpenAIWasCalled();
+    expect(reservedCreditsFor(OWNER)).toBe(0);
+  }, 30_000);
+
+  it('keeps the scanned pages read before OpenAI refused the rest and stores the file as stopped early', async () => {
+    writeWorkspaceFile(
+      'conversion-fallback.json',
+      JSON.stringify(['scan.html'])
+    );
+    for (const page of ['page-1.png', 'page-2.png', 'page-3.png']) {
+      writeWorkspaceFile(page, TINY_PNG);
+    }
+    writePage(
+      'scan.html',
+      '<img src="page-1.png"><img src="page-2.png"><img src="page-3.png">'
+    );
+    openai.answers.push(
+      ONE_CARD_REPLY,
+      ...Array.from({ length: 20 }, () => OUT_OF_CREDIT_429)
+    );
+
+    await restart();
+
+    await vi.waitFor(async () => expect(await jobRow()).toBeUndefined(), {
+      timeout: 20_000,
+    });
+    expect(storedRows).toEqual([
+      { skippedAiFiles: [{ name: 'scan.html', reason: 'stopped_early' }] },
+    ]);
+    expect(openai.requests.length).toBeGreaterThanOrEqual(3);
+    expect(requestsMentioning(TINY_PNG.toString('base64'))).toHaveLength(
+      openai.requests.length
+    );
+    expectOnlyOpenAIWasCalled();
     expect(reservedCreditsFor(OWNER)).toBe(0);
   }, 30_000);
 });

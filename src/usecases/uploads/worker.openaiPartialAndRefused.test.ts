@@ -202,6 +202,9 @@ describe('two HTML files with AI flashcards on, from an account that picked Open
         aiFileFailedWarning('kidney.html', 'provider_unavailable'),
       ])
     );
+    expect([
+      ...new Set([...heartAnswers.hosts, ...kidneyAnswers.hosts]),
+    ]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 });

@@ -198,6 +198,9 @@ describe('two HTML files with AI flashcards on, from an account that picked Open
     expect(resolveUploadWarning(result.warnings, null)).toBe(
       'No cards from kidney.html: the AI provider you picked is not available right now, so pick another one on your account page and upload it again. The other files are in your deck.'
     );
+    expect([
+      ...new Set([...heartAnswers.hosts, ...kidneyAnswers.hosts]),
+    ]).toEqual(['api.openai.com']);
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);
 });
