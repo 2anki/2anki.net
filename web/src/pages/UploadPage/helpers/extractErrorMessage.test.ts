@@ -28,6 +28,19 @@ describe('extractErrorMessage', () => {
     expect(result.message).toBe('File too big.');
   });
 
+  test('keeps the ai_provider_unavailable code on the 409 refusal, so the form words it locally', async () => {
+    const result = await extractErrorMessage(
+      jsonResponse(
+        { code: 'ai_provider_unavailable', message: 'Server English.' },
+        409
+      )
+    );
+    expect(result).toEqual({
+      code: 'ai_provider_unavailable',
+      message: 'Server English.',
+    });
+  });
+
   test.each([true, false])(
     'carries whether the session is signed in (%s) on a refused resend, and drops a malformed value',
     async (signedIn) => {

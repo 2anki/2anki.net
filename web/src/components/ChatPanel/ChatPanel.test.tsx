@@ -677,6 +677,33 @@ describe('ChatPanel — add tags feedback', () => {
       screen.queryByText("Couldn't add tags. Try again.")
     ).not.toBeInTheDocument();
   });
+
+  it('says the picked AI provider is unavailable, in the app copy, when tagging hits the 409 refusal', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: () =>
+        Promise.resolve({
+          code: 'ai_provider_unavailable',
+          message: 'Server text that must not be shown',
+        }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByText(
+        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Server text that must not be shown')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't add tags. Try again.")
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('ChatPanel — aria-live', () => {

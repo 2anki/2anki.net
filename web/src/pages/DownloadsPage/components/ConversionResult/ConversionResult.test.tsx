@@ -1,8 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import i18n from '../../../../lib/i18n';
 import { ConversionResult } from './ConversionResult';
 import { parseMonthlyLimitPayload } from './parseMonthlyLimitPayload';
 import type { RescueStatus } from '../../helpers/rescueStatus';
@@ -977,5 +978,38 @@ describe('ConversionResult — failed variant', () => {
         'Part of this zip is damaged. Download or zip the files again, then upload the new zip.'
       )
     ).toBeInTheDocument();
+  });
+});
+
+describe('ConversionResult — a job refused because the picked AI provider is not offered', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('de');
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('words the stored English reason in the reader language', () => {
+    const storedReason =
+      "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page.";
+    render(
+      <MemoryRouter>
+        <ConversionResult
+          variant="failed"
+          title="Study notes"
+          failureReason={storedReason}
+          source="upload"
+          onMapColumns={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByText(
+        /Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar\./
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(storedReason)).toBeNull();
   });
 });

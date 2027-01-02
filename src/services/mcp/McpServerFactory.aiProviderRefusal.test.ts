@@ -1,0 +1,105 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import type express from 'express';
+import { vi } from 'vitest';
+
+import type UsersRepository from '../../data_layer/UsersRepository';
+import type ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
+import type DownloadService from '../DownloadService';
+import type StorageHandler from '../../lib/storage/StorageHandler';
+import type { PhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import {
+  AI_PROVIDER_UNAVAILABLE_MESSAGE,
+  AiProviderUnavailableError,
+} from '../../lib/claude/providers/AiProviderUnavailableError';
+import { sendErrorResponse } from '../../routes/middleware/ErrorHandler';
+import type { DeckPersistence } from './McpDeckPersistence';
+import { buildMcpServer } from './McpServerFactory';
+import { McpToolsService, type UploadEntrypoint } from './McpToolsService';
+
+vi.mock('../events/track', () => ({ track: vi.fn() }));
+
+interface RecordedResult {
+  tool: string;
+  success: boolean;
+  errorCode?: string;
+}
+
+interface ToolCallResult {
+  content: { type: string; text: string }[];
+  structuredContent?: Record<string, unknown>;
+  isError?: boolean;
+}
+
+const refuseForUnofferedProvider: UploadEntrypoint = (
+  _req: express.Request,
+  res: express.Response
+) => {
+  sendErrorResponse(res, new AiProviderUnavailableError());
+};
+
+async function connect() {
+  const results: RecordedResult[] = [];
+  const toolsService = new McpToolsService(
+    { getJobsByOwner: async () => [] },
+    {} as DownloadService,
+    {} as ApkgPreviewService,
+    refuseForUnofferedProvider,
+    {} as StorageHandler,
+    { persist: vi.fn() } as unknown as DeckPersistence,
+    {} as PhotoToFlashcardsUseCase,
+    {
+      getCardUsage: async () => ({ cards_used: 0, disposable_email: false }),
+    } as unknown as UsersRepository,
+    {
+      holdForPlan: async () => null,
+      hasWaitingHold: async () => false,
+      holdPartForPlan: async () => null,
+    },
+    'https://mcp.test'
+  );
+  const server = buildMcpServer({
+    owner: '7',
+    locals: {},
+    toolsService,
+    recordToolCall: () => {},
+    recordToolResult: (tool, success, errorCode) =>
+      results.push({ tool, success, errorCode }),
+  });
+  const client = new Client({ name: 'test-host', version: '1.0.0' });
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+  await Promise.all([
+    server.connect(serverTransport),
+    client.connect(clientTransport),
+  ]);
+  return { client, results };
+}
+
+describe('convert_to_deck when the owner picked an AI provider that is not offered', () => {
+  it('answers with the refusal that points to the account page, coded ai_provider_unavailable', async () => {
+    const { client, results } = await connect();
+
+    const result = (await client.callTool({
+      name: 'convert_to_deck',
+      arguments: { text: '# Notes\n\nSome text', filename: 'notes.md' },
+    })) as ToolCallResult;
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      { type: 'text', text: AI_PROVIDER_UNAVAILABLE_MESSAGE },
+    ]);
+    expect(result.content[0].text).toContain('account page');
+    expect(result.structuredContent).toEqual({
+      code: 'ai_provider_unavailable',
+      message: AI_PROVIDER_UNAVAILABLE_MESSAGE,
+    });
+    expect(results).toEqual([
+      {
+        tool: 'convert_to_deck',
+        success: false,
+        errorCode: 'ai_provider_unavailable',
+      },
+    ]);
+  });
+});

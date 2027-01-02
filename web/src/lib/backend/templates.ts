@@ -175,6 +175,23 @@ export async function aiModifyNoteType(
 interface AiErrorBody {
   message?: unknown;
   error?: unknown;
+  code?: unknown;
+}
+
+export class NoteTypeAiError extends Error {
+  readonly code: string | undefined;
+
+  constructor(message: string, code: string | undefined) {
+    super(message);
+    this.name = 'NoteTypeAiError';
+    this.code = code;
+  }
+}
+
+export function isAiProviderUnavailable(error: unknown): boolean {
+  return (
+    error instanceof NoteTypeAiError && error.code === 'ai_provider_unavailable'
+  );
 }
 
 function fallbackMessageFor(status: number): string {
@@ -194,7 +211,7 @@ function serverMessageFrom(data: AiErrorBody): string | null {
   return null;
 }
 
-async function aiError(response: Response): Promise<Error> {
+async function aiError(response: Response): Promise<NoteTypeAiError> {
   let data: AiErrorBody = {};
   try {
     data = (await response.json()) as AiErrorBody;
@@ -203,5 +220,8 @@ async function aiError(response: Response): Promise<Error> {
   }
   const message =
     serverMessageFrom(data) ?? fallbackMessageFor(response.status);
-  return new Error(message);
+  return new NoteTypeAiError(
+    message,
+    typeof data.code === 'string' ? data.code : undefined
+  );
 }

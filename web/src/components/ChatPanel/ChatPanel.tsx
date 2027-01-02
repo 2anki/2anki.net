@@ -133,6 +133,14 @@ function findLastAssistantIdx(messages: Message[]): number {
   return -1;
 }
 
+async function isProviderRefusal(response: Response): Promise<boolean> {
+  if (response.status !== 409) return false;
+  const body = (await response.json().catch(() => null)) as {
+    code?: unknown;
+  } | null;
+  return body?.code === 'ai_provider_unavailable';
+}
+
 export function parseSseEvent(
   rawEvent: string
 ): { eventType: string; data: string } | null {
@@ -1075,7 +1083,11 @@ export default function ChatPanel({
         return;
       }
       if (!response.ok) {
-        setNetworkError(t('errors.addTags'));
+        setNetworkError(
+          (await isProviderRefusal(response))
+            ? t('errors.aiProviderUnavailable')
+            : t('errors.addTags')
+        );
         return;
       }
       const result = (await response.json()) as {
