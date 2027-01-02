@@ -109,38 +109,66 @@ function regexFitsParameter(text: string, slash: number): boolean {
 // Match the opening parenthesis, including when a parameter itself
 // takes a callback. An application like f(x) in a formula is not a
 // parameter list, so its arrow must not absorb a following paragraph.
-function endsInCallback(type: string): boolean {
-  const head = type.trimEnd();
-  if (!head.endsWith(')')) return false;
-  const opens: number[] = [];
+function lastParameters(type: string) {
+  const head = type.replace(/\/\*[\s\S]*?\*\//g, ' ').trimEnd();
+  if (!head.endsWith(')')) return null;
+  // Work backwards so apostrophes elsewhere on the card cannot open
+  // a string inside the function.
+  let depth = 1;
   let quote = '';
-  for (let i = 0; i < head.length - 1; i++) {
+  for (let i = head.length - 2; i >= 0; i--) {
     const ch = head[i];
-    if (quote) {
-      if (ch === '\\') i++;
-      else if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'" || ch === '`') {
-      quote = ch;
-    } else if (ch === '(') opens.push(i);
-    else if (ch === ')') opens.pop();
+    if (ch === '"' || ch === "'" || ch === '`') {
+      let slashes = 0;
+      while (head[i - 1 - slashes] === '\\') slashes++;
+      if (slashes % 2 === 0) {
+        if (quote === ch) quote = '';
+        else if (!quote) quote = ch;
+      }
+    } else if (!quote && ch === ')') depth++;
+    else if (!quote && ch === '(') {
+      depth--;
+      if (depth === 0)
+        return {
+          before: head.slice(0, i).trimEnd(),
+          parameters: head.slice(i + 1, -1).trim(),
+        };
+    }
   }
-  const open = opens.pop();
-  if (open == null || quote) return false;
-  const before = head.slice(0, open).trimEnd();
-  // A type predicate names one parameter. Prose such as
-  // "the ratio is (2:1)" has neither a predicate nor a parameter name.
+  return null;
+}
+
+// A type predicate names a parameter of its enclosing function. In
+// "Quiz (A): ratio is (A:B)" the label (A) does not declare "ratio".
+function namesParameter(subject: string, outer: string) {
+  const predicate =
+    /(?:^|=>|[:(,])\s*(?:asserts\s+)?([$_\p{ID_Start}][$\p{ID_Continue}]*)$/u.exec(
+      subject
+    );
+  if (!predicate) return false;
+  const target = predicate[1];
+  if (target === 'this') return true;
+  const signature = lastParameters(subject.slice(0, predicate.index) || outer);
+  if (!signature) return false;
+  return signature.parameters
+    .split(',')
+    .some(
+      (parameter) =>
+        /^(?:\.\.\.\s*)?([$_\p{ID_Start}][$\p{ID_Continue}]*)/u.exec(
+          parameter.trim()
+        )?.[1] === target
+    );
+}
+
+function endsInCallback(type: string, outer: string): boolean {
+  const signature = lastParameters(type);
+  if (!signature) return false;
+  const { before, parameters } = signature;
   const guard = /\s+(is|extends)(?:\s+(?:abstract\s+)?new)?$/.exec(before);
   if (guard) {
     const subject = before.slice(0, guard.index).trim();
-    if (!subject) return false;
-    if (
-      guard[1] === 'is' &&
-      !/(?:^|=>|[:(,])\s*(?:asserts\s+)?[$_\p{ID_Start}][$\p{ID_Continue}]*$/u.test(
-        subject
-      )
-    )
+    if (!subject || (guard[1] === 'is' && !namesParameter(subject, outer)))
       return false;
-    const parameters = head.slice(open + 1, -1).trim();
     if (!parameters) return true;
     // A binding starts with an identifier, a rest parameter or a pattern.
     return (
@@ -153,7 +181,7 @@ function endsInCallback(type: string): boolean {
 
 // Only an arrow in the same bounded annotation can complete a signature.
 // Structural tags (especially the next list item) start another example.
-function arrowAfterParameters(tail: string): string | null {
+function arrowAfterParameters(tail: string, outer = ''): string | null {
   const start = /^\s*:?/.exec(tail)?.[0] ?? '';
   if (!start.endsWith(':'))
     return tail.startsWith('=>', start.length) ? start + '=>' : null;
@@ -165,7 +193,7 @@ function arrowAfterParameters(tail: string): string | null {
     const part = /^[^=\n]+=>/.exec(type.slice(end))?.[0];
     if (!part || !validReturnPart(part)) break;
     end += part.length;
-    if (!endsInCallback(type.slice(0, end - 2))) break;
+    if (!endsInCallback(type.slice(0, end - 2), outer)) break;
   }
   return end ? start + type.slice(0, end) : null;
 }
@@ -207,7 +235,8 @@ function lowercaseTypeArguments(text: string) {
     const params = text.slice(Math.max(0, start - SIGNATURE_WINDOW), start);
     if (/\(\s*\d+\s*\)$/.test(params)) continue;
     const annotation = arrowAfterParameters(
-      text.slice(start, start + SIGNATURE_WINDOW)
+      text.slice(start, start + SIGNATURE_WINDOW),
+      params
     );
     if (!annotation) continue;
     for (const tag of annotation.matchAll(/<p>/g))

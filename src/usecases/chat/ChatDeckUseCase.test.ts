@@ -72,6 +72,7 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     'the ratio is (2:1)',
     'ratio is (2:1)',
     'the ratio is (A:B)',
+    'ratio is (A:B)',
   ])('keeps the paragraph after %s separate', async (phrase) => {
     await buildDeckUseCase().execute({
       ...OWNER,
@@ -171,6 +172,11 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       "(x: unknown): x is () => Promise<p> => typeof x === 'function'",
       '(fn: unknown): fn is () => Promise<p> => isAsync(fn)',
       '(fn: unknown): fn is (v: p) => Promise<p> => isAsync(fn)',
+      "Here's a guard (fn: unknown): fn is (v: p) => Promise<p> => check(fn)",
+      '(fn: unknown): fn is (/* input */ v: p) => Promise<p> => check(fn)',
+      '(fn: unknown): fn is (/* delay */ ms: number) => Promise<p> => check(fn)',
+      '(a: string, fn: unknown): fn is (v: p) => Promise<p> => check(fn)',
+      '(x: p): (fn: unknown) => fn is () => Promise<p> => check(x)',
       '(fn: unknown): fn is (...items: p[]) => Promise<p> => check(fn)',
       '(fn: unknown): fn is ([v]: [p]) => Promise<p> => check(fn)',
       '(fn: unknown): fn is (数: p) => Promise<p> => check(fn)',
