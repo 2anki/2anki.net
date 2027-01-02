@@ -777,8 +777,8 @@
   },
   "modals": {
     "consent": {
-      "title": "La chat invia i tuoi messaggi a {{provider}}",
-      "body": "I tuoi messaggi e i file che alleghi vengono inviati a {{provider}} per generare le risposte. Non vengono usati per addestrare i modelli.",
+      "title": "La chat invia i tuoi messaggi all'API di {{provider}}",
+      "body": "I tuoi messaggi e i file che alleghi vengono inviati all'API di {{provider}} per generare le risposte. Non vengono usati per addestrare i modelli.",
       "signIn": "Accedi",
       "toChat": " per usare la chat.",
       "start": "Inizia a chattare",

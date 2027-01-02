@@ -376,6 +376,8 @@ const ChatRouter = () => {
    *         description: Invalid input
    *       402:
    *         description: Chat requires a paid plan
+   *       403:
+   *         description: The user chose an AI provider other than Anthropic and has not consented to it; body is { error: 'consent_required' }
    */
   router.post(
     '/api/chat/tag-cards',

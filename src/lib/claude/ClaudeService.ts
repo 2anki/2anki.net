@@ -1944,12 +1944,12 @@ async function runChunks(
     throw new AiCreditsTrippedWithSalvage(decksBeforeTrip(settled));
   }
 
-  const providerRefusal = settled.find(
+  const onlyProviderRefusals = settled.every(
     (r) =>
       r.status === 'rejected' && r.reason instanceof AiProviderUnavailableError
   );
-  if (succeeded.length === 0 && providerRefusal?.status === 'rejected') {
-    throw providerRefusal.reason;
+  if (onlyProviderRefusals && settled[0]?.status === 'rejected') {
+    throw settled[0].reason;
   }
 
   const decks = succeeded.flat();

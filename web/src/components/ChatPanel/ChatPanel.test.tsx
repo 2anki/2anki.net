@@ -704,6 +704,46 @@ describe('ChatPanel — add tags feedback', () => {
       screen.queryByText("Couldn't add tags. Try again.")
     ).not.toBeInTheDocument();
   });
+
+  it('opens the consent modal, not an error, when tagging answers consent_required', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: () => Promise.resolve({ error: 'consent_required' }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Chat sends your messages to Anthropic',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't add tags. Try again.")
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the retry error for a 403 that is not a consent refusal', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: () => Promise.resolve({ error: 'forbidden' }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByText("Couldn't add tags. Try again.")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Chat sends your messages to Anthropic',
+      })
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('ChatPanel — aria-live', () => {

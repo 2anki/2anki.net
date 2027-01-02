@@ -179,6 +179,23 @@ describe('an OpenAI conversion that fans out while OpenAI is out of credit', () 
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   });
 
+  it('does not say no credits were used when one chunk was billed before it failed to parse', async () => {
+    openai.answers.push(
+      { text: 'not a deck', usage: { input_tokens: 100, output_tokens: 20 } },
+      { text: 'not a deck', usage: { input_tokens: 100, output_tokens: 20 } },
+      ...Array.from({ length: CHUNK_COUNT * 2 }, () => OUT_OF_CREDIT_429)
+    );
+
+    const outcome = await convertLongDocument().then(
+      () => null,
+      (error: unknown) => error
+    );
+
+    expect(outcome).toBeInstanceOf(Error);
+    expect(outcome).not.toBeInstanceOf(AiProviderUnavailableError);
+    expect(usageRecorded().length).toBeGreaterThan(0);
+  });
+
   it('refuses a scanned PDF, sends every page once, charges nothing and emails ops once', async () => {
     openai.answers.push(
       ...Array.from({ length: PAGE_COUNT * 2 }, () => OUT_OF_CREDIT_429)

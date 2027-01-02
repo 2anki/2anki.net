@@ -145,6 +145,14 @@ async function isProviderRefusal(response: Response): Promise<boolean> {
   return body?.code === 'ai_provider_unavailable';
 }
 
+async function isConsentRefusal(response: Response): Promise<boolean> {
+  if (response.status !== 403) return false;
+  const body = (await response.json().catch(() => null)) as {
+    error?: unknown;
+  } | null;
+  return body?.error === 'consent_required';
+}
+
 export function parseSseEvent(
   rawEvent: string
 ): { eventType: string; data: string } | null {
@@ -1089,6 +1097,10 @@ export default function ChatPanel({
       if (response.status === 402) {
         setAiCreditsExhausted(true);
         refetchUserLocals();
+        return;
+      }
+      if (await isConsentRefusal(response)) {
+        setShowConsentModal(true);
         return;
       }
       if (!response.ok) {

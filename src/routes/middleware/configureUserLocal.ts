@@ -66,6 +66,7 @@ export async function applyUserLocals(
   res.locals.patreon = user.patreon;
   res.locals.ankify_access = user.ankify_access === true;
   res.locals.chat_consent_at = chatConsentForChosenProvider(user);
+  res.locals.ai_provider = user.ai_provider ?? null;
   const { isSubscriber, subscriptionInfo } =
     await authService.getSubscriptionState(database, user.email);
   let activePass: UserPass | null = null;

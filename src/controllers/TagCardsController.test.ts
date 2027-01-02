@@ -23,6 +23,7 @@ import TagCardsController from './TagCardsController';
 import { TagCardsUseCase } from '../usecases/chat/TagCardsUseCase';
 import { InMemoryChatMessagesRepository } from '../data_layer/ChatMessagesRepository';
 import { fakeAnthropicReplying } from '../test/fakes/anthropicClient';
+import { applyUserLocals } from '../routes/middleware/configureUserLocal';
 import {
   AiCreditsExhaustedError,
   resetAiSpendClaims,
@@ -39,6 +40,8 @@ beforeEach(() => {
   resetInflightReservations();
   resetAiBudgetEdge();
 });
+
+const CONSENTED_AT = new Date('2026-12-01T10:00:00Z');
 
 function makeRes(locals: Record<string, unknown>) {
   const res = {
@@ -102,6 +105,88 @@ describe('TagCardsController', () => {
     expect(create).not.toHaveBeenCalled();
     expect(aiBudgetEdge.balanceReads).toBe(1);
     expect(res.statusCode).toBe(0);
+  });
+
+  describe('chat consent', () => {
+    const authService = {
+      getSubscriptionState: async () => ({
+        isSubscriber: true,
+        subscriptionInfo: null,
+      }),
+    } as never;
+
+    async function localsFor(
+      consentAt: Date | null,
+      chatConsentProvider: string | null,
+      aiProvider: string | null
+    ) {
+      const res = makeRes({});
+      await applyUserLocals(
+        res,
+        {
+          owner: 7,
+          email: 'learner@example.com',
+          patreon: false,
+          chat_consent_at: consentAt,
+          chat_consent_provider: chatConsentProvider,
+          ai_provider: aiProvider,
+        } as never,
+        authService,
+        {} as never
+      );
+      return res;
+    }
+
+    function tagWith(reply: string) {
+      const { client: anthropic, create } = fakeAnthropicReplying(reply);
+      const controller = new TagCardsController(
+        new TagCardsUseCase(anthropic, new InMemoryChatMessagesRepository())
+      );
+      const req = {
+        body: { cards: [{ front: 'q', back: 'a' }] },
+      } as Request;
+      return { controller, req, create };
+    }
+
+    it.each([
+      ['an Anthropic consent with OpenAI chosen', CONSENTED_AT, 'anthropic'],
+      ['no consent with OpenAI chosen', null, null],
+    ])(
+      'refuses %s before any model is called',
+      async (_label, consentAt, chatConsentProvider) => {
+        const { controller, req, create } = tagWith('[["x"]]');
+        const res = await localsFor(consentAt, chatConsentProvider, 'openai');
+
+        await controller.tag(req, res);
+
+        expect(res.statusCode).toBe(403);
+        expect(res.body).toEqual({ error: 'consent_required' });
+        expect(create).not.toHaveBeenCalled();
+        expect(aiBudgetEdge.balanceReads).toBe(0);
+      }
+    );
+
+    it.each([
+      [
+        'an Anthropic consent with Anthropic chosen',
+        CONSENTED_AT,
+        'anthropic',
+        'anthropic',
+      ],
+      ['no consent and no choice, as the app deck list tags', null, null, null],
+      ['no consent with Anthropic chosen', null, null, 'anthropic'],
+    ])(
+      'tags for %s',
+      async (_label, consentAt, chatConsentProvider, aiProvider) => {
+        const { controller, req } = tagWith('[["x"]]');
+        const res = await localsFor(consentAt, chatConsentProvider, aiProvider);
+
+        await controller.tag(req, res);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toEqual({ tags: [['x']] });
+      }
+    );
   });
 
   it('rejects a request with no cards array', async () => {
