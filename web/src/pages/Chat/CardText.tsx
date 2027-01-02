@@ -151,13 +151,48 @@ function namesParameter(subject: string, outer: string) {
   const source = subject.slice(0, predicate.index) || outer;
   if (hasBinding(source, target)) return true;
   if (!source.includes('/')) return false;
-  // Ignore punctuation in regex defaults and names inside comments.
-  // Mask these only for the binding check, never in the card itself.
-  const masked = source.replace(
-    /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*(?=[\r\n])|[=(,:?]\s*\/(?![*/])(?:\\.|[^/\\[\r\n]|\[(?:\\.|[^\]\\\r\n])*\])*\/[a-z]*/g,
-    (token) => (token.startsWith('/') ? ' ' : token[0] + '0')
-  );
+  const masked = maskParameterLiterals(source);
   return masked !== source && hasBinding(masked, target);
+}
+
+// Only mask this bounded name lookup. Read complete tokens in order.
+// URLs can contain //, comments can separate = from a regex, and a
+// regex character class can itself contain comment delimiters.
+function maskParameterLiterals(source: string) {
+  const literal =
+    /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|`(?:\\.|[^`\\])*`/y;
+  const comment = /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*(?=[\r\n])/y;
+  const pattern =
+    /\/(?![*/])(?:\\.|[^/\\[\r\n]|\[(?:\\.|[^\]\\\r\n])*\])*\/[a-z]*/y;
+  let masked = '';
+  let previous = '';
+  for (let i = 0; i < source.length;) {
+    const ch = source[i];
+    if (ch === '/') {
+      comment.lastIndex = i;
+      if (comment.test(source)) {
+        masked += ' ';
+        i = comment.lastIndex;
+        continue;
+      }
+    }
+    const token = ch === '/' && /[=(,:?|&!]/.test(previous) ? pattern : literal;
+    token.lastIndex = i;
+    const apostrophe =
+      ch === "'" &&
+      /\p{L}/u.test(source[i - 1] ?? '') &&
+      /\p{L}/u.test(source[i + 1] ?? '');
+    if (!apostrophe && token.test(source)) {
+      masked += '0';
+      previous = '0';
+      i = token.lastIndex;
+      continue;
+    }
+    if (!/\s/.test(ch)) previous = ch;
+    masked += ch;
+    i++;
+  }
+  return masked;
 }
 
 function hasBinding(source: string, target: string) {
