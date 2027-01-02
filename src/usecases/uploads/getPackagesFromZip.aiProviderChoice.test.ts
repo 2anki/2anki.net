@@ -463,6 +463,25 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
     ]);
   });
 
+  it('sends no photo to the model once the month is used up when AI writes the cards', async () => {
+    zipPhotoReadEdge.readsEarlierThisMonth = 2000;
+
+    await getPackagesFromZip(
+      zipOfQuizPhotos(),
+      true,
+      new CardOption({
+        'image-quiz-html-to-anki': 'true',
+        'claude-ai-flashcards': 'true',
+      }),
+      new Workspace(true, 'fs'),
+      undefined,
+      USER
+    ).catch(() => undefined);
+
+    expect(modelCalls.length).toBeGreaterThan(0);
+    expect(JSON.stringify(modelCalls)).not.toContain('"type":"image"');
+  });
+
   it('records a pass holder read against the pass', async () => {
     await getPackagesFromZip(
       zipOfQuizPhotos(),
