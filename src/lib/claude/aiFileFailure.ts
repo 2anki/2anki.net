@@ -67,6 +67,8 @@ const WHY: Record<AiFileFailureReason, string> = {
     'converting it took too long, so only its first part is in the deck',
   stopped_early:
     'converting stopped partway, so only its first part is in the deck',
+  provider_unavailable:
+    'the AI provider you picked is not available right now, so pick another one on your account page and upload it again',
 };
 
 // A header line stays short however many files a zip skipped.

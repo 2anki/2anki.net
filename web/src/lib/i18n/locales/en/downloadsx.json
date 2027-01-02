@@ -191,7 +191,8 @@
       "declined": "The AI declined it. Reword or remove the part it would not answer, then upload it again.",
       "too_large": "A section was too large. Split it and upload it again.",
       "no_text": "The AI found no text to make cards from. Check the file has text in it.",
-      "unreadable": "The AI's answer could not be read. Upload it again."
+      "unreadable": "The AI's answer could not be read. Upload it again.",
+      "provider_unavailable": "The AI provider you picked isn't available right now. Pick another one on your account page, then upload it again."
     },
     "partial": "You had too few AI credits left to finish, so this deck covers only part of this file:",
     "partialSlow": "Converting took too long, so this deck covers only the first part of this file:",

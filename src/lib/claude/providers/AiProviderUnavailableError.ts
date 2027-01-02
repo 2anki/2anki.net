@@ -11,3 +11,14 @@ export class AiProviderUnavailableError extends HttpCodedError {
     super(message, 409, code);
   }
 }
+
+// The chosen provider took the request and refused it mid-run (out of its own
+// credit or at its spend cap), unlike a provider that is no longer offered.
+// Only this one lets an upload keep the cards already written. It keeps the
+// parent's name, which job failure reasons and expected-state checks read.
+export class AiProviderStoppedError extends AiProviderUnavailableError {
+  constructor() {
+    super();
+    this.name = 'AiProviderUnavailableError';
+  }
+}

@@ -191,7 +191,8 @@
       "declined": "L’IA l'ha rifiutato. Riformula o togli la parte a cui non ha voluto rispondere, poi caricalo di nuovo.",
       "too_large": "Una sezione era troppo grande. Dividila e carica di nuovo il file.",
       "no_text": "L’IA non ha trovato testo per creare carte. Controlla che il file contenga del testo.",
-      "unreadable": "Non è stato possibile leggere la risposta dell’IA. Carica di nuovo il file."
+      "unreadable": "Non è stato possibile leggere la risposta dell’IA. Carica di nuovo il file.",
+      "provider_unavailable": "Il fornitore di IA che hai scelto non è disponibile al momento. Scegline un altro nella pagina del tuo account, poi carica di nuovo il file."
     },
     "partial": "Ti restavano troppo pochi crediti IA per finire, quindi questo mazzo copre solo una parte di questo file:",
     "partialSlow": "La conversione ha richiesto troppo tempo, quindi questo mazzo copre solo la prima parte di questo file:",

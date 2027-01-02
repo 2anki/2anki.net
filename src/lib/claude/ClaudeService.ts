@@ -20,6 +20,7 @@ import {
   resolveCardModelProvider,
 } from './providers/resolveCardModelProvider';
 import { AiProviderUnavailableError } from './providers/AiProviderUnavailableError';
+import { watchProviderRefusals } from './providers/watchProviderRefusals';
 import {
   AiCreditsExhaustedError,
   assertAiBudget,
@@ -1407,6 +1408,7 @@ export interface GenerateDeckInfoOptions {
   conversionResultCache?: ConversionResultCacheStore<DeckInfo[]>;
   sourceFileName?: string;
   tagWorkBudget?: TagWorkBudget;
+  onStoppedByProvider?: () => void;
 }
 
 // Who to bill and which request started it: the pair every [Claude] and
@@ -2117,7 +2119,8 @@ async function generateDeckInfoFromPdfImagesFor(
     options.anonymousPassId,
     options.aiGift,
     options.boughtCredits,
-    options.agreedAiProvider
+    options.agreedAiProvider,
+    options.onStoppedByProvider
   );
 }
 
@@ -2180,7 +2183,7 @@ export function generateDeckInfoWithProvider(
 }
 
 async function generateTextDeckInfo(
-  provider: CardModelProvider,
+  resolvedProvider: CardModelProvider,
   htmlContent: string,
   availableMediaFiles: string[],
   userInstructions?: string,
@@ -2190,6 +2193,10 @@ async function generateTextDeckInfo(
   fieldMapping?: FieldMapping,
   options?: GenerateDeckInfoOptions
 ): Promise<DeckInfo[]> {
+  let stoppedByProvider = false;
+  const provider = watchProviderRefusals(resolvedProvider, () => {
+    stoppedByProvider = true;
+  });
   const document = await readHtmlOffThread(
     'claudeDocument',
     htmlContent,
@@ -2217,7 +2224,7 @@ async function generateTextDeckInfo(
   };
 
   let missingSections = false;
-  const compute = () =>
+  const computeUncached = () =>
     generateDeckInfoUncached(
       htmlContent,
       document,
@@ -2235,6 +2242,11 @@ async function generateTextDeckInfo(
       },
       provider
     );
+  const compute = async () => {
+    const decks = await computeUncached();
+    if (stoppedByProvider) options?.onStoppedByProvider?.();
+    return decks;
+  };
 
   const store = options?.conversionResultCache;
   if (store == null) {
@@ -2258,7 +2270,7 @@ async function generateTextDeckInfo(
       documentDeckName,
     },
     compute,
-    () => !missingSections
+    () => !missingSections && !stoppedByProvider
   );
 }
 

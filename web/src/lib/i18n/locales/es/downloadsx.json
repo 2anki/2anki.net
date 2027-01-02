@@ -191,7 +191,8 @@
       "declined": "La IA lo rechazó. Reformula o quita la parte a la que no quiso responder y vuelve a subirlo.",
       "too_large": "Una sección era demasiado grande. Divídela y vuelve a subir el archivo.",
       "no_text": "La IA no encontró texto para hacer tarjetas. Comprueba que el archivo tenga texto.",
-      "unreadable": "No se pudo leer la respuesta de la IA. Vuelve a subir el archivo."
+      "unreadable": "No se pudo leer la respuesta de la IA. Vuelve a subir el archivo.",
+      "provider_unavailable": "El proveedor de IA que elegiste no está disponible ahora mismo. Elige otro en la página de tu cuenta y vuelve a subir el archivo."
     },
     "partial": "Te quedaban muy pocos créditos de IA para terminar, así que este mazo cubre solo una parte de este archivo:",
     "partialSlow": "La conversión tardó demasiado, así que este mazo cubre solo la primera parte de este archivo:",

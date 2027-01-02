@@ -191,7 +191,8 @@
       "declined": "Die KI hat sie abgelehnt. Formuliere den Teil um, den die KI nicht beantworten wollte, oder entferne ihn, und lade sie erneut hoch.",
       "too_large": "Ein Abschnitt war zu groß. Teile ihn auf und lade die Datei erneut hoch.",
       "no_text": "Die KI hat keinen Text für Karten gefunden. Prüfe, ob die Datei Text enthält.",
-      "unreadable": "Die Antwort der KI konnte nicht gelesen werden. Lade die Datei erneut hoch."
+      "unreadable": "Die Antwort der KI konnte nicht gelesen werden. Lade die Datei erneut hoch.",
+      "provider_unavailable": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Wähle auf deiner Kontoseite einen anderen und lade die Datei erneut hoch."
     },
     "partial": "Du hattest zu wenige KI-Credits übrig, um fertig zu werden, deshalb deckt dieser Stapel nur einen Teil dieser Datei ab:",
     "partialSlow": "Die Konvertierung hat zu lange gedauert, deshalb deckt dieser Stapel nur den ersten Teil dieser Datei ab:",

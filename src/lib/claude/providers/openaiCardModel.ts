@@ -6,7 +6,7 @@ import {
   markRefusedBeforeAnyAnswer,
   wasRefusedBeforeAnyAnswer,
 } from '../../errors/claudeApiError';
-import { AiProviderUnavailableError } from './AiProviderUnavailableError';
+import { AiProviderStoppedError } from './AiProviderUnavailableError';
 import type {
   CardModelProvider,
   CardModelReply,
@@ -196,15 +196,13 @@ export function createOpenAICardModelProvider(
   const alertOutOfCredit = deps.alertOutOfCredit ?? alertProviderOutOfCredit;
   const sleep = deps.sleep ?? defaultSleep;
 
-  async function outOfCredit(
-    code: unknown
-  ): Promise<AiProviderUnavailableError> {
+  async function outOfCredit(code: unknown): Promise<AiProviderStoppedError> {
     console.warn('[ai-provider] out of credit', {
       provider: 'openai',
       code: typeof code === 'string' ? code : 'unknown',
     });
     await alertOutOfCredit('openai');
-    return new AiProviderUnavailableError();
+    return new AiProviderStoppedError();
   }
 
   async function checked(response: Responses): Promise<Responses> {

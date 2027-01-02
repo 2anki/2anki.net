@@ -60,7 +60,9 @@ import {
   AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
   AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
   AI_CREDITS_PARTIAL_WARNING_CODE,
+  includesAiCreditsWarning,
 } from '../../../lib/claude/aiCredits/uploadWarning';
+import { AiProviderStoppedError } from '../../../lib/claude/providers/AiProviderUnavailableError';
 import {
   takeCreditPaidStop,
   type CreditPaidStop,
@@ -310,6 +312,8 @@ interface AiConversionState {
   exhausted: boolean;
   tripped: boolean;
   declined?: ClaudeRefusalError;
+  providerRefusal?: AiProviderStoppedError;
+  photosRead: number;
   imageProvider?: CardModelProvider;
 }
 
@@ -331,7 +335,7 @@ async function conversionStateFor(
   files: DeckParserInput['files'],
   exhausted: boolean
 ): Promise<AiConversionState> {
-  const ai: AiConversionState = { exhausted, tripped: false };
+  const ai: AiConversionState = { exhausted, tripped: false, photosRead: 0 };
   if (files.some((file) => readsImageQuiz(file, input, ai))) {
     ai.imageProvider = await resolveCardModelProvider(
       uploadAiSubjectOf(input.userId ?? null, input.settings.agreedAiProvider),
@@ -349,11 +353,18 @@ async function runVisionConversion(
   ai: AiConversionState,
   produce: () => Promise<ConvertedFile>
 ): Promise<ConvertedFile | null> {
+  if (ai.providerRefusal != null) return null;
   try {
-    return await produce();
+    const converted = await produce();
+    ai.photosRead += 1;
+    return converted;
   } catch (error) {
     if (error instanceof AiCreditsExhaustedError) {
       ai.tripped = true;
+      return null;
+    }
+    if (error instanceof AiProviderStoppedError) {
+      ai.providerRefusal = error;
       return null;
     }
     if (error instanceof ClaudeRefusalError) {
@@ -1496,6 +1507,10 @@ async function buildClaudeDeck(
     hasFieldMapping: fieldMapping != null,
   });
   const tClaude = Date.now();
+  const providerStop: {
+    refusal?: AiProviderStoppedError;
+    chunksRefused: boolean;
+  } = { chunksRefused: false };
   const baseGenerateDeckInfoOptions = {
     isPaying: input.noLimits,
     userId: input.userId ?? null,
@@ -1507,6 +1522,9 @@ async function buildClaudeDeck(
     comprehensive: input.settings.aiComprehensive,
     conversionResultCache: getConversionResultCache(),
     tagWorkBudget: new TagWorkBudget(),
+    onStoppedByProvider: () => {
+      providerStop.chunksRefused = true;
+    },
   };
   const optionsForFile = (f: (typeof htmlFiles)[number]) =>
     pdfImageFallbackNames.has(f.name)
@@ -1518,7 +1536,7 @@ async function buildClaudeDeck(
           },
         }
       : { ...baseGenerateDeckInfoOptions, sourceFileName: f.name };
-  const generateForFile = (
+  const generateFileDeckInfo = (
     f: (typeof htmlFiles)[number],
     instructions?: string
   ) =>
@@ -1539,6 +1557,19 @@ async function buildClaudeDeck(
       fieldMapping,
       optionsForFile(f)
     ).then((decks) => withDeckStyle(decks, input.settings));
+  const generateForFile = async (
+    f: (typeof htmlFiles)[number],
+    instructions?: string
+  ): Promise<DeckInfo[]> => {
+    if (providerStop.refusal != null) return [];
+    try {
+      return await generateFileDeckInfo(f, instructions);
+    } catch (error) {
+      if (!(error instanceof AiProviderStoppedError)) throw error;
+      providerStop.refusal = error;
+      return [];
+    }
+  };
 
   const {
     deckInfoArrays,
@@ -1615,6 +1646,7 @@ async function buildClaudeDeck(
     // A skipped file and nothing from the rest: the skipped file's reason
     // answers the upload, as it would have before files could be skipped.
     if (firstSkippedError != null && !tripped) throw firstSkippedError;
+    if (providerStop.refusal != null && !tripped) throw providerStop.refusal;
     // In a multi-file upload a later file whose cards were all covered by
     // earlier files has nothing of its own to export; drop it and let the
     // earlier files carry the upload.
@@ -1662,19 +1694,29 @@ async function buildClaudeDeck(
   // and My decks names the file.
   const partOfFile = tripped && paidWithCredits(input);
   const stop = partOfFile ? takeCreditPaidStop(input.userId ?? null) : null;
+  const stoppedByProvider =
+    providerStop.refusal != null || providerStop.chunksRefused;
+  if (stoppedByProvider) {
+    console.info(
+      '[PrepareDeck] Claude branch: chosen AI provider stopped partway, shipping produced cards',
+      { refusedWholeFile: providerStop.refusal != null }
+    );
+  }
   return {
     name: getDeckFilename(packageName),
     apkg,
     apkgPath: exporter.savedApkgPath ?? undefined,
     deck: [],
     cardCount: claudeCardCount,
-    warning: partialCreditsWarning(partOfFile, stop) ?? creditsWarning,
-    failedFileWarnings: partOfFile
-      ? [
-          ...failedFileWarnings,
-          aiFileFailedWarning(input.name ?? deckName, partialFileReason(stop)),
-        ]
-      : failedFileWarnings,
+    warning:
+      partialCreditsWarning(partOfFile, stop) ??
+      creditsWarning ??
+      providerStoppedWarning(stoppedByProvider),
+    failedFileWarnings: withPartialFileWarning(
+      failedFileWarnings,
+      input.name ?? deckName,
+      partialFileReasonOf(partOfFile, stop, stoppedByProvider)
+    ),
     // The Claude branch returns deck: [], so a caller that scores from `deck`
     // measures nothing on every AI conversion. Scored here, where the cards
     // still exist.
@@ -1708,12 +1750,41 @@ function partialCreditsWarning(
   return AI_CREDITS_PARTIAL_WARNING_CODE;
 }
 
-function partialFileReason(
-  stop: CreditPaidStop | null
-): 'took_too_long' | 'stopped_early' | 'credits_ran_out' {
+type PartialFileReason = 'took_too_long' | 'stopped_early' | 'credits_ran_out';
+
+function partialFileReason(stop: CreditPaidStop | null): PartialFileReason {
   if (stop === 'took_too_long') return 'took_too_long';
   if (stop === 'stopped') return 'stopped_early';
   return 'credits_ran_out';
+}
+
+// The chosen provider refusing partway (out of its own credit, or switched
+// off) is told like a credit-paid stop: the deck covers only part of the file.
+function providerStoppedWarning(
+  stoppedByProvider: boolean
+): string | undefined {
+  return stoppedByProvider
+    ? AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE
+    : undefined;
+}
+
+function partialFileReasonOf(
+  partOfFile: boolean,
+  stop: CreditPaidStop | null,
+  stoppedByProvider: boolean
+): PartialFileReason | null {
+  if (partOfFile) return partialFileReason(stop);
+  if (stoppedByProvider) return 'stopped_early';
+  return null;
+}
+
+function withPartialFileWarning(
+  failedFileWarnings: string[],
+  fileName: string,
+  reason: PartialFileReason | null
+): string[] {
+  if (reason == null) return failedFileWarnings;
+  return [...failedFileWarnings, aiFileFailedWarning(fileName, reason)];
 }
 
 // Whether this upload's actual files will reach Claude, not merely whether an
@@ -1836,17 +1907,30 @@ export async function PrepareDeck(
   const allFiles = assembleParserFiles(files, convertedFiles);
 
   if (
+    ai.providerRefusal != null &&
+    convertedFiles.length === 0 &&
+    files.every((file) => isImageFile(file.name))
+  ) {
+    throw ai.providerRefusal;
+  }
+
+  if (
     input.settings.claudeAIFlashcards &&
     claudeCardsAllowed(input) &&
     !aiCreditsExhausted &&
     !pagePairsSuppressesAi(input.settings, files)
   ) {
-    return buildClaudeDeck(
+    return withPhotoRefusalNotice(
+      await buildClaudeDeckKeepingPhotoReads(
+        input,
+        allFiles,
+        convertedFiles,
+        pdfImageFallbackNames,
+        tTotal,
+        ai
+      ),
       input,
-      allFiles,
-      convertedFiles,
-      pdfImageFallbackNames,
-      tTotal
+      ai
     );
   }
 
@@ -1856,7 +1940,77 @@ export async function PrepareDeck(
     aiGate.warning ??
     (ai.tripped ? AI_CREDITS_EXHAUSTED_WARNING_CODE : undefined);
 
-  return buildParserResult(input, allFiles, convertedFiles, aiWarning);
+  return withPhotoRefusalNotice(
+    await buildParserResult(input, allFiles, convertedFiles, aiWarning),
+    input,
+    ai
+  );
+}
+
+// A photo read is billed when it returns, so a deck the provider then refuses
+// must not end in the "no credits were used" refusal: the photos already read
+// become cards through the parser, with the partial notice.
+async function buildClaudeDeckKeepingPhotoReads(
+  input: DeckParserInput,
+  allFiles: DeckParserInput['files'],
+  convertedFiles: ConvertedFile[],
+  pdfImageFallbackNames: Set<string>,
+  tTotal: number,
+  ai: AiConversionState
+): Promise<PrepareDeckResult | undefined> {
+  try {
+    return await buildClaudeDeck(
+      input,
+      allFiles,
+      convertedFiles,
+      pdfImageFallbackNames,
+      tTotal
+    );
+  } catch (error) {
+    if (!(error instanceof AiProviderStoppedError) || ai.photosRead === 0) {
+      throw error;
+    }
+    console.info(
+      '[PrepareDeck] image quiz: chosen AI provider refused the deck after a billed photo read, shipping the read photos',
+      { photosRead: ai.photosRead }
+    );
+    ai.providerRefusal = ai.providerRefusal ?? error;
+    return buildParserResult(input, allFiles, convertedFiles, undefined);
+  }
+}
+
+type PhotoRefusalNoticeTarget = Pick<
+  PrepareDeckResult,
+  'name' | 'cardCount' | 'warning' | 'failedFileWarnings'
+>;
+
+function withPhotoRefusalNotice<T extends PhotoRefusalNoticeTarget | undefined>(
+  result: T,
+  input: DeckParserInput,
+  ai: AiConversionState
+): T {
+  if (ai.providerRefusal == null) return result;
+  if (result == null || result.cardCount === 0) {
+    if (ai.photosRead === 0) throw ai.providerRefusal;
+    return result;
+  }
+  console.info(
+    '[PrepareDeck] image quiz: chosen AI provider stopped partway, shipping produced cards',
+    { cardCount: result.cardCount }
+  );
+  const creditsWarning =
+    result.warning != null && includesAiCreditsWarning([result.warning])
+      ? result.warning
+      : undefined;
+  return {
+    ...result,
+    warning: creditsWarning ?? AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+    failedFileWarnings: withPartialFileWarning(
+      result.failedFileWarnings ?? [],
+      input.name ?? result.name,
+      'stopped_early'
+    ),
+  };
 }
 
 export interface DeckInfoOnlyResult {
@@ -1873,6 +2027,7 @@ export interface DeckInfoOnlyResult {
   notionEmptyBackCount?: number;
   blankBackCount?: number;
   warning?: string;
+  failedFileWarnings?: string[];
   droppedImageCount: number;
   coloredTextPageCount: number;
   expiredNotionImageCount: number;
@@ -1920,25 +2075,29 @@ export async function prepareDeckInfoOnly(
       const htmlFile = convertedFiles.find((file) => isHTMLFile(file.name));
       parser.processFirstFile(htmlFile?.name ?? input.name);
     } else {
-      return {
-        deckInfoPath: '',
-        outputPath: '',
-        name: getDeckFilename(parser.name ?? input.name),
-        inputFileName: input.name,
-        deck: parser.payload,
-        cardCount: 0,
-        mcqCount: 0,
-        mcqSkippedCount: 0,
-        warning: aiWarning ?? parserWarning(parser),
-        droppedImageCount: parser.droppedImageCount,
-        coloredTextPageCount,
-        expiredNotionImageCount: parser.expiredNotionImageCount,
-        missingLocalImageCount: parser.missingLocalImageCount,
-        plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
-        emptyBackCount: parser.emptyBackCount,
-        needsIndividualBuild: true,
-        emptyReason: parser.emptyDeckReason(),
-      };
+      return withPhotoRefusalNotice<DeckInfoOnlyResult>(
+        {
+          deckInfoPath: '',
+          outputPath: '',
+          name: getDeckFilename(parser.name ?? input.name),
+          inputFileName: input.name,
+          deck: parser.payload,
+          cardCount: 0,
+          mcqCount: 0,
+          mcqSkippedCount: 0,
+          warning: aiWarning ?? parserWarning(parser),
+          droppedImageCount: parser.droppedImageCount,
+          coloredTextPageCount,
+          expiredNotionImageCount: parser.expiredNotionImageCount,
+          missingLocalImageCount: parser.missingLocalImageCount,
+          plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
+          emptyBackCount: parser.emptyBackCount,
+          needsIndividualBuild: true,
+          emptyReason: parser.emptyDeckReason(),
+        },
+        input,
+        ai
+      );
     }
   }
 
@@ -1962,42 +2121,49 @@ export async function prepareDeckInfoOnly(
     0
   );
 
-  return {
-    deckInfoPath,
-    outputPath,
-    name: getDeckFilename(parser.name),
-    inputFileName: input.name,
-    deck: parser.payload,
-    cardCount: parser.totalCardCount(),
-    mcqCount,
-    mcqSkippedCount,
-    cherrySkippedCount,
-    foldedToggleCount,
-    notionEmptyBackCount: parser.notionEmptyBackCount,
-    blankBackCount: parser.blankBackCount,
-    warning: aiWarning ?? parserWarning(parser),
-    droppedImageCount: parser.droppedImageCount,
-    coloredTextPageCount,
-    expiredNotionImageCount: parser.expiredNotionImageCount,
-    missingLocalImageCount: parser.missingLocalImageCount,
-    plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
-    emptyBackCount: parser.emptyBackCount,
-    parsePath: parser.parsePathSignature(),
-    engine: 'parser',
-    score: scoreCandidateDeck(
-      parser.payload.flatMap((deck) => deck.cards),
-      allFiles.reduce((sum, f) => sum + (f.size ?? f.contents?.length ?? 0), 0)
-    ),
-    inducedRule: shippedInducedRule(
-      parser.inducedRule,
-      parser.totalCardCount()
-    ),
-    guidEntries: parser.uploadIdentityEntries,
-    uploadIdentityStats: uploadIdentityStatsFor(input, parser),
-    needsIndividualBuild: false,
-    emptyReason:
-      parser.totalCardCount() === 0 ? parser.emptyDeckReason() : undefined,
-    rescueCandidates:
-      parser.totalCardCount() === 0 ? parser.rescueCandidates : undefined,
-  };
+  return withPhotoRefusalNotice<DeckInfoOnlyResult>(
+    {
+      deckInfoPath,
+      outputPath,
+      name: getDeckFilename(parser.name),
+      inputFileName: input.name,
+      deck: parser.payload,
+      cardCount: parser.totalCardCount(),
+      mcqCount,
+      mcqSkippedCount,
+      cherrySkippedCount,
+      foldedToggleCount,
+      notionEmptyBackCount: parser.notionEmptyBackCount,
+      blankBackCount: parser.blankBackCount,
+      warning: aiWarning ?? parserWarning(parser),
+      droppedImageCount: parser.droppedImageCount,
+      coloredTextPageCount,
+      expiredNotionImageCount: parser.expiredNotionImageCount,
+      missingLocalImageCount: parser.missingLocalImageCount,
+      plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
+      emptyBackCount: parser.emptyBackCount,
+      parsePath: parser.parsePathSignature(),
+      engine: 'parser',
+      score: scoreCandidateDeck(
+        parser.payload.flatMap((deck) => deck.cards),
+        allFiles.reduce(
+          (sum, f) => sum + (f.size ?? f.contents?.length ?? 0),
+          0
+        )
+      ),
+      inducedRule: shippedInducedRule(
+        parser.inducedRule,
+        parser.totalCardCount()
+      ),
+      guidEntries: parser.uploadIdentityEntries,
+      uploadIdentityStats: uploadIdentityStatsFor(input, parser),
+      needsIndividualBuild: false,
+      emptyReason:
+        parser.totalCardCount() === 0 ? parser.emptyDeckReason() : undefined,
+      rescueCandidates:
+        parser.totalCardCount() === 0 ? parser.rescueCandidates : undefined,
+    },
+    input,
+    ai
+  );
 }
