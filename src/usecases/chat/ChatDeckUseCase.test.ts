@@ -67,6 +67,25 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it('keeps the paragraph after a numbered label separate from a later arrow', async () => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front:
+            '<ul><li><P>(1): Arrays<p>.map(x => x + 1)</li><li><P>( 2 ): Steps<p>=> Result</li></ul>',
+          back: 'Example',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards[0].name).toBe(
+      '<ul><li><p>(1): Arrays</p><p>.map(x =&gt; x + 1)</p></li><li><p>( 2 ): Steps</p><p>=&gt; Result</p></li></ul>'
+    );
+  });
+
   it('distinguishes paragraphs starting with arrows from tuple return annotations', async () => {
     const tuple = '<P>(x: P): [Promise<p>, P] => [resolve(x), x]';
     await buildDeckUseCase().execute({
@@ -96,6 +115,9 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
   it('preserves lowercase returns independently and never absorbs the next list item', async () => {
     const lines = [
       '(x: p): Promise<p> => resolve(x)',
+      '(x: p): (y: p) => Promise<p> => y => load(y)',
+      '<P>(x: P): (y: P) => Promise<p> => y => load(y)',
+      '<P>(x: P): (y: P) => (z: P) => Promise<p> => y => z => load(z)',
       '<T>(x: T): Promise<p> => resolve(x)',
       '<P>(x: P): Promise<p> => resolve(x)',
     ];

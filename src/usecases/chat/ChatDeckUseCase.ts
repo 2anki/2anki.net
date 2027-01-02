@@ -29,6 +29,7 @@ export interface ChatDeckInput {
 }
 
 const SIGNATURE_WINDOW = 500;
+const RETURN_TYPE_LIMIT = 200;
 const REGEX_DEFAULT_LIMIT = 100;
 const LIST_ITEM_PREFIX_LIMIT = 200;
 
@@ -61,36 +62,47 @@ function regexFitsParameter(text: string, slash: number): boolean {
 // Only an arrow in the same bounded annotation can complete a signature.
 // Structural tags (especially the next list item) start another example.
 function arrowAfterParameters(tail: string): string | null {
-  const match = /^\s*(?::[^=\n]{1,200})?=>/.exec(tail);
-  if (!match) return null;
-  const annotation = match[0];
+  const start = /^\s*:?/.exec(tail)?.[0] ?? '';
+  if (!start.endsWith(':'))
+    return tail.startsWith('=>', start.length) ? start + '=>' : null;
+  const type = tail.slice(start.length, start.length + RETURN_TYPE_LIMIT + 2);
+  let end = 0;
+  // In a callback return type, the first arrow belongs to the callback.
+  // Read each successive part in the same 200-character window.
+  while (end < type.length) {
+    const part = /^[^=\n]+=>/.exec(type.slice(end))?.[0];
+    if (!part || !validReturnPart(part)) break;
+    end += part.length;
+    if (!/\)\s*=>$/.test(part)) break;
+  }
+  return end ? start + type.slice(0, end) : null;
+}
+
+function validReturnPart(annotation: string): boolean {
   if (/<\/|<(?:li|ul|ol|div|br|hr|wbr)(?=[\s/>])/i.test(annotation))
-    return null;
+    return false;
   for (const tag of annotation.matchAll(/<p(?=\s*\/?>|\s+[\w:.-]+\s*=)/gi)) {
     const index = tag.index;
-    if (annotation[index + 2] !== '>') return null;
-    const attached = /[\w$]/.test(annotation[index - 1]);
+    if (annotation[index + 2] !== '>') return false;
+    const attached = /[\w$]/.test(annotation[index - 1] ?? '');
     const rest = annotation.slice(index + 3);
     if (tag[0] === '<p') {
       // A tuple can continue after Promise<p>, but a new paragraph such
       // as Alpha<p>(B) must not borrow the next example's arrow.
-      if (
-        !attached ||
-        !/^\s*(?:=>|[>,;|&\]})?:.]|\[\s*\]|extends\b)/.test(rest)
-      )
-        return null;
+      if (!attached || !/^\s*(?:=>|[>,;|&\]})?:]|\[\s*\]|extends\b)/.test(rest))
+        return false;
       continue;
     }
     // Array<P> and nested callback types such as { id: <P>(v: P) => P }.
     if (attached) continue;
     const before = annotation.slice(0, index).trimEnd();
     if (
-      !':|&<,([{'.includes(before[before.length - 1] ?? ' ') ||
+      (before && !':|&<,([{'.includes(before[before.length - 1])) ||
       !/^\s*\(/.test(rest)
     )
-      return null;
+      return false;
   }
-  return annotation;
+  return true;
 }
 
 // Require the closing parameter list and the return annotation before
@@ -100,6 +112,8 @@ function lowercaseTypeArguments(text: string) {
   if (!text.includes('<p>')) return result;
   for (const close of text.matchAll(/\)(?=\s*:)/g)) {
     const start = close.index + 1;
+    const params = text.slice(Math.max(0, start - SIGNATURE_WINDOW), start);
+    if (/\(\s*\d+\s*\)$/.test(params)) continue;
     const annotation = arrowAfterParameters(
       text.slice(start, start + SIGNATURE_WINDOW)
     );

@@ -294,6 +294,21 @@ describe('Chat card formatting', () => {
     }
   );
 
+  it('keeps the paragraph after a numbered label separate from a later arrow', () => {
+    const { container } = render(
+      <CardText
+        text={
+          '<ul><li><P>(1): Arrays<p>.map(x => x + 1)</li><li><P>( 2 ): Steps<p>=> Result</li></ul>'
+        }
+      />
+    );
+    expect(container.textContent).toBe(
+      '(1): Arrays.map(x => x + 1)( 2 ): Steps=> Result'
+    );
+    expect(screen.getByText('.map(x => x + 1)').previousSibling).not.toBeNull();
+    expect(screen.getByText('=> Result').previousSibling).not.toBeNull();
+  });
+
   it('distinguishes paragraphs starting with arrows from tuple return annotations', () => {
     const tuple = '<P>(x: P): [Promise<p>, P] => [resolve(x), x]';
     const { container } = render(
@@ -311,6 +326,19 @@ describe('Chat card formatting', () => {
     expect(screen.getByText('=> Effect').firstChild?.nodeName).toBe('BR');
     expect(container.textContent).toContain(tuple);
     expect(container.textContent).not.toContain('<p>=>');
+  });
+
+  it.each([
+    '(x: p): (y: p) => Promise<p> => y => load(y)',
+    '<P>(x: P): (y: P) => Promise<p> => y => load(y)',
+    '<P>(x: P): (y: P) => (z: P) => Promise<p> => y => z => load(z)',
+  ])('keeps the return type of a callback in %s', (line) => {
+    const { container } = render(
+      <CardPreview
+        cards={[{ front: '<ul><li>' + line + '</li></ul>', back: 'Example' }]}
+      />
+    );
+    expect(container.textContent).toContain(line);
   });
 
   it('preserves lowercase returns independently and never absorbs the next list item', () => {
