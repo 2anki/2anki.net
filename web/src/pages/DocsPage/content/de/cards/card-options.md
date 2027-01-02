@@ -77,7 +77,7 @@ Ein Toggle, der in einem anderen verschachtelt ist, zählt als Antworttext der �
 | Process PDF Files                     | On       | Konvertiert PDFs aus ZIP-Uploads und fügt jeder PowerPoint-Karte das Bild ihrer Folie hinzu. Aus: ZIP-Uploads sind schneller fertig, aber PowerPoint-Karten verlieren ihre Folienbilder, und ältere .ppt-Dateien und Folien ohne Text ergeben keine Karten. |
 | Karteikarten mit KI erstellen         | Off      | Schickt Inhalt an die API von Anthropic und nutzt deren Ausgabe als Deck. Kostenpflichtig.                                                                                                                                                                  |
 | User instructions                     | —        | Freiform-Prompt, der an die KI geschickt wird, wenn **Karteikarten mit KI erstellen** ein ist. Beispiel: _"Focus on USMLE high-yield. Skip the introduction."_                                                                                              |
-| Convert Image Quiz HTML to Anki Cards | Off      | Nutzt OCR, um Bild-und-Antwort-Paare aus HTML-Quizzen zu ziehen. Schickt die Bilder in deiner Datei an die API von Anthropic, um die Fragen zu schreiben. Premium, experimentell.                                                                           |
+| Convert Image Quiz HTML to Anki Cards | Off      | KI liest den Text in den Bildern von HTML-Quizzen und macht aus den Fragen und Antworten Karten. Schickt die Bilder in deiner Datei an die API von Anthropic, um die Fragen zu schreiben. Premium, experimentell.                                           |
 
 ## Medien
 

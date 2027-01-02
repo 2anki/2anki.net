@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Bild-Quiz-HTML in Anki-Karten umwandeln",
-      "description": "Nutze OCR, um Bilder und Antworten aus HTML-Quiz zu ziehen und daraus Karten zu machen. Wenn du das einschaltest, gehen die Bilder in deiner Datei an die API von {{provider}}, um die Fragen zu schreiben."
+      "description": "KI liest den Text in den Bildern von HTML-Quiz und macht aus den Fragen und Antworten Karten. Wenn du das einschaltest, gehen die Bilder in deiner Datei an die API von {{provider}}, um die Fragen zu schreiben."
     },
     "embed-images": {
       "label": "Bilder in Karten einbetten",

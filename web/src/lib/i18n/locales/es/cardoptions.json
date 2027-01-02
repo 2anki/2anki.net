@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Convertir cuestionarios de imagen en HTML a tarjetas de Anki",
-      "description": "Usa OCR para extraer imágenes y respuestas de los cuestionarios en HTML y convertirlos en tarjetas. Al activarlo, las imágenes de tu archivo se envían a la API de {{provider}} para escribir las preguntas."
+      "description": "La IA lee el texto de las imágenes de los cuestionarios en HTML y convierte las preguntas y respuestas en tarjetas. Al activarlo, las imágenes de tu archivo se envían a la API de {{provider}} para escribir las preguntas."
     },
     "embed-images": {
       "label": "Incrustar imágenes en las tarjetas",

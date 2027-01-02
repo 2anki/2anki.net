@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Konwertuj quizy HTML z obrazami na karty Anki",
-      "description": "Użyj OCR, aby wyciągnąć obrazy i odpowiedzi z quizów HTML i zamienić je w karty. Po włączeniu obrazy z twojego pliku trafiają do API {{provider}}, aby napisać pytania."
+      "description": "AI odczytuje tekst na obrazach w quizach HTML i zamienia pytania i odpowiedzi w karty. Po włączeniu obrazy z twojego pliku trafiają do API {{provider}}, aby napisać pytania."
     },
     "embed-images": {
       "label": "Osadzaj obrazy w kartach",
