@@ -137,6 +137,11 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
             '<ul><li><P>(s: string, parse: (v: string) => P, sep = /\\(/) => s.split(sep).map(parse)</li><li><P>(x: P, pattern = /\\)/) => x</li></ul>',
           back: '<p>const matches = <P>(value: P, re = /\\(/) => re.test(String(value))</p>',
         },
+        {
+          front:
+            '<ul><li><P>(value: P, re = /\\([^)]*$/) => re.test(String(value))</li></ul>',
+          back: '<ul><li><P>(s: string, re = /\\([^)]+/) => s.match(re)</li></ul>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -208,6 +213,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<ul><li>&lt;P&gt;(s: string, parse: (v: string) =&gt; P, sep = /\\(/) =&gt; s.split(sep).map(parse)</li><li>&lt;P&gt;(x: P, pattern = /\\)/) =&gt; x</li></ul>',
         back: '<p>const matches = &lt;P&gt;(value: P, re = /\\(/) =&gt; re.test(String(value))</p>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(value: P, re = /\\([^)]*$/) =&gt; re.test(String(value))</li></ul>',
+        back: '<ul><li>&lt;P&gt;(s: string, re = /\\([^)]+/) =&gt; s.match(re)</li></ul>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

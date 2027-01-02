@@ -313,6 +313,23 @@ describe('Chat card formatting', () => {
       expect(container.textContent).toContain(line);
   });
 
+  it('keeps parentheses in a regex character class out of the signature', () => {
+    const first = '<P>(value: P, re = /\\([^)]*$/) => re.test(String(value))';
+    const second = '<P>(s: string, re = /\\([^)]+/) => s.match(re)';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + first + '</li></ul>',
+            back: '<ul><li>' + second + '</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(first);
+    expect(container.textContent).toContain(second);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

@@ -71,6 +71,8 @@ function beginsArrowSignature(suffix: string): boolean {
   if (!start) return false;
   let depth = 1;
   let quote = '';
+  let inClass = false;
+  let previous = '';
   for (let i = start[0].length; i < suffix.length; i++) {
     const ch = suffix[i];
     if (ch === '\n' || ch === '<') return false;
@@ -79,7 +81,17 @@ function beginsArrowSignature(suffix: string): boolean {
       // does not open or close the parameter list.
       i++;
     } else if (quote) {
-      if (ch === quote) quote = '';
+      if (quote === '/' && ch === '[') inClass = true;
+      if (quote === '/' && ch === ']') inClass = false;
+      if (ch === quote && !inClass) quote = '';
+    } else if (
+      ch === '/' &&
+      previous === '=' &&
+      !suffix.startsWith('//', i) &&
+      !suffix.startsWith('/*', i)
+    ) {
+      // Ignore the whole regex default, including parentheses inside [].
+      quote = '/';
     } else if (ch === '"' || ch === "'" || ch === '`') {
       quote = ch;
     } else if (ch === '(') {
@@ -88,6 +100,7 @@ function beginsArrowSignature(suffix: string): boolean {
       depth--;
       if (depth === 0) return /^\s*(?::[^=\n]+)?=>/.test(suffix.slice(i + 1));
     }
+    if (!/\s/.test(ch)) previous = ch;
   }
   return false;
 }
