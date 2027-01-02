@@ -111,6 +111,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
           front: '<p>One</p><p>Two',
           back: '<p>Examples<ul><li>ATP</li></ul>',
         },
+        {
+          front: '<p>Examples<ul><li>ATP</li></ul><p>Summary',
+          back: 'const id = <P>(x: P) => x<ul><li>Identity</li></ul>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -158,6 +162,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<p>One</p><p>Two</p>',
         back: '<p>Examples</p><ul><li>ATP</li></ul>',
+      },
+      {
+        name: '<p>Examples</p><ul><li>ATP</li></ul><p>Summary</p>',
+        back: 'const id = &lt;P&gt;(x: P) =&gt; x<ul><li>Identity</li></ul>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

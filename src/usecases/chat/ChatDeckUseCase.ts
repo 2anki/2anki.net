@@ -62,7 +62,9 @@ function protectLiteralAngles(text: string): string {
     if (/^\s+[&|]/.test(suffix)) continue;
     const followsWord = /[\w$]/.test(text[index - 1] ?? '');
     const typeArgument =
-      /^[A-Z]/.test(name) && followsWord && suffix.startsWith('>');
+      /^[A-Z]/.test(name) &&
+      suffix.startsWith('>') &&
+      (followsWord || (name === 'P' && /^>\s*\([^()\n]*\)\s*=>/.test(suffix)));
     if (
       /^(br|hr|wbr)$/.test(tag) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
@@ -83,8 +85,8 @@ function protectLiteralAngles(text: string): string {
         paragraph = index;
         closedParagraph = undefined;
       } else if (/^(div|ol|ul)$/.test(tag) && paragraph != null) {
+        // A list ends this paragraph but it remains a sibling of the next.
         markup.add(paragraph);
-        paragraph = undefined;
       } else if (/^(li|rt|rp|rb|rtc)$/.test(tag)) {
         const previous = stack.tags[stack.tags.length - 1];
         const parent =

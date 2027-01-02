@@ -207,6 +207,24 @@ describe('Chat card formatting', () => {
     expect(container.textContent).not.toContain('<p>');
   });
 
+  it('retains paragraph context across lists without consuming a generic function', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<p>Examples<ul><li>ATP</li></ul><p>Summary',
+            back: 'const id = <P>(x: P) => x<ul><li>Identity</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain('ExamplesATPSummary');
+    expect(container.textContent).toContain(
+      'const id = <P>(x: P) => xIdentity'
+    );
+    expect(container.querySelectorAll('br')).toHaveLength(4);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
