@@ -439,8 +439,9 @@ function findCardBlock(
 ) {
   // Only consider raw arrays outside code fences. A code sample can include
   // a valid array of cards even when the surrounding code is unrelated.
+  // A run of backticks inside a JSON string cannot end a line.
   let offset = 0;
-  for (const section of text.split(/(```[\s\S]*?```)/)) {
+  for (const section of text.split(/(```[\s\S]*?```(?=[ \t]*\r?$))/m)) {
     const start = offset;
     offset += section.length;
     const fenced = section.startsWith('```');

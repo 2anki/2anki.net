@@ -519,12 +519,23 @@ describe('ChatPage — mobile conversation drawer', () => {
 
   it('closes the drawer when the scrim is tapped', () => {
     renderChatPage();
-    fireEvent.click(getPastChats());
-    fireEvent.click(
-      screen.getByLabelText('Close conversations', { selector: 'button' })
-    );
+    const opener = getPastChats();
+    // jsdom uses the desktop breakpoint and cannot focus a hidden button.
+    opener.parentElement!.style.display = 'flex';
+    expect(opener).toBeVisible();
+    fireEvent.click(opener);
+    const drawer = screen.getByRole('dialog', { name: 'Conversations' });
+    expect(
+      within(drawer).getByRole('button', { name: 'New chat' })
+    ).toHaveFocus();
+    const scrim = screen.getByLabelText('Close conversations', {
+      selector: 'button',
+    });
+    scrim.style.display = 'block';
+    fireEvent.click(scrim);
     expect(queryDrawerScrim()).not.toBeInTheDocument();
-    expect(getPastChats()).toHaveFocus();
+    expect(opener).toHaveFocus();
+    expect(opener).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('closes the drawer after selecting a conversation', async () => {
@@ -733,6 +744,49 @@ describe('ChatPage — conversation selection', () => {
     );
     expect(await within(sidebar).findByText('Alpha')).toBeInTheDocument();
     expect(within(sidebar).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps a deleted chat out of a late history retry while loading the other chats', async () => {
+    const history = deferred<unknown>();
+    mockGet
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValueOnce(history.promise);
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Reply', conversationId: 1 } },
+      ])
+    );
+    mockDel.mockResolvedValueOnce({ ok: true });
+    renderChatPage();
+    const sidebar = within(screen.getByRole('complementary'));
+    await sidebar.findByRole('button', { name: 'Retry' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Alpha' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await sidebar.findByText('Alpha');
+    fireEvent.click(sidebar.getByRole('button', { name: 'Retry' }));
+    expect(sidebar.getByText('Loading')).toBeInTheDocument();
+    fireEvent.click(
+      sidebar.getByRole('button', {
+        name: 'Conversation actions',
+        description: 'Alpha',
+      })
+    );
+    fireEvent.click(sidebar.getByRole('menuitem', { name: 'Delete' }));
+    expect(mockDel).toHaveBeenCalledWith('/api/chat/conversations/1', {
+      redirect: false,
+    });
+    expect(sidebar.queryByText('Alpha')).not.toBeInTheDocument();
+
+    history.resolve({
+      conversations: [
+        { id: 1, title: 'Alpha', updatedAt: '2026-06-10' },
+        { id: 2, title: 'Beta', updatedAt: '2026-06-09' },
+      ],
+    });
+    expect(await sidebar.findByText('Beta')).toBeInTheDocument();
+    expect(sidebar.queryByText('Alpha')).not.toBeInTheDocument();
   });
 
   it('retries the requested chat without losing the draft on failure', async () => {

@@ -731,6 +731,20 @@ describe('extractAttachmentText', () => {
     expect(result[0].text).toContain('truncated');
   });
 
+  it('reserves space for the fifth file and counts truncation markers in the total', async () => {
+    const sources = Array.from({ length: 5 }, (_, i) => ({
+      mimeType: PLAIN_TEXT_MIME,
+      fileName: i + '.txt',
+      data: Buffer.from(i === 4 ? 'z' : 'x'.repeat(50_000)),
+    }));
+    const result = await extractAttachmentText(sources, OWNER);
+    expect(result).toHaveLength(5);
+    expect(result[4].text).toBe('z');
+    expect(
+      result.reduce((size, source) => size + source.text.length, 0)
+    ).toBeLessThanOrEqual(200_000);
+  });
+
   it('drops empty extractions', async () => {
     const attachment: ChatAttachment = {
       mimeType: PLAIN_TEXT_MIME,

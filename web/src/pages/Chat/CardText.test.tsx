@@ -59,6 +59,22 @@ describe('Chat card formatting', () => {
     expect(screen.getByText('List<T>')).toBeInTheDocument();
   });
 
+  it('keeps programming text intact alongside formatting and entities', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: 'List<T> & Set<U>',
+            back: '<code>a<b && c>d</code> &amp; List<T>',
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('List<T> & Set<U>')).toBeInTheDocument();
+    expect(container.querySelector('code')?.textContent).toBe('a<b && c>d');
+    expect(container.textContent).toContain('a<b && c>d & List<T>');
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

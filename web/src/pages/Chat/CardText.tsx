@@ -66,17 +66,16 @@ function readNodes(parent: ParentNode, level = 0): ReactNode {
 const CardText = memo(function CardText({ text }: { text: string }) {
   if (
     typeof document === 'undefined' ||
-    !/(?:<\/?[a-z][a-z0-9-]*(?:\s|\/?>)|&(?:#\d+|#x[\da-f]+|[a-z]+);)/i.test(
-      text
-    )
-  ) {
+    (!text.includes('<') && !text.includes('&'))
+  )
     return text;
-  }
-  // Preserve comparisons and type parameters like List<T> in plain text.
-  if (!text.includes('&') && !text.includes('</') && !/<br\b/i.test(text))
-    return text;
+  // Keep List<T> and a<b && c>d literal even beside real inline markup.
+  // Match the export boundary in ChatDeckUseCase.
   const template = document.createElement('template');
-  template.innerHTML = text;
+  template.innerHTML = text.replace(
+    /<(?=[A-Z]\w*>|[a-z][\w-]*\s+[&|])/g,
+    '&lt;'
+  );
   return readNodes(template.content);
 });
 

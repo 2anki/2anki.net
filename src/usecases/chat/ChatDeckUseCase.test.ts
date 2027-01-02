@@ -67,6 +67,45 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it('keeps formatting, literal examples and cloze fields without active content in the exported deck', async () => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Study',
+      templateSlug: 'cloze',
+      cards: [
+        {
+          front:
+            '<ruby style="color:red">日<rt>にち</rt></ruby><img src="https://example.test/image">',
+          back: '<b onclick="bad()">Day</b><script>bad()</script>',
+        },
+        { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
+        { front: '{{c1::<i>Water</i>}}', back: '' },
+        {
+          front: '<a href="https://example.test/">Choose</a>',
+          back: '',
+          options: ['A', 'B', 'C', 'D'],
+          correctIndex: 0,
+          rationale: '<strong>Yes</strong><iframe src="/bad"></iframe>',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      { name: '<ruby>日<rt>にち</rt></ruby>', back: '<b>Day</b>' },
+      {
+        name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',
+        back: 'a&lt;b &amp;&amp; c&gt;d',
+      },
+      { name: '{{c1::<i>Water</i>}}', cloze: true },
+      {
+        name: 'Choose',
+        back: '<strong>Yes</strong>',
+        options: ['A', 'B', 'C', 'D'],
+      },
+    ]);
+  });
+
   it('passes mcq:true with options and correctIndices to the exporter for MCQ cards', async () => {
     const useCase = buildDeckUseCase();
     await useCase.execute({

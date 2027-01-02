@@ -20,7 +20,7 @@
 
 .deckSummary {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 12rem;
   align-items: center;
   gap: 0.5rem;
   color: var(--color-text-link);
@@ -30,10 +30,11 @@
   font-size: var(--text-sm);
   color: var(--color-text-primary);
   font-weight: var(--font-semibold);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  max-width: 18ch;
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+.deckSummary strong + .cardPreviewCount {
+  color: var(--color-text-secondary);
 }
 .deckSummary svg {
   flex: none;
@@ -493,9 +494,6 @@
 @container (max-width: 36rem) {
   .deckSummary {
     flex-basis: 100%;
-  }
-  .deckSummary strong {
-    max-width: none;
   }
   .cardPreviewHeader {
     padding: 0.75rem;

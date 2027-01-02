@@ -8,6 +8,7 @@ import {
   McqExtractionFailedError,
   ChatRegenerateUnansweredTurnError,
   extractCards,
+  embedMcqCardsAsJsonBlock,
   rewriteAssistantContentWithTaggedCards,
 } from './ChatUseCase';
 import { ConversationsUseCase } from './ConversationsUseCase';
@@ -2011,6 +2012,24 @@ describe('ChatUseCase', () => {
   });
 
   describe('rewriteAssistantContentWithTaggedCards', () => {
+    it('reopens and tags a multiple-choice quiz about Markdown fences', () => {
+      const card = {
+        front: 'Which starts a code fence?',
+        back: '',
+        options: ['---', '%%%', '~~~sample~~~', '```'],
+        correctIndex: 3,
+      };
+      const saved = embedMcqCardsAsJsonBlock('Deck: Markdown', [card]);
+      expect(extractCards(saved, true).cards).toEqual([card]);
+      const tagged = { ...card, tags: ['markdown'] };
+      expect(
+        extractCards(
+          rewriteAssistantContentWithTaggedCards(saved, [tagged]),
+          true
+        ).cards
+      ).toEqual([tagged]);
+    });
+
     it('leaves unrelated JSON and ordinary code alone', () => {
       const code =
         '```json\n[{"color":"red"}]\n```\n```js\n[{"front":"key","back":"value"}]\n```';

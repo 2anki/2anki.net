@@ -3127,6 +3127,28 @@ describe('Chat study flow', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('keeps Markdown images inert in the introduction to a quiz', () => {
+    const { container } = renderChatPanel({
+      initialMessages: [
+        {
+          role: 'assistant',
+          content: '',
+          contentBefore: '![Study diagram](https://example.test/image.png)',
+          cards: [
+            {
+              front: 'Which one?',
+              back: '',
+              options: ['A', 'B', 'C', 'D'],
+              correctIndex: 0,
+            },
+          ],
+        },
+      ],
+    });
+    expect(screen.getByText('Study diagram')).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+  });
+
   it('preserves files and instructions after a blank extract', async () => {
     mockPostMultipart.mockResolvedValueOnce(
       makeSseResponse([{ event: 'error', data: { type: 'attachment_empty' } }])

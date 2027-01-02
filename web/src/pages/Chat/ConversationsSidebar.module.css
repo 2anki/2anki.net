@@ -167,6 +167,12 @@
   max-width: 100%;
 }
 
+.item:hover .itemTitle,
+.item:focus-within .itemTitle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .itemActive .itemTitle {
   font-weight: var(--font-semibold);
 }
@@ -184,6 +190,8 @@
 
 .menuWrapper {
   position: relative;
+  align-self: flex-start;
+  margin-block-start: var(--space-2);
   margin-inline-end: var(--space-1);
 }
 

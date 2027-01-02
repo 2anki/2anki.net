@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
+import sanitizeHtml from 'sanitize-html';
 import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 import UsersRepository from '../../data_layer/UsersRepository';
 import { CheckMonthlyCardLimitUseCase } from '../users/CheckMonthlyCardLimitUseCase';
@@ -25,6 +26,62 @@ export interface ChatDeckInput {
   templateSlug?: string | null;
   userId: string | number;
   isPaying: boolean;
+}
+
+// Anki renders these fields as HTML. Keep only static formatting, mirroring
+// CardText in the web preview. The exporter escapes MCQ options separately.
+function safeField(text: string): string {
+  const field = text.replace(/<(?=[A-Z]\w*>|[a-z][\w-]*\s+[&|])/g, '&lt;');
+  return sanitizeHtml(field, {
+    allowedTags: [
+      'ruby',
+      'rt',
+      'rp',
+      'rb',
+      'rtc',
+      'b',
+      'strong',
+      'i',
+      'em',
+      'u',
+      's',
+      'del',
+      'sub',
+      'sup',
+      'code',
+      'kbd',
+      'mark',
+      'small',
+      'bdi',
+      'br',
+      'p',
+      'div',
+      'ul',
+      'ol',
+      'li',
+    ],
+    allowedAttributes: {},
+    nonTextTags: [
+      'script',
+      'style',
+      'textarea',
+      'option',
+      'xmp',
+      'svg',
+      'math',
+      'noscript',
+      'template',
+      'object',
+      'iframe',
+      'audio',
+      'video',
+      'canvas',
+      'form',
+      'button',
+      'select',
+    ],
+    nestingLimit: 32,
+  });
 }
 
 function isMcqCard(card: ChatDeckCard): boolean {
@@ -133,7 +190,7 @@ export class ChatDeckUseCase {
           },
           cards: normalizedCards.map((c, index) => {
             const base = {
-              name: c.front,
+              name: safeField(c.front),
               tags: c.tags ?? [],
               number: index,
               enableInput: false,
@@ -143,7 +200,7 @@ export class ChatDeckUseCase {
             if (isMcqCard(c)) {
               return {
                 ...base,
-                back: c.rationale ?? '',
+                back: safeField(c.rationale ?? ''),
                 cloze: false,
                 mcq: true,
                 options: c.options,
@@ -152,7 +209,7 @@ export class ChatDeckUseCase {
             }
             return {
               ...base,
-              back: c.back,
+              back: safeField(c.back),
               cloze: looksLikeCloze(c.front),
             };
           }),

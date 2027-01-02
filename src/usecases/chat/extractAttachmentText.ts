@@ -361,14 +361,24 @@ export async function extractAttachmentText(
     tagWork: new TagWorkBudget(),
   };
 
-  for (const attachment of attachments) {
-    if (!isTextExtractableMime(attachment.mimeType)) continue;
+  const sources = attachments.filter((file) =>
+    isTextExtractableMime(file.mimeType)
+  );
+  for (const [index, attachment] of sources.entries()) {
     if (totalBudget <= 0) break;
 
     const raw = (await extractOne(attachment, budgets, owner)).trim();
     if (raw.length === 0) continue;
 
-    const perFileCap = Math.min(MAX_TEXT_PER_FILE, totalBudget);
+    // Share the remaining allowance so a long upload cannot crowd out
+    // the last source. Count the truncation marker against the total.
+    const share = Math.floor(totalBudget / (sources.length - index));
+    const perFileCap = Math.min(
+      MAX_TEXT_PER_FILE,
+      raw.length <= share
+        ? share
+        : Math.max(0, share - TRUNCATION_MARKER.length)
+    );
     const text = capText(raw, perFileCap);
     totalBudget -= text.length;
 

@@ -81,6 +81,7 @@ export default function ChatPage() {
   const [historyStatus, setHistoryStatus] = useState<
     'loading' | 'ready' | 'error'
   >('loading');
+  const deletedBeforeHistoryLoaded = useRef(new Set<number>());
   const [panelSeed, setPanelSeed] = useState<PanelSeed>({
     key: 'new',
     conversationId: null,
@@ -121,9 +122,11 @@ export default function ChatPage() {
       .then((data: ApiConversationsResponse | undefined) => {
         if (cancelled) return;
         if (data != null && Array.isArray(data.conversations)) {
-          setConversations((current) =>
-            mergeHistory(current, data.conversations)
+          const incoming = data.conversations.filter(
+            (chat) => !deletedBeforeHistoryLoaded.current.has(chat.id)
           );
+          deletedBeforeHistoryLoaded.current.clear();
+          setConversations((current) => mergeHistory(current, incoming));
           setHistoryStatus('ready');
         } else {
           setHistoryStatus('error');
@@ -244,6 +247,7 @@ export default function ChatPage() {
 
   async function handleDeleteConversation(id: number) {
     const removed = conversations.filter((c) => c.id === id);
+    if (historyStatus !== 'ready') deletedBeforeHistoryLoaded.current.add(id);
     setError(null);
     setConversations((prev) => prev.filter((c) => c.id !== id));
     const anotherChatIsLoading = pendingId != null && pendingId !== id;
@@ -258,6 +262,7 @@ export default function ChatPage() {
       del(`/api/chat/conversations/${id}`, { redirect: false })
     );
     if (deleted) return;
+    deletedBeforeHistoryLoaded.current.delete(id);
     setConversations((current) =>
       mergeHistory(current, removed).sort((a, b) =>
         b.updatedAt.localeCompare(a.updatedAt)

@@ -126,6 +126,7 @@ const MAX_FILE_COUNT = 5;
 const TAG_SUCCESS_DISMISS_MS = 3000;
 
 function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return bytes + ' B';
   if (bytes < 1024 * 1024) {
     return `${Math.round(bytes / 1024)} KB`;
   }
@@ -278,10 +279,10 @@ function visibleStreamingText(text: string): string {
 }
 
 function ChipIcon({ mimeType }: Readonly<{ mimeType: string }>) {
-  return mimeType === 'application/pdf' ? (
-    <DocumentIcon width={14} height={14} />
-  ) : (
+  return mimeType.startsWith('image/') ? (
     <PhotoIcon width={14} height={14} />
+  ) : (
+    <DocumentIcon width={14} height={14} />
   );
 }
 
@@ -817,7 +818,21 @@ export default function ChatPanel({
   const followLatest = useRef(true);
   useLayoutEffect(() => {
     const el = messageListRef.current;
-    if (el && followLatest.current) el.scrollTop = el.scrollHeight;
+    if (!el || !followLatest.current) return;
+    const last = el.firstElementChild?.lastElementChild;
+    const turn = messages.at(-1);
+    if (
+      turn?.role === 'assistant' &&
+      turn.cards?.length &&
+      last &&
+      last.clientHeight >= el.clientHeight
+    ) {
+      // A tall deck opens at the header so its name and Download stay visible.
+      el.scrollTop +=
+        last.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages, isLoading, streamingText]);
 
   function handleScroll(e: React.UIEvent<HTMLDivElement>) {
