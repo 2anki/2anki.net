@@ -767,10 +767,15 @@ describe('an upload that names the AI company the person agreed to', () => {
     20_000
   );
 
-  it('follows the account setting for a connector upload, which names no company', async () => {
+  it('follows the account setting for a connector upload the person agreed to', async () => {
     storedAiProviderChoices.set(OWNER, 'openai');
 
-    await upload({ subscriber: true, mcp_auth: true }, 'notes.md', {}, AI_ON);
+    await upload(
+      { subscriber: true, mcp_auth: true, ...agreedInChat('openai') },
+      'notes.md',
+      {},
+      AI_ON
+    );
 
     await vi.waitFor(
       () => expect(fakeProviderCalls).toContain('openai.writeChunkCards'),
