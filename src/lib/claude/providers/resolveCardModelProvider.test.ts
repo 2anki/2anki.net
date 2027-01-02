@@ -176,22 +176,20 @@ describe('resolveCardModelProvider', () => {
     });
   });
 
-  it.each([{ chosen: 'mistral', key: 'MISTRAL_API_KEY' }])(
-    'refuses $chosen while it is offered but not built',
-    async ({ chosen, key }) => {
-      vi.stubEnv(key, 'test-key');
-      flagsOn(`ai_provider_${chosen}`);
-      const userId = await addUser(chosen);
+  it('refuses a provider that is offered but not built', async () => {
+    onlyBuiltProviders('anthropic');
+    vi.stubEnv('GEMINI_API_KEY', 'test-key');
+    flagsOn('ai_provider_gemini');
+    const userId = await addUser('gemini');
 
-      await expect(
-        resolveCardModelProvider({ userId }, anthropic)
-      ).rejects.toBeInstanceOf(AiProviderUnavailableError);
-      expect(console.warn).toHaveBeenCalledWith(
-        '[ai-provider] refused a call',
-        { provider: chosen, reason: 'not_built' }
-      );
-    }
-  );
+    await expect(
+      resolveCardModelProvider({ userId }, anthropic)
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(console.warn).toHaveBeenCalledWith('[ai-provider] refused a call', {
+      provider: 'gemini',
+      reason: 'not_built',
+    });
+  });
 
   it('uses a built provider with its key and flag set for an ordinary account', async () => {
     onlyBuiltProviders('anthropic', 'gemini');
@@ -272,6 +270,46 @@ describe('resolveCardModelProvider', () => {
 
     expect(listed).toContain('anthropic');
     expect(answering).toEqual(listed);
+  });
+
+  it('uses Mistral for an account that picked it while it is offered', async () => {
+    vi.stubEnv('MISTRAL_API_KEY', 'mistral-test');
+    flagsOn('ai_provider_mistral');
+    const userId = await addUser('mistral');
+
+    const provider = await resolveCardModelProvider({ userId }, anthropic);
+
+    expect(provider).toMatchObject({
+      id: 'mistral',
+      cardModel: 'mistral-large-4-0',
+    });
+  });
+
+  it('refuses Mistral with its key set while its flag is off', async () => {
+    vi.stubEnv('MISTRAL_API_KEY', 'mistral-test');
+    const userId = await addUser('mistral');
+
+    await expect(
+      resolveCardModelProvider({ userId }, anthropic)
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(console.warn).toHaveBeenCalledWith('[ai-provider] refused a call', {
+      provider: 'mistral',
+      reason: 'not_offered',
+    });
+  });
+
+  it('refuses Mistral with its flag on while its key is empty', async () => {
+    vi.stubEnv('MISTRAL_API_KEY', '');
+    flagsOn('ai_provider_mistral');
+    const userId = await addUser('mistral');
+
+    await expect(
+      resolveCardModelProvider({ userId }, anthropic)
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(console.warn).toHaveBeenCalledWith('[ai-provider] refused a call', {
+      provider: 'mistral',
+      reason: 'not_offered',
+    });
   });
 
   it('refuses when the stored choice cannot be read', async () => {

@@ -168,6 +168,12 @@ describe('retrying a locked PDF for Claude cards from an account that picked an 
     { stored: 'anthropic', agreed: 'gemini' },
     { stored: 'openai', agreed: 'gemini' },
     { stored: null, agreed: 'gemini' },
+    { stored: 'mistral', agreed: 'anthropic' },
+    { stored: 'anthropic', agreed: 'mistral' },
+    { stored: 'openai', agreed: 'mistral' },
+    { stored: 'gemini', agreed: 'mistral' },
+    { stored: 'mistral', agreed: 'gemini' },
+    { stored: null, agreed: 'mistral' },
   ])(
     'opens the PDF with no AI when $agreed was agreed and $stored is stored',
     async ({ stored, agreed }) => {

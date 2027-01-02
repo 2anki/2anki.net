@@ -116,7 +116,11 @@ beforeEach(() => {
       getAll: () => Promise.resolve([]),
       get: (key: string) =>
         Promise.resolve(
-          ['ai_provider_openai', 'ai_provider_gemini'].includes(key)
+          [
+            'ai_provider_openai',
+            'ai_provider_gemini',
+            'ai_provider_mistral',
+          ].includes(key)
             ? true
             : null
         ),
@@ -125,7 +129,8 @@ beforeEach(() => {
   });
   vi.stubEnv('OPENAI_API_KEY', 'sk-test');
   vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
-  onlyBuiltProviders('anthropic', 'openai', 'gemini');
+  vi.stubEnv('MISTRAL_API_KEY', 'test-mistral');
+  onlyBuiltProviders('anthropic', 'openai', 'gemini', 'mistral');
 });
 
 afterEach(() => {
@@ -143,6 +148,12 @@ describe('a change of AI company after the chat consent was read', () => {
     ['gemini', 'anthropic'],
     ['openai', 'gemini'],
     ['gemini', 'openai'],
+    ['anthropic', 'mistral'],
+    ['mistral', 'anthropic'],
+    ['openai', 'mistral'],
+    ['mistral', 'openai'],
+    ['gemini', 'mistral'],
+    ['mistral', 'gemini'],
   ] as const)(
     'sends no new message when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -172,6 +183,12 @@ describe('a change of AI company after the chat consent was read', () => {
     ['gemini', 'anthropic'],
     ['openai', 'gemini'],
     ['gemini', 'openai'],
+    ['anthropic', 'mistral'],
+    ['mistral', 'anthropic'],
+    ['openai', 'mistral'],
+    ['mistral', 'openai'],
+    ['gemini', 'mistral'],
+    ['mistral', 'gemini'],
   ] as const)(
     'regenerates nothing when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -198,7 +215,7 @@ describe('a change of AI company after the chat consent was read', () => {
     }
   );
 
-  it.each(['openai', 'gemini'] as const)(
+  it.each(['openai', 'gemini', 'mistral'] as const)(
     'still sends a message to %s when nothing changed since the consent was read',
     async (provider) => {
       const { controller } = await chatWithOneAnsweredTurn();
@@ -231,6 +248,12 @@ describe('a change of AI company after the chat consent was read', () => {
     ['gemini', 'anthropic'],
     ['openai', 'gemini'],
     ['gemini', 'openai'],
+    ['anthropic', 'mistral'],
+    ['mistral', 'anthropic'],
+    ['openai', 'mistral'],
+    ['mistral', 'openai'],
+    ['gemini', 'mistral'],
+    ['mistral', 'gemini'],
   ] as const)(
     'sends no cards for tagging when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -254,6 +277,7 @@ describe('a change of AI company after the chat consent was read', () => {
     ['without any consent', null],
     ['when the recorded consent is for OpenAI', 'openai'],
     ['when the recorded consent is for Gemini', 'gemini'],
+    ['when the recorded consent is for Mistral', 'mistral'],
   ] as const)(
     'still tags cards with Anthropic %s',
     async (_label, consentedTo) => {

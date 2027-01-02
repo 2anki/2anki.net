@@ -39,13 +39,15 @@ export function worstCaseCallUsd(
   });
 }
 
-// openaiCardModel.ts and geminiCardModel.ts retry a call up to their
-// MAX_ATTEMPTS (3) inside one writeChunkCards while no text has arrived, and
-// each attempt is billed. Importing them here would load the email service
-// before cli.ts sets DATABASE_URL, so the attempts tests keep the counts equal.
+// openaiCardModel.ts, geminiCardModel.ts and mistralCardModel.ts retry a call
+// up to their MAX_ATTEMPTS (3) inside one writeChunkCards while no text has
+// arrived, and each attempt is billed. Importing them here would load the email
+// service before cli.ts sets DATABASE_URL, so the attempts tests keep the
+// counts equal.
 export const PROVIDER_INNER_ATTEMPTS = new Map<string, number>([
   ['openai', 3],
   ['gemini', 3],
+  ['mistral', 3],
 ]);
 
 export function providerCallHoldUsd(
