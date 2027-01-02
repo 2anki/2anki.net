@@ -167,6 +167,17 @@ describe('resolveCardModelProvider', () => {
     }
   );
 
+  it('uses a built provider with its key and flag set for an ordinary account', async () => {
+    onlyBuiltProviders('anthropic', 'gemini');
+    vi.stubEnv('GEMINI_API_KEY', 'g-key');
+    flagsOn('ai_provider_gemini');
+    const userId = await addUser('gemini');
+
+    const provider = await resolveCardModelProvider({ userId }, anthropic);
+
+    expect(provider.id).toBe('gemini');
+  });
+
   it('uses a built provider for the ops owner while its flag is off', async () => {
     onlyBuiltProviders('anthropic', 'gemini');
     vi.stubEnv('GEMINI_API_KEY', 'g-key');

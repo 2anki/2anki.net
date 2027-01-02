@@ -334,15 +334,17 @@ describe('aiProviders in GET /api/users/debug/locals', () => {
       who: 'the ops owner',
       email: OPS_OWNER_EMAIL,
       offered: ['anthropic', 'openai'],
+      ops: true,
     },
     {
       who: 'any other account',
       email: 'learner@example.com',
       offered: ['anthropic'],
+      ops: false,
     },
   ])(
     'lists $offered for $who while a built provider has its flag off',
-    async ({ email, offered }) => {
+    async ({ email, offered, ops }) => {
       onlyBuiltProviders('anthropic', 'openai');
       vi.stubEnv('OPENAI_API_KEY', 'sk-test');
       const owner = await addAccount(null, email);
@@ -350,6 +352,7 @@ describe('aiProviders in GET /api/users/debug/locals', () => {
       const body = await (await session(await sessionFor(owner))).json();
 
       expect(body.aiProviders).toEqual({ offered, chosen: null });
+      expect(body.features.ops).toBe(ops);
     }
   );
 });
