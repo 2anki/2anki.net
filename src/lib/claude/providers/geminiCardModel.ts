@@ -37,7 +37,7 @@ import {
 } from './providerOutOfCreditAlert';
 import type { ClaudeUsage } from '../pricing';
 
-const MAX_ATTEMPTS = 3;
+export const MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 1000;
 
 export interface GeminiCardModelDeps {
