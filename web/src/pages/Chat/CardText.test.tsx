@@ -128,6 +128,24 @@ describe('Chat card formatting', () => {
     expect(container.querySelector('i')?.textContent).toBe('List<I>');
   });
 
+  it('lets HTML close adjacent paragraphs, list items and ruby readings', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<p>One<p>Two</p><ul><li>Mercury<li>Venus</li></ul>',
+            back: '<ruby>東<rt>とう</rt></ruby><ruby>京<rt>きょう</ruby>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain('OneTwoMercuryVenus');
+    expect(container.querySelectorAll('br')).toHaveLength(4);
+    expect(
+      Array.from(container.querySelectorAll('rt'), (rt) => rt.textContent)
+    ).toEqual(['とう', 'きょう']);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

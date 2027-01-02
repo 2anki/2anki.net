@@ -2028,28 +2028,38 @@ describe('ChatUseCase', () => {
   });
 
   describe('rewriteAssistantContentWithTaggedCards', () => {
-    it.each(['Use ```x``` here.', '```x``` is inline.'])(
-      'reopens and tags a quiz following %s',
-      (intro) => {
-        const card = {
-          front: 'Which starts a code fence?',
-          back: '',
-          options: ['---', '%%%', '~~~sample~~~', '```'],
-          correctIndex: 3,
-        };
-        const saved = embedMcqCardsAsJsonBlock(intro + '\nDeck: Markdown', [
-          card,
-        ]);
-        expect(extractCards(saved, true).cards).toEqual([card]);
-        const tagged = { ...card, tags: ['markdown'] };
-        expect(
-          extractCards(
-            rewriteAssistantContentWithTaggedCards(saved, [tagged]),
-            true
-          ).cards
-        ).toEqual([tagged]);
-      }
-    );
+    it.each([
+      'Use ```x``` here.',
+      '```x``` is inline.',
+      'Markdown fence example:\n\n    ~~~',
+      'Opening delimiter:\n\n    ~~~js\n',
+      'Example:\n\n\t```js',
+    ])('reopens and tags a quiz following %s', (intro) => {
+      const card = {
+        front: 'Which starts a code fence?',
+        back: '',
+        options: ['---', '%%%', '~~~sample~~~', '```'],
+        correctIndex: 3,
+      };
+      const saved = embedMcqCardsAsJsonBlock(intro + '\nDeck: Markdown', [
+        card,
+      ]);
+      expect(extractCards(saved, true).cards).toEqual([card]);
+      const tagged = { ...card, tags: ['markdown'] };
+      expect(
+        extractCards(
+          rewriteAssistantContentWithTaggedCards(saved, [tagged]),
+          true
+        ).cards
+      ).toEqual([tagged]);
+    });
+
+    it('keeps leading spaces on a raw deck separate from indented examples', () => {
+      const card = { front: 'First letter?', back: 'A' };
+      expect(
+        extractCards('Deck: Letters\n    ' + JSON.stringify([card])).cards
+      ).toEqual([card]);
+    });
 
     it('leaves unrelated JSON and ordinary code alone', () => {
       const code =
@@ -2066,11 +2076,16 @@ describe('ChatUseCase', () => {
       ['````', '````'],
       ['````', '`````'],
       ['~~~', '~~~'],
+      ['    ~~~', '    ~~~'],
     ])(
       'never mistakes an example in %s fences for the following quiz',
       (opening, closing) => {
         const example =
-          opening + 'js\n[{"front":"key","back":"value"}]\n' + closing;
+          opening +
+          'js\n' +
+          (opening.startsWith('    ') ? '    ' : '') +
+          '[{"front":"key","back":"value"}]\n' +
+          closing;
         expect(extractCards(example, true).cards).toBeUndefined();
         const card = {
           front: 'First letter?',

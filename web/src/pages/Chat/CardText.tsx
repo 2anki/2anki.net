@@ -67,6 +67,16 @@ function readNodes(parent: ParentNode, level = 0): ReactNode {
 // closing partner, or a void element such as <br>, needs HTML parsing.
 // This is a text preservation step, never the sanitizer.
 function protectLiteralAngles(text: string): string {
+  // HTML permits omitting closing tags on sibling paragraphs, list
+  // items and ruby readings. Let the parser infer those boundaries.
+  const optional = new Set(
+    Array.from(text.matchAll(/<\/(p|li|ul|ol|ruby|rt|rp|rb|rtc)\s*>/gi), (m) =>
+      m[1].toLowerCase()
+    )
+  );
+  if (optional.has('ruby'))
+    for (const name of ['rt', 'rp', 'rb', 'rtc']) optional.add(name);
+  if (optional.has('ul') || optional.has('ol')) optional.add('li');
   const markup = new Set<number>();
   const pending = new Map<string, { tags: number[]; types: number[] }>();
   for (const match of text.matchAll(/<(\/?)([a-z][\w-]*)(?=[\s/>])/gi)) {
@@ -89,6 +99,9 @@ function protectLiteralAngles(text: string): string {
       suffix.startsWith('>');
     if (
       /^(br|hr|wbr)$/.test(tag) ||
+      (!typeArgument &&
+        optional.has(tag) &&
+        /^(?:>|\s+[\w:.-]+\s*=)/.test(suffix)) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
     ) {
       markup.add(index);

@@ -437,7 +437,9 @@ function stripFormatLine(before: string): string {
 function* cardSections(text: string) {
   let cursor = 0;
   let open: { start: number; marker: string; bodyStart: number } | undefined;
-  for (const line of text.matchAll(/^[ \t]*(`{3,}|~{3,})([^\r\n]*)/gm)) {
+  // Four leading spaces (or a tab) are an indented code sample, not a
+  // fence. An isolated delimiter there must not swallow the next deck.
+  for (const line of text.matchAll(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)/gm)) {
     const [whole, marker, rest] = line;
     const start = line.index;
     const end = start + whole.length;
@@ -491,6 +493,15 @@ function* cardSections(text: string) {
     };
 }
 
+function rawCardArray(body: string) {
+  // Older raw replies can themselves be indented. Exclude indented examples
+  // only when the model actually wrote an indented Markdown delimiter.
+  const pattern = /^(?: {4}| {0,3}\t)[ \t]*(?:`{3,}|~{3,})/m.test(body)
+    ? /(?:^|\n) {0,3}(\[\s*\{[\s\S]*\}\s*\])/
+    : /(?:^|\n)[ \t]*(\[\s*\{[\s\S]*\}\s*\])/;
+  return pattern.exec(body)?.[1];
+}
+
 function findCardBlock(
   text: string,
   mcqAllowed: boolean,
@@ -502,7 +513,7 @@ function findCardBlock(
           .trimStart()
           .replace(/^json\b/i, '')
           .trim()
-      : /(?:^|\n)[ \t]*(\[\s*\{[\s\S]*\}\s*\])/.exec(body)?.[1];
+      : rawCardArray(body);
     if (!json?.startsWith('[')) continue;
     const cards = parseCardArray(json, mcqAllowed, forbidCloze);
     if (cards == null) continue;
