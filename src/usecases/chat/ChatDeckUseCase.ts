@@ -28,12 +28,17 @@ export interface ChatDeckInput {
   isPaying: boolean;
 }
 
+const SIGNATURE_WINDOW = 500;
+const REGEX_DEFAULT_LIMIT = 100;
+const LIST_ITEM_PREFIX_LIMIT = 200;
+
 // A slash after a punctuation mark may be the end of a regex. A
 // candidate cannot run past the closing parenthesis of the function.
 function regexFitsParameter(text: string, slash: number): boolean {
   let groups = 0;
   let inClass = false;
-  for (let i = slash + 1; i < text.length; i++) {
+  const end = Math.min(text.length, slash + 1 + REGEX_DEFAULT_LIMIT);
+  for (let i = slash + 1; i < end; i++) {
     const ch = text[i];
     if (ch === '\n' || ch === '<') return false;
     if (ch === '\\') {
@@ -55,8 +60,9 @@ function regexFitsParameter(text: string, slash: number): boolean {
 
 // An arrow must follow the balanced parameter list. A later example
 // in a numbered paragraph, such as (1) f(x) => x, is separate text.
-function beginsArrowSignature(suffix: string): boolean {
-  if (/^>\s*\([^()\n]*\)\s*(?::[^=\n]+)?=>/.test(suffix)) return true;
+function beginsArrowSignature(text: string, offset: number): boolean {
+  const suffix = text.slice(offset, offset + SIGNATURE_WINDOW);
+  if (/^>\s*\([^()\n]*\)\s*(?::[^=\n]{1,200})?=>/.test(suffix)) return true;
   const start = /^>\s*\(/.exec(suffix);
   if (!start) return false;
   let depth = 1;
@@ -89,7 +95,8 @@ function beginsArrowSignature(suffix: string): boolean {
       depth++;
     } else if (ch === ')') {
       depth--;
-      if (depth === 0) return /^\s*(?::[^=\n]+)?=>/.test(suffix.slice(i + 1));
+      if (depth === 0)
+        return /^\s*(?::[^=\n]{1,200})?=>/.test(suffix.slice(i + 1));
     }
     if (!/\s/.test(ch)) previous = ch;
   }
@@ -134,7 +141,8 @@ function protectLiteralAngles(text: string): string {
     const typeArgument =
       /^[A-Z]/.test(name) &&
       suffix.startsWith('>') &&
-      (followsWord || (name === 'P' && beginsArrowSignature(suffix)));
+      (followsWord ||
+        (name === 'P' && beginsArrowSignature(text, index + token.length)));
     if (
       /^(br|hr|wbr)$/.test(tag) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
@@ -153,7 +161,9 @@ function protectLiteralAngles(text: string): string {
         const items = pending.get('li')?.tags;
         const item = items?.[items.length - 1];
         const startsItem =
-          item != null && /^<li\b[^>]*>\s*$/i.test(text.slice(item, index));
+          item != null &&
+          index - item <= LIST_ITEM_PREFIX_LIMIT &&
+          /^<li\b[^>]*>\s*$/i.test(text.slice(item, index));
         if (
           adjacent ||
           startsItem ||
@@ -252,29 +262,55 @@ function randomDeckId(): number {
 }
 
 const CLOZE_PATTERN = /\{\{c\d+::/;
-const CLOZE_REPLACE_PATTERN = /\{\{c\d+::([\s\S]*?)\}\}/g;
+const CLOZE_OPENER_AT = /\{\{c\d+::/y;
+const CLOZE_CLOSER = '}}';
 const BLANK_PATTERN = /_{2,}/;
 
 export function looksLikeCloze(front: string): boolean {
   return CLOZE_PATTERN.test(front);
 }
 
+// Linear replacement for /\{\{c\d+::([\s\S]*?)\}\}/g: the lazy regex rescans to
+// the end of the text from every unclosed opener, which is quadratic.
+function replaceClozeSpans(
+  text: string,
+  replace: (answer: string) => string
+): string {
+  let result = '';
+  let copied = 0;
+  let search = 0;
+  while (search < text.length) {
+    const start = text.indexOf('{{c', search);
+    if (start === -1) break;
+    CLOZE_OPENER_AT.lastIndex = start;
+    if (!CLOZE_OPENER_AT.test(text)) {
+      search = start + 1;
+      continue;
+    }
+    const answerStart = CLOZE_OPENER_AT.lastIndex;
+    const close = text.indexOf(CLOZE_CLOSER, answerStart);
+    if (close === -1) break;
+    result +=
+      text.slice(copied, start) + replace(text.slice(answerStart, close));
+    copied = close + CLOZE_CLOSER.length;
+    search = copied;
+  }
+  return result + text.slice(copied);
+}
+
 const MCQ_STEM_BLANK = '_____';
 
 export function stripClozeFromStem(front: string): string {
-  return front.replace(CLOZE_REPLACE_PATTERN, MCQ_STEM_BLANK);
+  return replaceClozeSpans(front, () => MCQ_STEM_BLANK);
 }
 
 export function normalizeBasicCard(card: ChatDeckCard): ChatDeckCard {
   if (!looksLikeCloze(card.front)) return card;
   const answers: string[] = [];
-  const front = card.front.replace(
-    CLOZE_REPLACE_PATTERN,
-    (_match, answer: string) => {
-      answers.push(answer.trim());
-      return '[...]';
-    }
-  );
+  const front = replaceClozeSpans(card.front, (answer) => {
+    answers.push(answer.trim());
+    return '[...]';
+  });
   return { ...card, front, back: answers.join(', ') };
 }
 
