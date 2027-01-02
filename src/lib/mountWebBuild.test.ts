@@ -71,6 +71,13 @@ describe('mountWebBuild', () => {
     expect(response.status).toBe(404);
   });
 
+  it('does not serve the prerendered home page on its own path', async () => {
+    fs.writeFileSync(path.join(buildDir, 'home.html'), '<html>home</html>');
+    const response = await fetch(`${baseUrl}/home.html`);
+
+    expect(response.status).toBe(404);
+  });
+
   it.each([
     ['.env', '/.env'],
     [path.join('web', '.env.production'), '/web/.env.production'],

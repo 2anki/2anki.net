@@ -2,7 +2,10 @@ import { vi, type MockedFunction } from 'vitest';
 import { Response } from 'express';
 
 import { sendIndex, withConsentRegion, withSessionHint } from './sendIndex';
-import { getIndexFileContents } from './getIndexFileContents';
+import {
+  getHomeFileContents,
+  getIndexFileContents,
+} from './getIndexFileContents';
 import { getPrerenderedPage } from './getPrerenderedPage';
 import { INDEX_HTML_CACHE_CONTROL } from '../../lib/mountWebBuild';
 
@@ -26,6 +29,7 @@ function buildResponse() {
 describe('sendIndex', () => {
   beforeEach(() => {
     mockedGet.mockReset();
+    vi.mocked(getHomeFileContents).mockReset().mockReturnValue(null);
   });
 
   it('sends the html with default 200 status when the build exists', () => {
@@ -63,6 +67,44 @@ describe('sendIndex', () => {
 
     expect(res.send).toHaveBeenCalledWith(
       '<html data-consent-region="other"><head><link rel="canonical" href="https://2anki.net/"></head></html>'
+    );
+  });
+
+  it('sends a visitor without a session the home page with its text', () => {
+    mockedGet.mockReturnValue('<html><head></head>shell</html>');
+    vi.mocked(getHomeFileContents).mockReturnValue(
+      '<html><head></head><h1>Turn notes into Anki cards</h1></html>'
+    );
+    const res = buildResponse();
+
+    sendIndex(res, '/', 'other');
+
+    expect(res.send).toHaveBeenCalledWith(
+      '<html data-consent-region="other"><head><link rel="canonical" href="https://2anki.net/"></head><h1>Turn notes into Anki cards</h1></html>'
+    );
+  });
+
+  it('sends a signed-in visitor the bare shell at /, which redirects', () => {
+    mockedGet.mockReturnValue('<html><head></head>shell</html>');
+    vi.mocked(getHomeFileContents).mockReturnValue('<html>home</html>');
+    const res = buildResponse();
+
+    sendIndex(res, '/', 'other', true);
+
+    expect(res.send).toHaveBeenCalledWith(
+      '<html data-consent-region="other" data-auth="1"><head><link rel="canonical" href="https://2anki.net/"></head>shell</html>'
+    );
+  });
+
+  it('keeps the home page text off every other route', () => {
+    mockedGet.mockReturnValue('<html>shell</html>');
+    vi.mocked(getHomeFileContents).mockReturnValue('<html>home</html>');
+    const res = buildResponse();
+
+    sendIndex(res, '/login', 'other');
+
+    expect(res.send).toHaveBeenCalledWith(
+      '<html data-consent-region="other">shell</html>'
     );
   });
 

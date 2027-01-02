@@ -35,6 +35,7 @@ export function subscribeUploadZoneActivity(listener: () => void): () => void {
 export function useUploadZoneActivity(): UploadZoneActivity {
   return useSyncExternalStore(
     subscribeUploadZoneActivity,
+    readUploadZoneActivity,
     readUploadZoneActivity
   );
 }

@@ -62,6 +62,15 @@ const SHARED_PAGE_CSS =
   '.pre-shared-intro{font-size:var(--text-sm);color:var(--color-text-secondary);line-height:var(--leading-normal);margin:0}' +
   '@media(max-width:768px){.pre-shared{padding:2rem 1rem}}';
 
+// The page inside is the real HomePage, rendered at build time. Its links and
+// FAQ work before the app mounts. Its controls do not, so the build marks them
+// inert (makeControlsInert), which keeps out the mouse, the keyboard and screen
+// readers. The pointer-events rule only covers browsers without inert, where it
+// stops the mouse and not the keyboard.
+const HOME_CSS =
+  'html[data-home-prerender="off"] .pre-home{display:none}' +
+  '.pre-home [inert]{pointer-events:none}';
+
 export const NAV_PLACEHOLDER = '<div class="pre-nav"></div>';
 
 const styleTag = (css: string): string => `<style>${NAV_CSS}${css}</style>`;
@@ -72,3 +81,4 @@ export const DOCS_STYLE_TAG = styleTag(DOCS_CSS);
 export const PRICING_STYLE_TAG = styleTag(PRICING_CSS);
 export const ANSWER_STYLE_TAG = styleTag(ANSWER_CSS);
 export const SHARED_PAGE_STYLE_TAG = styleTag(SHARED_PAGE_CSS);
+export const HOME_STYLE_TAG = styleTag(HOME_CSS);

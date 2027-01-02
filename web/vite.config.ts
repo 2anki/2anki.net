@@ -12,6 +12,7 @@ import {
   emitTokushohoPage,
 } from './scripts/prerenderLandingPages';
 import { emitDocsPages } from './scripts/prerenderDocsPages';
+import { emitHomePage } from './scripts/prerenderHomePage';
 import { keepRootAssetsSameOrigin } from './scripts/keepRootAssetsSameOrigin';
 import { sameOriginBuiltUrl } from './scripts/sameOriginBuiltUrl';
 import { localeChunkName } from './scripts/localeChunkName';
@@ -45,7 +46,7 @@ function landingPrerender(): Plugin {
   return {
     name: '2anki-landing-prerender',
     apply: 'build',
-    closeBundle() {
+    async closeBundle() {
       const buildDir = path.resolve(__dirname, 'build');
       emitLandingPages(buildDir);
       emitNotionMarketplacePage(buildDir);
@@ -54,6 +55,7 @@ function landingPrerender(): Plugin {
       emitMetaOnlyPages(buildDir);
       emitTokushohoPage(buildDir);
       emitDocsPages(buildDir);
+      await emitHomePage(buildDir);
     },
   };
 }
