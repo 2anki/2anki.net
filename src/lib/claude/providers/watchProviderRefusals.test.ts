@@ -1,5 +1,8 @@
 import { vi } from 'vitest';
-import { AiProviderUnavailableError } from './AiProviderUnavailableError';
+import {
+  AiProviderStoppedError,
+  AiProviderUnavailableError,
+} from './AiProviderUnavailableError';
 import type { CardModelProvider, CardModelReply } from './CardModelProvider';
 import { watchProviderRefusals } from './watchProviderRefusals';
 
@@ -37,8 +40,8 @@ const CHUNK_REQUEST = {
 };
 
 describe('watchProviderRefusals', () => {
-  it('tells the watcher about a refusal and still throws it', async () => {
-    const refusal = new AiProviderUnavailableError();
+  it('tells the watcher about a mid-run refusal and still throws it', async () => {
+    const refusal = new AiProviderStoppedError();
     const onRefused = vi.fn();
     const watched = watchProviderRefusals(
       providerAnswering(async () => {
@@ -51,19 +54,24 @@ describe('watchProviderRefusals', () => {
     expect(onRefused).toHaveBeenCalledTimes(1);
   });
 
-  it('passes any other failure through without telling the watcher', async () => {
-    const outage = new Error('connection reset');
-    const onRefused = vi.fn();
-    const watched = watchProviderRefusals(
-      providerAnswering(async () => {
-        throw outage;
-      }),
-      onRefused
-    );
+  it.each([
+    ['an outage', new Error('connection reset')],
+    ['a provider no longer offered', new AiProviderUnavailableError()],
+  ])(
+    'passes %s through without telling the watcher',
+    async (_label, outage) => {
+      const onRefused = vi.fn();
+      const watched = watchProviderRefusals(
+        providerAnswering(async () => {
+          throw outage;
+        }),
+        onRefused
+      );
 
-    await expect(watched.writeChunkCards(CHUNK_REQUEST)).rejects.toBe(outage);
-    expect(onRefused).not.toHaveBeenCalled();
-  });
+      await expect(watched.writeChunkCards(CHUNK_REQUEST)).rejects.toBe(outage);
+      expect(onRefused).not.toHaveBeenCalled();
+    }
+  );
 
   it('returns the reply and keeps the provider id, model and transient check', async () => {
     const onRefused = vi.fn();

@@ -50,7 +50,7 @@ import {
   aiFileFailedWarning,
   aiFileFailureReason,
 } from '../../lib/claude/aiFileFailure';
-import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
+import { AiProviderStoppedError } from '../../lib/claude/providers/AiProviderUnavailableError';
 import { AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE } from '../../lib/claude/aiCredits/uploadWarning';
 import { AI_FILE_CONCURRENCY } from '../../lib/claude/aiFileConcurrency';
 import { isWorkerTerminationError } from '../../lib/workerTermination';
@@ -663,7 +663,7 @@ async function doGenerationWork(
     try {
       return await convertOne(upload, fileWorkspace);
     } catch (error) {
-      if (error instanceof AiProviderUnavailableError) {
+      if (error instanceof AiProviderStoppedError) {
         console.info(
           '[upload] chosen AI provider refused a file, keeping the other files'
         );

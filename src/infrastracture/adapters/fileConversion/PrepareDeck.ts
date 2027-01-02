@@ -62,7 +62,7 @@ import {
   AI_CREDITS_PARTIAL_WARNING_CODE,
   includesAiCreditsWarning,
 } from '../../../lib/claude/aiCredits/uploadWarning';
-import { AiProviderUnavailableError } from '../../../lib/claude/providers/AiProviderUnavailableError';
+import { AiProviderStoppedError } from '../../../lib/claude/providers/AiProviderUnavailableError';
 import {
   takeCreditPaidStop,
   type CreditPaidStop,
@@ -312,7 +312,8 @@ interface AiConversionState {
   exhausted: boolean;
   tripped: boolean;
   declined?: ClaudeRefusalError;
-  providerRefusal?: AiProviderUnavailableError;
+  providerRefusal?: AiProviderStoppedError;
+  photosRead: number;
   imageProvider?: CardModelProvider;
 }
 
@@ -334,7 +335,7 @@ async function conversionStateFor(
   files: DeckParserInput['files'],
   exhausted: boolean
 ): Promise<AiConversionState> {
-  const ai: AiConversionState = { exhausted, tripped: false };
+  const ai: AiConversionState = { exhausted, tripped: false, photosRead: 0 };
   if (files.some((file) => readsImageQuiz(file, input, ai))) {
     ai.imageProvider = await resolveCardModelProvider(
       uploadAiSubjectOf(input.userId ?? null, input.settings.agreedAiProvider),
@@ -354,13 +355,15 @@ async function runVisionConversion(
 ): Promise<ConvertedFile | null> {
   if (ai.providerRefusal != null) return null;
   try {
-    return await produce();
+    const converted = await produce();
+    ai.photosRead += 1;
+    return converted;
   } catch (error) {
     if (error instanceof AiCreditsExhaustedError) {
       ai.tripped = true;
       return null;
     }
-    if (error instanceof AiProviderUnavailableError) {
+    if (error instanceof AiProviderStoppedError) {
       ai.providerRefusal = error;
       return null;
     }
@@ -1505,7 +1508,7 @@ async function buildClaudeDeck(
   });
   const tClaude = Date.now();
   const providerStop: {
-    refusal?: AiProviderUnavailableError;
+    refusal?: AiProviderStoppedError;
     chunksRefused: boolean;
   } = { chunksRefused: false };
   const baseGenerateDeckInfoOptions = {
@@ -1562,7 +1565,7 @@ async function buildClaudeDeck(
     try {
       return await generateFileDeckInfo(f, instructions);
     } catch (error) {
-      if (!(error instanceof AiProviderUnavailableError)) throw error;
+      if (!(error instanceof AiProviderStoppedError)) throw error;
       providerStop.refusal = error;
       return [];
     }
@@ -1918,12 +1921,13 @@ export async function PrepareDeck(
     !pagePairsSuppressesAi(input.settings, files)
   ) {
     return withPhotoRefusalNotice(
-      await buildClaudeDeck(
+      await buildClaudeDeckKeepingPhotoReads(
         input,
         allFiles,
         convertedFiles,
         pdfImageFallbackNames,
-        tTotal
+        tTotal,
+        ai
       ),
       input,
       ai
@@ -1941,6 +1945,38 @@ export async function PrepareDeck(
     input,
     ai
   );
+}
+
+// A photo read is billed when it returns, so a deck the provider then refuses
+// must not end in the "no credits were used" refusal: the photos already read
+// become cards through the parser, with the partial notice.
+async function buildClaudeDeckKeepingPhotoReads(
+  input: DeckParserInput,
+  allFiles: DeckParserInput['files'],
+  convertedFiles: ConvertedFile[],
+  pdfImageFallbackNames: Set<string>,
+  tTotal: number,
+  ai: AiConversionState
+): Promise<PrepareDeckResult | undefined> {
+  try {
+    return await buildClaudeDeck(
+      input,
+      allFiles,
+      convertedFiles,
+      pdfImageFallbackNames,
+      tTotal
+    );
+  } catch (error) {
+    if (!(error instanceof AiProviderStoppedError) || ai.photosRead === 0) {
+      throw error;
+    }
+    console.info(
+      '[PrepareDeck] image quiz: chosen AI provider refused the deck after a billed photo read, shipping the read photos',
+      { photosRead: ai.photosRead }
+    );
+    ai.providerRefusal = ai.providerRefusal ?? error;
+    return buildParserResult(input, allFiles, convertedFiles, undefined);
+  }
 }
 
 function withPhotoRefusalNotice<T extends PrepareDeckResult | undefined>(

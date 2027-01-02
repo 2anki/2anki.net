@@ -236,7 +236,7 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
     expect(zipPhotoReadEdge.released).toEqual([]);
   });
 
-  it('refuses the upload when OpenAI runs out of credit on a photo, charging the uploader nothing', async () => {
+  it('refuses the zip with the 409 when OpenAI runs out of credit on a photo, recording no usage against the uploader', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     openai.answers.length = 0;
     openai.answers.push(

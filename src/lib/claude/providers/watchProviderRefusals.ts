@@ -1,4 +1,4 @@
-import { AiProviderUnavailableError } from './AiProviderUnavailableError';
+import { AiProviderStoppedError } from './AiProviderUnavailableError';
 import type { CardModelProvider } from './CardModelProvider';
 
 async function noticingRefusal<T>(
@@ -8,7 +8,7 @@ async function noticingRefusal<T>(
   try {
     return await call();
   } catch (error) {
-    if (error instanceof AiProviderUnavailableError) onRefused();
+    if (error instanceof AiProviderStoppedError) onRefused();
     throw error;
   }
 }
