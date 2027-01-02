@@ -8,8 +8,9 @@ const SHELL_PATHS = new Set(['/', '/index.html']);
 
 // web/public/_redirects is Netlify's config for deploy previews. It is copied
 // into the build like any public file, but on 2anki.net it is not a page: its
-// `:splat` placeholder gets crawled as a link.
-const UNSERVED_PATHS = new Set(['/_redirects']);
+// `:splat` placeholder gets crawled as a link. home.html is the prerendered
+// home page, which sendIndex sends at `/`; its own path would be a duplicate.
+const UNSERVED_PATHS = new Set(['/_redirects', '/home.html']);
 
 /**
  * Serves the built web assets. The shell itself (`/` and `/index.html`) is

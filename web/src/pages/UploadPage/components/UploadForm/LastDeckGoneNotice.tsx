@@ -14,6 +14,7 @@ export function LastDeckGoneNotice() {
   const { t } = useTranslation('lastDeck');
   const goneDeckName = useSyncExternalStore(
     subscribeLastDeckGoneAtSignIn,
+    lastDeckGoneAtSignIn,
     lastDeckGoneAtSignIn
   );
 

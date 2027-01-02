@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-02-home-page-shows-sooner",
+  "date": "2027-01-02",
+  "type": "fix",
+  "title": "The English home page shows its text right away instead of a blank page while the app loads"
+}

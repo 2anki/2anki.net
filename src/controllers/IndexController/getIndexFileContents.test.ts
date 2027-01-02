@@ -4,6 +4,7 @@ import path from 'path';
 import os from 'os';
 
 import {
+  getHomeFileContents,
   getIndexFileContents,
   resetIndexFileCacheForTesting,
 } from './getIndexFileContents';
@@ -77,5 +78,19 @@ describe('getIndexFileContents', () => {
   it('returns null when build directory itself is missing', () => {
     expect(fs.existsSync(BUILD_DIR)).toBe(false);
     expect(getIndexFileContents()).toBeNull();
+  });
+
+  it('reads the prerendered home page from its own file', () => {
+    writeIndex('<html>shell</html>');
+    fs.writeFileSync(path.join(BUILD_DIR, 'home.html'), '<html>home</html>');
+
+    expect(getHomeFileContents()).toBe('<html>home</html>');
+    expect(getIndexFileContents()).toBe('<html>shell</html>');
+  });
+
+  it('returns null for the home page when the build has none', () => {
+    writeIndex('<html>shell</html>');
+
+    expect(getHomeFileContents()).toBeNull();
   });
 });

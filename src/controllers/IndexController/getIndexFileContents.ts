@@ -8,18 +8,19 @@ import { BUILD_DIR } from '../../lib/constants';
 // the web build — 1 to 15 per deploy. Each process keeps the first index it
 // reads: the page then always matches the asset hashes of the build that
 // process booted with, and the blue-green swap is what moves users to the next.
-let cachedIndex: string | null = null;
+const cachedFiles = new Map<string, string>();
 
 export function resetIndexFileCacheForTesting(): void {
-  cachedIndex = null;
+  cachedFiles.clear();
 }
 
-export const getIndexFileContents = (): string | null => {
-  if (cachedIndex != null) return cachedIndex;
-  const indexFilePath = path.join(BUILD_DIR, 'index.html');
+const readBuildFile = (name: string): string | null => {
+  const cached = cachedFiles.get(name);
+  if (cached != null) return cached;
   try {
-    cachedIndex = fs.readFileSync(indexFilePath, 'utf8');
-    return cachedIndex;
+    const html = fs.readFileSync(path.join(BUILD_DIR, name), 'utf8');
+    cachedFiles.set(name, html);
+    return html;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
       return null;
@@ -27,3 +28,11 @@ export const getIndexFileContents = (): string | null => {
     throw err;
   }
 };
+
+export const getIndexFileContents = (): string | null =>
+  readBuildFile('index.html');
+
+// The home page with its text already in #root, written by
+// web/scripts/prerenderHomePage.ts.
+export const getHomeFileContents = (): string | null =>
+  readBuildFile('home.html');

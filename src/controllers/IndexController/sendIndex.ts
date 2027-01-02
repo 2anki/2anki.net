@@ -1,5 +1,8 @@
 import express from 'express';
-import { getIndexFileContents } from './getIndexFileContents';
+import {
+  getHomeFileContents,
+  getIndexFileContents,
+} from './getIndexFileContents';
 import { getPrerenderedPage } from './getPrerenderedPage';
 import { INDEX_HTML_CACHE_CONTROL } from '../../lib/mountWebBuild';
 import { legalPrerenderFor } from '../../lib/legalPrerender';
@@ -50,7 +53,11 @@ export const sendIndex = (
   cacheControl = INDEX_HTML_CACHE_CONTROL
 ) => {
   response.set('Cache-Control', cacheControl);
-  const html = getPrerenderedPage(requestPath) ?? getIndexFileContents();
+  const showsHomePage = requestPath === HOME_PATH && hasSession === false;
+  const prerendered = showsHomePage
+    ? getHomeFileContents()
+    : getPrerenderedPage(requestPath);
+  const html = prerendered ?? getIndexFileContents();
   if (html == null) {
     response.set('Retry-After', '5');
     return response.status(503).send(BUILD_PENDING_BODY);
