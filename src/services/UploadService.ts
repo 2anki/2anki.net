@@ -1116,7 +1116,7 @@ function documentUploadMayCallAi(
   );
 }
 
-function appDocumentNeedsAgreement(
+function documentNeedsChatAgreement(
   aiProvider: string,
   consentedProvider: CardModelProviderId | null
 ): boolean {
@@ -2257,13 +2257,13 @@ class UploadService {
       const ws = new Workspace(true, 'fs');
       const paying = isPaying(res.locals);
       if (
-        this.uploadEntry(req, res) === 'app' &&
+        this.uploadEntry(req, res) !== 'web' &&
         documentUploadMayCallAi(
           req.files as UploadedFile[],
           settings,
           paying
         ) &&
-        appDocumentNeedsAgreement(
+        documentNeedsChatAgreement(
           aiProvider,
           consentedChatProviderOf(res.locals)
         )
@@ -2848,7 +2848,7 @@ class UploadService {
         } else if (
           jobType === 'upload' &&
           this.canFallBackToClaude(req, ownerId, paying) &&
-          this.appFallbackNeedsAgreement(req, res)
+          this.fallbackNeedsChatAgreement(req, res)
         ) {
           await this.jobRepository.updateJobStatus(
             ws.id,
@@ -3066,7 +3066,7 @@ class UploadService {
     return totalBytes <= AI_FALLBACK_MAX_BYTES;
   }
 
-  private appFallbackNeedsAgreement(
+  private fallbackNeedsChatAgreement(
     req: express.Request,
     res: express.Response
   ): boolean {
@@ -3074,8 +3074,8 @@ class UploadService {
       AGREED_AI_PROVIDER_FIELD
     ];
     return (
-      this.uploadEntry(req, res) === 'app' &&
-      appDocumentNeedsAgreement(
+      this.uploadEntry(req, res) !== 'web' &&
+      documentNeedsChatAgreement(
         typeof agreed === 'string' ? agreed : '',
         consentedChatProviderOf(res.locals)
       )
@@ -3427,7 +3427,7 @@ class UploadService {
       }
       const ownerId = owner != null ? Number(owner) : null;
       if (this.canFallBackToClaude(req, ownerId, paying)) {
-        if (this.appFallbackNeedsAgreement(req, res)) {
+        if (this.fallbackNeedsChatAgreement(req, res)) {
           throw new AiProviderConsentRequiredError();
         }
         track('ai_fallback_triggered', {

@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-02-connector-document-provider-agreement",
+  "date": "2027-01-02",
+  "type": "fix",
+  "title": "Documents sent through the 2anki connector ask you to agree before AI cards go to a new AI provider"
+}

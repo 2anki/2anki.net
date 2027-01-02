@@ -307,6 +307,57 @@ describe('a document from the app that yields no cards with AI left unset', () =
     }
   );
 
+  it.each(
+    otherCompanies.flatMap((stored) =>
+      [{}, agreedInChat('anthropic'), { ai_provider: stored }].map(
+        (agreement) => ({ stored, agreement })
+      )
+    )
+  )(
+    'asks for agreement instead of retrying a connector document with $stored when it was not agreed ($agreement)',
+    async ({ stored, agreement }) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const { res, jobs } = await upload(
+        { subscriber: true, mcp_auth: true, ...agreement },
+        'empty.html',
+        {}
+      );
+
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json).toHaveBeenCalledWith({
+        code: 'consent_required',
+        message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+      });
+      expect(fallbackTracked()).toEqual([]);
+      expect(jobs.create).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+      expect(fakeProviderCalls).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    { stored: null, agreement: {} },
+    { stored: 'anthropic', agreement: {} },
+    { stored: 'gemini', agreement: agreedInChat('gemini') },
+  ])(
+    'still retries a connector document with AI when the account is on $stored and nothing more needs agreeing',
+    async ({ stored, agreement }) => {
+      if (stored != null) storedAiProviderChoices.set(OWNER, stored);
+
+      const { res } = await upload(
+        { subscriber: true, mcp_auth: true, ...agreement },
+        'empty.html',
+        {}
+      );
+
+      expect(res.status).toHaveBeenCalledWith(202);
+      expect(fallbackTracked()).toHaveLength(1);
+    }
+  );
+
   it('still retries with AI for a web upload on an account that chose another company', async () => {
     storedAiProviderChoices.set(OWNER, 'openai');
 
@@ -345,6 +396,56 @@ describe('a document from the app that yields no cards with AI left unset', () =
       expect(fakeProviderCalls).toEqual([]);
       expect(mockStreamFn).not.toHaveBeenCalled();
       expect(mockCreateFn).not.toHaveBeenCalled();
+    },
+    20_000
+  );
+
+  it.each(otherCompanies)(
+    'fails a slow connector document cleanly instead of retrying it with %s',
+    async (stored) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const { res, jobs } = await upload(
+        { subscriber: true, mcp_auth: true },
+        'slides.pptx',
+        {}
+      );
+
+      expect(res.status).toHaveBeenCalledWith(202);
+      await vi.waitFor(
+        () =>
+          expect(jobs.updateJobStatus).toHaveBeenCalledWith(
+            expect.any(String),
+            String(OWNER),
+            'failed',
+            AI_PROVIDER_CONSENT_REQUIRED_MESSAGE
+          ),
+        { timeout: 15_000 }
+      );
+      expect(conversions).toEqual([{ file: 'slides.pptx', ai: false }]);
+      expect(fallbackTracked()).toEqual([]);
+      expect(fakeProviderCalls).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+    },
+    20_000
+  );
+
+  it.each([null, 'anthropic'])(
+    'still retries a slow connector document with AI for an account on %s',
+    async (stored) => {
+      if (stored != null) storedAiProviderChoices.set(OWNER, stored);
+
+      const { jobs } = await upload(
+        { subscriber: true, mcp_auth: true },
+        'slides.pptx',
+        {}
+      );
+
+      await vi.waitFor(() => expect(fallbackTracked()).toHaveLength(1), {
+        timeout: 15_000,
+      });
+      expect(jobs.deleteRunningJob).toHaveBeenCalledTimes(1);
     },
     20_000
   );
