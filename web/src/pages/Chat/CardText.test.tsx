@@ -257,6 +257,23 @@ describe('Chat card formatting', () => {
     expect(container.textContent).not.toContain('<p>');
   });
 
+  it('keeps callback signatures at the start of list items', () => {
+    const first = '<P>(fn: (x: P) => P, x: P): P => fn(x)';
+    const second = '<P>(get: () => P): P => get()';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + first + '</li></ul>',
+            back: '<ul><li>' + second + '</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(first);
+    expect(container.textContent).toContain(second);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

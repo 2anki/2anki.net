@@ -67,7 +67,8 @@ function protectLiteralAngles(text: string): string {
       /^[A-Z]/.test(name) &&
       suffix.startsWith('>') &&
       (followsWord ||
-        (name === 'P' && /^>\s*\([^()\n]*\)\s*(?::[^=\n]+)?=>/.test(suffix)));
+        (name === 'P' &&
+          /^>\s*\((?:[^()\n]*|[^<\n]*)\)\s*(?::[^=\n]+)?=>/.test(suffix)));
     if (
       /^(br|hr|wbr)$/.test(tag) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
