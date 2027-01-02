@@ -191,5 +191,14 @@ describe('a truncated zip whose recovered photo OpenAI refuses, built in per-fil
 
     expect(result.packages.map((pkg) => pkg.cardCount)).toEqual([1]);
     expect(openai.requests).toHaveLength(2);
+    expect(result.warnings).toEqual(
+      expect.arrayContaining([
+        AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+        aiFileFailedWarning('a.md', 'stopped_early'),
+        expect.stringMatching(
+          /^empty\.md could not be converted and was skipped/
+        ),
+      ])
+    );
   }, 60_000);
 });
