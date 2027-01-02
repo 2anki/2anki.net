@@ -161,6 +161,30 @@ describe('the card-writing calls of an account that picked OpenAI', () => {
   );
 
   it.each(surfaces)(
+    '$name records the cost at OpenAI rates, not the Claude fallback',
+    async (surface) => {
+      openai.answers.push(
+        {
+          text: COMPACT_DECK_REPLY,
+          usage: { input_tokens: 120, cached_tokens: 20, output_tokens: 40 },
+        },
+        { text: COMPACT_DECK_REPLY },
+        { text: COMPACT_DECK_REPLY }
+      );
+
+      await Promise.allSettled([surface.run()]);
+
+      const props = usageRecorded()[0]?.[1]?.props;
+      const costAtOpenAIRates: Record<string, number> = {
+        'gpt-6.2-sol': 0.0006,
+        'gpt-6-luna': 0,
+      };
+      expect(Object.keys(costAtOpenAIRates)).toContain(props?.model);
+      expect(props?.cost_usd).toBe(costAtOpenAIRates[String(props?.model)]);
+    }
+  );
+
+  it.each(surfaces)(
     '$name out of OpenAI credit refuses, charges nothing, asks once and never falls back',
     async (surface) => {
       openai.answers.push(OUT_OF_CREDIT_429, OUT_OF_CREDIT_429);
