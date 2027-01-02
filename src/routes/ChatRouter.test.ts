@@ -192,6 +192,16 @@ describe('ChatRouter paid gate', () => {
     expect(mockDeckGenerate).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses a signed-out deck build', async () => {
+    mockLocals = { owner: null, patreon: false, subscriber: false };
+    const response = await post('/api/chat/deck', {
+      deckName: 'd',
+      cards: [{ front: 'f', back: 'b' }],
+    });
+    expect(response.status).toBe(401);
+    expect(mockDeckGenerate).not.toHaveBeenCalled();
+  });
+
   it('lets a free user list conversations', async () => {
     const response = await fetch(`${baseUrl}/api/chat/conversations`);
     expect(response.status).toBe(200);
