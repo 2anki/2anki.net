@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "Nuova chat",
-    "empty": "Ancora nessuna conversazione. Iniziane una qui sotto.",
+    "empty": "Ancora nessuna chat.",
     "closeConversations": "Chiudi le conversazioni",
     "conversations": "Conversazioni",
     "conversationTitle": "Titolo della conversazione",
@@ -19,12 +19,16 @@
     "rename": "Rinomina",
     "delete": "Elimina",
     "justNow": "poco fa",
-    "deleteAllChats": "Elimina tutte le chat"
+    "deleteAllChats": "Elimina tutte le chat",
+    "search": "Cerca nelle chat",
+    "noResults": "Nessuna chat trovata",
+    "loadError": "Impossibile caricare le chat."
   },
   "message": {
     "showLess": "Mostra meno",
     "showFull": "Mostra il messaggio completo",
-    "userMessage": "Messaggio utente"
+    "userMessage": "Messaggio utente",
+    "attached": "File allegato"
   },
   "composer": {
     "writingCards": "Sto scrivendo le tue carte",
@@ -37,17 +41,20 @@
     "remove": "Rimuovi file",
     "attachFiles": "Allega file",
     "attachmentRetention": "Gli allegati vengono conservati per 90 giorni",
-    "studyingPlaceholder": "Cosa stai studiando?",
+    "studyingPlaceholder": "Fai una domanda o incolla gli appunti per creare schede",
     "messageInput": "Campo del messaggio",
     "sendMessage": "Invia il messaggio",
     "fileOnlyPrompt_one": "Crea carte dal file allegato.",
     "fileOnlyPrompt_other": "Crea carte dai file allegati.",
     "region": "Editor della chat con area di rilascio file",
-    "scrollToBottom": "Scorri in fondo"
+    "scrollToBottom": "Scorri in fondo",
+    "followUp": "Fai un’altra domanda o chiedi modifiche",
+    "preparing": "Preparazione dei file"
   },
   "heading": {
     "withFile": "Cosa vuoi fare con questo file?",
-    "studying": "Cosa stai studiando?"
+    "studying": "Cosa stai studiando?",
+    "handoff": "Allega qui il file per permettere alla chat di leggerlo."
   },
   "errors": {
     "cantAttachOne": "Non è possibile allegare {{name}}. Allega un PDF, un'immagine, un documento Word (.docx), uno ZIP o un file Markdown o di testo.",
@@ -70,7 +77,10 @@
     "addTags": "Non siamo riusciti ad aggiungere i tag. Riprova.",
     "deckGenerate": "Non siamo riusciti a generare il mazzo. Riprova.",
     "aiProviderChanged": "Hai cambiato fornitore di IA, quindi questo file non è stato convertito. Caricalo di nuovo.",
-    "aiProviderUnavailable": "Il fornitore di IA che hai scelto non è disponibile al momento. Non sono stati usati crediti. Scegline un altro nella pagina del tuo account."
+    "aiProviderUnavailable": "Il fornitore di IA che hai scelto non è disponibile al momento. Non sono stati usati crediti. Scegline un altro nella pagina del tuo account.",
+    "attachmentEmpty": "Uno o più file non contengono testo leggibile. Invia meno file, allega un PDF o incolla il testo.",
+    "tooLong": "Dividi il messaggio in parti di massimo 100.000 caratteri.",
+    "interrupted": "La risposta si è interrotta. Controlla la cronologia prima di inviare di nuovo."
   },
   "tags": {
     "success_one": "Tag aggiunti a {{count}} carta",

@@ -352,6 +352,7 @@ describe('Swagger Documentation Coverage', () => {
         expect.arrayContaining([
           'consent_required',
           'conversation_not_found',
+          'attachment_empty',
           'server_error',
         ])
       );

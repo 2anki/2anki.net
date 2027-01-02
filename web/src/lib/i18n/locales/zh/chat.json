@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "新对话",
-    "empty": "还没有对话。在下方开始一个吧。",
+    "empty": "暂无聊天。",
     "closeConversations": "关闭对话列表",
     "conversations": "对话",
     "conversationTitle": "对话标题",
@@ -19,12 +19,16 @@
     "rename": "重命名",
     "delete": "删除",
     "justNow": "刚刚",
-    "deleteAllChats": "删除所有对话"
+    "deleteAllChats": "删除所有对话",
+    "search": "搜索聊天",
+    "noResults": "未找到聊天",
+    "loadError": "无法加载聊天记录。"
   },
   "message": {
     "showLess": "收起",
     "showFull": "显示完整消息",
-    "userMessage": "用户消息"
+    "userMessage": "用户消息",
+    "attached": "已附加文件"
   },
   "composer": {
     "writingCards": "正在编写你的卡片",
@@ -37,16 +41,19 @@
     "remove": "移除文件",
     "attachFiles": "添加文件",
     "attachmentRetention": "附件保留 90 天",
-    "studyingPlaceholder": "你在学什么？",
+    "studyingPlaceholder": "提出问题或粘贴笔记来制作卡片",
     "messageInput": "消息输入框",
     "sendMessage": "发送消息",
     "fileOnlyPrompt_other": "根据附件创建闪卡。",
     "region": "带文件拖放区的聊天输入区",
-    "scrollToBottom": "滚动到底部"
+    "scrollToBottom": "滚动到底部",
+    "followUp": "继续提问或说明需要修改的地方",
+    "preparing": "正在准备文件"
   },
   "heading": {
     "withFile": "你想用这个文件做什么？",
-    "studying": "你在学什么？"
+    "studying": "你在学什么？",
+    "handoff": "请在此处附加文件，以便聊天助手读取内容。"
   },
   "errors": {
     "cantAttachOne": "无法添加 {{name}}。请添加 PDF、图片、Word 文档 (.docx)、ZIP、Markdown 或文本文件。",
@@ -67,7 +74,10 @@
     "addTags": "无法添加标签。请重试。",
     "deckGenerate": "无法生成牌组。请重试。",
     "aiProviderChanged": "你更换了 AI 提供方，所以这个文件没有转换。请重新上传。",
-    "aiProviderUnavailable": "你选择的 AI 提供方现在不可用。没有使用积分。请在账户页面另选一个。"
+    "aiProviderUnavailable": "你选择的 AI 提供方现在不可用。没有使用积分。请在账户页面另选一个。",
+    "attachmentEmpty": "部分文件没有可读取的文字。请减少文件数量、附加 PDF 或粘贴文字。",
+    "tooLong": "请将消息拆分为每段不超过 100,000 个字符的内容。",
+    "interrupted": "回复中断。重新发送前请查看聊天记录。"
   },
   "tags": {
     "success_other": "已为 {{count}} 张卡片添加标签",

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TemplateSelector } from '../../components/ChatPanel/TemplateSelector';
+import CardText from './CardText';
+import LayersIcon from '../../components/icons/LayersIcon';
 import DownloadIcon from '../../components/icons/DownloadIcon';
 import {
   type ChatCardTemplate,
@@ -33,6 +35,7 @@ interface CardPreviewProps {
   onAddTags?: () => void;
   isTagging?: boolean;
   suggestedDeckName?: string;
+  deckName?: string;
 }
 
 const MAX_VISIBLE_TAGS = 3;
@@ -69,7 +72,7 @@ function McqRow({ card }: { card: ChatCard }) {
   return (
     <div className={styles.cardPreviewMcqRow}>
       <p className={styles.cardPreviewMcqStem} dir="auto">
-        {card.front}
+        <CardText text={card.front} />
       </p>
       <ol className={styles.cardPreviewMcqOptions}>
         {options.map((opt, i) => (
@@ -84,7 +87,9 @@ function McqRow({ card }: { card: ChatCard }) {
             <span className={styles.cardPreviewMcqOptionLetter}>
               {String.fromCharCode(65 + i)}.
             </span>
-            <span dir="auto">{opt}</span>
+            <span dir="auto">
+              <CardText text={opt} />
+            </span>
             {i === correctIndex && (
               <span
                 className={styles.cardPreviewMcqOptionCheck}
@@ -96,8 +101,11 @@ function McqRow({ card }: { card: ChatCard }) {
           </li>
         ))}
       </ol>
+      <TagChips tags={card.tags ?? []} />
       {card.rationale != null && card.rationale.length > 0 && (
-        <p className={styles.cardPreviewMcqRationale}>{card.rationale}</p>
+        <p className={styles.cardPreviewMcqRationale} dir="auto">
+          <CardText text={card.rationale} />
+        </p>
       )}
     </div>
   );
@@ -131,6 +139,7 @@ export default function CardPreview({
   onAddTags,
   isTagging,
   suggestedDeckName,
+  deckName,
 }: CardPreviewProps) {
   const { t } = useTranslation('chat');
   const [expanded, setExpanded] = useState(false);
@@ -153,7 +162,7 @@ export default function CardPreview({
   const displayTemplate =
     template == null ? template : effectiveTemplateForCards(cards, template);
   const displayCards =
-    template === 'basic-and-reversed' ? expandForReversed(cards) : cards;
+    displayTemplate === 'basic-and-reversed' ? expandForReversed(cards) : cards;
   const allCardsAreMcq =
     displayCards.length > 0 && displayCards.every(isMcqCard);
   const visibleCards = expanded
@@ -171,6 +180,9 @@ export default function CardPreview({
     onAddTags != null && !isRegenerating && !isTagging && !hasTags;
 
   function openNaming() {
+    setDeckNameDraft(
+      savedName ?? suggestedDeckName ?? t('cardPreview.untitledDeck')
+    );
     setSaveState('naming');
     setShowHint(true);
   }
@@ -199,6 +211,7 @@ export default function CardPreview({
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter' && !isImeComposing(e)) {
+      e.preventDefault();
       commitSave();
     } else if (e.key === 'Escape') {
       cancelNaming();
@@ -208,31 +221,49 @@ export default function CardPreview({
   const cardLabel = t('cardPreview.card', { count: displayCards.length });
   const switchLabel = template == null ? null : templateSwitchLabel(template);
 
+  const selector =
+    displayTemplate != null && onTemplateChange != null ? (
+      <TemplateSelector
+        value={displayTemplate}
+        onChange={onTemplateChange}
+        disabled={
+          templateDisabled === true ||
+          isRegenerating === true ||
+          isTagging === true ||
+          isSaving
+        }
+      />
+    ) : null;
+  if (displayCards.length === 0) {
+    return isRegenerating && switchLabel ? (
+      <p className={styles.cardPreviewSwitchHint} role="status">
+        {switchLabel}
+      </p>
+    ) : (
+      selector
+    );
+  }
+
   return (
-    <div className={styles.cardPreview}>
+    <div className={styles.cardPreview} data-hj-suppress>
       <div className={styles.cardPreviewHeader}>
-        {displayCards.length > 0 && (
+        <div className={styles.deckSummary}>
+          <LayersIcon width={18} height={18} />
+          {deckName && <strong dir="auto">{deckName}</strong>}
           <span className={styles.cardPreviewCount}>
             <span className={styles.cardPreviewCountNumber}>
               {displayCards.length}
             </span>{' '}
             {cardLabel}
           </span>
-        )}
-
-        {displayTemplate != null && onTemplateChange != null && (
-          <TemplateSelector
-            value={displayTemplate}
-            onChange={onTemplateChange}
-            disabled={templateDisabled === true || isRegenerating === true}
-          />
-        )}
-
+        </div>
+        {selector}
         {showAddTagsButton && (
           <button
             type="button"
             className={styles.cardPreviewAddTags}
             onClick={onAddTags}
+            disabled={templateDisabled || isSaving}
           >
             {t('cardPreview.addTags')}
           </button>
@@ -244,13 +275,14 @@ export default function CardPreview({
             className={styles.cardPreviewSave}
             aria-label={t('cardPreview.downloadDeck')}
             onClick={openNaming}
+            disabled={isTagging}
           >
-            <DownloadIcon width={13} height={13} />
+            <DownloadIcon width={16} height={16} />
             {t('cardPreview.downloadDeck')}
           </button>
         )}
 
-        {saveState === 'naming' && (
+        {saveState === 'naming' && !isRegenerating && (
           <div className={styles.renameRow}>
             <input
               ref={inputRef}
@@ -267,7 +299,9 @@ export default function CardPreview({
               type="button"
               className={styles.renameSave}
               onClick={commitSave}
-              disabled={deckNameDraft.trim().length === 0 || isSaving}
+              disabled={
+                sanitizeFilename(deckNameDraft.trim()).length === 0 || isSaving
+              }
               aria-busy={isSaving}
             >
               {t('cardPreview.save')}
@@ -283,7 +317,7 @@ export default function CardPreview({
             {showHint && (
               <p className={styles.renameHint}>
                 {t('cardPreview.renameHint', {
-                  count: cards.length,
+                  count: displayCards.length,
                   filename:
                     sanitizeFilename(deckNameDraft.trim()) ||
                     t('cardPreview.untitledDeck'),
@@ -347,14 +381,18 @@ export default function CardPreview({
                       {t('cardPreview.front')}
                     </span>
                   )}
-                  <span dir="auto">{card.front}</span>
+                  <span dir="auto">
+                    <CardText text={card.front} />
+                  </span>
                 </div>
                 {!hideBackColumn && (
                   <div className={styles.cardPreviewBack}>
                     <span className={styles.cardPreviewMobileLabel}>
                       {t('cardPreview.back')}
                     </span>
-                    <span dir="auto">{card.back}</span>
+                    <span dir="auto">
+                      <CardText text={card.back} />
+                    </span>
                   </div>
                 )}
                 {hasTags && (
@@ -383,6 +421,7 @@ export default function CardPreview({
         <button
           type="button"
           className={styles.cardPreviewExpandBtn}
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
         >
           {expanded

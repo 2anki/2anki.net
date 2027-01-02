@@ -125,7 +125,7 @@ async function send(...files: Express.Multer.File[]) {
   return { events, stream };
 }
 
-describe('ChatController.sendMessage with an attachment nested too deeply', () => {
+describe('ChatController.sendMessage attachment extraction', () => {
   beforeEach(() => {
     resetAiSpendClaims();
     resetInflightReservations();
@@ -137,6 +137,21 @@ describe('ChatController.sendMessage with an attachment nested too deeply', () =
   afterEach(() => {
     vi.restoreAllMocks();
   });
+
+  it.each([
+    attachment('notes.txt', 'text/plain', Buffer.alloc(0)),
+    zipOfPages({}),
+    zipOfPages({ 'notes.md': '    ' }),
+  ])(
+    'returns attachment_empty for $originalname without asking the model',
+    async (file) => {
+      const { events, stream } = await send(file);
+      expect(events).toEqual([
+        { event: 'error', data: { type: 'attachment_empty' } },
+      ]);
+      expect(stream).not.toHaveBeenCalled();
+    }
+  );
 
   it('says so for an HTML page inside a zip and asks nothing of Claude', async () => {
     const { events, stream } = await send(zipOf(pageNestedTooDeeply()));

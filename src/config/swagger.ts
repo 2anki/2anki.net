@@ -648,6 +648,10 @@ export const swaggerOptions: swaggerJsdoc.Options = {
                     ],
                   },
                 },
+                deckName: {
+                  type: 'string',
+                  description: 'Suggested deck name for the generated cards.',
+                },
                 contentBefore: {
                   type: 'string',
                   description: 'Prose that appeared before the cards block.',
@@ -694,6 +698,15 @@ export const swaggerOptions: swaggerJsdoc.Options = {
                   required: ['type'],
                   properties: {
                     type: { type: 'string', enum: ['mcq_extraction_failed'] },
+                  },
+                },
+                {
+                  type: 'object',
+                  description:
+                    'An attachment yielded no readable text. No message was saved. Replace the file or paste the text.',
+                  required: ['type'],
+                  properties: {
+                    type: { type: 'string', enum: ['attachment_empty'] },
                   },
                 },
                 {

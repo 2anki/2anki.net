@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "New chat",
-    "empty": "No conversations yet. Start one below.",
+    "empty": "No chats yet.",
     "closeConversations": "Close conversations",
     "conversations": "Conversations",
     "conversationTitle": "Conversation title",
@@ -19,12 +19,16 @@
     "rename": "Rename",
     "delete": "Delete",
     "justNow": "just now",
-    "deleteAllChats": "Delete all chats"
+    "deleteAllChats": "Delete all chats",
+    "search": "Search chats",
+    "noResults": "No chats found",
+    "loadError": "Couldn't load your chats."
   },
   "message": {
     "showLess": "Show less",
     "showFull": "Show full message",
-    "userMessage": "User message"
+    "userMessage": "User message",
+    "attached": "File attached"
   },
   "composer": {
     "writingCards": "Writing your cards",
@@ -37,17 +41,20 @@
     "remove": "Remove file",
     "attachFiles": "Attach files",
     "attachmentRetention": "Attachments are kept for 90 days",
-    "studyingPlaceholder": "What are you studying?",
+    "studyingPlaceholder": "Ask a question or paste notes to make cards",
     "messageInput": "Message input",
     "sendMessage": "Send message",
     "fileOnlyPrompt_one": "Create flashcards from the attached file.",
     "fileOnlyPrompt_other": "Create flashcards from the attached files.",
     "region": "Chat composer with file drop zone",
-    "scrollToBottom": "Scroll to bottom"
+    "scrollToBottom": "Scroll to bottom",
+    "followUp": "Ask a follow-up or request changes",
+    "preparing": "Preparing files"
   },
   "heading": {
     "withFile": "What would you like to do with this file?",
-    "studying": "What are you studying?"
+    "studying": "What are you studying?",
+    "handoff": "Attach the file here if you want Chat to read it."
   },
   "errors": {
     "cantAttachOne": "Can't attach {{name}}. Attach a PDF, image, Word document (.docx), ZIP, Markdown, or text file.",
@@ -70,7 +77,10 @@
     "addTags": "Couldn't add tags. Try again.",
     "deckGenerate": "Couldn't generate the deck. Try again.",
     "aiProviderChanged": "You changed AI provider, so this file wasn't converted. Upload it again.",
-    "aiProviderUnavailable": "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page."
+    "aiProviderUnavailable": "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page.",
+    "attachmentEmpty": "One or more files had no readable text. Try fewer files, attach a PDF, or paste the text.",
+    "tooLong": "Split your message into parts of 100,000 characters or fewer.",
+    "interrupted": "The reply was interrupted. Check your chat history before sending again."
   },
   "tags": {
     "success_one": "Tags added to {{count}} card",

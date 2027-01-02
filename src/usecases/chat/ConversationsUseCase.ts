@@ -26,6 +26,8 @@ export interface ConversationMessageView {
   content: string;
   created_at: Date;
   cards?: ChatCard[];
+  hadAttachments?: boolean;
+  deckName?: string;
   contentBefore?: string;
   contentAfter?: string;
 }
@@ -61,16 +63,25 @@ function hydrateMessages(
 ): ConversationMessageView[] {
   const forbidCloze = templateForbidsCloze(conv.templateSlug);
   return conv.messages.map((m) => {
+    const message = {
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      created_at: m.created_at,
+    };
     if (m.role !== 'assistant') {
-      return m;
+      return m.hadBinaryAttachments || m.attachmentText != null
+        ? { ...message, hadAttachments: true }
+        : message;
     }
-    const { cards, contentBefore, contentAfter } = extractCards(
+    const { cards, contentBefore, contentAfter, deckName } = extractCards(
       m.content,
       true,
       forbidCloze
     );
     return {
-      ...m,
+      ...message,
+      ...(deckName != null ? { deckName } : {}),
       ...(cards != null ? { cards } : {}),
       ...(contentBefore != null ? { contentBefore } : {}),
       ...(contentAfter != null ? { contentAfter } : {}),

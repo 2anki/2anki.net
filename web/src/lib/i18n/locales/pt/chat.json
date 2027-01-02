@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "Nova conversa",
-    "empty": "Nenhuma conversa ainda. Comece uma abaixo.",
+    "empty": "Ainda não há conversas.",
     "closeConversations": "Fechar conversas",
     "conversations": "Conversas",
     "conversationTitle": "Título da conversa",
@@ -19,12 +19,16 @@
     "rename": "Renomear",
     "delete": "Excluir",
     "justNow": "agora mesmo",
-    "deleteAllChats": "Excluir todos os chats"
+    "deleteAllChats": "Excluir todos os chats",
+    "search": "Pesquisar conversas",
+    "noResults": "Nenhuma conversa encontrada",
+    "loadError": "Não foi possível carregar suas conversas."
   },
   "message": {
     "showLess": "Mostrar menos",
     "showFull": "Mostrar mensagem inteira",
-    "userMessage": "Mensagem do usuário"
+    "userMessage": "Mensagem do usuário",
+    "attached": "Arquivo anexado"
   },
   "composer": {
     "writingCards": "Escrevendo seus cartões",
@@ -37,17 +41,20 @@
     "remove": "Remover arquivo",
     "attachFiles": "Anexar arquivos",
     "attachmentRetention": "Os anexos são mantidos por 90 dias",
-    "studyingPlaceholder": "O que você está estudando?",
+    "studyingPlaceholder": "Faça uma pergunta ou cole suas anotações para criar cartões",
     "messageInput": "Campo de mensagem",
     "sendMessage": "Enviar mensagem",
     "fileOnlyPrompt_one": "Crie cartões a partir do arquivo anexado.",
     "fileOnlyPrompt_other": "Crie cartões a partir dos arquivos anexados.",
     "region": "Compositor de chat com zona de soltar arquivos",
-    "scrollToBottom": "Rolar até o fim"
+    "scrollToBottom": "Rolar até o fim",
+    "followUp": "Faça outra pergunta ou peça alterações",
+    "preparing": "Preparando arquivos"
   },
   "heading": {
     "withFile": "O que você gostaria de fazer com este arquivo?",
-    "studying": "O que você está estudando?"
+    "studying": "O que você está estudando?",
+    "handoff": "Anexe o arquivo aqui para que o chat possa lê-lo."
   },
   "errors": {
     "cantAttachOne": "Não é possível anexar {{name}}. Anexe um PDF, uma imagem, um documento do Word (.docx), um ZIP ou um arquivo Markdown ou de texto.",
@@ -70,7 +77,10 @@
     "addTags": "Não foi possível adicionar as tags. Tente de novo.",
     "deckGenerate": "Não foi possível gerar o baralho. Tente de novo.",
     "aiProviderChanged": "Você mudou de provedor de IA, então este arquivo não foi convertido. Envie-o de novo.",
-    "aiProviderUnavailable": "O provedor de IA que você escolheu não está disponível agora. Nenhum crédito foi usado. Escolha outro na página da sua conta."
+    "aiProviderUnavailable": "O provedor de IA que você escolheu não está disponível agora. Nenhum crédito foi usado. Escolha outro na página da sua conta.",
+    "attachmentEmpty": "Um ou mais arquivos não tinham texto legível. Envie menos arquivos, anexe um PDF ou cole o texto.",
+    "tooLong": "Divida a mensagem em partes de até 100.000 caracteres.",
+    "interrupted": "A resposta foi interrompida. Confira o histórico antes de enviar novamente."
   },
   "tags": {
     "success_one": "Tags adicionadas a {{count}} cartão",

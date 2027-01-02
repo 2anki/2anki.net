@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "Nieuwe chat",
-    "empty": "Nog geen gesprekken. Begin er hieronder een.",
+    "empty": "Nog geen chats.",
     "closeConversations": "Gesprekken sluiten",
     "conversations": "Gesprekken",
     "conversationTitle": "Gesprekstitel",
@@ -19,12 +19,16 @@
     "rename": "Hernoemen",
     "delete": "Verwijderen",
     "justNow": "zojuist",
-    "deleteAllChats": "Alle chats verwijderen"
+    "deleteAllChats": "Alle chats verwijderen",
+    "search": "Chats doorzoeken",
+    "noResults": "Geen chats gevonden",
+    "loadError": "Je chats konden niet worden geladen."
   },
   "message": {
     "showLess": "Minder tonen",
     "showFull": "Volledig bericht tonen",
-    "userMessage": "Gebruikersbericht"
+    "userMessage": "Gebruikersbericht",
+    "attached": "Bestand bijgevoegd"
   },
   "composer": {
     "writingCards": "Je kaarten schrijven",
@@ -37,17 +41,20 @@
     "remove": "Bestand verwijderen",
     "attachFiles": "Bestanden bijvoegen",
     "attachmentRetention": "Bijlagen worden 90 dagen bewaard",
-    "studyingPlaceholder": "Wat ben je aan het leren?",
+    "studyingPlaceholder": "Stel een vraag of plak je notities om kaarten te maken",
     "messageInput": "Berichtinvoer",
     "sendMessage": "Bericht versturen",
     "fileOnlyPrompt_one": "Maak kaarten van het bijgevoegde bestand.",
     "fileOnlyPrompt_other": "Maak kaarten van de bijgevoegde bestanden.",
     "region": "Chatvenster met bestandssleepzone",
-    "scrollToBottom": "Naar beneden scrollen"
+    "scrollToBottom": "Naar beneden scrollen",
+    "followUp": "Stel een vervolgvraag of vraag om wijzigingen",
+    "preparing": "Bestanden voorbereiden"
   },
   "heading": {
     "withFile": "Wat wil je met dit bestand doen?",
-    "studying": "Wat ben je aan het leren?"
+    "studying": "Wat ben je aan het leren?",
+    "handoff": "Voeg het bestand hier toe zodat Chat het kan lezen."
   },
   "errors": {
     "cantAttachOne": "Kan {{name}} niet bijvoegen. Voeg een PDF, afbeelding, Word-document (.docx), ZIP-, Markdown- of tekstbestand toe.",
@@ -70,7 +77,10 @@
     "addTags": "Kon geen tags toevoegen. Probeer het opnieuw.",
     "deckGenerate": "Kon het deck niet genereren. Probeer het opnieuw.",
     "aiProviderChanged": "Je bent van AI-aanbieder gewisseld, dus dit bestand is niet omgezet. Upload het opnieuw.",
-    "aiProviderUnavailable": "De AI-aanbieder die je koos is nu niet beschikbaar. Er is geen tegoed gebruikt. Kies een andere op je accountpagina."
+    "aiProviderUnavailable": "De AI-aanbieder die je koos is nu niet beschikbaar. Er is geen tegoed gebruikt. Kies een andere op je accountpagina.",
+    "attachmentEmpty": "Een of meer bestanden bevatten geen leesbare tekst. Verstuur minder bestanden, voeg een pdf toe of plak de tekst.",
+    "tooLong": "Verdeel je bericht in delen van maximaal 100.000 tekens.",
+    "interrupted": "Het antwoord is onderbroken. Controleer je chatgeschiedenis voordat je het bericht opnieuw verstuurt."
   },
   "tags": {
     "success_one": "Tags toegevoegd aan {{count}} kaart",

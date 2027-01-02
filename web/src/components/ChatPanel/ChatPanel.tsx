@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
@@ -51,6 +58,8 @@ export interface ChatCard {
 }
 
 export interface Message {
+  hadAttachments?: boolean;
+  deckName?: string;
   role: 'user' | 'assistant';
   content: string;
   contentBefore?: string;
@@ -59,6 +68,7 @@ export interface Message {
 }
 
 interface ApiDonePayload {
+  deckName?: string;
   content: string;
   conversationId: number;
   contentBefore?: string;
@@ -73,6 +83,8 @@ interface ApiErrorPayload {
     | 'consent_required'
     | 'attachments_not_replayable'
     | 'regenerate_unanswered_turn'
+    | 'attachment_empty'
+    | 'mcq_extraction_failed'
     | 'attachment_unreadable'
     | 'attachment_busy'
     | 'attachment_nested_too_deeply'
@@ -185,7 +197,7 @@ export async function consumeSseEvents(
     if (done) break;
 
     buffer += decoder.decode(value, { stream: true });
-    const events = buffer.split('\n\n');
+    const events = buffer.split(/\r?\n\r?\n/);
     buffer = events.pop() ?? '';
 
     for (const rawEvent of events) {
@@ -322,7 +334,13 @@ function UserMessage({
       <div
         className={`${styles.userBubble} ${isLong && !expanded ? styles.userBubbleClamped : ''}`}
       >
-        {message.content}
+        <span dir="auto">{message.content}</span>
+        {message.hadAttachments && (
+          <span className={styles.sentFile}>
+            <DocumentIcon width={15} height={15} />
+            {t('message.attached')}
+          </span>
+        )}
       </div>
       {isLong && (
         <button
@@ -342,6 +360,7 @@ function messageDeckName(
   message: Message,
   conversationTitle?: string
 ): string | undefined {
+  if (message.deckName?.trim()) return message.deckName;
   const messageText = [
     message.contentBefore,
     message.content,
@@ -357,7 +376,6 @@ function AssistantMessage({
   onSave,
   template,
   onTemplateChange,
-  showSelectorWithoutCards,
   templateDisabled,
   isRegenerating,
   onAddTags,
@@ -368,7 +386,6 @@ function AssistantMessage({
   onSave?: (cards: ChatCard[], deckName: string) => Promise<void> | void;
   template?: ChatCardTemplate;
   onTemplateChange?: (slug: ChatCardTemplate) => void;
-  showSelectorWithoutCards?: boolean;
   templateDisabled?: boolean;
   isRegenerating?: boolean;
   onAddTags?: () => void;
@@ -376,18 +393,13 @@ function AssistantMessage({
   conversationTitle?: string;
 }) {
   const hasCards = message.cards != null && message.cards.length > 0;
-  const selectorOnlyPreview =
-    showSelectorWithoutCards === true && !hasCards && onTemplateChange != null;
-  const showCardPreview =
-    (hasCards && onSave != null) ||
-    isRegenerating === true ||
-    selectorOnlyPreview;
+  const showCardPreview = hasCards || isRegenerating;
   return (
     <div className={styles.assistantRow}>
       {message.contentBefore != null && (
         <AssistantMarkdown>{message.contentBefore}</AssistantMarkdown>
       )}
-      {message.cards == null && !isRegenerating && (
+      {!hasCards && !isRegenerating && (
         <AssistantMarkdown>{message.content}</AssistantMarkdown>
       )}
       {showCardPreview && (
@@ -404,6 +416,7 @@ function AssistantMessage({
           isRegenerating={isRegenerating}
           onAddTags={onAddTags}
           isTagging={isTagging}
+          deckName={message.deckName}
           suggestedDeckName={messageDeckName(message, conversationTitle)}
         />
       )}
@@ -449,6 +462,9 @@ function StreamingMessage({
 }
 
 interface ComposerProps {
+  controls: ReactNode;
+  preparing: boolean;
+  isFollowUp: boolean;
   inputValue: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
@@ -465,6 +481,9 @@ interface ComposerProps {
 }
 
 function ComposerPill({
+  controls,
+  preparing,
+  isFollowUp,
   inputValue,
   onChange,
   onSubmit,
@@ -487,7 +506,14 @@ function ComposerPill({
   const hasContent =
     inputValue.trim().length > 0 ||
     attachedFiles.filter((c) => c.state === 'idle').length > 0;
-  const canSend = hasContent && !disabled;
+  const canSend = hasContent && !disabled && !preparing;
+
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }, [inputValue, textareaRef]);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Escape') {
@@ -586,12 +612,34 @@ function ComposerPill({
           </span>
         </div>
       )}
+      <textarea
+        ref={textareaRef}
+        className={styles.textarea}
+        value={inputValue}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={t(
+          isFollowUp ? 'composer.followUp' : 'composer.studyingPlaceholder'
+        )}
+        disabled={disabled}
+        dir="auto"
+        onPaste={(e) => {
+          if (e.clipboardData.files.length && !disabled && !preparing) {
+            e.preventDefault();
+            onAttach(Array.from(e.clipboardData.files));
+          }
+        }}
+        rows={1}
+        aria-label={t('composer.messageInput')}
+      />
       <div className={styles.composerRow}>
         <button
           type="button"
           className={styles.attachBtn}
           aria-label={t('composer.attachFiles')}
-          disabled={disabled || attachedFiles.length >= MAX_FILE_COUNT}
+          disabled={
+            disabled || preparing || attachedFiles.length >= MAX_FILE_COUNT
+          }
           onClick={() => fileInputRef.current?.click()}
         >
           <svg
@@ -600,26 +648,21 @@ function ComposerPill({
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
+            <path d="m20 11.5-8.4 8.4a6 6 0 0 1-8.5-8.5L12 2.6a4 4 0 0 1 5.7 5.7l-8.8 8.8a2 2 0 0 1-2.8-2.8l8-8" />
           </svg>
+          <span>{t('composer.attachFiles')}</span>
         </button>
-        <textarea
-          ref={textareaRef}
-          className={styles.textarea}
-          value={inputValue}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={t('composer.studyingPlaceholder')}
-          disabled={disabled}
-          rows={1}
-          aria-label={t('composer.messageInput')}
-        />
+        {controls}
+        {preparing && (
+          <span className={styles.preparing} role="status">
+            {t('composer.preparing')}
+          </span>
+        )}
         <input
           ref={fileInputRef}
           type="file"
@@ -734,9 +777,8 @@ export default function ChatPanel({
     number | null
   >(initialConversationId ?? null);
   const [messages, setMessages] = useState<Message[]>(initialMessages ?? []);
-  const [conversationTitle, setConversationTitle] = useState(
-    initialTitle ?? ''
-  );
+  const [generatedTitle, setGeneratedTitle] = useState('');
+  const conversationTitle = initialTitle || generatedTitle;
   const [activeTemplate, setActiveTemplate] = useState<ChatCardTemplate>(
     initialTemplateSlug ?? DEFAULT_TEMPLATE
   );
@@ -759,40 +801,31 @@ export default function ChatPanel({
   const [aiCreditsExhausted, setAiCreditsExhausted] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [chips, setChips] = useState<AttachmentChip[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const preparingRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
   const [userScrolledAway, setUserScrolledAway] = useState(false);
 
-  const bottomRef = useRef<HTMLDivElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const lastSavedDraftRef = useRef<string>('');
+  const lastSavedDraftRef = useRef(
+    initialConversationId == null ? '' : (initialPrompt ?? '')
+  );
 
-  useEffect(() => {
+  // Follow new turns, including tall previews, until the reader scrolls up.
+  // Keep scrolling local to this panel, which can also appear on Upload.
+  const followLatest = useRef(true);
+  useLayoutEffect(() => {
     const el = messageListRef.current;
-    if (el == null) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distanceFromBottom < 120) {
-      bottomRef.current?.scrollIntoView({
-        behavior: streamingText.length > 0 ? 'auto' : 'smooth',
-      });
-      setUserScrolledAway(false);
-    }
+    if (el && followLatest.current) el.scrollTop = el.scrollHeight;
   }, [messages, isLoading, streamingText]);
 
-  useEffect(() => {
-    const el = messageListRef.current;
-    if (el == null) return;
-
-    function handleScroll() {
-      if (el == null) return;
-      const distanceFromBottom =
-        el.scrollHeight - el.scrollTop - el.clientHeight;
-      setUserScrolledAway(distanceFromBottom > 80);
-    }
-
-    el.addEventListener('scroll', handleScroll, { passive: true });
-    return () => el.removeEventListener('scroll', handleScroll);
-  }, []);
+  function handleScroll(e: React.UIEvent<HTMLDivElement>) {
+    const el = e.currentTarget;
+    const away = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    followLatest.current = !away;
+    setUserScrolledAway(away);
+  }
 
   useEffect(() => {
     if (activeConversationId == null) return;
@@ -803,8 +836,8 @@ export default function ChatPanel({
       patch(`/api/chat/conversations/${conversationId}/draft`, {
         content: draft.length === 0 ? null : draft,
       })
-        .then(() => {
-          lastSavedDraftRef.current = draft;
+        .then((res) => {
+          if (res.ok) lastSavedDraftRef.current = draft;
         })
         .catch(() => {});
     }, DRAFT_DEBOUNCE_MS);
@@ -812,11 +845,17 @@ export default function ChatPanel({
   }, [inputValue, activeConversationId]);
 
   const readyChips = chips.filter((c) => c.state === 'idle');
-  const hasAssistantTurn = messages.some((m) => m.role === 'assistant');
+  const lastAssistantIdx = findLastAssistantIdx(messages);
+  const lastCardsIdx = findLastAssistantWithCardsIdx(messages);
+  const selectorInComposer =
+    lastAssistantIdx < 0 || lastAssistantIdx !== lastCardsIdx;
   const canSend =
-    (inputValue.trim().length > 0 || readyChips.length > 0) && !isLoading;
+    (inputValue.trim().length > 0 || readyChips.length > 0) &&
+    !isLoading &&
+    !preparing;
 
   async function addFiles(picked: File[]) {
+    if (preparingRef.current || isLoading) return;
     setNetworkError(null);
 
     const incoming = picked.map(withAttachmentType);
@@ -848,7 +887,18 @@ export default function ChatPanel({
       return;
     }
 
-    const files = await Promise.all(incoming.map(compressImageForUpload));
+    preparingRef.current = true;
+    setPreparing(true);
+    let files: File[];
+    try {
+      files = await Promise.all(incoming.map(compressImageForUpload));
+    } catch {
+      setNetworkError(t('errors.attachmentEmpty'));
+      return;
+    } finally {
+      preparingRef.current = false;
+      setPreparing(false);
+    }
 
     const oversized = files.find((f) => f.size > MAX_FILE_BYTES);
     if (oversized != null) {
@@ -899,7 +949,12 @@ export default function ChatPanel({
   }
 
   async function sendMessage(rawContent: string) {
-    if (!rawContent.trim() && readyChips.length === 0) return;
+    if (preparingRef.current || (!rawContent.trim() && readyChips.length === 0))
+      return;
+    if (rawContent.trim().length > 100_000) {
+      setNetworkError(t('errors.tooLong'));
+      return;
+    }
     if (userLocals?.user?.id != null && !hasConsented) {
       setShowConsentModal(true);
       return;
@@ -910,7 +965,11 @@ export default function ChatPanel({
     });
     const content = resolveOutgoingContent(rawContent, readyChips.length, t);
 
-    const userMessage: Message = { role: 'user', content };
+    const userMessage: Message = {
+      role: 'user',
+      content,
+      hadAttachments: readyChips.length > 0,
+    };
     const nextMessages = [...messages, userMessage];
     setMessages(nextMessages);
     setInputValue('');
@@ -919,6 +978,7 @@ export default function ChatPanel({
     setAiCreditsExhausted(false);
     setIsLoading(true);
     setStreamingText('');
+    followLatest.current = true;
     setUserScrolledAway(false);
 
     const history = messages
@@ -1002,6 +1062,7 @@ export default function ChatPanel({
       const assistantMessage: Message = {
         role: 'assistant',
         content: result.content,
+        deckName: result.deckName,
         contentBefore: result.contentBefore,
         contentAfter: result.contentAfter,
         cards: result.cards,
@@ -1009,12 +1070,25 @@ export default function ChatPanel({
       setMessages((prev) => [...prev, assistantMessage]);
       setStreamingText('');
       setActiveConversationId(result.conversationId);
+      const title = content.replace(/\s+/g, ' ').trim();
       const provisionalTitle =
-        content.length > 60 ? `${content.slice(0, 60).trimEnd()}…` : content;
-      setConversationTitle((prev) =>
-        prev.trim().length > 0 ? prev : provisionalTitle
+        title.length > 60 ? title.slice(0, 60).trimEnd() + '…' : title;
+      const fileTitle =
+        activeConversationId == null &&
+        !rawContent.trim() &&
+        sentChips.length > 0
+          ? result.deckName?.trim()
+          : undefined;
+      setGeneratedTitle((prev) => prev || fileTitle || provisionalTitle);
+      onConversationCreated?.(
+        result.conversationId,
+        fileTitle || provisionalTitle
       );
-      onConversationCreated?.(result.conversationId, provisionalTitle);
+      if (fileTitle) {
+        patch('/api/chat/conversations/' + result.conversationId, {
+          title: fileTitle,
+        }).catch(() => {});
+      }
       adoptProducedTemplate(result.cards, result.conversationId);
       if (result.cards != null && result.cards.length > 0) {
         onCardsGenerated?.(result.cards);
@@ -1023,6 +1097,22 @@ export default function ChatPanel({
 
     const handleSseError = (data: string) => {
       const err = JSON.parse(data) as ApiErrorPayload;
+      // These rejections happen before a message is stored. Keep its files
+      // and prompt together so a retry never sends the prompt alone.
+      if (
+        err.type === 'attachment_empty' ||
+        err.type === 'attachment_unreadable' ||
+        err.type === 'attachment_busy' ||
+        err.type === 'attachment_nested_too_deeply' ||
+        err.type === 'ai_credits_exhausted' ||
+        err.type === 'ai_provider_unavailable'
+      ) {
+        restoreUnsentSubmission();
+      }
+      if (err.type === 'attachment_empty') {
+        setNetworkError(t('errors.attachmentEmpty'));
+        return;
+      }
       if (err.type === 'ai_credits_exhausted') {
         setAiCreditsExhausted(true);
         refetchUserLocals();
@@ -1058,7 +1148,10 @@ export default function ChatPanel({
       setNetworkError(t('errors.send'));
     };
 
+    let completed = false;
     const dispatchSseEvent = (eventType: string, data: string) => {
+      if (completed) return;
+      if (eventType === 'done' || eventType === 'error') completed = true;
       if (eventType === 'token') return handleSseToken(data);
       if (eventType === 'done') return handleSseDone(data);
       if (eventType === 'error') return handleSseError(data);
@@ -1066,8 +1159,11 @@ export default function ChatPanel({
 
     try {
       await consumeSseEvents(response.body, dispatchSseEvent);
+      if (!completed) {
+        setNetworkError(t('errors.interrupted'));
+      }
     } catch {
-      setNetworkError(t('errors.send'));
+      setNetworkError(t('errors.interrupted'));
     } finally {
       setIsLoading(false);
       setStreamingText('');
@@ -1266,6 +1362,7 @@ export default function ChatPanel({
             ? {
                 role: 'assistant',
                 content: result.content,
+                deckName: result.deckName,
                 contentBefore: result.contentBefore,
                 contentAfter: result.contentAfter,
                 cards: result.cards,
@@ -1318,7 +1415,10 @@ export default function ChatPanel({
       setNetworkError(t('errors.rebuild'));
     };
 
+    let completed = false;
     const dispatchRegenEvent = (eventType: string, data: string) => {
+      if (completed) return;
+      if (eventType === 'done' || eventType === 'error') completed = true;
       if (eventType === 'token') return handleRegenToken(data);
       if (eventType === 'done') return handleRegenDone(data);
       if (eventType === 'error') return handleRegenError(data);
@@ -1326,6 +1426,9 @@ export default function ChatPanel({
 
     try {
       await consumeSseEvents(response.body, dispatchRegenEvent);
+      if (!completed) {
+        setNetworkError(t('errors.rebuild'));
+      }
     } catch {
       setNetworkError(t('errors.rebuild'));
     } finally {
@@ -1379,6 +1482,20 @@ export default function ChatPanel({
   );
 
   const composerProps: ComposerProps = {
+    preparing,
+    isFollowUp: hasMessages,
+    controls: (
+      <>
+        {selectorInComposer && (
+          <TemplateSelector
+            value={activeTemplate}
+            onChange={handleTemplateChange}
+            disabled={isLoading || taggingIdx != null}
+          />
+        )}
+        {providerPill}
+      </>
+    ),
     inputValue,
     onChange: setInputValue,
     onSubmit: () => {
@@ -1397,11 +1514,13 @@ export default function ChatPanel({
   };
 
   function scrollToBottom() {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    followLatest.current = true;
+    const el = messageListRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
     setUserScrolledAway(false);
   }
 
-  const showScrollPill = userScrolledAway && isLoading;
+  const showScrollPill = userScrolledAway;
 
   const aiCreditsExhaustedKey = aiCreditsExhaustedCopyKey(userLocals?.locals);
 
@@ -1431,20 +1550,47 @@ export default function ChatPanel({
           <div className={styles.emptyState}>
             {paying ? (
               <>
+                <svg
+                  className={styles.studyMark}
+                  width="72"
+                  height="56"
+                  viewBox="0 0 72 56"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="7"
+                    y="12"
+                    width="45"
+                    height="33"
+                    rx="6"
+                    transform="rotate(-13 29 28)"
+                    fill="var(--color-primary-light)"
+                  />
+                  <g transform="rotate(7 42 30)">
+                    <rect
+                      x="19"
+                      y="11"
+                      width="46"
+                      height="34"
+                      rx="6"
+                      fill="var(--color-bg-primary)"
+                    />
+                    <path d="M29 23h26M29 29h17M29 35h11" />
+                  </g>
+                </svg>
                 <h2 className={styles.emptyHeading}>
                   {cameFromUpload
                     ? t('heading.withFile')
                     : t('heading.studying')}
                 </h2>
+                {cameFromUpload && chips.length === 0 && (
+                  <p className={styles.fileHint}>{t('heading.handoff')}</p>
+                )}
                 <div className={styles.emptyComposer}>
-                  <div className={styles.composerTemplateRow}>
-                    <TemplateSelector
-                      value={activeTemplate}
-                      onChange={handleTemplateChange}
-                      disabled={isLoading}
-                    />
-                    {providerPill}
-                  </div>
                   <ComposerPill {...composerProps} />
                   {networkError != null && (
                     <p className={styles.networkError} role="alert">
@@ -1468,68 +1614,66 @@ export default function ChatPanel({
           </div>
         ) : (
           <>
-            <div className={styles.messageList} ref={messageListRef}>
+            <div
+              className={styles.messageList}
+              ref={messageListRef}
+              onScroll={handleScroll}
+            >
               <div className={styles.messageListInner} aria-live="polite">
-                {(() => {
-                  const lastCardsIdx = findLastAssistantWithCardsIdx(messages);
-                  const lastAssistantIdx = findLastAssistantIdx(messages);
-                  return messages.map((m, i) => {
-                    if (m.role === 'user') {
-                      return (
-                        <UserMessage
-                          key={i}
-                          message={m}
-                          expanded={expandedUserMessages.has(i)}
-                          onToggleExpand={() => {
-                            setExpandedUserMessages((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(i)) {
-                                next.delete(i);
-                              } else {
-                                next.add(i);
-                              }
-                              return next;
-                            });
-                          }}
-                        />
-                      );
-                    }
-                    const showTemplateSelector =
-                      i === lastAssistantIdx || i === regeneratingIdx;
+                {messages.map((m, i) => {
+                  if (m.role === 'user') {
                     return (
-                      <AssistantMessage
+                      <UserMessage
                         key={i}
                         message={m}
-                        onSave={handleSaveAsDeck}
-                        template={
-                          showTemplateSelector ? activeTemplate : undefined
-                        }
-                        onTemplateChange={
-                          showTemplateSelector
-                            ? handleTemplateChange
-                            : undefined
-                        }
-                        showSelectorWithoutCards={showTemplateSelector}
-                        templateDisabled={isLoading}
-                        isRegenerating={i === regeneratingIdx}
-                        onAddTags={
-                          i === lastCardsIdx
-                            ? () => handleAddTags(i)
-                            : undefined
-                        }
-                        isTagging={i === taggingIdx}
-                        conversationTitle={conversationTitle}
+                        expanded={expandedUserMessages.has(i)}
+                        onToggleExpand={() => {
+                          setExpandedUserMessages((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(i)) {
+                              next.delete(i);
+                            } else {
+                              next.add(i);
+                            }
+                            return next;
+                          });
+                        }}
                       />
                     );
-                  });
-                })()}
+                  }
+                  const showTemplateSelector =
+                    paying &&
+                    ((i === lastAssistantIdx && !selectorInComposer) ||
+                      i === regeneratingIdx);
+                  return (
+                    <AssistantMessage
+                      key={i}
+                      message={m}
+                      onSave={handleSaveAsDeck}
+                      template={
+                        showTemplateSelector ? activeTemplate : undefined
+                      }
+                      onTemplateChange={
+                        showTemplateSelector ? handleTemplateChange : undefined
+                      }
+                      templateDisabled={isLoading || taggingIdx != null}
+                      isRegenerating={i === regeneratingIdx}
+                      onAddTags={
+                        paying && i === lastCardsIdx
+                          ? () => handleAddTags(i)
+                          : undefined
+                      }
+                      isTagging={i === taggingIdx}
+                      conversationTitle={conversationTitle}
+                    />
+                  );
+                })}
                 {isLoading && regeneratingIdx == null && (
                   <StreamingMessage
                     streamingText={streamingText}
                     isCardStreaming={isCardStreaming}
                   />
                 )}
-                <div ref={bottomRef} />
               </div>
             </div>
 
@@ -1562,18 +1706,6 @@ export default function ChatPanel({
             <div className={styles.inputArea}>
               {paying ? (
                 <>
-                  {(!hasAssistantTurn || signedIn) && (
-                    <div className={styles.composerTemplateRow}>
-                      {!hasAssistantTurn && (
-                        <TemplateSelector
-                          value={activeTemplate}
-                          onChange={handleTemplateChange}
-                          disabled={isLoading}
-                        />
-                      )}
-                      {providerPill}
-                    </div>
-                  )}
                   <ComposerPill {...composerProps} />
                 </>
               ) : (

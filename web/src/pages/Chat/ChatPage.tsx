@@ -23,6 +23,8 @@ interface ApiConversationDetailMessage {
   cards?: { front: string; back: string }[];
   contentBefore?: string;
   contentAfter?: string;
+  hadAttachments?: boolean;
+  deckName?: string;
 }
 
 interface ApiConversationDetailResponse {
@@ -44,8 +46,28 @@ interface PanelSeed {
   title: string;
 }
 
+type PageError =
+  | { key: 'page.loadError'; id: number }
+  | { key: 'page.renameError' | 'page.deleteError' | 'page.deleteAllError' };
+
+function mergeHistory(
+  current: ConversationSummary[],
+  incoming: ConversationSummary[]
+) {
+  const ids = new Set(current.map((chat) => chat.id));
+  return [...current, ...incoming.filter((chat) => !ids.has(chat.id))];
+}
+
+async function updateSucceeded(request: Promise<Response | null>) {
+  try {
+    return (await request)?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
 export default function ChatPage() {
-  const { t } = useTranslation('chat');
+  const { t } = useTranslation(['chat', 'errors']);
   const [searchParams] = useSearchParams();
   const cameFromUpload = searchParams.get('from') === 'upload';
   const uploadFilename = searchParams.get('filename');
@@ -56,9 +78,9 @@ export default function ChatPage() {
     : '';
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [activeConversationId, setActiveConversationId] = useState<
-    number | null
-  >(null);
+  const [historyStatus, setHistoryStatus] = useState<
+    'loading' | 'ready' | 'error'
+  >('loading');
   const [panelSeed, setPanelSeed] = useState<PanelSeed>({
     key: 'new',
     conversationId: null,
@@ -67,21 +89,53 @@ export default function ChatPage() {
     templateSlug: null,
     title: '',
   });
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const activeConversationId = panelSeed.conversationId;
+  const activeTitle =
+    conversations.find((c) => c.id === activeConversationId)?.title ??
+    panelSeed.title;
+  const [error, setError] = useState<PageError | null>(null);
   const selectionRef = useRef(0);
-  const pendingSelectionIdRef = useRef<number | null>(null);
+  const [pendingId, setPendingId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const drawerOpener = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    if (!sidebarOpen) {
+      drawerOpener.current?.focus();
+      drawerOpener.current = null;
+      return;
+    }
+    const desktop = window.matchMedia?.('(min-width: 1024px)');
+    function closeOnDesktop() {
+      if (desktop.matches) setSidebarOpen(false);
+    }
+    desktop?.addEventListener?.('change', closeOnDesktop);
+    return () => desktop?.removeEventListener?.('change', closeOnDesktop);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    if (historyStatus !== 'loading') return;
+    let cancelled = false;
     get('/api/chat/conversations', { redirect: false })
       .then((data: ApiConversationsResponse | undefined) => {
+        if (cancelled) return;
         if (data != null && Array.isArray(data.conversations)) {
-          setConversations(data.conversations);
+          setConversations((current) =>
+            mergeHistory(current, data.conversations)
+          );
+          setHistoryStatus('ready');
+        } else {
+          setHistoryStatus('error');
         }
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {
+        if (!cancelled) setHistoryStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [historyStatus]);
 
   function upsertConversation(id: number, title: string): void {
     setConversations((prev) => {
@@ -90,6 +144,7 @@ export default function ChatPage() {
       if (existing != null) {
         return [{ ...existing, updatedAt }, ...prev.filter((c) => c.id !== id)];
       }
+      if (activeConversationId === id || id == null) return prev;
       return [{ id, title, updatedAt }, ...prev];
     });
   }
@@ -97,29 +152,36 @@ export default function ChatPage() {
   async function handleSelectConversation(id: number) {
     setSidebarOpen(false);
     const selection = ++selectionRef.current;
-    pendingSelectionIdRef.current = null;
-    setLoadError(null);
+    setError(null);
+    setPendingId(null);
     if (id === activeConversationId) return;
-    pendingSelectionIdRef.current = id;
+    setPendingId(id);
     const isCurrentSelection = () => selection === selectionRef.current;
     try {
       const data = (await get(`/api/chat/conversations/${id}`, {
         redirect: false,
       })) as ApiConversationDetailResponse | undefined;
-      if (data == null || !isCurrentSelection()) return;
+      if (!isCurrentSelection()) return;
+      if (data?.id !== id || !Array.isArray(data.messages)) {
+        setError({ key: 'page.loadError', id });
+        return;
+      }
       const loaded: Message[] = data.messages.map((m) => ({
         role: m.role,
         content: m.content,
         ...(m.cards == null ? {} : { cards: m.cards }),
         ...(m.contentBefore == null ? {} : { contentBefore: m.contentBefore }),
         ...(m.contentAfter == null ? {} : { contentAfter: m.contentAfter }),
+        ...(m.hadAttachments == null
+          ? {}
+          : { hadAttachments: m.hadAttachments }),
+        ...(m.deckName == null ? {} : { deckName: m.deckName }),
       }));
       const validSlug = CHAT_TEMPLATE_OPTIONS.find(
         (o) => o.slug === data.templateSlug
       );
-      setActiveConversationId(id);
       setPanelSeed({
-        key: `conv-${id}`,
+        key: `conv-${selection}`,
         conversationId: id,
         messages: loaded,
         draft: data.draft ?? '',
@@ -128,15 +190,16 @@ export default function ChatPage() {
         title: data.title ?? '',
       });
     } catch {
-      if (isCurrentSelection()) setLoadError(t('page.loadError'));
+      if (isCurrentSelection()) setError({ key: 'page.loadError', id });
     } finally {
-      if (isCurrentSelection()) pendingSelectionIdRef.current = null;
+      if (isCurrentSelection()) setPendingId(null);
     }
   }
 
   function cancelPendingSelection() {
     selectionRef.current++;
-    pendingSelectionIdRef.current = null;
+    setPendingId(null);
+    setError(null);
   }
 
   function handleNewConversation() {
@@ -146,39 +209,43 @@ export default function ChatPage() {
 
   function showNewChat() {
     setSidebarOpen(false);
-    setActiveConversationId(null);
     setPanelSeed({
-      key: `new-${Date.now()}`,
+      key: `new-${selectionRef.current}`,
       conversationId: null,
       messages: [],
       draft: '',
       templateSlug: null,
       title: '',
     });
-    setLoadError(null);
+    setError(null);
   }
 
   async function handleRenameConversation(id: number, title: string) {
-    const previous = conversations;
+    const previous = conversations.find((c) => c.id === id);
+    if (previous == null || previous.title === title) return;
+    setError(null);
     setConversations((prev) =>
       prev.map((c) => (c.id === id ? { ...c, title } : c))
     );
-    try {
-      const response = await patch(`/api/chat/conversations/${id}`, { title });
-      if (!response.ok) {
-        setConversations(previous);
-        setLoadError(t('page.renameError'));
-      }
-    } catch {
-      setConversations(previous);
-      setLoadError(t('page.renameError'));
-    }
+    const saved = await updateSucceeded(
+      patch(`/api/chat/conversations/${id}`, { title })
+    );
+    if (saved) return;
+    setConversations((current) =>
+      current.map((chat) =>
+        chat.id === id && chat.title === title
+          ? { ...chat, title: previous.title }
+          : chat
+      )
+    );
+    setError({ key: 'page.renameError' });
+    setSidebarOpen(false);
   }
 
   async function handleDeleteConversation(id: number) {
-    const previous = conversations;
+    const removed = conversations.filter((c) => c.id === id);
+    setError(null);
     setConversations((prev) => prev.filter((c) => c.id !== id));
-    const pendingId = pendingSelectionIdRef.current;
     const anotherChatIsLoading = pendingId != null && pendingId !== id;
     if (id === activeConversationId && anotherChatIsLoading) {
       showNewChat();
@@ -187,46 +254,41 @@ export default function ChatPage() {
     } else if (id === pendingId) {
       cancelPendingSelection();
     }
-    try {
-      const response = await del(`/api/chat/conversations/${id}`, {
-        redirect: false,
-      });
-      if (response == null) return;
-      if (!response.ok) {
-        setConversations(previous);
-        setLoadError(t('page.deleteError'));
-      }
-    } catch {
-      setConversations(previous);
-      setLoadError(t('page.deleteError'));
-    }
+    const deleted = await updateSucceeded(
+      del(`/api/chat/conversations/${id}`, { redirect: false })
+    );
+    if (deleted) return;
+    setConversations((current) =>
+      mergeHistory(current, removed).sort((a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt)
+      )
+    );
+    setError({ key: 'page.deleteError' });
+    setSidebarOpen(false);
   }
 
   async function handleDeleteAllConversations() {
     const previous = conversations;
     setConversations([]);
     handleNewConversation();
-    try {
-      const response = await del('/api/chat/conversations', {
-        redirect: false,
-      });
-      if (response == null) return;
-      if (!response.ok) {
-        setConversations(previous);
-        setLoadError(t('page.deleteAllError'));
-        return;
-      }
+    const deleted = await updateSucceeded(
+      del('/api/chat/conversations', { redirect: false })
+    );
+    if (deleted) {
       track('chat_all_conversations_deleted', { count: previous.length });
-    } catch {
-      setConversations(previous);
-      setLoadError(t('page.deleteAllError'));
+      return;
     }
+    setConversations((current) => mergeHistory(current, previous));
+    setError({ key: 'page.deleteAllError' });
   }
 
   return (
     <div className={styles.layout} data-hj-suppress>
       <ConversationsSidebar
         conversations={conversations}
+        historyStatus={historyStatus}
+        onRetry={() => setHistoryStatus('loading')}
+        pendingId={pendingId}
         activeId={activeConversationId}
         onSelect={handleSelectConversation}
         onNew={handleNewConversation}
@@ -236,12 +298,15 @@ export default function ChatPage() {
         isOpen={sidebarOpen}
         onClose={closeSidebar}
       />
-      <div className={styles.container}>
+      <div className={styles.container} inert={sidebarOpen}>
         <div className={styles.mobileBar}>
           <button
             type="button"
             className={styles.mobileBarBtn}
-            onClick={() => setSidebarOpen(true)}
+            onClick={(event) => {
+              drawerOpener.current = event.currentTarget;
+              setSidebarOpen(true);
+            }}
             aria-haspopup="dialog"
             aria-expanded={sidebarOpen}
             aria-controls="conversations-sidebar"
@@ -257,9 +322,7 @@ export default function ChatPage() {
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
+              <path d="M3 11a9 9 0 1 1 2.5 7.25M3 5v6h6M12 7v5l3 2" />
             </svg>
             {t('page.pastChats')}
           </button>
@@ -268,34 +331,61 @@ export default function ChatPage() {
             className={styles.mobileBarNew}
             onClick={handleNewConversation}
           >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M8 2v12M2 8h12" />
+            </svg>
             {t('page.newChat')}
           </button>
         </div>
-        {loadError != null && (
-          <p
-            style={{
-              color: 'var(--color-danger)',
-              padding: '0 1.5rem',
-              fontSize: 'var(--text-sm)',
-            }}
-          >
-            {loadError}
-          </p>
+        {pendingId != null && (
+          <div role="status" className={styles.loading}>
+            {t('errors:skeleton.loading')}
+          </div>
+        )}
+        {error != null && (
+          <div role="alert" className={styles.error}>
+            {t(error.key)}
+            {error.key === 'page.loadError' && (
+              <button
+                type="button"
+                onClick={() => handleSelectConversation(error.id)}
+              >
+                {t('composer.retry')}
+              </button>
+            )}
+          </div>
         )}
         <ChatPanel
           key={panelSeed.key}
           initialPrompt={panelSeed.draft}
-          cameFromUpload={cameFromUpload}
+          cameFromUpload={cameFromUpload && panelSeed.key === 'new'}
           initialConversationId={panelSeed.conversationId}
           initialMessages={panelSeed.messages}
           initialTemplateSlug={panelSeed.templateSlug}
-          initialTitle={panelSeed.title}
+          initialTitle={activeTitle}
           onConversationCreated={(id, title) => {
             upsertConversation(id, title);
-            setActiveConversationId(id);
+            setPanelSeed((current) =>
+              current.key === panelSeed.key
+                ? { ...current, conversationId: id }
+                : current
+            );
           }}
           onConversationNotFound={() => {
-            setActiveConversationId(null);
+            setPanelSeed((current) =>
+              current.key === panelSeed.key
+                ? { ...current, conversationId: null, title: '' }
+                : current
+            );
           }}
           onMessageSent={cancelPendingSelection}
         />

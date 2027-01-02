@@ -1,0 +1,70 @@
+import '@testing-library/jest-dom';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import CardPreview from './CardPreview';
+
+describe('Chat card formatting', () => {
+  it('previews readings, entities, line breaks and emphasis on both sides', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ruby>今日<rt>こんにち</rt></ruby>は<br>1 < 2',
+            back: '<b>Hello</b> &amp; good afternoon',
+          },
+        ]}
+      />
+    );
+    expect(container.querySelector('ruby rt')?.textContent).toBe('こんにち');
+    expect(container.querySelector('br')).not.toBeNull();
+    expect(container.textContent).toContain('1 < 2');
+    expect(screen.getByText('Hello').tagName).toBe('B');
+    expect(container.textContent).toContain('Hello & good afternoon');
+  });
+
+  it('never copies active elements, attributes or links from quiz fields', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front:
+              '<strong onclick="bad()">Stem</strong><script>bad()</script>',
+            back: '',
+            correctIndex: 0,
+            options: [
+              '<a href="https://example.test"><i>A</i></a>',
+              '<img src="/bad" />B',
+              'C',
+              'D',
+            ],
+            rationale:
+              '<ruby style="color:red">字<rt>じ</rt></ruby><iframe src="/bad"></iframe>',
+            tags: ['kanji'],
+          },
+        ]}
+      />
+    );
+    expect(
+      container.querySelector('img,script,iframe,a,[onclick],ruby[style]')
+    ).toBeNull();
+    expect(container.textContent).not.toContain('bad()');
+    expect(screen.getByText('A').tagName).toBe('I');
+    expect(container.querySelector('ruby rt')?.textContent).toBe('じ');
+    expect(screen.getByText('kanji')).toBeInTheDocument();
+  });
+
+  it('preserves comparison operators and type parameters', () => {
+    render(<CardPreview cards={[{ front: 'a<b', back: 'List<T>' }]} />);
+    expect(screen.getByText('a<b')).toBeInTheDocument();
+    expect(screen.getByText('List<T>')).toBeInTheDocument();
+  });
+
+  it('keeps escaped examples as text', () => {
+    const { container } = render(
+      <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
+    );
+    expect(container.querySelector('b')).toBeNull();
+    expect(screen.getByText('<b>')).toBeInTheDocument();
+    expect(screen.getByText('x < y')).toBeInTheDocument();
+  });
+});

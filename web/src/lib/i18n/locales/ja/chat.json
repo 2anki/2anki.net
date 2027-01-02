@@ -11,7 +11,7 @@
   },
   "sidebar": {
     "newChat": "新しいチャット",
-    "empty": "まだ会話がありません。下から始めましょう。",
+    "empty": "まだチャットはありません。",
     "closeConversations": "会話を閉じる",
     "conversations": "会話",
     "conversationTitle": "会話のタイトル",
@@ -19,12 +19,16 @@
     "rename": "名前を変更",
     "delete": "削除",
     "justNow": "たった今",
-    "deleteAllChats": "すべてのチャットを削除"
+    "deleteAllChats": "すべてのチャットを削除",
+    "search": "チャットを検索",
+    "noResults": "該当するチャットがありません",
+    "loadError": "チャットを読み込めませんでした。"
   },
   "message": {
     "showLess": "折りたたむ",
     "showFull": "メッセージ全体を表示",
-    "userMessage": "ユーザーのメッセージ"
+    "userMessage": "ユーザーのメッセージ",
+    "attached": "ファイルを添付しました"
   },
   "composer": {
     "writingCards": "カードを作成しています",
@@ -37,16 +41,19 @@
     "remove": "ファイルを削除",
     "attachFiles": "ファイルを添付",
     "attachmentRetention": "添付ファイルの保存期間は90日です",
-    "studyingPlaceholder": "何を勉強していますか？",
+    "studyingPlaceholder": "質問するか、カードにしたいノートを貼り付けてください",
     "messageInput": "メッセージ入力",
     "sendMessage": "メッセージを送信",
     "fileOnlyPrompt_other": "添付ファイルからカードを作成してください。",
     "region": "ファイルドロップゾーン付きのチャット入力欄",
-    "scrollToBottom": "一番下へスクロール"
+    "scrollToBottom": "一番下へスクロール",
+    "followUp": "続けて質問するか、変更点を伝えてください",
+    "preparing": "ファイルを準備中"
   },
   "heading": {
     "withFile": "このファイルで何をしますか？",
-    "studying": "何を勉強していますか？"
+    "studying": "何を勉強していますか？",
+    "handoff": "チャットでファイルの内容を読み取るには、ここに添付してください。"
   },
   "errors": {
     "cantAttachOne": "{{name}} は添付できません。PDF、画像、Word 文書 (.docx)、ZIP、Markdown、テキストファイルを添付してください。",
@@ -67,7 +74,10 @@
     "addTags": "タグを追加できませんでした。もう一度お試しください。",
     "deckGenerate": "デッキを生成できませんでした。もう一度お試しください。",
     "aiProviderChanged": "AI プロバイダーを変更したため、このファイルは変換されませんでした。もう一度アップロードしてください。",
-    "aiProviderUnavailable": "選んだ AI プロバイダーは今は使えません。クレジットは使われていません。アカウントページで別のプロバイダーを選んでください。"
+    "aiProviderUnavailable": "選んだ AI プロバイダーは今は使えません。クレジットは使われていません。アカウントページで別のプロバイダーを選んでください。",
+    "attachmentEmpty": "テキストを読み取れないファイルがあります。ファイルを減らすか、PDF を添付するか、テキストを貼り付けてください。",
+    "tooLong": "メッセージを 10 万文字以内に分けてください。",
+    "interrupted": "回答が中断されました。再送信する前にチャット履歴を確認してください。"
   },
   "tags": {
     "success_other": "{{count}} 枚のカードにタグを追加しました",

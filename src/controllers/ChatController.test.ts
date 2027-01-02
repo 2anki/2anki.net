@@ -468,6 +468,30 @@ describe('ChatController.sendMessage — expanded attachment types', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
+  it('accepts a UTF-8 character crossing the 8192-byte boundary', async () => {
+    const { execute, controller, res } = buildMocks();
+    execute.mockResolvedValueOnce({ content: 'ok', conversationId: 1 });
+    const file = makeFile({
+      mimetype: 'text/plain',
+      originalname: 'notes.txt',
+      buffer: Buffer.from('a'.repeat(8191) + '字'),
+    });
+    await controller.sendMessage(buildReq({}, [file]), res);
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects invalid UTF-8 beyond the first 8192 bytes', async () => {
+    const { execute, controller, res } = buildMocks();
+    const file = makeFile({
+      mimetype: 'text/plain',
+      originalname: 'notes.txt',
+      buffer: Buffer.concat([Buffer.alloc(8192, 'a'), Buffer.from([0xff])]),
+    });
+    await controller.sendMessage(buildReq({}, [file]), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('rejects a declared .txt that contains binary NUL bytes', async () => {
     const { controller, res } = buildMocks();
     const file = makeFile({
