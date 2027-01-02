@@ -16,6 +16,10 @@ import {
 } from '../../src/lib/claude/providers/geminiCardModel';
 import { getGeminiClient } from '../../src/lib/claude/providers/geminiClient';
 import {
+  createMistralCardModelProvider,
+  type MistralCardModelDeps,
+} from '../../src/lib/claude/providers/mistralCardModel';
+import {
   createOpenAICardModelProvider,
   type OpenAICardModelDeps,
 } from '../../src/lib/claude/providers/openaiCardModel';
@@ -132,6 +136,27 @@ export function createQualityCheckGeminiProvider(
   };
 }
 
+export function createQualityCheckMistralProvider(
+  apiKey: string,
+  deps: MistralCardModelDeps = {}
+): QualityCheckProvider {
+  const sendCounts = new AsyncLocalStorage<SendCount>();
+  const send = deps.fetch ?? ((input, init) => globalThis.fetch(input, init));
+  const provider = createMistralCardModelProvider(apiKey, {
+    alertOutOfCredit: noOpsEmail,
+    ...deps,
+    fetch: (input, init) => {
+      const count = sendCounts.getStore();
+      if (count != null) count.sends += 1;
+      return send(input, init);
+    },
+  });
+  return {
+    ...provider,
+    countSends: (count, work) => sendCounts.run(count, work),
+  };
+}
+
 export const QUALITY_CHECK_PROVIDERS = new Map<
   CardModelProviderId,
   () => QualityCheckProvider
@@ -139,6 +164,10 @@ export const QUALITY_CHECK_PROVIDERS = new Map<
   [
     'anthropic',
     () => createQualityCheckAnthropicProvider(getAnthropicClient()),
+  ],
+  [
+    'mistral',
+    () => createQualityCheckMistralProvider(process.env.MISTRAL_API_KEY ?? ''),
   ],
   ['openai', () => createQualityCheckOpenAIProvider(getOpenAIClient())],
   ['gemini', () => createQualityCheckGeminiProvider(getGeminiClient())],

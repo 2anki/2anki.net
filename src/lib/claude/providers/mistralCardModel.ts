@@ -34,7 +34,7 @@ import type { ClaudeUsage } from '../pricing';
 const MISTRAL_CHAT_COMPLETIONS_URL =
   'https://api.mistral.ai/v1/chat/completions';
 const REQUEST_TIMEOUT_MS = 600_000;
-const MAX_ATTEMPTS = 3;
+export const MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 1000;
 
 type Fetch = (
