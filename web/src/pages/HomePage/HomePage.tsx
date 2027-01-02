@@ -13,6 +13,11 @@ import { useAiGift } from '../../lib/hooks/useAiGift';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { hasSessionHint } from '../../lib/sessionHint';
+import {
+  AI_FLAG_KEY,
+  storedCardSetting,
+  useAiSwitchMarker,
+} from '../../lib/data_layer/aiConsent';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
 import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
@@ -24,7 +29,6 @@ import { HomeFaq } from './HomeFaq';
 import { HomeLinks } from './HomeLinks';
 import styles from './HomePage.module.css';
 
-const AI_FLAG_KEY = 'claude-ai-flashcards';
 const AI_CHOICE_SURFACE = '/';
 const DROP_PANEL_ID = 'home-drop';
 
@@ -48,8 +52,12 @@ export function HomePage({
   const gift = useAiGift(false);
   const [notesTarget, setNotesTarget] = useState<HTMLElement | null>(null);
   const [aiFlag, setAiFlag] = useState(
-    () => globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true'
+    () => storedCardSetting(AI_FLAG_KEY) === 'true'
   );
+  const aiSwitch = useAiSwitchMarker();
+  useEffect(() => {
+    setAiFlag(storedCardSetting(AI_FLAG_KEY) === 'true');
+  }, [aiSwitch]);
   const aiOn = localsLoaded && aiFlag;
   const aiChoiceOn = userLocalsLoading ? aiFlag : aiOn;
   const aiChoiceShown = userLocalsLoading ? !hasSessionHint() : localsLoaded;

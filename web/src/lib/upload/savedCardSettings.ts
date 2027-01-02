@@ -1,3 +1,4 @@
+import { storedCardSetting } from '../data_layer/aiConsent';
 import { CARD_OPTION_KEYS } from '../data_layer/userPreferencesSync';
 import { PDF_FALLBACK_OPTION } from './pdfFallback';
 
@@ -11,11 +12,9 @@ export const SAVED_CARD_SETTING_KEYS: readonly string[] = [
 ];
 
 export function savedCardSettings(): Record<string, string> {
-  const storage = globalThis.localStorage;
-  if (storage == null) return {};
   const settings: Record<string, string> = {};
   for (const key of SAVED_CARD_SETTING_KEYS) {
-    const value = storage.getItem(key);
+    const value = storedCardSetting(key);
     if (value != null) settings[key] = value;
   }
   return settings;

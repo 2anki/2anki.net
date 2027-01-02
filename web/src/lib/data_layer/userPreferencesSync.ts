@@ -1,6 +1,12 @@
 import i18n, { LANGUAGE_STORAGE_KEY } from '../i18n';
 import { hasSessionHint } from '../sessionHint';
 import { UNAUTHORIZED } from '../backend/http';
+import {
+  aiSessionProvider,
+  isAiSettingForAnotherProvider,
+  isUnconfirmedAiSetting,
+  keepAccountAiSettingProvider,
+} from './aiConsent';
 
 export const CARD_OPTION_KEYS = [
   'deckName',
@@ -69,6 +75,7 @@ const MIGRATE_URL = '/api/users/me/preferences/migrate';
 export const ANKI_WEB_ACK_KEY = 'ankify_anki_web_acknowledged';
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let aiChoiceHeldBack = false;
 
 export function cancelPendingSync(): void {
   if (debounceTimer != null) {
@@ -77,11 +84,17 @@ export function cancelPendingSync(): void {
   }
 }
 
-function collectCardOptions(): Record<string, string> {
+function collectCardOptionsToSync(): Record<string, string> {
   const result: Record<string, string> = {};
   for (const key of CARD_OPTION_KEYS) {
     const value = localStorage.getItem(key);
-    if (value != null) {
+    if (value == null) continue;
+    if (isUnconfirmedAiSetting(key, value)) {
+      aiChoiceHeldBack = true;
+    } else if (
+      aiSessionProvider() == null ||
+      !isAiSettingForAnotherProvider(key)
+    ) {
       result[key] = value;
     }
   }
@@ -89,12 +102,14 @@ function collectCardOptions(): Record<string, string> {
 }
 
 function collectPreferencesBody(): Record<string, unknown> {
-  const cardOptions = collectCardOptions();
+  const cardOptions = collectCardOptionsToSync();
   const theme = localStorage.getItem('2anki-theme');
   const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
   const body: Record<string, unknown> = {};
   if (Object.keys(cardOptions).length > 0) {
     body.cardOptions = cardOptions;
+    const agreedAiProvider = aiSessionProvider();
+    if (agreedAiProvider != null) body.agreedAiProvider = agreedAiProvider;
   }
   if (theme != null) {
     body.theme = theme;
@@ -127,6 +142,12 @@ export function scheduleSync(): void {
       // silent — next save will retry
     }
   }, 500);
+}
+
+export function syncHeldBackAiChoice(): void {
+  if (!aiChoiceHeldBack) return;
+  aiChoiceHeldBack = false;
+  scheduleSync();
 }
 
 export async function syncPreferencesNow(): Promise<boolean> {
@@ -181,12 +202,13 @@ export async function hydrateFromServer(): Promise<void> {
   try {
     const res = await fetch(PREFERENCES_URL, { credentials: 'include' });
     if (!res.ok) return;
-    const { cardOptions, theme, language, ankiWebAcknowledgedAt } =
+    const { cardOptions, aiProvider, theme, language, ankiWebAcknowledgedAt } =
       await res.json();
     if (cardOptions != null && typeof cardOptions === 'object') {
       for (const [key, value] of Object.entries(cardOptions)) {
         if (typeof value === 'string' && key !== WORD_LAYOUT_PREFERENCE_KEY) {
           localStorage.setItem(key, value);
+          keepAccountAiSettingProvider(key, aiProvider);
         }
       }
     }
@@ -208,7 +230,7 @@ export async function hydrateFromServer(): Promise<void> {
 }
 
 export async function migrateToServer(): Promise<void> {
-  const cardOptions = collectCardOptions();
+  const cardOptions = collectCardOptionsToSync();
   const theme = localStorage.getItem('2anki-theme');
   const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
   const body: Record<string, unknown> = {};

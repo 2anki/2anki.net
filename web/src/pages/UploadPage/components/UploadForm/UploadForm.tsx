@@ -23,7 +23,16 @@ import {
   isTooLargeUploadCode,
 } from '../../../../components/IosAppLink/IosAppLink';
 import handleRedirect from '../../../../lib/handleRedirect';
-import { aiProviderCompany } from '../../../../lib/aiProvider/aiProviders';
+import {
+  aiProviderCompany,
+  currentAiProviderId,
+  offeredAiProviderIds,
+  type AiProviderId,
+} from '../../../../lib/aiProvider/aiProviders';
+import {
+  aiProviderSaveSettled,
+  aiProviderSaving,
+} from '../../../../lib/aiProvider/aiProviderSave';
 import {
   getStoredPassToken,
   storePassToken,
@@ -65,7 +74,14 @@ import {
   type GiftHandoff,
 } from '../../../../lib/aiGift/giftHandoff';
 import { giftOfferOf } from '../../../../lib/backend/aiGift';
-import { AI_CHOICE_AT_KEY } from '../../../../lib/data_layer/aiChoice';
+import {
+  AI_CHOICE_AT_KEY,
+  applyStoredAiChoice,
+} from '../../../../lib/data_layer/aiChoice';
+import {
+  aiSessionProvider,
+  aiSwitchMarker,
+} from '../../../../lib/data_layer/aiConsent';
 import { BuyCreditsButton } from '../../../../components/BuyCreditsButton/BuyCreditsButton';
 import { SessionCta } from '../../../../components/SessionCta/SessionCta';
 import { InAppBrowserNotice } from '../../../../components/InAppBrowserNotice/InAppBrowserNotice';
@@ -253,6 +269,7 @@ interface UploadFormProps {
   holdChosenFiles?: (files: File[]) => boolean;
   deckHeadingLevel?: 2 | 3;
   idleNotesTarget?: HTMLElement | null;
+  onConvertingChange?: (converting: boolean) => void;
 }
 
 const REJECTED_FALLBACK =
@@ -715,6 +732,9 @@ const OTHER_PDF_LAYOUT = new Map<PdfFallbackMode, PdfFallbackMode>([
 // refuses it under any other session: 'none' for a visitor who was signed
 // out. Files whose sender is unknown are never sent back.
 const KEPT_OWNER_FIELD = 'kept-owner';
+// The company whose name was on the page when the person sent the file. The
+// server runs no AI when the account uses another one by then.
+const AGREED_AI_PROVIDER_FIELD = 'ai-provider';
 
 function senderField(owner: number | null): string {
   return owner === null ? 'none' : String(owner);
@@ -764,6 +784,14 @@ interface KeptFiles {
 }
 
 const NO_KEPT_FILES: KeptFiles = { files: [], owner: null };
+
+interface AiConsent {
+  provider: AiProviderId;
+  switchMarker: string | null;
+}
+
+const sameAiConsent = (a: AiConsent, b: AiConsent): boolean =>
+  a.provider === b.provider && a.switchMarker === b.switchMarker;
 
 interface KeptResend {
   formData: FormData;
@@ -894,6 +922,7 @@ function UploadForm({
   holdChosenFiles,
   deckHeadingLevel = 2,
   idleNotesTarget,
+  onConvertingChange,
 }: Readonly<UploadFormProps>) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -935,13 +964,15 @@ function UploadForm({
   // goes out, so a resend whose account check outlives the screen it was
   // tapped on is dropped.
   const screenEpochRef = useRef(0);
-  const [claudeResendHeld, setClaudeResendHeld] = useState(false);
+  const [claudeResendHeld, setClaudeResendHeld] = useState<
+    'unconfirmed' | 'companyChanged' | null
+  >(null);
   // Files whose sender the page never learned are not sent back; the screen
   // says why and offers to choose the file again.
   const [senderUnknown, setSenderUnknown] = useState(false);
   const moveScreenOn = () => {
     screenEpochRef.current += 1;
-    setClaudeResendHeld(false);
+    setClaudeResendHeld(null);
     setSenderUnknown(false);
   };
   // The resend button whose account check is running: it reads "Checking
@@ -953,6 +984,10 @@ function UploadForm({
   } | null>(null);
   const resendPending = resendTapped != null;
   const lastFormDataRef = useRef<FormData | null>(null);
+  const lastSentAiConsentRef = useRef<AiConsent>({
+    provider: 'anthropic',
+    switchMarker: null,
+  });
   const [waitingForDeck, setWaitingForDeck] = useState(false);
   const stopWaitingRef = useRef<(() => void) | null>(null);
   const uploadProgress = useUploadProgress();
@@ -1190,6 +1225,21 @@ function UploadForm({
   const queryClient = useQueryClient();
   const isAuthenticated = userLocals?.user?.id != null;
   const currentOwnerId = userLocals?.user?.id ?? null;
+  const aiProviderId = currentAiProviderId(userLocals?.aiProviders);
+  const aiConsentOnPage = (): AiConsent => ({
+    provider: aiProviderId,
+    switchMarker: aiSwitchMarker(),
+  });
+  const consentStillHolds = (consent: AiConsent) =>
+    sameAiConsent(lastSentAiConsentRef.current, consent);
+  const dropConsentForPreviousProvider = (
+    formData: FormData,
+    consent: AiConsent
+  ) => {
+    if (consentStillHolds(consent)) return;
+    applyStoredAiChoice(formData);
+    formData.delete(GIFT_SWITCH_FIELD);
+  };
   const isPaying = isPayingUser(userLocals?.locals);
   const passFirst = userLocals?.features?.limitWallPassFirst === true;
   const [dayPassPending, setDayPassPending] = useState(false);
@@ -1613,6 +1663,10 @@ function UploadForm({
   }, [zoneState]);
 
   useEffect(() => {
+    onConvertingChange?.(zoneState === 'converting');
+  }, [zoneState, onConvertingChange]);
+
+  useEffect(() => {
     if (zoneState === 'success' && downloadLink && !showFallback) {
       clearPendingUpload();
       queryClient.invalidateQueries({ queryKey: CARD_USAGE_QUERY_KEY });
@@ -1764,6 +1818,7 @@ function UploadForm({
     confirmed: boolean;
     accountId: number | null;
     paying: boolean;
+    aiProvider: AiProviderId;
   }> => {
     let stopCap = () => {};
     const capped = new Promise<undefined>((resolve) => {
@@ -1777,12 +1832,16 @@ function UploadForm({
           confirmed: false,
           accountId: currentOwnerId,
           paying: isPaying,
+          aiProvider: aiProviderId,
         };
       }
+      const signedInWithoutProviders =
+        reread.data?.user?.id != null && reread.data.aiProviders === null;
       return {
-        confirmed: true,
+        confirmed: !signedInWithoutProviders,
         accountId: reread.data?.user?.id ?? null,
         paying: isPayingUser(reread.data?.locals),
+        aiProvider: currentAiProviderId(reread.data?.aiProviders),
       };
     } finally {
       stopCap();
@@ -1801,8 +1860,10 @@ function UploadForm({
   const resendPendingRef = useRef(false);
   const resendKeptFiles = async (
     tapped: string,
-    prepare: () => KeptResend | null | Promise<KeptResend | null>,
-    whenUnconfirmed: 'hold' | 'send'
+    prepare: (
+      consent: AiConsent
+    ) => KeptResend | null | Promise<KeptResend | null>,
+    whenUnclear: 'holdForNewCompany' | 'hold' | 'send'
   ) => {
     if (resendPendingRef.current) return;
     if (rescueFilesOwner === undefined) {
@@ -1811,27 +1872,42 @@ function UploadForm({
     }
     resendPendingRef.current = true;
     const tappedOn = screenEpochRef.current;
+    const consentAtTap = aiConsentOnPage();
     setResendTapped(tapped);
-    setClaudeResendHeld(false);
+    setClaudeResendHeld(null);
     try {
+      if (aiProviderSaving()) await aiProviderSaveSettled();
       const account = await readAccountAgain();
       if (unmountedRef.current || tappedOn !== screenEpochRef.current) return;
       // A page with no account data has nothing to compare an unconfirmed
       // read with; the server still refuses the resend under another session.
       const comparable = account.confirmed || userLocals != null;
       if (comparable && account.accountId !== rescueFilesOwner) return;
-      if (!account.confirmed && whenUnconfirmed === 'hold') {
-        setClaudeResendHeld(true);
+      if (!account.confirmed && whenUnclear !== 'send') {
+        setClaudeResendHeld('unconfirmed');
         return;
       }
-      const resend = await prepare();
+      const consent: AiConsent = {
+        provider: account.aiProvider,
+        switchMarker: aiSwitchMarker(),
+      };
+      if (
+        whenUnclear === 'holdForNewCompany' &&
+        !sameAiConsent(consentAtTap, consent)
+      ) {
+        setClaudeResendHeld('companyChanged');
+        return;
+      }
+      const resend = await prepare(consent);
       if (resend == null) return;
       resend.formData.set(KEPT_OWNER_FIELD, senderField(rescueFilesOwner));
       void runFileUpload(
         resend.formData,
         resend.files,
         resend.isRetry,
-        resend.isRetry ? 'retry' : 'resend'
+        resend.isRetry ? 'retry' : 'resend',
+        consent,
+        consentAtTap.provider
       );
     } finally {
       resendPendingRef.current = false;
@@ -1918,7 +1994,7 @@ function UploadForm({
         setShowFallback(false);
         return { formData, files, isRetry: false };
       },
-      'hold'
+      'holdForNewCompany'
     );
   };
 
@@ -2073,6 +2149,12 @@ function UploadForm({
   // Dropbox and Google Drive post the same multipart shape to their own
   // endpoints and handle the reply identically; only the picker's field name
   // for a file's size differs.
+  const readAccountAfterRefusal = (code: UploadErrorBody['code']) => {
+    if (code === 'owner_changed' || code === 'ai_provider_changed') {
+      void refetchUserLocals();
+    }
+  };
+
   const applyRemoteUploadResponse = async (
     request: Response,
     picked: {
@@ -2115,6 +2197,7 @@ function UploadForm({
       );
       setLocalError(message);
       setZoneState(zoneStateForUploadError(message));
+      readAccountAfterRefusal(message.code);
       return;
     }
     await applyConversionSuccess(request, conversionSuccessHandlers);
@@ -2133,10 +2216,12 @@ function UploadForm({
     setProgressWidth(10);
     setShowFallback(false);
     try {
+      if (aiProviderSaving()) await aiProviderSaveSettled();
       const formData = new FormData();
       formData.append('files', JSON.stringify(files));
       appendSavedCardSettings(formData);
       applyAnonymousAiFlag(formData, aiOn);
+      formData.set(AGREED_AI_PROVIDER_FIELD, aiProviderId);
       const remotePassToken = getStoredPassToken();
       const request = await globalThis.fetch('/api/upload/dropbox', {
         method: 'post',
@@ -2191,11 +2276,13 @@ function UploadForm({
     setProgressWidth(10);
     setShowFallback(false);
     try {
+      if (aiProviderSaving()) await aiProviderSaveSettled();
       const formData = new FormData();
       formData.append('files', JSON.stringify(files));
       formData.append('googleDriveAuth', accessToken);
       appendSavedCardSettings(formData);
       applyAnonymousAiFlag(formData, aiOn);
+      formData.set(AGREED_AI_PROVIDER_FIELD, aiProviderId);
       const remotePassToken = getStoredPassToken();
       const request = await globalThis.fetch('/api/upload/google_drive', {
         method: 'post',
@@ -2376,9 +2463,7 @@ function UploadForm({
     );
     setLocalError(message);
     setZoneState(zoneStateForUploadError(message));
-    // The server refused a resend under a session other than the one that
-    // sent the files, which this page has not seen yet.
-    if (message.code === 'owner_changed') void refetchUserLocals();
+    readAccountAfterRefusal(message.code);
     return false;
   };
 
@@ -2651,14 +2736,39 @@ function UploadForm({
     return true;
   };
 
+  const consentForSend = (
+    formData: FormData,
+    consentWhenMade: AiConsent
+  ): AiConsent => {
+    const switchMarker = aiSwitchMarker();
+    if (switchMarker === consentWhenMade.switchMarker) return consentWhenMade;
+    applyStoredAiChoice(formData);
+    formData.delete(GIFT_SWITCH_FIELD);
+    CLAUDE_RESENDS.delete(formData);
+    return {
+      provider: aiSessionProvider() ?? consentWhenMade.provider,
+      switchMarker,
+    };
+  };
+
   const runFileUpload = async (
     formData: FormData,
     uploadedFiles: File[],
     isRetry: boolean,
-    trigger: UploadTrigger
+    trigger: UploadTrigger,
+    consentWhenMade: AiConsent = aiConsentOnPage(),
+    agreedProvider: string = consentWhenMade.provider
   ): Promise<boolean> => {
     setUploadingFiles(uploadedFiles);
+    if (aiProviderSaving()) {
+      setZoneState('converting');
+      setProgressWidth(10);
+      await aiProviderSaveSettled();
+      if (unmountedRef.current) return false;
+    }
     if (await refuseOversizedUpload(uploadedFiles)) return false;
+    const consent = consentForSend(formData, consentWhenMade);
+    formData.set(AGREED_AI_PROVIDER_FIELD, agreedProvider);
     // A PDF with no readable text makes no guess for an account: it asks
     // which cards to make, unless this device already said. A visitor
     // without an account gets the deck first and the other layout after.
@@ -2679,6 +2789,7 @@ function UploadForm({
       formData.set(ASK_WORD_LAYOUT_FIELD, 'true');
     }
     lastFormDataRef.current = formData;
+    lastSentAiConsentRef.current = consent;
     // The server has no HEIC reader, so an iPhone photo would come back as an
     // empty deck; Photo to Deck reads it in the browser instead.
     if (uploadedFiles.length > 0 && uploadedFiles.every(isHeicPhoto)) {
@@ -2706,7 +2817,8 @@ function UploadForm({
       recoveryToken,
       typeof aiFlagSent === 'string' ? aiFlagSent : null,
       CLAUDE_RESENDS.has(formData),
-      isResend ? sessionNamed(namedSender) : pageSender()
+      isResend ? sessionNamed(namedSender) : pageSender(),
+      { ...consent, provider: agreedProvider }
     );
     setNetworkRetryFiles(null);
     setUnreadableFile(null);
@@ -2802,7 +2914,8 @@ function UploadForm({
     recoveryToken: string | null,
     aiFlagSent: string | null,
     claudeResend: boolean,
-    sender: number | null | undefined
+    sender: number | null | undefined,
+    consent: { provider: string; switchMarker: string | null }
   ) => {
     const first = files[0];
     if (first == null) return;
@@ -2817,6 +2930,10 @@ function UploadForm({
       ownerUnknown: sender === undefined,
       ...(guestSession == null ? {} : { browserSession: guestSession }),
       aiFlag: aiFlagSent,
+      aiProvider: consent.provider,
+      ...(consent.switchMarker == null
+        ? {}
+        : { aiSwitchMarker: consent.switchMarker }),
       claudeResend,
       ...(claudeResend && lastAnswerServerMsRef.current != null
         ? { offeredAtServerMs: lastAnswerServerMsRef.current }
@@ -3017,6 +3134,16 @@ function UploadForm({
       return;
     }
     if (await restoreFinishedDeck(upload, 'converting')) return;
+    if (aiProviderSaving()) await aiProviderSaveSettled();
+    const providerNow =
+      offeredAiProviderIds(userLocals?.aiProviders).length >= 2
+        ? (await readAccountAgain()).aiProvider
+        : aiProviderId;
+    if (unmountedRef.current) return;
+    const consent: AiConsent = {
+      provider: providerNow,
+      switchMarker: aiSwitchMarker(),
+    };
     // 'idle' is allowed: the converting state set above may not have been
     // rendered yet when this runs from an effect rather than a click.
     if (
@@ -3031,11 +3158,15 @@ function UploadForm({
     }
     appendSavedCardSettings(formData);
     applyAnonymousAiFlag(formData, aiOn);
-    if (upload.aiFlag != null) {
+    const agreedProvider = upload.aiProvider ?? 'anthropic';
+    const sameAiProvider =
+      agreedProvider === consent.provider &&
+      (upload.aiSwitchMarker ?? null) === consent.switchMarker;
+    if (sameAiProvider && upload.aiFlag != null) {
       formData.set('claude-ai-flashcards', upload.aiFlag);
     }
     // A Claude resend cut off by a reload or a lost tab goes back as one.
-    if (upload.claudeResend === true) {
+    if (sameAiProvider && upload.claudeResend === true) {
       formData.set('pdf-page-pairs', 'false');
       CLAUDE_RESENDS.add(formData);
     }
@@ -3045,7 +3176,14 @@ function UploadForm({
     lastAnswerServerMsRef.current = upload.offeredAtServerMs ?? null;
     resumedUploadRef.current = true;
     keepSubmittedFiles(upload.files, upload.ownerId);
-    void runFileUpload(formData, upload.files, false, 'resume');
+    void runFileUpload(
+      formData,
+      upload.files,
+      false,
+      'resume',
+      consent,
+      agreedProvider
+    );
   };
 
   // A zip of notes handed over from Print or CSV: convert it straight away.
@@ -3228,10 +3366,12 @@ function UploadForm({
     if (files == null || files.length === 0) return;
     const failedAttempt = lastFormDataRef.current;
     const retriesClaudeResend =
-      failedAttempt != null && CLAUDE_RESENDS.has(failedAttempt);
+      failedAttempt != null &&
+      CLAUDE_RESENDS.has(failedAttempt) &&
+      consentStillHolds(aiConsentOnPage());
     void resendKeptFiles(
       'tryAgain',
-      async () => {
+      async (consent) => {
         const recoveryToken = recoveryTokenRef.current;
         if (!isAuthenticated && recoveryToken != null) {
           setZoneState('converting');
@@ -3247,7 +3387,7 @@ function UploadForm({
         applyAnonymousAiFlag(formData, aiOn);
         // A Claude resend whose request never arrived goes again as one; any
         // other retry takes the settings on screen now.
-        if (retriesClaudeResend) {
+        if (retriesClaudeResend && consentStillHolds(consent)) {
           for (const key of RETRY_KEEPS_AI_CHOICE) {
             const sent = failedAttempt.get(key);
             if (typeof sent === 'string') formData.set(key, sent);
@@ -3603,10 +3743,17 @@ function UploadForm({
     anonymous: userLocals != null && userLocals.user?.email == null,
   });
 
-  const renderClaudeResendHeld = () =>
-    claudeResendHeld && (
+  const renderClaudeResendHeld = (
+    providerChangedKey = 'upload.form.claudeResendProviderChanged'
+  ) =>
+    claudeResendHeld != null && (
       <p className={formStyles.warningInline} role="alert">
-        {t('upload.form.claudeResendUnconfirmed')}
+        {claudeResendHeld === 'unconfirmed'
+          ? t('upload.form.claudeResendUnconfirmed')
+          : t(providerChangedKey, {
+              provider: aiProviderCompany(aiProviderId),
+              option: t(wordLayoutLabelKey('claude')),
+            })}
       </p>
     );
 
@@ -4873,15 +5020,18 @@ function UploadForm({
     }
 
     unlockPendingRef.current = true;
+    const agreedProvider = aiProviderId;
     setZoneState('converting');
     setPdfUnlockError(null);
 
     try {
+      if (aiProviderSaving()) await aiProviderSaveSettled();
       const formData = new FormData();
       formData.append('file', lockedPdfInfo.file, lockedPdfInfo.filename);
       formData.append('credential', credential);
       appendSavedCardSettings(formData);
       formData.set(KEPT_OWNER_FIELD, senderField(rescueFilesOwner));
+      formData.set(AGREED_AI_PROVIDER_FIELD, agreedProvider);
 
       const passToken = getStoredPassToken();
       const request = await globalThis.fetch(
@@ -4907,7 +5057,7 @@ function UploadForm({
         setLockedPdfInfo(null);
         setLocalError(failure);
         setZoneState(zoneStateForUploadError(failure));
-        if (failure.code === 'owner_changed') void refetchUserLocals();
+        readAccountAfterRefusal(failure.code);
         return;
       }
 
@@ -5199,13 +5349,17 @@ function UploadForm({
     }
     next.set(PDF_FALLBACK_OPTION, mode);
     // An answer to the question a Claude resend raised is still that resend.
-    const answersClaudeResend = CLAUDE_RESENDS.has(source);
-    if (answersClaudeResend) CLAUDE_RESENDS.add(next);
+    const answersClaudeResend =
+      CLAUDE_RESENDS.has(source) && consentStillHolds(aiConsentOnPage());
     const files = rescueFiles;
     const reason = pdfChoice?.reason ?? 'no_text';
     void resendKeptFiles(
       `pdf:${mode}`,
-      () => {
+      (consent) => {
+        dropConsentForPreviousProvider(next, consent);
+        if (answersClaudeResend && consentStillHolds(consent)) {
+          CLAUDE_RESENDS.add(next);
+        }
         if (remember) rememberPdfFallback(mode);
         track('pdf_fallback_chosen', { mode, reason, remembered: remember });
         setPdfChoice(null);
@@ -5293,8 +5447,9 @@ function UploadForm({
     const files = rescueFiles;
     void resendKeptFiles(
       tapped,
-      () => {
+      (consent) => {
         const next = withFilesAgain(source, files);
+        dropConsentForPreviousProvider(next, consent);
         next.delete(ASK_WORD_LAYOUT_FIELD);
         next.delete(WORD_LAYOUT_PICK_FIELD);
         answer(next);
@@ -5324,9 +5479,10 @@ function UploadForm({
   const handleWordLayoutMake = (pick: WordLayoutPick, remember: boolean) => {
     if (pick === 'claude') {
       if (rescueFiles.length !== 1) return;
-      setWordChoice(null);
-      setWordLayoutMade(null);
-      rerunWithAi(rescueFiles, 'wordLayout:claude');
+      rerunWithAi(rescueFiles, 'wordLayout:claude', () => {
+        setWordChoice(null);
+        setWordLayoutMade(null);
+      });
       return;
     }
     wordLayoutResend(
@@ -5400,21 +5556,35 @@ function UploadForm({
       );
     }
     return (
-      <WordLayoutPicker
-        icon={<WarningIcon className={formStyles.iconWarning} />}
-        filename={rescueFiles[0]?.name ?? currentFilename()}
-        prompt={wordChoice}
-        plan={wordLayoutPlan()}
-        claudeOffered={wordLayoutClaudeOffered}
-        aiProviderName={aiProviderCompany(userLocals?.aiProviders?.chosen)}
-        canRemember={isAuthenticated}
-        reopenedFromDeck={wordChoiceFromDeck}
-        busy={resendPending}
-        onMake={handleWordLayoutMake}
-        onKeepAsIs={handleWordLayoutAsIs}
-        onDifferentFile={startOver}
-        noFitOffer={renderWordLayoutNoFitOffer()}
-      />
+      <>
+        <WordLayoutPicker
+          icon={<WarningIcon className={formStyles.iconWarning} />}
+          filename={rescueFiles[0]?.name ?? currentFilename()}
+          prompt={wordChoice}
+          plan={wordLayoutPlan()}
+          claudeOffered={wordLayoutClaudeOffered}
+          aiProviderName={aiProviderCompany(userLocals?.aiProviders?.chosen)}
+          aiProviders={isAuthenticated ? userLocals?.aiProviders : null}
+          canRemember={isAuthenticated}
+          reopenedFromDeck={wordChoiceFromDeck}
+          uploadAiOn={aiOn}
+          busy={resendPending}
+          onPick={(pick) => {
+            if (pick === 'claude' && claudeResendHeld === 'companyChanged') {
+              setClaudeResendHeld(null);
+            }
+          }}
+          onMake={handleWordLayoutMake}
+          onKeepAsIs={handleWordLayoutAsIs}
+          onDifferentFile={startOver}
+          noFitOffer={renderWordLayoutNoFitOffer()}
+        />
+        {renderClaudeResendHeld(
+          wordChoice.layouts.length > 0
+            ? 'upload.form.claudeResendChooseAgain'
+            : undefined
+        )}
+      </>
     );
   };
 
@@ -5906,6 +6076,7 @@ function UploadForm({
                     currentFilename()
                   )}
                   cameFromUpload
+                  uploadAiOn={aiOn}
                 />
               </section>
             )}
@@ -5968,6 +6139,7 @@ function UploadForm({
                       : t('upload.form.chatPromptNoFile')
                   }
                   cameFromUpload
+                  uploadAiOn={aiOn}
                 />
               </section>
             )}

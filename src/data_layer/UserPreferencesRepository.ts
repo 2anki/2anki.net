@@ -64,20 +64,22 @@ export type CardOptions = Partial<{
 
 export interface UserPreferences {
   cardOptions: CardOptions | null;
+  aiProvider: string | null;
   theme: string | null;
   language: string | null;
   ankiWebAcknowledgedAt: string | null;
 }
 
+export type UserPreferencesUpdate = Partial<
+  Omit<UserPreferences, 'aiProvider'>
+> & { agreedAiProvider?: string };
+
 export interface IUserPreferencesRepository {
   get(userId: number): Promise<UserPreferences>;
-  patch(
-    userId: number,
-    prefs: Partial<UserPreferences>
-  ): Promise<UserPreferences>;
+  patch(userId: number, prefs: UserPreferencesUpdate): Promise<UserPreferences>;
   migrate(
     userId: number,
-    prefs: Partial<UserPreferences>
+    prefs: UserPreferencesUpdate
   ): Promise<UserPreferences>;
   clearCardOptions(userId: number): Promise<UserPreferences>;
   setBlockIdIdentity(
@@ -173,16 +175,46 @@ function withSavedWordLayoutOnly(
   return rest;
 }
 
+const PROVIDER_WHEN_NONE_IS_NAMED = 'anthropic';
+
+const AI_CONSENT_KEYS = [
+  'claude-ai-flashcards',
+  'image-quiz-html-to-anki',
+] as const;
+
+// AI turned on is consent to send files to the company the page named, so it is
+// not taken on by an account that uses another one. Turning AI off always is.
+function withAgreedAiOnly(
+  options: CardOptions,
+  agreed: string | undefined,
+  aiProvider: string | null
+): CardOptions {
+  const named = agreed ?? PROVIDER_WHEN_NONE_IS_NAMED;
+  if (named === (aiProvider ?? PROVIDER_WHEN_NONE_IS_NAMED)) return options;
+  const rest: CardOptions = { ...options };
+  for (const key of AI_CONSENT_KEYS) {
+    if (rest[key] !== 'false') delete rest[key];
+  }
+  return rest;
+}
+
 export class UserPreferencesRepository implements IUserPreferencesRepository {
   constructor(private readonly database: Knex) {}
 
   async get(userId: number): Promise<UserPreferences> {
     const row = await this.database('users')
-      .select('card_options', 'theme', 'language', 'anki_web_acknowledged_at')
+      .select(
+        'card_options',
+        'ai_provider',
+        'theme',
+        'language',
+        'anki_web_acknowledged_at'
+      )
       .where({ id: userId })
       .first();
     return {
       cardOptions: withSavedWordLayoutOnly(row?.card_options ?? null),
+      aiProvider: row?.ai_provider ?? null,
       theme: row?.theme ?? null,
       language: row?.language ?? null,
       ankiWebAcknowledgedAt:
@@ -190,15 +222,40 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
     };
   }
 
+  buildLockedReadQuery(userId: number) {
+    return this.database('users')
+      .select('card_options', 'ai_provider')
+      .where({ id: userId })
+      .first()
+      .forUpdate();
+  }
+
+  // The stored provider is read under the lock a provider change takes, so the
+  // AI setting is never saved beside a company it was not agreed for.
   async patch(
     userId: number,
-    prefs: Partial<UserPreferences>
+    prefs: UserPreferencesUpdate
+  ): Promise<UserPreferences> {
+    return this.database.transaction((trx) =>
+      new UserPreferencesRepository(trx).patchLocked(userId, prefs)
+    );
+  }
+
+  private async patchLocked(
+    userId: number,
+    prefs: UserPreferencesUpdate
   ): Promise<UserPreferences> {
     const update: Record<string, unknown> = {};
     if (prefs.cardOptions != null) {
-      update.card_options = this.mergedCardOptions(
-        sanitizeCardOptions(prefs.cardOptions)
-      );
+      const stored = await this.buildLockedReadQuery(userId);
+      update.card_options = JSON.stringify({
+        ...stored?.card_options,
+        ...withAgreedAiOnly(
+          sanitizeCardOptions(prefs.cardOptions),
+          prefs.agreedAiProvider,
+          stored?.ai_provider ?? null
+        ),
+      });
     }
     if (prefs.theme != null) {
       update.theme = prefs.theme;
@@ -258,12 +315,28 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
 
   async migrate(
     userId: number,
-    prefs: Partial<UserPreferences>
+    prefs: UserPreferencesUpdate
   ): Promise<UserPreferences> {
+    return this.database.transaction((trx) =>
+      new UserPreferencesRepository(trx).migrateLocked(userId, prefs)
+    );
+  }
+
+  private async migrateLocked(
+    userId: number,
+    prefs: UserPreferencesUpdate
+  ): Promise<UserPreferences> {
+    await this.buildLockedReadQuery(userId);
     const current = await this.get(userId);
     const update: Record<string, unknown> = {};
     if (prefs.cardOptions != null && current.cardOptions == null) {
-      update.card_options = sanitizeCardOptions(prefs.cardOptions);
+      update.card_options = JSON.stringify(
+        withAgreedAiOnly(
+          sanitizeCardOptions(prefs.cardOptions),
+          prefs.agreedAiProvider,
+          current.aiProvider
+        )
+      );
     }
     if (prefs.theme != null && current.theme == null) {
       update.theme = prefs.theme;
@@ -303,6 +376,7 @@ export class InMemoryUserPreferencesRepository implements IUserPreferencesReposi
     return (
       this.store.get(userId) ?? {
         cardOptions: null,
+        aiProvider: null,
         theme: null,
         language: null,
         ankiWebAcknowledgedAt: null,
@@ -312,14 +386,22 @@ export class InMemoryUserPreferencesRepository implements IUserPreferencesReposi
 
   async patch(
     userId: number,
-    prefs: Partial<UserPreferences>
+    prefs: UserPreferencesUpdate
   ): Promise<UserPreferences> {
     const current = await this.get(userId);
     const next: UserPreferences = {
       cardOptions:
         prefs.cardOptions == null
           ? current.cardOptions
-          : { ...current.cardOptions, ...prefs.cardOptions },
+          : {
+              ...current.cardOptions,
+              ...withAgreedAiOnly(
+                prefs.cardOptions,
+                prefs.agreedAiProvider,
+                current.aiProvider
+              ),
+            },
+      aiProvider: current.aiProvider,
       theme: prefs.theme ?? current.theme,
       language: prefs.language ?? current.language,
       ankiWebAcknowledgedAt:
@@ -333,11 +415,12 @@ export class InMemoryUserPreferencesRepository implements IUserPreferencesReposi
 
   async migrate(
     userId: number,
-    prefs: Partial<UserPreferences>
+    prefs: UserPreferencesUpdate
   ): Promise<UserPreferences> {
     const current = await this.get(userId);
     const next: UserPreferences = {
       cardOptions: current.cardOptions ?? prefs.cardOptions ?? null,
+      aiProvider: current.aiProvider,
       theme: current.theme ?? prefs.theme ?? null,
       language: current.language ?? prefs.language ?? null,
       ankiWebAcknowledgedAt:

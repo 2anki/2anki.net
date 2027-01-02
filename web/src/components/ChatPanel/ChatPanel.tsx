@@ -11,6 +11,7 @@ import {
   isPureClientReshape,
   suggestDeckName,
 } from '../../lib/chat/templates';
+import { AiProviderChange } from '../AiProviderChange/AiProviderChange';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import {
   monthlyLimitCopy,
@@ -83,6 +84,7 @@ interface ApiErrorPayload {
 export interface ChatPanelProps {
   initialPrompt?: string;
   cameFromUpload?: boolean;
+  uploadAiOn?: boolean;
   onCardsGenerated?: (cards: ChatCard[]) => void;
   initialConversationId?: number | null;
   initialMessages?: Message[];
@@ -705,6 +707,7 @@ function ChatUpgradePanel({
 export default function ChatPanel({
   initialPrompt,
   cameFromUpload,
+  uploadAiOn = false,
   onCardsGenerated,
   initialConversationId,
   initialMessages,
@@ -890,8 +893,17 @@ export default function ChatPanel({
     );
   }
 
+  function askForRefusedConsent() {
+    refetchUserLocals();
+    setShowConsentModal(true);
+  }
+
   async function sendMessage(rawContent: string) {
     if (!rawContent.trim() && readyChips.length === 0) return;
+    if (userLocals?.user?.id != null && !hasConsented) {
+      setShowConsentModal(true);
+      return;
+    }
     onMessageSent?.();
     track('chat_message_sent', {
       is_new_conversation: activeConversationId == null,
@@ -1027,7 +1039,8 @@ export default function ChatPanel({
         return;
       }
       if (err.type === 'consent_required') {
-        setShowConsentModal(true);
+        restoreUnsentSubmission();
+        askForRefusedConsent();
         return;
       }
       if (err.type === 'attachment_unreadable') {
@@ -1100,7 +1113,7 @@ export default function ChatPanel({
         return;
       }
       if (await isConsentRefusal(response)) {
-        setShowConsentModal(true);
+        askForRefusedConsent();
         return;
       }
       if (!response.ok) {
@@ -1285,7 +1298,7 @@ export default function ChatPanel({
         return;
       }
       if (err.type === 'consent_required') {
-        setShowConsentModal(true);
+        askForRefusedConsent();
         return;
       }
       if (err.type === 'attachments_not_replayable') {
@@ -1355,6 +1368,15 @@ export default function ChatPanel({
 
   const hasMessages = messages.length > 0;
   const showEmptyState = !hasMessages && !isLoading;
+  const signedIn = userLocals?.user?.id != null;
+  const providerPill = signedIn && (
+    <AiProviderChange
+      aiProviders={userLocals.aiProviders}
+      trigger="company"
+      uploadAiOn={uploadAiOn}
+      disabled={isLoading || regeneratingIdx != null || taggingIdx != null}
+    />
+  );
 
   const composerProps: ComposerProps = {
     inputValue,
@@ -1421,6 +1443,7 @@ export default function ChatPanel({
                       onChange={handleTemplateChange}
                       disabled={isLoading}
                     />
+                    {providerPill}
                   </div>
                   <ComposerPill {...composerProps} />
                   {networkError != null && (
@@ -1539,13 +1562,16 @@ export default function ChatPanel({
             <div className={styles.inputArea}>
               {paying ? (
                 <>
-                  {!hasAssistantTurn && (
+                  {(!hasAssistantTurn || signedIn) && (
                     <div className={styles.composerTemplateRow}>
-                      <TemplateSelector
-                        value={activeTemplate}
-                        onChange={handleTemplateChange}
-                        disabled={isLoading}
-                      />
+                      {!hasAssistantTurn && (
+                        <TemplateSelector
+                          value={activeTemplate}
+                          onChange={handleTemplateChange}
+                          disabled={isLoading}
+                        />
+                      )}
+                      {providerPill}
                     </div>
                   )}
                   <ComposerPill {...composerProps} />

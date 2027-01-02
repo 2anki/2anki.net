@@ -21,6 +21,7 @@ import {
   aiProviderSubjectOf,
   assertAiProviderChoiceBuilt,
   resolveCardModelProvider,
+  type AiProviderSubject,
 } from '../../lib/claude/providers/resolveCardModelProvider';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
 import {
@@ -99,6 +100,7 @@ export interface PhotoToFlashcardsInput {
   mediaType: VisionMediaType;
   deckName: string;
   owner: string;
+  aiProviderSubject?: AiProviderSubject;
   isPaying: boolean;
   imageDimensions: { width: number; height: number };
   tokenCeilingOverride?: number;
@@ -832,7 +834,7 @@ export class PhotoToFlashcardsUseCase {
     input: PhotoToFlashcardsInput
   ): Promise<PhotoVisionCards> {
     const userId = ownerToUserId(input.owner);
-    const subject = aiProviderSubjectOf(userId);
+    const subject = input.aiProviderSubject ?? aiProviderSubjectOf(userId);
     await assertAiProviderChoiceBuilt(subject);
 
     if (!input.isPaying && (await this.losesFreePhotos(userId))) {

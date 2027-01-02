@@ -175,6 +175,11 @@
       "openai": "Od OpenAI.",
       "gemini": "Od Google. Przetwarzane w centrach danych Google na całym świecie.",
       "mistral": "Od Mistral AI. Przetwarzane na serwerach Mistral AI."
-    }
+    },
+    "uploadsOff": "AI jest wyłączone dla przesyłanych plików, dopóki nie włączysz go ponownie. Pojedynczy obraz nadal używa AI.",
+    "change": "Zmień",
+    "changeLabel": "Zmień dostawcę AI, teraz {{provider}}",
+    "companyLabel": "{{provider}}, dostawca AI. Zmień",
+    "close": "Gotowe"
   }
 }

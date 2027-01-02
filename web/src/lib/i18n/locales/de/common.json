@@ -270,6 +270,8 @@
       "signedOutSinceUpload": "Du bist jetzt abgemeldet. Wähle die Datei erneut, um sie hier zu konvertieren.",
       "signedInSinceUpload": "Du bist jetzt angemeldet. Wähle die Datei erneut, um sie in deinem Konto zu speichern.",
       "chooseFileAgain": "Datei erneut wählen",
+      "claudeResendProviderChanged": "Es wurde nichts gesendet, weil sich dein KI-Anbieter geändert hat. Versuche es noch einmal, um diese Datei an {{provider}} zu senden.",
+      "claudeResendChooseAgain": "Es wurde nichts gesendet, weil sich dein KI-Anbieter geändert hat. Um diese Datei an {{provider}} zu senden, wähle noch einmal \"{{option}}\".",
       "claudeResendUnconfirmed": "Wir konnten nicht prüfen, mit welchem Konto du angemeldet bist, deshalb wurde nichts gesendet. Prüfe deine Verbindung und versuche es erneut.",
       "senderUnknown": "Wir konnten nicht feststellen, mit welchem Konto diese Datei gesendet wurde, deshalb wurde nichts gesendet. Wähle die Datei erneut.",
       "checkingSignIn": "Wir prüfen, wer angemeldet ist",

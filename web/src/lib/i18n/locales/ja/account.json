@@ -172,6 +172,11 @@
       "openai": "OpenAI 製。",
       "gemini": "Google 製。世界各地の Google のデータセンターで処理されます。",
       "mistral": "Mistral AI 製。Mistral AI のサーバーで処理されます。"
-    }
+    },
+    "uploadsOff": "もう一度オンにするまで、アップロードの AI はオフです。画像 1 枚だけの場合は引き続き AI を使います。",
+    "change": "変更",
+    "changeLabel": "変更：AI プロバイダー（現在は {{provider}}）",
+    "companyLabel": "{{provider}}、AI プロバイダー。変更",
+    "close": "完了"
   }
 }

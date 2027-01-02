@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ChatPanel, { consumeSseEvents } from './ChatPanel';
@@ -54,10 +55,11 @@ vi.mock('../../lib/backend/api', () => ({
   postMultipart: vi.fn(),
   get: vi.fn().mockResolvedValue({}),
   patch: vi.fn(),
+  put: vi.fn(),
   del: vi.fn(),
 }));
 
-import { get, patch, post, postMultipart } from '../../lib/backend/api';
+import { get, patch, post, postMultipart, put } from '../../lib/backend/api';
 import { track } from '../../lib/analytics/track';
 
 const mockTrack = track as ReturnType<typeof vi.fn>;
@@ -1244,6 +1246,30 @@ describe('ChatPanel — consent modal dismissal', () => {
         name: 'Chat sends your messages to Anthropic',
       })
     ).not.toBeInTheDocument();
+  });
+
+  it('asks again on Send after Not now with one provider, sends nothing and keeps the message', () => {
+    mockUseUserLocals.mockReturnValue({
+      ...unconsentedLocals,
+      data: {
+        ...unconsentedLocals.data,
+        aiProviders: { offered: ['anthropic'], chosen: null },
+      },
+    } as UserLocalsReturn);
+    renderChatPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    const box = screen.getByRole('textbox', { name: 'Message input' });
+    fireEvent.change(box, { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Chat sends your messages to Anthropic',
+      })
+    ).toBeInTheDocument();
+    expect(box).toHaveValue('Explain osmosis');
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(mockPostMultipart).not.toHaveBeenCalled();
   });
 
   it('re-shows the consent modal when send fails with consent_required even after Not now was clicked', async () => {
@@ -2939,5 +2965,136 @@ describe('ChatPanel — attachment type and count checks', () => {
       })
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('ChatPanel AI provider', () => {
+  const BOTH = ['anthropic', 'openai'];
+  const offering = (
+    chosen: string | null,
+    offered: string[] = BOTH
+  ): UserLocalsReturn =>
+    ({
+      ...consentedLocals,
+      data: { ...consentedLocals.data, aiProviders: { offered, chosen } },
+    }) as unknown as UserLocalsReturn;
+  const provider = () => screen.queryByRole('button', { name: /AI provider/ });
+  const tree = (props: React.ComponentProps<typeof ChatPanel> = {}) => (
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <ChatPanel {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    queryClient = new QueryClient();
+    mockPost.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  const stubSave = (status: number) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
+    vi.mocked(put).mockImplementation(async () => {
+      if (status === 200) mockUseUserLocals.mockReturnValue(offering('openai'));
+      return new Response('{}', { status });
+    });
+  };
+
+  it('shows no provider with one offered', () => {
+    mockUseUserLocals.mockReturnValue(offering(null, ['anthropic']));
+    render(tree());
+    expect(provider()).toBeNull();
+  });
+
+  it('shows no provider to a signed-out visitor', () => {
+    const session = offering(null);
+    mockUseUserLocals.mockReturnValue({
+      ...session,
+      data: { ...session.data, user: undefined },
+    } as unknown as UserLocalsReturn);
+    render(tree());
+    expect(provider()).toBeNull();
+  });
+
+  it('names the new provider after saving and keeps the typed message', async () => {
+    mockUseUserLocals.mockReturnValue(offering(null));
+    stubSave(200);
+    const { rerender } = render(tree());
+    const box = screen.getByRole('textbox', { name: 'Message input' });
+    fireEvent.change(box, { target: { value: 'Explain osmosis' } });
+    expect(provider()).toHaveTextContent('Anthropic');
+
+    fireEvent.click(provider()!);
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
+    await screen.findByText(/^AI is off for uploads/);
+    rerender(tree());
+    expect(screen.getByText(/^Saved\. OpenAI writes/)).toBeInTheDocument();
+
+    expect(put).toHaveBeenCalledWith(
+      expect.stringContaining('users/ai-provider'),
+      { provider: 'openai' }
+    );
+    expect(provider()).toHaveTextContent('OpenAI');
+    expect(screen.getByRole('textbox', { name: 'Message input' })).toHaveValue(
+      'Explain osmosis'
+    );
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('stops saying AI is off for uploads once the upload page turns it on', async () => {
+    mockUseUserLocals.mockReturnValue(offering(null));
+    stubSave(200);
+    const { rerender } = render(tree());
+    fireEvent.click(provider()!);
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
+    await screen.findByText(/^AI is off for uploads/);
+
+    rerender(tree({ uploadAiOn: true }));
+    expect(screen.queryByText(/^AI is off for uploads/)).toBeNull();
+  });
+
+  it('says when saving failed and keeps the provider', async () => {
+    mockUseUserLocals.mockReturnValue(offering(null));
+    stubSave(500);
+    render(tree());
+    fireEvent.click(provider()!);
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
+    expect(
+      await screen.findByText(/Couldn't save your choice/)
+    ).toBeInTheDocument();
+    expect(provider()).toHaveTextContent('Anthropic');
+  });
+
+  it('keeps the provider by the message box once the chat has answers, locked while one is being written', async () => {
+    const session = offering('openai');
+    mockUseUserLocals.mockReturnValue({
+      ...session,
+      data: {
+        ...session.data,
+        user: { ...session.data!.user!, chat_consent_provider: 'openai' },
+      },
+    } as UserLocalsReturn);
+    mockPost.mockReturnValue(new Promise(() => {}));
+    render(
+      tree({
+        initialMessages: [
+          { role: 'user', content: 'Hi' },
+          { role: 'assistant', content: 'Hello' },
+        ] as React.ComponentProps<typeof ChatPanel>['initialMessages'],
+      })
+    );
+    expect(provider()).toHaveTextContent('OpenAI');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'More' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(provider()).toBeDisabled());
   });
 });

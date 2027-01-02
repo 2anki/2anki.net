@@ -459,6 +459,10 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     detail:
       'Export it as .pptx from PowerPoint, Keynote, or Google Slides, then upload it again.',
   },
+  ai_provider_changed: {
+    title: "You changed AI provider, so this file wasn't converted.",
+    detail: 'Upload it again.',
+  },
   ai_provider_unavailable: {
     title: "The AI provider you picked isn't available right now.",
     detail: 'No credits were used. Pick another one on your account page.',

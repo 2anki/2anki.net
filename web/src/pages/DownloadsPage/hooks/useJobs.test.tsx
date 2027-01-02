@@ -312,7 +312,9 @@ describe('useJobs restart guard', () => {
   });
 
   const chatLocales = import.meta.glob<{
-    default: { errors: { aiProviderUnavailable: string } };
+    default: {
+      errors: { aiProviderUnavailable: string; aiProviderChanged: string };
+    };
   }>('../../../lib/i18n/locales/*/chat.json', { eager: true });
 
   describe('a restart refused because the chosen AI provider is not offered', () => {
@@ -343,6 +345,41 @@ describe('useJobs restart guard', () => {
         const expected =
           chatLocales[`../../../lib/i18n/locales/${language}/chat.json`]
             ?.default.errors.aiProviderUnavailable;
+        expect(notice).toBeInstanceOf(UserNotice);
+        expect(expected).toEqual(expect.any(String));
+        expect(notice.message).toBe(expected);
+      }
+    );
+  });
+
+  describe('a restart refused because the account changed AI provider since the upload', () => {
+    afterEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it.each(SUPPORTED_LANGUAGES)(
+      'says in %s that the provider changed and to upload again',
+      async (language) => {
+        await i18n.changeLanguage(language);
+        await i18n.loadNamespaces('chat');
+        const backend = makeMockBackend();
+        (
+          backend.restartClaudeJob as ReturnType<typeof vi.fn>
+        ).mockRejectedValueOnce(taggedError(409, 'ai_provider_changed'));
+        const setError = vi.fn();
+        const { result } = renderHook(() => useJobs(backend, setError));
+        await act(async () => {
+          await Promise.resolve();
+        });
+
+        await act(async () => {
+          await result.current.restartJob(failedClaudeJob('boom'));
+        });
+
+        const notice = setError.mock.calls[0][0] as UserNotice;
+        const expected =
+          chatLocales[`../../../lib/i18n/locales/${language}/chat.json`]
+            ?.default.errors.aiProviderChanged;
         expect(notice).toBeInstanceOf(UserNotice);
         expect(expected).toEqual(expect.any(String));
         expect(notice.message).toBe(expected);

@@ -12,6 +12,10 @@ import {
   AI_PROVIDER_UNAVAILABLE_MESSAGE,
   AiProviderUnavailableError,
 } from '../../lib/claude/providers/AiProviderUnavailableError';
+import {
+  AI_PROVIDER_CHANGED_MESSAGE,
+  AiProviderChangedError,
+} from '../../lib/claude/providers/AiProviderChangedError';
 import { sendErrorResponse } from '../../routes/middleware/ErrorHandler';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
@@ -31,20 +35,19 @@ interface ToolCallResult {
   isError?: boolean;
 }
 
-const refuseForUnofferedProvider: UploadEntrypoint = (
-  _req: express.Request,
-  res: express.Response
-) => {
-  sendErrorResponse(res, new AiProviderUnavailableError());
-};
+const refuseWith =
+  (error: Error): UploadEntrypoint =>
+  (_req: express.Request, res: express.Response) => {
+    sendErrorResponse(res, error);
+  };
 
-async function connect() {
+async function connect(refusal: Error = new AiProviderUnavailableError()) {
   const results: RecordedResult[] = [];
   const toolsService = new McpToolsService(
     { getJobsByOwner: async () => [] },
     {} as DownloadService,
     {} as ApkgPreviewService,
-    refuseForUnofferedProvider,
+    refuseWith(refusal),
     {} as StorageHandler,
     { persist: vi.fn() } as unknown as DeckPersistence,
     {} as PhotoToFlashcardsUseCase,
@@ -101,5 +104,23 @@ describe('convert_to_deck when the owner picked an AI provider that is not offer
         errorCode: 'ai_provider_unavailable',
       },
     ]);
+  });
+
+  it('tells the host to upload again when the account changed provider, coded ai_provider_changed', async () => {
+    const { client } = await connect(new AiProviderChangedError());
+
+    const result = (await client.callTool({
+      name: 'convert_to_deck',
+      arguments: { text: '# Notes\n\nSome text', filename: 'notes.md' },
+    })) as ToolCallResult;
+
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: AI_PROVIDER_CHANGED_MESSAGE }],
+      structuredContent: {
+        code: 'ai_provider_changed',
+        message: AI_PROVIDER_CHANGED_MESSAGE,
+      },
+    });
   });
 });

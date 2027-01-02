@@ -7,6 +7,11 @@ import { track } from '../../lib/analytics/track';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { SIGNED_OUT_AI_PROVIDER_COMPANY } from '../../lib/aiProvider/aiProviders';
 import { hasSessionHint } from '../../lib/sessionHint';
+import {
+  AI_FLAG_KEY,
+  storedCardSetting,
+  useAiSwitchMarker,
+} from '../../lib/data_layer/aiConsent';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import { landingViewProps } from '../../lib/adClick';
 import { persistSignupOrigin } from '../../lib/signupOrigin';
@@ -150,12 +155,16 @@ function LandingPage({
     ? !hasSessionHint()
     : !isSignedIn && userLocals != null;
   const [aiOn, setAiOn] = useState(
-    () => globalThis.localStorage?.getItem('claude-ai-flashcards') === 'true'
+    () => storedCardSetting(AI_FLAG_KEY) === 'true'
   );
+  const aiSwitch = useAiSwitchMarker();
+  useEffect(() => {
+    setAiOn(storedCardSetting(AI_FLAG_KEY) === 'true');
+  }, [aiSwitch]);
   const uploadAiOn = !userLocalsLoading && showAiChoice && aiOn;
   const chooseAi = (next: boolean) => {
     if (next === aiOn) return;
-    saveValueInLocalStorage('claude-ai-flashcards', String(next), null);
+    saveValueInLocalStorage(AI_FLAG_KEY, String(next), null);
     setAiOn(next);
     track(next ? 'upload_ai_turned_on' : 'upload_ai_turned_off', {
       surface: copy.pathname,

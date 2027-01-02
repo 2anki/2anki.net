@@ -69,6 +69,7 @@
     "regenerateUnanswered": "Il tuo ultimo messaggio non ha ancora una risposta, quindi le carte qui sopra non possono essere ricreate. Invia di nuovo quel messaggio prima.",
     "addTags": "Non siamo riusciti ad aggiungere i tag. Riprova.",
     "deckGenerate": "Non siamo riusciti a generare il mazzo. Riprova.",
+    "aiProviderChanged": "Hai cambiato fornitore di IA, quindi questo file non è stato convertito. Caricalo di nuovo.",
     "aiProviderUnavailable": "Il fornitore di IA che hai scelto non è disponibile al momento. Non sono stati usati crediti. Scegline un altro nella pagina del tuo account."
   },
   "tags": {

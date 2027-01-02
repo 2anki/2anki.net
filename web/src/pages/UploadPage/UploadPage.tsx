@@ -20,9 +20,17 @@ import {
   hasRecordedAiChoice,
   recordAiChoice,
 } from '../../lib/data_layer/aiChoice';
+import {
+  storedCardSetting,
+  useAiSwitchMarker,
+} from '../../lib/data_layer/aiConsent';
 import useQuery from '../../lib/hooks/useQuery';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
-import { aiProviderCompany } from '../../lib/aiProvider/aiProviders';
+import {
+  aiProviderCompany,
+  currentAiProviderId,
+} from '../../lib/aiProvider/aiProviders';
+import { AiProviderLine } from '../../components/AiProviderChange/AiProviderLine';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { useAiGift, AI_GIFT_QUERY_KEY } from '../../lib/hooks/useAiGift';
@@ -91,6 +99,14 @@ function deriveAiBadgeState(
   if (isPaying && claudeOnForPdfs) return 'onForPdfs';
   return 'off';
 }
+
+const PROVIDER_LINE_STATES: readonly AiBadgeState[] = [
+  'on',
+  'onForPdfs',
+  'onForPdfsGift',
+  'off',
+  'giftOff',
+];
 
 const PLAN_CREDIT_STATES: readonly AiBadgeState[] = ['on', 'onForPdfs', 'off'];
 
@@ -190,6 +206,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   );
   const [passConfirmation, setPassConfirmation] = useState<string | null>(null);
   const [passDeckStarted, setPassDeckStarted] = useState(false);
+  const [converting, setConverting] = useState(false);
   const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
   const pageViewTracked = useRef(false);
   const signupTracked = useRef(false);
@@ -207,17 +224,19 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   // account the gift pays for, so the AI badge row would only repeat it.
   const giftCardShown = !isPaying && giftCredits != null;
   const [aiFlag, setAiFlag] = useState(
-    () => globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true'
+    () => storedCardSetting(AI_FLAG_KEY) === 'true'
   );
 
   const [aiChoiceRecorded, setAiChoiceRecorded] = useState(() =>
     hasRecordedAiChoice()
   );
 
+  const aiProviderId = currentAiProviderId(userLocals?.aiProviders);
+  const aiSwitch = useAiSwitchMarker();
   useEffect(() => {
-    setAiFlag(globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true');
+    setAiFlag(storedCardSetting(AI_FLAG_KEY) === 'true');
     setAiChoiceRecorded(hasRecordedAiChoice());
-  }, [isSignedIn]);
+  }, [isSignedIn, aiProviderId, aiSwitch]);
 
   const localsLoaded = userLocals != null;
   const isAiOnWith = (boughtCreditsPay: boolean) =>
@@ -273,6 +292,12 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     aiCredits.allowance !== 0 &&
     aiCredits.credits <= 0 &&
     activeGiftBalance(giftAfterPlan, Date.now()) == null;
+
+  const providerLineShown =
+    isSignedIn &&
+    !giftCardShown &&
+    !holdSignedInBadge &&
+    PROVIDER_LINE_STATES.includes(aiBadgeState);
 
   const aiChoiceOn = userLocalsLoading ? aiFlag : isAiOn;
   const signedOutGiftHelp = useSignedOutGiftHelp(
@@ -464,6 +489,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
         <AiGiftUploadCard
           signedIn={localsLoaded ? isSignedIn : undefined}
           aiChosen={isSignedIn ? undefined : isAiOn}
+          aiProviders={isSignedIn ? userLocals?.aiProviders : null}
         >
           {(holdChosenFiles) => (
             <UploadForm
@@ -471,6 +497,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
               aiOn={isAiOn}
               onPassDeckStarted={() => setPassDeckStarted(true)}
               holdChosenFiles={holdChosenFiles}
+              onConvertingChange={setConverting}
             />
           )}
         </AiGiftUploadCard>
@@ -702,6 +729,13 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                   </span>
                 )}
             </div>
+            {providerLineShown && (
+              <AiProviderLine
+                aiProviders={userLocals?.aiProviders}
+                aiOn={aiBadgeState === 'on'}
+                disabled={converting}
+              />
+            )}
             {aiBadgeState === 'anonPreview' && (
               <div className={pageStyles.claudeChoice}>
                 <AiChoice

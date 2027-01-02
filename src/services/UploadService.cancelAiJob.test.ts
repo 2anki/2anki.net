@@ -248,6 +248,7 @@ interface JobRow {
   id: number;
   object_id: string;
   owner: string;
+  type: string;
   status: string;
   download_key: string | null;
 }
@@ -266,6 +267,7 @@ function fakeJobsTable() {
         id: nextId++,
         object_id: objectId,
         owner: String(OWNER),
+        type: 'claude',
         status,
         download_key: null,
       });
@@ -275,6 +277,7 @@ function fakeJobsTable() {
         id: nextId++,
         object_id: objectId,
         owner,
+        type: 'claude',
         status: 'started',
         download_key: null,
       };

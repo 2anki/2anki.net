@@ -13,6 +13,7 @@ import {
   giftOfferOf,
   type GiftOffer,
 } from '../../../../lib/backend/aiGift';
+import type { AiProvidersSession } from '../../../../lib/aiProvider/aiProviders';
 import { track } from '../../../../lib/analytics/track';
 import { useUploadZoneActivity } from '../../../../lib/upload/uploadZoneActivity';
 import { giftHandoffState } from '../../../../lib/aiGift/giftHandoff';
@@ -53,6 +54,7 @@ interface Props {
   // The page's own Claude choice for a signed-out visitor: the card follows
   // it, and keeps its switch and footnote for signed-in accounts only.
   aiChosen?: boolean;
+  aiProviders?: AiProvidersSession | null;
   frame?: 'card' | 'host';
 }
 
@@ -123,6 +125,7 @@ export function AiGiftUploadCard({
   children,
   heldFiles = getHeldGiftFileStore(),
   aiChosen,
+  aiProviders,
   frame = 'card',
 }: Readonly<Props>) {
   const signedIn = session === true;
@@ -332,6 +335,7 @@ export function AiGiftUploadCard({
           <GiftConvertStep
             files={held.files}
             creditsLeft={offer.credits}
+            aiProviders={aiProviders}
             switchOnByDefault={offer.switchOnByDefault && held.claudeFirst}
             onConvert={convert}
             onRemove={() => setHeld(null)}

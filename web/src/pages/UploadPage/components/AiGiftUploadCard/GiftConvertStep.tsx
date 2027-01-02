@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { track } from '../../../../lib/analytics/track';
+import { AiProviderLine } from '../../../../components/AiProviderChange/AiProviderLine';
+import {
+  currentAiProviderId,
+  type AiProvidersSession,
+} from '../../../../lib/aiProvider/aiProviders';
+import { useAiProviderSaving } from '../../../../lib/aiProvider/aiProviderSave';
+import { useAiSwitchMarker } from '../../../../lib/data_layer/aiConsent';
 import { estimateGiftCredits } from '../../../../lib/aiGift/estimateGiftCredits';
 import { uploadInputFormat } from './uploadInputFormat';
 import { HeldFileRows } from './HeldFileRows';
@@ -10,6 +17,7 @@ import styles from './AiGiftUploadCard.module.css';
 interface Props {
   files: readonly File[];
   creditsLeft: number;
+  aiProviders?: AiProvidersSession | null;
   switchOnByDefault: boolean;
   onConvert: (claude: boolean, changed: boolean) => void;
   onRemove: () => void;
@@ -28,6 +36,7 @@ interface Reading {
 export function GiftConvertStep({
   files,
   creditsLeft,
+  aiProviders,
   switchOnByDefault,
   onConvert,
   onRemove,
@@ -36,13 +45,23 @@ export function GiftConvertStep({
   const { t } = useTranslation('aiGift');
   const [reading, setReading] = useState<Reading | null>(null);
   const [claude, setClaude] = useState(false);
+  const savingProvider = useAiProviderSaving();
+  const switchMarker = useAiSwitchMarker();
+  const consentNow = `${currentAiProviderId(aiProviders)}:${switchMarker}`;
+  const [consentFor, setConsentFor] = useState(consentNow);
+  const [companySwitched, setCompanySwitched] = useState(false);
+  if (consentFor !== consentNow) {
+    setConsentFor(consentNow);
+    setCompanySwitched(true);
+    setClaude(false);
+  }
 
   useEffect(() => {
     let live = true;
     void estimate(files).then((credits) => {
       if (!live) return;
       const fits = credits == null || credits <= creditsLeft;
-      const defaultOn = switchOnByDefault && fits;
+      const defaultOn = switchOnByDefault && fits && !companySwitched;
       setReading({ estimate: credits, defaultOn });
       setClaude(defaultOn);
       track('ai_toggle_shown', {
@@ -56,7 +75,7 @@ export function GiftConvertStep({
     return () => {
       live = false;
     };
-  }, [files, creditsLeft, switchOnByDefault, estimate]);
+  }, [files, creditsLeft, switchOnByDefault, companySwitched, estimate]);
 
   if (reading == null) {
     return (
@@ -88,12 +107,14 @@ export function GiftConvertStep({
         />
         <span>{t('convert.toggle')}</span>
       </label>
+      <AiProviderLine aiProviders={aiProviders} aiOn={claude} />
       <p className={styles.estimate}>
         {costLine} {t('convert.stops')}
       </p>
       <button
         type="button"
         className={`${sharedStyles.btnPrimary} ${styles.chooseButton}`}
+        disabled={claude && savingProvider}
         onClick={() => {
           if (claude) {
             track('ai_toggle_on', {

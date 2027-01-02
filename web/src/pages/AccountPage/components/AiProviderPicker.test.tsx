@@ -3,11 +3,20 @@ import {
   QueryClientProvider,
   useQuery,
 } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AiProvidersSession } from '../../../lib/aiProvider/aiProviders';
-import { AiProviderPicker, aiProviderPickerShown } from './AiProviderPicker';
+import {
+  aiProviderPickerShown,
+  type AiProvidersSession,
+} from '../../../lib/aiProvider/aiProviders';
+import { AiProviderPicker } from './AiProviderPicker';
 
 const TWO_OFFERED: AiProvidersSession = {
   offered: ['anthropic', 'openai'],
@@ -54,13 +63,7 @@ function CachedPicker({
   });
   if (observerOnly)
     return <output>{data.aiProviders?.chosen ?? 'anthropic'}</output>;
-  return (
-    <AiProviderPicker
-      key={data.user.id}
-      userId={data.user.id}
-      aiProviders={data.aiProviders}
-    />
-  );
+  return <AiProviderPicker key={data.user.id} aiProviders={data.aiProviders} />;
 }
 
 function renderPicker(aiProviders: AiProvidersSession) {
@@ -109,6 +112,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe('aiProviderPickerShown', () => {
@@ -322,7 +326,13 @@ describe('AiProviderPicker', () => {
     fireEvent.click(claude);
     await waitFor(() => expect(claude).toBeChecked());
     finish(jsonResponse(200, { ...TWO_OFFERED, chosen: 'openai' }));
-    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(
+        invalidate.mock.calls.filter(
+          ([filters]) => filters?.queryKey?.[0] === 'userLocals'
+        )
+      ).toHaveLength(2)
+    );
     expect(session()).toMatchObject({ aiProviders: { chosen: 'anthropic' } });
     expect(claude).toBeChecked();
     expect(trackedEvents()).toEqual([
@@ -404,6 +414,64 @@ describe('AiProviderPicker', () => {
       { name: 'ai_provider_selected', props: { provider: 'openai' } },
     ]);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['userLocals'] });
+  });
+
+  it('turns upload AI off when the company changes', async () => {
+    localStorage.setItem('claude-ai-flashcards', 'true');
+    renderPicker(TWO_OFFERED);
+
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'AI is off for uploads until you turn it on again.'
+      )
+    );
+    expect(localStorage.getItem('claude-ai-flashcards')).toBe('false');
+  });
+
+  it('keeps saying uploads are without AI after the saved label fades', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderPicker(TWO_OFFERED);
+      fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+      expect(await screen.findByText('Saved')).toBeVisible();
+
+      await act(() => vi.advanceTimersByTimeAsync(3500));
+
+      expect(screen.queryByText('Saved')).toBeNull();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'OpenAI writes your AI cards. AI is off for uploads until you turn it on again.'
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('turns upload AI off when a late answer no longer belongs to the newest save', async () => {
+    const { remount } = renderPicker(TWO_OFFERED);
+    let finish: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        })
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+    await waitFor(() => expect(providerPuts()).toHaveLength(1));
+    remount();
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'OpenAI' })).toBeChecked()
+    );
+    localStorage.setItem('claude-ai-flashcards', 'true');
+
+    finish(jsonResponse(200, { ...TWO_OFFERED, chosen: 'openai' }));
+
+    await waitFor(() =>
+      expect(localStorage.getItem('claude-ai-flashcards')).toBe('false')
+    );
   });
 
   it('does not send a request for the provider already chosen', () => {

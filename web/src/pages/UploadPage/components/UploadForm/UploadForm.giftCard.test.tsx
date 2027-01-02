@@ -258,6 +258,7 @@ describe('UploadForm and the upload card', () => {
       await waitFor(() => expect(sent).toHaveLength(2));
       expect(optionFields(sent[1])).toEqual(optionFields(sent[0]));
       expect(sent[1].get('claude-ai-flashcards')).toBe(String(claude));
+      expect(sent[1].getAll('ai-provider')).toEqual(['anthropic']);
       globalThis.localStorage.clear();
     }
   );

@@ -173,6 +173,11 @@
       "openai": "Von OpenAI.",
       "gemini": "Von Google. Verarbeitet in Googles Rechenzentren weltweit.",
       "mistral": "Von Mistral AI. Verarbeitet auf den Servern von Mistral AI."
-    }
+    },
+    "uploadsOff": "KI ist für Uploads aus, bis du sie wieder einschaltest. Ein einzelnes Bild nutzt weiterhin KI.",
+    "change": "Ändern",
+    "changeLabel": "Ändern: KI-Anbieter, jetzt {{provider}}",
+    "companyLabel": "{{provider}}, KI-Anbieter. Ändern",
+    "close": "Fertig"
   }
 }

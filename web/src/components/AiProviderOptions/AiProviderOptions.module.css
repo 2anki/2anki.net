@@ -87,7 +87,7 @@
 }
 
 .spinner {
-  composes: spinnerSmall from '../../../styles/shared.module.css';
+  composes: spinnerSmall from '../../styles/shared.module.css';
   flex: none;
   width: 1rem;
   height: 1rem;

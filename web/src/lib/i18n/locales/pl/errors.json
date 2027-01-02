@@ -194,6 +194,10 @@
       "title": "Ten plik nie jest prezentacją PowerPoint.",
       "detail": "Wyeksportuj go jako .pptx z PowerPointa, Keynote lub Google Slides, a potem prześlij ponownie."
     },
+    "ai_provider_changed": {
+      "title": "Zmieniono dostawcę AI, więc ten plik nie został przekonwertowany.",
+      "detail": "Prześlij go ponownie."
+    },
     "ai_provider_unavailable": {
       "title": "Wybrany dostawca AI jest teraz niedostępny.",
       "detail": "Nie zużyto kredytów. Wybierz innego na stronie konta."

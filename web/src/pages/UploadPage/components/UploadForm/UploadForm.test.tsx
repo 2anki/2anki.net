@@ -38,6 +38,13 @@ import {
 } from '../../../../components/AiPreviewGate/aiPreviewCheckout';
 import i18n from '../../../../lib/i18n';
 import CardOption from '../../../../lib/data_layer/model/CardOption';
+import {
+  markAiSwitch,
+  noteSessionAiProvider,
+  resetSessionAiProviderForTests,
+} from '../../../../lib/data_layer/aiConsent';
+import { turnOffUploadAi } from '../../../../lib/data_layer/aiChoice';
+import { saveAiProvider } from '../../../../lib/aiProvider/aiProviderSave';
 import { syncLocalStorage } from '../../../../lib/data_layer/syncLocalStorage';
 import { recordPdfPagePairsChoice } from '../../../../lib/upload/pdfFallback';
 
@@ -196,6 +203,11 @@ function aiFlagFromFetch(fetchMock: Mock, url: string): string | null {
   const call = fetchMock.mock.calls.find((c) => c[0] === url);
   const body = call?.[1]?.body as FormData | undefined;
   return body ? (body.get('claude-ai-flashcards') as string | null) : null;
+}
+
+function companyFromFetch(fetchMock: Mock, url: string): unknown {
+  const call = fetchMock.mock.calls.find((c) => c[0] === url);
+  return (call?.[1]?.body as FormData | undefined)?.get('ai-provider');
 }
 
 function statusResponse(status: number): Response {
@@ -1603,6 +1615,9 @@ describe('UploadForm', () => {
       await waitFor(() =>
         expect(aiFlagFromFetch(fetchMock, '/api/upload/dropbox')).toBe('false')
       );
+      expect(companyFromFetch(fetchMock, '/api/upload/dropbox')).toBe(
+        'anthropic'
+      );
     } finally {
       delete (window as unknown as { Dropbox?: unknown }).Dropbox;
       process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
@@ -1679,14 +1694,68 @@ describe('UploadForm', () => {
   });
 });
 
+type GoogleGlobal = {
+  picker?: unknown;
+  accounts?: { oauth2?: unknown };
+};
+
+function stubGoogleDrivePicked() {
+  (window as unknown as { gapi: unknown }).gapi = {
+    load: (_lib: string, cb: () => void) => cb(),
+  };
+  (window as unknown as { google: GoogleGlobal }).google = {
+    picker: {
+      PickerBuilder: function PickerBuilder() {
+        const builder: Record<string, unknown> = {};
+        builder.setAppId = vi.fn().mockReturnValue(builder);
+        builder.setOAuthToken = vi.fn().mockReturnValue(builder);
+        builder.setDeveloperKey = vi.fn().mockReturnValue(builder);
+        builder.addView = vi.fn().mockReturnValue(builder);
+        builder.setCallback = vi.fn().mockImplementation((cb) => {
+          queueMicrotask(() =>
+            cb({
+              action: 'picked',
+              docs: [
+                {
+                  id: 'd1',
+                  name: 'notes.pdf',
+                  mimeType: 'application/pdf',
+                  iconUrl: '',
+                  url: '',
+                  sizeBytes: 1000,
+                },
+              ],
+            })
+          );
+          return builder;
+        });
+        builder.build = vi.fn().mockReturnValue({ setVisible: vi.fn() });
+        return builder;
+      },
+      ViewId: { DOCS: 'DOCS' },
+      Action: { PICKED: 'picked', CANCEL: 'cancel', LOADED: 'loaded' },
+      DocsView: function DocsView() {
+        return { setIncludeFolders: vi.fn().mockReturnThis() };
+      },
+    },
+    accounts: {
+      oauth2: {
+        initTokenClient: ({
+          callback,
+        }: {
+          callback: (resp: { access_token?: string }) => void;
+        }) => ({
+          callback,
+          requestAccessToken: () => callback({ access_token: 'tok' }),
+        }),
+      },
+    },
+  };
+}
+
 describe('UploadForm Google Drive picker interaction', () => {
   const previousClient = process.env.REACT_APP_GOOGLE_CLIENT_ID;
   const previousKey = process.env.REACT_APP_GOOGLE_API_KEY;
-
-  type GoogleGlobal = {
-    picker?: unknown;
-    accounts?: { oauth2?: unknown };
-  };
 
   function stubGoogleDriveCancel() {
     (window as unknown as { gapi: unknown }).gapi = {
@@ -1764,60 +1833,6 @@ describe('UploadForm Google Drive picker interaction', () => {
 
     await waitFor(() => expect(driveButton).toHaveFocus());
   });
-
-  function stubGoogleDrivePicked() {
-    (window as unknown as { gapi: unknown }).gapi = {
-      load: (_lib: string, cb: () => void) => cb(),
-    };
-    (window as unknown as { google: GoogleGlobal }).google = {
-      picker: {
-        PickerBuilder: function PickerBuilder() {
-          const builder: Record<string, unknown> = {};
-          builder.setAppId = vi.fn().mockReturnValue(builder);
-          builder.setOAuthToken = vi.fn().mockReturnValue(builder);
-          builder.setDeveloperKey = vi.fn().mockReturnValue(builder);
-          builder.addView = vi.fn().mockReturnValue(builder);
-          builder.setCallback = vi.fn().mockImplementation((cb) => {
-            queueMicrotask(() =>
-              cb({
-                action: 'picked',
-                docs: [
-                  {
-                    id: 'd1',
-                    name: 'notes.pdf',
-                    mimeType: 'application/pdf',
-                    iconUrl: '',
-                    url: '',
-                    sizeBytes: 1000,
-                  },
-                ],
-              })
-            );
-            return builder;
-          });
-          builder.build = vi.fn().mockReturnValue({ setVisible: vi.fn() });
-          return builder;
-        },
-        ViewId: { DOCS: 'DOCS' },
-        Action: { PICKED: 'picked', CANCEL: 'cancel', LOADED: 'loaded' },
-        DocsView: function DocsView() {
-          return { setIncludeFolders: vi.fn().mockReturnThis() };
-        },
-      },
-      accounts: {
-        oauth2: {
-          initTokenClient: ({
-            callback,
-          }: {
-            callback: (resp: { access_token?: string }) => void;
-          }) => ({
-            callback,
-            requestAccessToken: () => callback({ access_token: 'tok' }),
-          }),
-        },
-      },
-    };
-  }
 
   it('never sends a leftover pdf-page-range on the Drive upload', async () => {
     stubGoogleDrivePicked();
@@ -2434,6 +2449,9 @@ describe('UploadForm Google Drive picker interaction', () => {
         expect(aiFlagFromFetch(fetchMock, '/api/upload/google_drive')).toBe(
           'false'
         )
+      );
+      expect(companyFromFetch(fetchMock, '/api/upload/google_drive')).toBe(
+        'anthropic'
       );
     } finally {
       globalThis.localStorage.removeItem('claude-ai-flashcards');
@@ -10627,6 +10645,767 @@ describe('UploadForm deck result and resends of kept files', () => {
       .body as FormData;
     expect(retried.getAll('claude-ai-flashcards')).toEqual(['true']);
     expect(retried.getAll('pdf-page-pairs')).toEqual(['false']);
+  });
+
+  const switchedToOpenAi = {
+    ...passHolder,
+    aiProviders: { offered: ['anthropic', 'openai'], chosen: 'openai' },
+  } as unknown as ReturnType<typeof useUserLocals>['data'];
+
+  it('sends Try again without AI when the person changed the AI company after the failed attempt', async () => {
+    localStorage.setItem('claude-ai-flashcards', 'false');
+    stubLeavingPage();
+    const fetchMock = stubServer([pdfQuestion, networkDrop, asyncJobAccepted]);
+    const { container, rerenderWithAi } = renderFormKeepingCache(false);
+    fireEvent.click(await tapPdfQuestionAi(container));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+
+    setUserLocals(switchedToOpenAi);
+    rerenderWithAi(false);
+    fireEvent.click(retry);
+
+    await waitFor(() =>
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(3)
+    );
+    const retried = callsTo(fetchMock, '/api/upload/file')[2][1]
+      .body as FormData;
+    expect(retried.getAll('claude-ai-flashcards')).toEqual(['false']);
+  });
+
+  it('answers the PDF question without AI when the person changed the AI company since the upload', async () => {
+    localStorage.setItem('claude-ai-flashcards', 'true');
+    const fetchMock = stubServer([pdfQuestion, deckResponse(14)]);
+    const { container, rerenderWithAi } = renderFormKeepingCache(true);
+    await submitFiles(container, ['scan.pdf']);
+    const answer = await screen.findByRole('button', {
+      name: 'One card per page',
+    });
+
+    localStorage.setItem('claude-ai-flashcards', 'false');
+    setUserLocals(switchedToOpenAi);
+    rerenderWithAi(false);
+    fireEvent.click(answer);
+
+    await waitFor(() =>
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
+    );
+    const [first, second] = callsTo(fetchMock, '/api/upload/file').map(
+      ([, init]) => init.body as FormData
+    );
+    expect(first.getAll('claude-ai-flashcards')).toEqual(['true']);
+    expect(second.getAll('claude-ai-flashcards')).toEqual(['false']);
+  });
+
+  it.each([
+    { saved: undefined, flag: 'false' },
+    { saved: 'anthropic', flag: 'false' },
+    { saved: 'openai', flag: 'true' },
+  ])(
+    'continues an upload saved under $saved with AI $flag for a person now on OpenAI',
+    async ({ saved, flag }) => {
+      localStorage.setItem('claude-ai-flashcards', 'false');
+      stubLeavingPage();
+      setUserLocals(switchedToOpenAi);
+      await saveInterruptedUpload({
+        aiFlag: 'true',
+        claudeResend: true,
+        aiProvider: saved,
+      });
+      const fetchMock = stubServer([asyncJobAccepted]);
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+      await waitFor(() =>
+        expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1)
+      );
+      const resumed = callsTo(fetchMock, '/api/upload/file')[0][1]
+        .body as FormData;
+      expect(resumed.getAll('claude-ai-flashcards')).toEqual([flag]);
+    }
+  );
+
+  describe('when the AI company changes', () => {
+    const offering = (chosen: string | null) =>
+      ({
+        ...passHolder,
+        aiProviders: { offered: ['anthropic', 'openai'], chosen },
+      }) as unknown as ReturnType<typeof useUserLocals>['data'];
+
+    const aiFlagsSent = (fetchMock: Mock, url = '/api/upload/file') =>
+      callsTo(fetchMock, url).map(([, init]) =>
+        (init.body as FormData).getAll('claude-ai-flashcards')
+      );
+
+    const companiesSent = (fetchMock: Mock, url = '/api/upload/file') =>
+      callsTo(fetchMock, url).map(([, init]) =>
+        (init.body as FormData).getAll('ai-provider')
+      );
+
+    function switchToOpenAiOnAnotherDevice() {
+      readLocalsAgain.mockImplementation(async () => {
+        noteSessionAiProvider('openai');
+        setUserLocals(switchedToOpenAi);
+        return answered(switchedToOpenAi);
+      });
+    }
+
+    async function switchAwayAndBack() {
+      await act(async () => {
+        turnOffUploadAi();
+        turnOffUploadAi();
+      });
+    }
+
+    beforeEach(() => {
+      resetSessionAiProviderForTests();
+      noteSessionAiProvider('anthropic');
+      localStorage.setItem('claude-ai-flashcards', 'true');
+      setUserLocals(offering(null));
+    });
+
+    afterEach(() => {
+      resetSessionAiProviderForTests();
+    });
+
+    it('answers the PDF question without AI when reading the account again names another company', async () => {
+      const fetchMock = stubServer([pdfQuestion, deckResponse(14)]);
+      const { container } = renderFormKeepingCache(true);
+      await submitFiles(container, ['scan.pdf']);
+      const answer = await screen.findByRole('button', {
+        name: 'One card per page',
+      });
+      switchToOpenAiOnAnotherDevice();
+      fireEvent.click(answer);
+
+      await waitFor(() =>
+        expect(aiFlagsSent(fetchMock)).toEqual([['true'], ['false']])
+      );
+      expect(companiesSent(fetchMock)).toEqual([['anthropic'], ['anthropic']]);
+    });
+
+    it('keeps the attempt under the company on the page, with the AI the account allows', async () => {
+      stubLeavingPage();
+      stubServer([pdfQuestion, networkDrop]);
+      const { container } = renderFormKeepingCache(true);
+      await submitFiles(container, ['scan.pdf']);
+      const answer = await screen.findByRole('button', {
+        name: 'One card per page',
+      });
+      const save = vi.spyOn(getPendingUploadStore(), 'save');
+      switchToOpenAiOnAnotherDevice();
+      fireEvent.click(answer);
+
+      await waitFor(() =>
+        expect(save).toHaveBeenLastCalledWith(
+          expect.objectContaining({ aiProvider: 'anthropic', aiFlag: 'false' })
+        )
+      );
+      save.mockRestore();
+    });
+
+    it('sends Try again without AI when reading the account again names another company', async () => {
+      localStorage.setItem('claude-ai-flashcards', 'false');
+      stubLeavingPage();
+      const fetchMock = stubServer([
+        pdfQuestion,
+        networkDrop,
+        asyncJobAccepted,
+      ]);
+      const { container } = renderFormKeepingCache(false);
+      fireEvent.click(await tapPdfQuestionAi(container));
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      switchToOpenAiOnAnotherDevice();
+      fireEvent.click(retry);
+
+      await waitFor(() =>
+        expect(aiFlagsSent(fetchMock)).toEqual([['false'], ['true'], ['false']])
+      );
+      expect(companiesSent(fetchMock)).toEqual([
+        ['anthropic'],
+        ['anthropic'],
+        ['anthropic'],
+      ]);
+    });
+
+    it('holds an AI pick for a company the page did not show, names it, and sends on the next tap', async () => {
+      stubLeavingPage();
+      localStorage.setItem('claude-ai-flashcards', 'false');
+      const fetchMock = stubServer([pdfQuestion, asyncJobAccepted]);
+      const { container, rerenderWithAi } = renderFormKeepingCache(false);
+      const pick = await tapPdfQuestionAi(container);
+      switchToOpenAiOnAnotherDevice();
+      fireEvent.click(pick);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Nothing was sent because your AI provider changed. Try again to send this file to OpenAI.'
+      );
+      expect(aiFlagsSent(fetchMock)).toEqual([['false']]);
+
+      rerenderWithAi(false);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Make cards with AI' })
+      );
+      await waitFor(() =>
+        expect(aiFlagsSent(fetchMock)).toEqual([['false'], ['true']])
+      );
+      expect(companiesSent(fetchMock)).toEqual([['anthropic'], ['openai']]);
+    });
+
+    const holdAiPickForOpenAi = async () => {
+      stubLeavingPage();
+      localStorage.setItem('claude-ai-flashcards', 'false');
+      const fetchMock = stubServer([pdfQuestion, asyncJobAccepted]);
+      const form = renderFormKeepingCache(false);
+      const pick = await tapPdfQuestionAi(form.container);
+      return { ...form, fetchMock, pick };
+    };
+
+    it('names the company the next tap sends to when the person switches back after a hold', async () => {
+      const { fetchMock, pick, rerenderWithAi } = await holdAiPickForOpenAi();
+      switchToOpenAiOnAnotherDevice();
+      fireEvent.click(pick);
+      await screen.findByRole('alert');
+
+      noteSessionAiProvider('anthropic');
+      setUserLocals(offering('anthropic'));
+      rerenderWithAi(false);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Nothing was sent because your AI provider changed. Try again to send this file to Anthropic.'
+      );
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Make cards with AI' })
+      );
+      await waitFor(() =>
+        expect(companiesSent(fetchMock)).toEqual([['anthropic'], ['anthropic']])
+      );
+      expect(aiFlagsSent(fetchMock)).toEqual([['false'], ['true']]);
+    });
+
+    it('holds an AI pick without naming a company when the account comes back without its providers', async () => {
+      setUserLocals(offering('openai'));
+      const { fetchMock, pick } = await holdAiPickForOpenAi();
+      readLocalsAgain.mockResolvedValue(
+        answered({ ...passHolder, aiProviders: null } as typeof passHolder)
+      );
+      fireEvent.click(pick);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(UNCONFIRMED);
+      expect(aiFlagsSent(fetchMock)).toEqual([['false']]);
+    });
+
+    describe('with no account data and the setting saved for OpenAI', () => {
+      beforeEach(() => {
+        resetSessionAiProviderForTests();
+        localStorage.setItem('claude-ai-flashcards-provider', 'openai');
+        setUserLocals(undefined);
+      });
+
+      it('sends a submit with a pass token without AI', async () => {
+        storePassToken('cs_old_pass');
+        const fetchMock = stubServer([deckResponse(3)]);
+        const { container } = renderFormKeepingCache(true);
+        await submitFiles(container, ['lecture.pdf']);
+
+        await waitFor(() =>
+          expect(aiFlagsSent(fetchMock)).toEqual([['false']])
+        );
+        expect(companiesSent(fetchMock)).toEqual([['anthropic']]);
+      });
+
+      it('sends a PDF unlock without AI', async () => {
+        const unlock = '/api/upload/retry-with-credential';
+        const fetchMock = stubServer([
+          jsonAnswer(
+            400,
+            { error: 'needs_password', reason: 'missing_password' },
+            sentBy('7')
+          ),
+          deckResponse(3),
+        ]);
+        const { container } = renderFormKeepingCache(true);
+        await submitFiles(container, ['locked.pdf']);
+        await unlockWithPassword();
+
+        await waitFor(() =>
+          expect(aiFlagsSent(fetchMock, unlock)).toEqual([['false']])
+        );
+        expect(companiesSent(fetchMock, unlock)).toEqual([['anthropic']]);
+      });
+    });
+
+    it.each([
+      {
+        state: 'empty deck',
+        answer: () => deckResponse(0),
+        panel: 'empty-deck-chat-panel',
+      },
+      {
+        state: 'error',
+        answer: () => jsonAnswer(400, { message: 'Bad request' }),
+        panel: 'error-state-chat-panel',
+      },
+    ])(
+      'stops saying AI is off in the $state chat once AI is turned on on the page',
+      async ({ answer, panel }) => {
+        mockGet2ankiApi.mockReturnValue({
+          ...mockGet2ankiApi(),
+          setAiProvider: async () => {
+            setUserLocals(offering('openai'));
+            return 'saved' as const;
+          },
+        } as unknown as ReturnType<typeof get2ankiApi>);
+        stubServer([answer()]);
+        const { container, rerenderWithAi } = renderFormKeepingCache(true);
+        await submitFiles(container, ['lecture.pdf']);
+        const toggle = await waitFor(() => {
+          const found = container.querySelector<HTMLButtonElement>(
+            `button[aria-controls="${panel}"]`
+          );
+          if (found == null) throw new Error('no chat toggle yet');
+          return found;
+        });
+        fireEvent.click(toggle);
+        const chat = within(
+          container.querySelector<HTMLElement>(`#${panel}`) ?? container
+        );
+        fireEvent.click(
+          await chat.findByRole('button', { name: /Anthropic.*Change/ })
+        );
+        fireEvent.click(chat.getByRole('radio', { name: 'OpenAI' }));
+        await waitFor(() =>
+          expect(localStorage.getItem('claude-ai-flashcards')).toBe('false')
+        );
+        rerenderWithAi(false);
+        await chat.findByText(/^AI is off for uploads/);
+
+        rerenderWithAi(true);
+        expect(chat.getByText(/^Saved\. OpenAI writes/)).toBeInTheDocument();
+        expect(chat.queryByText(/^AI is off for uploads/)).toBeNull();
+      }
+    );
+
+    it('answers the PDF question without AI after a switch away and back', async () => {
+      const fetchMock = stubServer([pdfQuestion, deckResponse(14)]);
+      const { container, rerenderWithAi } = renderFormKeepingCache(true);
+      await submitFiles(container, ['scan.pdf']);
+      const answer = await screen.findByRole('button', {
+        name: 'One card per page',
+      });
+      await switchAwayAndBack();
+      rerenderWithAi(false);
+      fireEvent.click(answer);
+
+      await waitFor(() =>
+        expect(aiFlagsSent(fetchMock)).toEqual([['true'], ['false']])
+      );
+    });
+
+    it('sends Try again without AI after a switch away and back', async () => {
+      stubLeavingPage();
+      const fetchMock = stubServer([
+        pdfQuestion,
+        networkDrop,
+        asyncJobAccepted,
+      ]);
+      const { container, rerenderWithAi } = renderFormKeepingCache(true);
+      fireEvent.click(await tapPdfQuestionAi(container));
+      await screen.findByRole('button', { name: 'Try again' });
+      await switchAwayAndBack();
+      rerenderWithAi(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      await waitFor(() =>
+        expect(aiFlagsSent(fetchMock)).toEqual([['true'], ['true'], ['false']])
+      );
+    });
+
+    it.each([
+      { chosen: null, company: 'anthropic' },
+      { chosen: 'openai', company: 'openai' },
+    ])(
+      'names $company on a first upload when the account chose $chosen',
+      async ({ chosen, company }) => {
+        setUserLocals(offering(chosen));
+        const fetchMock = stubServer([deckResponse(3)]);
+        const { container } = renderFormKeepingCache(true);
+        await submitFiles(container, ['lecture.pdf']);
+        await waitFor(() =>
+          expect(companiesSent(fetchMock)).toEqual([[company]])
+        );
+      }
+    );
+
+    it.each([
+      { saved: 'anthropic', company: 'anthropic' },
+      { saved: undefined, company: 'anthropic' },
+      { saved: 'openai', company: 'openai' },
+    ])(
+      'names $company when it continues an upload saved under $saved by a person now on OpenAI',
+      async ({ saved, company }) => {
+        stubLeavingPage();
+        setUserLocals(switchedToOpenAi);
+        await saveInterruptedUpload({ aiFlag: 'true', aiProvider: saved });
+        const fetchMock = stubServer([asyncJobAccepted]);
+        renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Continue' })
+        );
+        await waitFor(() =>
+          expect(companiesSent(fetchMock)).toEqual([[company]])
+        );
+      }
+    );
+
+    it('names the company on the page when a password unlocks a PDF', async () => {
+      setUserLocals(offering('openai'));
+      const fetchMock = stubLockedPdfServer(40);
+      const { container } = renderFormKeepingCache(true);
+      await submitFiles(container, ['locked.pdf']);
+      await unlockWithPassword();
+      await screen.findByRole('button', { name: 'Make another deck' });
+      expect(
+        companiesSent(fetchMock, '/api/upload/retry-with-credential')
+      ).toEqual([['openai']]);
+    });
+
+    it('continues without AI an upload saved before a switch away and back', async () => {
+      stubLeavingPage();
+      await saveInterruptedUpload({
+        aiFlag: 'true',
+        claudeResend: true,
+        aiProvider: 'anthropic',
+      });
+      await switchAwayAndBack();
+      const fetchMock = stubServer([asyncJobAccepted]);
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+
+      await waitFor(() => expect(aiFlagsSent(fetchMock)).toEqual([['false']]));
+    });
+
+    it('continues with AI an upload saved after the last switch', async () => {
+      stubLeavingPage();
+      markAiSwitch();
+      await saveInterruptedUpload({
+        aiFlag: 'true',
+        claudeResend: true,
+        aiProvider: 'anthropic',
+        aiSwitchMarker: localStorage.getItem('ai-provider-switch') ?? undefined,
+      });
+      const fetchMock = stubServer([asyncJobAccepted]);
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+
+      await waitFor(() => expect(aiFlagsSent(fetchMock)).toEqual([['true']]));
+    });
+
+    const providerChanged = jsonAnswer(409, {
+      code: 'ai_provider_changed',
+      message: 'You changed AI provider, so this file was not converted.',
+    });
+
+    const pickFromDropbox = (container: HTMLElement) => {
+      vi.stubEnv('REACT_APP_DROPBOX_APP_KEY', 'test-key');
+      vi.stubGlobal('Dropbox', {
+        choose: ({ success }: { success: (files: unknown[]) => void }) =>
+          success([
+            {
+              id: 'id:3',
+              name: 'notes.pdf',
+              bytes: 100,
+              icon: 'page',
+              isDir: false,
+              link: 'https://dl.dropboxusercontent.com/x/notes.pdf',
+              linkType: 'direct',
+            },
+          ]),
+      });
+      fireEvent.click(
+        container.querySelector(
+          'button[aria-label="Choose from Dropbox"]'
+        ) as HTMLButtonElement
+      );
+    };
+
+    it.each([
+      {
+        how: 'a dropped file',
+        send: (container: HTMLElement) =>
+          submitFiles(container, ['lecture.pdf']),
+      },
+      { how: 'a Dropbox file', send: pickFromDropbox },
+    ])(
+      'reads the account again when the server refuses $how because the company changed',
+      async ({ send }) => {
+        const fetchMock = stubServer([providerChanged, deckResponse(3)]);
+        const { container, rerenderWithAi } = renderFormKeepingCache(true);
+        switchToOpenAiOnAnotherDevice();
+        const readAgain = readLocalsAgain;
+        await send(container);
+        await waitFor(() => expect(readAgain).toHaveBeenCalledTimes(1));
+        expect(localStorage.getItem('claude-ai-flashcards')).toBe('false');
+
+        rerenderWithAi(false);
+        await submitFiles(container, ['lecture.pdf']);
+        await waitFor(() =>
+          expect(aiFlagsSent(fetchMock).at(-1)).toEqual(['false'])
+        );
+        expect(companiesSent(fetchMock).at(-1)).toEqual(['openai']);
+      }
+    );
+
+    it('reads the account again when a PDF unlock is refused because the company changed', async () => {
+      const lockedServer = stubLockedPdfServer(40);
+      const fetchMock = vi.fn((url: string) =>
+        url === '/api/upload/retry-with-credential'
+          ? Promise.resolve(providerChanged)
+          : lockedServer(url)
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      const { container } = renderFormKeepingCache(true);
+      await submitFiles(container, ['locked.pdf']);
+      await screen.findByLabelText('PDF password');
+      switchToOpenAiOnAnotherDevice();
+      const readAgain = readLocalsAgain;
+      await unlockWithPassword();
+      await waitFor(() => expect(readAgain).toHaveBeenCalledTimes(1));
+      expect(localStorage.getItem('claude-ai-flashcards')).toBe('false');
+    });
+
+    it('keeps naming the old company, which the server refuses, when reading the account again fails', async () => {
+      const fetchMock = stubServer([providerChanged]);
+      const { container } = renderFormKeepingCache(true);
+      failAccountRead();
+      const readAgain = readLocalsAgain;
+      await submitFiles(container, ['lecture.pdf']);
+      await waitFor(() => expect(readAgain).toHaveBeenCalledTimes(1));
+      await submitFiles(container, ['lecture.pdf']);
+      await waitFor(() =>
+        expect(companiesSent(fetchMock)).toEqual([['anthropic'], ['anthropic']])
+      );
+    });
+
+    it.each([
+      {
+        state: 'empty deck',
+        answer: () => deckResponse(0),
+        panel: 'empty-deck-chat-panel',
+      },
+      {
+        state: 'error',
+        answer: () => jsonAnswer(400, { message: 'Bad request' }),
+        panel: 'error-state-chat-panel',
+      },
+    ])(
+      'changes the AI company from the $state chat and sends the next upload without AI',
+      async ({ answer, panel }) => {
+        const setAiProvider = vi.fn(async () => {
+          setUserLocals(offering('openai'));
+          return 'saved' as const;
+        });
+        mockGet2ankiApi.mockReturnValue({
+          ...mockGet2ankiApi(),
+          setAiProvider,
+        } as unknown as ReturnType<typeof get2ankiApi>);
+        const fetchMock = stubServer([answer(), deckResponse(3)]);
+        const { container, rerenderWithAi } = renderFormKeepingCache(true);
+        await submitFiles(container, ['lecture.pdf']);
+        const toggle = await waitFor(() => {
+          const found = container.querySelector(
+            `button[aria-controls="${panel}"]`
+          );
+          expect(found).not.toBeNull();
+          return found as HTMLButtonElement;
+        });
+        fireEvent.click(toggle);
+        const chat = within(
+          container.querySelector(`#${panel}`) as HTMLElement
+        );
+        fireEvent.click(
+          await chat.findByRole('button', { name: /Anthropic.*Change/ })
+        );
+        fireEvent.click(chat.getByRole('radio', { name: 'OpenAI' }));
+        await waitFor(() =>
+          expect(localStorage.getItem('claude-ai-flashcards')).toBe('false')
+        );
+        expect(setAiProvider).toHaveBeenCalledWith('openai');
+
+        rerenderWithAi(localStorage.getItem('claude-ai-flashcards') === 'true');
+        await chat.findByText(/^AI is off for uploads/);
+        expect(chat.getByText(/^Saved\. OpenAI writes/)).toBeInTheDocument();
+        await submitFiles(container, ['lecture.pdf']);
+        await waitFor(() =>
+          expect(aiFlagsSent(fetchMock)).toEqual([['true'], ['false']])
+        );
+        expect(companiesSent(fetchMock)).toEqual([['anthropic'], ['openai']]);
+      }
+    );
+
+    function holdCompanySave() {
+      let finishSave: (result: 'saved') => void = () => undefined;
+      mockGet2ankiApi.mockReturnValue({
+        ...mockGet2ankiApi(),
+        setAiProvider: () =>
+          new Promise<'saved'>((resolve) => {
+            finishSave = resolve;
+          }),
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      let saving: Promise<unknown> = Promise.resolve();
+      act(() => {
+        saving = saveAiProvider(
+          new QueryClient(),
+          { offered: ['anthropic', 'openai'], chosen: null },
+          'openai'
+        );
+      });
+      return () =>
+        act(async () => {
+          finishSave('saved');
+          await saving;
+        });
+    }
+
+    async function expectHeldThenSentWithoutAi(
+      fetchMock: Mock,
+      url: string,
+      finishSave: () => Promise<void>
+    ) {
+      await settle();
+      expect(aiFlagsSent(fetchMock, url)).toEqual([]);
+      await finishSave();
+      await waitFor(() =>
+        expect(aiFlagsSent(fetchMock, url)).toEqual([['false']])
+      );
+    }
+
+    it('holds a dropped file until the company is saved, then sends it without AI', async () => {
+      const fetchMock = stubServer([deckResponse(3)]);
+      const { container } = renderFormKeepingCache(true);
+      const finishSave = holdCompanySave();
+      await submitFiles(container, ['lecture.pdf']);
+      await expectHeldThenSentWithoutAi(
+        fetchMock,
+        '/api/upload/file',
+        finishSave
+      );
+    });
+
+    it('holds a Dropbox file until the company is saved, then sends it without AI', async () => {
+      vi.stubEnv('REACT_APP_DROPBOX_APP_KEY', 'test-key');
+      vi.stubGlobal('Dropbox', {
+        choose: ({ success }: { success: (files: unknown[]) => void }) =>
+          success([
+            {
+              id: 'id:2',
+              name: 'notes.pdf',
+              bytes: 100,
+              icon: 'page',
+              isDir: false,
+              link: 'https://dl.dropboxusercontent.com/x/notes.pdf',
+              linkType: 'direct',
+            },
+          ]),
+      });
+      const fetchMock = stubServer([deckResponse(3)]);
+      const { container } = renderFormKeepingCache(true);
+      const finishSave = holdCompanySave();
+      fireEvent.click(
+        container.querySelector(
+          'button[aria-label="Choose from Dropbox"]'
+        ) as HTMLButtonElement
+      );
+      await expectHeldThenSentWithoutAi(
+        fetchMock,
+        '/api/upload/dropbox',
+        finishSave
+      );
+    });
+
+    it('holds a Google Drive file until the company is saved, then sends it without AI', async () => {
+      vi.stubEnv('REACT_APP_GOOGLE_CLIENT_ID', 'test-client');
+      vi.stubEnv('REACT_APP_GOOGLE_API_KEY', 'AIza' + 'fake-test-key');
+      vi.stubGlobal('scrollTo', vi.fn());
+      stubGoogleDrivePicked();
+      const fetchMock = stubServer([deckResponse(3)]);
+      const { container } = renderFormKeepingCache(true);
+      const finishSave = holdCompanySave();
+      fireEvent.click(
+        within(container).getByRole('button', { name: 'Google Drive' })
+      );
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Choose from Google Drive' })
+      );
+      await expectHeldThenSentWithoutAi(
+        fetchMock,
+        '/api/upload/google_drive',
+        finishSave
+      );
+    });
+
+    it('holds a PDF unlock until the company is saved, then sends it without AI', async () => {
+      const fetchMock = stubLockedPdfServer(40);
+      const { container } = renderFormKeepingCache(true);
+      await submitFiles(container, ['locked.pdf']);
+      await screen.findByLabelText('PDF password');
+      const finishSave = holdCompanySave();
+      await unlockWithPassword();
+      await expectHeldThenSentWithoutAi(
+        fetchMock,
+        '/api/upload/retry-with-credential',
+        finishSave
+      );
+    });
+
+    it('holds a continued upload until the company is saved, then sends it without AI', async () => {
+      stubLeavingPage();
+      await saveInterruptedUpload({
+        aiFlag: 'true',
+        claudeResend: true,
+        aiProvider: 'anthropic',
+      });
+      const fetchMock = stubServer([asyncJobAccepted]);
+      renderFormKeepingCache(false);
+      const resume = await screen.findByRole('button', { name: 'Continue' });
+      const finishSave = holdCompanySave();
+      fireEvent.click(resume);
+      await expectHeldThenSentWithoutAi(
+        fetchMock,
+        '/api/upload/file',
+        finishSave
+      );
+    });
+  });
+
+  it('reports converting while an upload is pending and not after', async () => {
+    let answer: (response: unknown) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url === '/api/upload/file'
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : Promise.resolve(new Response(null, { status: 204 }))
+      )
+    );
+    const onConvertingChange = vi.fn();
+    const { container } = renderUploadForm(
+      <UploadForm
+        setErrorMessage={vi.fn()}
+        aiOn={false}
+        onConvertingChange={onConvertingChange}
+      />
+    );
+    expect(onConvertingChange).toHaveBeenLastCalledWith(false);
+    await submitFiles(container, ['lecture.pdf']);
+    await waitFor(() =>
+      expect(onConvertingChange).toHaveBeenLastCalledWith(true)
+    );
+
+    await act(async () => answer(deckResponse(3)));
+    await waitFor(() =>
+      expect(onConvertingChange).toHaveBeenLastCalledWith(false)
+    );
   });
 
   it('puts a line saying why in place of the deck after another account answers the PDF question on this page', async () => {

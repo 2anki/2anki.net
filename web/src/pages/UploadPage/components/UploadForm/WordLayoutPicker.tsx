@@ -8,6 +8,13 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { AiProviderChange } from '../../../../components/AiProviderChange/AiProviderChange';
+import {
+  storedAiProviderIsGone,
+  type AiProvidersSession,
+} from '../../../../lib/aiProvider/aiProviders';
+import { useAiProviderSaving } from '../../../../lib/aiProvider/aiProviderSave';
+import { useAiSwitchMarker } from '../../../../lib/data_layer/aiConsent';
 import { track } from '../../../../lib/analytics/track';
 import { isImeComposing } from '../../../../lib/keyboard/isImeComposing';
 import {
@@ -31,9 +38,12 @@ interface Props {
   plan: WordLayoutPlan;
   claudeOffered: boolean;
   aiProviderName: string;
+  aiProviders?: AiProvidersSession | null;
+  uploadAiOn?: boolean;
   canRemember: boolean;
   reopenedFromDeck?: boolean;
   busy: boolean;
+  onPick?: (pick: WordLayoutPick) => void;
   onMake: (pick: WordLayoutPick, remember: boolean) => void;
   onKeepAsIs: () => void;
   onDifferentFile: () => void;
@@ -67,15 +77,18 @@ export default function WordLayoutPicker({
   plan,
   claudeOffered,
   aiProviderName,
+  aiProviders,
+  uploadAiOn = false,
   canRemember,
   reopenedFromDeck = false,
   busy,
+  onPick,
   onMake,
   onKeepAsIs,
   onDifferentFile,
   noFitOffer,
 }: Readonly<Props>) {
-  const { t } = useTranslation('wordLayout');
+  const { t } = useTranslation(['wordLayout', 'account']);
   const name = useId();
   const titleRef = useRef<HTMLParagraphElement>(null);
   const layouts = prompt.layouts;
@@ -85,6 +98,14 @@ export default function WordLayoutPicker({
     fits ? preselected : null
   );
   const [remember, setRemember] = useState(false);
+  const savingProvider = useAiProviderSaving();
+  const switchMarker = useAiSwitchMarker();
+  const consentNow = `${aiProviderName}:${switchMarker}`;
+  const [consentFor, setConsentFor] = useState(consentNow);
+  if (consentFor !== consentNow) {
+    setConsentFor(consentNow);
+    if (chosen === 'claude') setChosen(preselected);
+  }
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -163,8 +184,10 @@ export default function WordLayoutPicker({
   const sampleSide = (text: string) =>
     text.trim() === '' ? t('imageStandIn') : text;
 
+  const waitsForProvider = chosen === 'claude' && savingProvider;
+
   const make = () => {
-    if (chosen == null || busy) return;
+    if (chosen == null || busy || waitsForProvider) return;
     const remembered = remember && chosen !== 'claude';
     track('word_layout_chosen', {
       layout: chosen,
@@ -211,7 +234,10 @@ export default function WordLayoutPicker({
           name={name}
           value={pick}
           checked={chosen === pick}
-          onChange={() => setChosen(pick)}
+          onChange={() => {
+            setChosen(pick);
+            onPick?.(pick);
+          }}
           aria-labelledby={labelId}
           aria-describedby={hintId}
         />
@@ -272,9 +298,21 @@ export default function WordLayoutPicker({
           {claudeOffered &&
             optionRow(
               'claude',
-              t('claudeHint', { provider: aiProviderName }),
+              storedAiProviderIsGone(aiProviders)
+                ? t('account:aiProvider.storedGone')
+                : t('claudeHint', { provider: aiProviderName }),
               false
             )}
+          {claudeOffered && (
+            <div className={styles.providerChange}>
+              <AiProviderChange
+                aiProviders={aiProviders}
+                trigger="change"
+                disabled={busy}
+                uploadAiOn={uploadAiOn || chosen === 'claude'}
+              />
+            </div>
+          )}
         </div>
         {canRemember && (
           <div className={styles.remember}>
@@ -296,7 +334,7 @@ export default function WordLayoutPicker({
       <button
         type="button"
         className={`${formStyles.rescueButton} ${styles.primary}`}
-        disabled={busy}
+        disabled={busy || waitsForProvider}
         aria-disabled={chosen == null ? true : undefined}
         aria-busy={busy}
         aria-describedby={chosen == null ? `${name}-choose-first` : undefined}

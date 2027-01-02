@@ -82,6 +82,11 @@ import { handleUploadLimitError } from '../controllers/Upload/helpers/handleUplo
 import { getUploadValidationError } from '../lib/upload/getUploadValidationError';
 import { isImageOnlyUpload } from '../lib/upload/isImageOnlyUpload';
 import { routedAwayFromClaude } from '../usecases/uploads/routedAwayFromClaude';
+import {
+  AGREED_AI_PROVIDER_FIELD,
+  takeAgreedAiProvider,
+  withUploadAiOff,
+} from '../lib/upload/agreedAiProvider';
 import { mergeStoredCardOptions } from '../lib/upload/mergeStoredCardOptions';
 import { withDeckStyle } from '../lib/parser/buildDeckStyle';
 import { withUserNoteTypes } from '../lib/claude/withUserNoteTypes';
@@ -277,8 +282,12 @@ import {
   takeCreditPaidStop,
 } from '../lib/claude/aiSpendGuard';
 import {
+  agreedToAnotherAiProvider,
+  aiProviderInForce,
   aiProviderSubjectOf,
   assertAiProviderChoiceBuilt,
+  uploadAiSubjectOf,
+  type AiProviderSubject,
 } from '../lib/claude/providers/resolveCardModelProvider';
 import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
 import {
@@ -694,9 +703,9 @@ function persistConversionSettings(workspaceDir: string, body: unknown): void {
   }
 }
 
-function loadPersistedConversionSettings(
+function readPersistedCardOptionInput(
   workspaceDir: string
-): CardOption | null {
+): Record<string, string> | null {
   const settingsPath = path.join(workspaceDir, CONVERSION_SETTINGS_FILENAME);
   try {
     if (!fs.existsSync(settingsPath)) {
@@ -706,12 +715,11 @@ function loadPersistedConversionSettings(
     if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return null;
     }
-    const input = Object.fromEntries(
+    return Object.fromEntries(
       Object.entries(parsed).filter(
         (entry): entry is [string, string] => typeof entry[1] === 'string'
       )
     );
-    return new CardOption(input);
   } catch (error) {
     console.warn('[UploadService] ignoring unreadable conversion settings', {
       error: errorWithoutObjectIds(error),
@@ -1022,10 +1030,10 @@ function sentGiftSwitchChoice(body: unknown): boolean {
 }
 
 async function aiProviderRefusalOf(
-  userId: number | null
+  subject: AiProviderSubject
 ): Promise<AiProviderUnavailableError | null> {
   try {
-    await assertAiProviderChoiceBuilt(aiProviderSubjectOf(userId));
+    await assertAiProviderChoiceBuilt(subject);
     return null;
   } catch (error) {
     if (error instanceof AiProviderUnavailableError) return error;
@@ -1584,12 +1592,23 @@ class UploadService {
       });
       return;
     }
+    const saved = readPersistedCardOptionInput(workspaceDir);
+    if (job.type !== 'claude' || saved?.['claude-ai-flashcards'] === 'false') {
+      res.status(409).json({
+        error:
+          'This file was not converted with AI, so there is nothing to restart. Upload it again.',
+        code: 'nothing_to_restart',
+      });
+      return;
+    }
 
     // A restart that may draw on the gift takes the account's gift marker
     // before the job is claimed, so a refused restart leaves the job as it was.
     const paying = isPaying(res.locals);
     const restartUserId = positiveId(owner);
-    const providerRefusal = await aiProviderRefusalOf(restartUserId);
+    const providerRefusal = await aiProviderRefusalOf(
+      uploadAiSubjectOf(restartUserId, saved?.[AGREED_AI_PROVIDER_FIELD])
+    );
     if (providerRefusal != null) {
       res.status(409).json({
         code: providerRefusal.code,
@@ -1661,7 +1680,10 @@ class UploadService {
         this.runClaudeRestart(
           job,
           owner,
-          workspaceDir,
+          {
+            dir: workspaceDir,
+            settings: saved == null ? null : new CardOption(saved),
+          },
           paying,
           { gift: restartGift, boughtCredits: restartBought },
           res.locals.requestId,
@@ -1826,12 +1848,13 @@ class UploadService {
   private async runClaudeRestart(
     restarted: RestartedJob,
     owner: string,
-    workspaceDir: string,
+    workspace: { dir: string; settings: CardOption | null },
     paying: boolean,
     credits: { gift: RestartGift | null; boughtCredits: boolean },
     requestId: string | undefined,
     onProgress: (step: string) => Promise<void>
   ) {
+    const { dir: workspaceDir, settings } = workspace;
     const objectId = restarted.object_id;
     const restartGift = credits.gift;
     const aiGift = restartGift === 'off' ? 'only' : restartGift;
@@ -1843,7 +1866,6 @@ class UploadService {
       throw new Error('No HTML files found in workspace');
     }
 
-    const settings = loadPersistedConversionSettings(workspaceDir);
     if (settings != null && settings.n2aBasic == null) {
       await this.settingsRepository.attachCustomTemplates(owner, settings);
     }
@@ -1868,6 +1890,7 @@ class UploadService {
     const generateOptions = {
       isPaying: paying,
       userId,
+      agreedAiProvider: settings?.agreedAiProvider,
       aiGift,
       boughtCredits,
       requestId,
@@ -2069,6 +2092,7 @@ class UploadService {
   }
 
   private async convertUpload(req: express.Request, res: express.Response) {
+    const sentAiProvider = takeAgreedAiProvider(req.body);
     try {
       const validationError = getUploadValidationError(
         req.files as UploadedFile[]
@@ -2081,21 +2105,41 @@ class UploadService {
       const owner = getOwner(res);
       const giftChoiceFromCard =
         this.uploadEntry(req, res) === 'web' && sentGiftSwitchChoice(req.body);
+      const aiProvider = await this.uploadAiProvider(
+        req,
+        res,
+        positiveId(owner),
+        sentAiProvider
+      );
       const storedCardOptions =
         owner == null
           ? null
           : await this.usersRepository.getCardOptions(String(owner));
       const providerRefusal = onceAsync(() =>
-        aiProviderRefusalOf(positiveId(owner))
+        aiProviderRefusalOf(uploadAiSubjectOf(positiveId(owner), aiProvider))
       );
-      req.body = await this.withClaudeCardsByDefault(
-        req,
-        res,
-        owner,
-        storedCardOptions,
-        UploadService.mergedCardOptionInput(owner, storedCardOptions, req.body),
-        providerRefusal
+      const cardOptions = {
+        ...UploadService.mergedCardOptionInput(
+          owner,
+          storedCardOptions,
+          req.body
+        ),
+        [AGREED_AI_PROVIDER_FIELD]: aiProvider,
+      };
+      const aiNotAgreed = await agreedToAnotherAiProvider(
+        aiProvider,
+        aiProviderSubjectOf(positiveId(owner))
       );
+      req.body = aiNotAgreed
+        ? withUploadAiOff(cardOptions)
+        : await this.withClaudeCardsByDefault(
+            req,
+            res,
+            owner,
+            storedCardOptions,
+            cardOptions,
+            providerRefusal
+          );
       if (!this.wordLayoutCanAsk(req, res)) {
         req.body = withoutWordLayoutFields(req.body);
       }
@@ -2136,8 +2180,19 @@ class UploadService {
       });
 
       const files = req.files as UploadedFile[];
-      if (owner != null && files.length === 1 && isImageOnlyUpload(files)) {
-        return await this.handleImageUpload(req, res, String(owner), paying);
+      if (
+        owner != null &&
+        files.length === 1 &&
+        isImageOnlyUpload(files) &&
+        !aiNotAgreed
+      ) {
+        return await this.handleImageUpload(
+          req,
+          res,
+          String(owner),
+          paying,
+          uploadAiSubjectOf(positiveId(owner), aiProvider)
+        );
       }
       if (isImageOnlyUpload(files)) {
         return this.respondImageOnlyNoText(req, res, files);
@@ -2927,6 +2982,23 @@ class UploadService {
     return copy;
   }
 
+  // The app and the connector show no company beside the file, so they follow
+  // the one the account is on when the file arrives. A page that names none is
+  // from before the choice existed and said Anthropic.
+  private async uploadAiProvider(
+    req: express.Request,
+    res: express.Response,
+    userId: number | null,
+    sent: unknown
+  ): Promise<string> {
+    if (sent !== undefined) {
+      return typeof sent === 'string' ? sent : '';
+    }
+    return this.uploadEntry(req, res) === 'web'
+      ? 'anthropic'
+      : aiProviderInForce(aiProviderSubjectOf(userId));
+  }
+
   private uploadEntry(
     req: express.Request,
     res: express.Response
@@ -3599,7 +3671,8 @@ class UploadService {
     req: express.Request,
     res: express.Response,
     owner: string,
-    paying: boolean
+    paying: boolean,
+    aiProviderSubject: AiProviderSubject
   ) {
     const file = (req.files as UploadedFile[])[0];
     track('conversion_started', {
@@ -3631,6 +3704,7 @@ class UploadService {
         mediaType: decoded.mediaType,
         deckName,
         owner,
+        aiProviderSubject,
         isPaying: paying,
         imageDimensions: { width: decoded.width, height: decoded.height },
         usageSurface: 'photo_to_deck_upload',

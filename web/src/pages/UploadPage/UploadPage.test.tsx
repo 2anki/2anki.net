@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { AiGiftStatus } from '../../lib/backend/aiGift';
+import type { AiProvidersSession } from '../../lib/aiProvider/aiProviders';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -27,15 +28,19 @@ import pageStyles from './UploadPage.module.css';
 import giftCardStyles from './components/AiGiftUploadCard/AiGiftUploadCard.module.css';
 
 let startPassDeck: (() => void) | undefined;
+let reportConverting: ((converting: boolean) => void) | undefined;
 vi.mock('./components/UploadForm/UploadForm', () => ({
   default: ({
     onPassDeckStarted,
+    onConvertingChange,
     aiOn,
   }: {
     onPassDeckStarted?: () => void;
+    onConvertingChange?: (converting: boolean) => void;
     aiOn?: boolean;
   }) => {
     startPassDeck = onPassDeckStarted;
+    reportConverting = onConvertingChange;
     return <div data-testid="upload-form-stub" data-ai-on={String(aiOn)} />;
   },
 }));
@@ -75,6 +80,7 @@ let fakeLocals:
     }
   | undefined;
 let fakeFeatures: Record<string, boolean> | undefined;
+let fakeAiProviders: AiProvidersSession | undefined;
 let fakeLocalsLoading = false;
 let fakeClaudeCardsByDefault: boolean | undefined;
 const reportPurchaseConversion = vi.fn();
@@ -105,6 +111,7 @@ vi.mock('../../lib/hooks/useUserLocals', () => ({
             user: fakeUser ?? undefined,
             locals: fakeLocals,
             features: fakeFeatures,
+            aiProviders: fakeAiProviders,
             claudeCardsByDefault: fakeClaudeCardsByDefault,
           },
     isLoading: fakeLocalsLoading,
@@ -959,6 +966,17 @@ describe('UploadPage AI badge settings link', () => {
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     renderPage();
     expect(screen.getByText(/tell it what to focus on/i)).toBeInTheDocument();
+  });
+
+  it('shows AI off, as it is sent, when a signed-in session comes without the company AI was turned on for', () => {
+    fakeUser = { id: 42 };
+    fakeLocals = { patreon: true, subscriber: false };
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    globalThis.localStorage.setItem('claude-ai-flashcards-provider', 'openai');
+    renderPage();
+    expect(
+      screen.queryByText(/tell it what to focus on/i)
+    ).not.toBeInTheDocument();
   });
 
   it('tracks a click on the on state Manage in Settings link', () => {
@@ -2439,5 +2457,207 @@ describe('UploadPage canonical', () => {
   it('owns one canonical, the upload URL, over a stale prerendered one', () => {
     renderPage();
     expect(canonicalHrefs()).toEqual(['https://2anki.net/upload/']);
+  });
+});
+
+describe('UploadPage AI provider change', () => {
+  const TWO: AiProvidersSession = {
+    offered: ['anthropic', 'openai'],
+    chosen: null,
+  };
+  const change = () => screen.queryByRole('button', { name: /^Change AI/ });
+  const stubSave = (status: number) => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url === '/api/users/ai-provider' && status === 200) {
+        fakeAiProviders = { ...TWO, chosen: 'openai' };
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify(
+            url === '/api/users/debug/locals'
+              ? { aiProviders: fakeAiProviders }
+              : { url, method: init?.method }
+          ),
+          {
+            status: url === '/api/users/ai-provider' ? status : 200,
+            headers: { 'Content-Type': 'application/json' },
+          }
+        )
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+  const pickOpenAi = () => {
+    fireEvent.click(change()!);
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
+  };
+
+  beforeEach(() => {
+    globalThis.localStorage.clear();
+    fakeUser = { id: 42 };
+    fakeLocals = { patreon: true, subscriber: false };
+    fakeAiProviders = TWO;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    globalThis.localStorage.clear();
+    fakeUser = null;
+    fakeLocals = undefined;
+    fakeFeatures = undefined;
+    fakeAiProviders = undefined;
+    fakeClaudeCardsByDefault = undefined;
+    fakeGift = null;
+  });
+
+  it.each([
+    ['one provider is offered', { offered: ['anthropic'], chosen: null }],
+    ['the session lists none', undefined],
+  ])('shows no provider line when %s', (_label, session) => {
+    fakeAiProviders = session;
+    renderPage();
+    expect(change()).toBeNull();
+    expect(screen.queryByText(/Anthropic/)).toBeNull();
+  });
+
+  it('shows no provider line to a signed-out visitor who ticks the box', () => {
+    fakeUser = null;
+    fakeLocals = undefined;
+    fakeFeatures = {};
+    renderPage();
+    fireEvent.click(screen.getByLabelText('Let AI write the cards'));
+    expect(change()).toBeNull();
+    expect(screen.getByText(/goes to Anthropic's API/)).toBeInTheDocument();
+  });
+
+  it('shows no provider line to a free account with no credits', () => {
+    fakeLocals = { patreon: false, subscriber: false };
+    renderPage();
+    expect(change()).toBeNull();
+  });
+
+  it('names the new company at once and asks for AI again', async () => {
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    const fetchMock = stubSave(200);
+    const { rerenderPage } = renderPage();
+    expect(
+      screen.getByText("Your file goes to Anthropic's API to write the cards.")
+    ).toBeInTheDocument();
+
+    pickOpenAi();
+    await waitFor(() =>
+      expect(screen.getByRole('radiogroup').textContent).toContain('OpenAI')
+    );
+    await waitFor(() =>
+      expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
+        'false'
+      )
+    );
+    rerenderPage();
+
+    expect(screen.getByTestId('upload-form-stub')).toHaveAttribute(
+      'data-ai-on',
+      'false'
+    );
+    expect(screen.queryByText(/goes to Anthropic's API/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /turn ai on/i }));
+    expect(
+      screen.getByText("Your file goes to OpenAI's API to write the cards.")
+    ).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url === '/api/users/ai-provider')
+    ).toHaveLength(1);
+  });
+
+  it('keeps the company and the AI choice when saving fails', async () => {
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    stubSave(500);
+    renderPage();
+    pickOpenAi();
+    expect(
+      await screen.findByText(/Couldn't save your choice/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Your file goes to Anthropic's API to write the cards.")
+    ).toBeInTheDocument();
+    expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
+      'true'
+    );
+  });
+
+  it('does not say a file goes to the company when AI is on only for PDF and PowerPoint', () => {
+    fakeClaudeCardsByDefault = true;
+    renderPage();
+    expect(
+      screen.getByText('AI is on for PDF and PowerPoint')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Anthropic writes your AI cards.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/goes to Anthropic's API/)).toBeNull();
+  });
+
+  it('turns AI off and records it when an account on AI for PDFs changes company', async () => {
+    fakeClaudeCardsByDefault = true;
+    stubSave(200);
+    const { rerenderPage } = renderPage();
+    pickOpenAi();
+    await waitFor(() =>
+      expect(globalThis.localStorage.getItem('ai-choice-at')).toMatch(/^\d+$/)
+    );
+    rerenderPage();
+
+    expect(
+      screen.getByRole('button', { name: /turn ai on/i })
+    ).toHaveTextContent('AI is off');
+  });
+
+  it.each([
+    { state: 'ready', credits: 250, shown: 1 },
+    { state: 'tooFew', credits: 30, shown: 0 },
+  ])(
+    'shows $shown provider lines to a free account whose bought credits are $state',
+    async ({ state, credits, shown }) => {
+      fakeLocals = { patreon: false, subscriber: false };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string) =>
+          Promise.resolve(
+            url === '/api/ai/credits'
+              ? new Response(
+                  JSON.stringify({
+                    credits,
+                    used: 0,
+                    allowance: 0,
+                    usable: false,
+                    boughtCreditsPayUploads: state === 'ready',
+                    boughtCredits: state,
+                    windowEnd: '2027-02-18T00:00:00.000Z',
+                    resets: 'pass',
+                  }),
+                  {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  }
+                )
+              : new Response(null, { status: 204 })
+          )
+        )
+      );
+      renderPage();
+      await screen.findByText(new RegExp(`${credits} AI credits left`));
+      expect(
+        screen.queryAllByRole('button', { name: /^Change AI/ })
+      ).toHaveLength(shown);
+    }
+  );
+
+  it('locks the change while a file converts', () => {
+    renderPage();
+    act(() => reportConverting?.(true));
+    expect(change()).toBeDisabled();
+    act(() => reportConverting?.(false));
+    expect(change()).toBeEnabled();
   });
 });

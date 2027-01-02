@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { AiProviderChangedError } from './AiProviderChangedError';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 
 function readWebMarker(name: string): string | undefined {
@@ -20,6 +21,16 @@ describe('AI provider unavailable marker, server and web', () => {
 
     expect(marker).toEqual(expect.any(String));
     expect(new AiProviderUnavailableError().message).toContain(marker);
+  });
+
+  it('the changed-provider message carries its own web marker and not the unavailable one', () => {
+    const marker = readWebMarker('AI_PROVIDER_CHANGED_MARKER');
+
+    expect(marker).toEqual(expect.any(String));
+    expect(new AiProviderChangedError().message).toContain(marker);
+    expect(new AiProviderChangedError().message).not.toContain(
+      readWebMarker('AI_PROVIDER_UNAVAILABLE_MARKER')
+    );
   });
 
   it('the server message is the English chat refusal the web shows', () => {

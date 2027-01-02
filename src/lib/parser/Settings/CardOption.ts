@@ -5,6 +5,7 @@ import {
   type WordLayoutRule,
 } from '../../../types/RescueCandidate';
 import { validateCardStylePicker } from '../../claude/getCardStylePromptFragment';
+import { AGREED_AI_PROVIDER_FIELD } from '../../upload/agreedAiProvider';
 import { parseTemplate } from './helpers/parseTemplate';
 import { normalizeUserInstructions } from './helpers/normalizeUserInstructions';
 import { validateCardSize } from '../../claude/cardSize';
@@ -116,6 +117,8 @@ class CardOption {
 
   readonly claudeAIFlashcards: boolean;
 
+  readonly agreedAiProvider: string | undefined;
+
   // A structure the user chose on the empty-deck state after no candidate
   // cleared the quality floor on its own. Only read on the zero-card branch.
   readonly rescueRule: StructureRescueRule | undefined;
@@ -215,6 +218,7 @@ class CardOption {
     this.pdfFallback = validatePdfFallback(input['pdf-fallback']);
     this.downloadPdfs = input['download-pdfs'] === 'true';
     this.claudeAIFlashcards = input['claude-ai-flashcards'] === 'true';
+    this.agreedAiProvider = input[AGREED_AI_PROVIDER_FIELD];
     this.rescueRule = isStructureRescueRule(input['rescue-rule'])
       ? input['rescue-rule']
       : undefined;

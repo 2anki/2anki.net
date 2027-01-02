@@ -93,6 +93,7 @@ import {
   captureProviderRequests,
 } from '../test/fakes/providerRequests';
 import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
+import { AI_PROVIDER_CHANGED_MESSAGE } from '../lib/claude/providers/AiProviderChangedError';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProviderUnavailableError';
 
 const OWNER = 47;
@@ -162,6 +163,15 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
     await db.destroy();
   });
 
+  function saveJobSettings(settings: Record<string, string>) {
+    fs.writeFileSync(
+      path.join(workspaceBase, 'job-restart', 'conversion-settings.json'),
+      JSON.stringify(settings)
+    );
+  }
+
+  const jobRow = () => db('jobs').where({ object_id: 'job-restart' }).first();
+
   function giftReaderSpies() {
     return {
       isEnabled: vi.fn().mockResolvedValue(true),
@@ -209,9 +219,8 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
   ])(
     'with no credits left, %s gets a 409 with the provider refusal, the job row untouched, with no balance or gift read and no model call',
     async (_label, locals) => {
-      const before = await db('jobs')
-        .where({ object_id: 'job-restart' })
-        .first();
+      saveJobSettings({ 'ai-provider': 'openai' });
+      const before = await jobRow();
       const giftReaders = giftReaderSpies();
 
       const res = await restartAs(locals, giftReaders);
@@ -233,6 +242,7 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
   );
 
   it('restarts on a built provider for the ops owner while its flag is off', async () => {
+    saveJobSettings({ 'ai-provider': 'openai' });
     resetAiBudgetEdge();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
     onlyBuiltProviders('anthropic', 'openai');
@@ -253,6 +263,7 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
   }, 20_000);
 
   it('restarts on OpenAI itself for the ops owner while its flag is off', async () => {
+    saveJobSettings({ 'ai-provider': 'openai' });
     resetAiBudgetEdge();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
     storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
@@ -269,6 +280,7 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
   }, 20_000);
 
   it('refuses any other account with the OpenAI key set and its flag off', async () => {
+    saveJobSettings({ 'ai-provider': 'openai' });
     resetAiBudgetEdge();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
     storedAccountEmails.set(OWNER, 'learner@example.com');
@@ -279,5 +291,116 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
     expect(res.status).toHaveBeenCalledWith(409);
     expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
     expect(mockStreamFn).not.toHaveBeenCalled();
+  });
+
+  describe('with both companies on offer', () => {
+    const allProviderCalls = () => [...new Set(fakeProviderCalls)];
+
+    beforeEach(() => {
+      resetAiBudgetEdge();
+      vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+      onlyBuiltProviders('anthropic', 'openai');
+      storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    });
+
+    it.each([
+      { why: 'was accepted for Anthropic', agreed: 'anthropic', now: 'openai' },
+      { why: 'was accepted for OpenAI', agreed: 'openai', now: 'anthropic' },
+      { why: 'saved no company', agreed: null, now: 'openai' },
+      { why: 'saved an unknown company', agreed: 'claude', now: 'openai' },
+    ])(
+      'sends nothing to $now when the job $why, leaving the job as it was',
+      async ({ agreed, now }) => {
+        storedAiProviderChoices.set(OWNER, now);
+        saveJobSettings({
+          'claude-ai-flashcards': 'true',
+          ...(agreed == null ? {} : { 'ai-provider': agreed }),
+        });
+        const before = await jobRow();
+
+        const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+        expect(res.status).toHaveBeenCalledWith(409);
+        expect(res.json).toHaveBeenCalledWith({
+          code: 'ai_provider_changed',
+          message: AI_PROVIDER_CHANGED_MESSAGE,
+        });
+        expect(await jobRow()).toEqual(before);
+        expect(aiBudgetEdge.balanceReads).toBe(0);
+        expect(fakeProviderCalls).toEqual([]);
+      }
+    );
+
+    it('sends nothing for a job with no saved settings once the account left Anthropic', async () => {
+      const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(fakeProviderCalls).toEqual([]);
+    });
+
+    it.each<Record<string, string> | null>([
+      null,
+      {},
+      { 'claude-ai-flashcards': 'true' },
+    ])(
+      'still restarts an older job on Anthropic when its settings are %o',
+      async (settings) => {
+        storedAiProviderChoices.delete(OWNER);
+        if (settings != null) saveJobSettings(settings);
+
+        const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+        expect(res.status).toHaveBeenCalledWith(202);
+        await vi.waitFor(
+          () =>
+            expect(allProviderCalls()).toEqual(['anthropic.writeChunkCards']),
+          { timeout: 15_000 }
+        );
+      },
+      20_000
+    );
+
+    it('sends nothing when the account switches between the restart and the model call', async () => {
+      storedAiProviderChoices.set(OWNER, 'anthropic');
+      saveJobSettings({ 'ai-provider': 'anthropic' });
+      const claim = JobRepository.prototype.restartJob;
+      vi.spyOn(JobRepository.prototype, 'restartJob').mockImplementation(
+        async function (this: JobRepository, ...args) {
+          storedAiProviderChoices.set(OWNER, 'openai');
+          return claim.apply(this, args);
+        }
+      );
+
+      const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+      expect(res.status).toHaveBeenCalledWith(202);
+      await vi.waitFor(
+        async () => expect(await jobRow()).toMatchObject({ status: 'failed' }),
+        { timeout: 15_000 }
+      );
+      expect(fakeProviderCalls).toEqual([]);
+    }, 20_000);
+
+    it.each([
+      { why: 'was not an AI job', type: 'conversion', flag: 'true' },
+      { why: 'had AI turned off', type: 'claude', flag: 'false' },
+    ])('runs no AI for a job that $why', async ({ type, flag }) => {
+      storedAiProviderChoices.set(OWNER, 'anthropic');
+      await db('jobs').update({ type });
+      saveJobSettings({
+        'claude-ai-flashcards': flag,
+        'ai-provider': 'anthropic',
+      });
+      const before = await jobRow();
+
+      const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'nothing_to_restart' })
+      );
+      expect(await jobRow()).toEqual(before);
+      expect(fakeProviderCalls).toEqual([]);
+    });
   });
 });

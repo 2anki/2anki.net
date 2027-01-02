@@ -26,6 +26,7 @@ interface PrefsBody {
   theme?: unknown;
   language?: unknown;
   ankiWebAcknowledgedAt?: unknown;
+  agreedAiProvider?: unknown;
 }
 
 function validatePrefsBody(body: PrefsBody, res: Response): boolean {
@@ -50,6 +51,13 @@ function validatePrefsBody(body: PrefsBody, res: Response): boolean {
     res.status(400).json({
       message: 'ankiWebAcknowledgedAt must be a valid ISO timestamp.',
     });
+    return false;
+  }
+  if (
+    body.agreedAiProvider !== undefined &&
+    typeof body.agreedAiProvider !== 'string'
+  ) {
+    res.status(400).json({ message: 'agreedAiProvider must be a string.' });
     return false;
   }
   return true;
@@ -77,14 +85,14 @@ export class UserPreferencesController {
   }
 
   async patch(req: Request, res: Response): Promise<void> {
-    const { cardOptions, theme, language, ankiWebAcknowledgedAt } = req.body;
-    if (
-      !validatePrefsBody(
-        { cardOptions, theme, language, ankiWebAcknowledgedAt },
-        res
-      )
-    )
-      return;
+    const {
+      cardOptions,
+      theme,
+      language,
+      ankiWebAcknowledgedAt,
+      agreedAiProvider,
+    } = req.body;
+    if (!validatePrefsBody(req.body, res)) return;
     const userId = res.locals.owner as number;
     const prefs = await this.patchUseCase.execute({
       userId,
@@ -92,19 +100,20 @@ export class UserPreferencesController {
       theme,
       language,
       ankiWebAcknowledgedAt,
+      agreedAiProvider,
     });
     res.status(200).json(prefs);
   }
 
   async migrate(req: Request, res: Response): Promise<void> {
-    const { cardOptions, theme, language, ankiWebAcknowledgedAt } = req.body;
-    if (
-      !validatePrefsBody(
-        { cardOptions, theme, language, ankiWebAcknowledgedAt },
-        res
-      )
-    )
-      return;
+    const {
+      cardOptions,
+      theme,
+      language,
+      ankiWebAcknowledgedAt,
+      agreedAiProvider,
+    } = req.body;
+    if (!validatePrefsBody(req.body, res)) return;
     const userId = res.locals.owner as number;
     const prefs = await this.migrateUseCase.execute({
       userId,
@@ -112,6 +121,7 @@ export class UserPreferencesController {
       theme,
       language,
       ankiWebAcknowledgedAt,
+      agreedAiProvider,
     });
     res.status(200).json(prefs);
   }

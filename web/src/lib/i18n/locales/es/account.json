@@ -173,6 +173,11 @@
       "openai": "Hecho por OpenAI.",
       "gemini": "Hecho por Google. Se procesa en los centros de datos de Google en todo el mundo.",
       "mistral": "Hecho por Mistral AI. Se procesa en los servidores de Mistral AI."
-    }
+    },
+    "uploadsOff": "La IA está desactivada para tus archivos hasta que la vuelvas a activar. Una sola imagen sigue usando IA.",
+    "change": "Cambiar",
+    "changeLabel": "Cambiar proveedor de IA, ahora {{provider}}",
+    "companyLabel": "{{provider}}, proveedor de IA. Cambiar",
+    "close": "Listo"
   }
 }

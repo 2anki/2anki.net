@@ -262,6 +262,8 @@
       "signedOutSinceUpload": "今はログアウトしています。ここで変換するには、ファイルをもう一度選んでください。",
       "signedInSinceUpload": "今はログインしています。アカウントに保存するには、ファイルをもう一度選んでください。",
       "chooseFileAgain": "ファイルをもう一度選ぶ",
+      "claudeResendProviderChanged": "AI プロバイダーが変わったため、何も送信していません。このファイルを {{provider}} に送るには、もう一度お試しください。",
+      "claudeResendChooseAgain": "AI プロバイダーが変わったため、何も送信していません。このファイルを {{provider}} に送るには、「{{option}}」をもう一度選んでください。",
       "claudeResendUnconfirmed": "ログイン中のアカウントを確認できなかったため、何も送信していません。接続を確認して、もう一度お試しください。",
       "senderUnknown": "このファイルをどのアカウントで送信したか分からなかったため、何も送信していません。ファイルをもう一度選んでください。",
       "checkingSignIn": "ログイン状態を確認しています",

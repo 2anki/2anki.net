@@ -10,6 +10,7 @@ import {
   offeredAiProviders,
   parseAiProviderId,
 } from '../../lib/claude/providers/aiProviderOffer';
+import { AI_CHOICE_AT_KEY } from '../../lib/upload/claudeCardsDefault';
 import type { CardModelProviderId } from '../../lib/claude/providers/CardModelProvider';
 
 export interface AiProviderChoice {
@@ -39,6 +40,13 @@ export class GetAiProviderChoiceUseCase {
   }
 }
 
+// Turning upload AI on was consent to send files to the provider of that day.
+const uploadAiTurnedOff = (): Record<string, string> => ({
+  'claude-ai-flashcards': 'false',
+  'image-quiz-html-to-anki': 'false',
+  [AI_CHOICE_AT_KEY]: String(Math.floor(Date.now() / 1000)),
+});
+
 export class SetAiProviderUseCase {
   constructor(private readonly repository: IAiProviderChoiceRepository) {}
 
@@ -48,7 +56,7 @@ export class SetAiProviderUseCase {
     if (provider == null || !(await isAiProviderOffered(provider, account))) {
       throw new AiProviderNotOfferedError();
     }
-    await this.repository.set(userId, provider);
+    await this.repository.set(userId, provider, uploadAiTurnedOff());
     return { offered: await offeredAiProviders(account), chosen: provider };
   }
 }

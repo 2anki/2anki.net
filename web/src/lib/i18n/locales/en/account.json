@@ -173,6 +173,11 @@
       "openai": "Made by OpenAI.",
       "gemini": "Made by Google. Processed in Google's data centers around the world.",
       "mistral": "Made by Mistral AI. Processed on Mistral AI's servers."
-    }
+    },
+    "uploadsOff": "AI is off for uploads until you turn it on again. A single image still uses AI.",
+    "change": "Change",
+    "changeLabel": "Change AI provider, now {{provider}}",
+    "companyLabel": "{{provider}}, AI provider. Change",
+    "close": "Done"
   }
 }

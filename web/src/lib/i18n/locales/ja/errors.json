@@ -185,6 +185,10 @@
       "title": "このファイルは PowerPoint のプレゼンテーションではありません。",
       "detail": "PowerPoint、Keynote、または Google Slides から .pptx としてエクスポートし、もう一度アップロードしてください。"
     },
+    "ai_provider_changed": {
+      "title": "AI プロバイダーを変更したため、このファイルは変換されませんでした。",
+      "detail": "もう一度アップロードしてください。"
+    },
     "ai_provider_unavailable": {
       "title": "選んだ AI プロバイダーは今は使えません。",
       "detail": "クレジットは使われていません。アカウントページで別のプロバイダーを選んでください。"

@@ -4,6 +4,7 @@ import {
   fireEvent,
   waitFor,
   within,
+  act,
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
@@ -16,6 +17,7 @@ import {
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
+import { turnOffUploadAi } from '../../lib/data_layer/aiChoice';
 import CardOptionModel from '../../lib/data_layer/model/CardOption';
 import { cancelPendingSync } from '../../lib/data_layer/userPreferencesSync';
 import sharedStyles from '../../styles/shared.module.css';
@@ -1368,6 +1370,29 @@ describe('CardOptionsForm AI checkbox analytics', () => {
     expect(checkbox).not.toBeChecked();
     expect(localStorage.getItem('claude-ai-flashcards')).toBe('false');
     expect(localStorage.getItem('ai-choice-at')).toMatch(/^\d+$/);
+    expect(
+      screen.queryByText(/AI writes them when you upload only PDF/)
+    ).toBeNull();
+  });
+
+  it('clears the PDF default when the account changes AI provider while the form is open', async () => {
+    mockUseUserLocals.mockReturnValue({
+      data: {
+        locals: { patreon: false, subscriber: true },
+        claudeCardsByDefault: true,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderForm(true, { onReset: vi.fn(), setError: vi.fn() });
+    const checkbox = await aiCheckbox();
+    expect(checkbox).toBeChecked();
+
+    act(() => turnOffUploadAi());
+
+    expect(checkbox).not.toBeChecked();
     expect(
       screen.queryByText(/AI writes them when you upload only PDF/)
     ).toBeNull();

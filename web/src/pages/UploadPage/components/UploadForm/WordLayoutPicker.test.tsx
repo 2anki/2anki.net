@@ -1,5 +1,12 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
 import WordLayoutPicker from './WordLayoutPicker';
@@ -38,10 +45,10 @@ const noLayouts: WordLayoutPrompt = {
   best: null,
 };
 
-function renderPicker(
+function pickerProps(
   overrides: Partial<React.ComponentProps<typeof WordLayoutPicker>> = {}
-) {
-  const props: React.ComponentProps<typeof WordLayoutPicker> = {
+): React.ComponentProps<typeof WordLayoutPicker> {
+  return {
     icon: null,
     filename: 'biology notes.docx',
     prompt: twoLayouts,
@@ -56,6 +63,12 @@ function renderPicker(
     noFitOffer: <p>AI rescue block</p>,
     ...overrides,
   };
+}
+
+function renderPicker(
+  overrides: Partial<React.ComponentProps<typeof WordLayoutPicker>> = {}
+) {
+  const props = pickerProps(overrides);
   render(
     <MemoryRouter>
       <WordLayoutPicker {...props} />
@@ -148,6 +161,90 @@ describe('WordLayoutPicker', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Anthropic/)).toBeNull();
   });
+
+  it('asks for a new pick instead of naming a stored company that is gone', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <WordLayoutPicker
+            {...pickerProps({
+              claudeOffered: true,
+              aiProviderName: 'Mistral AI',
+              aiProviders: {
+                offered: ['anthropic', 'openai'],
+                chosen: 'mistral',
+              },
+            })}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(
+      screen.getByText(
+        "The AI provider you picked isn't available right now. Pick another one to keep using AI."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Mistral/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'AI provider. Change' })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      how: 'picks the AI option again',
+      turnOn: () =>
+        fireEvent.click(screen.getByRole('radio', { name: /^Let AI/ })),
+    },
+    { how: 'turns AI on on the page', pageAiOn: true },
+  ])(
+    'stops saying uploads are without AI once the person $how',
+    async ({ turnOn, pageAiOn = false }) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })))
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+        localStorage.clear();
+      });
+      const queryClient = new QueryClient();
+      const picker = (
+        chosen: string | null,
+        aiProviderName: string,
+        uploadAiOn = false
+      ) => (
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <WordLayoutPicker
+              {...pickerProps({
+                claudeOffered: true,
+                aiProviderName,
+                aiProviders: { offered: ['anthropic', 'openai'], chosen },
+                uploadAiOn,
+              })}
+            />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+      const { rerender } = render(picker(null, 'Anthropic'));
+      fireEvent.click(screen.getByRole('button', { name: /^Change AI/ }));
+      fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(/AI is off/)
+      );
+      await act(async () => rerender(picker('openai', 'OpenAI')));
+      expect(screen.getByRole('status')).toHaveTextContent(/AI is off/);
+
+      turnOn?.();
+      rerender(picker('openai', 'OpenAI', pageAiOn));
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /^Saved\. OpenAI writes your AI cards from now on\.$/
+      );
+    }
+  );
 
   it('offers term and definition after line breaks and before Claude, with a sample from the file', () => {
     const onMake = vi.fn();

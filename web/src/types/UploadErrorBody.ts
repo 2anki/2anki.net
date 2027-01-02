@@ -38,6 +38,7 @@ export const UPLOAD_ERROR_CODES = [
   'claude_refusal',
   'not_a_powerpoint',
   'ai_provider_unavailable',
+  'ai_provider_changed',
   'nested_too_deeply',
   'no_cards_generated',
   'disposable_email',

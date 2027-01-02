@@ -85,7 +85,7 @@ const surfaces = [
         undefined,
         undefined,
         undefined,
-        { userId: USER }
+        { userId: USER, agreedAiProvider: 'openai' }
       ),
   },
   {
@@ -97,7 +97,12 @@ const surfaces = [
         { mediaBaseDir: pdfBaseDir },
         undefined,
         undefined,
-        USER
+        USER,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'openai'
       ),
   },
   {
@@ -106,6 +111,7 @@ const surfaces = [
     run: () =>
       convertImageToHTML(photo.imageBase64, {
         userId: USER,
+        agreedAiProvider: 'openai',
         anonymousPassId: null,
       }),
   },
@@ -119,6 +125,7 @@ const surfaces = [
         unusedAnthropic
       ).execute({
         user: { owner: USER },
+        consentedProvider: 'openai',
         content: 'Make cards about leaves',
         conversationHistory: [],
       }),
@@ -130,7 +137,7 @@ const surfaces = [
       new TagCardsUseCase(unusedAnthropic).execute({
         cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
         userId: USER,
-        chatConsentAt: new Date('2026-12-01T10:00:00Z'),
+        consentedProvider: 'openai',
       }),
   },
   {

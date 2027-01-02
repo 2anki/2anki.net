@@ -1,3 +1,4 @@
+import { AI_PROVIDER_CHANGED_MESSAGE } from '../../lib/claude/providers/AiProviderChangedError';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../../lib/claude/providers/AiProviderUnavailableError';
 import { NotAPowerPointFileError } from '../../infrastracture/adapters/fileConversion/ConvertPPTToPDF';
 import {
@@ -877,6 +878,12 @@ describe('jobFailureReason — expected upload states on the async path', () => 
       AI_PROVIDER_UNAVAILABLE_MESSAGE,
       AI_PROVIDER_UNAVAILABLE_MESSAGE,
       'ai_provider_unavailable',
+    ],
+    [
+      'AiProviderChangedError',
+      AI_PROVIDER_CHANGED_MESSAGE,
+      AI_PROVIDER_CHANGED_MESSAGE,
+      'ai_provider_changed',
     ],
     ['EmptyDeckError', 'No cards', EMPTY_DECK_FAILURE_REASON, 'empty_deck'],
     [

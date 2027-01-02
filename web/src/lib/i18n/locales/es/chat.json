@@ -69,6 +69,7 @@
     "regenerateUnanswered": "Tu último mensaje aún no tiene respuesta, así que las tarjetas de arriba no se pueden rehacer. Envía ese mensaje de nuevo primero.",
     "addTags": "No se pudieron añadir las etiquetas. Inténtalo de nuevo.",
     "deckGenerate": "No se pudo generar el mazo. Inténtalo de nuevo.",
+    "aiProviderChanged": "Cambiaste de proveedor de IA, así que este archivo no se convirtió. Vuelve a subirlo.",
     "aiProviderUnavailable": "El proveedor de IA que elegiste no está disponible ahora mismo. No se usaron créditos. Elige otro en la página de tu cuenta."
   },
   "tags": {

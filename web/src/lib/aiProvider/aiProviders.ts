@@ -59,3 +59,24 @@ export function sameAiProvider(
     (parseAiProviderId(right) ?? 'anthropic')
   );
 }
+
+export function storedAiProviderIsGone(
+  session: AiProvidersSession | null | undefined
+): boolean {
+  const stored = parseAiProviderId(session?.chosen);
+  return stored != null && !offeredAiProviderIds(session).includes(stored);
+}
+
+export function aiProviderPickerShown(
+  session: AiProvidersSession | null | undefined
+): boolean {
+  return (
+    offeredAiProviderIds(session).length >= 2 || storedAiProviderIsGone(session)
+  );
+}
+
+export function currentAiProviderId(
+  session: AiProvidersSession | null | undefined
+): AiProviderId {
+  return parseAiProviderId(session?.chosen) ?? 'anthropic';
+}

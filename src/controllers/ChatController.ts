@@ -16,6 +16,10 @@ import { detectFileMime } from '../lib/detectFileMime';
 import { getSafeFilename } from '../lib/getSafeFilename';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
 import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
+import {
+  ChatConsentRequiredError,
+  consentedChatProviderOf,
+} from '../lib/claude/providers/chatConsent';
 
 const MAX_CONTENT_LENGTH = 100_000;
 const ATTACHMENT_UNREADABLE_MESSAGE =
@@ -191,6 +195,8 @@ function emitChatError(res: Response, err: unknown): void {
       type: 'ai_provider_unavailable',
       message: err.message,
     });
+  } else if (err instanceof ChatConsentRequiredError) {
+    sseWrite(res, 'error', { type: 'consent_required' });
   } else if (err instanceof ChatConversationNotFoundError) {
     sseWrite(res, 'error', { type: 'conversation_not_found' });
   } else if (err instanceof McqExtractionFailedError) {
@@ -293,6 +299,7 @@ class ChatController {
     try {
       const result = await this.chatUseCase.execute({
         user: { owner },
+        consentedProvider: consentedChatProviderOf(res.locals),
         content,
         conversationHistory,
         conversationId,
@@ -351,6 +358,7 @@ class ChatController {
     try {
       const result = await this.chatUseCase.regenerate({
         user: { owner },
+        consentedProvider: consentedChatProviderOf(res.locals),
         conversationId,
         templateSlug,
         onToken: (text) => sseWrite(res, 'token', text),

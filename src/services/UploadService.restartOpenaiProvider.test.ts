@@ -127,6 +127,10 @@ describe('a Claude restart for an owner who picked OpenAI with the OpenAI flag o
       path.join(workspaceBase, 'job-restart', 'page.html'),
       '<html><body><p>The nephron filters blood.</p></body></html>'
     );
+    fs.writeFileSync(
+      path.join(workspaceBase, 'job-restart', 'conversion-settings.json'),
+      JSON.stringify({ 'ai-provider': 'openai' })
+    );
     db = knex({
       client: 'better-sqlite3',
       connection: { filename: ':memory:' },

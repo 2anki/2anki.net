@@ -270,6 +270,8 @@
       "signedOutSinceUpload": "Ahora has cerrado sesión. Vuelve a elegir el archivo para convertirlo aquí.",
       "signedInSinceUpload": "Ahora has iniciado sesión. Vuelve a elegir el archivo para guardarlo en tu cuenta.",
       "chooseFileAgain": "Elegir el archivo de nuevo",
+      "claudeResendProviderChanged": "No se envió nada porque tu proveedor de IA cambió. Inténtalo de nuevo para enviar este archivo a {{provider}}.",
+      "claudeResendChooseAgain": "No se envió nada porque tu proveedor de IA cambió. Para enviar este archivo a {{provider}}, elige otra vez «{{option}}».",
       "claudeResendUnconfirmed": "No pudimos confirmar con qué cuenta has iniciado sesión, así que no se envió nada. Revisa tu conexión y vuelve a intentarlo.",
       "senderUnknown": "No pudimos saber con qué cuenta se envió este archivo, así que no se envió nada. Vuelve a elegir el archivo.",
       "checkingSignIn": "Comprobando quién ha iniciado sesión",

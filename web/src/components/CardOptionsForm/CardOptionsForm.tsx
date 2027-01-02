@@ -27,6 +27,7 @@ import {
   hasRecordedAiChoice,
   recordAiChoice,
 } from '../../lib/data_layer/aiChoice';
+import { useAiSwitchMarker } from '../../lib/data_layer/aiConsent';
 import { recordPdfPagePairsChoice } from '../../lib/upload/pdfFallback';
 import { track } from '../../lib/analytics/track';
 import { aiProviderCompany } from '../../lib/aiProvider/aiProviders';
@@ -539,6 +540,10 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
     const [aiChoiceRecorded, setAiChoiceRecorded] = useState(() =>
       hasRecordedAiChoice()
     );
+    const aiSwitch = useAiSwitchMarker();
+    useEffect(() => {
+      setAiChoiceRecorded(hasRecordedAiChoice());
+    }, [aiSwitch]);
     const gift = useAiGiftFromHeader(isLoggedIn);
     const giftTurnsClaudeOn =
       (gift?.state === 'open' || gift?.state === 'claimed') &&
@@ -569,7 +574,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
         next['claude-ai-flashcards'] = true;
       }
       setCheckboxValues(next);
-    }, [options, settings, claudeOnForPdfsByDefault]);
+    }, [options, settings, claudeOnForPdfsByDefault, aiSwitch]);
 
     useEffect(() => {
       if (!pageId) {

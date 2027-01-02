@@ -16,7 +16,7 @@ import type {
   CardModelReply,
 } from './providers/CardModelProvider';
 import {
-  aiProviderSubjectOf,
+  uploadAiSubjectOf,
   resolveCardModelProvider,
 } from './providers/resolveCardModelProvider';
 import { AiProviderUnavailableError } from './providers/AiProviderUnavailableError';
@@ -1397,6 +1397,7 @@ export interface PdfImageFallbackContext {
 export interface GenerateDeckInfoOptions {
   isPaying?: boolean;
   userId?: number | null;
+  agreedAiProvider?: string;
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
   boughtCredits?: boolean;
@@ -2115,7 +2116,8 @@ async function generateDeckInfoFromPdfImagesFor(
     options.requestId,
     options.anonymousPassId,
     options.aiGift,
-    options.boughtCredits
+    options.boughtCredits,
+    options.agreedAiProvider
   );
 }
 
@@ -2152,7 +2154,7 @@ async function generateDocumentDeckInfo(
   }
 
   const provider = await resolveCardModelProvider(
-    aiProviderSubjectOf(options?.userId ?? null),
+    uploadAiSubjectOf(options?.userId ?? null, options?.agreedAiProvider),
     getAnthropicClient()
   );
   const document = await readHtmlOffThread(

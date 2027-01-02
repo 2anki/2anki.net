@@ -209,11 +209,7 @@ export default function AccountPage() {
         <div className={styles.group}>
           <LanguagePicker variant="labeled" />
           <CookieSettings />
-          <AiProviderPicker
-            key={user.id}
-            userId={user.id}
-            aiProviders={data.aiProviders}
-          />
+          <AiProviderPicker key={user.id} aiProviders={data.aiProviders} />
         </div>
       </section>
 
