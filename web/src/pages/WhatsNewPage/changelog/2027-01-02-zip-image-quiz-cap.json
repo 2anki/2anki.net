@@ -2,5 +2,5 @@
   "id": "2027-01-02-zip-image-quiz-cap",
   "date": "2027-01-02",
   "type": "fix",
-  "title": "Image quiz zips keep every image in the deck and say how many AI read when a limit is reached"
+  "title": "Image quiz zips: AI reads up to 200 images per zip and 2000 a month, and the rest stay in the deck as plain images"
 }
