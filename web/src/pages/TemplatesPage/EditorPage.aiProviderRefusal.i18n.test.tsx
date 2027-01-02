@@ -142,6 +142,10 @@ describe('EditorPage when the picked AI provider is not offered', () => {
 
     expect(await screen.findByText(hasRefusalText)).toBeInTheDocument();
     expect(screen.queryByText(SERVER_ENGLISH)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Kontoseite' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
   });
 
   it('shows the refusal in the reader language when asking AI to change a note type', async () => {

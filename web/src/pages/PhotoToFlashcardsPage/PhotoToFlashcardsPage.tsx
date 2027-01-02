@@ -466,6 +466,9 @@ export function PhotoToFlashcardsPage() {
       if (body.code === 'no_cards_generated') {
         return { error: t('photo.noCardsGenerated') };
       }
+      if (body.code === 'unreadable') {
+        return { error: t('photo.readError') };
+      }
       return { error: t('photo.genericReadError') };
     }
     if (res.status === 402) {

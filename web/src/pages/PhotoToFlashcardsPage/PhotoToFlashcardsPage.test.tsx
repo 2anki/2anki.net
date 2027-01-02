@@ -863,7 +863,7 @@ describe('PhotoToFlashcardsPage', () => {
       ).toBeNull();
     });
 
-    it('shows the generic read error (not the switch prompt) on an unreadable 422', async () => {
+    it('tells the user to try a clearer photo (not the switch prompt) on an unreadable 422', async () => {
       setLocals({ paying: true });
       const fetchMock = vi.fn().mockResolvedValue(
         new Response(
@@ -886,7 +886,9 @@ describe('PhotoToFlashcardsPage', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("Couldn't read this photo. Try again.")
+          screen.getByText(
+            "Couldn't read this image. Try a clearer or smaller photo."
+          )
         ).toBeTruthy();
       });
       expect(
