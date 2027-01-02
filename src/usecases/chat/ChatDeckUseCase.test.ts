@@ -94,6 +94,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
           front: '<p>One<p>Two</p><ul><li>Mercury<li>Venus</li></ul>',
           back: '<ruby>東<rt>とう</rt></ruby><ruby>京<rt>きょう</ruby>',
         },
+        {
+          front: '<p>List<P></p>',
+          back: '<div><p>One<p>Two</div>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -124,6 +128,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<p>One</p><p>Two</p><ul><li>Mercury</li><li>Venus</li></ul>',
         back: '<ruby>東<rt>とう</rt></ruby><ruby>京<rt>きょう</rt></ruby>',
+      },
+      {
+        name: '<p>List&lt;P&gt;</p>',
+        back: '<div><p>One</p><p>Two</p></div>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

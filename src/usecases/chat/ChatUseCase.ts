@@ -436,14 +436,19 @@ function stripFormatLine(before: string): string {
 // same character and at least as many delimiters as its opening line.
 function* cardSections(text: string) {
   let cursor = 0;
-  let open: { start: number; marker: string; bodyStart: number } | undefined;
-  // Four leading spaces (or a tab) are an indented code sample, not a
-  // fence. An isolated delimiter there must not swallow the next deck.
-  for (const line of text.matchAll(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)/gm)) {
+  let open:
+    | { start: number; marker: string; bodyStart: number; indented: boolean }
+    | undefined;
+  const indentation = /^(?: {4}| {0,3}\t)/;
+  const lines = Array.from(text.matchAll(/^[ \t]*(`{3,}|~{3,})([^\r\n]*)/gm));
+  for (const [i, line] of lines.entries()) {
     const [whole, marker, rest] = line;
     const start = line.index;
     const end = start + whole.length;
+    if (start < cursor) continue;
+    const indented = indentation.test(whole);
     if (open) {
+      if (indented !== open.indented) continue;
       if (
         marker[0] !== open.marker[0] ||
         marker.length < open.marker.length ||
@@ -465,6 +470,9 @@ function* cardSections(text: string) {
     const info = rest.trim();
     const singleLine = info.endsWith(marker);
     if (!singleLine && marker[0] === '`' && info.includes('`')) continue;
+    // Some saved decks have a whole fenced block indented as code.
+    // Keep those pairs, but an isolated indented delimiter in an example
+    // must not swallow the real quiz which follows.
     if (start > cursor)
       yield {
         start: cursor,
@@ -472,6 +480,22 @@ function* cardSections(text: string) {
         fenced: false,
         body: text.slice(cursor, start),
       };
+    if (!singleLine && indented) {
+      const next = lines[i + 1];
+      if (
+        !next ||
+        !indentation.test(next[0]) ||
+        !next[1].startsWith(marker) ||
+        next[2].trim()
+      ) {
+        // Ignore just this run of indented code, leaving subsequent raw
+        // or fenced decks available even when the sample has no closer.
+        const followingProse = /^ {0,3}[^ \t\r\n]/gm;
+        followingProse.lastIndex = end;
+        cursor = followingProse.exec(text)?.index ?? text.length;
+        continue;
+      }
+    }
     if (singleLine) {
       yield {
         start,
@@ -481,7 +505,7 @@ function* cardSections(text: string) {
       };
       cursor = end;
     } else {
-      open = { start, marker, bodyStart: end - rest.length };
+      open = { start, marker, bodyStart: end - rest.length, indented };
     }
   }
   if (!open && cursor < text.length)
@@ -491,15 +515,6 @@ function* cardSections(text: string) {
       fenced: false,
       body: text.slice(cursor),
     };
-}
-
-function rawCardArray(body: string) {
-  // Older raw replies can themselves be indented. Exclude indented examples
-  // only when the model actually wrote an indented Markdown delimiter.
-  const pattern = /^(?: {4}| {0,3}\t)[ \t]*(?:`{3,}|~{3,})/m.test(body)
-    ? /(?:^|\n) {0,3}(\[\s*\{[\s\S]*\}\s*\])/
-    : /(?:^|\n)[ \t]*(\[\s*\{[\s\S]*\}\s*\])/;
-  return pattern.exec(body)?.[1];
 }
 
 function findCardBlock(
@@ -513,7 +528,7 @@ function findCardBlock(
           .trimStart()
           .replace(/^json\b/i, '')
           .trim()
-      : rawCardArray(body);
+      : /(?:^|\n)[ \t]*(\[\s*\{[\s\S]*\}\s*\])/.exec(body)?.[1];
     if (!json?.startsWith('[')) continue;
     const cards = parseCardArray(json, mcqAllowed, forbidCloze);
     if (cards == null) continue;
@@ -642,7 +657,7 @@ export function embedMcqCardsAsJsonBlock(
 ): string {
   const jsonArray = JSON.stringify(cards.map(mcqCardToWireShape));
   const block = `\`\`\`json\n${jsonArray}\n\`\`\``;
-  const trimmedProse = prose.trim();
+  const trimmedProse = prose.trimEnd();
   return trimmedProse.length > 0 ? `${trimmedProse}\n\n${block}` : block;
 }
 

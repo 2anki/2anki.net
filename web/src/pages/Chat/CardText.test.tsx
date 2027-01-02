@@ -146,6 +146,22 @@ describe('Chat card formatting', () => {
     ).toEqual(['とう', 'きょう']);
   });
 
+  it('keeps literal type arguments in paragraphs and handles omitted final ends', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<p>List<P></p>',
+            back: '<div><p>One<p>Two</div>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain('List<P>');
+    expect(container.textContent).toContain('OneTwo');
+    expect(container.textContent).not.toContain('<p>');
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

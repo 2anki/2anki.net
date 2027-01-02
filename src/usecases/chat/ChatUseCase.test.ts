@@ -2032,6 +2032,7 @@ describe('ChatUseCase', () => {
       'Use ```x``` here.',
       '```x``` is inline.',
       'Markdown fence example:\n\n    ~~~',
+      'Unclosed example:\n\n    ~~~js\n    [{"front":"key","back":"value"}]',
       'Opening delimiter:\n\n    ~~~js\n',
       'Example:\n\n\t```js',
     ])('reopens and tags a quiz following %s', (intro) => {
@@ -2060,6 +2061,26 @@ describe('ChatUseCase', () => {
         extractCards('Deck: Letters\n    ' + JSON.stringify([card])).cards
       ).toEqual([card]);
     });
+
+    it.each([
+      [
+        'Example:\n\n    ~~~js\n    let n = 1\n    ~~~\n\nDeck: Letters\n    ',
+        '',
+      ],
+      ['Deck: Letters\n    ~~~json\n    ', '\n    ~~~'],
+      ['Deck: Letters\n    ```json\n    ', '\n    ```'],
+    ])(
+      'tags the deck following an indented example or marker %s',
+      (prefix, suffix) => {
+        const card = { front: 'First letter?', back: 'A' };
+        const saved = prefix + JSON.stringify([card]) + suffix;
+        const tagged = { ...card, tags: ['letters'] };
+        expect(extractCards(saved, true).cards).toEqual([card]);
+        expect(rewriteAssistantContentWithTaggedCards(saved, [tagged])).toBe(
+          prefix + JSON.stringify([tagged]) + suffix
+        );
+      }
+    );
 
     it('leaves unrelated JSON and ordinary code alone', () => {
       const code =

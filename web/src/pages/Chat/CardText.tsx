@@ -67,16 +67,6 @@ function readNodes(parent: ParentNode, level = 0): ReactNode {
 // closing partner, or a void element such as <br>, needs HTML parsing.
 // This is a text preservation step, never the sanitizer.
 function protectLiteralAngles(text: string): string {
-  // HTML permits omitting closing tags on sibling paragraphs, list
-  // items and ruby readings. Let the parser infer those boundaries.
-  const optional = new Set(
-    Array.from(text.matchAll(/<\/(p|li|ul|ol|ruby|rt|rp|rb|rtc)\s*>/gi), (m) =>
-      m[1].toLowerCase()
-    )
-  );
-  if (optional.has('ruby'))
-    for (const name of ['rt', 'rp', 'rb', 'rtc']) optional.add(name);
-  if (optional.has('ul') || optional.has('ol')) optional.add('li');
   const markup = new Set<number>();
   const pending = new Map<string, { tags: number[]; types: number[] }>();
   for (const match of text.matchAll(/<(\/?)([a-z][\w-]*)(?=[\s/>])/gi)) {
@@ -93,20 +83,27 @@ function protectLiteralAngles(text: string): string {
     }
     const suffix = text.slice(index + token.length);
     if (/^\s+[&|]/.test(suffix)) continue;
+    const followsWord = /[\w$]/.test(text[index - 1] ?? '');
     const typeArgument =
-      /^[A-Z]/.test(name) &&
-      /[\w$]/.test(text[index - 1] ?? '') &&
-      suffix.startsWith('>');
+      /^[A-Z]/.test(name) && followsWord && suffix.startsWith('>');
     if (
       /^(br|hr|wbr)$/.test(tag) ||
-      (!typeArgument &&
-        optional.has(tag) &&
-        /^(?:>|\s+[\w:.-]+\s*=)/.test(suffix)) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
     ) {
       markup.add(index);
       continue;
     }
+    // HTML can close adjacent paragraphs, list items and ruby annotations
+    // implicitly. Still track each opener so an explicit close pairs with it.
+    if (
+      !typeArgument &&
+      /^(p|li|rt|rp|rb|rtc)$/.test(tag) &&
+      (!followsWord ||
+        stack.tags.length > 0 ||
+        (tag.startsWith('r') && pending.get('ruby')?.tags.length)) &&
+      /^(?:\s*>|\s+[\w:.-]+\s*=)/.test(suffix)
+    )
+      markup.add(index);
     (typeArgument ? stack.types : stack.tags).push(index);
     pending.set(tag, stack);
   }
