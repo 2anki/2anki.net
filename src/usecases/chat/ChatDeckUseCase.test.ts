@@ -67,6 +67,330 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it.each([
+    'the answer is (B)',
+    'the ratio is (2:1)',
+    'ratio is (2:1)',
+    'the ratio is (A:B)',
+    'ratio is (A:B)',
+  ])('keeps the paragraph after %s separate', async (phrase) => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front: '<ul><li>Quiz (A): ' + phrase + ' => yes<p>=> next</li></ul>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards[0].name).toBe(
+      '<ul><li>Quiz (A): ' + phrase + ' =&gt; yes<p>=&gt; next</p></li></ul>'
+    );
+  });
+
+  it('ends a formula before the next paragraph, even when that paragraph begins with an arrow', async () => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front: '<ul><li>Step (A): f(x) => y<p>=> z</li></ul>',
+          back: '<div><p>Example (A): f(x) => Step 1<p>=> Step 2</p></div>',
+        },
+        {
+          front: '<ul><li><p>Rule (A): f(x) => x + 1<p>=> f(2) = 3</li></ul>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      {
+        name: '<ul><li>Step (A): f(x) =&gt; y<p>=&gt; z</p></li></ul>',
+        back: '<div><p>Example (A): f(x) =&gt; Step 1</p><p>=&gt; Step 2</p></div>',
+      },
+      {
+        name: '<ul><li><p>Rule (A): f(x) =&gt; x + 1</p><p>=&gt; f(2) = 3</p></li></ul>',
+      },
+    ]);
+  });
+
+  it('keeps the paragraph after a numbered label separate from a later arrow', async () => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front:
+            '<ul><li><P>(1): Arrays<p>.map(x => x + 1)</li><li><P>( 2 ): Steps<p>=> Result</li></ul>',
+          back: 'Example',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards[0].name).toBe(
+      '<ul><li><p>(1): Arrays</p><p>.map(x =&gt; x + 1)</p></li><li><p>( 2 ): Steps</p><p>=&gt; Result</p></li></ul>'
+    );
+  });
+
+  it('distinguishes paragraphs starting with arrows from tuple return annotations', async () => {
+    const tuple = '<P>(x: P): [Promise<p>, P] => [resolve(x), x]';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front: '<div>Step 1<p>=> Step 2</p></div>',
+          back: '<ul><li>Cause<p>=> Effect</p></li></ul>',
+        },
+        { front: '<ul><li>' + tuple + '</li></ul>', back: 'Example' },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      {
+        name: '<div>Step 1<p>=&gt; Step 2</p></div>',
+        back: '<ul><li>Cause<p>=&gt; Effect</p></li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(x: P): [Promise&lt;p&gt;, P] =&gt; [resolve(x), x]</li></ul>',
+      },
+    ]);
+  });
+
+  it('preserves lowercase returns independently and never absorbs the next list item', async () => {
+    const lines = [
+      '(x: p): Promise<p> => resolve(x)',
+      '(x: p): (y: p) => Promise<p> => y => load(y)',
+      '(x: p): (f: (v: p) => p) => Promise<p> => f => load(f(x))',
+      "(x: unknown): x is () => Promise<p> => typeof x === 'function'",
+      '(fn: unknown): fn is () => Promise<p> => isAsync(fn)',
+      '(fn: unknown): fn is (v: p) => Promise<p> => isAsync(fn)',
+      "Here's a guard (fn: unknown): fn is (v: p) => Promise<p> => check(fn)",
+      '(fn: unknown): fn is (/* input */ v: p) => Promise<p> => check(fn)',
+      '(\n  // candidate\n  fn: unknown\n): fn is () => Promise<p> => check(fn)',
+      '(source: string, // callback to verify\n  fn: unknown): fn is () => Promise<p> => check(fn)',
+      '(fn: unknown, re = // opening parenthesis\n  /\\(/): fn is () => Promise<p> => check(fn, re)',
+      '(re = /[//)]/, // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn, re)',
+      '(fn: unknown, re = /* closing parenthesis */ /\\)/): fn is () => Promise<p> => check(fn, re)',
+      '(url = "https://example.org", // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)',
+      "(url = 'https://example.org', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "Here's a guard (url = 'https://example.org', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "James' guard (mode = 'strict', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "Students' guard (label = 'demo', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "(kind = typeof' //', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "Students' guard (kind = typeof' //', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "(kind = typeof' //', // candidate's type\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "Students' guard (kind = typeof' //', // candidate's type\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "(Student's note) (// candidate's type\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "(Students' guard) (label = 'demo', // candidate's type\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "(Students' example) (label = 'demo', // candidate's type\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      "Students' guard (label = 'demo', re = /\\)/, // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+      '(url = `https://example.org`, // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)',
+      '(str = "say \\"//\\"", // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)',
+      '(fn: unknown, re = /\\(/): fn is () => Promise<p> => check(fn, re)',
+      '(fn: unknown, re = /\\)/): fn is () => Promise<p> => check(fn)',
+      '(fn: unknown, re = /[/)]/): fn is () => Promise<p> => check(fn, re)',
+      '(fn: unknown): fn is (/* delay */ ms: number) => Promise<p> => check(fn)',
+      '(a: string, fn: unknown): fn is (v: p) => Promise<p> => check(fn)',
+      '(x: p): (fn: unknown) => fn is () => Promise<p> => check(x)',
+      '(fn: unknown): fn is (...items: p[]) => Promise<p> => check(fn)',
+      '(fn: unknown): fn is ([v]: [p]) => Promise<p> => check(fn)',
+      '(fn: unknown): fn is (数: p) => Promise<p> => check(fn)',
+      '<T>(x: T): T extends () => Promise<p> ? true : false => check(x)',
+      "(x: p): (token: ')') => Promise<p> => token => load(token)",
+      '<P>(x: P): (y: P) => Promise<p> => y => load(y)',
+      '<P>(x: P): (y: P) => (z: P) => Promise<p> => y => z => load(z)',
+      '<T>(x: T): Promise<p> => resolve(x)',
+      '<P>(x: P): Promise<p> => resolve(x)',
+    ];
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Lists',
+      cards: lines
+        .map((line) => ({
+          front: '<ul><li><P>(A): Alpha<li>[1, 2].map(x => x * 2)</ul>',
+          back: '<ul><li>' + line + '</li></ul>',
+        }))
+        .concat([
+          {
+            front: '<ul><li><P>(x: P): P<li>[1].map(x => x)</ul>',
+            back: 'List',
+          },
+        ]),
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      ...lines.map((line) => ({
+        name: '<ul><li><p>(A): Alpha</p></li><li>[1, 2].map(x =&gt; x * 2)</li></ul>',
+        back:
+          '<ul><li>' +
+          line.replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+          '</li></ul>',
+      })),
+      { name: '<ul><li><p>(x: P): P</p></li><li>[1].map(x =&gt; x)</li></ul>' },
+    ]);
+  });
+
+  it('separates examples across line breaks and keeps lowercase generic arguments', async () => {
+    const breaks = ['<br>', '<br/>', '<br />', '<BR>', '<Br class="break">'];
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Types',
+      cards: breaks.map((br) => ({
+        front: '<div><P>(A): Alpha' + br + '(B) => C</div>',
+        back: '<ul><li><P>(x: P): Promise<p> => resolve(x)</li></ul>',
+      })),
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject(
+      breaks.map(() => ({
+        name: '<div><p>(A): Alpha<br />(B) =&gt; C</p></div>',
+        back: '<ul><li>&lt;P&gt;(x: P): Promise&lt;p&gt; =&gt; resolve(x)</li></ul>',
+      }))
+    );
+  });
+
+  it('keeps generic returns and respects paragraphs after list text', async () => {
+    const callbacks = [
+      '<P>(x: P): Promise<P | null> => Promise.resolve(x)',
+      '<P>(x: P): <P extends string>(v: P) => P => v => v',
+      '<P>(xs: P[]): Array<P> extends Array<infer T> ? T : never => xs[0]',
+      '<P>(x): Array<P> extends Array<infer T> ? T : never => x',
+      '<P>(x): Promise<P & Item> => resolve(x)',
+    ];
+    const items = '<ul><li>Mercury<p>First</li><li>Venus<p>Second</li></ul>';
+    const implicit = '<ul><li>Mercury<p>First<li>Venus<p>Second</ul>';
+    const labels = '<P>(A): Alpha<p>(B) => C';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        ...callbacks.map((fn) => ({
+          front: '<ul><li>' + fn + '</li></ul>',
+          back: 'Answer',
+        })),
+        { front: items, back: implicit },
+        {
+          front: '<ul><li><P>(a): first<li>(b) => second</ul>',
+          back: '<div>' + labels + '</div>',
+        },
+        {
+          front: '<div>' + '<P>(A): Read this '.repeat(256) + '</div>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    const parsed =
+      '<ul><li>Mercury<p>First</p></li><li>Venus<p>Second</p></li></ul>';
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      ...callbacks.map((fn) => ({
+        name:
+          '<ul><li>' +
+          fn
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;') +
+          '</li></ul>',
+      })),
+      { name: parsed, back: parsed },
+      {
+        name: '<ul><li><p>(a): first</p></li><li>(b) =&gt; second</li></ul>',
+        back: '<div><p>(A): Alpha</p><p>(B) =&gt; C</p></div>',
+      },
+      { name: '<div>' + '<p>(A): Read this </p>'.repeat(256) + '</div>' },
+    ]);
+  });
+
+  it('preserves nested generic returns without taking arrows from the next paragraph or list item', async () => {
+    const callback = '<P>(x: P): <P>(y: P) => P => y => y';
+    const object =
+      '<P>(x: P): { value: P, id: <P>(v: P) => P } => ({ value: x, id: v => v })';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Types',
+      cards: [
+        {
+          front: '<ul><li>' + callback + '</li></ul>',
+          back: '<ul><li>' + object + '</li></ul>',
+        },
+        {
+          front: '<div><P>(1): Pick a type <p>Example <T>(x: T): T => x</div>',
+          back: '<ul><li><P>(1): first<li>x => x</ul>',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    const literal = (text: string) =>
+      '<ul><li>' +
+      text.replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+      '</li></ul>';
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      { name: literal(callback), back: literal(object) },
+      {
+        name: '<div><p>(1): Pick a type </p><p>Example &lt;T&gt;(x: T): T =&gt; x</p></div>',
+        back: '<ul><li><p>(1): first</p></li><li>x =&gt; x</li></ul>',
+      },
+    ]);
+  });
+
+  it('exports long numbered lists without reading an arrow from a later item', async () => {
+    const fn = '<P>(value: P): Promise<P> => resolve(value)';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Types',
+      cards: [
+        {
+          front:
+            '<ul>' +
+            '<li><P>(1): Pick a return type</li>'.repeat(256) +
+            '<li>' +
+            fn +
+            '</li></ul>',
+          back: '<ul><li><P>(get()): Try this</li><li>' + fn + '</li></ul>',
+        },
+        {
+          front: '<div>' + '<P>(2): Read this '.repeat(256) + fn + '</div>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    const literal =
+      '&lt;P&gt;(value: P): Promise&lt;P&gt; =&gt; resolve(value)';
+    const lastItem = '<li>' + literal + '</li></ul>';
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      {
+        name:
+          '<ul>' +
+          '<li><p>(1): Pick a return type</p></li>'.repeat(256) +
+          lastItem,
+        back: '<ul><li><p>(get()): Try this</p></li>' + lastItem,
+      },
+      {
+        name:
+          '<div>' +
+          '<p>(2): Read this </p>'.repeat(255) +
+          '<p>(2): Read this ' +
+          literal +
+          '</p></div>',
+        back: 'Answer',
+      },
+    ]);
+  });
+
   it('keeps formatting, literal examples and cloze fields without active content in the exported deck', async () => {
     await buildDeckUseCase().execute({
       ...OWNER,
