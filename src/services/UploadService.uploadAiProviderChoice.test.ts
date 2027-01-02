@@ -357,5 +357,6 @@ describe('an upload from the ops owner who picked a built provider with its flag
     expect(res.status).toHaveBeenCalledWith(409);
     expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
     expect(mockStreamFn).not.toHaveBeenCalled();
+    expect(mockCreateFn).not.toHaveBeenCalled();
   });
 });

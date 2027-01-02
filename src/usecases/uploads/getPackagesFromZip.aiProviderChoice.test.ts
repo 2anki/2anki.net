@@ -295,6 +295,7 @@ describe('a zip from the ops owner who picked a built provider with its flag off
         openai: { requests: [] },
         elsewhere: [],
       });
+      expect(modelCalls).toEqual([]);
     }
   );
 });
