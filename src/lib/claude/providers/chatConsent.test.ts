@@ -1,7 +1,8 @@
 import {
   chatConsentForChosenProvider,
   chatConsentProvider,
-  sendsToUnconsentedProvider,
+  assertChatConsentCovers,
+  ChatConsentRequiredError,
 } from './chatConsent';
 
 const consentAt = new Date('2026-12-01T10:00:00Z');
@@ -63,22 +64,21 @@ describe('chatConsentForChosenProvider', () => {
   });
 });
 
-describe('sendsToUnconsentedProvider', () => {
+describe('assertChatConsentCovers', () => {
   it.each([
-    ['no consent with OpenAI chosen', null, 'openai', true],
-    ['a consent covering the chosen provider', consentAt, 'openai', false],
-    ['no consent with Anthropic chosen', null, 'anthropic', false],
-    ['no consent and no choice', null, null, false],
-    ['no consent and an unknown stored choice', null, 'not-a-provider', false],
-    [
-      'a consent and an unknown stored choice',
-      consentAt,
-      'not-a-provider',
-      false,
-    ],
-  ])('is %s for %s', (_label, at, chosen, expected) => {
-    expect(
-      sendsToUnconsentedProvider({ chat_consent_at: at, ai_provider: chosen })
-    ).toBe(expected);
+    ['OpenAI with no consent', 'openai', null],
+    ['Gemini with no consent', 'gemini', undefined],
+  ] as const)('refuses %s', (_label, provider, at) => {
+    expect(() => assertChatConsentCovers(provider, at)).toThrow(
+      ChatConsentRequiredError
+    );
+  });
+
+  it.each([
+    ['OpenAI with a consent', 'openai', consentAt],
+    ['Anthropic with no consent', 'anthropic', null],
+    ['Anthropic with a consent', 'anthropic', consentAt],
+  ] as const)('allows %s', (_label, provider, at) => {
+    expect(assertChatConsentCovers(provider, at)).toBeUndefined();
   });
 });

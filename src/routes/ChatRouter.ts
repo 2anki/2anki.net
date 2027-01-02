@@ -377,7 +377,9 @@ const ChatRouter = () => {
    *       402:
    *         description: Chat requires a paid plan
    *       403:
-   *         description: The user chose an AI provider other than Anthropic and has not consented to it; body is { error: 'consent_required' }
+   *         description: "The user chose an offered AI provider other than Anthropic and has not consented to it; body is { error: 'consent_required' }"
+   *       409:
+   *         description: The user's chosen AI provider is not offered right now; body carries code ai_provider_unavailable
    */
   router.post(
     '/api/chat/tag-cards',

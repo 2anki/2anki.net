@@ -85,6 +85,7 @@ describe('server visitor states', () => {
       expect(locals).toEqual({
         ...state.locals,
         chat_consent_at: null,
+        ai_provider: null,
         subscriptionInfo: null,
         ...(state.stripeSubscriber
           ? {}

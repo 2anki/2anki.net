@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { TagCardsUseCase } from '../usecases/chat/TagCardsUseCase';
-import { sendsToUnconsentedProvider } from '../lib/claude/providers/chatConsent';
+import { ChatConsentRequiredError } from '../lib/claude/providers/chatConsent';
 
 const MAX_CARDS = 200;
 
@@ -32,11 +32,6 @@ class TagCardsController {
   constructor(private readonly useCase: TagCardsUseCase) {}
 
   async tag(req: Request, res: Response) {
-    if (sendsToUnconsentedProvider(res.locals)) {
-      res.status(403).json({ error: 'consent_required' });
-      return;
-    }
-
     const rawCards = req.body?.cards;
 
     if (!Array.isArray(rawCards) || rawCards.length === 0) {
@@ -62,12 +57,18 @@ class TagCardsController {
     const owner = res.locals.owner as number;
     const conversationId = parseConversationId(req.body?.conversationId);
 
-    const result = await this.useCase.execute({
-      cards: parsedCards as TagCardInput[],
-      userId: owner,
-      conversationId,
-    });
-    res.status(200).json(result);
+    try {
+      const result = await this.useCase.execute({
+        cards: parsedCards as TagCardInput[],
+        userId: owner,
+        conversationId,
+        chatConsentAt: res.locals.chat_consent_at ?? null,
+      });
+      res.status(200).json(result);
+    } catch (err) {
+      if (!(err instanceof ChatConsentRequiredError)) throw err;
+      res.status(403).json({ error: 'consent_required' });
+    }
   }
 }
 

@@ -34,6 +34,12 @@ import {
   resetAiBudgetEdge,
   spendEveryCredit,
 } from '../test/fakes/aiBudgetEdge';
+import { storedAiProviderChoices } from '../test/fakes/aiProviderChoices';
+import {
+  __resetFeatureFlagModuleForTests,
+  __setFeatureFlagDependencies,
+} from '../lib/featureFlags/getFeatureFlag';
+import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
 
 beforeEach(() => {
   resetAiSpendClaims();
@@ -114,12 +120,40 @@ describe('TagCardsController', () => {
         subscriptionInfo: null,
       }),
     } as never;
+    const openaiFetch = vi.fn(() =>
+      Promise.resolve(new Response('{}', { status: 500 }))
+    );
+    const openaiFlag = { enabled: true };
+
+    beforeEach(() => {
+      openaiFetch.mockClear();
+      openaiFlag.enabled = true;
+      vi.stubGlobal('fetch', openaiFetch);
+      vi.stubEnv('OPENAI_API_KEY', 'sk-test-tag-consent');
+      __setFeatureFlagDependencies({
+        repository: {
+          getAll: () => Promise.resolve([]),
+          get: (key: string) =>
+            Promise.resolve(
+              key === 'ai_provider_openai' && openaiFlag.enabled ? true : null
+            ),
+          set: () => Promise.resolve(null),
+        },
+      });
+    });
+
+    afterEach(() => {
+      __resetFeatureFlagModuleForTests();
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
 
     async function localsFor(
       consentAt: Date | null,
       chatConsentProvider: string | null,
       aiProvider: string | null
     ) {
+      if (aiProvider != null) storedAiProviderChoices.set(7, aiProvider);
       const res = makeRes({});
       await applyUserLocals(
         res,
@@ -162,9 +196,24 @@ describe('TagCardsController', () => {
         expect(res.statusCode).toBe(403);
         expect(res.body).toEqual({ error: 'consent_required' });
         expect(create).not.toHaveBeenCalled();
+        expect(openaiFetch).not.toHaveBeenCalled();
         expect(aiBudgetEdge.balanceReads).toBe(0);
       }
     );
+
+    it('refuses with the provider refusal, not a consent prompt, when the chosen provider is not offered and no consent is held', async () => {
+      openaiFlag.enabled = false;
+      const { controller, req, create } = tagWith('[["x"]]');
+      const res = await localsFor(null, null, 'openai');
+
+      await expect(controller.tag(req, res)).rejects.toBeInstanceOf(
+        AiProviderUnavailableError
+      );
+      expect(res.statusCode).toBe(0);
+      expect(create).not.toHaveBeenCalled();
+      expect(openaiFetch).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+    });
 
     it.each([
       [

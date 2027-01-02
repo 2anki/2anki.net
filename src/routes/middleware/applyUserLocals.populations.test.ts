@@ -454,6 +454,7 @@ describe('applyUserLocals per population, against the real subscriptions reads',
       patreon: population.patreon === true,
       ankify_access: population.ankifyAccess === true,
       chat_consent_at: null,
+      ai_provider: null,
       ...population.locals,
       subscriptionInfo: population.subscriptionInfo,
     });
