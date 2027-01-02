@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { TagCardsUseCase } from '../usecases/chat/TagCardsUseCase';
+import { sendsToUnconsentedProvider } from '../lib/claude/providers/chatConsent';
 
 const MAX_CARDS = 200;
 
@@ -27,18 +28,11 @@ function parseConversationId(raw: unknown): number | null {
   return null;
 }
 
-function sendsCardsToUnconsentedProvider(
-  locals: Record<string, unknown>
-): boolean {
-  if (locals.chat_consent_at != null) return false;
-  return locals.ai_provider != null && locals.ai_provider !== 'anthropic';
-}
-
 class TagCardsController {
   constructor(private readonly useCase: TagCardsUseCase) {}
 
   async tag(req: Request, res: Response) {
-    if (sendsCardsToUnconsentedProvider(res.locals)) {
+    if (sendsToUnconsentedProvider(res.locals)) {
       res.status(403).json({ error: 'consent_required' });
       return;
     }

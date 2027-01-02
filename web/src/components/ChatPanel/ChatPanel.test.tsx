@@ -706,6 +706,17 @@ describe('ChatPanel — add tags feedback', () => {
   });
 
   it('opens the consent modal, not an error, when tagging answers consent_required', async () => {
+    mockUseUserLocals.mockReturnValue({
+      ...consentedLocals,
+      data: {
+        ...consentedLocals.data!,
+        user: {
+          ...consentedLocals.data!.user!,
+          chat_consent_provider: 'openai',
+        },
+        aiProviders: { offered: ['anthropic', 'openai'], chosen: 'openai' },
+      },
+    } as UserLocalsReturn);
     mockPost.mockResolvedValueOnce({
       ok: false,
       status: 403,
@@ -717,7 +728,7 @@ describe('ChatPanel — add tags feedback', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Chat sends your messages to Anthropic',
+        name: 'Chat sends your messages to OpenAI',
       })
     ).toBeInTheDocument();
     expect(

@@ -1,6 +1,7 @@
 import {
   chatConsentForChosenProvider,
   chatConsentProvider,
+  sendsToUnconsentedProvider,
 } from './chatConsent';
 
 const consentAt = new Date('2026-12-01T10:00:00Z');
@@ -59,5 +60,25 @@ describe('chatConsentForChosenProvider', () => {
         ai_provider: null,
       })
     ).toBeNull();
+  });
+});
+
+describe('sendsToUnconsentedProvider', () => {
+  it.each([
+    ['no consent with OpenAI chosen', null, 'openai', true],
+    ['a consent covering the chosen provider', consentAt, 'openai', false],
+    ['no consent with Anthropic chosen', null, 'anthropic', false],
+    ['no consent and no choice', null, null, false],
+    ['no consent and an unknown stored choice', null, 'not-a-provider', false],
+    [
+      'a consent and an unknown stored choice',
+      consentAt,
+      'not-a-provider',
+      false,
+    ],
+  ])('is %s for %s', (_label, at, chosen, expected) => {
+    expect(
+      sendsToUnconsentedProvider({ chat_consent_at: at, ai_provider: chosen })
+    ).toBe(expected);
   });
 });

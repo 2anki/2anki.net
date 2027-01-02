@@ -24,3 +24,15 @@ export function chatConsentForChosenProvider(
   }
   return null;
 }
+
+interface ChosenProviderConsentLocals {
+  chat_consent_at?: unknown;
+  ai_provider?: unknown;
+}
+
+export function sendsToUnconsentedProvider(
+  locals: ChosenProviderConsentLocals
+): boolean {
+  if (locals.chat_consent_at != null) return false;
+  return (parseAiProviderId(locals.ai_provider) ?? 'anthropic') !== 'anthropic';
+}
