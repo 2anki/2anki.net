@@ -63,6 +63,31 @@ function readNodes(parent: ParentNode, level = 0): ReactNode {
   });
 }
 
+// A slash after a punctuation mark may be the end of a regex. A
+// candidate cannot run past the closing parenthesis of the function.
+function regexFitsParameter(text: string, slash: number): boolean {
+  let groups = 0;
+  let inClass = false;
+  for (let i = slash + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\n' || ch === '<') return false;
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (ch === '[') inClass = true;
+    if (ch === ']') inClass = false;
+    if (inClass) continue;
+    if (ch === '/') return true;
+    if (ch === '(') groups++;
+    if (ch === ')') {
+      if (groups === 0) return false;
+      groups--;
+    }
+  }
+  return false;
+}
+
 // An arrow must follow the balanced parameter list. A later example
 // in a numbered paragraph, such as (1) f(x) => x, is separate text.
 function beginsArrowSignature(suffix: string): boolean {
@@ -87,13 +112,9 @@ function beginsArrowSignature(suffix: string): boolean {
     } else if (
       ch === '/' &&
       /[=(,?|:]/.test(previous) &&
-      // An unmatched slash cannot start a regex. Do not cross into a
-      // later HTML tag when looking for its closing delimiter.
-      /^\/(?:\\[^\n]|[^\\/<\n])+\//.test(suffix.slice(i)) &&
-      // An unescaped closing parenthesis cannot begin a regex body.
-      !suffix.startsWith('/)', i) &&
       !suffix.startsWith('//', i) &&
-      !suffix.startsWith('/*', i)
+      !suffix.startsWith('/*', i) &&
+      regexFitsParameter(suffix, i)
     ) {
       // A default or call argument can start with a regex literal.
       quote = '/';

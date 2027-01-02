@@ -404,6 +404,22 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain(line);
   });
 
+  it('keeps a regex closing slash separate from division after the parameter list', () => {
+    const line =
+      '<P>(s: P, local = !/^https?:/.test(String(s))) => local ? 0 : 1 / 2';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + line + '</li></ul>',
+            back: 'Answer',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(line);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
