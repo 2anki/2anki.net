@@ -148,7 +148,20 @@ function namesParameter(subject: string, outer: string) {
   if (!predicate) return false;
   const target = predicate[1];
   if (target === 'this') return true;
-  const signature = lastParameters(subject.slice(0, predicate.index) || outer);
+  const source = subject.slice(0, predicate.index) || outer;
+  if (hasBinding(source, target)) return true;
+  if (!source.includes('/')) return false;
+  // Ignore punctuation in regex defaults and names inside comments.
+  // Mask these only for the binding check, never in the card itself.
+  const masked = source.replace(
+    /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*(?=[\r\n])|[=(,:?]\s*\/(?![*/])(?:\\.|[^/\\[\r\n]|\[(?:\\.|[^\]\\\r\n])*\])*\/[a-z]*/g,
+    (token) => (token.startsWith('/') ? ' ' : token[0] + '0')
+  );
+  return masked !== source && hasBinding(masked, target);
+}
+
+function hasBinding(source: string, target: string) {
+  const signature = lastParameters(source);
   if (!signature) return false;
   return signature.parameters
     .split(',')
