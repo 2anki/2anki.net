@@ -176,6 +176,21 @@ describe('resolveCardModelProvider', () => {
     });
   });
 
+  it('refuses a provider that is offered but not built', async () => {
+    onlyBuiltProviders('anthropic');
+    vi.stubEnv('GEMINI_API_KEY', 'test-key');
+    flagsOn('ai_provider_gemini');
+    const userId = await addUser('gemini');
+
+    await expect(
+      resolveCardModelProvider({ userId }, anthropic)
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(console.warn).toHaveBeenCalledWith('[ai-provider] refused a call', {
+      provider: 'gemini',
+      reason: 'not_built',
+    });
+  });
+
   it('uses a built provider with its key and flag set for an ordinary account', async () => {
     onlyBuiltProviders('anthropic', 'gemini');
     vi.stubEnv('GEMINI_API_KEY', 'g-key');

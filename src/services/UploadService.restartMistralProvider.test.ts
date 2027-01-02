@@ -236,6 +236,7 @@ describe('a Claude restart for an owner who picked Mistral with the Mistral flag
   it.each([
     { why: 'was accepted for Anthropic', agreed: 'anthropic', now: 'mistral' },
     { why: 'was accepted for Mistral', agreed: 'mistral', now: 'anthropic' },
+    { why: 'was accepted for Gemini', agreed: 'gemini', now: 'mistral' },
     { why: 'saved no company', agreed: null, now: 'mistral' },
   ])(
     'sends nothing to $now when the job $why, leaving the job as it was',

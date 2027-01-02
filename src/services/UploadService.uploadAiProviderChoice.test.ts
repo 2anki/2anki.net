@@ -471,6 +471,8 @@ describe('an upload that names the AI company the person agreed to', () => {
     { stored: 'anthropic', agreed: 'mistral' },
     { stored: 'openai', agreed: 'mistral' },
     { stored: 'mistral', agreed: 'openai' },
+    { stored: 'gemini', agreed: 'mistral' },
+    { stored: 'mistral', agreed: 'gemini' },
     { stored: null, agreed: 'mistral' },
   ])(
     'converts a document by the rules when $agreed was agreed and $stored is stored',
@@ -684,6 +686,7 @@ describe('an upload that names the AI company the person agreed to', () => {
     { who: 'a page', from: 'anthropic', to: 'mistral', extra: 'anthropic' },
     { who: 'a page', from: 'mistral', to: 'anthropic', extra: 'mistral' },
     { who: 'a page', from: 'mistral', to: 'openai', extra: 'mistral' },
+    { who: 'a page', from: 'gemini', to: 'mistral', extra: 'gemini' },
     { who: 'the app', from: 'mistral', to: 'anthropic', extra: null },
     { who: 'the app', from: 'openai', to: 'mistral', extra: null },
   ])(

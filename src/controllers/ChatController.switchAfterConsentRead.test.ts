@@ -152,6 +152,8 @@ describe('a change of AI company after the chat consent was read', () => {
     ['mistral', 'anthropic'],
     ['openai', 'mistral'],
     ['mistral', 'openai'],
+    ['gemini', 'mistral'],
+    ['mistral', 'gemini'],
   ] as const)(
     'sends no new message when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -185,6 +187,8 @@ describe('a change of AI company after the chat consent was read', () => {
     ['mistral', 'anthropic'],
     ['openai', 'mistral'],
     ['mistral', 'openai'],
+    ['gemini', 'mistral'],
+    ['mistral', 'gemini'],
   ] as const)(
     'regenerates nothing when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -248,6 +252,8 @@ describe('a change of AI company after the chat consent was read', () => {
     ['mistral', 'anthropic'],
     ['openai', 'mistral'],
     ['mistral', 'openai'],
+    ['gemini', 'mistral'],
+    ['mistral', 'gemini'],
   ] as const)(
     'sends no cards for tagging when consent is for %s and the account is now on %s',
     async (agreed, now) => {
