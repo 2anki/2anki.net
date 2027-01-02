@@ -8,7 +8,6 @@ import { getCardUsage } from '../../lib/backend/getCardUsage';
 import { getSubscriptionStatus } from '../../lib/backend/getSubscriptionStatus';
 import { AppShell } from './AppShell';
 import { CARD_USAGE_QUERY_KEY } from '../../lib/hooks/useCardUsage';
-import { MonthlyCards } from './MonthlyCards';
 import { Sidebar, type SidebarLocals } from './Sidebar';
 
 vi.mock('../../lib/analytics/track', () => ({
@@ -319,40 +318,102 @@ describe('Sidebar plan card without an account', () => {
 });
 
 describe('Sidebar monthly allowance', () => {
-  it('refreshes the balance at the next UTC month even with a tab open for 31 days', () => {
-    vi.useFakeTimers();
-    try {
-      vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
-      const client = new QueryClient();
-      const key = [...CARD_USAGE_QUERY_KEY, 42];
-      client.setQueryData(key, {
-        cards_used: 80,
-        cards_limit: 100,
-        unlimited: false,
+  it.each(['free', 'Auto Sync', 'failed renewal'])(
+    'refreshes an open %s tab with the account menu closed, dropping a late read from the previous month',
+    async (kind) => {
+      vi.useFakeTimers();
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
       });
-      const view = render(
-        <QueryClientProvider client={client}>
-          <MonthlyCards used={80} limit={100} />
-        </QueryClientProvider>
-      );
-      act(() => {
-        vi.advanceTimersByTime(31 * 86400000 - 1);
-      });
-      expect(client.getQueryState(key)?.isInvalidated).toBe(false);
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-      expect(screen.getByText(/^Resets /)).toHaveAttribute(
-        'datetime',
-        '2027-03-01T00:00:00.000Z'
-      );
-      view.unmount();
-      client.clear();
-    } finally {
-      vi.useRealTimers();
+      try {
+        vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+        const key = [...CARD_USAGE_QUERY_KEY, 42];
+        const locals = {
+          ...FREE,
+          autoSyncActive: kind === 'Auto Sync',
+          subscriptionInfo:
+            kind === 'failed renewal'
+              ? { email: 'learner@example.test' }
+              : null,
+        };
+        const previous = {
+          cards_used: kind === 'free' ? 80 : 100,
+          cards_limit: 100,
+          unlimited: false,
+        };
+        client.setQueryData(['userLocals'], { user: { id: 42 }, locals });
+        client.setQueryData(key, previous);
+        client.setQueryData(['aiGift', true], {
+          state: 'closed',
+          feedbackDue: false,
+        });
+        if (kind === 'failed renewal') {
+          client.setQueryData(['stripeSubscriptions'], {
+            subscriptions: [{ id: 'test', status: 'past_due' }],
+          });
+        }
+        const stale = Promise.withResolvers<typeof previous>();
+        vi.mocked(getCardUsage)
+          .mockReturnValueOnce(stale.promise)
+          .mockResolvedValue({ ...previous, cards_used: 0 });
+        const view = render(
+          <QueryClientProvider client={client}>
+            <MemoryRouter initialEntries={['/downloads']}>
+              <AppShell
+                isLoggedIn
+                email="learner@example.test"
+                locals={locals}
+                features={{}}
+              >
+                <div>Content</div>
+              </AppShell>
+            </MemoryRouter>
+          </QueryClientProvider>
+        );
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        if (kind === 'free') {
+          expect(
+            screen.getByRole('region', { name: 'Your plan' })
+          ).toHaveTextContent('80 / 100');
+        } else {
+          expect(
+            screen.queryByRole('region', { name: 'Your plan' })
+          ).not.toBeInTheDocument();
+        }
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(31 * 86400000 - 1000);
+        });
+        expect(getCardUsage).not.toHaveBeenCalled();
+        const oldRead = client.refetchQueries({ queryKey: key });
+        expect(getCardUsage).toHaveBeenCalledTimes(1);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1010);
+        });
+        expect(getCardUsage).toHaveBeenCalledTimes(2);
+        await act(async () => {
+          stale.resolve(previous);
+          await oldRead;
+          await vi.advanceTimersByTimeAsync(10);
+        });
+        if (kind === 'free') {
+          expect(
+            screen.getByRole('region', { name: 'Your plan' })
+          ).toHaveTextContent('0 / 100');
+        }
+        fireEvent.click(screen.getByRole('button', { name: /^Account menu/ }));
+        const menu = screen.getByRole('dialog', { name: /^Account menu/ });
+        expect(menu).toHaveTextContent('0 / 100 cards this month');
+        expect(within(menu).getByText(/^Resets /)).toHaveAttribute(
+          'datetime',
+          '2027-03-01T00:00:00.000Z'
+        );
+        view.unmount();
+      } finally {
+        client.clear();
+        vi.useRealTimers();
+      }
     }
-  });
+  );
 
   it('uses the next UTC month boundary in the local time zone', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });

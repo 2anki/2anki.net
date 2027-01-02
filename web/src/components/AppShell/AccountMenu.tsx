@@ -269,18 +269,16 @@ export function AccountMenu({
     paying || holdsDatedPass
       ? getPlanLabel(locals)
       : t('account:planDetails.free');
+  const showUsage = hasMonthlyCount(usage);
   const showUpgrade =
-    isLoggedIn &&
+    showUsage &&
     !paying &&
     !holdsDatedPass &&
     !pastDue &&
     !checking &&
-    !usage?.unlimited &&
-    !usage?.unavailable &&
     !locals?.autoSyncActive;
   const credits = useAiCredits(isLoggedIn);
   const giftBalance = useSignedInGiftBalance(isLoggedIn);
-  const showUsage = hasMonthlyCount(usage);
   const usageForRing = showUsage && usage ? usage : null;
   const ring = usage?.loading ? null : pickBalanceRing(usageForRing, credits);
   const ringDescription = describeRing(ring, t);
@@ -379,8 +377,7 @@ export function AccountMenu({
                 {email ?? t('nav.account')}
               </span>
               {!checking &&
-                isLoggedIn &&
-                (paying || pastDue || !usage?.unlimited) && (
+                (paying || pastDue || holdsDatedPass || showUsage) && (
                   <span className={styles.identityPlan}>
                     {pastDue ? t('account:planDetails.pastDue') : planLabel}
                   </span>

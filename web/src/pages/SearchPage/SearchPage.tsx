@@ -7,6 +7,7 @@ import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessag
 import { SkeletonList } from '../../components/Skeleton/Skeleton';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useCardUsage } from '../../lib/hooks/useCardUsage';
+import { formatCardReset, useCardReset } from '../../lib/limits/CardMonth';
 import { usePassPrices } from '../../lib/hooks/usePassPrices';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
@@ -28,6 +29,7 @@ export function SearchPage({ setError }: Readonly<SearchPageProps>) {
   const { data: userLocals } = useUserLocals();
   const isAuthenticated = userLocals?.user?.id != null;
   const cardUsage = useCardUsage(isAuthenticated);
+  const cardReset = useCardReset();
   const freePlan =
     isAuthenticated &&
     !isPayingUser(userLocals?.locals) &&
@@ -70,12 +72,10 @@ export function SearchPage({ setError }: Readonly<SearchPageProps>) {
   } else if (overLimit) {
     const used = cardUsage?.cards_used ?? 0;
     const limit = cardUsage?.cards_limit ?? 100;
-    const now = new Date();
-    const resetsOn = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      1
-    ).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const resetsOn = formatCardReset(
+      cardReset,
+      i18n.resolvedLanguage ?? i18n.language
+    );
     content = (
       <div className={searchStyles.limitLock}>
         <span className={searchStyles.limitLockIcon} aria-hidden="true">

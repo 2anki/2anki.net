@@ -1,5 +1,6 @@
 .shell {
   --sidebar-width: 240px;
+  --shell-height: calc(100dvh - var(--cookie-banner-reserve, 0px));
   --bar-height: 52px;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
@@ -9,14 +10,13 @@
   display: flex;
   flex-direction: column;
   width: var(--sidebar-width);
-  height: calc(100dvh - var(--cookie-banner-reserve, 0px));
+  height: var(--shell-height);
   position: sticky;
   top: 0;
   background: var(--color-bg-secondary);
   border-inline-end: 1px solid var(--color-border);
   overflow-y: auto;
   scrollbar-width: thin;
-  overscroll-behavior: contain;
 }
 .sidebarHeader {
   display: flex;
@@ -88,7 +88,6 @@
   gap: var(--space-3);
   padding: var(--space-3);
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
   scroll-padding-block: var(--space-3);
@@ -265,6 +264,7 @@
   }
   .sidebar {
     position: fixed;
+    overscroll-behavior: contain;
     inset-inline-start: 0;
     z-index: 40;
     visibility: hidden;
@@ -485,8 +485,8 @@
   width: min(340px, calc(100vw - 1rem));
   height: auto;
   max-height: calc(
-    100dvh - var(--bar-height) - var(--space-4) -
-      var(--cookie-banner-reserve, 0px) - env(safe-area-inset-bottom)
+    var(--shell-height) - var(--bar-height) - var(--space-4) -
+      env(safe-area-inset-bottom)
   );
   color: var(--color-text-primary);
   overflow-y: auto;
@@ -664,7 +664,6 @@
   overflow-x: clip;
 }
 .main > main {
-  overflow-x: hidden;
   scroll-margin-top: var(--bar-height);
 }
 .topBar {

@@ -92,9 +92,9 @@
     "label": "Je plan",
     "freePlan": "Gratis plan",
     "reached": "Maandlimiet bereikt",
-    "resets": "Opnieuw beschikbaar op {{date}}",
+    "resets": "De teller wordt op {{date}} gereset",
     "left": "Resterende kaarten deze maand",
-    "unavailable": "Kaartgebruik niet beschikbaar",
+    "unavailable": "Het kaartgebruik kon niet worden geladen. Herlaad de pagina om het opnieuw te proberen.",
     "upgradeUnlimited": "Upgrade voor onbeperkte kaarten"
   }
 }

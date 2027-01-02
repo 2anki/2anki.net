@@ -11,7 +11,7 @@
 
 .photoColumn {
   position: sticky;
-  top: var(--space-4);
+  top: calc(var(--space-4) + var(--bar-height, 0px));
 }
 
 .photo {

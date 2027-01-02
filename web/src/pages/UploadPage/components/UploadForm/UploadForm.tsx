@@ -130,6 +130,10 @@ import {
   useCardUsage,
   CARD_USAGE_QUERY_KEY,
 } from '../../../../lib/hooks/useCardUsage';
+import {
+  formatCardReset,
+  useCardReset,
+} from '../../../../lib/limits/CardMonth';
 import { getCardUsage } from '../../../../lib/backend/getCardUsage';
 import {
   AI_CREDITS_QUERY_KEY,
@@ -1255,6 +1259,7 @@ function UploadForm({
   const showAnonCapHint =
     showSignInPrompt || (userLocalsLoading && !hasSessionHint());
   const cardUsage = useCardUsage(isAuthenticated);
+  const cardReset = useCardReset();
   const usageRead = useQuery({
     queryKey: [...CARD_USAGE_QUERY_KEY, userLocals?.user?.id ?? null],
     queryFn: getCardUsage,
@@ -5290,12 +5295,10 @@ function UploadForm({
   const renderLockedState = () => {
     const used = cardUsage?.cards_used ?? 0;
     const limit = cardUsage?.cards_limit ?? 100;
-    const now = new Date();
-    const resetsOn = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      1
-    ).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    const resetsOn = formatCardReset(
+      cardReset,
+      i18n.resolvedLanguage ?? i18n.language
+    );
     return (
       <div className={formStyles.limitContent}>
         <PastDueNotice surface="upload_limit_wall" />

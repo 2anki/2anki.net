@@ -94,7 +94,7 @@
     "reached": "Osiągnięto miesięczny limit",
     "resets": "Odnowienie {{date}}",
     "left": "Pozostałe karty w tym miesiącu",
-    "unavailable": "Dane o użyciu kart są niedostępne",
+    "unavailable": "Nie udało się wczytać liczby wykorzystanych fiszek. Odśwież stronę i spróbuj ponownie.",
     "upgradeUnlimited": "Zmień plan, by tworzyć fiszki bez limitu"
   }
 }

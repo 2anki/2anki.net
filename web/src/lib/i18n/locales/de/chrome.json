@@ -92,9 +92,9 @@
     "label": "Dein Tarif",
     "freePlan": "Kostenloser Tarif",
     "reached": "Monatslimit erreicht",
-    "resets": "Ab {{date}} wieder verfügbar",
+    "resets": "Das Limit wird am {{date}} zurückgesetzt",
     "left": "Verbleibende Karten diesen Monat",
-    "unavailable": "Kartennutzung nicht verfügbar",
+    "unavailable": "Die Kartennutzung konnte nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen.",
     "upgradeUnlimited": "Upgrade für unbegrenzte Karten"
   }
 }

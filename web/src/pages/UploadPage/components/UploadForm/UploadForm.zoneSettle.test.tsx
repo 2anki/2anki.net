@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 import UploadForm from './UploadForm';
+import { CardMonthProvider } from '../../../../lib/limits/CardMonth';
 import { CARD_USAGE_QUERY_KEY } from '../../../../lib/hooks/useCardUsage';
 import {
   readUploadZoneActivity,
@@ -242,4 +243,42 @@ describe('UploadForm zone activity with the real session and counts', () => {
     expect(screen.queryByText(limitWallTitle)).not.toBeInTheDocument();
     expect(reported).toEqual(['busy', 'idle']);
   });
+});
+
+it('unlocks an exhausted upload form when the signed-in shell refreshes at midnight UTC', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  try {
+    vi.setSystemTime(new Date('2027-01-31T23:59:59Z'));
+    session = signedInAs(1);
+    client.setQueryData(['userLocals'], session);
+    client.setQueryData([...CARD_USAGE_QUERY_KEY, 1], atLimit);
+    const view = render(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <CardMonthProvider>
+            <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+          </CardMonthProvider>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    expect(screen.getByText(limitWallTitle)).toBeInTheDocument();
+    expect(pendingUsage).toHaveLength(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(pendingUsage).toHaveLength(1);
+    await act(async () => {
+      answerUsage({ ...underLimit, cards_used: 0 });
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(screen.queryByText(limitWallTitle)).not.toBeInTheDocument();
+    expect(screen.getByText('Drop your files here')).toBeInTheDocument();
+    view.unmount();
+  } finally {
+    client.clear();
+    vi.useRealTimers();
+  }
 });

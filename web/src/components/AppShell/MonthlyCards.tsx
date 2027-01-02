@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
-import {
-  CARD_USAGE_QUERY_KEY,
-  type useCardUsage,
-} from '../../lib/hooks/useCardUsage';
+import type { useCardUsage } from '../../lib/hooks/useCardUsage';
+import { useCardReset, formatCardReset } from '../../lib/limits/CardMonth';
 import styles from './AppShell.module.css';
 
 type Usage = ReturnType<typeof useCardUsage>;
@@ -27,38 +23,6 @@ export function usageState(used: number, limit: number) {
   return 'room';
 }
 
-// The server counts calendar months in UTC. A tab can stay open past
-// midnight, and a month can exceed the maximum delay for one timer.
-const LONGEST_TIMER_MS = 2_147_483_647;
-
-function nextReset() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-}
-
-function useMonthlyReset() {
-  const queryClient = useQueryClient();
-  const [reset, setReset] = useState(nextReset);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      const delay = reset.getTime() - Date.now();
-      if (delay > 0) {
-        timer = setTimeout(schedule, Math.min(delay, LONGEST_TIMER_MS));
-        return;
-      }
-      setReset(nextReset());
-      void queryClient.invalidateQueries(
-        { queryKey: CARD_USAGE_QUERY_KEY },
-        { cancelRefetch: false }
-      );
-    };
-    schedule();
-    return () => clearTimeout(timer);
-  }, [queryClient, reset]);
-  return reset;
-}
-
 export function MonthlyCards({
   used,
   limit,
@@ -67,13 +31,8 @@ export function MonthlyCards({
   const language = useAppLanguage();
   const state = usageState(used, limit);
   const remaining = Math.max(0, limit - used);
-  const reset = useMonthlyReset();
-  const date = reset.toLocaleString(language, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  const reset = useCardReset();
+  const date = formatCardReset(reset, language);
   return (
     <div className={styles.monthlyCards} data-usage={state}>
       <div>

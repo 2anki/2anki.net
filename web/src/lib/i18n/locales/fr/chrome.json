@@ -94,7 +94,7 @@
     "reached": "Limite mensuelle atteinte",
     "resets": "Renouvellement le {{date}}",
     "left": "Cartes restantes ce mois-ci",
-    "unavailable": "Utilisation des cartes indisponible",
-    "upgradeUnlimited": "Passez aux cartes illimitées"
+    "unavailable": "Impossible de charger le nombre de cartes utilisées. Recharge la page pour réessayer.",
+    "upgradeUnlimited": "Passe aux cartes illimitées"
   }
 }

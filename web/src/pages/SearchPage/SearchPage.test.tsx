@@ -68,6 +68,27 @@ describe('SearchPage over the monthly limit', () => {
     } as unknown);
   });
 
+  it('prints the same UTC reset instant as the account menu', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2027-01-31T23:30:00Z'));
+      render(
+        <MemoryRouter>
+          <SearchPage setError={vi.fn()} />
+        </MemoryRouter>
+      );
+      const reset = new Date('2027-02-01T00:00:00Z').toLocaleString('en', {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      expect(screen.getByText(/181 \/ 100 cards/).textContent).toContain(reset);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('locks the page and hides the search container when over the limit', () => {
     render(
       <MemoryRouter>
