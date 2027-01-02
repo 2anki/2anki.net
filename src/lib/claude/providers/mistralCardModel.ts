@@ -349,6 +349,7 @@ export function createMistralCardModelProvider(
           accept: body.stream ? 'text/event-stream' : 'application/json',
         },
         body: JSON.stringify(body),
+        redirect: 'error',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {

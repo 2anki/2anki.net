@@ -5,9 +5,9 @@ export class MistralApiError extends Error {
     readonly status: number,
     readonly type: string | null,
     readonly code: string | null,
-    detail: string
+    readonly upstreamDetail: string
   ) {
-    super(`Mistral API ${status} ${type ?? code ?? 'error'}: ${detail}`);
+    super(`Mistral API ${status}`);
     this.name = 'MistralApiError';
     markClaudeApiError(this);
   }
