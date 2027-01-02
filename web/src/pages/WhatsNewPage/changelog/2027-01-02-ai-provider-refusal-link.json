@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-02-ai-provider-refusal-link",
+  "date": "2027-01-02",
+  "type": "fix",
+  "title": "Photo to deck and the note type editor link to your account page when the AI provider you picked isn't available"
+}
