@@ -42,6 +42,7 @@ import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import {
   GEMINI_API_ORIGIN,
+  OUT_OF_CREDIT_402,
   createGeminiEdge,
   type GeminiEdge,
 } from '../../test/fakes/geminiEdge';
@@ -164,5 +165,20 @@ describe('a zip of image-quiz photos from an account that picked Gemini with the
     expect(zipPhotoReadEdge.reserved).toHaveLength(2);
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
+  });
+
+  it('keeps every photo read Gemini refused counted, none given back', async () => {
+    gemini.answers.splice(
+      0,
+      gemini.answers.length,
+      OUT_OF_CREDIT_402,
+      OUT_OF_CREDIT_402
+    );
+
+    await Promise.allSettled([uploadZipOfQuizPhotos()]);
+
+    expect(gemini.requests).toHaveLength(zipPhotoReadEdge.reserved.length);
+    expect(zipPhotoReadEdge.reserved.length).toBeGreaterThan(0);
+    expect(zipPhotoReadEdge.released).toEqual([]);
   });
 });

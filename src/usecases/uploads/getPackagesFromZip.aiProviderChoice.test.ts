@@ -75,6 +75,7 @@ const PNG_HEADER = Uint8Array.from([
 ]);
 
 const modelCalls: unknown[] = [];
+const modelHosts: string[] = [];
 
 const IMAGE_QUIZ_HTML =
   '```html\n<ul class="toggle"><li><details><summary>1) Q</summary><p>A</p></details></li></ul>\n```';
@@ -150,9 +151,10 @@ function imageQuizReply(stream: boolean): Response {
 }
 
 async function fakeAnthropicEdge(
-  _input: string | URL | Request,
+  input: string | URL | Request,
   init?: RequestInit
 ): Promise<Response> {
+  modelHosts.push(new URL(input instanceof Request ? input.url : input).host);
   const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
   modelCalls.push(body);
   return imageQuizReply(body.stream === true);
@@ -250,6 +252,7 @@ describe('a zip of notes for Claude cards from an account that picked an AI prov
 describe('a zip from the ops owner who picked a built provider with its flag off', () => {
   beforeEach(() => {
     resetAiBudgetEdge();
+    resetZipPhotoReadEdge();
     modelCalls.length = 0;
     vi.stubGlobal('fetch', vi.fn(fakeAnthropicEdge));
     vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-zip-provider-choice');
@@ -308,6 +311,7 @@ describe('a zip from the ops owner who picked a built provider with its flag off
       expect(fakeProviderCalls).toEqual([]);
       expect(modelCalls).toEqual([]);
       expect(aiBudgetEdge.balanceReads).toBe(0);
+      expect(zipPhotoReadEdge.reserved).toEqual([]);
     }
   );
 
@@ -379,6 +383,7 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
     resetAiBudgetEdge();
     resetZipPhotoReadEdge();
     modelCalls.length = 0;
+    modelHosts.length = 0;
     vi.mocked(track).mockClear();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
@@ -508,6 +513,41 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
       anonymousPassId: 31,
     });
     expect(aiBudgetEdge.readPassIds).toEqual([]);
+  });
+
+  it('reads a pass holder photo through Anthropic even when the settings carry OpenAI, and records it against the pass', async () => {
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+
+    try {
+      await getPackagesFromZip(
+        zipOfQuizPhotos(),
+        true,
+        new CardOption({
+          'image-quiz-html-to-anki': 'true',
+          'ai-provider': 'openai',
+        }),
+        new Workspace(true, 'fs'),
+        undefined,
+        null,
+        { anonymousPassId: 31 }
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    expect(modelHosts).toEqual(['api.anthropic.com', 'api.anthropic.com']);
+    for (const [, payload] of usageRecorded()) {
+      expect(payload).toMatchObject({
+        userId: null,
+        anonymousPassId: 31,
+        props: { surface: 'zip_image_quiz', provider: 'anthropic' },
+      });
+    }
+    expect(usageRecorded()).toHaveLength(2);
+    expect(zipPhotoReadEdge.counted[0].owner).toEqual({
+      userId: null,
+      anonymousPassId: 31,
+    });
   });
 
   it('still reads the photos through Anthropic for an account that picked Anthropic', async () => {
