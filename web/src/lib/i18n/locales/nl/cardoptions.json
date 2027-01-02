@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Afbeeldingsquiz-HTML omzetten naar Anki-kaarten",
-      "description": "AI leest de tekst in de afbeeldingen van HTML-quizzen en maakt van de vragen en antwoorden kaarten. Als je dit aanzet, gaan de afbeeldingen in je bestand naar de API van {{provider}} om de vragen te schrijven."
+      "description": "AI leest de tekst in quizafbeeldingen die je uploadt (PNG, JPEG of GIF) en maakt van elke vraag en elk antwoord een kaart. Als je dit aanzet, gaan alle afbeeldingen die je uploadt naar de API van {{provider}} om de vragen te schrijven."
     },
     "embed-images": {
       "label": "Afbeeldingen in kaarten insluiten",

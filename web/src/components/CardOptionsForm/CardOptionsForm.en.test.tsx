@@ -132,7 +132,7 @@ describe('CardOptionsForm image quiz option names the chosen AI provider', () =>
 
     expect(
       await screen.findByRole('button', {
-        name: `AI reads the text in the images of HTML quizzes and turns the questions and answers into cards. Turning this on sends the images in your file to ${company}'s API to write the questions.`,
+        name: `AI reads the text in quiz images you upload (PNG, JPEG or GIF) and turns each question and answer into a card. Turning this on sends every image in your upload to ${company}'s API to write the questions.`,
       })
     ).toBeInTheDocument();
   });

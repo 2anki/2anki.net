@@ -4,11 +4,15 @@ import { join } from 'node:path';
 
 const IMAGE_QUIZ_LINE = /Image Quiz HTML/;
 
-const DOC_FILES = [
-  'cards/card-options.md',
-  'reference/glossary.md',
-  'de/cards/card-options.md',
-  'de/reference/glossary.md',
+const UPLOADED_IMAGES_EN = /AI reads the text in quiz images you upload/;
+const UPLOADED_IMAGES_DE =
+  /KI den Text in Quiz-Bildern|KI liest den Text in Quiz-Bildern/;
+
+const DOC_FILES: [string, RegExp][] = [
+  ['cards/card-options.md', UPLOADED_IMAGES_EN],
+  ['reference/glossary.md', UPLOADED_IMAGES_EN],
+  ['de/cards/card-options.md', UPLOADED_IMAGES_DE],
+  ['de/reference/glossary.md', UPLOADED_IMAGES_DE],
 ];
 
 function imageQuizLine(file: string): string {
@@ -22,9 +26,13 @@ function imageQuizLine(file: string): string {
   return line;
 }
 
-describe.each(DOC_FILES)('Image quiz docs in %s', (file) => {
+describe.each(DOC_FILES)('Image quiz docs in %s', (file, uploadedImages) => {
   it('does not call what the option does OCR', () => {
     expect(imageQuizLine(file)).not.toMatch(/\bOCR\b/i);
+  });
+
+  it('says AI reads the quiz images you upload', () => {
+    expect(imageQuizLine(file)).toMatch(uploadedImages);
   });
 
   it('still says the images go to Anthropic API', () => {

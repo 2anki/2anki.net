@@ -30,9 +30,9 @@ describe.each(SUPPORTED_LANGUAGES)('Image quiz option copy in %s', (locale) => {
 });
 
 describe('Image quiz option copy in English', () => {
-  it('says AI reads the text in the images', () => {
+  it('says AI reads the quiz images you upload', () => {
     expect(imageQuizCopy('en').description).toBe(
-      "AI reads the text in the images of HTML quizzes and turns the questions and answers into cards. Turning this on sends the images in your file to {{provider}}'s API to write the questions."
+      "AI reads the text in quiz images you upload (PNG, JPEG or GIF) and turns each question and answer into a card. Turning this on sends every image in your upload to {{provider}}'s API to write the questions."
     );
   });
 });

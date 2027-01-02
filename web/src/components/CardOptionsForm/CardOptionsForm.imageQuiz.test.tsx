@@ -69,11 +69,11 @@ describe('CardOptionsForm image quiz option', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('says AI reads the text in the images and names Anthropic API, without OCR', async () => {
+  it('says AI reads the quiz images you upload and names Anthropic API, without OCR', async () => {
     renderForm();
 
     const hint = await screen.findByRole('button', {
-      name: "AI reads the text in the images of HTML quizzes and turns the questions and answers into cards. Turning this on sends the images in your file to Anthropic's API to write the questions.",
+      name: "AI reads the text in quiz images you upload (PNG, JPEG or GIF) and turns each question and answer into a card. Turning this on sends every image in your upload to Anthropic's API to write the questions.",
     });
 
     expect(hint.getAttribute('aria-label')).not.toMatch(/\bOCR\b/i);

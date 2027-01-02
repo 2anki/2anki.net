@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Converter quizzes de imagem em HTML em cartões do Anki",
-      "description": "A IA lê o texto nas imagens dos quizzes em HTML e transforma as perguntas e respostas em cartões. Ao ativar, as imagens do seu arquivo vão para a API da {{provider}} para escrever as perguntas."
+      "description": "A IA lê o texto das imagens de quiz que você envia (PNG, JPEG ou GIF) e transforma cada pergunta e resposta em um cartão. Ao ativar, todas as imagens que você envia vão para a API da {{provider}} para escrever as perguntas."
     },
     "embed-images": {
       "label": "Incorporar imagens nos cartões",

@@ -13,7 +13,7 @@ description: Wörter, die 2anki und Anki nutzen, in einfacher Sprache.
 - **Favorites**: Seiten, die du im Notion-Picker markiert hast. Schnellzugriffsliste unter [2anki.net/favorites](https://2anki.net/favorites).
 - **Feedback widget**: das In-App-Formular, um uns kurze Reaktionen zu schicken (great/okay/bad) plus eine Notiz. Liegt unter [2anki.net/feedback](https://2anki.net/feedback).
 - **Flashcard**: ein einzelnes Vorder-/Rückseiten-Paar. 2anki macht Basic-, Reversed-, Cloze- und Input-Karten.
-- **Image Quiz HTML**: eine experimentelle Kartenoption, bei der KI den Text in den Bildern von HTML-Quiz-Exporten liest und aus den Fragen und Antworten Karten macht. Schickt die Bilder in deiner Datei an die API von Anthropic, um die Fragen zu schreiben.
+- **Image Quiz HTML**: eine experimentelle Kartenoption, bei der KI den Text in Quiz-Bildern liest, die du hochlädst (PNG, JPEG oder GIF), und aus jeder Frage mit Antwort eine Karte macht. Schickt alle Bilder in deinem Upload an die API von Anthropic, um die Fragen zu schreiben.
 - **Input card**: eine Karte, bei der du die Antwort tippst. Ausgelöst durch fetten Text in HTML, wenn **Treat Bold Text as Input** ein ist.
 - **Job**: die Hintergrundaufgabe, die deinen Upload in ein Deck verwandelt. Sie durchläuft pending → running → done (oder failed).
 - **MCQ card**: eine Multiple-Choice-Karte mit 2–7 Optionen und einer richtigen Antwort. Ausgelöst durch ein Notion-Toggle, dessen untergeordnete Blöcke To-do-Blöcke mit einem abgehakten sind, oder Aufzählungen mit einem voll fettgedruckten.
