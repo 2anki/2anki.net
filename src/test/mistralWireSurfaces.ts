@@ -102,7 +102,8 @@ export function mistralWireSurfaces(
     },
     {
       name: 'AI note types',
-      run: () => new AINoteTypeUseCase().generate('A vocabulary card', user),
+      run: () =>
+        new AINoteTypeUseCase().generate('A vocabulary card', user, 'mistral'),
     },
     {
       name: 'photo to deck',
@@ -112,6 +113,7 @@ export function mistralWireSurfaces(
           mediaType: 'image/png',
           deckName: 'Photo',
           owner: String(user),
+          consentedProvider: 'mistral',
           isPaying: true,
           imageDimensions: { width: 200, height: 200 },
         }),

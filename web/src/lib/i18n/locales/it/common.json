@@ -784,7 +784,13 @@
       "signIn": "Accedi",
       "toChat": " per usare la chat.",
       "start": "Inizia a chattare",
-      "notNow": "Non ora"
+      "notNow": "Non ora",
+      "photoTitle": "{{provider}} riceve le foto che invii con Da foto a mazzo",
+      "photoBody": "Le tue foto vengono inviate all'API del fornitore di IA ({{provider}}) per scrivere le tue carte. Non vengono usate per addestrare i modelli.",
+      "noteTypeTitle": "{{provider}} riceve le tue richieste per i tipi di nota con IA",
+      "noteTypeBody": "Ciò che descrivi e il tipo di nota che stai modificando vengono inviati all'API del fornitore di IA ({{provider}}) per progettarlo. Non vengono usati per addestrare i modelli.",
+      "agree": "Accetta e continua",
+      "toContinue": " per continuare."
     },
     "columnMapping": {
       "title": "Mappa le tue colonne",

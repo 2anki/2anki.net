@@ -102,7 +102,8 @@ export function openaiWireSurfaces(
     },
     {
       name: 'AI note types',
-      run: () => new AINoteTypeUseCase().generate('A vocabulary card', user),
+      run: () =>
+        new AINoteTypeUseCase().generate('A vocabulary card', user, 'openai'),
     },
     {
       name: 'photo to deck',
@@ -112,6 +113,7 @@ export function openaiWireSurfaces(
           mediaType: 'image/png',
           deckName: 'Photo',
           owner: String(user),
+          consentedProvider: 'openai',
           isPaying: true,
           imageDimensions: { width: 200, height: 200 },
         }),

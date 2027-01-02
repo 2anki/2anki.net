@@ -49,6 +49,7 @@ import { detectFileMime } from '../../lib/detectFileMime';
 import { isCSVFile } from '../../lib/storage/checks';
 import { mcpBaseUrl } from './mcpBaseUrl';
 import { isPaying } from '../../lib/isPaying';
+import { consentedChatProviderOf } from '../../lib/claude/providers/chatConsent';
 import { errorName } from '../../lib/log/errorName';
 import type { VisionMediaType } from '../../lib/claude/countVisionTokens';
 import {
@@ -932,6 +933,7 @@ export class McpToolsService {
       deckName: '',
       owner,
       isPaying: isPaying(locals),
+      consentedProvider: consentedChatProviderOf(locals),
       imageDimensions: { width: photo.width, height: photo.height },
       includeSourceImage: input.includeSourceImage,
       density: input.density,

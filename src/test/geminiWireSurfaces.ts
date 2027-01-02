@@ -102,7 +102,8 @@ export function geminiWireSurfaces(
     },
     {
       name: 'AI note types',
-      run: () => new AINoteTypeUseCase().generate('A vocabulary card', user),
+      run: () =>
+        new AINoteTypeUseCase().generate('A vocabulary card', user, 'gemini'),
     },
     {
       name: 'photo to deck',
@@ -112,6 +113,7 @@ export function geminiWireSurfaces(
           mediaType: 'image/png',
           deckName: 'Photo',
           owner: String(user),
+          consentedProvider: 'gemini',
           isPaying: true,
           imageDimensions: { width: 200, height: 200 },
         }),

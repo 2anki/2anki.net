@@ -16,6 +16,10 @@ import {
   AI_PROVIDER_CHANGED_MESSAGE,
   AiProviderChangedError,
 } from '../../lib/claude/providers/AiProviderChangedError';
+import {
+  AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+  AiProviderConsentRequiredError,
+} from '../../lib/claude/providers/AiProviderConsentRequiredError';
 import { sendErrorResponse } from '../../routes/middleware/ErrorHandler';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
@@ -122,5 +126,32 @@ describe('convert_to_deck when the owner picked an AI provider that is not offer
         message: AI_PROVIDER_CHANGED_MESSAGE,
       },
     });
+  });
+
+  it('tells the host the person has to agree first when a photo upload is refused, coded consent_required', async () => {
+    const { client, results } = await connect(
+      new AiProviderConsentRequiredError()
+    );
+
+    const result = (await client.callTool({
+      name: 'convert_to_deck',
+      arguments: { text: '# Notes\n\nSome text', filename: 'notes.md' },
+    })) as ToolCallResult;
+
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE }],
+      structuredContent: {
+        code: 'consent_required',
+        message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+      },
+    });
+    expect(results).toEqual([
+      {
+        tool: 'convert_to_deck',
+        success: false,
+        errorCode: 'consent_required',
+      },
+    ]);
   });
 });

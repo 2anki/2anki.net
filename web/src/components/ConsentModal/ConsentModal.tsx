@@ -10,18 +10,47 @@ import { useDialog } from '../../lib/hooks/useDialog';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './ConsentModal.module.css';
 
+export type ConsentPurpose = 'chat' | 'photo' | 'noteType';
+
 interface ConsentModalProps {
   onAccept: () => void;
   onDismiss: () => void;
   providerId: AiProviderId;
+  purpose?: ConsentPurpose;
 }
+
+const CONSENT_COPY_KEYS: Record<
+  ConsentPurpose,
+  { title: string; body: string; start: string; signInTail: string }
+> = {
+  chat: {
+    title: 'modals.consent.title',
+    body: 'modals.consent.body',
+    start: 'modals.consent.start',
+    signInTail: 'modals.consent.toChat',
+  },
+  photo: {
+    title: 'modals.consent.photoTitle',
+    body: 'modals.consent.photoBody',
+    start: 'modals.consent.agree',
+    signInTail: 'modals.consent.toContinue',
+  },
+  noteType: {
+    title: 'modals.consent.noteTypeTitle',
+    body: 'modals.consent.noteTypeBody',
+    start: 'modals.consent.agree',
+    signInTail: 'modals.consent.toContinue',
+  },
+};
 
 export default function ConsentModal({
   onAccept,
   onDismiss,
   providerId,
+  purpose = 'chat',
 }: Readonly<ConsentModalProps>) {
   const { t } = useTranslation();
+  const copy = CONSENT_COPY_KEYS[purpose];
   const providerName = aiProviderCompany(providerId);
   const [pending, setPending] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -50,17 +79,17 @@ export default function ConsentModal({
       <div className={sharedStyles.modalCardNarrow}>
         <div className={sharedStyles.modalHeader}>
           <h2 id="consent-heading" className={sharedStyles.modalHeaderTitle}>
-            {t('modals.consent.title', { provider: providerName })}
+            {t(copy.title, { provider: providerName })}
           </h2>
         </div>
         <div className={sharedStyles.modalBody}>
           <p className={styles.body}>
-            {t('modals.consent.body', { provider: providerName })}
+            {t(copy.body, { provider: providerName })}
           </p>
           {needsSignIn && (
             <p className={styles.body}>
               <Link to="/login">{t('modals.consent.signIn')}</Link>
-              {t('modals.consent.toChat')}
+              {t(copy.signInTail)}
             </p>
           )}
           <div className={styles.actions}>
@@ -70,7 +99,7 @@ export default function ConsentModal({
               onClick={handleAccept}
               disabled={pending}
             >
-              {t('modals.consent.start')}
+              {t(copy.start)}
             </button>
             <button
               type="button"

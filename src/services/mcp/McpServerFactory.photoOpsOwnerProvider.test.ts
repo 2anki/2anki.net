@@ -54,6 +54,7 @@ vi.mock('../../data_layer/createAiCreditReaders', async () => {
 
 import type UsersRepository from '../../data_layer/UsersRepository';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../../lib/claude/providers/AiProviderUnavailableError';
+import { AI_PROVIDER_CONSENT_REQUIRED_MESSAGE } from '../../lib/claude/providers/AiProviderConsentRequiredError';
 import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
@@ -80,7 +81,14 @@ const ONE_PIXEL_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const CARDS_REPLY = `[{"deck":"Cells","cards":[{"q":"What powers the cell?","a":"ATP"}]}]`;
 
-async function callPhotoToDeck() {
+const AGREED_TO_OPENAI = {
+  ai_provider: 'openai',
+  chat_consent_at: new Date('2026-12-20T10:00:00Z'),
+};
+
+async function callPhotoToDeck(
+  locals: Record<string, unknown> = AGREED_TO_OPENAI
+) {
   const toolsService = new McpToolsService(
     { getJobsByOwner: async () => [] },
     {} as DownloadService,
@@ -99,7 +107,7 @@ async function callPhotoToDeck() {
   );
   const server = buildMcpServer({
     owner: String(USER),
-    locals: {},
+    locals,
     toolsService,
     recordToolCall: () => {},
     recordToolResult: () => {},
@@ -143,6 +151,38 @@ describe('photo_to_deck on MCP with a provider whose flag is off', () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
+
+  it.each([
+    { agreed: 'nothing', locals: {} },
+    {
+      agreed: 'Anthropic',
+      locals: { ai_provider: 'anthropic', chat_consent_at: new Date() },
+    },
+    {
+      agreed: 'OpenAI before switching away',
+      locals: { ai_provider: 'openai', chat_consent_at: null },
+    },
+  ])(
+    'asks the host to agree first and calls no model when the owner agreed to $agreed',
+    async ({ locals }) => {
+      const requests = captureProviderRequests({ text: CARDS_REPLY });
+
+      const result = await callPhotoToDeck(locals);
+
+      expect(result.isError).not.toBe(true);
+      expect(result.content).toEqual([
+        { type: 'text', text: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE },
+      ]);
+      expect(result.structuredContent).toEqual({
+        code: 'photo_failed',
+        message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+        status: 'not_created',
+        reason: 'consent_required',
+      });
+      expect(requests.openai.requests).toEqual([]);
+      expect(requests.elsewhere).toEqual([]);
+    }
+  );
 
   it('asks that provider for the confirmed ops owner', async () => {
     const requests = captureProviderRequests({ text: CARDS_REPLY });

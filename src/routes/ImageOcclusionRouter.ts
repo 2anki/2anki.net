@@ -278,6 +278,8 @@ const ImageOcclusionRouter = () => {
    *         description: Authentication required
    *       403:
    *         description: Ankify access required
+   *       409:
+   *         description: The account's AI provider is not offered (code ai_provider_unavailable), or the person has not agreed to send photos to it (code consent_required); no model call was made
    *       413:
    *         description: Image too large
    *       503:

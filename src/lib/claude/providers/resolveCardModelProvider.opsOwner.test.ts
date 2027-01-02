@@ -69,6 +69,7 @@ const photo = {
   mediaType: 'image/png' as const,
   deckName: 'Photo',
   owner: String(USER),
+  consentedProvider: 'openai' as const,
   isPaying: true,
   imageDimensions: { width: 200, height: 200 },
 };
@@ -144,7 +145,8 @@ const surfaces = [
   {
     name: 'AI note types',
     call: 'openai.designNoteType',
-    run: () => new AINoteTypeUseCase().generate('A vocabulary card', USER),
+    run: () =>
+      new AINoteTypeUseCase().generate('A vocabulary card', USER, 'openai'),
   },
   {
     name: 'photo to deck',

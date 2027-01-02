@@ -245,7 +245,11 @@ async function mcpPhotoResult(): Promise<ToolCallResult> {
   );
   const server = buildMcpServer({
     owner: String(USER),
-    locals: { subscriber: true },
+    locals: {
+      subscriber: true,
+      ai_provider: 'gemini',
+      chat_consent_at: new Date('2026-12-01T00:00:00Z'),
+    },
     toolsService,
     recordToolCall: () => {},
     recordToolResult: () => {},

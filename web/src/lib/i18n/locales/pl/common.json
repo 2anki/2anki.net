@@ -842,7 +842,13 @@
       "signIn": "Zaloguj się",
       "toChat": ", aby korzystać z czatu.",
       "start": "Zacznij rozmowę",
-      "notNow": "Nie teraz"
+      "notNow": "Nie teraz",
+      "photoTitle": "Zdjęcie na talię wysyła Twoje zdjęcia do {{provider}}",
+      "photoBody": "Twoje zdjęcia trafiają do {{provider}}, aby napisać Twoje fiszki. Nie są używane do trenowania modeli.",
+      "noteTypeTitle": "Typy notatek z AI wysyłają Twoją prośbę do {{provider}}",
+      "noteTypeBody": "Twój opis i edytowany typ notatki trafiają do {{provider}}, aby go zaprojektować. Nie są używane do trenowania modeli.",
+      "agree": "Zgadzam się i kontynuuję",
+      "toContinue": ", aby kontynuować."
     },
     "columnMapping": {
       "title": "Zmapuj swoje kolumny",

@@ -194,6 +194,10 @@ export function isAiProviderUnavailable(error: unknown): boolean {
   );
 }
 
+export function isAiProviderConsentRequired(error: unknown): boolean {
+  return error instanceof NoteTypeAiError && error.code === 'consent_required';
+}
+
 function fallbackMessageFor(status: number): string {
   if (status >= 500) {
     return 'The AI is briefly unavailable. Try again in a moment.';

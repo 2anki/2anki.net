@@ -28,6 +28,7 @@ import {
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
 import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 import { clientSafeMessage } from '../../lib/errors/internalFault';
+import { AiProviderConsentRequiredError } from '../../lib/claude/providers/AiProviderConsentRequiredError';
 import {
   deckViewerToolMeta,
   registerDeckViewerResource,
@@ -1038,6 +1039,18 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
             }),
             false,
             THROWAWAY_EMAIL_PHOTO_CODE
+          );
+        }
+        if (error instanceof AiProviderConsentRequiredError) {
+          return finish(
+            'photo_to_deck',
+            outcomeResult(error.message, {
+              code: 'photo_failed',
+              status: 'not_created',
+              reason: error.code,
+            }),
+            false,
+            error.code
           );
         }
         console.error(

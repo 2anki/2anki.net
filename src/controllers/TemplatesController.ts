@@ -21,6 +21,7 @@ import {
 } from '../usecases/ai/AINoteTypeUseCase';
 import TemplatesService from '../services/TemplatesService';
 import { HttpCodedError } from '../lib/errors/HttpCodedError';
+import { consentedChatProviderOf } from '../lib/claude/providers/chatConsent';
 
 const EMPTY_USER_PAYLOAD = { templates: [], hiddenIds: [] } as const;
 
@@ -160,7 +161,11 @@ class TemplatesController {
       return;
     }
     try {
-      const result = await this.aiUseCase.generate(prompt, getOwnerId(res));
+      const result = await this.aiUseCase.generate(
+        prompt,
+        getOwnerId(res),
+        consentedChatProviderOf(res.locals)
+      );
       res.json(result);
     } catch (error) {
       if (error instanceof HttpCodedError) {
@@ -192,7 +197,8 @@ class TemplatesController {
         starter,
         instruction,
         history,
-        getOwnerId(res)
+        getOwnerId(res),
+        consentedChatProviderOf(res.locals)
       );
       res.json(result);
     } catch (error) {

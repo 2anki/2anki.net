@@ -24,6 +24,10 @@ function valueAt(lang: string, namespace: string, path: string[]): string {
 const CONSENT_LINES: Array<[string, string[]]> = [
   ['common', ['modals', 'consent', 'title']],
   ['common', ['modals', 'consent', 'body']],
+  ['common', ['modals', 'consent', 'photoTitle']],
+  ['common', ['modals', 'consent', 'photoBody']],
+  ['common', ['modals', 'consent', 'noteTypeTitle']],
+  ['common', ['modals', 'consent', 'noteTypeBody']],
   ['cardoptions', ['options', 'image-quiz-html-to-anki', 'description']],
   ['homepage', ['faq', 'claudeAnswer']],
 ];

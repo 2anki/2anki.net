@@ -5,6 +5,8 @@ import {
   aiProviderSubjectOf,
   resolveCardModelProvider,
 } from '../../lib/claude/providers/resolveCardModelProvider';
+import { assertAiProviderConsent } from '../../lib/claude/providers/AiProviderConsentRequiredError';
+import type { CardModelProviderId } from '../../lib/claude/providers/CardModelProvider';
 
 const MAX_TOKENS = 8192;
 
@@ -259,12 +261,14 @@ interface ClaudeMessage {
 
 async function askClaude(
   messages: ClaudeMessage[],
-  userId?: number | null
+  userId?: number | null,
+  consentedProvider?: CardModelProviderId | null
 ): Promise<string> {
   const provider = await resolveCardModelProvider(
     aiProviderSubjectOf(userId ?? null),
     getAnthropicClient()
   );
+  assertAiProviderConsent(provider.id, consentedProvider);
   return withAiBudget(userId ?? null, async () => {
     const reply = await provider.designNoteType({
       systemPrompt: SYSTEM_PROMPT,
@@ -285,7 +289,8 @@ async function askClaude(
 export class AINoteTypeUseCase {
   async generate(
     prompt: string,
-    userId?: number | null
+    userId?: number | null,
+    consentedProvider?: CardModelProviderId | null
   ): Promise<AIGenerateResult> {
     if (typeof prompt !== 'string' || prompt.trim().length === 0) {
       throw new Error('Prompt is required');
@@ -300,7 +305,8 @@ export class AINoteTypeUseCase {
           content: `Design a new Anki note type for this request:\n\n${prompt}`,
         },
       ],
-      userId
+      userId,
+      consentedProvider
     );
     return parseResponse(text);
   }
@@ -309,7 +315,8 @@ export class AINoteTypeUseCase {
     starter: NoteTypeStarterInput,
     instruction: string,
     history: ChatMessage[],
-    userId?: number | null
+    userId?: number | null,
+    consentedProvider?: CardModelProviderId | null
   ): Promise<AIGenerateResult> {
     if (typeof instruction !== 'string' || instruction.trim().length === 0) {
       throw new Error('Instruction is required');
@@ -341,7 +348,7 @@ export class AINoteTypeUseCase {
       { role: 'user', content: instruction },
     ];
 
-    const text = await askClaude(messages, userId);
+    const text = await askClaude(messages, userId, consentedProvider);
     const result = parseResponse(text);
     if (
       JSON.stringify(starter.noteType) ===

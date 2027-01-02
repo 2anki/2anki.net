@@ -89,6 +89,15 @@ describe('legalPrerenderFor with the shipped privacy page', () => {
     }
   );
 
+  it('says a connector photo goes to the AI provider picked on the account, not only to Claude', () => {
+    const html = legalPrerenderFor('/documentation/reference/privacy', SHELL);
+
+    expect(html).toContain(
+      'the photo goes to Claude to read it into cards, or to the AI provider you picked on your account page.'
+    );
+    expect(html).not.toContain('the photo is passed to Claude');
+  });
+
   it('says AI content goes to another provider instead of Anthropic only for someone who picked it', () => {
     const html = legalPrerenderFor('/documentation/reference/privacy', SHELL);
 

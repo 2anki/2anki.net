@@ -257,6 +257,7 @@ const TemplatesRouter = () => {
    *       400: { description: Invalid prompt }
    *       401: { description: Authentication required }
    *       402: { description: AI drafting requires a paid plan }
+   *       409: { description: The person has not agreed to send this to the AI provider on the account (code consent_required) }
    *       500: { description: Generation failed }
    */
   router.post(
@@ -299,6 +300,7 @@ const TemplatesRouter = () => {
    *       400: { description: Invalid request }
    *       401: { description: Authentication required }
    *       402: { description: AI editing requires a paid plan }
+   *       409: { description: The person has not agreed to send this to the AI provider on the account (code consent_required) }
    *       500: { description: Modification failed }
    */
   router.post(

@@ -183,6 +183,28 @@ describe('photo_to_deck refusal copy on MCP', () => {
     expect(anthropicCreate).not.toHaveBeenCalled();
   });
 
+  it.each([null, 'anthropic'])(
+    'returns cards from Anthropic with no agreement asked for an owner on %s',
+    async (stored) => {
+      if (stored == null) storedAiProviderChoices.delete(7);
+      else storedAiProviderChoices.set(7, stored);
+      anthropicCreate.mockResolvedValue({
+        content: [{ type: 'text', text: CARDS_REPLY }],
+        usage: { input_tokens: 100, output_tokens: 50 },
+      });
+      const client = await connect();
+
+      const result = (await client.callTool({
+        name: 'photo_to_deck',
+        arguments: { image: ONE_PIXEL_PNG_BASE64 },
+      })) as CallResult;
+
+      expect(result.isError).toBeUndefined();
+      expect(result.structuredContent).toMatchObject({ count: 1 });
+      expect(anthropicCreate).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it('returns cards for review without running the deck builder, so its crash text never reaches the host', async () => {
     anthropicCreate.mockResolvedValue({
       content: [{ type: 'text', text: CARDS_REPLY }],

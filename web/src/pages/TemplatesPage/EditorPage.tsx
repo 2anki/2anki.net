@@ -12,6 +12,8 @@ import type { TFunction } from 'i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { AiProviderRefusal } from '../../components/AiProviderRefusal/AiProviderRefusal';
+import ConsentModal from '../../components/ConsentModal/ConsentModal';
+import { parseAiProviderId } from '../../lib/aiProvider/aiProviders';
 import {
   AIChatMessage,
   AnkiNoteType,
@@ -21,6 +23,7 @@ import {
   getDefaultNoteTypes,
   getOfficialNoteTypes,
   getUserTemplates,
+  isAiProviderConsentRequired,
   isAiProviderUnavailable,
   saveUserTemplate,
 } from '../../lib/backend/templates';
@@ -262,11 +265,12 @@ interface AIGenerateSectionProps {
 
 function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
   const { t } = useTranslation('tools');
-  const { data: userLocals } = useUserLocals();
+  const { data: userLocals, refetch: refetchUserLocals } = useUserLocals();
   const paying = isPayingUser(userLocals?.locals);
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReactNode>(null);
+  const [askingConsent, setAskingConsent] = useState(false);
 
   const onSubmit = async () => {
     setBusy(true);
@@ -275,6 +279,11 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
       const result = await aiGenerateNoteType(prompt);
       onGenerated(result.starter);
     } catch (error) {
+      if (isAiProviderConsentRequired(error)) {
+        void refetchUserLocals();
+        setAskingConsent(true);
+        return;
+      }
       setError(
         isAiProviderUnavailable(error) ? (
           <AiProviderRefusal />
@@ -295,6 +304,19 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
       <h2 id="preset-ai-heading" className={sharedStyles.srOnly}>
         {t('templates.describeNoteType')}
       </h2>
+      {askingConsent && (
+        <ConsentModal
+          purpose="noteType"
+          providerId={
+            parseAiProviderId(userLocals?.aiProviders?.chosen) ?? 'anthropic'
+          }
+          onAccept={() => {
+            setAskingConsent(false);
+            void onSubmit();
+          }}
+          onDismiss={() => setAskingConsent(false)}
+        />
+      )}
       {userLocals &&
         (paying ? (
           <>
@@ -363,7 +385,7 @@ interface EditorBodyProps {
 
 function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   const { t } = useTranslation('tools');
-  const { data: userLocals } = useUserLocals();
+  const { data: userLocals, refetch: refetchUserLocals } = useUserLocals();
   const paying = userLocals == null || isPayingUser(userLocals.locals);
   const navigate = useNavigate();
   const [draft, replaceDraft] = useState<NoteTypeStarter>(initialStarter);
@@ -379,6 +401,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [chatError, setChatError] = useState<ReactNode>(null);
+  const [askingConsent, setAskingConsent] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<{
     instruction: string;
     history: AIChatMessage[];
@@ -521,7 +544,10 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       ]);
       setLastAttempt(null);
     } catch (error) {
-      if (isAiProviderUnavailable(error)) {
+      if (isAiProviderConsentRequired(error)) {
+        void refetchUserLocals();
+        setAskingConsent(true);
+      } else if (isAiProviderUnavailable(error)) {
         setChatError(<AiProviderRefusal />);
         setLastAttempt(null);
       } else {
@@ -580,6 +606,19 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
 
   return (
     <div className={editorStyles.layout}>
+      {askingConsent && (
+        <ConsentModal
+          purpose="noteType"
+          providerId={
+            parseAiProviderId(userLocals?.aiProviders?.chosen) ?? 'anthropic'
+          }
+          onAccept={() => {
+            setAskingConsent(false);
+            void handleRetry();
+          }}
+          onDismiss={() => setAskingConsent(false)}
+        />
+      )}
       <Link to="/templates/" className={editorStyles.backLink}>
         <ArrowLeftIcon width={14} height={14} />
         {t('templates.noteTypesBack')}

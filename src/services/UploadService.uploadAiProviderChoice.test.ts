@@ -98,6 +98,7 @@ import {
 import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
 import { AI_PROVIDER_CHANGED_MESSAGE } from '../lib/claude/providers/AiProviderChangedError';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProviderUnavailableError';
+import { AI_PROVIDER_CONSENT_REQUIRED_MESSAGE } from '../lib/claude/providers/AiProviderConsentRequiredError';
 import { track } from './events/track';
 import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 
@@ -580,20 +581,55 @@ describe('an upload that names the AI company the person agreed to', () => {
     }
   );
 
+  const agreedInChat = (provider: string) => ({
+    ai_provider: provider,
+    chat_consent_at: new Date('2026-12-20T10:00:00Z'),
+  });
+
   it.each([
-    { how: 'named', stored: 'openai', extra: { 'ai-provider': 'openai' } },
-    { how: 'left out by the app', stored: 'openai', extra: { source: 'app' } },
-    { how: 'named', stored: 'gemini', extra: { 'ai-provider': 'gemini' } },
-    { how: 'left out by the app', stored: 'gemini', extra: { source: 'app' } },
-    { how: 'named', stored: 'mistral', extra: { 'ai-provider': 'mistral' } },
-    { how: 'left out by the app', stored: 'mistral', extra: { source: 'app' } },
+    {
+      how: 'named',
+      stored: 'openai',
+      extra: { 'ai-provider': 'openai' },
+      agreement: {},
+    },
+    {
+      how: 'left out by the app',
+      stored: 'openai',
+      extra: { source: 'app' },
+      agreement: agreedInChat('openai'),
+    },
+    {
+      how: 'named',
+      stored: 'gemini',
+      extra: { 'ai-provider': 'gemini' },
+      agreement: {},
+    },
+    {
+      how: 'left out by the app',
+      stored: 'gemini',
+      extra: { source: 'app' },
+      agreement: agreedInChat('gemini'),
+    },
+    {
+      how: 'named',
+      stored: 'mistral',
+      extra: { 'ai-provider': 'mistral' },
+      agreement: {},
+    },
+    {
+      how: 'left out by the app',
+      stored: 'mistral',
+      extra: { source: 'app' },
+      agreement: agreedInChat('mistral'),
+    },
   ])(
     'sends a document and a photo to $stored when it is $how',
-    async ({ stored, extra }) => {
+    async ({ stored, extra, agreement }) => {
       storedAiProviderChoices.set(OWNER, stored);
 
       await upload({ subscriber: true }, 'notes.md', { ...AI_ON, ...extra });
-      await upload({ subscriber: true }, 'slide.png', extra);
+      await upload({ subscriber: true, ...agreement }, 'slide.png', extra);
 
       await vi.waitFor(
         () =>
@@ -601,6 +637,77 @@ describe('an upload that names the AI company the person agreed to', () => {
             `${stored}.readPhoto`,
             `${stored}.writeChunkCards`,
           ]),
+        { timeout: 15_000 }
+      );
+    },
+    20_000
+  );
+
+  const singlePhotoSenders = [
+    { from: 'the app', locals: {}, body: { source: 'app' } },
+    { from: 'the connector', locals: { mcp_auth: true }, body: {} },
+  ];
+
+  it.each(
+    singlePhotoSenders.flatMap((sender) =>
+      [{}, agreedInChat('anthropic'), { ai_provider: 'openai' }].map(
+        (agreement) => ({ ...sender, agreement })
+      )
+    )
+  )(
+    'asks for agreement and calls no model when a photo from $from goes to OpenAI with $agreement agreed',
+    async ({ locals, body, agreement }) => {
+      storedAiProviderChoices.set(OWNER, 'openai');
+
+      const result = await upload(
+        { subscriber: true, ...locals, ...agreement },
+        'slide.png',
+        body
+      );
+
+      expectNoAi(result);
+      expect(result.res.status).toHaveBeenCalledWith(409);
+      expect(result.res.json).toHaveBeenCalledWith({
+        code: 'consent_required',
+        message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+      });
+    }
+  );
+
+  it.each(singlePhotoSenders)(
+    'sends a photo from $from to OpenAI once the person agreed to it',
+    async ({ locals, body }) => {
+      storedAiProviderChoices.set(OWNER, 'openai');
+
+      await upload(
+        { subscriber: true, ...locals, ...agreedInChat('openai') },
+        'slide.png',
+        body
+      );
+
+      await vi.waitFor(
+        () => expect(fakeProviderCalls).toEqual(['openai.readPhoto']),
+        { timeout: 15_000 }
+      );
+    },
+    20_000
+  );
+
+  it.each(
+    singlePhotoSenders.flatMap((sender) =>
+      [null, 'anthropic'].flatMap((stored) =>
+        [{ subscriber: true }, {}].map((plan) => ({ ...sender, stored, plan }))
+      )
+    )
+  )(
+    'sends a photo from $from to Anthropic with no agreement asked for an account on $stored ($plan)',
+    async ({ locals, body, stored, plan }) => {
+      storeProvider(stored);
+
+      await upload({ ...plan, ...locals }, 'slide.png', body);
+
+      await vi.waitFor(
+        () => expect(fakeProviderCalls).toEqual(['anthropic.readPhoto']),
         { timeout: 15_000 }
       );
     },

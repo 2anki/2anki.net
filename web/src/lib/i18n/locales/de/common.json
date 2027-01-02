@@ -784,7 +784,13 @@
       "signIn": "Anmelden",
       "toChat": ", um zu chatten.",
       "start": "Chat starten",
-      "notNow": "Nicht jetzt"
+      "notNow": "Nicht jetzt",
+      "photoTitle": "Foto zu Stapel sendet deine Fotos an {{provider}}",
+      "photoBody": "Deine Fotos gehen an {{provider}}, um deine Karten zu schreiben. Sie werden nicht zum Trainieren von Modellen verwendet.",
+      "noteTypeTitle": "KI-Notiztypen senden deine Anfrage an {{provider}}",
+      "noteTypeBody": "Deine Beschreibung und der Notiztyp, den du bearbeitest, gehen an {{provider}}, um ihn zu gestalten. Sie werden nicht zum Trainieren von Modellen verwendet.",
+      "agree": "Zustimmen und weiter",
+      "toContinue": ", um fortzufahren."
     },
     "columnMapping": {
       "title": "Ordne deine Spalten zu",
