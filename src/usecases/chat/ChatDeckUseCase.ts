@@ -102,10 +102,20 @@ function namesParameter(subject: string, outer: string) {
   const target = predicate[1];
   if (target === 'this') return true;
   const source = subject.slice(0, predicate.index) || outer;
-  if (hasBinding(source, target)) return true;
+  const parameters = lastParameters(source)?.parameters;
+  if (parameters && hasBinding(parameters, target)) return true;
   if (!source.includes('/')) return false;
-  const masked = maskParameterLiterals(source);
-  return masked !== source && hasBinding(masked, target);
+  // Limit the quote scan to the arguments. An earlier possessive
+  // apostrophe in the explanation cannot start a string here.
+  if (
+    parameters?.includes('/') &&
+    hasBinding(maskParameterLiterals(parameters), target)
+  )
+    return true;
+  // A regex default such as /\(/ can hide the opening parenthesis.
+  // Recover the bounds from the masked window in that case.
+  const recovered = lastParameters(maskParameterLiterals(source));
+  return !!recovered && hasBinding(recovered.parameters, target);
 }
 
 // Only mask this bounded name lookup. Read complete tokens in order.
@@ -134,7 +144,7 @@ function maskParameterLiterals(source: string) {
     const apostrophe =
       ch === "'" &&
       /\p{L}/u.test(source[i - 1] ?? '') &&
-      /\p{L}/u.test(source[i + 1] ?? '');
+      /[\p{L}\s]/u.test(source[i + 1] ?? '');
     if (!apostrophe && token.test(source)) {
       masked += '0';
       previous = '0';
@@ -148,10 +158,8 @@ function maskParameterLiterals(source: string) {
   return masked;
 }
 
-function hasBinding(source: string, target: string) {
-  const signature = lastParameters(source);
-  if (!signature) return false;
-  return signature.parameters
+function hasBinding(parameters: string, target: string) {
+  return parameters
     .split(',')
     .some(
       (parameter) =>
