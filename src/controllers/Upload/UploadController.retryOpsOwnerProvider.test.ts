@@ -137,6 +137,8 @@ beforeEach(() => {
   for (const method of ['log', 'info', 'warn', 'error'] as const) {
     vi.spyOn(console, method).mockImplementation(() => undefined);
   }
+  captureProviderRequests();
+  vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-retry-ops-owner');
   vi.stubEnv('OPENAI_API_KEY', 'sk-test');
   __setFeatureFlagDependencies({
     repository: {

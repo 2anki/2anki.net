@@ -276,6 +276,7 @@ describe('a zip from the ops owner who picked a built provider with its flag off
 
     expect(requests.openai.requests.length).toBeGreaterThan(0);
     expect(requests.elsewhere).toEqual([]);
+    expect(modelCalls).toEqual([]);
   });
 
   it.each([
