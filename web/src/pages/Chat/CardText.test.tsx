@@ -294,12 +294,19 @@ describe('Chat card formatting', () => {
     }
   );
 
-  it('keeps a paragraph after a parenthesized answer separate', () => {
+  it.each([
+    'the answer is (B)',
+    'the ratio is (2:1)',
+    'ratio is (2:1)',
+    'the ratio is (A:B)',
+  ])('keeps the paragraph after %s separate', (phrase) => {
     const { container } = render(
-      <CardText text="<ul><li>Quiz (A): the answer is (B) => yes<p>=> next</li></ul>" />
+      <CardText
+        text={'<ul><li>Quiz (A): ' + phrase + ' => yes<p>=> next</li></ul>'}
+      />
     );
     expect(container.textContent).toBe(
-      'Quiz (A): the answer is (B) => yes=> next'
+      'Quiz (A): ' + phrase + ' => yes=> next'
     );
     expect(screen.getByText('=> next').firstChild?.nodeName).toBe('BR');
   });
@@ -366,6 +373,9 @@ describe('Chat card formatting', () => {
     "(x: unknown): x is () => Promise<p> => typeof x === 'function'",
     '(fn: unknown): fn is () => Promise<p> => isAsync(fn)',
     '(fn: unknown): fn is (v: p) => Promise<p> => isAsync(fn)',
+    '(fn: unknown): fn is (...items: p[]) => Promise<p> => check(fn)',
+    '(fn: unknown): fn is ([v]: [p]) => Promise<p> => check(fn)',
+    '(fn: unknown): fn is (数: p) => Promise<p> => check(fn)',
     '<T>(x: T): T extends () => Promise<p> ? true : false => check(x)',
     "(x: p): (token: ')') => Promise<p> => token => load(token)",
     '<P>(x: P): (y: P) => Promise<p> => y => load(y)',

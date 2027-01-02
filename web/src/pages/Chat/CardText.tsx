@@ -127,11 +127,26 @@ function endsInCallback(type: string): boolean {
   const open = opens.pop();
   if (open == null || quote) return false;
   const before = head.slice(0, open).trimEnd();
-  // A type guard or a conditional can introduce a callback. In
-  // prose, "the answer is (B)" can also be followed by an arrow.
-  if (/\S\s+(?:is|extends)(?:\s+(?:abstract\s+)?new)?$/.test(before)) {
+  // A type predicate names one parameter. Prose such as
+  // "the ratio is (2:1)" has neither a predicate nor a parameter name.
+  const guard = /\s+(is|extends)(?:\s+(?:abstract\s+)?new)?$/.exec(before);
+  if (guard) {
+    const subject = before.slice(0, guard.index).trim();
+    if (!subject) return false;
+    if (
+      guard[1] === 'is' &&
+      !/(?:^|=>|[:(,])\s*(?:asserts\s+)?[$_\p{ID_Start}][$\p{ID_Continue}]*$/u.test(
+        subject
+      )
+    )
+      return false;
     const parameters = head.slice(open + 1, -1).trim();
-    return !parameters || parameters.includes(':');
+    if (!parameters) return true;
+    // A binding starts with an identifier, a rest parameter or a pattern.
+    return (
+      parameters.includes(':') &&
+      /^(?:\.\.\.\s*)?[$_\p{ID_Start}{[]/u.test(parameters)
+    );
   }
   return /(?:^|[:|&<,([{>?])(?:\s*(?:abstract\s+)?new)?$/.test(before);
 }
