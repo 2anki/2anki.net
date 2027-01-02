@@ -2156,15 +2156,9 @@ async function generateDocumentDeckInfo(
     );
   }
 
-  let stoppedByProvider = false;
-  const provider = watchProviderRefusals(
-    await resolveCardModelProvider(
-      uploadAiSubjectOf(options?.userId ?? null, options?.agreedAiProvider),
-      getAnthropicClient()
-    ),
-    () => {
-      stoppedByProvider = true;
-    }
+  const provider = await resolveCardModelProvider(
+    uploadAiSubjectOf(options?.userId ?? null, options?.agreedAiProvider),
+    getAnthropicClient()
   );
   return generateTextDeckInfo(
     provider,
@@ -2189,7 +2183,7 @@ export function generateDeckInfoWithProvider(
 }
 
 async function generateTextDeckInfo(
-  provider: CardModelProvider,
+  resolvedProvider: CardModelProvider,
   htmlContent: string,
   availableMediaFiles: string[],
   userInstructions?: string,
@@ -2199,6 +2193,10 @@ async function generateTextDeckInfo(
   fieldMapping?: FieldMapping,
   options?: GenerateDeckInfoOptions
 ): Promise<DeckInfo[]> {
+  let stoppedByProvider = false;
+  const provider = watchProviderRefusals(resolvedProvider, () => {
+    stoppedByProvider = true;
+  });
   const document = await readHtmlOffThread(
     'claudeDocument',
     htmlContent,
