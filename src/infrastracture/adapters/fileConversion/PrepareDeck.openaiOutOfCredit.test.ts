@@ -256,4 +256,63 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
     },
     60_000
   );
+
+  describe('image-quiz photos converted into one AI deck, as a zip with AI flashcards on', () => {
+    const PNG_HEADER = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+    const IMAGE_QUIZ_HTML =
+      '```html\n<ul class="toggle"><li><details><summary>1) What holds DNA?</summary><p>The nucleus</p></details></li></ul>\n```';
+
+    function uploadTwoQuizPhotos() {
+      const workspace = new Workspace(true, 'fs');
+      workspaces.push(workspace);
+      return PrepareDeck({
+        name: 'quizzes.zip',
+        files: [
+          { name: 'quiz-1.png', contents: PNG_HEADER },
+          { name: 'quiz-2.png', contents: PNG_HEADER },
+        ],
+        settings: new CardOption({
+          ...CardOption.LoadDefaultOptions(),
+          'claude-ai-flashcards': 'true',
+          'image-quiz-html-to-anki': 'true',
+        }),
+        noLimits: true,
+        workspace,
+        userId: USER,
+      });
+    }
+
+    it('keeps the cards from the photo read before OpenAI ran out of credit and says the deck is partial', async () => {
+      openai.answers.push(
+        { text: IMAGE_QUIZ_HTML },
+        OUT_OF_CREDIT_429,
+        deckReply('What holds DNA?'),
+        ...refusedFromHereOn()
+      );
+
+      const result = await uploadTwoQuizPhotos();
+
+      expect(result?.cardCount).toBe(1);
+      expect(result?.warning).toBe(AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE);
+      expect(result?.failedFileWarnings).toEqual([
+        aiFileFailedWarning('quizzes.zip', 'stopped_early'),
+      ]);
+      expect(shownWarning(result ?? {})).toBe(
+        AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT
+      );
+      expect(reservedCreditsFor(USER)).toBe(0);
+    }, 60_000);
+
+    it('refuses the upload when OpenAI refused every photo', async () => {
+      openai.answers.push(...refusedFromHereOn());
+
+      await expect(uploadTwoQuizPhotos()).rejects.toBeInstanceOf(
+        AiProviderUnavailableError
+      );
+
+      expect(reservedCreditsFor(USER)).toBe(0);
+    }, 60_000);
+  });
 });

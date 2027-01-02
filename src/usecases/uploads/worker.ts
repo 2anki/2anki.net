@@ -50,6 +50,8 @@ import {
   aiFileFailedWarning,
   aiFileFailureReason,
 } from '../../lib/claude/aiFileFailure';
+import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
+import { AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE } from '../../lib/claude/aiCredits/uploadWarning';
 import { AI_FILE_CONCURRENCY } from '../../lib/claude/aiFileConcurrency';
 import { isWorkerTerminationError } from '../../lib/workerTermination';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -661,6 +663,19 @@ async function doGenerationWork(
     try {
       return await convertOne(upload, fileWorkspace);
     } catch (error) {
+      if (error instanceof AiProviderUnavailableError) {
+        console.info(
+          '[upload] chosen AI provider refused a file, keeping the other files'
+        );
+        skippedFailures.set(files.indexOf(upload), error);
+        return {
+          packages: [],
+          warnings: [
+            AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+            aiFileFailedWarning(upload.originalname, 'stopped_early'),
+          ],
+        };
+      }
       const reason = aiFileFailureReason(error);
       if (reason == null) throw error;
       skippedFailures.set(files.indexOf(upload), error);

@@ -60,6 +60,7 @@ import {
   AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
   AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
   AI_CREDITS_PARTIAL_WARNING_CODE,
+  includesAiCreditsWarning,
 } from '../../../lib/claude/aiCredits/uploadWarning';
 import { AiProviderUnavailableError } from '../../../lib/claude/providers/AiProviderUnavailableError';
 import {
@@ -311,6 +312,7 @@ interface AiConversionState {
   exhausted: boolean;
   tripped: boolean;
   declined?: ClaudeRefusalError;
+  providerRefusal?: AiProviderUnavailableError;
   imageProvider?: CardModelProvider;
 }
 
@@ -350,11 +352,16 @@ async function runVisionConversion(
   ai: AiConversionState,
   produce: () => Promise<ConvertedFile>
 ): Promise<ConvertedFile | null> {
+  if (ai.providerRefusal != null) return null;
   try {
     return await produce();
   } catch (error) {
     if (error instanceof AiCreditsExhaustedError) {
       ai.tripped = true;
+      return null;
+    }
+    if (error instanceof AiProviderUnavailableError) {
+      ai.providerRefusal = error;
       return null;
     }
     if (error instanceof ClaudeRefusalError) {
@@ -1897,17 +1904,29 @@ export async function PrepareDeck(
   const allFiles = assembleParserFiles(files, convertedFiles);
 
   if (
+    ai.providerRefusal != null &&
+    convertedFiles.length === 0 &&
+    files.every((file) => isImageFile(file.name))
+  ) {
+    throw ai.providerRefusal;
+  }
+
+  if (
     input.settings.claudeAIFlashcards &&
     claudeCardsAllowed(input) &&
     !aiCreditsExhausted &&
     !pagePairsSuppressesAi(input.settings, files)
   ) {
-    return buildClaudeDeck(
+    return withPhotoRefusalNotice(
+      await buildClaudeDeck(
+        input,
+        allFiles,
+        convertedFiles,
+        pdfImageFallbackNames,
+        tTotal
+      ),
       input,
-      allFiles,
-      convertedFiles,
-      pdfImageFallbackNames,
-      tTotal
+      ai
     );
   }
 
@@ -1917,7 +1936,37 @@ export async function PrepareDeck(
     aiGate.warning ??
     (ai.tripped ? AI_CREDITS_EXHAUSTED_WARNING_CODE : undefined);
 
-  return buildParserResult(input, allFiles, convertedFiles, aiWarning);
+  return withPhotoRefusalNotice(
+    await buildParserResult(input, allFiles, convertedFiles, aiWarning),
+    input,
+    ai
+  );
+}
+
+function withPhotoRefusalNotice<T extends PrepareDeckResult | undefined>(
+  result: T,
+  input: DeckParserInput,
+  ai: AiConversionState
+): T {
+  if (ai.providerRefusal == null) return result;
+  if (result == null || result.cardCount === 0) throw ai.providerRefusal;
+  console.info(
+    '[PrepareDeck] image quiz: chosen AI provider stopped partway, shipping produced cards',
+    { cardCount: result.cardCount }
+  );
+  const creditsWarning =
+    result.warning != null && includesAiCreditsWarning([result.warning])
+      ? result.warning
+      : undefined;
+  return {
+    ...result,
+    warning: creditsWarning ?? AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+    failedFileWarnings: withPartialFileWarning(
+      result.failedFileWarnings ?? [],
+      input.name ?? result.name,
+      'stopped_early'
+    ),
+  };
 }
 
 export interface DeckInfoOnlyResult {
