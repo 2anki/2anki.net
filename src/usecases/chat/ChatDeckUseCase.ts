@@ -28,6 +28,32 @@ export interface ChatDeckInput {
   isPaying: boolean;
 }
 
+// An arrow must follow the balanced parameter list. A later example
+// in a numbered paragraph, such as (1) f(x) => x, is separate text.
+function beginsArrowSignature(suffix: string): boolean {
+  if (/^>\s*\([^()\n]*\)\s*(?::[^=\n]+)?=>/.test(suffix)) return true;
+  const start = /^>\s*\(/.exec(suffix);
+  if (!start) return false;
+  let depth = 1;
+  let quote = '';
+  for (let i = start[0].length; i < suffix.length; i++) {
+    const ch = suffix[i];
+    if (ch === '\n' || ch === '<') return false;
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+      if (depth === 0) return /^\s*(?::[^=\n]+)?=>/.test(suffix.slice(i + 1));
+    }
+  }
+  return false;
+}
+
 // Keep comparisons and generic types literal. Only an opening tag with a
 // closing partner, or a void element such as <br>, needs HTML parsing.
 // This is a text preservation step, never the sanitizer.
@@ -66,9 +92,7 @@ function protectLiteralAngles(text: string): string {
     const typeArgument =
       /^[A-Z]/.test(name) &&
       suffix.startsWith('>') &&
-      (followsWord ||
-        (name === 'P' &&
-          /^>\s*\((?:[^()\n]*|[^<\n]*)\)\s*(?::[^=\n]+)?=>/.test(suffix)));
+      (followsWord || (name === 'P' && beginsArrowSignature(suffix)));
     if (
       /^(br|hr|wbr)$/.test(tag) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))

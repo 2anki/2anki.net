@@ -274,6 +274,25 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain(second);
   });
 
+  it.each(['(1) f(x) => x²', '(1) (x) => x + 1', '(A) and (B) => C'])(
+    'recognizes a numbered paragraph with a later arrow %s',
+    (line) => {
+      const { container } = render(
+        <CardPreview
+          cards={[
+            {
+              front: '<ul><li><P>' + line + '</li></ul>',
+              back: 'Answer',
+            },
+          ]}
+        />
+      );
+      expect(container.textContent).toContain(line);
+      expect(container.textContent).not.toContain('<P>');
+      expect(container.querySelectorAll('br')).toHaveLength(2);
+    }
+  );
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

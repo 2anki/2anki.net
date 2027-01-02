@@ -128,6 +128,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
           front: '<ul><li><P>(fn: (x: P) => P, x: P): P => fn(x)</li></ul>',
           back: '<ul><li><P>(get: () => P): P => get()</li></ul>',
         },
+        {
+          front: '<ul><li><P>(1) f(x) => x²</li></ul>',
+          back: '<ul><li><P>(A) and (B) => C</li><li><P>(1) (x) => x + 1</li></ul>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -191,6 +195,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<ul><li>&lt;P&gt;(fn: (x: P) =&gt; P, x: P): P =&gt; fn(x)</li></ul>',
         back: '<ul><li>&lt;P&gt;(get: () =&gt; P): P =&gt; get()</li></ul>',
+      },
+      {
+        name: '<ul><li><p>(1) f(x) =&gt; x²</p></li></ul>',
+        back: '<ul><li><p>(A) and (B) =&gt; C</p></li><li><p>(1) (x) =&gt; x + 1</p></li></ul>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',
