@@ -1923,6 +1923,36 @@ describe('ChatPanel — free-user paywall', () => {
     ).toBeInTheDocument();
   });
 
+  it('previews saved formatted cards even when a free download hits the limit', async () => {
+    const cards = [
+      { front: '<ul><li><P>(1): first<li>x => x</ul>', back: '<b>Example</b>' },
+    ];
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 402,
+      json: async () => ({
+        code: 'monthly_limit',
+        cards_used: 100,
+        limit: 100,
+        reset_on: '2027-02-01T00:00:00.000Z',
+      }),
+    });
+    const { container } = renderChatPanel({
+      initialMessages: [{ role: 'assistant', content: '', cards }],
+    });
+    expect(container.textContent).toContain('(1): firstx => x');
+    expect(container.textContent).not.toContain('<P>');
+    expect(screen.getByText('Example').tagName).toBe('B');
+    fireEvent.click(screen.getByRole('button', { name: 'Download deck' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('100');
+    expect(mockPost).toHaveBeenCalledWith(
+      '/api/chat/deck',
+      expect.objectContaining({ cards })
+    );
+    expect(screen.getByText('Example')).toBeInTheDocument();
+  });
+
   it('links the upgrade button to pricing and tracks the click', () => {
     renderChatPanel();
 
@@ -3104,6 +3134,28 @@ describe('Chat study flow', () => {
     mockPost.mockReset();
     mockPatch.mockResolvedValue({ ok: true });
     mockPostMultipart.mockReset();
+  });
+
+  it('renders formatted cards from a paid inline upload chat', async () => {
+    const fn = '<P>(x: P): <P>(y: P) => P => y => y';
+    const cards = [
+      { front: '<ul><li>' + fn + '</li></ul>', back: '<b>Callback</b>' },
+    ];
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'done', data: { content: 'Cards', cards, conversationId: 1 } },
+      ])
+    );
+    const { container } = renderChatPanel({
+      cameFromUpload: true,
+      initialPrompt: 'Review this example',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect((await screen.findByText('Callback')).tagName).toBe('B');
+    expect(container.textContent).toContain(fn);
+    expect(
+      screen.getByRole('button', { name: 'Download deck' })
+    ).toBeInTheDocument();
   });
 
   it('keeps the note type in the composer when a reply contains only prose', () => {

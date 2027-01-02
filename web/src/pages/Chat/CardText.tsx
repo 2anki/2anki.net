@@ -52,8 +52,20 @@ function readNodes(parent: ParentNode, level = 0): ReactNode {
     const children = readNodes(node, level + 1);
     if (inline.has(tag)) return createElement(tag, { key }, children);
     if (tag === 'p' || tag === 'li' || tag === 'div') {
+      let previous = node.previousSibling;
+      while (
+        previous?.nodeType === Node.TEXT_NODE &&
+        !previous.textContent?.trim()
+      ) {
+        previous = previous.previousSibling;
+      }
+      const afterText =
+        previous?.nodeType === Node.TEXT_NODE ||
+        (previous instanceof Element &&
+          !/^(br|li|ul|ol|div|p)$/.test(previous.localName));
       return (
         <span key={key}>
+          {tag === 'p' && afterText && <br />}
           {children}
           <br />
         </span>
@@ -93,11 +105,46 @@ function regexFitsParameter(text: string, slash: number): boolean {
   return false;
 }
 
+// A lowercase type argument can occur in any return annotation, with
+// or without a generic parameter list. Check it at the token itself.
+function isReturnArgument(text: string, index: number) {
+  if (!text.startsWith('<p>', index) || !/[\w$]/.test(text[index - 1] ?? ''))
+    return false;
+  const rest = text.slice(index + 3, index + 3 + SIGNATURE_WINDOW);
+  return /^[\s>[\]]*(?:[|&]\s*[\w$.]+\s*)?=>/.test(rest);
+}
+
+// Do not use an arrow in a later item or paragraph to classify this one.
+// This only examines the existing bounded return annotation.
+function arrowAfterParameters(tail: string): boolean {
+  const match = /^\s*(?::[^=\n]{1,200})?=>/.exec(tail);
+  if (!match) return false;
+  const annotation = match[0];
+  if (/<\/|<(?:li|ul|ol|div|br|hr|wbr)(?=[\s/>])/i.test(annotation))
+    return false;
+  for (const tag of annotation.matchAll(/<p(?=\s*\/?>|\s+[\w:.-]+\s*=)/gi)) {
+    const index = tag.index;
+    if (isReturnArgument(annotation, index)) continue;
+    // Array<P> and nested callback types such as { id: <P>(v: P) => P }.
+    if (!annotation.startsWith('<P>', index)) return false;
+    if (/[\w$]/.test(annotation[index - 1])) continue;
+    const before = annotation.slice(0, index).trimEnd();
+    if (
+      !':|&<,([{'.includes(before[before.length - 1] ?? ' ') ||
+      !/^\s*\(/.test(annotation.slice(index + 3))
+    )
+      return false;
+  }
+  return true;
+}
+
 // An arrow must follow the balanced parameter list. A later example
 // in a numbered paragraph, such as (1) f(x) => x, is separate text.
 function beginsArrowSignature(text: string, offset: number): boolean {
   const suffix = text.slice(offset, offset + SIGNATURE_WINDOW);
-  if (/^>\s*\([^()\n]*\)\s*(?::[^=\n]{1,200})?=>/.test(suffix)) return true;
+  if (/^>\s*\(\s*\d+\s*\)/.test(suffix)) return false;
+  const flat = /^>\s*\([^()\n]*\)/.exec(suffix);
+  if (flat && arrowAfterParameters(suffix.slice(flat[0].length))) return true;
   const start = /^>\s*\(/.exec(suffix);
   if (!start) return false;
   let depth = 1;
@@ -130,8 +177,7 @@ function beginsArrowSignature(text: string, offset: number): boolean {
       depth++;
     } else if (ch === ')') {
       depth--;
-      if (depth === 0)
-        return /^\s*(?::[^=\n]{1,200})?=>/.test(suffix.slice(i + 1));
+      if (depth === 0) return arrowAfterParameters(suffix.slice(i + 1));
     }
     if (!/\s/.test(ch)) previous = ch;
   }
@@ -143,6 +189,7 @@ function beginsArrowSignature(text: string, offset: number): boolean {
 // This is a text preservation step, never the sanitizer.
 function protectLiteralAngles(text: string): string {
   const markup = new Set<number>();
+  const implicitParagraphEnds = new Set<number>();
   let paragraph: number | undefined;
   let closedParagraph: number | undefined;
   const pending = new Map<string, { tags: number[]; types: number[] }>();
@@ -150,6 +197,7 @@ function protectLiteralAngles(text: string): string {
     const [token, slash, name] = match;
     const tag = name.toLowerCase();
     const index = match.index;
+    if (name === 'p' && isReturnArgument(text, index)) continue;
     // A comparison or type parameter in a code sample must not consume
     // the closing tag of its surrounding paragraph.
     const inCode =
@@ -162,6 +210,7 @@ function protectLiteralAngles(text: string): string {
       const start = stack.tags.pop() ?? stack.types.pop();
       if (start != null) markup.add(start);
       if (tag === 'code' || tag === 'kbd') pending.delete('code:p');
+      if (tag === 'li') paragraph = undefined;
       // Only an adjacent opener at this level can use a just-closed
       // block as evidence of an implicit paragraph.
       if (key === 'p' || /^(div|ol|ul)$/.test(tag)) {
@@ -195,13 +244,16 @@ function protectLiteralAngles(text: string): string {
         if (paragraph != null) markup.add(paragraph);
         const items = pending.get('li')?.tags;
         const item = items?.[items.length - 1];
-        const startsItem =
+        const inItem =
           item != null &&
           index - item <= LIST_ITEM_PREFIX_LIMIT &&
-          /^<li\b[^>]*>\s*$/i.test(text.slice(item, index));
+          (/^<li\b[^>]*>\s*$/i.test(text.slice(item, index)) ||
+            (name === 'p' &&
+              markup.has(item) &&
+              !/^>\s*<\/(?:li|ul|ol)>/i.test(suffix)));
         if (
           adjacent ||
-          startsItem ||
+          inItem ||
           paragraph != null ||
           pending.get('div')?.tags.length
         )
@@ -217,6 +269,17 @@ function protectLiteralAngles(text: string): string {
           tag === 'li'
             ? pending.get('ul')?.tags.length || pending.get('ol')?.tags.length
             : pending.get('ruby')?.tags.length;
+        // The export parser only closes a list item if its paragraph
+        // has closed. Make that implicit HTML boundary explicit.
+        if (
+          tag === 'li' &&
+          previous != null &&
+          paragraph != null &&
+          paragraph > previous
+        ) {
+          if (markup.has(paragraph)) implicitParagraphEnds.add(index);
+          paragraph = undefined;
+        }
         if (previous != null) markup.add(previous);
         if (previous != null || parent) markup.add(index);
       }
@@ -224,9 +287,10 @@ function protectLiteralAngles(text: string): string {
     (typeArgument ? stack.types : stack.tags).push(index);
     pending.set(key, stack);
   }
-  return text.replace(/<(?=[a-z])/gi, (_, index: number) =>
-    markup.has(index) ? '<' : '&lt;'
-  );
+  return text.replace(/<(?=[a-z])/gi, (_, index: number) => {
+    if (implicitParagraphEnds.has(index)) return '</p><';
+    return markup.has(index) ? '<' : '&lt;';
+  });
 }
 
 const CardText = memo(function CardText({ text }: { text: string }) {

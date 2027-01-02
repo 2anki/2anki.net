@@ -294,6 +294,175 @@ describe('Chat card formatting', () => {
     }
   );
 
+  it('preserves lowercase returns independently and never absorbs the next list item', () => {
+    const lines = [
+      '(x: p): Promise<p> => resolve(x)',
+      '<T>(x: T): Promise<p> => resolve(x)',
+      '<P>(x: P): Promise<p> => resolve(x)',
+    ];
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li><P>(A): Alpha<li>[1, 2].map(x => x * 2)</ul>',
+            back: '<ul><li><P>(x: P): P<li>[1].map(x => x)</ul>',
+          },
+          ...lines.map((line) => ({
+            front: '<ul><li>' + line + '</li></ul>',
+            back: 'Answer',
+          })),
+        ]}
+      />
+    );
+    for (const line of lines) expect(container.textContent).toContain(line);
+    expect(screen.getByText('[1, 2].map(x => x * 2)')).not.toHaveTextContent(
+      'Alpha'
+    );
+    expect(screen.getByText('[1].map(x => x)')).not.toHaveTextContent(
+      '(x: P): P'
+    );
+    expect(container.textContent).not.toContain('<li>');
+    expect(container.textContent).not.toContain('<P>(A)');
+  });
+
+  it('starts a new line for paragraphs after list text or inline formatting', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front:
+              '<ul><li>Mercury<p>First</li><li><b>Venus</b> <p>Second</li></ul>',
+            back: 'Answer',
+          },
+        ]}
+      />
+    );
+    for (const label of ['First', 'Second']) {
+      const paragraph = screen.getByText(label);
+      expect(paragraph.firstChild?.nodeName).toBe('BR');
+    }
+    expect(container.textContent).not.toContain('<p>');
+  });
+
+  it.each(['<br>', '<br/>', '<br />', '<BR>', '<Br class="break">'])(
+    'keeps a lowercase generic and does not scan across %s',
+    (br) => {
+      const fn = '<P>(x: P): Promise<p> => resolve(x)';
+      const { container } = render(
+        <CardPreview
+          cards={[
+            {
+              front: '<div><P>(A): Alpha' + br + '(B) => C</div>',
+              back: '<ul><li>' + fn + '</li></ul>',
+            },
+          ]}
+        />
+      );
+      expect(container.textContent).toContain(fn);
+      expect(container.textContent).not.toContain('<P>(A)');
+      expect(container.textContent).toContain('(A): Alpha(B) => C');
+      expect(container.querySelector('br')).not.toBeNull();
+    }
+  );
+
+  it('keeps generic returns and respects paragraphs after list text', () => {
+    const callbacks = [
+      '<P>(x: P): Promise<P | null> => Promise.resolve(x)',
+      '<P>(x: P): <P extends string>(v: P) => P => v => v',
+      '<P>(xs: P[]): Array<P> extends Array<infer T> ? T : never => xs[0]',
+      '<P>(x): Array<P> extends Array<infer T> ? T : never => x',
+      '<P>(x): Promise<P & Item> => resolve(x)',
+    ];
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + callbacks.join('</li><li>') + '</li></ul>',
+            back: 'Answer',
+          },
+          {
+            front: '<ul><li>Mercury<p>First</li><li>Venus<p>Second</li></ul>',
+            back: '<ul><li>Mercury<p>First<li>Venus<p>Second</ul>',
+          },
+          {
+            front: '<ul><li><P>(a): first<li>(b) => second</ul>',
+            back: '<div><P>(A): Alpha<p>(B) => C</div>',
+          },
+          {
+            front: '<div>' + '<P>(A): Read this '.repeat(256) + '</div>',
+            back: 'Answer',
+          },
+        ]}
+      />
+    );
+    for (const fn of callbacks) expect(container.textContent).toContain(fn);
+    expect(
+      container.textContent?.match(/MercuryFirstVenusSecond/g)
+    ).toHaveLength(2);
+    expect(container.textContent).toContain('(a): first(b) => second');
+    expect(container.textContent).toContain('(A): Alpha(B) => C');
+    expect(container.textContent).toContain('(A): Read this '.repeat(256));
+    expect(container.textContent).not.toMatch(/<p>\([aA]\)/);
+    expect(container.textContent).not.toContain('<P>(A)');
+    expect(container.textContent).not.toContain('<P>(a)');
+  });
+
+  it('keeps nested return types but stops at the next paragraph or list item', () => {
+    const callback = '<P>(x: P): <P>(y: P) => P => y => y';
+    const object =
+      '<P>(x: P): { value: P, id: <P>(v: P) => P } => ({ value: x, id: v => v })';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + callback + '</li></ul>',
+            back: '<ul><li>' + object + '</li></ul>',
+          },
+          {
+            front:
+              '<div><P>(1): Pick a type <p>Example <T>(x: T): T => x</div>',
+            back: '<ul><li><P>(1): first<li>x => x</ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(callback);
+    expect(container.textContent).toContain(object);
+    expect(container.textContent).toContain(
+      '(1): Pick a type Example <T>(x: T): T => x'
+    );
+    expect(container.textContent).toContain('(1): firstx => x');
+    expect(container.textContent).not.toContain('<P>(1)');
+  });
+
+  it('keeps long lists of numbered paragraphs separate from a later typed arrow', () => {
+    const line = '(1): Pick a return type';
+    const fn = '<P>(value: P): Promise<P> => resolve(value)';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front:
+              '<ul>' +
+              ('<li><P>' + line + '</li>').repeat(256) +
+              '<li>' +
+              fn +
+              '</li></ul>',
+            back: '<ul><li><P>(get()): Try this</li><li>' + fn + '</li></ul>',
+          },
+          {
+            front: '<div>' + '<P>(2): Read this '.repeat(256) + fn + '</div>',
+            back: 'Answer',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(line.repeat(256) + fn);
+    expect(container.textContent).toContain('(get()): Try this' + fn);
+    expect(container.textContent).toContain('(2): Read this '.repeat(256) + fn);
+    expect(container.textContent?.match(/<P>/g)).toHaveLength(6);
+  });
+
   it('keeps type parameters when a regex default escapes a parenthesis', () => {
     const first =
       '<P>(s: string, parse: (v: string) => P, sep = /\\(/) => s.split(sep).map(parse)';

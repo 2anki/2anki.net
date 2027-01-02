@@ -67,6 +67,193 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it('preserves lowercase returns independently and never absorbs the next list item', async () => {
+    const lines = [
+      '(x: p): Promise<p> => resolve(x)',
+      '<T>(x: T): Promise<p> => resolve(x)',
+      '<P>(x: P): Promise<p> => resolve(x)',
+    ];
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Lists',
+      cards: lines
+        .map((line) => ({
+          front: '<ul><li><P>(A): Alpha<li>[1, 2].map(x => x * 2)</ul>',
+          back: '<ul><li>' + line + '</li></ul>',
+        }))
+        .concat([
+          {
+            front: '<ul><li><P>(x: P): P<li>[1].map(x => x)</ul>',
+            back: 'List',
+          },
+        ]),
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      ...lines.map((line) => ({
+        name: '<ul><li><p>(A): Alpha</p></li><li>[1, 2].map(x =&gt; x * 2)</li></ul>',
+        back:
+          '<ul><li>' +
+          line.replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+          '</li></ul>',
+      })),
+      { name: '<ul><li><p>(x: P): P</p></li><li>[1].map(x =&gt; x)</li></ul>' },
+    ]);
+  });
+
+  it('separates examples across line breaks and keeps lowercase generic arguments', async () => {
+    const breaks = ['<br>', '<br/>', '<br />', '<BR>', '<Br class="break">'];
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Types',
+      cards: breaks.map((br) => ({
+        front: '<div><P>(A): Alpha' + br + '(B) => C</div>',
+        back: '<ul><li><P>(x: P): Promise<p> => resolve(x)</li></ul>',
+      })),
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject(
+      breaks.map(() => ({
+        name: '<div><p>(A): Alpha<br />(B) =&gt; C</p></div>',
+        back: '<ul><li>&lt;P&gt;(x: P): Promise&lt;p&gt; =&gt; resolve(x)</li></ul>',
+      }))
+    );
+  });
+
+  it('keeps generic returns and respects paragraphs after list text', async () => {
+    const callbacks = [
+      '<P>(x: P): Promise<P | null> => Promise.resolve(x)',
+      '<P>(x: P): <P extends string>(v: P) => P => v => v',
+      '<P>(xs: P[]): Array<P> extends Array<infer T> ? T : never => xs[0]',
+      '<P>(x): Array<P> extends Array<infer T> ? T : never => x',
+      '<P>(x): Promise<P & Item> => resolve(x)',
+    ];
+    const items = '<ul><li>Mercury<p>First</li><li>Venus<p>Second</li></ul>';
+    const implicit = '<ul><li>Mercury<p>First<li>Venus<p>Second</ul>';
+    const labels = '<P>(A): Alpha<p>(B) => C';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        ...callbacks.map((fn) => ({
+          front: '<ul><li>' + fn + '</li></ul>',
+          back: 'Answer',
+        })),
+        { front: items, back: implicit },
+        {
+          front: '<ul><li><P>(a): first<li>(b) => second</ul>',
+          back: '<div>' + labels + '</div>',
+        },
+        {
+          front: '<div>' + '<P>(A): Read this '.repeat(256) + '</div>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    const parsed =
+      '<ul><li>Mercury<p>First</p></li><li>Venus<p>Second</p></li></ul>';
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      ...callbacks.map((fn) => ({
+        name:
+          '<ul><li>' +
+          fn
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;') +
+          '</li></ul>',
+      })),
+      { name: parsed, back: parsed },
+      {
+        name: '<ul><li><p>(a): first</p></li><li>(b) =&gt; second</li></ul>',
+        back: '<div><p>(A): Alpha</p><p>(B) =&gt; C</p></div>',
+      },
+      { name: '<div>' + '<p>(A): Read this </p>'.repeat(256) + '</div>' },
+    ]);
+  });
+
+  it('preserves nested generic returns without taking arrows from the next paragraph or list item', async () => {
+    const callback = '<P>(x: P): <P>(y: P) => P => y => y';
+    const object =
+      '<P>(x: P): { value: P, id: <P>(v: P) => P } => ({ value: x, id: v => v })';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Types',
+      cards: [
+        {
+          front: '<ul><li>' + callback + '</li></ul>',
+          back: '<ul><li>' + object + '</li></ul>',
+        },
+        {
+          front: '<div><P>(1): Pick a type <p>Example <T>(x: T): T => x</div>',
+          back: '<ul><li><P>(1): first<li>x => x</ul>',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    const literal = (text: string) =>
+      '<ul><li>' +
+      text.replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+      '</li></ul>';
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      { name: literal(callback), back: literal(object) },
+      {
+        name: '<div><p>(1): Pick a type </p><p>Example &lt;T&gt;(x: T): T =&gt; x</p></div>',
+        back: '<ul><li><p>(1): first</p></li><li>x =&gt; x</li></ul>',
+      },
+    ]);
+  });
+
+  it('exports long numbered lists without reading an arrow from a later item', async () => {
+    const fn = '<P>(value: P): Promise<P> => resolve(value)';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Types',
+      cards: [
+        {
+          front:
+            '<ul>' +
+            '<li><P>(1): Pick a return type</li>'.repeat(256) +
+            '<li>' +
+            fn +
+            '</li></ul>',
+          back: '<ul><li><P>(get()): Try this</li><li>' + fn + '</li></ul>',
+        },
+        {
+          front: '<div>' + '<P>(2): Read this '.repeat(256) + fn + '</div>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    const literal =
+      '&lt;P&gt;(value: P): Promise&lt;P&gt; =&gt; resolve(value)';
+    const lastItem = '<li>' + literal + '</li></ul>';
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      {
+        name:
+          '<ul>' +
+          '<li><p>(1): Pick a return type</p></li>'.repeat(256) +
+          lastItem,
+        back: '<ul><li><p>(get()): Try this</p></li>' + lastItem,
+      },
+      {
+        name:
+          '<div>' +
+          '<p>(2): Read this </p>'.repeat(255) +
+          '<p>(2): Read this ' +
+          literal +
+          '</p></div>',
+        back: 'Answer',
+      },
+    ]);
+  });
+
   it('keeps formatting, literal examples and cloze fields without active content in the exported deck', async () => {
     await buildDeckUseCase().execute({
       ...OWNER,
