@@ -420,7 +420,8 @@ describe('an upload that names the AI company the person agreed to', () => {
     vi.stubEnv('WORKSPACE_BASE', workspaceBase);
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
     vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
-    onlyBuiltProviders('anthropic', 'openai', 'gemini');
+    vi.stubEnv('MISTRAL_API_KEY', 'test-mistral');
+    onlyBuiltProviders('anthropic', 'openai', 'gemini', 'mistral');
     storedAiProviderChoices.delete(OWNER);
     storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
     for (const method of ['info', 'warn', 'error'] as const) {
@@ -466,6 +467,11 @@ describe('an upload that names the AI company the person agreed to', () => {
     { stored: 'openai', agreed: 'gemini' },
     { stored: 'gemini', agreed: 'openai' },
     { stored: null, agreed: 'gemini' },
+    { stored: 'mistral', agreed: 'anthropic' },
+    { stored: 'anthropic', agreed: 'mistral' },
+    { stored: 'openai', agreed: 'mistral' },
+    { stored: 'mistral', agreed: 'openai' },
+    { stored: null, agreed: 'mistral' },
   ])(
     'converts a document by the rules when $agreed was agreed and $stored is stored',
     async ({ stored, agreed }) => {
@@ -577,6 +583,8 @@ describe('an upload that names the AI company the person agreed to', () => {
     { how: 'left out by the app', stored: 'openai', extra: { source: 'app' } },
     { how: 'named', stored: 'gemini', extra: { 'ai-provider': 'gemini' } },
     { how: 'left out by the app', stored: 'gemini', extra: { source: 'app' } },
+    { how: 'named', stored: 'mistral', extra: { 'ai-provider': 'mistral' } },
+    { how: 'left out by the app', stored: 'mistral', extra: { source: 'app' } },
   ])(
     'sends a document and a photo to $stored when it is $how',
     async ({ stored, extra }) => {
@@ -673,6 +681,11 @@ describe('an upload that names the AI company the person agreed to', () => {
     { who: 'a page', from: 'gemini', to: 'openai', extra: 'gemini' },
     { who: 'the app', from: 'gemini', to: 'anthropic', extra: null },
     { who: 'the app', from: 'openai', to: 'gemini', extra: null },
+    { who: 'a page', from: 'anthropic', to: 'mistral', extra: 'anthropic' },
+    { who: 'a page', from: 'mistral', to: 'anthropic', extra: 'mistral' },
+    { who: 'a page', from: 'mistral', to: 'openai', extra: 'mistral' },
+    { who: 'the app', from: 'mistral', to: 'anthropic', extra: null },
+    { who: 'the app', from: 'openai', to: 'mistral', extra: null },
   ])(
     'sends nothing when $who agreed to $from and the account moved to $to while the job was queued',
     async ({ from, to, extra }) => {

@@ -129,7 +129,7 @@ async function uploadPhoto() {
         buffer: Buffer.from(ONE_BY_ONE_PNG_BASE64, 'base64'),
       },
     ],
-    body: {},
+    body: { 'ai-provider': 'mistral' },
     headers: {},
     cookies: {},
     path: '/api/upload/file',

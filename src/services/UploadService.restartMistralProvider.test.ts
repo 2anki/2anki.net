@@ -70,10 +70,11 @@ import UploadService from './UploadService';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
 import { resetInProcessJobsForTesting } from '../usecases/jobs/inProcessJobs';
 import { resetJobOutcomesForTesting } from '../usecases/jobs/jobOutcomes';
-import { resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
+import { aiBudgetEdge, resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
 import { storedAiProviderChoices } from '../test/fakes/aiProviderChoices';
 import { createMistralEdge, type MistralEdge } from '../test/fakes/mistralEdge';
 import { track } from './events/track';
+import { AI_PROVIDER_CHANGED_MESSAGE } from '../lib/claude/providers/AiProviderChangedError';
 import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
@@ -89,6 +90,41 @@ describe('a Claude restart for an owner who picked Mistral with the Mistral flag
   let workspaceBase: string;
   let db: Knex;
   let mistral: MistralEdge;
+
+  function saveJobSettings(settings: Record<string, string>) {
+    fs.writeFileSync(
+      path.join(workspaceBase, 'job-restart', 'conversion-settings.json'),
+      JSON.stringify(settings)
+    );
+  }
+
+  const jobRow = () => db('jobs').where({ object_id: 'job-restart' }).first();
+
+  async function restart() {
+    const res = {
+      locals: { owner: OWNER, subscriber: true },
+      status: vi.fn(),
+      json: vi.fn(),
+    };
+    res.status.mockReturnValue(res);
+    res.json.mockReturnValue(res);
+
+    await new UploadService(
+      {} as IUploadRepository,
+      new JobRepository(db),
+      {
+        getCardOptions: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersRepository,
+      ...fakeUploadServiceDeps()
+    ).restartClaudeJob(
+      {
+        params: { jobId: 'job-restart' },
+        body: {},
+      } as unknown as express.Request,
+      res as unknown as express.Response
+    );
+    return res;
+  }
 
   beforeAll(() => {
     vi.stubGlobal(
@@ -172,28 +208,9 @@ describe('a Claude restart for an owner who picked Mistral with the Mistral flag
   });
 
   it('writes the restarted cards through Mistral and records the usage as mistral', async () => {
-    const res = {
-      locals: { owner: OWNER, subscriber: true },
-      status: vi.fn(),
-      json: vi.fn(),
-    };
-    res.status.mockReturnValue(res);
-    res.json.mockReturnValue(res);
+    saveJobSettings({ 'ai-provider': 'mistral' });
 
-    await new UploadService(
-      {} as IUploadRepository,
-      new JobRepository(db),
-      {
-        getCardOptions: vi.fn().mockResolvedValue(null),
-      } as unknown as UsersRepository,
-      ...fakeUploadServiceDeps()
-    ).restartClaudeJob(
-      {
-        params: { jobId: 'job-restart' },
-        body: {},
-      } as unknown as express.Request,
-      res as unknown as express.Response
-    );
+    const res = await restart();
 
     expect(res.status).toHaveBeenCalledWith(202);
     await vi.waitFor(() => {
@@ -215,4 +232,65 @@ describe('a Claude restart for an owner who picked Mistral with the Mistral flag
     ).toMatchObject({ userId: OWNER, props: { provider: 'mistral' } });
     expect(mockStreamFn).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { why: 'was accepted for Anthropic', agreed: 'anthropic', now: 'mistral' },
+    { why: 'was accepted for Mistral', agreed: 'mistral', now: 'anthropic' },
+    { why: 'saved no company', agreed: null, now: 'mistral' },
+  ])(
+    'sends nothing to $now when the job $why, leaving the job as it was',
+    async ({ agreed, now }) => {
+      storedAiProviderChoices.set(OWNER, now);
+      saveJobSettings({
+        'claude-ai-flashcards': 'true',
+        ...(agreed == null ? {} : { 'ai-provider': agreed }),
+      });
+      const before = await jobRow();
+
+      const res = await restart();
+
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json).toHaveBeenCalledWith({
+        code: 'ai_provider_changed',
+        message: AI_PROVIDER_CHANGED_MESSAGE,
+      });
+      expect(await jobRow()).toEqual(before);
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+      expect(mistral.requests).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    { from: 'mistral', to: 'anthropic' },
+    { from: 'anthropic', to: 'mistral' },
+  ])(
+    'sends nothing when the account moves from $from to $to between the restart and the model call',
+    async ({ from, to }) => {
+      storedAiProviderChoices.set(OWNER, from);
+      saveJobSettings({ 'ai-provider': from });
+      const claim = JobRepository.prototype.restartJob;
+      vi.spyOn(JobRepository.prototype, 'restartJob').mockImplementation(
+        async function (this: JobRepository, ...args) {
+          storedAiProviderChoices.set(OWNER, to);
+          return claim.apply(this, args);
+        }
+      );
+
+      const res = await restart();
+
+      expect(res.status).toHaveBeenCalledWith(202);
+      await vi.waitFor(
+        async () =>
+          expect(await jobRow()).toMatchObject({
+            status: 'failed',
+            job_reason_failure: AI_PROVIDER_CHANGED_MESSAGE,
+          }),
+        { timeout: 15_000 }
+      );
+      expect(mistral.requests).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+    },
+    20_000
+  );
 });

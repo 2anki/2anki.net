@@ -110,7 +110,7 @@ async function uploadFailure(): Promise<Error> {
       undefined,
       undefined,
       undefined,
-      { isPaying: true, userId: USER }
+      { isPaying: true, userId: USER, agreedAiProvider: 'mistral' }
     ).then(
       () => null,
       (error: unknown) => error

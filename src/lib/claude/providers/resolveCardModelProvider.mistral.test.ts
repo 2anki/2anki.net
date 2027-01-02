@@ -212,7 +212,11 @@ describe('the card-writing calls of an account that picked Mistral', () => {
       undefined,
       undefined,
       undefined,
-      { userId: USER, conversionResultCache: cache }
+      {
+        userId: USER,
+        agreedAiProvider: 'mistral',
+        conversionResultCache: cache,
+      }
     );
 
     expect(cache.get).toHaveBeenCalledWith(

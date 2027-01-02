@@ -49,7 +49,7 @@ export function mistralWireSurfaces(
           undefined,
           undefined,
           undefined,
-          { userId: user }
+          { userId: user, agreedAiProvider: 'mistral' }
         ),
     },
     {
@@ -60,7 +60,12 @@ export function mistralWireSurfaces(
           { mediaBaseDir: pdfBaseDir() },
           undefined,
           undefined,
-          user
+          user,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          'mistral'
         ),
     },
     {
@@ -68,6 +73,7 @@ export function mistralWireSurfaces(
       run: () =>
         convertImageToHTML(Buffer.from('fake image bytes').toString('base64'), {
           userId: user,
+          agreedAiProvider: 'mistral',
           anonymousPassId: null,
         }),
     },
@@ -80,6 +86,7 @@ export function mistralWireSurfaces(
           unusedAnthropic
         ).execute({
           user: { owner: user },
+          consentedProvider: 'mistral',
           content: 'Make cards about leaves',
           conversationHistory: [],
         }),
@@ -90,7 +97,7 @@ export function mistralWireSurfaces(
         new TagCardsUseCase(unusedAnthropic).execute({
           cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
           userId: user,
-          chatConsentAt: new Date('2026-12-01T10:00:00Z'),
+          consentedProvider: 'mistral',
         }),
     },
     {
