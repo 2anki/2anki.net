@@ -132,6 +132,11 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
           front: '<ul><li><P>(1) f(x) => x²</li></ul>',
           back: '<ul><li><P>(A) and (B) => C</li><li><P>(1) (x) => x + 1</li></ul>',
         },
+        {
+          front:
+            '<ul><li><P>(s: string, parse: (v: string) => P, sep = /\\(/) => s.split(sep).map(parse)</li><li><P>(x: P, pattern = /\\)/) => x</li></ul>',
+          back: '<p>const matches = <P>(value: P, re = /\\(/) => re.test(String(value))</p>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -199,6 +204,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<ul><li><p>(1) f(x) =&gt; x²</p></li></ul>',
         back: '<ul><li><p>(A) and (B) =&gt; C</p></li><li><p>(1) (x) =&gt; x + 1</p></li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: string, parse: (v: string) =&gt; P, sep = /\\(/) =&gt; s.split(sep).map(parse)</li><li>&lt;P&gt;(x: P, pattern = /\\)/) =&gt; x</li></ul>',
+        back: '<p>const matches = &lt;P&gt;(value: P, re = /\\(/) =&gt; re.test(String(value))</p>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

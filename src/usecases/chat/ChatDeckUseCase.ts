@@ -39,9 +39,12 @@ function beginsArrowSignature(suffix: string): boolean {
   for (let i = start[0].length; i < suffix.length; i++) {
     const ch = suffix[i];
     if (ch === '\n' || ch === '<') return false;
-    if (quote) {
-      if (ch === '\\') i++;
-      else if (ch === quote) quote = '';
+    if (ch === '\\') {
+      // Escaped punctuation in strings and regular expression defaults
+      // does not open or close the parameter list.
+      i++;
+    } else if (quote) {
+      if (ch === quote) quote = '';
     } else if (ch === '"' || ch === "'" || ch === '`') {
       quote = ch;
     } else if (ch === '(') {

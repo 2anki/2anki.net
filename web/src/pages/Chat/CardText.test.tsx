@@ -293,6 +293,26 @@ describe('Chat card formatting', () => {
     }
   );
 
+  it('keeps type parameters when a regex default escapes a parenthesis', () => {
+    const first =
+      '<P>(s: string, parse: (v: string) => P, sep = /\\(/) => s.split(sep).map(parse)';
+    const second = '<P>(x: P, pattern = /\\)/) => x';
+    const third =
+      'const matches = <P>(value: P, re = /\\(/) => re.test(String(value))';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + first + '</li><li>' + second + '</li></ul>',
+            back: '<p>' + third + '</p>',
+          },
+        ]}
+      />
+    );
+    for (const line of [first, second, third])
+      expect(container.textContent).toContain(line);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
