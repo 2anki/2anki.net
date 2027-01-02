@@ -1,4 +1,9 @@
 {
+  "sections": {
+    "plan": "Plan y facturación",
+    "preferences": "Preferencias",
+    "security": "Seguridad"
+  },
   "reasons": {
     "finished": "Terminé lo que necesitaba",
     "notEnough": "No lo uso lo suficiente",
@@ -89,7 +94,7 @@
   },
   "logOutEverywhere": {
     "sessions": "Sesiones",
-    "notice": "¿Perdiste un dispositivo? Cierra sesión en todas partes para terminar todas las sesiones, incluida esta. Vuelve a iniciar sesión para continuar.",
+    "notice": "Se cerrará tu sesión en todos los dispositivos, incluido este.",
     "confirm": "Confirmar",
     "cancel": "Cancelar",
     "logOutEverywhere": "Cerrar sesión en todas partes"
@@ -153,8 +158,11 @@
   },
   "aiProvider": {
     "title": "Proveedor de IA",
-    "description": "Elige la empresa cuya IA escribe tus tarjetas, etiquetas y respuestas del chat.",
+    "description": "Elige quién procesa tus tarjetas, etiquetas, tipos de nota y chats.",
+    "details": "Detalles de los proveedores",
+    "saving": "Guardando tu elección…",
     "current": "{{provider}} escribe tus tarjetas con IA.",
+    "savedLabel": "Guardado",
     "saved": "Guardado. Desde ahora, {{provider}} escribe tus tarjetas con IA.",
     "storedGone": "El proveedor de IA que elegiste no está disponible ahora mismo. Elige otro para seguir usando la IA.",
     "notOffered": "Ese proveedor no está disponible ahora mismo. Elige otro.",

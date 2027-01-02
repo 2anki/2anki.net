@@ -1,4 +1,9 @@
 {
+  "sections": {
+    "plan": "Tarif und Abrechnung",
+    "preferences": "Einstellungen",
+    "security": "Sicherheit"
+  },
   "reasons": {
     "finished": "Ich habe erreicht, was ich brauchte",
     "notEnough": "Ich nutze es nicht genug",
@@ -89,7 +94,7 @@
   },
   "logOutEverywhere": {
     "sessions": "Sitzungen",
-    "notice": "Gerät verloren? Melde dich überall ab, um jede Sitzung zu beenden, auch diese. Melde dich wieder an, um weiterzumachen.",
+    "notice": "Du wirst auf allen Geräten abgemeldet, auch auf diesem.",
     "confirm": "Bestätigen",
     "cancel": "Abbrechen",
     "logOutEverywhere": "Überall abmelden"
@@ -153,8 +158,11 @@
   },
   "aiProvider": {
     "title": "KI-Anbieter",
-    "description": "Wähle das Unternehmen, dessen KI deine Karten, Tags und Chat-Antworten schreibt.",
+    "description": "Wähle den Anbieter für deine Karten, Tags, Notiztypen und Chats.",
+    "details": "Details zu den Anbietern",
+    "saving": "Deine Auswahl wird gespeichert…",
     "current": "{{provider}} schreibt deine KI-Karten.",
+    "savedLabel": "Gespeichert",
     "saved": "Gespeichert. Ab jetzt schreibt {{provider}} deine KI-Karten.",
     "storedGone": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Wähle einen anderen, um KI weiter zu nutzen.",
     "notOffered": "Dieser Anbieter ist gerade nicht verfügbar. Wähle einen anderen.",

@@ -94,4 +94,31 @@ describe('PlanDetails', () => {
     expect(screen.queryByText('100 cards per month.')).toBeNull();
     expect(screen.queryByRole('link', { name: 'See plans' })).toBeNull();
   });
+
+  it('shows the personal monthly limit, even when usage exceeds it', () => {
+    mockHook.mockReturnValue(null);
+    render(
+      <PlanDetails
+        plan="free"
+        usage={{ cards_used: 76, cards_limit: 65, unlimited: false }}
+      />
+    );
+    expect(screen.getByText(/65 cards this month/)).toHaveTextContent(
+      '76 / 65 cards this month'
+    );
+    expect(screen.queryByText('100 cards per month.')).toBeNull();
+  });
+
+  it.each([null, { cards_used: 12, cards_limit: 100, unlimited: true }])(
+    'does not invent a limit when usage is unavailable or unlimited (%j)',
+    (usage) => {
+      mockHook.mockReturnValue(null);
+      render(<PlanDetails plan="free" usage={usage} />);
+      expect(screen.queryByText(/cards (this|per) month/)).toBeNull();
+      expect(screen.getByRole('link', { name: 'See plans' })).toHaveAttribute(
+        'href',
+        '/pricing/'
+      );
+    }
+  );
 });

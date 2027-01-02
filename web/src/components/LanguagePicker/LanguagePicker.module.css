@@ -1,20 +1,73 @@
 .labeledRow {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.labeledRow > :first-child {
+  flex: 1 1 19rem;
+  min-width: 0;
 }
 
 .rowLabel {
-  font-size: var(--text-2xl);
+  margin: 0;
+  font-size: 1rem;
   font-weight: var(--font-semibold);
   color: var(--color-text-primary);
-  letter-spacing: var(--tracking-tight);
 }
 
 .rowDescription {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  margin: 0 0 0.5rem;
+  margin: var(--space-1) 0 0;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: min(12rem, 100%);
+}
+
+.field .select {
+  min-height: 2.75rem;
+  padding-inline: var(--space-10);
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.field .select:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.field .globe,
+.chevron {
+  position: absolute;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.field .globe {
+  inset-inline-start: var(--space-4);
+}
+
+.chevron {
+  inset-inline-end: var(--space-3);
+  transform: rotate(90deg);
+}
+
+@media (max-width: 36rem) {
+  .field {
+    width: 100%;
+  }
+
+  .field .select {
+    font-size: 1rem;
+  }
 }
 
 .selectWrap {

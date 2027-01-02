@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LogOutEverywhere } from './LogOutEverywhere';
@@ -81,5 +82,18 @@ describe('LogOutEverywhere', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus()
     );
+  });
+
+  it('focuses the safe action only during confirmation and returns to the trigger', () => {
+    render(<LogOutEverywhere />);
+    const open = () =>
+      screen.getByRole('button', { name: 'Log out everywhere' });
+    expect(open()).not.toHaveFocus();
+    fireEvent.click(open());
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveFocus();
+    fireEvent.click(cancel);
+    expect(open()).toHaveFocus();
+    expect(logoutEverywhere).not.toHaveBeenCalled();
   });
 });

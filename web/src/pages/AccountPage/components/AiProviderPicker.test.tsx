@@ -34,12 +34,16 @@ function trackedEvents() {
 function renderPicker(aiProviders: AiProvidersSession) {
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-  render(
+  const picker = (session: AiProvidersSession) => (
     <QueryClientProvider client={queryClient}>
-      <AiProviderPicker aiProviders={aiProviders} />
+      <AiProviderPicker aiProviders={session} />
     </QueryClientProvider>
   );
-  return { invalidate };
+  const { rerender } = render(picker(aiProviders));
+  return {
+    invalidate,
+    refresh: (session: AiProvidersSession) => rerender(picker(session)),
+  };
 }
 
 beforeEach(() => {
@@ -108,6 +112,26 @@ describe('AiProviderPicker', () => {
     );
   });
 
+  it('lets you compare the offered providers before choosing, without a save', () => {
+    renderPicker(TWO_OFFERED);
+    const details = screen.getByRole('button', { name: 'Provider details' });
+    const maker = screen.getByText('Made by OpenAI.');
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    expect(maker).not.toBeVisible();
+    expect(
+      screen.getByRole('radio', { name: 'OpenAI' })
+    ).toHaveAccessibleDescription('Made by OpenAI.');
+    fireEvent.click(details);
+    expect(details).toHaveAttribute('aria-expanded', 'true');
+    expect(maker).toBeVisible();
+    expect(screen.getByText(/Processed in the United States/)).toBeVisible();
+    expect(screen.queryByText(/Gemini|Mistral/)).toBeNull();
+    fireEvent.click(details);
+    expect(maker).not.toBeVisible();
+    expect(providerPuts()).toEqual([]);
+    expect(trackedEvents()).toEqual([]);
+  });
+
   it('keeps focus on the picked option while the choice saves and sends it once', async () => {
     let answer: (response: Response) => void = () => undefined;
     fetchMock.mockImplementation((url: string) =>
@@ -128,6 +152,9 @@ describe('AiProviderPicker', () => {
 
     expect(openai).not.toBeDisabled();
     expect(openai).toHaveAttribute('aria-disabled', 'true');
+    expect(openai).not.toBeChecked();
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Saving your choice');
     expect(openai).toHaveFocus();
     expect(providerPuts()).toHaveLength(1);
     answer(
@@ -136,6 +163,33 @@ describe('AiProviderPicker', () => {
     await waitFor(() =>
       expect(openai).toHaveAttribute('aria-disabled', 'false')
     );
+    expect(openai).toBeChecked();
+    expect(screen.getByRole('radiogroup')).toHaveAttribute(
+      'aria-busy',
+      'false'
+    );
+  });
+
+  it('keeps the refreshed session authoritative if the saved provider disappears', async () => {
+    const { refresh } = renderPicker(TWO_OFFERED);
+    const openai = screen.getByRole('radio', { name: 'OpenAI' });
+    fireEvent.click(openai);
+    await waitFor(() => expect(openai).toBeChecked());
+
+    refresh({ offered: ['anthropic', 'gemini'], chosen: 'openai' });
+    expect(screen.getByRole('status')).toHaveTextContent('Pick another one');
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+    expect(screen.getByRole('radio', { name: /Claude/ })).toHaveAttribute(
+      'tabindex',
+      '0'
+    );
+
+    refresh({ offered: ['anthropic', 'gemini'], chosen: 'gemini' });
+    expect(screen.getByRole('radio', { name: /Gemini/ })).toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Google writes your AI cards.'
+    );
+    expect(providerPuts()).toHaveLength(1);
   });
 
   it('saves a pick, says so, records the event and refreshes the session', async () => {
@@ -183,7 +237,7 @@ describe('AiProviderPicker', () => {
         })
       )
     );
-    renderPicker(TWO_OFFERED);
+    const { invalidate } = renderPicker(TWO_OFFERED);
 
     fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
 
@@ -192,6 +246,7 @@ describe('AiProviderPicker', () => {
         "That provider isn't available right now. Pick another one."
       )
     );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['userLocals'] });
     expect(
       screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
     ).toHaveAttribute('aria-checked', 'true');
@@ -252,5 +307,25 @@ describe('AiProviderPicker', () => {
       'tabindex',
       '-1'
     );
+  });
+
+  it('moves left to the next provider in a right-to-left layout', async () => {
+    const previousDir = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      renderPicker({
+        offered: ['anthropic', 'openai', 'gemini', 'mistral'],
+        chosen: null,
+      });
+      const openai = screen.getByRole('radio', { name: 'OpenAI' });
+      fireEvent.keyDown(screen.getByRole('radio', { name: /Claude/ }), {
+        key: 'ArrowLeft',
+      });
+      expect(openai).toHaveFocus();
+      await waitFor(() => expect(openai).toBeChecked());
+      expect(providerPuts()).toHaveLength(1);
+    } finally {
+      document.documentElement.dir = previousDir;
+    }
   });
 });

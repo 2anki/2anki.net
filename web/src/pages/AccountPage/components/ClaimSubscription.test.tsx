@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ClaimSubscription } from './ClaimSubscription';
@@ -45,5 +46,27 @@ describe('ClaimSubscription', () => {
       expect(screen.getByRole('status')).toBeTruthy();
       expect(screen.getByText(/Sent\. Check that inbox/)).toBeTruthy();
     });
+  });
+
+  it('keeps the address for a retry when the confirmation request fails', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('offline'));
+    render(<ClaimSubscription />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Link a subscription' })
+    );
+    const input = screen.getByLabelText('Email you paid with');
+    fireEvent.change(input, { target: { value: 'alternate@example.com' } });
+    const submit = screen.getByRole('button', {
+      name: 'Send confirmation email',
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again');
+    expect(input).toHaveValue('alternate@example.com');
+    expect(submit).toBeEnabled();
+    mockPost.mockResolvedValueOnce({ ok: true });
+    fireEvent.click(submit);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Check that inbox'
+    );
   });
 });

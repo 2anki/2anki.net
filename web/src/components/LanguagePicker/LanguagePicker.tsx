@@ -7,6 +7,7 @@ import {
   type SupportedLanguage,
 } from '../../lib/i18n';
 import { scheduleSync } from '../../lib/data_layer/userPreferencesSync';
+import ChevronRightIcon from '../icons/ChevronRightIcon';
 import GlobeIcon from '../icons/GlobeIcon';
 import styles from './LanguagePicker.module.css';
 
@@ -43,11 +44,13 @@ export function LanguagePicker({ variant = 'compact' }: LanguagePickerProps) {
   if (variant === 'labeled') {
     return (
       <div className={styles.labeledRow}>
-        <label htmlFor={selectId} className={styles.rowLabel}>
-          {t('language.label')}
-        </label>
-        <p className={styles.rowDescription}>{t('language.description')}</p>
-        <div className={styles.selectWrap}>
+        <div>
+          <label htmlFor={selectId} className={styles.rowLabel}>
+            {t('language.label')}
+          </label>
+          <p className={styles.rowDescription}>{t('language.description')}</p>
+        </div>
+        <div className={styles.field}>
           <span className={styles.globe} aria-hidden="true">
             <GlobeIcon width={14} height={14} />
           </span>
@@ -63,6 +66,7 @@ export function LanguagePicker({ variant = 'compact' }: LanguagePickerProps) {
               </option>
             ))}
           </select>
+          <ChevronRightIcon width={16} height={16} className={styles.chevron} />
         </div>
       </div>
     );

@@ -206,6 +206,95 @@ test.describe('golden path @golden', () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
+  test('account opens on the profile and keeps controls reachable at 375px', async ({
+    page,
+  }, info) => {
+    const errors = collectConsoleErrors(page);
+    await mockBackend(page);
+    await page.route('**/api/users/debug/locals**', (route) =>
+      route.fulfill({
+        json: {
+          ...AUTHED_LOCALS,
+          locals: {
+            owner: 1,
+            subscriber: false,
+            patreon: false,
+            subscriptionInfo: null,
+          },
+          user: {
+            ...AUTHED_LOCALS.user,
+            email:
+              'long-account-name-for-layout-testing@privaterelay.appleid.com',
+          },
+          aiProviders: { offered: ['anthropic', 'openai'], chosen: 'openai' },
+        },
+      })
+    );
+    await page.route('**/api/users/usage**', (route) =>
+      route.fulfill({
+        json: { cards_used: 36, cards_limit: 65, unlimited: false },
+      })
+    );
+    await page.goto('/account');
+    const plan = page.getByRole('region', { name: 'Plan and billing' });
+    await expect(plan).toContainText('36 / 65 cards this month');
+    await expect(
+      page.getByRole('heading', { name: 'Account', exact: true })
+    ).toBeInViewport();
+    const security = page.getByRole('region', { name: 'Security' });
+    const remove = security.getByRole('button', {
+      name: 'Delete account',
+      exact: true,
+    });
+    await expect(remove).not.toBeFocused();
+    const preferences = page.getByRole('region', { name: 'Preferences' });
+    await expect(
+      preferences.getByRole('combobox', { name: 'Language' })
+    ).toBeVisible();
+    await expect(
+      preferences.getByRole('radio', { name: /OpenAI/ })
+    ).toBeChecked();
+    await expect(
+      page.getByRole('link', { name: 'support@2anki.net' })
+    ).toHaveAttribute('href', 'mailto:support@2anki.net');
+    const providers = preferences.getByRole('button', {
+      name: 'Provider details',
+    });
+    const maker = preferences.getByText('Made by OpenAI.');
+    await expect(maker).toBeHidden();
+    await providers.click();
+    await expect(maker).toBeVisible();
+    await expect(
+      preferences.getByRole('radio', { name: 'OpenAI' })
+    ).toBeChecked();
+    await info.attach('Account at phone width', {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: 'image/png',
+    });
+    const change = page.getByRole('button', { name: 'Change email' });
+    await change.click();
+    await expect(page.getByLabel('New email', { exact: true })).toBeFocused();
+    await page
+      .getByRole('form', { name: 'Change email' })
+      .getByRole('button', { name: 'Cancel' })
+      .click();
+    await expect(change).toBeFocused();
+    await plan.getByRole('button', { name: 'Link a subscription' }).click();
+    await expect(plan.getByLabel('Email you paid with')).toBeVisible();
+    for (const region of [plan, preferences, security]) {
+      expect(
+        await region.evaluate((node) => node.scrollWidth <= node.clientWidth)
+      ).toBe(true);
+    }
+    await remove.click();
+    const dialog = page.getByRole('dialog', { name: 'Delete account?' });
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(remove).toBeFocused();
+    await expect(page).toHaveURL(/\/account$/);
+    expect(realErrors(errors)).toEqual([]);
+  });
+
   test('account page for an active subscriber links the billing portal at 375px', async ({
     page,
   }) => {
