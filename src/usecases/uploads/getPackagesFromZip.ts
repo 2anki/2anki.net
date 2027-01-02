@@ -337,6 +337,7 @@ async function buildDeckBatch(
       }
       packages.push(pkg);
       if (result.warning) warnings.push(result.warning);
+      warnings.push(...(result.failedFileWarnings ?? []));
     }
   }
 

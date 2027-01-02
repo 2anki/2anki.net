@@ -1979,7 +1979,12 @@ async function buildClaudeDeckKeepingPhotoReads(
   }
 }
 
-function withPhotoRefusalNotice<T extends PrepareDeckResult | undefined>(
+type PhotoRefusalNoticeTarget = Pick<
+  PrepareDeckResult,
+  'name' | 'cardCount' | 'warning' | 'failedFileWarnings'
+>;
+
+function withPhotoRefusalNotice<T extends PhotoRefusalNoticeTarget | undefined>(
   result: T,
   input: DeckParserInput,
   ai: AiConversionState
@@ -2022,6 +2027,7 @@ export interface DeckInfoOnlyResult {
   notionEmptyBackCount?: number;
   blankBackCount?: number;
   warning?: string;
+  failedFileWarnings?: string[];
   droppedImageCount: number;
   coloredTextPageCount: number;
   expiredNotionImageCount: number;
@@ -2069,25 +2075,29 @@ export async function prepareDeckInfoOnly(
       const htmlFile = convertedFiles.find((file) => isHTMLFile(file.name));
       parser.processFirstFile(htmlFile?.name ?? input.name);
     } else {
-      return {
-        deckInfoPath: '',
-        outputPath: '',
-        name: getDeckFilename(parser.name ?? input.name),
-        inputFileName: input.name,
-        deck: parser.payload,
-        cardCount: 0,
-        mcqCount: 0,
-        mcqSkippedCount: 0,
-        warning: aiWarning ?? parserWarning(parser),
-        droppedImageCount: parser.droppedImageCount,
-        coloredTextPageCount,
-        expiredNotionImageCount: parser.expiredNotionImageCount,
-        missingLocalImageCount: parser.missingLocalImageCount,
-        plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
-        emptyBackCount: parser.emptyBackCount,
-        needsIndividualBuild: true,
-        emptyReason: parser.emptyDeckReason(),
-      };
+      return withPhotoRefusalNotice<DeckInfoOnlyResult>(
+        {
+          deckInfoPath: '',
+          outputPath: '',
+          name: getDeckFilename(parser.name ?? input.name),
+          inputFileName: input.name,
+          deck: parser.payload,
+          cardCount: 0,
+          mcqCount: 0,
+          mcqSkippedCount: 0,
+          warning: aiWarning ?? parserWarning(parser),
+          droppedImageCount: parser.droppedImageCount,
+          coloredTextPageCount,
+          expiredNotionImageCount: parser.expiredNotionImageCount,
+          missingLocalImageCount: parser.missingLocalImageCount,
+          plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
+          emptyBackCount: parser.emptyBackCount,
+          needsIndividualBuild: true,
+          emptyReason: parser.emptyDeckReason(),
+        },
+        input,
+        ai
+      );
     }
   }
 
@@ -2111,42 +2121,49 @@ export async function prepareDeckInfoOnly(
     0
   );
 
-  return {
-    deckInfoPath,
-    outputPath,
-    name: getDeckFilename(parser.name),
-    inputFileName: input.name,
-    deck: parser.payload,
-    cardCount: parser.totalCardCount(),
-    mcqCount,
-    mcqSkippedCount,
-    cherrySkippedCount,
-    foldedToggleCount,
-    notionEmptyBackCount: parser.notionEmptyBackCount,
-    blankBackCount: parser.blankBackCount,
-    warning: aiWarning ?? parserWarning(parser),
-    droppedImageCount: parser.droppedImageCount,
-    coloredTextPageCount,
-    expiredNotionImageCount: parser.expiredNotionImageCount,
-    missingLocalImageCount: parser.missingLocalImageCount,
-    plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
-    emptyBackCount: parser.emptyBackCount,
-    parsePath: parser.parsePathSignature(),
-    engine: 'parser',
-    score: scoreCandidateDeck(
-      parser.payload.flatMap((deck) => deck.cards),
-      allFiles.reduce((sum, f) => sum + (f.size ?? f.contents?.length ?? 0), 0)
-    ),
-    inducedRule: shippedInducedRule(
-      parser.inducedRule,
-      parser.totalCardCount()
-    ),
-    guidEntries: parser.uploadIdentityEntries,
-    uploadIdentityStats: uploadIdentityStatsFor(input, parser),
-    needsIndividualBuild: false,
-    emptyReason:
-      parser.totalCardCount() === 0 ? parser.emptyDeckReason() : undefined,
-    rescueCandidates:
-      parser.totalCardCount() === 0 ? parser.rescueCandidates : undefined,
-  };
+  return withPhotoRefusalNotice<DeckInfoOnlyResult>(
+    {
+      deckInfoPath,
+      outputPath,
+      name: getDeckFilename(parser.name),
+      inputFileName: input.name,
+      deck: parser.payload,
+      cardCount: parser.totalCardCount(),
+      mcqCount,
+      mcqSkippedCount,
+      cherrySkippedCount,
+      foldedToggleCount,
+      notionEmptyBackCount: parser.notionEmptyBackCount,
+      blankBackCount: parser.blankBackCount,
+      warning: aiWarning ?? parserWarning(parser),
+      droppedImageCount: parser.droppedImageCount,
+      coloredTextPageCount,
+      expiredNotionImageCount: parser.expiredNotionImageCount,
+      missingLocalImageCount: parser.missingLocalImageCount,
+      plainTextFallbackImageCount: parser.plainTextFallbackImageCount,
+      emptyBackCount: parser.emptyBackCount,
+      parsePath: parser.parsePathSignature(),
+      engine: 'parser',
+      score: scoreCandidateDeck(
+        parser.payload.flatMap((deck) => deck.cards),
+        allFiles.reduce(
+          (sum, f) => sum + (f.size ?? f.contents?.length ?? 0),
+          0
+        )
+      ),
+      inducedRule: shippedInducedRule(
+        parser.inducedRule,
+        parser.totalCardCount()
+      ),
+      guidEntries: parser.uploadIdentityEntries,
+      uploadIdentityStats: uploadIdentityStatsFor(input, parser),
+      needsIndividualBuild: false,
+      emptyReason:
+        parser.totalCardCount() === 0 ? parser.emptyDeckReason() : undefined,
+      rescueCandidates:
+        parser.totalCardCount() === 0 ? parser.rescueCandidates : undefined,
+    },
+    input,
+    ai
+  );
 }
