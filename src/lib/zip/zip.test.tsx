@@ -1853,6 +1853,26 @@ describe('ZipHandler photo read caps', () => {
     });
   });
 
+  it.each([
+    ['a free uploader with the image quiz on', false, quizSettings],
+    [
+      'a paying uploader with the image quiz off',
+      true,
+      () => new CardOption({ 'image-quiz-html-to-anki': 'false' }),
+    ],
+  ])('takes no photo read for %s', async (_who, paying, settings) => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockClear();
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 1, perMonth: 10 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await handler.build(threePhotos(), paying, settings(), makeSpillDir());
+
+    expect(convert).not.toHaveBeenCalled();
+    expect(handler.keptUnreadPhotos).toBe(false);
+    expect(photoReads.notice()).toBeNull();
+  });
+
   it('keeps the photos past the per-zip cap in the deck as plain images', async () => {
     const convert = vi.mocked(convertImageToHTML);
     convert.mockClear();
