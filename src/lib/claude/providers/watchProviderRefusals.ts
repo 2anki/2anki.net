@@ -23,6 +23,7 @@ export function watchProviderRefusals(
   return {
     id: provider.id,
     cardModel: provider.cardModel,
+    cardInstructions: provider.cardInstructions,
     writeChunkCards: (request) =>
       noticingRefusal(() => provider.writeChunkCards(request), onRefused),
     readPdfPage: (request) =>

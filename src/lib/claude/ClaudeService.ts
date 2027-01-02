@@ -121,10 +121,19 @@ export const CONVERSION_MODEL = ANTHROPIC_CARD_MODEL;
 // A digest of the system prompt. Folded into the cache key so any edit to
 // SYSTEM_PROMPT (a prompt bump) changes every key and retires the cached decks
 // the previous prompt produced — no manual version bump, no stale output.
-export const PROMPT_VERSION = createHash('sha256')
-  .update(SYSTEM_PROMPT)
-  .digest('hex')
-  .slice(0, 12);
+export const PROMPT_VERSION = promptDigest(SYSTEM_PROMPT);
+
+function promptDigest(prompt: string): string {
+  return createHash('sha256').update(prompt).digest('hex').slice(0, 12);
+}
+
+export function promptVersionFor(
+  provider: Pick<CardModelProvider, 'cardInstructions'>
+): string {
+  return provider.cardInstructions == null
+    ? PROMPT_VERSION
+    : promptDigest(`${SYSTEM_PROMPT}\n\n${provider.cardInstructions}`);
+}
 
 export const EMPTY_CONTENT_USER_MESSAGE =
   "The AI couldn't find any content to turn into flashcards in this Notion page. The page looks empty or only contains layout elements like buttons or placeholders. Try adding headings with explanations, toggle lists, or question-and-answer text, then convert again.";
@@ -2266,7 +2275,7 @@ async function generateTextDeckInfo(
       isPaying: options?.isPaying,
       provider: provider.id,
       model: provider.cardModel,
-      promptVersion: PROMPT_VERSION,
+      promptVersion: promptVersionFor(provider),
       documentDeckName,
     },
     compute,

@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 import fs from 'node:fs';
 
+import { OPENAI_CARD_INSTRUCTIONS } from './openaiCardInstructions';
+
 const email = vi.hoisted(() => ({ sendOpsAlertEmail: vi.fn() }));
 
 vi.mock('../../../services/events/track', () => ({ track: vi.fn() }));
@@ -33,7 +35,7 @@ vi.mock('../../../services/events/eventsSinkInstance', async () =>
   (await import('../../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
-import { PROMPT_VERSION, generateDeckInfo } from '../ClaudeService';
+import { promptVersionFor, generateDeckInfo } from '../ClaudeService';
 import { buildConversionCacheKey } from '../conversionResultCache';
 import { resetAiBudgetEdge } from '../../../test/fakes/aiBudgetEdge';
 import { storedAiProviderChoices } from '../../../test/fakes/aiProviderChoices';
@@ -245,7 +247,9 @@ describe('the card-writing calls of an account that picked OpenAI', () => {
         mediaFiles: [],
         provider: 'openai',
         model: 'gpt-6.2-sol',
-        promptVersion: PROMPT_VERSION,
+        promptVersion: promptVersionFor({
+          cardInstructions: OPENAI_CARD_INSTRUCTIONS,
+        }),
       })
     );
   });
