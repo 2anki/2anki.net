@@ -5,8 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AccountPage from './AccountPage';
 
-function openAccount(path = '/account') {
-  let withdrawn = false;
+function openAccount(path = '/account', recovery = false) {
+  let singleProvider = recovery;
+  let chosen = recovery ? 'openai' : null;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
@@ -26,13 +27,17 @@ function openAccount(path = '/account') {
             email_verified: true,
           },
           aiProviders: {
-            offered: withdrawn ? ['anthropic'] : ['anthropic', 'openai'],
-            chosen: null,
+            offered: singleProvider ? ['anthropic'] : ['anthropic', 'openai'],
+            chosen,
           },
         });
       }
       if (url.includes('users/ai-provider')) {
-        withdrawn = true;
+        singleProvider = true;
+        if (recovery) {
+          chosen = 'anthropic';
+          return Response.json({ offered: ['anthropic'], chosen });
+        }
         return Response.json(
           { code: 'ai_provider_not_offered' },
           { status: 400 }
@@ -79,6 +84,19 @@ describe('Account page session updates', () => {
         'That provider is no longer available. You’re still using Anthropic.'
       )
     ).toBeVisible();
+  });
+
+  it('confirms a successful switch to the only remaining provider after hiding the picker', async () => {
+    openAccount('/account', true);
+    fireEvent.click(await screen.findByRole('radio', { name: /Claude/ }));
+    expect(
+      await screen.findByText(
+        'Saved. Anthropic writes your AI cards from now on.'
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'AI provider' })
+    ).toBeNull();
   });
 
   it.each([

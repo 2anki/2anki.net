@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import CheckIcon from '../../../components/icons/CheckIcon';
@@ -66,6 +73,16 @@ export function AiProviderPicker({
   const saving = saveState.status === 'saving';
   const optionRefs = useRef(new Map<AiProviderId, HTMLButtonElement>());
 
+  // An older page can receive its response after a newer page has saved.
+  // Only the active picker can publish a choice to the shared session.
+  const active = useRef(false);
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (saveState.status !== 'saved') return;
     const timer = setTimeout(() => setSaveState({ status: 'idle' }), 3500);
@@ -76,18 +93,26 @@ export function AiProviderPicker({
     ? null
     : (stored ?? 'anthropic');
 
-  // A refresh after a refusal can remove the last alternative. Keep the
-  // outcome visible without offering a choice the server no longer supports.
+  const saved = saveState.status === 'saved' && saveState.id === current;
+  // A later read can confirm a choice that failed here, for example when
+  // the provider returns and the user selects it in another tab.
+  if (
+    (saveState.status === 'not_offered' || saveState.status === 'failed') &&
+    saveState.id === current
+  ) {
+    setSaveState({ status: 'idle' });
+  }
+
+  // The refreshed list can lose its last alternative on refusal or recovery.
+  // Keep the outcome visible even after the controls go away.
   if (!aiProviderPickerShown(aiProviders)) {
-    if (
-      saveState.status !== 'not_offered' ||
-      current == null ||
-      !offered.includes(current)
-    )
-      return null;
+    if (current == null || !offered.includes(current)) return null;
+    if (!saved && saveState.status !== 'not_offered') return null;
     return (
       <div role="status" className={pickerStyles.rowDescription}>
-        {t('aiProvider.withdrawn', { provider: aiProviderCompany(current) })}
+        {t(saved ? 'aiProvider.saved' : 'aiProvider.withdrawn', {
+          provider: aiProviderCompany(current),
+        })}
       </div>
     );
   }
@@ -98,6 +123,14 @@ export function AiProviderPicker({
     const result = await get2ankiApi()
       .setAiProvider(id)
       .catch(() => 'failed' as const);
+    if (
+      !active.current ||
+      queryClient.getQueryData<UserLocals>(['userLocals'])?.user?.id !== userId
+    ) {
+      // Let the server settle the session without applying this stale response.
+      queryClient.invalidateQueries({ queryKey: ['userLocals'] });
+      return;
+    }
     setSaveState({ status: result, id });
     if (result === 'failed') return;
     if (result === 'saved') {
@@ -130,7 +163,6 @@ export function AiProviderPicker({
     choose(next);
   };
 
-  const saved = saveState.status === 'saved' && saveState.id === current;
   const statusText = () => {
     if (saving) return t('aiProvider.saving');
     if (saved) {

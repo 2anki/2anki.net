@@ -42,23 +42,34 @@ function CachedPicker({ initial }: { readonly initial: AiProvidersSession }) {
     enabled: false,
   });
   return (
-    <AiProviderPicker userId={data.user.id} aiProviders={data.aiProviders} />
+    <AiProviderPicker
+      key={data.user.id}
+      userId={data.user.id}
+      aiProviders={data.aiProviders}
+    />
   );
 }
 
 function renderPicker(aiProviders: AiProvidersSession) {
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-  render(
+  const tree = (key: number) => (
     <QueryClientProvider client={queryClient}>
-      <CachedPicker initial={aiProviders} />
+      <CachedPicker key={key} initial={aiProviders} />
     </QueryClientProvider>
   );
+  const { rerender } = render(tree(0));
   return {
     invalidate,
+    remount: () => rerender(tree(1)),
+    session: () => queryClient.getQueryData(['userLocals']),
     refresh: (session: AiProvidersSession, userId = 1) =>
       queryClient.setQueryData(['userLocals'], {
-        user: { id: userId },
+        user: {
+          id: userId,
+          chat_consent_at: null,
+          chat_consent_provider: null,
+        },
         aiProviders: session,
       }),
   };
@@ -241,6 +252,52 @@ describe('AiProviderPicker', () => {
     expect(providerPuts()).toHaveLength(2);
   });
 
+  it('ignores an old page response after a new page has saved a different choice', async () => {
+    const { refresh, remount, invalidate, session } = renderPicker(TWO_OFFERED);
+    let finish: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        })
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+    await waitFor(() => expect(providerPuts()).toHaveLength(1));
+
+    refresh({ ...TWO_OFFERED, chosen: 'openai' });
+    remount();
+    expect(screen.getByRole('radio', { name: 'OpenAI' })).toBeChecked();
+    const claude = screen.getByRole('radio', { name: /Claude/ });
+    fireEvent.click(claude);
+    await waitFor(() => expect(claude).toBeChecked());
+    finish(jsonResponse(200, { ...TWO_OFFERED, chosen: 'openai' }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+    expect(session()).toMatchObject({ aiProviders: { chosen: 'anthropic' } });
+    expect(claude).toBeChecked();
+  });
+
+  it('does not put a previous user’s saved choice or consent in a replacement session', async () => {
+    const { refresh, invalidate, session } = renderPicker(TWO_OFFERED);
+    let finish: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        })
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+    await waitFor(() => expect(providerPuts()).toHaveLength(1));
+    refresh({ ...TWO_OFFERED, chosen: 'anthropic' }, 2);
+    finish(jsonResponse(200, { ...TWO_OFFERED, chosen: 'openai' }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalled());
+    expect(session()).toMatchObject({
+      user: { id: 2, chat_consent_at: null, chat_consent_provider: null },
+      aiProviders: { chosen: 'anthropic' },
+    });
+    expect(screen.getByRole('radio', { name: /Claude/ })).toBeChecked();
+    expect(trackedEvents()).toEqual([]);
+  });
+
   it('saves a pick, says so, records the event and refreshes the session', async () => {
     const { invalidate } = renderPicker(TWO_OFFERED);
 
@@ -300,6 +357,23 @@ describe('AiProviderPicker', () => {
       screen.getByRole('radio', { name: /Claude \(Anthropic\)/ })
     ).toHaveAttribute('aria-checked', 'true');
     expect(trackedEvents()).toEqual([]);
+  });
+
+  it('clears a refusal when a new session confirms the option was restored and chosen', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(400, { code: 'ai_provider_not_offered' })
+    );
+    const { refresh } = renderPicker(TWO_OFFERED);
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+    await screen.findByText(/Pick another one/);
+    refresh({ offered: ['anthropic'], chosen: null });
+    await screen.findByText(/still using Anthropic/);
+    refresh({ ...TWO_OFFERED, chosen: 'openai' });
+    expect(await screen.findByRole('radio', { name: 'OpenAI' })).toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'OpenAI writes your AI cards.'
+    );
+    expect(screen.queryByText(/Pick another one/)).toBeNull();
   });
 
   it('says the save failed when the request does not go through', async () => {
