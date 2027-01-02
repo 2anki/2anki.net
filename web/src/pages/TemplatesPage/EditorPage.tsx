@@ -1,9 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import { AiProviderRefusal } from '../../components/AiProviderRefusal/AiProviderRefusal';
 import {
   AIChatMessage,
   AnkiNoteType,
@@ -258,7 +266,7 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
   const paying = isPayingUser(userLocals?.locals);
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
 
   const onSubmit = async () => {
     setBusy(true);
@@ -268,9 +276,11 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
       onGenerated(result.starter);
     } catch (error) {
       setError(
-        isAiProviderUnavailable(error)
-          ? t('chat:errors.aiProviderUnavailable')
-          : t('templates.couldNotGenerateShort')
+        isAiProviderUnavailable(error) ? (
+          <AiProviderRefusal />
+        ) : (
+          t('templates.couldNotGenerateShort')
+        )
       );
     } finally {
       setBusy(false);
@@ -368,7 +378,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
   const [chatHistory, setChatHistory] = useState<AIChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
-  const [chatError, setChatError] = useState<string | null>(null);
+  const [chatError, setChatError] = useState<ReactNode>(null);
   const [lastAttempt, setLastAttempt] = useState<{
     instruction: string;
     history: AIChatMessage[];
@@ -511,11 +521,12 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       ]);
       setLastAttempt(null);
     } catch (error) {
-      setChatError(
-        isAiProviderUnavailable(error)
-          ? t('chat:errors.aiProviderUnavailable')
-          : t('templates.claudeNoResponse')
-      );
+      if (isAiProviderUnavailable(error)) {
+        setChatError(<AiProviderRefusal />);
+        setLastAttempt(null);
+      } else {
+        setChatError(t('templates.claudeNoResponse'));
+      }
     } finally {
       setChatBusy(false);
     }

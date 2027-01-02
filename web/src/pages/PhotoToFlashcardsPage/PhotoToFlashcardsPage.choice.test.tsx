@@ -621,7 +621,9 @@ describe('PhotoToFlashcardsPage choices', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Make 1 card' }));
 
       expect(
-        await screen.findByText('Something broke on our end.')
+        await screen.findByText(
+          'Something broke on our end. Try again in a moment.'
+        )
       ).toBeInTheDocument();
       expect(
         screen.getByRole('radio', { name: /A sentence card/ })

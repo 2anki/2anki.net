@@ -886,7 +886,7 @@ describe('PhotoToFlashcardsPage', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/Couldn't read the cards from this photo/)
+          screen.getByText("Couldn't read this photo. Try again.")
         ).toBeTruthy();
       });
       expect(

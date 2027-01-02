@@ -46,6 +46,21 @@ function refuseWithProviderUnavailable() {
   );
 }
 
+function refuseWithUnknownCode() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: 'something_new',
+          message: 'Raw English server text',
+        }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
+      )
+    )
+  );
+}
+
 function convertOnePhoto() {
   render(
     <QueryClientProvider
@@ -89,5 +104,30 @@ describe('PhotoToFlashcardsPage when the picked AI provider is not offered', () 
 
     expect(await screen.findByText(GERMAN_REFUSAL)).toBeInTheDocument();
     expect(screen.queryByText(SERVER_ENGLISH)).toBeNull();
+  });
+
+  it('links the refusal to the account page in the reader language', async () => {
+    refuseWithProviderUnavailable();
+
+    convertOnePhoto();
+
+    await screen.findByText(GERMAN_REFUSAL);
+    expect(screen.getByRole('link', { name: 'Konto' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
+  });
+
+  it('shows a localized generic error for an error code the page does not know', async () => {
+    refuseWithUnknownCode();
+
+    convertOnePhoto();
+
+    expect(
+      await screen.findByText(
+        'Bei uns ist etwas schiefgelaufen. Versuch es gleich erneut.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Raw English server text')).toBeNull();
   });
 });
