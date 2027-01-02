@@ -215,7 +215,6 @@ describe('PUT /api/users/ai-provider', () => {
   });
 
   it('stores a built provider for the ops owner while its flag is off', async () => {
-    onlyBuiltProviders('anthropic', 'openai');
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
     const owner = await addAccount(null, OPS_OWNER_EMAIL);
 
@@ -232,7 +231,6 @@ describe('PUT /api/users/ai-provider', () => {
   });
 
   it('refuses another account that claims the ops owner in its request', async () => {
-    onlyBuiltProviders('anthropic', 'openai');
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
     const opsOwner = await addAccount(null, OPS_OWNER_EMAIL);
     const owner = await addAccount('anthropic');
@@ -345,7 +343,6 @@ describe('aiProviders in GET /api/users/debug/locals', () => {
   ])(
     'lists $offered for $who while a built provider has its flag off',
     async ({ email, offered, ops }) => {
-      onlyBuiltProviders('anthropic', 'openai');
       vi.stubEnv('OPENAI_API_KEY', 'sk-test');
       const owner = await addAccount(null, email);
 

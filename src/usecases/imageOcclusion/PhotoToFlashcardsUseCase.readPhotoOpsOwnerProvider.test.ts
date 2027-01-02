@@ -38,6 +38,7 @@ import {
   onlyBuiltProviders,
   restoreBuiltProviders,
 } from '../../test/fakes/builtCardModelProviders';
+import { captureProviderRequests } from '../../test/fakes/providerRequests';
 import { PhotoToFlashcardsUseCase } from './PhotoToFlashcardsUseCase';
 
 const USER = 61;
@@ -139,5 +140,26 @@ describe('reading a photo for its options on a built provider whose flag is off'
     ).rejects.toBeInstanceOf(AiProviderUnavailableError);
 
     expect(photoCalls).toEqual(['anthropic']);
+  });
+
+  it('asks OpenAI itself for the cards and the options, never Anthropic, for the ops owner', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+    storedAiProviderChoices.set(USER, 'openai');
+    const requests = captureProviderRequests(
+      { text: NO_CARDS },
+      { text: PHOTO_READ }
+    );
+
+    const outcome = await new PhotoToFlashcardsUseCase().executeOrOfferChoices(
+      photo
+    );
+
+    expect(outcome).toMatchObject({
+      kind: 'needs_choice',
+      choices: { seen: 'A diagram of a leaf.' },
+    });
+    expect(requests.openai.requests).toHaveLength(2);
+    expect(requests.elsewhere).toEqual([]);
   });
 });

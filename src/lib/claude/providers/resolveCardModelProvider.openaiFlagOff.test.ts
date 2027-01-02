@@ -34,7 +34,10 @@ vi.mock('../../../services/events/eventsSinkInstance', async () =>
 );
 
 import { resetAiBudgetEdge } from '../../../test/fakes/aiBudgetEdge';
-import { storedAiProviderChoices } from '../../../test/fakes/aiProviderChoices';
+import {
+  storedAccountEmails,
+  storedAiProviderChoices,
+} from '../../../test/fakes/aiProviderChoices';
 import {
   createOpenAIEdge,
   type OpenAIEdge,
@@ -43,6 +46,7 @@ import {
   makePdfPageDir,
   openaiWireSurfaces,
 } from '../../../test/openaiWireSurfaces';
+import { OPS_OWNER_EMAIL } from '../../ops/opsOwner';
 import { reservedCreditsFor } from '../aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import { __resetProviderOutOfCreditAlertsForTests } from './providerOutOfCreditAlert';
@@ -138,6 +142,39 @@ describe('an account that stored OpenAI while the OpenAI flag is off', () => {
           .mock.calls.filter(([event]) => event === 'ai_usage_recorded')
       ).toEqual([]);
       expect(email.sendOpsAlertEmail).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(surfaces)(
+    '$name of the ops owner writes through OpenAI, unstored, and never through Anthropic',
+    async (surface) => {
+      storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+
+      await Promise.allSettled([surface.run()]);
+
+      expect(openai.requests.length).toBeGreaterThan(0);
+      expect(openai.requests.every((body) => body.store === false)).toBe(true);
+      expect(anthropicRequests).toEqual([]);
+      expect(reservedCreditsFor(USER)).toBe(0);
+      expect(
+        vi
+          .mocked(track)
+          .mock.calls.find(([event]) => event === 'ai_usage_recorded')?.[1]
+      ).toMatchObject({ userId: USER, props: { provider: 'openai' } });
+    }
+  );
+
+  it.each(surfaces)(
+    '$name of an account with another address is refused before any request',
+    async (surface) => {
+      storedAccountEmails.set(USER, 'learner@example.com');
+
+      await expect(surface.run()).rejects.toBeInstanceOf(
+        AiProviderUnavailableError
+      );
+
+      expect(openai.requests).toEqual([]);
+      expect(anthropicRequests).toEqual([]);
     }
   );
 });

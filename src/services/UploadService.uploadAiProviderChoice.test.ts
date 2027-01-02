@@ -86,6 +86,10 @@ import {
   onlyBuiltProviders,
   restoreBuiltProviders,
 } from '../test/fakes/builtCardModelProviders';
+import {
+  REJECTED_400,
+  captureProviderRequests,
+} from '../test/fakes/providerRequests';
 import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProviderUnavailableError';
 import { track } from './events/track';
@@ -293,6 +297,7 @@ describe('an upload from the ops owner who picked a built provider with its flag
   afterEach(() => {
     restoreBuiltProviders();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     __resetFeatureFlagModuleForTests();
   });
@@ -318,4 +323,39 @@ describe('an upload from the ops owner who picked a built provider with its flag
     },
     20_000
   );
+
+  it.each<{ fileName: string; body: Record<string, string> }>([
+    { fileName: 'notes.md', body: { 'claude-ai-flashcards': 'true' } },
+    { fileName: 'slide.png', body: {} },
+  ])(
+    'sends $fileName to OpenAI itself, never Anthropic',
+    async ({ fileName, body }) => {
+      restoreBuiltProviders();
+      const requests = captureProviderRequests(REJECTED_400);
+
+      await upload({ subscriber: true }, fileName, body);
+
+      await vi.waitFor(() => expect(requests.openai.requests).toHaveLength(1), {
+        timeout: 15_000,
+      });
+      expect(requests.elsewhere).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+    },
+    20_000
+  );
+
+  it('refuses the same upload from any other account before any request', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(OWNER, 'learner@example.com');
+    const requests = captureProviderRequests();
+
+    const { res } = await upload({ subscriber: true }, 'notes.md', {
+      'claude-ai-flashcards': 'true',
+    });
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  });
 });

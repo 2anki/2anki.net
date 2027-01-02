@@ -54,6 +54,10 @@ import {
   onlyBuiltProviders,
   restoreBuiltProviders,
 } from '../../test/fakes/builtCardModelProviders';
+import {
+  REJECTED_400,
+  captureProviderRequests,
+} from '../../test/fakes/providerRequests';
 import { buildTextPdf } from '../../test/fakes/textPdf';
 
 const OWNER = 4242;
@@ -149,6 +153,7 @@ afterEach(() => {
   restoreBuiltProviders();
   __resetFeatureFlagModuleForTests();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -189,5 +194,28 @@ describe('retrying a PDF with its password on a built provider whose flag is off
       message: AI_PROVIDER_UNAVAILABLE_MESSAGE,
     });
     expect(fakeProviderCalls).toEqual([]);
+  });
+
+  it('asks OpenAI itself and never Anthropic for the ops owner', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    const requests = captureProviderRequests(REJECTED_400);
+
+    await retryPdfWithClaudeCards();
+
+    expect(requests.openai.requests).toHaveLength(1);
+    expect(requests.openai.requests[0]).toMatchObject({ store: false });
+    expect(requests.elsewhere).toEqual([]);
+  });
+
+  it('answers any other account 409 with nothing sent to OpenAI', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(OWNER, 'learner@example.com');
+    const requests = captureProviderRequests();
+
+    const { status } = await retryPdfWithClaudeCards();
+
+    expect(status).toBe(409);
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
   });
 });

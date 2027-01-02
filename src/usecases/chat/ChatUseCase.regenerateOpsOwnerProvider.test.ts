@@ -40,6 +40,7 @@ import {
   onlyBuiltProviders,
   restoreBuiltProviders,
 } from '../../test/fakes/builtCardModelProviders';
+import { captureProviderRequests } from '../../test/fakes/providerRequests';
 import { ChatUseCase } from './ChatUseCase';
 
 const USER = 61;
@@ -115,5 +116,31 @@ describe('regenerating a chat reply on a built provider whose flag is off', () =
     );
 
     expect(fakeProviderCalls).toEqual([]);
+  });
+
+  it('asks OpenAI itself and never Anthropic for the ops owner', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+    const requests = captureProviderRequests({ text: 'New reply' });
+    const regenerate = await answeredConversation();
+
+    await regenerate();
+
+    expect(requests.openai.requests).toHaveLength(1);
+    expect(requests.openai.requests[0]).toMatchObject({ store: false });
+    expect(requests.elsewhere).toEqual([]);
+  });
+
+  it('sends nothing to OpenAI for any other account', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(USER, 'learner@example.com');
+    const requests = captureProviderRequests();
+    const regenerate = await answeredConversation();
+
+    await expect(regenerate()).rejects.toBeInstanceOf(
+      AiProviderUnavailableError
+    );
+
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
   });
 });

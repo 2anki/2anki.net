@@ -49,6 +49,10 @@ import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
 } from '../../lib/featureFlags/getFeatureFlag';
+import {
+  REJECTED_400,
+  captureProviderRequests,
+} from '../../test/fakes/providerRequests';
 import { OPS_OWNER_EMAIL } from '../../lib/ops/opsOwner';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
@@ -260,6 +264,38 @@ describe('a zip from the ops owner who picked a built provider with its flag off
     expect([...new Set(fakeProviderCalls)]).toEqual([call]);
     expect(modelCalls).toEqual([]);
   });
+
+  it.each([
+    { name: 'notes for AI cards', run: uploadZipOfNotesForClaudeCards },
+    { name: 'image-quiz photos', run: uploadZipOfQuizPhotos },
+  ])('sends $name to OpenAI itself, never Anthropic', async ({ run }) => {
+    restoreBuiltProviders();
+    const requests = captureProviderRequests(REJECTED_400, REJECTED_400);
+
+    await Promise.allSettled([run()]);
+
+    expect(requests.openai.requests.length).toBeGreaterThan(0);
+    expect(requests.elsewhere).toEqual([]);
+  });
+
+  it.each([
+    { name: 'notes for AI cards', run: uploadZipOfNotesForClaudeCards },
+    { name: 'image-quiz photos', run: uploadZipOfQuizPhotos },
+  ])(
+    'refuses $name of any other account before any request',
+    async ({ run }) => {
+      restoreBuiltProviders();
+      storedAccountEmails.set(USER, 'learner@example.com');
+      const requests = captureProviderRequests();
+
+      await expect(run()).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+      expect(requests).toMatchObject({
+        openai: { requests: [] },
+        elsewhere: [],
+      });
+    }
+  );
 });
 
 describe('a zip of image-quiz photos from an account that picked an AI provider', () => {
