@@ -364,6 +364,30 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain(line.replace('??', '||'));
   });
 
+  it('separates regex fallbacks from division and handles escaped delimiters', () => {
+    const first =
+      '<P>(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) => parts.length / 2';
+    const second = '<P>(x: P, re = /\\<[)]/) => x';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front:
+              '<ul><li>' +
+              first +
+              '</li><li>' +
+              first.replace('??', '||') +
+              '</li></ul>',
+            back: '<ul><li>' + second + '</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(first);
+    expect(container.textContent).toContain(first.replace('??', '||'));
+    expect(container.textContent).toContain(second);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
