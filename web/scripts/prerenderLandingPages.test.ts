@@ -31,6 +31,10 @@ import { ANSWERS_PAGES } from '../src/pages/AnswersPage/answersConfig';
 import { CONVERT_LANDING_PAGES } from '../src/pages/ConvertLandingPage/convertLandingConfig';
 import { CONVERT_HUB_GROUPS } from '../src/pages/ConvertHubPage/convertHubGroups';
 import { FALLBACK_PASS_PRICES } from '../src/pages/PricingPage/payment.links';
+import {
+  listConversionStarters,
+  listEditorStarters,
+} from '../../src/services/starters';
 
 let buildDir: string;
 
@@ -709,6 +713,46 @@ describe('emitMetaOnlyPages', () => {
     expect(countMatches(html, /<meta\s+property="og:title"/g)).toBe(1);
     expect(countMatches(html, /<meta\s+property="og:url"/g)).toBe(1);
     expect(countMatches(html, /<meta\s+name="twitter:title"/g)).toBe(1);
+  });
+
+  it('prerenders every listed note type name and description on /templates', () => {
+    emitMetaOnlyPages(buildDir);
+    const html = readFileSync(
+      join(buildDir, 'templates', 'index.html'),
+      'utf8'
+    );
+    const body = html.slice(html.indexOf('<div id="root">'));
+    const seen = new Set<string>();
+    const listed = [
+      ...listConversionStarters(),
+      ...listEditorStarters(),
+    ].filter((starter) => {
+      if (!starter.id || seen.has(starter.id)) return false;
+      seen.add(starter.id);
+      return true;
+    });
+
+    expect(listed.length).toBeGreaterThan(0);
+    expect(html).toContain(
+      '<title>Anki note types: starter templates to import | 2anki</title>'
+    );
+    expect(html).toContain(
+      '<link rel="canonical" href="https://2anki.net/templates/">'
+    );
+    expect(body).toContain('Note types');
+    const sectionHeadings = Array.from(
+      body.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g),
+      (match) => match[1]
+    );
+    expect(sectionHeadings).toEqual([
+      'Community templates',
+      'Official 2anki templates',
+      'Starter note types',
+    ]);
+    for (const starter of listed) {
+      expect(body).toContain(escapeForHtml(starter.name));
+      expect(body).toContain(escapeForHtml(starter.description));
+    }
   });
 });
 

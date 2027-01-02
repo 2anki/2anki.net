@@ -214,7 +214,8 @@ describe('TemplatesPage', () => {
     getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
     renderPage();
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(2);
+    await screen.findByRole('searchbox');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
     for (const [name, fields] of [
       ['Clean Basic', 'Front · Back'],
       ['Modern Cloze', 'Text · Extra'],
@@ -308,7 +309,8 @@ describe('TemplatesPage', () => {
     });
     vi.mocked(templatesApi.getOfficialNoteTypes).mockResolvedValue([code]);
     renderPage();
-    expect(await screen.findAllByRole('listitem')).toHaveLength(3);
+    await screen.findByRole('searchbox');
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Language' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(
@@ -372,7 +374,8 @@ describe('TemplatesPage', () => {
       hiddenIds: [],
     });
     renderPage();
-    expect(await screen.findByText(sampleStarter.name)).toBeInTheDocument();
+    await screen.findByRole('searchbox');
+    expect(screen.getByText(sampleStarter.name)).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: /Private title/ })
     ).not.toBeInTheDocument();
@@ -406,7 +409,8 @@ describe('TemplatesPage', () => {
       hiddenIds: [],
     });
     renderPage();
-    expect(await screen.findByText(sampleStarter.name)).toBeInTheDocument();
+    await screen.findByRole('searchbox');
+    expect(screen.getByText(sampleStarter.name)).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: /source and license/i })
     ).not.toBeInTheDocument();
@@ -502,7 +506,8 @@ describe('TemplatesPage', () => {
   it('flips only the selected sample and keeps the answer out of DOM attributes', async () => {
     getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
     renderPage();
-    const first = within((await screen.findAllByRole('listitem'))[0]);
+    await screen.findByRole('searchbox');
+    const first = within(screen.getAllByRole('listitem')[0]);
     fireEvent.click(first.getByRole('button', { name: 'Show answer' }));
     const frame = first.getByTitle('Preview') as HTMLIFrameElement;
     const target = frame.contentWindow;

@@ -10,10 +10,12 @@ import {
   getOfficialNoteTypes,
   getUserTemplates,
 } from '../../lib/backend/templates';
-import { isCommunityTemplate } from '../../lib/isCommunityTemplate';
+import { featuredNoteTypeRank } from '../../lib/featuredNoteTypeIds';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './TemplatesPage.module.css';
 import { TemplateCard, TemplatePreset } from './components/TemplateCard';
+import { groupGalleryNoteTypes } from './galleryCollections';
+import galleryNoteTypes from './galleryNoteTypes.json';
 
 const categories = ['all', 'basic', 'cloze', 'language', 'medical'] as const;
 const moreCategories = [
@@ -58,51 +60,29 @@ function matchesSearch(
   return words.every((word) => text.includes(word));
 }
 
-// Keep common starting points available in the first row.
-const featured = [
-  'community-anking-io',
-  'community-prettify-dracula',
-  'community-french-delights',
-  'official-n2a-basic',
-  'official-material-basic',
-  'official-n2a-cloze',
-];
-function priority(id: string) {
-  const index = featured.indexOf(id);
-  return index === -1 ? featured.length : index;
-}
-
 async function loadCollections() {
   const [defaults, conversions, user] = await Promise.all([
     getDefaultNoteTypes(),
     getOfficialNoteTypes().catch(() => []),
     getUserTemplates().catch(() => ({ templates: [], hiddenIds: [] })),
   ]);
-  const seen = new Set<string>();
-  function unique(items: NoteTypeStarter[]) {
-    return items.filter((item) => {
-      if (!item?.id || seen.has(item.id)) return false;
-      seen.add(item.id);
-      return true;
-    });
-  }
-  const saved = unique(user.templates);
-  for (const id of user.hiddenIds) seen.add(id);
-  const published = unique(conversions);
-  const editor = unique(defaults);
-  return {
-    saved: saved.reverse(),
-    community: [...editor, ...published]
-      .filter(isCommunityTemplate)
-      .sort((a, b) => priority(a.id) - priority(b.id)),
-    starters: editor.filter((item) => !isCommunityTemplate(item)),
-    official: published
-      .filter((item) => !isCommunityTemplate(item))
-      .sort((a, b) => priority(a.id) - priority(b.id)),
-  };
+  return groupGalleryNoteTypes(defaults, conversions, user);
 }
 
 type Collections = Awaited<ReturnType<typeof loadCollections>>;
+
+const seededCollections = groupGalleryNoteTypes(
+  galleryNoteTypes.defaults,
+  galleryNoteTypes.official
+);
+seededCollections.community.sort(
+  (left, right) =>
+    featuredNoteTypeRank(left.id) - featuredNoteTypeRank(right.id)
+);
+seededCollections.official.sort(
+  (left, right) =>
+    featuredNoteTypeRank(left.id) - featuredNoteTypeRank(right.id)
+);
 
 export function TemplateLibrary({
   onPick,
@@ -209,9 +189,31 @@ export function TemplateLibrary({
   return (
     <>
       {!collections && !loadError && (
-        <p className={styles.loading} role="status">
-          {t('templates.loadingStarters')}
-        </p>
+        <>
+          {(
+            [
+              ['community', t('templates.communityTemplates')],
+              ['official', t('templates.officialTemplates')],
+              ['starters', t('templates.starterNoteTypes')],
+            ] as const
+          ).map(([key, title]) => {
+            const items = seededCollections[key];
+            if (!items.length) return null;
+            return (
+              <section key={key} className={styles.section}>
+                <h2 className={styles.sectionHeading}>{title}</h2>
+                <ul className={styles.list}>
+                  {items.map((starter) => (
+                    <li key={starter.id}>
+                      <p>{starter.name}</p>
+                      <p>{starter.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </>
       )}
 
       {loadError && (
