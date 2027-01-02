@@ -6,7 +6,11 @@ import {
 import { computeUsageCostUsd } from '../../src/lib/claude/pricing';
 import type { LoadedFixture } from './corpus';
 import { JUDGE_MAX_TOKENS, JUDGE_SYSTEM_PROMPT } from './judge';
-import { tokensForChars, worstCaseCallUsd } from './spendLedger';
+import {
+  providerCallHoldUsd,
+  tokensForChars,
+  worstCaseCallUsd,
+} from './spendLedger';
 
 const JOB_PART_CHARS = 3_000;
 const TYPICAL_CHUNK_OUTPUT_TOKENS = 4_000;
@@ -67,7 +71,8 @@ export function estimateRun(
             TYPICAL_CHUNK_OUTPUT_TOKENS
           )
         );
-        worstCaseUsd += worstCaseCallUsd(
+        worstCaseUsd += providerCallHoldUsd(
+          provider.id,
           provider.model,
           inputChars,
           CHUNK_MAX_TOKENS

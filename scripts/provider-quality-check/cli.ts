@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -38,7 +39,7 @@ function dollars(value: string | undefined, flag: string): number | undefined {
   return amount;
 }
 
-export function parseCliArgs(argv: string[], now: Date): CliOptions {
+export function parseCliArgs(argv: string[]): CliOptions {
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -64,20 +65,20 @@ export function parseCliArgs(argv: string[], now: Date): CliOptions {
   const totalUsd = dollars(values['max-usd-total'], '--max-usd-total');
   if (perProviderUsd != null) requested.perProviderUsd = perProviderUsd;
   if (totalUsd != null) requested.totalUsd = totalUsd;
-  const runId = now.toISOString().replace(/[:.]/g, '-');
   return {
     dryRun: values['dry-run'] ?? false,
     fixtureIds: list(values.fixtures),
     providerIds: providerIds?.filter(isProviderId),
     caps: resolveSpendCaps(requested),
     outDir: path.resolve(
-      values.out ?? path.join(os.tmpdir(), 'provider-quality-check', runId)
+      values.out ??
+        fs.mkdtempSync(path.join(os.tmpdir(), 'provider-quality-check-'))
     ),
   };
 }
 
 async function main(): Promise<number> {
-  const options = parseCliArgs(process.argv.slice(2), new Date());
+  const options = parseCliArgs(process.argv.slice(2));
   process.env.DATABASE_URL = UNREACHABLE_DATABASE;
   const { runQualityCheck } = await import('./run');
   const { cryptoRandomInt } = await import('./blinding');

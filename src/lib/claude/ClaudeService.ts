@@ -2170,6 +2170,8 @@ async function generateDocumentDeckInfo(
   );
 }
 
+// Only for the provider quality-check script's text path: it skips the size
+// refusal and the PDF image fallback, so never wire it into a request path.
 export function generateDeckInfoWithProvider(
   provider: CardModelProvider,
   ...args: Parameters<typeof generateDocumentDeckInfo>

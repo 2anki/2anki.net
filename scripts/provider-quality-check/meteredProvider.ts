@@ -4,11 +4,7 @@ import type {
   ChunkCardsRequest,
 } from '../../src/lib/claude/providers/CardModelProvider';
 import { computeUsageCostUsd } from '../../src/lib/claude/pricing';
-import {
-  inputOnlyCallUsd,
-  worstCaseCallUsd,
-  type SpendLedger,
-} from './spendLedger';
+import { providerCallHoldUsd, type SpendLedger } from './spendLedger';
 
 export interface MeteredUsage {
   calls: number;
@@ -55,19 +51,20 @@ export function meterProvider(
   async function writeChunkCards(
     request: ChunkCardsRequest
   ): Promise<CardModelReply> {
-    const chars = requestChars(request);
-    const hold = ledger.hold(
+    const holdUsd = providerCallHoldUsd(
       inner.id,
-      worstCaseCallUsd(inner.cardModel, chars, request.maxTokens)
+      inner.cardModel,
+      requestChars(request),
+      request.maxTokens
     );
+    const hold = ledger.hold(inner.id, holdUsd);
     totals.calls += 1;
     let reply: CardModelReply;
     try {
       reply = await inner.writeChunkCards(request);
     } catch (error) {
-      const inputUsd = inputOnlyCallUsd(inner.cardModel, chars);
-      totals.costUsd += inputUsd;
-      hold.settle(inputUsd);
+      totals.costUsd += holdUsd;
+      hold.settle(holdUsd);
       throw error;
     }
     const costUsd = computeUsageCostUsd(

@@ -1,8 +1,10 @@
+import { computeUsageCostUsd } from '../../src/lib/claude/pricing';
 import {
   SPEND_CEILINGS,
   SpendCapReachedError,
   createSpendLedger,
   resolveSpendCaps,
+  tokensForChars,
   worstCaseCallUsd,
 } from './spendLedger';
 
@@ -87,7 +89,26 @@ describe('resolveSpendCaps', () => {
 });
 
 describe('worstCaseCallUsd', () => {
-  it('prices the input by characters and the output at its maximum', () => {
-    expect(worstCaseCallUsd('claude-sonnet-5', 3_000_000, 100_000)).toBe(3);
+  it('prices the input by characters at the cache-write premium and the output at its maximum', () => {
+    expect(worstCaseCallUsd('claude-sonnet-5', 3_000_000, 100_000)).toBe(3.5);
+  });
+
+  it('holds at least what a call costs when its whole input is a cache write', () => {
+    const inputChars = 30_000;
+    const maxOutputTokens = 8_000;
+    const settled = computeUsageCostUsd('claude-sonnet-5', {
+      cache_creation_input_tokens: tokensForChars(inputChars),
+      output_tokens: maxOutputTokens,
+    });
+
+    expect(
+      worstCaseCallUsd('claude-sonnet-5', inputChars, maxOutputTokens)
+    ).toBeGreaterThanOrEqual(settled);
+    expect(settled).toBeGreaterThan(
+      computeUsageCostUsd('claude-sonnet-5', {
+        input_tokens: tokensForChars(inputChars),
+        output_tokens: maxOutputTokens,
+      })
+    );
   });
 });

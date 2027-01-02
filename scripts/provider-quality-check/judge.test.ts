@@ -2,12 +2,18 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import {
   JUDGE_MAX_TOKENS,
+  JUDGE_SYSTEM_PROMPT,
   JudgeReplyError,
+  buildJudgeMessage,
   createAnthropicJudge,
   parseJudgeReply,
   type JudgeClient,
 } from './judge';
-import { SpendCapReachedError, createSpendLedger } from './spendLedger';
+import {
+  SpendCapReachedError,
+  createSpendLedger,
+  worstCaseCallUsd,
+} from './spendLedger';
 
 const goodReply = JSON.stringify({
   correctness: 5,
@@ -99,5 +105,21 @@ describe('createAnthropicJudge', () => {
       SpendCapReachedError
     );
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('bills a failed call at its full worst-case hold', async () => {
+    const create = vi.fn().mockRejectedValue(new Error('overloaded'));
+    const client = { messages: { create } } as unknown as JudgeClient;
+    const ledger = createSpendLedger({ perProviderUsd: 2, totalUsd: 5 });
+    const judge = createAnthropicJudge(client, ledger);
+    const holdUsd = worstCaseCallUsd(
+      'claude-sonnet-5',
+      JUDGE_SYSTEM_PROMPT.length + buildJudgeMessage(request).length,
+      JUDGE_MAX_TOKENS
+    );
+
+    await expect(judge.score(request)).rejects.toThrow('overloaded');
+    expect(ledger.spentUsd('anthropic')).toBe(holdUsd);
+    expect(judge.usage().costUsd).toBe(holdUsd);
   });
 });

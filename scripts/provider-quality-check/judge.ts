@@ -3,11 +3,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { computeUsageCostUsd } from '../../src/lib/claude/pricing';
 import type { CardModelProviderId } from '../../src/lib/claude/providers/CardModelProvider';
 import { emptyUsage, type MeteredUsage } from './meteredProvider';
-import {
-  inputOnlyCallUsd,
-  worstCaseCallUsd,
-  type SpendLedger,
-} from './spendLedger';
+import { worstCaseCallUsd, type SpendLedger } from './spendLedger';
 
 export const RUBRIC = [
   {
@@ -154,10 +150,8 @@ export function createAnthropicJudge(
     async score(request) {
       const message = buildJudgeMessage(request);
       const chars = JUDGE_SYSTEM_PROMPT.length + message.length;
-      const hold = ledger.hold(
-        'anthropic',
-        worstCaseCallUsd(model, chars, JUDGE_MAX_TOKENS)
-      );
+      const holdUsd = worstCaseCallUsd(model, chars, JUDGE_MAX_TOKENS);
+      const hold = ledger.hold('anthropic', holdUsd);
       totals.calls += 1;
       let answer: Anthropic.Message;
       try {
@@ -168,9 +162,8 @@ export function createAnthropicJudge(
           messages: [{ role: 'user', content: message }],
         });
       } catch (error) {
-        const inputUsd = inputOnlyCallUsd(model, chars);
-        totals.costUsd += inputUsd;
-        hold.settle(inputUsd);
+        totals.costUsd += holdUsd;
+        hold.settle(holdUsd);
         throw error;
       }
       const costUsd = computeUsageCostUsd(answer.model, answer.usage);

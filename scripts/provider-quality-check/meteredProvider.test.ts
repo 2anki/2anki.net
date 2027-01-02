@@ -1,6 +1,12 @@
 import type { ChunkCardsRequest } from '../../src/lib/claude/providers/CardModelProvider';
 import { meterProvider } from './meteredProvider';
-import { SpendCapReachedError, createSpendLedger } from './spendLedger';
+import {
+  PROVIDER_INNER_ATTEMPTS,
+  SpendCapReachedError,
+  createSpendLedger,
+  providerCallHoldUsd,
+  worstCaseCallUsd,
+} from './spendLedger';
 import { createStubCardModelProvider } from './stubProviders';
 
 const request: ChunkCardsRequest = {
@@ -10,6 +16,16 @@ const request: ChunkCardsRequest = {
   maxTokens: 1_000,
   onText: () => undefined,
 };
+
+const holdFor = (providerId: string, model: string) =>
+  providerCallHoldUsd(
+    providerId,
+    model,
+    request.systemPrompt.length +
+      request.documentPart.length +
+      request.jobPart.length,
+    request.maxTokens
+  );
 
 describe('meterProvider', () => {
   it('counts the usage and cost, and hands the pipeline no usage to record', async () => {
@@ -46,7 +62,7 @@ describe('meterProvider', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('bills the input of a failed call', async () => {
+  it('bills a failed call at its full worst-case hold', async () => {
     const inner = createStubCardModelProvider('openai');
     vi.spyOn(inner, 'writeChunkCards').mockRejectedValue(new Error('timeout'));
     const ledger = createSpendLedger({ perProviderUsd: 2, totalUsd: 5 });
@@ -55,7 +71,56 @@ describe('meterProvider', () => {
     await expect(metered.provider.writeChunkCards(request)).rejects.toThrow(
       'timeout'
     );
-    expect(ledger.spentUsd('openai')).toBeGreaterThan(0);
+    expect(ledger.spentUsd('openai')).toBe(holdFor('openai', inner.cardModel));
+    expect(metered.usage().costUsd).toBe(holdFor('openai', inner.cardModel));
+  });
+
+  it('refuses the next call after a failure when the cap fits only one hold', async () => {
+    const inner = createStubCardModelProvider('openai');
+    const spy = vi
+      .spyOn(inner, 'writeChunkCards')
+      .mockRejectedValue(new Error('stream dropped'));
+    const capUsd = holdFor('openai', inner.cardModel) * 1.5;
+    const ledger = createSpendLedger({
+      perProviderUsd: capUsd,
+      totalUsd: capUsd,
+    });
+    const metered = meterProvider(inner, ledger);
+
+    await expect(metered.provider.writeChunkCards(request)).rejects.toThrow(
+      'stream dropped'
+    );
+    await expect(
+      metered.provider.writeChunkCards(request)
+    ).rejects.toBeInstanceOf(SpendCapReachedError);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds every inner attempt the provider can bill in one call', () => {
+    const chars =
+      request.systemPrompt.length +
+      request.documentPart.length +
+      request.jobPart.length;
+    const oneAttempt = worstCaseCallUsd('stub-openai', chars, 1_000);
+
+    expect(PROVIDER_INNER_ATTEMPTS.get('openai')).toBe(3);
+    expect(holdFor('openai', 'stub-openai')).toBeCloseTo(3 * oneAttempt, 10);
+    expect(holdFor('anthropic', 'stub-openai')).toBe(oneAttempt);
+  });
+
+  it('refuses an openai call whose inner attempts together would pass the cap', async () => {
+    const inner = createStubCardModelProvider('openai');
+    const spy = vi.spyOn(inner, 'writeChunkCards');
+    const capUsd = holdFor('anthropic', inner.cardModel) * 2;
+    const metered = meterProvider(
+      inner,
+      createSpendLedger({ perProviderUsd: capUsd, totalUsd: capUsd })
+    );
+
+    await expect(
+      metered.provider.writeChunkCards(request)
+    ).rejects.toBeInstanceOf(SpendCapReachedError);
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('refuses every other provider method', async () => {

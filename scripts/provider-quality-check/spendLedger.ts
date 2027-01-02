@@ -34,15 +34,25 @@ export function worstCaseCallUsd(
   maxOutputTokens: number
 ): number {
   return computeUsageCostUsd(model, {
-    input_tokens: tokensForChars(inputChars),
+    cache_creation_input_tokens: tokensForChars(inputChars),
     output_tokens: maxOutputTokens,
   });
 }
 
-export function inputOnlyCallUsd(model: string, inputChars: number): number {
-  return computeUsageCostUsd(model, {
-    input_tokens: tokensForChars(inputChars),
-  });
+// openaiCardModel.ts retries a call up to its MAX_ATTEMPTS (3) inside one
+// writeChunkCards while no text has arrived, and each attempt is billed.
+export const PROVIDER_INNER_ATTEMPTS = new Map<string, number>([
+  ['openai', 3],
+]);
+
+export function providerCallHoldUsd(
+  providerId: string,
+  model: string,
+  inputChars: number,
+  maxOutputTokens: number
+): number {
+  const attempts = PROVIDER_INNER_ATTEMPTS.get(providerId) ?? 1;
+  return attempts * worstCaseCallUsd(model, inputChars, maxOutputTokens);
 }
 
 export interface SpendHold {
