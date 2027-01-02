@@ -13,6 +13,7 @@ import {
   uploadAiSubjectOf,
   resolveCardModelProvider,
 } from './providers/resolveCardModelProvider';
+import { watchProviderRefusals } from './providers/watchProviderRefusals';
 import type { AiGiftMode } from './aiCredits/gift/giftBalance';
 import {
   AiCreditsExhaustedError,
@@ -366,12 +367,19 @@ export async function generateDeckInfoFromPdfImages(
   anonymousPassId?: number | null,
   aiGift?: AiGiftMode | null,
   boughtCredits?: boolean,
-  agreedAiProvider?: string
+  agreedAiProvider?: string,
+  onStoppedByProvider?: () => void
 ): Promise<DeckInfo[]> {
   const t0 = Date.now();
-  const provider = await resolveCardModelProvider(
-    uploadAiSubjectOf(userId ?? null, agreedAiProvider),
-    getAnthropicClient()
+  let stoppedByProvider = false;
+  const provider = watchProviderRefusals(
+    await resolveCardModelProvider(
+      uploadAiSubjectOf(userId ?? null, agreedAiProvider),
+      getAnthropicClient()
+    ),
+    () => {
+      stoppedByProvider = true;
+    }
   );
   await assertAiBudget({ userId, anonymousPassId, aiGift, boughtCredits });
   const images = resolvePageImages(htmlContent, context.mediaBaseDir);
@@ -433,5 +441,6 @@ export async function generateDeckInfoFromPdfImages(
     throw new EmptyContentError(EMPTY_CONTENT_UPLOAD_MESSAGE);
   }
 
+  if (stoppedByProvider) onStoppedByProvider?.();
   return deckInfo;
 }

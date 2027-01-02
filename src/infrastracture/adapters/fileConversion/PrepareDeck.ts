@@ -61,6 +61,7 @@ import {
   AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
   AI_CREDITS_PARTIAL_WARNING_CODE,
 } from '../../../lib/claude/aiCredits/uploadWarning';
+import { AiProviderUnavailableError } from '../../../lib/claude/providers/AiProviderUnavailableError';
 import {
   takeCreditPaidStop,
   type CreditPaidStop,
@@ -1496,6 +1497,10 @@ async function buildClaudeDeck(
     hasFieldMapping: fieldMapping != null,
   });
   const tClaude = Date.now();
+  const providerStop: {
+    refusal?: AiProviderUnavailableError;
+    chunksRefused: boolean;
+  } = { chunksRefused: false };
   const baseGenerateDeckInfoOptions = {
     isPaying: input.noLimits,
     userId: input.userId ?? null,
@@ -1507,6 +1512,9 @@ async function buildClaudeDeck(
     comprehensive: input.settings.aiComprehensive,
     conversionResultCache: getConversionResultCache(),
     tagWorkBudget: new TagWorkBudget(),
+    onStoppedByProvider: () => {
+      providerStop.chunksRefused = true;
+    },
   };
   const optionsForFile = (f: (typeof htmlFiles)[number]) =>
     pdfImageFallbackNames.has(f.name)
@@ -1518,7 +1526,7 @@ async function buildClaudeDeck(
           },
         }
       : { ...baseGenerateDeckInfoOptions, sourceFileName: f.name };
-  const generateForFile = (
+  const generateFileDeckInfo = (
     f: (typeof htmlFiles)[number],
     instructions?: string
   ) =>
@@ -1539,6 +1547,19 @@ async function buildClaudeDeck(
       fieldMapping,
       optionsForFile(f)
     ).then((decks) => withDeckStyle(decks, input.settings));
+  const generateForFile = async (
+    f: (typeof htmlFiles)[number],
+    instructions?: string
+  ): Promise<DeckInfo[]> => {
+    if (providerStop.refusal != null) return [];
+    try {
+      return await generateFileDeckInfo(f, instructions);
+    } catch (error) {
+      if (!(error instanceof AiProviderUnavailableError)) throw error;
+      providerStop.refusal = error;
+      return [];
+    }
+  };
 
   const {
     deckInfoArrays,
@@ -1612,6 +1633,7 @@ async function buildClaudeDeck(
   // An empty AI deck must never reach the Python exporter — a zero-card deck
   // throws PythonZeroCardsError and fails the whole upload.
   if (deckInfo.length === 0) {
+    if (providerStop.refusal != null && !tripped) throw providerStop.refusal;
     // A skipped file and nothing from the rest: the skipped file's reason
     // answers the upload, as it would have before files could be skipped.
     if (firstSkippedError != null && !tripped) throw firstSkippedError;
@@ -1662,19 +1684,29 @@ async function buildClaudeDeck(
   // and My decks names the file.
   const partOfFile = tripped && paidWithCredits(input);
   const stop = partOfFile ? takeCreditPaidStop(input.userId ?? null) : null;
+  const stoppedByProvider =
+    providerStop.refusal != null || providerStop.chunksRefused;
+  if (stoppedByProvider) {
+    console.info(
+      '[PrepareDeck] Claude branch: chosen AI provider stopped partway, shipping produced cards',
+      { refusedWholeFile: providerStop.refusal != null }
+    );
+  }
   return {
     name: getDeckFilename(packageName),
     apkg,
     apkgPath: exporter.savedApkgPath ?? undefined,
     deck: [],
     cardCount: claudeCardCount,
-    warning: partialCreditsWarning(partOfFile, stop) ?? creditsWarning,
-    failedFileWarnings: partOfFile
-      ? [
-          ...failedFileWarnings,
-          aiFileFailedWarning(input.name ?? deckName, partialFileReason(stop)),
-        ]
-      : failedFileWarnings,
+    warning:
+      partialCreditsWarning(partOfFile, stop) ??
+      creditsWarning ??
+      providerStoppedWarning(stoppedByProvider),
+    failedFileWarnings: withPartialFileWarning(
+      failedFileWarnings,
+      input.name ?? deckName,
+      partialFileReasonOf(partOfFile, stop, stoppedByProvider)
+    ),
     // The Claude branch returns deck: [], so a caller that scores from `deck`
     // measures nothing on every AI conversion. Scored here, where the cards
     // still exist.
@@ -1708,12 +1740,41 @@ function partialCreditsWarning(
   return AI_CREDITS_PARTIAL_WARNING_CODE;
 }
 
-function partialFileReason(
-  stop: CreditPaidStop | null
-): 'took_too_long' | 'stopped_early' | 'credits_ran_out' {
+type PartialFileReason = 'took_too_long' | 'stopped_early' | 'credits_ran_out';
+
+function partialFileReason(stop: CreditPaidStop | null): PartialFileReason {
   if (stop === 'took_too_long') return 'took_too_long';
   if (stop === 'stopped') return 'stopped_early';
   return 'credits_ran_out';
+}
+
+// The chosen provider refusing partway (out of its own credit, or switched
+// off) is told like a credit-paid stop: the deck covers only part of the file.
+function providerStoppedWarning(
+  stoppedByProvider: boolean
+): string | undefined {
+  return stoppedByProvider
+    ? AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE
+    : undefined;
+}
+
+function partialFileReasonOf(
+  partOfFile: boolean,
+  stop: CreditPaidStop | null,
+  stoppedByProvider: boolean
+): PartialFileReason | null {
+  if (partOfFile) return partialFileReason(stop);
+  if (stoppedByProvider) return 'stopped_early';
+  return null;
+}
+
+function withPartialFileWarning(
+  failedFileWarnings: string[],
+  fileName: string,
+  reason: PartialFileReason | null
+): string[] {
+  if (reason == null) return failedFileWarnings;
+  return [...failedFileWarnings, aiFileFailedWarning(fileName, reason)];
 }
 
 // Whether this upload's actual files will reach Claude, not merely whether an

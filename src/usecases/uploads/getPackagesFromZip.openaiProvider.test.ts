@@ -1,7 +1,14 @@
 import { vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
+import type express from 'express';
+
+const email = vi.hoisted(() => ({ sendOpsAlertEmail: vi.fn() }));
 
 vi.mock('../../services/events/track', () => ({ track: vi.fn() }));
+
+vi.mock('../../services/EmailService/EmailService', () => ({
+  getDefaultEmailService: () => email,
+}));
 
 vi.mock('../../data_layer', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
@@ -44,7 +51,14 @@ import {
 } from '../../test/fakes/aiProviderChoices';
 import { OPS_OWNER_EMAIL } from '../../lib/ops/opsOwner';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
-import { createOpenAIEdge, type OpenAIEdge } from '../../test/fakes/openaiEdge';
+import {
+  OUT_OF_CREDIT_429,
+  createOpenAIEdge,
+  type OpenAIEdge,
+} from '../../test/fakes/openaiEdge';
+import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
+import { __resetProviderOutOfCreditAlertsForTests } from '../../lib/claude/providers/providerOutOfCreditAlert';
+import { sendErrorResponse } from '../../routes/middleware/ErrorHandler';
 import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
@@ -72,6 +86,25 @@ async function routedFetch(
   if (url.startsWith('https://api.openai.com/')) return openai.fetch(url, init);
   anthropicRequests.push(url);
   return new Response('{}', { status: 500 });
+}
+
+function answer(err: Error): { status: number; body: unknown } {
+  const res = {
+    headersSent: false,
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn().mockReturnThis(),
+  };
+  sendErrorResponse(res as unknown as express.Response, err);
+  return {
+    status: res.status.mock.calls[0]?.[0] as number,
+    body: res.json.mock.calls[0]?.[0],
+  };
+}
+
+function usageRecorded() {
+  return vi
+    .mocked(track)
+    .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
 }
 
 function uploadZipOfQuizPhotos() {
@@ -117,6 +150,8 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
     openai = createOpenAIEdge();
     openai.answers.push({ text: IMAGE_QUIZ_HTML }, { text: IMAGE_QUIZ_HTML });
     anthropicRequests.length = 0;
+    __resetProviderOutOfCreditAlertsForTests();
+    email.sendOpsAlertEmail.mockReset().mockResolvedValue(undefined);
     vi.mocked(track).mockClear();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
@@ -199,6 +234,38 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
 
     expect(zipPhotoReadEdge.reserved).toHaveLength(1);
     expect(zipPhotoReadEdge.released).toEqual([]);
+  });
+
+  it('refuses the upload when OpenAI runs out of credit on a photo, charging the uploader nothing', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    openai.answers.length = 0;
+    openai.answers.push(
+      { text: IMAGE_QUIZ_HTML },
+      OUT_OF_CREDIT_429,
+      OUT_OF_CREDIT_429
+    );
+
+    const outcome = await uploadZipOfQuizPhotos().then(
+      () => null,
+      (error: unknown) => error
+    );
+
+    expect(outcome).toBeInstanceOf(AiProviderUnavailableError);
+    expect(answer(outcome as Error)).toEqual({
+      status: 409,
+      body: {
+        code: 'ai_provider_unavailable',
+        message:
+          "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page.",
+      },
+    });
+    expect(anthropicRequests).toEqual([]);
+    expect(
+      usageRecorded().filter(([, payload]) => payload?.userId === USER)
+    ).toEqual([]);
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(reservedCreditsFor(USER)).toBe(0);
+    expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   });
 });
 

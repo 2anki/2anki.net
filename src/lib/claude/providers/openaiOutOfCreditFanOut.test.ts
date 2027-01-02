@@ -82,6 +82,8 @@ function usageRecorded() {
     .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
 }
 
+const onStoppedByProvider = vi.fn();
+
 function convertLongDocument() {
   return generateDeckInfo(
     LONG_HTML,
@@ -91,7 +93,7 @@ function convertLongDocument() {
     undefined,
     undefined,
     undefined,
-    { userId: USER, agreedAiProvider: 'openai' }
+    { userId: USER, agreedAiProvider: 'openai', onStoppedByProvider }
   );
 }
 
@@ -106,7 +108,8 @@ function convertPdfPages() {
     undefined,
     undefined,
     undefined,
-    'openai'
+    'openai',
+    onStoppedByProvider
   );
 }
 
@@ -146,6 +149,7 @@ describe('an OpenAI conversion that fans out while OpenAI is out of credit', () 
     });
     storedAiProviderChoices.set(USER, 'openai');
     openai = createOpenAIEdge();
+    onStoppedByProvider.mockClear();
     vi.mocked(track).mockClear();
     email.sendOpsAlertEmail.mockReset().mockResolvedValue(undefined);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -237,7 +241,7 @@ describe('an OpenAI conversion that fans out while OpenAI is out of credit', () 
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('ships the chunks written before credit ran out, charging only those, with no error', async () => {
+  it('ships the chunks written before credit ran out, charging only those, and tells the caller it stopped partway', async () => {
     openai.answers.push(
       deckReply('What filters blood?'),
       ...Array.from({ length: CHUNK_COUNT * 2 }, () => OUT_OF_CREDIT_429)
@@ -246,6 +250,7 @@ describe('an OpenAI conversion that fans out while OpenAI is out of credit', () 
     const decks = await convertLongDocument();
 
     expect(cardCount(decks)).toBe(1);
+    expect(onStoppedByProvider).toHaveBeenCalledTimes(1);
     expect(openai.requests).toHaveLength(CHUNK_COUNT);
     expect(usageRecorded()).toHaveLength(1);
     expect(usageRecorded()[0]?.[1]).toMatchObject({
@@ -256,7 +261,7 @@ describe('an OpenAI conversion that fans out while OpenAI is out of credit', () 
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('ships the PDF pages read before credit ran out, charging only those, with no error', async () => {
+  it('ships the PDF pages read before credit ran out, charging only those, and tells the caller it stopped partway', async () => {
     openai.answers.push(
       deckReply('What filters blood?'),
       deckReply('What does the loop of Henle do?'),
@@ -266,9 +271,47 @@ describe('an OpenAI conversion that fans out while OpenAI is out of credit', () 
     const decks = await convertPdfPages();
 
     expect(cardCount(decks)).toBe(2);
+    expect(onStoppedByProvider).toHaveBeenCalledTimes(1);
     expect(openai.requests).toHaveLength(PAGE_COUNT);
     expect(usageRecorded()).toHaveLength(2);
     expect(reservedCreditsFor(USER)).toBe(0);
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['a long document', convertLongDocument, CHUNK_COUNT],
+    ['a scanned PDF', convertPdfPages, PAGE_COUNT],
+  ])(
+    'does not say %s stopped partway when OpenAI answered every request',
+    async (_label, convert, requestCount) => {
+      openai.answers.push(
+        ...Array.from({ length: requestCount }, (_, i) =>
+          deckReply(`Question ${i}`)
+        )
+      );
+
+      const decks = await convert();
+
+      expect(cardCount(decks)).toBe(requestCount);
+      expect(onStoppedByProvider).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['a long document', convertLongDocument, CHUNK_COUNT],
+    ['a scanned PDF', convertPdfPages, PAGE_COUNT],
+  ])(
+    'refuses %s without saying it stopped partway when nothing came back',
+    async (_label, convert, requestCount) => {
+      openai.answers.push(
+        ...Array.from({ length: requestCount * 2 }, () => OUT_OF_CREDIT_429)
+      );
+
+      await expect(convert()).rejects.toBeInstanceOf(
+        AiProviderUnavailableError
+      );
+
+      expect(onStoppedByProvider).not.toHaveBeenCalled();
+    }
+  );
 });
