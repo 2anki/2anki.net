@@ -1944,9 +1944,9 @@ describe('ZipHandler photo read caps', () => {
     expect(photoReads.notice()?.notRead).toBe(1);
   });
 
-  it('gives the read back to the month when reading a photo fails', async () => {
+  it('keeps the read counted when a photo read fails without the API refusing it', async () => {
     const convert = vi.mocked(convertImageToHTML);
-    convert.mockRejectedValueOnce(new Error('model overloaded'));
+    convert.mockRejectedValueOnce(new Error('answer could not be read'));
     const photoReads = zipPhotoReadsCappedAt({ perZip: 10, perMonth: 1 });
     const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
 
@@ -1957,8 +1957,8 @@ describe('ZipHandler photo read caps', () => {
         quizSettings(),
         makeSpillDir()
       )
-    ).rejects.toThrow('model overloaded');
-    expect(await photoReads.take()).not.toBeNull();
+    ).rejects.toThrow('answer could not be read');
+    expect(await photoReads.take()).toBeNull();
   });
 
   it('gives no notice when every photo is read', async () => {

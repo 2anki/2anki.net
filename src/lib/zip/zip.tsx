@@ -25,7 +25,11 @@ import {
   type AiProviderSubject,
   resolveCardModelProvider,
 } from '../claude/providers/resolveCardModelProvider';
-import type { CardModelProvider } from '../claude/providers/CardModelProvider';
+import type {
+  CardModelProvider,
+  FileConversionRequest,
+} from '../claude/providers/CardModelProvider';
+import { isClaudeApiError } from '../errors/claudeApiError';
 import {
   MAX_ARCHIVE_ENTRIES,
   MAX_EXTRACTED_BYTES,
@@ -448,12 +452,27 @@ class ZipHandler {
       this.keepUnreadPhoto(key, name, file);
       return;
     }
+    const reader = await this.chosenPhotoReader();
+    let apiRefusedTheRequest = false;
+    const watchedReader: CardModelProvider = Object.assign(
+      Object.create(reader) as CardModelProvider,
+      {
+        convertFile: (request: FileConversionRequest) =>
+          reader.convertFile(request).catch((modelError: unknown) => {
+            apiRefusedTheRequest = isClaudeApiError(modelError);
+            throw modelError;
+          }),
+      }
+    );
+    // A reservation goes back only when the API itself failed the request,
+    // which bills nothing. Any answer that arrived was billed, so a photo
+    // built to fail afterwards (truncated, refused, unreadable) still counts.
     const html = await convertImageToHTML(
       Buffer.from(file).toString('base64'),
       unchargedFileConversion(ZIP_IMAGE_QUIZ_SURFACE, this.photoReads.owner),
-      await this.chosenPhotoReader()
+      watchedReader
     ).catch(async (readError: unknown) => {
-      await photoRead.giveBack();
+      if (apiRefusedTheRequest) await photoRead.giveBack();
       throw readError;
     });
     this.photoTexts.push({ key, html });
