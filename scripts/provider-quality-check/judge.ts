@@ -155,12 +155,16 @@ export function createAnthropicJudge(
       totals.calls += 1;
       let answer: Anthropic.Message;
       try {
-        answer = await client.messages.create({
-          model,
-          max_tokens: JUDGE_MAX_TOKENS,
-          system: JUDGE_SYSTEM_PROMPT,
-          messages: [{ role: 'user', content: message }],
-        });
+        // One hold covers one billed attempt, so the SDK must not retry inside it.
+        answer = await client.messages.create(
+          {
+            model,
+            max_tokens: JUDGE_MAX_TOKENS,
+            system: JUDGE_SYSTEM_PROMPT,
+            messages: [{ role: 'user', content: message }],
+          },
+          { maxRetries: 0 }
+        );
       } catch (error) {
         totals.costUsd += holdUsd;
         hold.settle(holdUsd);
