@@ -47,6 +47,7 @@ describe('legalPrerenderFor with the shipped privacy page', () => {
     expect(html).toContain(
       'used only when you pick Gemini as your AI provider on your account page'
     );
+    expect(html).toContain('with request logging turned off');
     expect(html).toContain('may process them in any country');
     expect(html).toContain('https://aistudio.google.com/docs/terms');
   });
@@ -70,7 +71,9 @@ describe('legalPrerenderFor with the shipped privacy page', () => {
   it('claims no zero data retention for Mistral', () => {
     const html =
       legalPrerenderFor('/documentation/reference/privacy', SHELL) ?? '';
-    const fromMistral = html.slice(html.indexOf('<td>Mistral AI</td>'));
+    const mistralStart = html.indexOf('<td>Mistral AI</td>');
+    expect(mistralStart).toBeGreaterThan(-1);
+    const fromMistral = html.slice(mistralStart);
     const mistralRow = fromMistral.slice(0, fromMistral.indexOf('</tr>'));
 
     expect(mistralRow).toContain('keeps requests for a time to detect abuse');
