@@ -142,6 +142,11 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
             '<ul><li><P>(value: P, re = /\\([^)]*$/) => re.test(String(value))</li></ul>',
           back: '<ul><li><P>(s: string, re = /\\([^)]+/) => s.match(re)</li></ul>',
         },
+        {
+          front:
+            '<ul><li><P>(s: P, parts = String(s).split(/=/)) => parts</li></ul>',
+          back: '<ul><li><P>(x: P, re = /[/)]/) => x</li></ul>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -217,6 +222,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<ul><li>&lt;P&gt;(value: P, re = /\\([^)]*$/) =&gt; re.test(String(value))</li></ul>',
         back: '<ul><li>&lt;P&gt;(s: string, re = /\\([^)]+/) =&gt; s.match(re)</li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: P, parts = String(s).split(/=/)) =&gt; parts</li></ul>',
+        back: '<ul><li>&lt;P&gt;(x: P, re = /[/)]/) =&gt; x</li></ul>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

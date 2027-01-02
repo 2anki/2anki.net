@@ -51,11 +51,11 @@ function beginsArrowSignature(suffix: string): boolean {
       if (ch === quote && !inClass) quote = '';
     } else if (
       ch === '/' &&
-      previous === '=' &&
+      /[=(,]/.test(previous) &&
       !suffix.startsWith('//', i) &&
       !suffix.startsWith('/*', i)
     ) {
-      // Ignore the whole regex default, including parentheses inside [].
+      // A default or call argument can start with a regex literal.
       quote = '/';
     } else if (ch === '"' || ch === "'" || ch === '`') {
       quote = ch;

@@ -330,6 +330,23 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain(second);
   });
 
+  it('recognizes regex call arguments and slashes inside character classes', () => {
+    const first = '<P>(s: P, parts = String(s).split(/=/)) => parts';
+    const second = '<P>(x: P, re = /[/)]/) => x';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + first + '</li></ul>',
+            back: '<ul><li>' + second + '</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(first);
+    expect(container.textContent).toContain(second);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
