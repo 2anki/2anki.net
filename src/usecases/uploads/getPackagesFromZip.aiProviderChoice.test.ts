@@ -39,6 +39,7 @@ import { track } from '../../services/events/track';
 import {
   storedAccountEmails,
   storedAiProviderChoices,
+  unconfirmedAccounts,
 } from '../../test/fakes/aiProviderChoices';
 import {
   fakeProviderCalls,
@@ -311,6 +312,27 @@ describe('a zip from the ops owner who picked a built provider with its flag off
     async ({ run }) => {
       restoreBuiltProviders();
       storedAccountEmails.set(USER, 'learner@example.com');
+      const requests = captureProviderRequests();
+
+      await expect(run()).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+      expect(requests).toMatchObject({
+        openai: { requests: [] },
+        elsewhere: [],
+      });
+      expect(modelCalls).toEqual([]);
+    }
+  );
+
+  it.each([
+    { name: 'notes for AI cards', run: uploadZipOfNotesForClaudeCards },
+    { name: 'image-quiz photos', run: uploadZipOfQuizPhotos },
+  ])(
+    'refuses $name of the ops owner address while it is unconfirmed before any request',
+    async ({ run }) => {
+      restoreBuiltProviders();
+      storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+      unconfirmedAccounts.add(USER);
       const requests = captureProviderRequests();
 
       await expect(run()).rejects.toBeInstanceOf(AiProviderUnavailableError);

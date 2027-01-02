@@ -32,6 +32,7 @@ import { resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
 import {
   storedAccountEmails,
   storedAiProviderChoices,
+  unconfirmedAccounts,
 } from '../../test/fakes/aiProviderChoices';
 import {
   fakeProviderCalls,
@@ -129,6 +130,22 @@ describe('reading a photo for its options on a built provider whose flag is off'
 
   it('refuses the read for any other account that picks it after the first call', async () => {
     storedAccountEmails.set(USER, 'learner@example.com');
+    answerPhotosWith('openai', () => PHOTO_READ);
+    answerPhotosWith('anthropic', () => {
+      storedAiProviderChoices.set(USER, 'openai');
+      return NO_CARDS;
+    });
+
+    await expect(
+      new PhotoToFlashcardsUseCase().executeOrOfferChoices(photo)
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+    expect(photoCalls).toEqual(['anthropic']);
+  });
+
+  it('refuses the read for the ops owner address while it is unconfirmed that picks it after the first call', async () => {
+    storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+    unconfirmedAccounts.add(USER);
     answerPhotosWith('openai', () => PHOTO_READ);
     answerPhotosWith('anthropic', () => {
       storedAiProviderChoices.set(USER, 'openai');

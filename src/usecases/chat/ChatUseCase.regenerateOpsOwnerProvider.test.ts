@@ -34,6 +34,7 @@ import { resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
 import {
   storedAccountEmails,
   storedAiProviderChoices,
+  unconfirmedAccounts,
 } from '../../test/fakes/aiProviderChoices';
 import {
   fakeProviderCalls,
@@ -139,6 +140,20 @@ describe('regenerating a chat reply on a built provider whose flag is off', () =
   it('sends nothing to OpenAI for any other account', async () => {
     restoreBuiltProviders();
     storedAccountEmails.set(USER, 'learner@example.com');
+    const requests = captureProviderRequests();
+    const regenerate = await answeredConversation();
+
+    await expect(regenerate()).rejects.toBeInstanceOf(
+      AiProviderUnavailableError
+    );
+
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
+  });
+
+  it('sends nothing to OpenAI for the ops owner address while it is unconfirmed', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+    unconfirmedAccounts.add(USER);
     const requests = captureProviderRequests();
     const regenerate = await answeredConversation();
 

@@ -82,6 +82,7 @@ import {
 import {
   storedAccountEmails,
   storedAiProviderChoices,
+  unconfirmedAccounts,
 } from '../test/fakes/aiProviderChoices';
 import {
   fakeProviderCalls,
@@ -284,6 +285,21 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
     resetAiBudgetEdge();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
     storedAccountEmails.set(OWNER, 'learner@example.com');
+    const requests = captureProviderRequests();
+
+    const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  });
+
+  it('refuses the ops owner address while it is unconfirmed with the OpenAI key set and its flag off', async () => {
+    saveJobSettings({ 'ai-provider': 'openai' });
+    resetAiBudgetEdge();
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    unconfirmedAccounts.add(OWNER);
     const requests = captureProviderRequests();
 
     const res = await restartAs({ subscriber: true }, giftReaderSpies());

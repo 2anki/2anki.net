@@ -577,6 +577,7 @@ describe('aiProviders in GET /api/users/debug/locals', () => {
     const body = await (await session()).json();
 
     expect(body.aiProviders).toBeNull();
+    expect(body.features.ops).toBe(false);
   });
 
   it('lists only Anthropic and no choice for a new account', async () => {
