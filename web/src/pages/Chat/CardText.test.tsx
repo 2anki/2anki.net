@@ -386,6 +386,8 @@ describe('Chat card formatting', () => {
     "Here's a guard (url = 'https://example.org', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     "James' guard (mode = 'strict', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     "Students' guard (label = 'demo', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+    "(kind = typeof' //', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+    "Students' guard (kind = typeof' //', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     "Students' guard (label = 'demo', re = /\\)/, // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     '(url = `https://example.org`, // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)',
     '(str = "say \\"//\\"", // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)',

@@ -156,19 +156,19 @@ function namesParameter(subject: string, outer: string) {
   // apostrophe in the explanation cannot start a string here.
   if (
     parameters?.includes('/') &&
-    hasBinding(maskParameterLiterals(parameters), target)
+    hasBinding(maskParameterLiterals(parameters, 'code'), target)
   )
     return true;
   // A regex default such as /\(/ can hide the opening parenthesis.
   // Recover the bounds from the masked window in that case.
-  const recovered = lastParameters(maskParameterLiterals(source));
+  const recovered = lastParameters(maskParameterLiterals(source, 'mixed'));
   return !!recovered && hasBinding(recovered.parameters, target);
 }
 
 // Only mask this bounded name lookup. Read complete tokens in order.
 // URLs can contain //, comments can separate = from a regex, and a
 // regex character class can itself contain comment delimiters.
-function maskParameterLiterals(source: string) {
+function maskParameterLiterals(source: string, context: 'code' | 'mixed') {
   const literal =
     /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|`(?:\\.|[^`\\])*`/y;
   const comment = /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*(?=[\r\n])/y;
@@ -189,6 +189,7 @@ function maskParameterLiterals(source: string) {
     const token = ch === '/' && /[=(,:?|&!]/.test(previous) ? pattern : literal;
     token.lastIndex = i;
     const apostrophe =
+      context === 'mixed' &&
       ch === "'" &&
       /\p{L}/u.test(source[i - 1] ?? '') &&
       /[\p{L}\s]/u.test(source[i + 1] ?? '');
