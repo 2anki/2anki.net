@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import CheckIcon from '../../../components/icons/CheckIcon';
 import ChevronRightIcon from '../../../components/icons/ChevronRightIcon';
@@ -30,6 +30,23 @@ type UserLocals = Awaited<ReturnType<typeof getUserLocals>>;
 type SaveState =
   | { status: 'idle' }
   | { status: 'saving' | SetAiProviderResult; id: AiProviderId };
+
+// The session is shared across routes. A save remains relevant after navigation
+// until a later save for that session actually succeeds.
+const providerSaves = new WeakMap<
+  QueryClient,
+  { userId: number; started: number; confirmed: number }
+>();
+
+function startProviderSave(client: QueryClient, userId: number) {
+  let saves = providerSaves.get(client);
+  if (saves?.userId !== userId) {
+    saves = { userId, started: 0, confirmed: 0 };
+    providerSaves.set(client, saves);
+  }
+  saves.started += 1;
+  return { saves, order: saves.started };
+}
 
 const ARROW_STEPS = new Map<string, number>([
   ['ArrowDown', 1],
@@ -73,8 +90,6 @@ export function AiProviderPicker({
   const saving = saveState.status === 'saving';
   const optionRefs = useRef(new Map<AiProviderId, HTMLButtonElement>());
 
-  // An older page can receive its response after a newer page has saved.
-  // Only the active picker can publish a choice to the shared session.
   const active = useRef(false);
   useLayoutEffect(() => {
     active.current = true;
@@ -119,21 +134,24 @@ export function AiProviderPicker({
 
   const choose = async (id: AiProviderId) => {
     if (id === current || saving) return;
+    const { saves, order } = startProviderSave(queryClient, userId);
     setSaveState({ status: 'saving', id });
     const result = await get2ankiApi()
       .setAiProvider(id)
       .catch(() => 'failed' as const);
+    if (active.current) setSaveState({ status: result, id });
     if (
-      !active.current ||
+      providerSaves.get(queryClient) !== saves ||
+      order < saves.confirmed ||
       queryClient.getQueryData<UserLocals>(['userLocals'])?.user?.id !== userId
     ) {
       // Let the server settle the session without applying this stale response.
       queryClient.invalidateQueries({ queryKey: ['userLocals'] });
       return;
     }
-    setSaveState({ status: result, id });
     if (result === 'failed') return;
     if (result === 'saved') {
+      saves.confirmed = order;
       // A previous refresh can finish during the PUT. Apply the successful
       // choice to the latest session before revalidating it, even on a slow GET.
       queryClient.setQueryData<UserLocals>(['userLocals'], (session) => {

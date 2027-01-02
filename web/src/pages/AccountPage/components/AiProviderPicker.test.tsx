@@ -35,12 +35,25 @@ function trackedEvents() {
     .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
 }
 
-function CachedPicker({ initial }: { readonly initial: AiProvidersSession }) {
+function CachedPicker({
+  initial,
+  observerOnly,
+}: {
+  readonly initial: AiProvidersSession;
+  readonly observerOnly: boolean;
+}) {
   const { data } = useQuery({
     queryKey: ['userLocals'],
     initialData: { user: { id: 1 }, aiProviders: initial },
-    enabled: false,
+    enabled: observerOnly,
+    staleTime: Infinity,
+    queryFn: () =>
+      new Promise<{ user: { id: number }; aiProviders: AiProvidersSession }>(
+        () => {}
+      ),
   });
+  if (observerOnly)
+    return <output>{data.aiProviders.chosen ?? 'anthropic'}</output>;
   return (
     <AiProviderPicker
       key={data.user.id}
@@ -53,15 +66,20 @@ function CachedPicker({ initial }: { readonly initial: AiProvidersSession }) {
 function renderPicker(aiProviders: AiProvidersSession) {
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-  const tree = (key: number) => (
+  const tree = (key: number, observerOnly = false) => (
     <QueryClientProvider client={queryClient}>
-      <CachedPicker key={key} initial={aiProviders} />
+      <CachedPicker
+        key={key}
+        initial={aiProviders}
+        observerOnly={observerOnly}
+      />
     </QueryClientProvider>
   );
   const { rerender } = render(tree(0));
   return {
     invalidate,
     remount: () => rerender(tree(1)),
+    leave: () => rerender(tree(1, true)),
     session: () => queryClient.getQueryData(['userLocals']),
     refresh: (session: AiProvidersSession, userId = 1) =>
       queryClient.setQueryData(['userLocals'], {
@@ -250,6 +268,29 @@ describe('AiProviderPicker', () => {
     refresh({ ...TWO_OFFERED, chosen: 'openai' });
     await waitFor(() => expect(openai).toBeChecked());
     expect(providerPuts()).toHaveLength(2);
+  });
+
+  it('publishes a confirmed choice to the next screen while its session read is pending', async () => {
+    const { leave, invalidate } = renderPicker(TWO_OFFERED);
+    let finish: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        })
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+    await waitFor(() => expect(providerPuts()).toHaveLength(1));
+    leave();
+    expect(screen.getByRole('status')).toHaveTextContent('anthropic');
+    finish(jsonResponse(200, { ...TWO_OFFERED, chosen: 'openai' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('openai')
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['userLocals'] });
+    expect(trackedEvents()).toEqual([
+      { name: 'ai_provider_selected', props: { provider: 'openai' } },
+    ]);
   });
 
   it('ignores an old page response after a new page has saved a different choice', async () => {
