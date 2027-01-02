@@ -48,11 +48,26 @@ describe('createSpendLedger', () => {
     expect(ledger.stoppedBy()).toMatchObject({ scope: 'total', capUsd: 1.5 });
   });
 
-  it('refuses every later call once a cap has stopped the run', () => {
+  it('keeps the first refusal and refuses a later call that would still pass a cap', () => {
     const ledger = createSpendLedger(caps);
     expect(() => ledger.hold('openai', 2)).toThrow(SpendCapReachedError);
 
-    expect(() => ledger.hold('anthropic', 0.01)).toThrow(SpendCapReachedError);
+    expect(() => ledger.hold('anthropic', 1.2)).toThrow(SpendCapReachedError);
+    expect(ledger.stoppedBy()).toMatchObject({
+      account: 'openai',
+      scope: 'provider',
+    });
+  });
+
+  it('lets a later call that fits both caps after a refusal, so the judge can still score', () => {
+    const ledger = createSpendLedger(caps);
+    ledger.hold('openai', 0.8).settle(0.8);
+    expect(() => ledger.hold('openai', 0.4)).toThrow(SpendCapReachedError);
+
+    ledger.hold('anthropic', 0.1).settle(0.05);
+
+    expect(ledger.spentUsd('anthropic')).toBe(0.05);
+    expect(ledger.totalSpentUsd()).toBeCloseTo(0.85, 10);
   });
 
   it('settles a hold only once', () => {

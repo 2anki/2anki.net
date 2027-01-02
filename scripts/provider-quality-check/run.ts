@@ -15,6 +15,7 @@ import { estimateRun } from './estimate';
 import type { Judge, JudgedCard } from './judge';
 import {
   meterProvider,
+  type MeteredProvider,
   type MeteredUsage,
   type QualityCheckProvider,
 } from './meteredProvider';
@@ -74,6 +75,15 @@ interface Generation {
   structure: StructuralReport;
   cards: JudgedCard[];
 }
+
+interface PlannedPair {
+  provider: CardModelProviderId;
+  generation: Generation | null;
+}
+
+type RunResult = FixtureResult & { label: string; notes: string };
+
+const SKIPPED_BY_CAP: FixtureJudgement = { kind: 'skipped', reason: 'cap' };
 
 const usd = (value: number) => `$${value.toFixed(2)}`;
 
@@ -171,51 +181,78 @@ export async function runQualityCheck(
   }
 
   const metered = players.map((player) => meterProvider(player, ledger));
-  const generationsByFixture = new Map<string, Generation[]>();
-  const runFixture = async (fixture: LoadedFixture) => {
-    const generations: Generation[] = [];
-    for (const player of metered) {
-      if (ledger.stoppedBy() != null) return;
-      log(`cards: ${fixture.id} with ${player.provider.id}`);
-      try {
-        const decks = await generateDeckInfoWithProvider(
-          player.provider,
-          fixture.html,
-          [],
-          undefined,
-          undefined,
-          fixture.cardStyle,
-          undefined,
-          undefined,
-          {}
-        );
-        generations.push({
-          provider: player.provider.id,
-          structure: checkStructure(decks),
-          cards: toJudgedCards(decks),
-        });
-      } catch (error) {
-        const name = error instanceof Error ? error.name : 'UnknownError';
-        log(`  failed: ${name}`);
-        generations.push({
-          provider: player.provider.id,
-          structure: failedStructure(name),
-          cards: [],
-        });
-      }
+  const generate = async (
+    fixture: LoadedFixture,
+    player: MeteredProvider
+  ): Promise<Generation | null> => {
+    if (ledger.stoppedBy() != null) return null;
+    log(`cards: ${fixture.id} with ${player.provider.id}`);
+    let generation: Generation;
+    try {
+      const decks = await generateDeckInfoWithProvider(
+        player.provider,
+        fixture.html,
+        [],
+        undefined,
+        undefined,
+        fixture.cardStyle,
+        undefined,
+        undefined,
+        {}
+      );
+      generation = {
+        provider: player.provider.id,
+        structure: checkStructure(decks),
+        cards: toJudgedCards(decks),
+      };
+    } catch (error) {
+      const name = error instanceof Error ? error.name : 'UnknownError';
+      generation = {
+        provider: player.provider.id,
+        structure: failedStructure(name),
+        cards: [],
+      };
     }
-    generationsByFixture.set(fixture.id, generations);
+    if (ledger.stoppedBy() != null) {
+      log('  skipped: cap');
+      return null;
+    }
+    const { errorName } = generation.structure;
+    if (errorName != null) log(`  failed: ${errorName}`);
+    return generation;
   };
+  const pairsByFixture = new Map<string, PlannedPair[]>();
   for (const fixture of fixtures) {
-    if (ledger.stoppedBy() != null) break;
-    await runFixture(fixture);
+    const pairs: PlannedPair[] = [];
+    for (const player of metered) {
+      pairs.push({
+        provider: player.provider.id,
+        generation: await generate(fixture, player),
+      });
+    }
+    pairsByFixture.set(fixture.id, pairs);
   }
 
   const labelKey: Record<string, Record<string, CardModelProviderId>> = {};
-  const results: Array<FixtureResult & { label: string; notes: string }> = [];
+  const results: RunResult[] = [];
   for (const fixture of fixtures) {
-    const generations = generationsByFixture.get(fixture.id);
-    if (generations == null || ledger.stoppedBy() != null) break;
+    const pairs = pairsByFixture.get(fixture.id) ?? [];
+    const generations: Generation[] = [];
+    for (const pair of pairs) {
+      if (pair.generation == null) {
+        results.push({
+          fixtureId: fixture.id,
+          provider: pair.provider,
+          label: '-',
+          structure: failedStructure(SpendCapReachedError.name),
+          judgement: SKIPPED_BY_CAP,
+          notes: '',
+        });
+      } else {
+        generations.push(pair.generation);
+      }
+    }
+    if (generations.length === 0) continue;
     const { blinded, key } = blindFixture(
       generations.map((generation) => ({
         provider: generation.provider,
@@ -250,10 +287,13 @@ export async function runQualityCheck(
           };
           notes = verdict.notes;
         } catch (error) {
-          if (error instanceof SpendCapReachedError) break;
-          const name = error instanceof Error ? error.name : 'UnknownError';
-          log(`  judge failed: ${name}`);
-          judgement = { kind: 'judge-failed', reason: name };
+          if (error instanceof SpendCapReachedError) {
+            judgement = SKIPPED_BY_CAP;
+          } else {
+            const name = error instanceof Error ? error.name : 'UnknownError';
+            log(`  judge failed: ${name}`);
+            judgement = { kind: 'judge-failed', reason: name };
+          }
         }
       }
       results.push({
@@ -299,6 +339,8 @@ export async function runQualityCheck(
   });
 
   log('');
+  log(pairTable(results, summaries));
+  log('');
   log(summaryTable(summaries, usage));
   log('');
   log(`Judge: ${judge.model}. Spent ${usd(ledger.totalSpentUsd())}.`);
@@ -327,11 +369,14 @@ export function summaryTable(
     'dupes',
     'empty',
     'bad cloze',
+    'skipped: cap',
     'cost',
   ];
   const rows = summaries.map((summary) => [
     summary.provider,
-    summary.overall.toFixed(2),
+    summary.scoredFixtures + summary.failedGenerations === 0
+      ? '-'
+      : summary.overall.toFixed(2),
     summary.deltaVsBaseline == null ? '-' : summary.deltaVsBaseline.toFixed(2),
     summary.verdict,
     String(summary.cards),
@@ -339,14 +384,55 @@ export function summaryTable(
     String(summary.duplicateCards),
     String(summary.emptyFronts),
     String(summary.malformedCloze),
+    String(summary.skippedByCap),
     usd(usage[summary.provider]?.costUsd ?? 0),
   ]);
+  return alignedTable(header, rows);
+}
+
+function pairCell(judgement: FixtureJudgement | undefined): string {
+  if (judgement == null) return '-';
+  if (judgement.kind === 'scored') {
+    const scores = Object.values(judgement.scores);
+    const overall =
+      scores.reduce((total, score) => total + score, 0) / scores.length;
+    return overall.toFixed(2);
+  }
+  if (judgement.kind === 'generation-failed') return 'failed';
+  if (judgement.kind === 'judge-failed') return 'judge failed';
+  return 'skipped: cap';
+}
+
+export function pairTable(
+  results: FixtureResult[],
+  summaries: ProviderSummary[]
+): string {
+  const providers = summaries.map((summary) => summary.provider);
+  const fixtureIds = [...new Set(results.map((result) => result.fixtureId))];
+  const rows = fixtureIds.map((fixtureId) => [
+    fixtureId,
+    ...providers.map((provider) =>
+      pairCell(
+        results.find(
+          (result) =>
+            result.fixtureId === fixtureId && result.provider === provider
+        )?.judgement
+      )
+    ),
+  ]);
+  return alignedTable(['fixture', ...providers], rows);
+}
+
+function alignedTable(header: string[], rows: string[][]): string {
   const widths = header.map((title, column) =>
     Math.max(title.length, ...rows.map((row) => row[column].length))
   );
   return [header, ...rows]
     .map((row) =>
-      row.map((cell, column) => cell.padEnd(widths[column])).join('  ')
+      row
+        .map((cell, column) => cell.padEnd(widths[column]))
+        .join('  ')
+        .trimEnd()
     )
     .join('\n');
 }

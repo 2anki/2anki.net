@@ -124,6 +124,33 @@ describe('aggregateResults', () => {
     });
   });
 
+  it('leaves a pair the cap skipped out of the mean and marks the verdict incomplete', () => {
+    const summaries = aggregateResults([
+      result('anthropic', 'one', scored(3)),
+      result('anthropic', 'two', { kind: 'skipped', reason: 'cap' }),
+      result('openai', 'one', scored(4)),
+    ]);
+
+    expect(
+      summaries.map((s) => [s.provider, s.skippedByCap, s.overall, s.verdict])
+    ).toEqual([
+      ['anthropic', 1, 3, 'baseline'],
+      ['openai', 0, 4, 'incomplete'],
+    ]);
+  });
+
+  it('gives no delta to a provider the cap skipped on every fixture', () => {
+    const openai = aggregateResults([
+      result('anthropic', 'one', scored(3)),
+      result('openai', 'one', { kind: 'skipped', reason: 'cap' }),
+    ]).find((s) => s.provider === 'openai');
+
+    expect(openai).toMatchObject({
+      deltaVsBaseline: null,
+      verdict: 'incomplete',
+    });
+  });
+
   it('has no verdict without an Anthropic baseline', () => {
     const [openai] = aggregateResults([result('openai', 'one', scored(4))]);
 

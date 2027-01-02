@@ -142,6 +142,118 @@ describe('runQualityCheck dry run', () => {
     expect(calls).toEqual([]);
     expect(outcome.exitCode).toBe(2);
     expect(outcome.stoppedBy).toMatch(/anthropic past its \$0\.30 cap/);
+    expect(outcome.summaries.map((s) => [s.provider, s.skippedByCap])).toEqual([
+      ['anthropic', 1],
+      ['openai', 1],
+      ['gemini', 1],
+      ['mistral', 1],
+    ]);
+  });
+
+  it('completes with the default caps over every fixture, the two-chunk one included', async () => {
+    const run = deps();
+
+    const outcome = await runQualityCheck({ dryRun: true, caps, outDir }, run);
+
+    const results = readJson(path.join(outDir, 'results.json'));
+    expect(outcome.stoppedBy).toBeNull();
+    expect(outcome.exitCode).toBe(0);
+    expect(
+      outcome.summaries.map((s) => [s.provider, s.scoredFixtures])
+    ).toEqual([
+      ['anthropic', 8],
+      ['openai', 8],
+      ['gemini', 8],
+      ['mistral', 8],
+    ]);
+    expect(results.usage.openai.calls).toBe(9);
+    expect(outcome.summaries.map((s) => s.skippedByCap)).toEqual([0, 0, 0, 0]);
+    expect(run.lines.join('\n')).not.toMatch(/Stopped early/);
+  });
+});
+
+describe('runQualityCheck when a cap stops it part way', () => {
+  const costlyOpenAi = new Map(
+    CARD_MODEL_PROVIDER_IDS.map((id) => [
+      id,
+      () => {
+        const stub = createStubCardModelProvider(id);
+        if (id !== 'openai') return stub;
+        return {
+          ...stub,
+          writeChunkCards: async (request: ChunkCardsRequest) => ({
+            ...(await stub.writeChunkCards(request)),
+            usage: { input_tokens: 1_000, output_tokens: 100_000 },
+          }),
+        };
+      },
+    ])
+  );
+
+  it('judges every pair generated before the stop and marks the rest skipped: cap', async () => {
+    const run = deps({ providers: costlyOpenAi });
+
+    const outcome = await runQualityCheck(
+      { dryRun: true, fixtureIds: ['table', 'cloze-facts'], caps, outDir },
+      run
+    );
+
+    expect(outcome.exitCode).toBe(2);
+    expect(outcome.stoppedBy).toMatch(/openai past its \$2\.00 cap/);
+    expect(
+      outcome.summaries.map((s) => [
+        s.provider,
+        s.scoredFixtures,
+        s.skippedByCap,
+      ])
+    ).toEqual([
+      ['anthropic', 2, 0],
+      ['openai', 1, 1],
+      ['gemini', 1, 1],
+      ['mistral', 1, 1],
+    ]);
+    expect(run.lines.join('\n').split('\n')).toContainEqual(
+      expect.stringMatching(
+        /^cloze-facts\s+4\.00\s+skipped: cap\s+skipped: cap\s+skipped: cap$/
+      )
+    );
+    const blinded = readJson(path.join(outDir, 'blinded', 'cloze-facts.json'));
+    expect(blinded.outputs).toHaveLength(1);
+    const results = readJson(path.join(outDir, 'results.json'));
+    expect(
+      results.fixtures.filter(
+        (entry: { judgement: { kind: string } }) =>
+          entry.judgement.kind === 'skipped'
+      )
+    ).toHaveLength(3);
+  });
+
+  it('marks a pair skipped: cap when the judge call is refused and judges the rest', async () => {
+    const run = deps({
+      createJudge: (ledger) => {
+        const stub = createStubJudge(ledger);
+        let calls = 0;
+        return {
+          ...stub,
+          score: async (request) => {
+            calls += 1;
+            if (calls === 1) ledger.hold('anthropic', 10);
+            return stub.score(request);
+          },
+        };
+      },
+    });
+
+    const outcome = await runQualityCheck(
+      { dryRun: true, fixtureIds: ['table'], caps, outDir },
+      run
+    );
+
+    expect(outcome.exitCode).toBe(2);
+    expect(outcome.summaries.map((s) => s.skippedByCap)).toEqual([0, 1, 0, 0]);
+    expect(outcome.summaries.map((s) => s.scoredFixtures)).toEqual([
+      1, 0, 1, 1,
+    ]);
   });
 });
 

@@ -123,6 +123,54 @@ describe('meterProvider', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('sends chunks one after another, so a cap that fits one worst case takes two chunks', async () => {
+    const inner = createStubCardModelProvider('openai');
+    let inFlight = 0;
+    let mostInFlight = 0;
+    vi.spyOn(inner, 'writeChunkCards').mockImplementation(async () => {
+      inFlight += 1;
+      mostInFlight = Math.max(mostInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return {
+        text: '[]',
+        stop: 'end',
+        providerStopReason: 'end_turn',
+        model: 'stub-openai',
+        usage: { input_tokens: 10, output_tokens: 10 },
+      };
+    });
+    const capUsd = holdFor('openai', inner.cardModel) * 1.5;
+    const ledger = createSpendLedger({
+      perProviderUsd: capUsd,
+      totalUsd: capUsd,
+    });
+    const metered = meterProvider(inner, ledger);
+
+    const replies = await Promise.all([
+      metered.provider.writeChunkCards(request),
+      metered.provider.writeChunkCards(request),
+    ]);
+
+    expect(replies.map((reply) => reply.text)).toEqual(['[]', '[]']);
+    expect(mostInFlight).toBe(1);
+    expect(ledger.stoppedBy()).toBeNull();
+    expect(metered.usage().calls).toBe(2);
+  });
+
+  it('sends no card call once a cap has refused one, even a call that would fit', async () => {
+    const inner = createStubCardModelProvider('openai');
+    const spy = vi.spyOn(inner, 'writeChunkCards');
+    const ledger = createSpendLedger({ perProviderUsd: 2, totalUsd: 5 });
+    expect(() => ledger.hold('anthropic', 3)).toThrow(SpendCapReachedError);
+    const metered = meterProvider(inner, ledger);
+
+    await expect(
+      metered.provider.writeChunkCards(request)
+    ).rejects.toBeInstanceOf(SpendCapReachedError);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('refuses every other provider method', async () => {
     const metered = meterProvider(
       createStubCardModelProvider('openai'),

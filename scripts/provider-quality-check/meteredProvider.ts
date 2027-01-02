@@ -62,15 +62,27 @@ function sendCalls<T>(
   return inner.countSends == null ? work() : inner.countSends(count, work);
 }
 
+function oneAtATime(): <T>(work: () => Promise<T>) => Promise<T> {
+  let previous: Promise<unknown> = Promise.resolve();
+  return (work) => {
+    const turn = previous.then(work);
+    previous = turn.catch(() => undefined);
+    return turn;
+  };
+}
+
 export function meterProvider(
   inner: QualityCheckProvider,
   ledger: SpendLedger
 ): MeteredProvider {
   const totals = emptyUsage();
+  const inTurn = oneAtATime();
 
-  async function writeChunkCards(
+  async function writeOneChunk(
     request: ChunkCardsRequest
   ): Promise<CardModelReply> {
+    const refusal = ledger.stoppedBy();
+    if (refusal != null) throw refusal;
     const chars = requestChars(request);
     const holdUsd = providerCallHoldUsd(
       inner.id,
@@ -115,7 +127,7 @@ export function meterProvider(
       id: inner.id,
       cardModel: inner.cardModel,
       isTransientError: (error) => inner.isTransientError(error),
-      writeChunkCards,
+      writeChunkCards: (request) => inTurn(() => writeOneChunk(request)),
       readPdfPage: onlyChunkCards('readPdfPage'),
       convertFile: onlyChunkCards('convertFile'),
       chatTurn: onlyChunkCards('chatTurn'),
