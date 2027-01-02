@@ -279,6 +279,22 @@ describe('a failed OpenAI response', () => {
   });
 });
 
+describe('an OpenAI stream that closes before the response finished', () => {
+  it('fails the upload with the generic copy instead of shipping the cut text', async () => {
+    openai.answers.push(
+      ...Array.from({ length: 10 }, () => ({
+        text: '[{"deck":"Heart","cards":[{"q":"How many chambers?"',
+        endsAfterFirstDelta: 'closed' as const,
+      }))
+    );
+
+    const failure = await uploadFailure();
+
+    expect(openai.requests).toHaveLength(1);
+    expect(answer(failure).body).toEqual(genericAnswer);
+  });
+});
+
 describe('OpenAI out of credit', () => {
   it('keeps the provider-unavailable answer on an upload', async () => {
     openai.answers.push(OUT_OF_CREDIT_429);

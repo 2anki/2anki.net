@@ -1,5 +1,10 @@
+import { APIConnectionError } from 'openai';
+
+export type FakeOpenAIStreamCut = 'closed' | 'connection_lost';
+
 export interface FakeOpenAIReply {
   text?: string;
+  endsAfterFirstDelta?: FakeOpenAIStreamCut;
   refusal?: string;
   toolCall?: { name: string; arguments: string };
   incomplete?: 'max_output_tokens' | 'content_filter';
@@ -109,6 +114,73 @@ function responseOf(model: string, reply: FakeOpenAIReply) {
   };
 }
 
+function serverSentEvents(
+  events: Array<{ type: string } & Record<string, unknown>>
+): string {
+  return events
+    .map((event, sequence) => ({ ...event, sequence_number: sequence }))
+    .map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+    .join('');
+}
+
+function cutStreamEvents(model: string, reply: FakeOpenAIReply): string {
+  const started = {
+    ...responseOf(model, reply),
+    status: 'in_progress',
+    output: [],
+    usage: null,
+  };
+  const position = { item_id: 'msg_1', output_index: 0, content_index: 0 };
+  return serverSentEvents([
+    { type: 'response.created', response: started },
+    {
+      type: 'response.output_item.added',
+      output_index: 0,
+      item: {
+        type: 'message',
+        id: 'msg_1',
+        role: 'assistant',
+        status: 'in_progress',
+        content: [],
+      },
+    },
+    {
+      type: 'response.content_part.added',
+      ...position,
+      part: { type: 'output_text', text: '', annotations: [] },
+    },
+    {
+      type: 'response.output_text.delta',
+      ...position,
+      delta: reply.text ?? '',
+      logprobs: [],
+    },
+  ]);
+}
+
+function cutStream(
+  model: string,
+  reply: FakeOpenAIReply,
+  cut: FakeOpenAIStreamCut
+): ReadableStream<Uint8Array> {
+  const events = new TextEncoder().encode(cutStreamEvents(model, reply));
+  let pulls = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulls += 1;
+      if (pulls === 1) {
+        controller.enqueue(events);
+      } else if (cut === 'closed') {
+        controller.close();
+      } else {
+        controller.error(
+          new APIConnectionError({ message: 'Connection error.' })
+        );
+      }
+    },
+  });
+}
+
 function eventStream(model: string, reply: FakeOpenAIReply): string {
   const final = responseOf(model, reply);
   const started = { ...final, status: 'in_progress', output: [], usage: null };
@@ -160,10 +232,7 @@ function eventStream(model: string, reply: FakeOpenAIReply): string {
       reply.incomplete == null ? 'response.completed' : 'response.incomplete',
     response: final,
   });
-  return events
-    .map((event, sequence) => ({ ...event, sequence_number: sequence }))
-    .map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
-    .join('');
+  return serverSentEvents(events);
 }
 
 export interface OpenAIEdge {
@@ -190,8 +259,13 @@ export function createOpenAIEdge(): OpenAIEdge {
         });
       }
       const model = String(body.model);
+      const cut = answer.endsAfterFirstDelta;
       if (body.stream === true) {
-        return new Response(eventStream(model, answer), {
+        const stream =
+          cut == null
+            ? eventStream(model, answer)
+            : cutStream(model, answer, cut);
+        return new Response(stream, {
           status: 200,
           headers: { 'content-type': 'text/event-stream' },
         });

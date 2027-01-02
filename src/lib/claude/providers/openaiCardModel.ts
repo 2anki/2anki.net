@@ -53,6 +53,19 @@ class OpenAIResponseFailedError extends Error {
   }
 }
 
+class OpenAIResponseUnfinishedError extends Error {
+  constructor(readonly status: string | null) {
+    super(`OpenAI response ended unfinished: ${status ?? 'unknown'}`);
+    this.name = 'OpenAIResponseUnfinishedError';
+    markClaudeApiError(this);
+  }
+}
+
+const FINISHED_STATUSES = new Set<string | undefined>([
+  'completed',
+  'incomplete',
+]);
+
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -188,7 +201,10 @@ export function createOpenAICardModelProvider(
   }
 
   async function checked(response: Responses): Promise<Responses> {
-    if (response.status !== 'failed') return response;
+    if (FINISHED_STATUSES.has(response.status)) return response;
+    if (response.status !== 'failed') {
+      throw new OpenAIResponseUnfinishedError(response.status ?? null);
+    }
     const code = response.error?.code ?? null;
     if (isOutOfCreditResponseCode(code)) return refuseOutOfCredit(code);
     throw new OpenAIResponseFailedError(code);

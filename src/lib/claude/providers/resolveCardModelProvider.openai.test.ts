@@ -1,7 +1,5 @@
 import { vi } from 'vitest';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 const email = vi.hoisted(() => ({ sendOpsAlertEmail: vi.fn() }));
 
@@ -47,16 +45,12 @@ import {
 import { reservedCreditsFor } from '../aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import { __resetProviderOutOfCreditAlertsForTests } from './providerOutOfCreditAlert';
-import { generateDeckInfoFromPdfImages } from '../generateDeckInfoFromPdfImages';
-import { convertImageToHTML } from '../../../infrastracture/adapters/fileConversion/convertImageToHTML';
-import { PhotoToFlashcardsUseCase } from '../../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { track } from '../../../services/events/track';
-import { ChatUseCase } from '../../../usecases/chat/ChatUseCase';
-import { TagCardsUseCase } from '../../../usecases/chat/TagCardsUseCase';
-import { AINoteTypeUseCase } from '../../../usecases/ai/AINoteTypeUseCase';
-import { InMemoryChatMessagesRepository } from '../../../data_layer/ChatMessagesRepository';
-import { InMemoryConversationsRepository } from '../../../data_layer/ConversationsRepository';
-import type Anthropic from '@anthropic-ai/sdk';
+import {
+  WIRE_HTML,
+  makePdfPageDir,
+  openaiWireSurfaces,
+} from '../../../test/openaiWireSurfaces';
 import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
@@ -65,11 +59,9 @@ import {
 const COMPACT_DECK_REPLY = JSON.stringify([
   { deck: 'Biology', cards: [{ q: 'What does a leaf make?', a: 'Sugar' }] },
 ]);
-const HTML =
-  '<h1>Leaves</h1><p>A leaf turns light, water and carbon dioxide into sugar.</p>';
+const HTML = WIRE_HTML;
 
 const USER = 46;
-const unusedAnthropic = {} as Anthropic;
 let pdfBaseDir: string;
 let openai: OpenAIEdge;
 const anthropicRequests: string[] = [];
@@ -100,88 +92,12 @@ function usageRecorded() {
     .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
 }
 
-const surfaces = [
-  {
-    name: 'document conversion',
-    run: () =>
-      generateDeckInfo(
-        HTML,
-        [],
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        { userId: USER }
-      ),
-  },
-  {
-    name: 'PDF page vision',
-    run: () =>
-      generateDeckInfoFromPdfImages(
-        '<html><body><img src="pdf-wire/page-1.png"/></body></html>',
-        { mediaBaseDir: pdfBaseDir },
-        undefined,
-        undefined,
-        USER
-      ),
-  },
-  {
-    name: 'file conversion',
-    run: () =>
-      convertImageToHTML(Buffer.from('fake image bytes').toString('base64'), {
-        userId: USER,
-        anonymousPassId: null,
-      }),
-  },
-  {
-    name: 'chat',
-    run: () =>
-      new ChatUseCase(
-        new InMemoryChatMessagesRepository(),
-        new InMemoryConversationsRepository(),
-        unusedAnthropic
-      ).execute({
-        user: { owner: USER },
-        content: 'Make cards about leaves',
-        conversationHistory: [],
-      }),
-  },
-  {
-    name: 'chat tagging',
-    run: () =>
-      new TagCardsUseCase(unusedAnthropic).execute({
-        cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
-        userId: USER,
-      }),
-  },
-  {
-    name: 'AI note types',
-    run: () => new AINoteTypeUseCase().generate('A vocabulary card', USER),
-  },
-  {
-    name: 'photo to deck',
-    run: () =>
-      new PhotoToFlashcardsUseCase().generateCards({
-        imageBase64: Buffer.from('fake photo bytes').toString('base64'),
-        mediaType: 'image/png',
-        deckName: 'Photo',
-        owner: String(USER),
-        isPaying: true,
-        imageDimensions: { width: 200, height: 200 },
-      }),
-  },
-];
+const surfaces = openaiWireSurfaces(USER, () => pdfBaseDir);
 
 describe('the card-writing calls of an account that picked OpenAI', () => {
   beforeAll(() => {
     vi.stubGlobal('fetch', vi.fn(routedFetch));
-    pdfBaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'provider-openai-'));
-    fs.mkdirSync(path.join(pdfBaseDir, 'pdf-wire'));
-    fs.writeFileSync(
-      path.join(pdfBaseDir, 'pdf-wire', 'page-1.png'),
-      Buffer.from('fake page bytes')
-    );
+    pdfBaseDir = makePdfPageDir('provider-openai-');
   });
 
   beforeEach(() => {

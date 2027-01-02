@@ -3,6 +3,7 @@ import OpenAI from 'openai';
 
 import { createOpenAICardModelProvider } from './openaiCardModel';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
+import { isClaudeApiError } from '../../errors/claudeApiError';
 import type { CardModelProvider } from './CardModelProvider';
 import type { ProviderOutOfCreditAlert } from './providerOutOfCreditAlert';
 import {
@@ -337,6 +338,75 @@ describe('the OpenAI card model provider', () => {
       { role: 'assistant', content: 'Here they are' },
     ]);
   });
+});
+
+const streamedCalls = calls.filter(({ name }) =>
+  ['writeChunkCards', 'readPdfPage', 'convertFile', 'chatTurn'].includes(name)
+);
+
+async function rejectionOf(pending: Promise<unknown>): Promise<unknown> {
+  return pending.then(
+    (reply) => ({ resolvedWith: reply }),
+    (error: unknown) => error
+  );
+}
+
+describe('the OpenAI provider when a stream stops early', () => {
+  it.each(streamedCalls)(
+    '$name rejects a stream that closes after some text but before the response finished',
+    async ({ run }) => {
+      edge.answers.push(
+        {
+          text: '[{"deck":"Bio","cards":[{"q":"a"',
+          endsAfterFirstDelta: 'closed',
+        },
+        { text: 'should not be asked' }
+      );
+
+      const error = await rejectionOf(run(provider));
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).name).toBe('OpenAIResponseUnfinishedError');
+      expect(isClaudeApiError(error)).toBe(true);
+      expect(provider.isTransientError(error)).toBe(false);
+      expect(edge.requests).toHaveLength(1);
+      expect(sleep).not.toHaveBeenCalled();
+    }
+  );
+
+  it('streams the chat text it got, then rejects instead of finishing the turn', async () => {
+    edge.answers.push({ text: 'Half an ans', endsAfterFirstDelta: 'closed' });
+    const onText = vi.fn();
+
+    const error = await rejectionOf(
+      provider.chatTurn({
+        systemPrompt: 'Help.',
+        turns: [{ role: 'user', content: 'Hi' }],
+        maxTokens: 4096,
+        onText,
+      })
+    );
+
+    expect(onText).toHaveBeenCalledWith('Half an ans');
+    expect((error as Error).name).toBe('OpenAIResponseUnfinishedError');
+  });
+
+  it.each(streamedCalls)(
+    '$name does not retry a connection lost after text was streamed',
+    async ({ run }) => {
+      edge.answers.push(
+        { text: 'partial', endsAfterFirstDelta: 'connection_lost' },
+        { text: 'should not be asked' }
+      );
+
+      const error = await rejectionOf(run(provider));
+
+      expect(error).toBeInstanceOf(OpenAI.APIConnectionError);
+      expect(provider.isTransientError(error)).toBe(true);
+      expect(edge.requests).toHaveLength(1);
+      expect(sleep).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe('the OpenAI provider when OpenAI refuses a call', () => {
