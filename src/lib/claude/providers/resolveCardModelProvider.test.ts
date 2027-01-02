@@ -12,6 +12,12 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import { resolveCardModelProvider } from './resolveCardModelProvider';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
+import { BUILT_CARD_MODEL_PROVIDERS } from './builtCardModelProviders';
+import { OPS_OWNER_EMAIL } from '../../ops/opsOwner';
+import {
+  onlyBuiltProviders,
+  restoreBuiltProviders,
+} from '../../../test/fakes/builtCardModelProviders';
 import { readAiProviderChoicesFromDatabase } from '../../../test/fakes/aiProviderChoices';
 import {
   __resetFeatureFlagModuleForTests,
@@ -30,8 +36,14 @@ function flagsOn(...keys: string[]) {
   });
 }
 
-async function addUser(aiProvider: string | null): Promise<number> {
-  const [id] = await holder.db!('users').insert({ ai_provider: aiProvider });
+async function addUser(
+  aiProvider: string | null,
+  email = 'learner@example.com'
+): Promise<number> {
+  const [id] = await holder.db!('users').insert({
+    ai_provider: aiProvider,
+    email,
+  });
   return id;
 }
 
@@ -43,6 +55,7 @@ beforeEach(async () => {
   });
   await holder.db.schema.createTable('users', (t) => {
     t.increments('id');
+    t.string('email').nullable();
     t.string('ai_provider').nullable();
   });
   readAiProviderChoicesFromDatabase();
@@ -52,6 +65,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await holder.db?.destroy();
+  restoreBuiltProviders();
   __resetFeatureFlagModuleForTests();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -152,6 +166,66 @@ describe('resolveCardModelProvider', () => {
       );
     }
   );
+
+  it('uses a built provider for the ops owner while its flag is off', async () => {
+    onlyBuiltProviders('anthropic', 'gemini');
+    vi.stubEnv('GEMINI_API_KEY', 'g-key');
+    const userId = await addUser('gemini', OPS_OWNER_EMAIL);
+
+    const provider = await resolveCardModelProvider({ userId }, anthropic);
+
+    expect(provider.id).toBe('gemini');
+  });
+
+  it.each([
+    {
+      who: 'another account',
+      email: 'learner@example.com',
+      key: 'g-key',
+      built: true,
+    },
+    {
+      who: 'the ops owner with no key set',
+      email: OPS_OWNER_EMAIL,
+      key: '',
+      built: true,
+    },
+    {
+      who: 'the ops owner before it is built',
+      email: OPS_OWNER_EMAIL,
+      key: 'g-key',
+      built: false,
+    },
+  ])(
+    'refuses a provider whose flag is off for $who',
+    async ({ email, key, built }) => {
+      onlyBuiltProviders('anthropic', ...(built ? (['gemini'] as const) : []));
+      vi.stubEnv('GEMINI_API_KEY', key);
+      const userId = await addUser('gemini', email);
+
+      await expect(
+        resolveCardModelProvider({ userId }, anthropic)
+      ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+      expect(console.warn).toHaveBeenCalledWith(
+        '[ai-provider] refused a call',
+        { provider: 'gemini', reason: 'not_offered' }
+      );
+    }
+  );
+
+  it('lists every built provider under the id it answers to', () => {
+    vi.stubEnv('OPENAI_API_KEY', 'test-key');
+    vi.stubEnv('GEMINI_API_KEY', 'test-key');
+    vi.stubEnv('MISTRAL_API_KEY', 'test-key');
+
+    const listed = [...BUILT_CARD_MODEL_PROVIDERS.keys()];
+    const answering = [...BUILT_CARD_MODEL_PROVIDERS.values()].map(
+      (build) => build(anthropic).id
+    );
+
+    expect(listed).toContain('anthropic');
+    expect(answering).toEqual(listed);
+  });
 
   it('refuses when the stored choice cannot be read', async () => {
     const userId = await addUser(null);

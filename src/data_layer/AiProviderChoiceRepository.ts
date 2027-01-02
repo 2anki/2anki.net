@@ -3,6 +3,7 @@ import type { Knex } from 'knex';
 export interface IAiProviderChoiceRepository {
   get(userId: number): Promise<string | null>;
   set(userId: number, provider: string): Promise<void>;
+  getAccountEmail(userId: number): Promise<string | null>;
 }
 
 export class AiProviderChoiceRepository implements IAiProviderChoiceRepository {
@@ -20,5 +21,13 @@ export class AiProviderChoiceRepository implements IAiProviderChoiceRepository {
     await this.database('users')
       .where({ id: userId })
       .update({ ai_provider: provider });
+  }
+
+  async getAccountEmail(userId: number): Promise<string | null> {
+    const row = (await this.database('users')
+      .select('email')
+      .where({ id: userId })
+      .first()) as { email: string | null } | undefined;
+    return row?.email ?? null;
   }
 }

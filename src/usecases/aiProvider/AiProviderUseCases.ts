@@ -32,7 +32,7 @@ export class GetAiProviderChoiceUseCase {
 
   async execute(userId: number): Promise<AiProviderChoice> {
     const [offered, stored] = await Promise.all([
-      offeredAiProviders(),
+      offeredAiProviders({ userId, repository: this.repository }),
       this.repository.get(userId),
     ]);
     return { offered, chosen: parseAiProviderId(stored) };
@@ -44,11 +44,12 @@ export class SetAiProviderUseCase {
 
   async execute(userId: number, requested: unknown): Promise<AiProviderChoice> {
     const provider = parseAiProviderId(requested);
-    if (provider == null || !(await isAiProviderOffered(provider))) {
+    const account = { userId, repository: this.repository };
+    if (provider == null || !(await isAiProviderOffered(provider, account))) {
       throw new AiProviderNotOfferedError();
     }
     await this.repository.set(userId, provider);
-    return { offered: await offeredAiProviders(), chosen: provider };
+    return { offered: await offeredAiProviders(account), chosen: provider };
   }
 }
 

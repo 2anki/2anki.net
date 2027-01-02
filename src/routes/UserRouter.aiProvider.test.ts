@@ -25,6 +25,11 @@ import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
+import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
+import {
+  onlyBuiltProviders,
+  restoreBuiltProviders,
+} from '../test/fakes/builtCardModelProviders';
 
 const SECRET = 'ai-provider-route-secret';
 
@@ -83,10 +88,13 @@ function flagsOn(...keys: string[]) {
   });
 }
 
-async function addAccount(aiProvider: string | null = null): Promise<number> {
+async function addAccount(
+  aiProvider: string | null = null,
+  email = 'learner@example.com'
+): Promise<number> {
   const [id] = await holder.db!('users').insert({
     name: 'Learner',
-    email: 'learner@example.com',
+    email,
     password: 'hash',
     created_at: new Date('2026-12-01T00:00:00Z'),
     ai_provider: aiProvider,
@@ -130,6 +138,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await holder.db?.destroy();
+  restoreBuiltProviders();
   __resetFeatureFlagModuleForTests();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -205,6 +214,57 @@ describe('PUT /api/users/ai-provider', () => {
     expect(await storedChoice(owner)).toBe('anthropic');
   });
 
+  it('stores a built provider for the ops owner while its flag is off', async () => {
+    onlyBuiltProviders('anthropic', 'openai');
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    const owner = await addAccount(null, OPS_OWNER_EMAIL);
+
+    const response = await put(await sessionFor(owner), {
+      provider: 'openai',
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      offered: ['anthropic', 'openai'],
+      chosen: 'openai',
+    });
+    expect(await storedChoice(owner)).toBe('openai');
+  });
+
+  it('refuses another account that claims the ops owner in its request', async () => {
+    onlyBuiltProviders('anthropic', 'openai');
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    const opsOwner = await addAccount(null, OPS_OWNER_EMAIL);
+    const owner = await addAccount('anthropic');
+
+    const response = await put(await sessionFor(owner), {
+      provider: 'openai',
+      email: OPS_OWNER_EMAIL,
+      userId: opsOwner,
+      owner: opsOwner,
+    });
+
+    expect(response.status).toBe(400);
+    expect(await storedChoice(owner)).toBe('anthropic');
+    expect(await storedChoice(opsOwner)).toBeNull();
+  });
+
+  it.each([
+    { why: 'has no key', built: true, key: '' },
+    { why: 'is not built', built: false, key: 'sk-test' },
+  ])('refuses the ops owner a provider that $why', async ({ built, key }) => {
+    onlyBuiltProviders('anthropic', ...(built ? (['openai'] as const) : []));
+    vi.stubEnv('OPENAI_API_KEY', key);
+    const owner = await addAccount(null, OPS_OWNER_EMAIL);
+
+    const response = await put(await sessionFor(owner), {
+      provider: 'openai',
+    });
+
+    expect(response.status).toBe(400);
+    expect(await storedChoice(owner)).toBeNull();
+  });
+
   it('refuses a provider whose key is missing', async () => {
     flagsOn('ai_provider_mistral');
     const owner = await addAccount();
@@ -268,4 +328,28 @@ describe('aiProviders in GET /api/users/debug/locals', () => {
       chosen: null,
     });
   });
+
+  it.each([
+    {
+      who: 'the ops owner',
+      email: OPS_OWNER_EMAIL,
+      offered: ['anthropic', 'openai'],
+    },
+    {
+      who: 'any other account',
+      email: 'learner@example.com',
+      offered: ['anthropic'],
+    },
+  ])(
+    'lists $offered for $who while a built provider has its flag off',
+    async ({ email, offered }) => {
+      onlyBuiltProviders('anthropic', 'openai');
+      vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+      const owner = await addAccount(null, email);
+
+      const body = await (await session(await sessionFor(owner))).json();
+
+      expect(body.aiProviders).toEqual({ offered, chosen: null });
+    }
+  );
 });

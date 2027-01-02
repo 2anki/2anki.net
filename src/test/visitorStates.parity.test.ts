@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { isPaying } from '../lib/isPaying';
 import { hasAnkifyAccess } from '../lib/ankify/access';
-import { OPS_OWNER_EMAIL } from '../routes/middleware/RequireOpsAccess';
+import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
   VISITOR_POPULATIONS,

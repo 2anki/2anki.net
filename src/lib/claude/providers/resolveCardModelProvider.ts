@@ -8,9 +8,10 @@ import {
 import { aiProviderChoiceOverride } from './aiProviderChoiceSource';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import { isAiProviderOffered, parseAiProviderId } from './aiProviderOffer';
-import { createAnthropicCardModelProvider } from './anthropicCardModel';
-import { createOpenAICardModelProvider } from './openaiCardModel';
-import { getOpenAIClient } from './openaiClient';
+import {
+  BUILT_CARD_MODEL_PROVIDERS,
+  type CardModelProviderBuilder,
+} from './builtCardModelProviders';
 import type {
   CardModelProvider,
   CardModelProviderId,
@@ -27,45 +28,42 @@ function refuse(
   throw new AiProviderUnavailableError();
 }
 
-async function offeredAndBuilt(
-  chosen: Exclude<CardModelProviderId, 'anthropic'>
-): Promise<'openai'> {
-  if (!(await isAiProviderOffered(chosen)))
-    return refuse(chosen, 'not_offered');
-  if (chosen === 'openai') return chosen;
-  return refuse(chosen, 'not_built');
-}
-
 export type AiProviderSubject = { anonymous: true } | { userId: number };
 
 export const aiProviderSubjectOf = (userId: number | null): AiProviderSubject =>
   userId == null ? { anonymous: true } : { userId };
 
-async function chosenProvider(
+async function chosenProviderId(
   subject: AiProviderSubject
 ): Promise<CardModelProviderId> {
   if ('anonymous' in subject) return 'anthropic';
-  const stored = await choices().get(subject.userId);
+  const repository = choices();
+  const stored = await repository.get(subject.userId);
   if (stored == null) return 'anthropic';
   const chosen = parseAiProviderId(stored);
   if (chosen == null) return refuse(stored, 'unknown');
-  if (chosen === 'anthropic') return chosen;
-  return offeredAndBuilt(chosen);
+  const account = { userId: subject.userId, repository };
+  if (await isAiProviderOffered(chosen, account)) return chosen;
+  return refuse(chosen, 'not_offered');
+}
+
+async function chosenProviderBuilder(
+  subject: AiProviderSubject
+): Promise<CardModelProviderBuilder> {
+  const chosen = await chosenProviderId(subject);
+  return BUILT_CARD_MODEL_PROVIDERS.get(chosen) ?? refuse(chosen, 'not_built');
 }
 
 export async function assertAiProviderChoiceBuilt(
   subject: AiProviderSubject
 ): Promise<void> {
-  await chosenProvider(subject);
+  await chosenProviderBuilder(subject);
 }
 
 export async function resolveCardModelProvider(
   subject: AiProviderSubject,
   anthropic: Anthropic
 ): Promise<CardModelProvider> {
-  const chosen = await chosenProvider(subject);
-  if (chosen === 'openai') {
-    return createOpenAICardModelProvider(getOpenAIClient());
-  }
-  return createAnthropicCardModelProvider(anthropic);
+  const build = await chosenProviderBuilder(subject);
+  return build(anthropic);
 }
