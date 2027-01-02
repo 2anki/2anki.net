@@ -5,7 +5,7 @@
   "savedMissed": "Ton choix enregistré, {{layout}}, ne convient pas à ce document.",
   "freeLimit": "Seul le paquet que tu crées compte dans ta limite mensuelle.",
   "legend": "Comment ton document est-il rédigé ?",
-  "claudeHint": "Utilise des crédits d'IA. Ton document est envoyé à l’API {{provider}}.",
+  "claudeHint": "Utilise des crédits d'IA. Ton document est envoyé à l’API du fournisseur d’IA ({{provider}}).",
   "remember": "Retenir pour mes fichiers Word",
   "rememberInstead": "Retenir plutôt ce choix",
   "rememberHint": "Modifiable à tout moment dans Options de carte.",
