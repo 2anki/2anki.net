@@ -12,6 +12,7 @@ import {
   HOT_PATH_PAGE,
   HotPathExportShape,
 } from './hotPathExport';
+import { unlimitedZipPhotoReads } from '../../../test/fakes/zipPhotoReads';
 
 export interface HotPathOutput {
   deckInfo: unknown;
@@ -50,7 +51,11 @@ export async function captureSpilledZipBuild(
   shape: HotPathExportShape
 ): Promise<HotPathOutput> {
   const workspace = new Workspace(true, 'fs');
-  const handler = new ZipHandler({ anonymous: true }, 10);
+  const handler = new ZipHandler(
+    { anonymous: true },
+    unlimitedZipPhotoReads(),
+    10
+  );
   await handler.build(
     zipSync(buildHotPathEntries(shape), { level: 0 }),
     true,

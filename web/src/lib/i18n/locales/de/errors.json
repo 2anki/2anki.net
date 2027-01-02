@@ -164,6 +164,12 @@
     "zip_partly_recovered": {
       "title": "Ein Teil dieser ZIP-Datei konnte nicht gelesen werden, daher fehlen vielleicht einige Dateien. Lade die Dateien erneut herunter oder packe sie neu und lade dann die neue ZIP hoch."
     },
+    "zip_photo_reads_capped": {
+      "month_one": "{{count}} Bild in dieser ZIP ist ohne KI als einfaches Bild im Stapel. Die KI hat hier {{read}} gelesen, und die {{cap}} KI-Bildlesungen für diesen Monat sind aufgebraucht. Am 1. des nächsten Monats gibt es neue.",
+      "month_other": "{{count}} Bilder in dieser ZIP sind ohne KI als einfache Bilder im Stapel. Die KI hat hier {{read}} gelesen, und die {{cap}} KI-Bildlesungen für diesen Monat sind aufgebraucht. Am 1. des nächsten Monats gibt es neue.",
+      "zip_one": "{{count}} Bild in dieser ZIP ist ohne KI als einfaches Bild im Stapel. Die KI liest bis zu {{cap}} Bilder pro ZIP und hat hier {{read}} gelesen. Lade es in einer anderen ZIP hoch, damit die KI es liest.",
+      "zip_other": "{{count}} Bilder in dieser ZIP sind ohne KI als einfache Bilder im Stapel. Die KI liest bis zu {{cap}} Bilder pro ZIP und hat hier {{read}} gelesen. Lade sie in einer anderen ZIP hoch, damit die KI sie liest."
+    },
     "zip_damaged": {
       "title": "Ein Teil dieser ZIP-Datei ist beschädigt.",
       "detail": "Lade die Dateien erneut herunter oder packe sie neu und lade dann die neue ZIP hoch."

@@ -27,6 +27,12 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+vi.mock('../../data_layer/createZipPhotoReadCounter', async () =>
+  (
+    await import('../../test/fakes/zipPhotoReads')
+  ).fakeZipPhotoReadCounterModule()
+);
+
 import { getPackagesFromZip } from './getPackagesFromZip';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -57,6 +63,11 @@ import {
 import { OPS_OWNER_EMAIL } from '../../lib/ops/opsOwner';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
+import {
+  resetZipPhotoReadEdge,
+  zipPhotoReadEdge,
+  zipPhotoReadsCappedAt,
+} from '../../test/fakes/zipPhotoReads';
 
 const USER = 46;
 const PNG_HEADER = Uint8Array.from([
@@ -160,7 +171,10 @@ function zipOfQuizPhotos(): Uint8Array {
 
 const companyInForce = () => storedAiProviderChoices.get(USER) ?? 'anthropic';
 
-function uploadZipOfQuizPhotos(agreed = companyInForce()) {
+function uploadZipOfQuizPhotos(
+  agreed = companyInForce(),
+  options: Parameters<typeof getPackagesFromZip>[6] = {}
+) {
   return getPackagesFromZip(
     zipOfQuizPhotos(),
     true,
@@ -170,8 +184,15 @@ function uploadZipOfQuizPhotos(agreed = companyInForce()) {
     }),
     new Workspace(true, 'fs'),
     undefined,
-    USER
+    USER,
+    options
   );
+}
+
+function usageRecorded() {
+  return vi
+    .mocked(track)
+    .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
 }
 
 function uploadZipOfNotesForClaudeCards(agreed = companyInForce()) {
@@ -356,6 +377,7 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
 
   beforeEach(() => {
     resetAiBudgetEdge();
+    resetZipPhotoReadEdge();
     modelCalls.length = 0;
     vi.mocked(track).mockClear();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -394,25 +416,78 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
     expect(aiBudgetEdge.balanceReads).toBe(0);
   });
 
-  it('reads the photos through Anthropic without charging the uploader or reading a balance', async () => {
+  it('records each photo read against the uploader without charging or reading a balance', async () => {
     storedAiProviderChoices.set(USER, 'anthropic');
 
-    await uploadZipOfQuizPhotos();
+    await uploadZipOfQuizPhotos(companyInForce(), {
+      requestId: 'req-zip-quiz',
+    });
 
-    const charges = vi
-      .mocked(track)
-      .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
-    expect(charges).toHaveLength(2);
-    for (const [, payload] of charges) {
+    const recorded = usageRecorded();
+    expect(recorded).toHaveLength(2);
+    for (const [, payload] of recorded) {
       expect(payload).toMatchObject({
-        userId: null,
+        userId: USER,
         anonymousPassId: null,
-        props: { surface: 'file_conversion', provider: 'anthropic' },
+        props: {
+          surface: 'zip_image_quiz',
+          provider: 'anthropic',
+          billable: false,
+          request_id: 'req-zip-quiz',
+          usage: { input_tokens: 10, output_tokens: 5 },
+        },
       });
     }
     expect(modelCalls).toHaveLength(2);
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
+  });
+
+  it('counts the reads earlier this month for the uploader from the start of the month', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-19T15:30:00.000Z'));
+
+    try {
+      await uploadZipOfQuizPhotos();
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(zipPhotoReadEdge.counted).toEqual([
+      {
+        owner: { userId: USER, anonymousPassId: null },
+        surface: 'zip_image_quiz',
+        since: new Date('2027-01-01T00:00:00.000Z'),
+      },
+    ]);
+  });
+
+  it('records a pass holder read against the pass', async () => {
+    await getPackagesFromZip(
+      zipOfQuizPhotos(),
+      true,
+      new CardOption({ 'image-quiz-html-to-anki': 'true' }),
+      new Workspace(true, 'fs'),
+      undefined,
+      null,
+      { anonymousPassId: 31 }
+    );
+
+    const recorded = usageRecorded();
+    expect(recorded).toHaveLength(2);
+    for (const [, payload] of recorded) {
+      expect(payload).toMatchObject({
+        userId: null,
+        anonymousPassId: 31,
+        props: { surface: 'zip_image_quiz', billable: false },
+      });
+    }
+    expect(zipPhotoReadEdge.counted[0].owner).toEqual({
+      userId: null,
+      anonymousPassId: 31,
+    });
+    expect(aiBudgetEdge.readPassIds).toEqual([]);
   });
 
   it('still reads the photos through Anthropic for an account that picked Anthropic', async () => {
@@ -437,6 +512,7 @@ describe('a zip of image-quiz photos from a paying account whose plan credits ar
 
   beforeEach(() => {
     resetAiBudgetEdge();
+    resetZipPhotoReadEdge();
     spendEveryCredit();
     modelCalls.length = 0;
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -466,5 +542,53 @@ describe('a zip of image-quiz photos from a paying account whose plan credits ar
       { name: '- What holds DNA?.apkg', cards: 1 },
       { name: 'Image Quiz.apkg', cards: 2 },
     ]);
+  });
+
+  it('keeps the photos past the monthly cap in the deck as plain images and says so', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    zipPhotoReadEdge.readsEarlierThisMonth = 1999;
+
+    const result = await uploadZipOfQuizPhotos();
+
+    expect(modelCalls).toHaveLength(1);
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(result.warnings).toEqual(['zip-photo-reads-capped:month:1:1:2000']);
+    expect(
+      result.packages.map((pkg) => ({ name: pkg.name, cards: pkg.cardCount }))
+    ).toEqual([
+      { name: '- What holds DNA?.apkg', cards: 1 },
+      { name: 'Image Quiz.apkg', cards: 2 },
+    ]);
+  });
+
+  it('reads no photo once the month is used up and still builds every card', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    zipPhotoReadEdge.readsEarlierThisMonth = 2000;
+
+    const result = await uploadZipOfQuizPhotos();
+
+    expect(modelCalls).toEqual([]);
+    expect(result.warnings).toEqual(['zip-photo-reads-capped:month:0:2:2000']);
+    expect(
+      result.packages.map((pkg) => ({ name: pkg.name, cards: pkg.cardCount }))
+    ).toEqual([
+      { name: '- What holds DNA?.apkg', cards: 1 },
+      { name: 'Image Quiz.apkg', cards: 2 },
+    ]);
+  });
+
+  it('keeps the photos past the per-zip cap in the deck as plain images', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 1, perMonth: 10 }, 0, {
+      userId: USER,
+      anonymousPassId: null,
+    });
+
+    const result = await uploadZipOfQuizPhotos(companyInForce(), {
+      photoReads,
+    });
+
+    expect(modelCalls).toHaveLength(1);
+    expect(result.warnings).toEqual(['zip-photo-reads-capped:zip:1:1:1']);
   });
 });

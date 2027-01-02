@@ -164,6 +164,12 @@
     "zip_partly_recovered": {
       "title": "Non siamo riusciti a leggere una parte di questo zip, quindi alcuni file potrebbero mancare. Scarica o comprimi di nuovo i file, poi carica il nuovo zip."
     },
+    "zip_photo_reads_capped": {
+      "month_one": "{{count}} immagine di questo zip è nel mazzo come immagine semplice, senza IA. L'IA ne ha lette {{read}} qui, e le {{cap}} letture di immagini con IA di questo mese sono esaurite. Tornano il 1° del mese prossimo.",
+      "month_other": "{{count}} immagini di questo zip sono nel mazzo come immagini semplici, senza IA. L'IA ne ha lette {{read}} qui, e le {{cap}} letture di immagini con IA di questo mese sono esaurite. Tornano il 1° del mese prossimo.",
+      "zip_one": "{{count}} immagine di questo zip è nel mazzo come immagine semplice, senza IA. L'IA legge fino a {{cap}} immagini per zip e qui ne ha lette {{read}}. Caricala in un altro zip perché l'IA la legga.",
+      "zip_other": "{{count}} immagini di questo zip sono nel mazzo come immagini semplici, senza IA. L'IA legge fino a {{cap}} immagini per zip e qui ne ha lette {{read}}. Caricale in un altro zip perché l'IA le legga."
+    },
     "zip_damaged": {
       "title": "Una parte di questo zip è danneggiata.",
       "detail": "Scarica o comprimi di nuovo i file, poi carica il nuovo zip."

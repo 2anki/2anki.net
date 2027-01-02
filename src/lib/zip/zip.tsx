@@ -19,11 +19,11 @@ import { isZipContentFileSupported } from '../../usecases/uploads/isZipContentFi
 import CardOption from '../parser/Settings';
 import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
-import { UNATTRIBUTED_FILE_CONVERSION } from '../../infrastracture/adapters/fileConversion/claudeFileConversion';
+import { unchargedFileConversion } from '../../infrastracture/adapters/fileConversion/claudeFileConversion';
 import { getAnthropicClient } from '../claude/ClaudeService';
 import {
-  resolveCardModelProvider,
   type AiProviderSubject,
+  resolveCardModelProvider,
 } from '../claude/providers/resolveCardModelProvider';
 import type { CardModelProvider } from '../claude/providers/CardModelProvider';
 import {
@@ -35,6 +35,10 @@ import {
 import { RecoveredArchive, RecoveryBudget } from './fallback/types';
 import { ZipRecoveryTooLargeError } from './fallback/ZipRecoveryTooLargeError';
 import { DAMAGED_ZIP_MESSAGE } from './damagedZipMessage';
+import {
+  ZIP_IMAGE_QUIZ_SURFACE,
+  type ZipPhotoReadAllowance,
+} from './zipPhotoReadAllowance';
 import {
   ZipDecompressedTooLargeError,
   ZipTextTooLargeError,
@@ -93,6 +97,16 @@ interface ArchiveStart {
 interface PhotoText {
   key: string;
   html: string;
+  unreadImage?: File;
+}
+
+function unreadPhotoText(key: string, name: string, file: Uint8Array) {
+  const imageName = `ocr-${getRandomUUID()}${path.extname(name).toLowerCase()}`;
+  return {
+    key,
+    html: `<ul class="toggle"><li><details><summary><img src="${imageName}"></summary></details></li></ul>`,
+    unreadImage: { name: imageName, contents: file },
+  };
 }
 
 function fflateErrorCode(error: unknown): number | undefined {
@@ -156,6 +170,7 @@ class ZipHandler {
 
   constructor(
     private readonly aiProviderSubject: AiProviderSubject,
+    private readonly photoReads: ZipPhotoReadAllowance,
     maxNestedZipFiles: number,
     maxInMemoryBytes: number = MAX_IN_MEMORY_BYTES,
     maxDecompressedBytes: number = MAX_EXTRACTED_BYTES,
@@ -432,9 +447,13 @@ class ZipHandler {
       this.photosToSkipOnReopen.splice(readBefore, 1);
       return;
     }
+    if (!(await this.photoReads.tryTake())) {
+      this.photoTexts.push(unreadPhotoText(key, name, file));
+      return;
+    }
     const html = await convertImageToHTML(
       Buffer.from(file).toString('base64'),
-      UNATTRIBUTED_FILE_CONVERSION,
+      unchargedFileConversion(ZIP_IMAGE_QUIZ_SURFACE, this.photoReads.owner),
       await this.chosenPhotoReader()
     );
     this.photoTexts.push({ key, html });
@@ -447,6 +466,10 @@ class ZipHandler {
       getAnthropicClient()
     );
     return this.photoReader;
+  }
+
+  get keptUnreadPhotos(): boolean {
+    return this.photoTexts.some((photo) => photo.unreadImage != null);
   }
 
   get combinedHTML(): string {
@@ -466,6 +489,11 @@ ${this.combinedHTML}
         name: `ocr-${getRandomUUID()}.html`,
         contents: finalHTML,
       });
+      for (const photo of this.photoTexts) {
+        if (photo.unreadImage != null) {
+          this.files.push(photo.unreadImage);
+        }
+      }
     }
   }
 

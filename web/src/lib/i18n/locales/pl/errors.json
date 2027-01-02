@@ -170,6 +170,16 @@
     "zip_partly_recovered": {
       "title": "Części tego pliku zip nie udało się odczytać, więc może brakować niektórych plików. Pobierz lub spakuj pliki ponownie, a potem prześlij nowy plik zip."
     },
+    "zip_photo_reads_capped": {
+      "month_one": "{{count}} obraz z tego pliku zip jest w talii jako zwykły obraz, bez AI. AI odczytało tu {{read}}, a limit {{cap}} odczytów obrazów przez AI na ten miesiąc został wykorzystany. Odnowi się 1. dnia następnego miesiąca.",
+      "month_few": "{{count}} obrazy z tego pliku zip są w talii jako zwykłe obrazy, bez AI. AI odczytało tu {{read}}, a limit {{cap}} odczytów obrazów przez AI na ten miesiąc został wykorzystany. Odnowi się 1. dnia następnego miesiąca.",
+      "month_many": "{{count}} obrazów z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. AI odczytało tu {{read}}, a limit {{cap}} odczytów obrazów przez AI na ten miesiąc został wykorzystany. Odnowi się 1. dnia następnego miesiąca.",
+      "month_other": "{{count}} obrazu z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. AI odczytało tu {{read}}, a limit {{cap}} odczytów obrazów przez AI na ten miesiąc został wykorzystany. Odnowi się 1. dnia następnego miesiąca.",
+      "zip_one": "{{count}} obraz z tego pliku zip jest w talii jako zwykły obraz, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij go w innym pliku zip, aby AI go odczytało.",
+      "zip_few": "{{count}} obrazy z tego pliku zip są w talii jako zwykłe obrazy, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij je w innym pliku zip, aby AI je odczytało.",
+      "zip_many": "{{count}} obrazów z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij je w innym pliku zip, aby AI je odczytało.",
+      "zip_other": "{{count}} obrazu z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij je w innym pliku zip, aby AI je odczytało."
+    },
     "zip_damaged": {
       "title": "Część tego pliku zip jest uszkodzona.",
       "detail": "Pobierz lub spakuj pliki ponownie, a potem prześlij nowy plik zip."

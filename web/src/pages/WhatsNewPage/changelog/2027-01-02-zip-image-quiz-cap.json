@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-02-zip-image-quiz-cap",
+  "date": "2027-01-02",
+  "type": "fix",
+  "title": "Image quiz zips keep every image in the deck and say how many AI read when a limit is reached"
+}

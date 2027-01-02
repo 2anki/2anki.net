@@ -10,6 +10,7 @@ import CustomExporter from './CustomExporter';
 import Workspace from '../WorkSpace';
 import { ZipHandler } from '../../zip/zip';
 import CardOption from '../Settings';
+import { unlimitedZipPhotoReads } from '../../../test/fakes/zipPhotoReads';
 
 beforeEach(() => setupTests());
 
@@ -140,7 +141,11 @@ describe('embedFile — disk-backed (spilled) zip entries', () => {
       { level: 0 }
     );
 
-    const handler = new ZipHandler({ anonymous: true }, 10);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      10
+    );
     await handler.build(zip, true, new CardOption({}), spill);
 
     // The bytes are on disk; the in-memory entry reads them lazily.

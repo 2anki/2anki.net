@@ -9,6 +9,9 @@ import CardOption from '../../lib/parser/Settings/CardOption';
 import { ZIP_PARTLY_RECOVERED_WARNING } from '../../lib/zip/damagedZipMessage';
 import { ZipHandler } from '../../lib/zip/zip';
 import { uploadAiSubjectOf } from '../../lib/claude/providers/resolveCardModelProvider';
+import type { ZipPhotoReadAllowance } from '../../lib/zip/zipPhotoReadAllowance';
+import { zipPhotoReadsCappedWarning } from '../../lib/zip/zipPhotoReadsCappedWarning';
+import { zipPhotoReadsFor } from './zipPhotoReadsFor';
 import {
   PrepareDeck,
   prepareDeckInfoOnly,
@@ -98,15 +101,33 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
   return chunks;
 }
 
-function withZipRecoveryWarning(
+function withZipWarnings(
   zipHandler: ZipHandler,
+  photoReads: ZipPhotoReadAllowance,
   result: PackageResult
 ): PackageResult {
-  if (!zipHandler.recoveredBrokenArchive) return result;
+  const zipWarnings: string[] = [];
+  if (zipHandler.recoveredBrokenArchive) {
+    zipWarnings.push(ZIP_PARTLY_RECOVERED_WARNING);
+  }
+  const photoNotice = zipHandler.keptUnreadPhotos ? photoReads.notice() : null;
+  if (photoNotice != null) {
+    zipWarnings.push(zipPhotoReadsCappedWarning(photoNotice));
+  }
+  if (zipWarnings.length === 0) return result;
   return {
     ...result,
-    warnings: [...(result.warnings ?? []), ZIP_PARTLY_RECOVERED_WARNING],
+    warnings: [...(result.warnings ?? []), ...zipWarnings],
   };
+}
+
+function withoutImageQuizReads(settings: CardOption): CardOption {
+  const copy = Object.create(
+    Object.getPrototypeOf(settings),
+    Object.getOwnPropertyDescriptors(settings)
+  );
+  copy.imageQuizHtmlToAnki = false;
+  return copy;
 }
 
 interface BatchOutcome {
@@ -692,6 +713,7 @@ export interface GetPackagesFromZipOptions {
   aiGift?: AiGiftMode | null;
   boughtCredits?: boolean;
   remoteImageDownloads?: RemoteImageDownloader;
+  photoReads?: ZipPhotoReadAllowance;
 }
 
 export const getPackagesFromZip = async (
@@ -719,10 +741,20 @@ export const getPackagesFromZip = async (
   const remoteImageDownloads =
     options.remoteImageDownloads ?? createRemoteImageDownloader();
 
+  const photoReads =
+    options.photoReads ??
+    zipPhotoReadsFor({
+      userId,
+      anonymousPassId: anonymousPassId ?? null,
+      requestId,
+    });
   const zipHandler = new ZipHandler(
     uploadAiSubjectOf(userId, settings.agreedAiProvider),
+    photoReads,
     getMaxUploadCount(paying)
   );
+  const withZipNotices = (result: PackageResult) =>
+    withZipWarnings(zipHandler, photoReads, result);
   await zipHandler.build(
     fileContents as Uint8Array,
     paying,
@@ -741,15 +773,18 @@ export const getPackagesFromZip = async (
     { isFree: !paying }
   );
   if (ankiAppResult) {
-    return withZipRecoveryWarning(zipHandler, ankiAppResult);
+    return withZipNotices(ankiAppResult);
   }
 
   const fileNames = zipHandler.getFileNames();
   const supportedFileNames = fileNames.filter(isZipContentFileSupported);
-  const effectiveSettings = enableMarkdownForMarkdownUploads(
+  const markdownSettings = enableMarkdownForMarkdownUploads(
     fileNames,
     settings
   );
+  const effectiveSettings = zipHandler.keptUnreadPhotos
+    ? withoutImageQuizReads(markdownSettings)
+    : markdownSettings;
 
   const claudeCardsAllowed =
     paying || paidWithCredits({ aiGift, boughtCredits });
@@ -758,8 +793,7 @@ export const getPackagesFromZip = async (
     claudeCardsAllowed &&
     fileNames.length > 0
   ) {
-    return withZipRecoveryWarning(
-      zipHandler,
+    return withZipNotices(
       await buildClaudeFlashcardDeck(
         fileNames[0],
         zipHandler,
@@ -795,8 +829,7 @@ export const getPackagesFromZip = async (
   };
 
   if (supportedFileNames.length <= 1 || batchSize <= 1) {
-    return withZipRecoveryWarning(
-      zipHandler,
+    return withZipNotices(
       await buildAllInOneSlot(
         supportedFileNames,
         zipHandler,
@@ -841,7 +874,7 @@ export const getPackagesFromZip = async (
   appendLockedPdfWarning(warnings, lockedPdfs);
   appendConversionFailureWarning(warnings, failedFiles);
 
-  return withZipRecoveryWarning(zipHandler, {
+  return withZipNotices({
     packages,
     warnings,
     emptyReason: emptyReasonForEmptyResult(packages, emptyReasons),

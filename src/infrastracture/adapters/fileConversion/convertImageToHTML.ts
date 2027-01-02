@@ -7,7 +7,7 @@ import {
 import type { CardModelProvider } from '../../../lib/claude/providers/CardModelProvider';
 import {
   convertWithClaude,
-  type FileConversionCaller,
+  type FileConversionReader,
 } from './claudeFileConversion';
 
 type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
@@ -61,7 +61,7 @@ export function removeFirstAndLastLine(content: string): string {
 function readImageWith(
   provider: CardModelProvider,
   imageData: string,
-  caller: FileConversionCaller
+  caller: FileConversionReader
 ): Promise<string> {
   return convertWithClaude(
     provider,
@@ -82,12 +82,15 @@ function readImageWith(
 
 export const convertImageToHTML = (
   imageData: string,
-  caller: FileConversionCaller,
+  caller: FileConversionReader,
   provider?: CardModelProvider
 ): Promise<string> =>
   provider == null
     ? resolveCardModelProvider(
-        uploadAiSubjectOf(caller.userId, caller.agreedAiProvider),
+        uploadAiSubjectOf(
+          caller.userId,
+          'agreedAiProvider' in caller ? caller.agreedAiProvider : undefined
+        ),
         getAnthropicClient()
       ).then((resolved) => readImageWith(resolved, imageData, caller))
     : readImageWith(provider, imageData, caller);

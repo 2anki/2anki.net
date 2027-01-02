@@ -164,6 +164,12 @@
     "zip_partly_recovered": {
       "title": "Parte de este zip no se pudo leer, así que puede que falten algunos archivos. Vuelve a descargar o comprimir los archivos y sube el nuevo zip."
     },
+    "zip_photo_reads_capped": {
+      "month_one": "{{count}} imagen de este zip está en el mazo como imagen simple, sin IA. La IA leyó {{read}} aquí y ya se usaron las {{cap}} lecturas de imágenes con IA de este mes. Vuelven el día 1 del mes que viene.",
+      "month_other": "{{count}} imágenes de este zip están en el mazo como imágenes simples, sin IA. La IA leyó {{read}} aquí y ya se usaron las {{cap}} lecturas de imágenes con IA de este mes. Vuelven el día 1 del mes que viene.",
+      "zip_one": "{{count}} imagen de este zip está en el mazo como imagen simple, sin IA. La IA lee hasta {{cap}} imágenes por zip y aquí leyó {{read}}. Súbela en otro zip para que la IA la lea.",
+      "zip_other": "{{count}} imágenes de este zip están en el mazo como imágenes simples, sin IA. La IA lee hasta {{cap}} imágenes por zip y aquí leyó {{read}}. Súbelas en otro zip para que la IA las lea."
+    },
     "zip_damaged": {
       "title": "Parte de este zip está dañada.",
       "detail": "Vuelve a descargar o comprimir los archivos y sube el nuevo zip."

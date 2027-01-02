@@ -7,6 +7,7 @@ import { strToU8, zipSync } from 'fflate';
 import { ZipHandler } from './zip';
 import CardOption from '../parser/Settings';
 import { processAndPrepareArchiveData } from './fallback/processAndPrepareArchiveData';
+import { unlimitedZipPhotoReads } from '../../test/fakes/zipPhotoReads';
 
 type RecoveredFiles = Awaited<ReturnType<typeof processAndPrepareArchiveData>>;
 const recoveredFiles = vi.hoisted(() => vi.fn());
@@ -67,7 +68,11 @@ describe('ZipHandler recovered entry names', () => {
       ...unreadableNames.map((name) => ({ name, contents: '<p>no</p>' })),
       { name: 'ok.html', contents: '<p>yes</p>' },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 20);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      20
+    );
 
     await recover(handler);
 
@@ -82,7 +87,11 @@ describe('ZipHandler recovered entry names', () => {
       },
       { name: 'ok.html', contents: '<p>yes</p>' },
     ]);
-    const handler = new ZipHandler({ anonymous: true }, 20);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      unlimitedZipPhotoReads(),
+      20
+    );
 
     await recover(handler);
 

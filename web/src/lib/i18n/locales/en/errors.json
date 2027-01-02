@@ -164,6 +164,12 @@
     "zip_partly_recovered": {
       "title": "Part of this zip couldn't be read, so some files may be missing. Download or zip the files again, then upload the new zip."
     },
+    "zip_photo_reads_capped": {
+      "month_one": "{{count}} image in this zip is in the deck as a plain image, without AI. AI read {{read}} here, and this month's {{cap}} AI image reads are used up. They come back on the 1st of next month.",
+      "month_other": "{{count}} images in this zip are in the deck as plain images, without AI. AI read {{read}} here, and this month's {{cap}} AI image reads are used up. They come back on the 1st of next month.",
+      "zip_one": "{{count}} image in this zip is in the deck as a plain image, without AI. AI reads up to {{cap}} images per zip and read {{read}} here. Upload it in another zip to have AI read it.",
+      "zip_other": "{{count}} images in this zip are in the deck as plain images, without AI. AI reads up to {{cap}} images per zip and read {{read}} here. Upload them in another zip to have AI read them."
+    },
     "zip_damaged": {
       "title": "Part of this zip is damaged.",
       "detail": "Download or zip the files again, then upload the new zip."

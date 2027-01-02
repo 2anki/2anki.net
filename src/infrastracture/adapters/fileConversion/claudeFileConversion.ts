@@ -53,65 +53,103 @@ export const UNATTRIBUTED_FILE_CONVERSION: FileConversionCaller = {
   anonymousPassId: null,
 };
 
+export interface UnchargedFileConversion {
+  uncharged: true;
+  surface: string;
+  userId: number | null;
+  anonymousPassId: number | null;
+  requestId?: string;
+}
+
+export type FileConversionReader =
+  | FileConversionCaller
+  | UnchargedFileConversion;
+
+export function unchargedFileConversion(
+  surface: string,
+  owner: {
+    userId: number | null;
+    anonymousPassId: number | null;
+    requestId?: string;
+  }
+): UnchargedFileConversion {
+  return { uncharged: true, surface, ...owner };
+}
+
+function isUncharged(
+  reader: FileConversionReader
+): reader is UnchargedFileConversion {
+  return 'uncharged' in reader && reader.uncharged;
+}
+
+function budgetSubjectFor(reader: FileConversionReader) {
+  if (isUncharged(reader)) {
+    return {
+      userId: null,
+      anonymousPassId: null,
+      aiGift: null,
+      boughtCredits: false,
+    };
+  }
+  return {
+    userId: reader.userId,
+    anonymousPassId: reader.anonymousPassId,
+    aiGift: reader.aiGift ?? null,
+    boughtCredits: reader.boughtCredits === true,
+  };
+}
+
 export async function convertWithClaude(
   provider: CardModelProvider,
   systemPrompt: string,
   userContent: FileConversionPart[],
-  caller: FileConversionCaller
+  caller: FileConversionReader
 ): Promise<string> {
+  const uncharged = isUncharged(caller);
   // Reserve credits for the duration of the call so concurrent file
   // conversions (PrepareDeck fans these out at FILE_CONVERSION_CONCURRENCY)
   // coordinate through the in-flight ledger instead of all passing on the same
   // pre-call balance, mirroring the chunk and PDF-page fan-outs.
   return runAsDocumentPart(() =>
-    withAiBudget(
-      {
-        userId: caller.userId,
-        anonymousPassId: caller.anonymousPassId,
-        aiGift: caller.aiGift ?? null,
-        boughtCredits: caller.boughtCredits === true,
-      },
-      async () => {
-        try {
-          const response = await provider.convertFile({
-            systemPrompt,
-            parts: userContent,
-            maxTokens: MAX_TOKENS,
-          });
-          const text = response.text;
-          // What Claude wrote before declining still converts, as on the text
-          // and page paths; a refusal with nothing written says so and is
-          // recorded without being billed.
-          const declinedWithNothing =
-            response.stop === 'refusal' && text.trim() === '';
-          recordClaudeUsage({
-            surface: 'file_conversion',
-            model: response.model,
-            usage: response.usage,
-            userId: caller.userId,
-            anonymousPassId: caller.anonymousPassId,
-            requestId: caller.requestId,
-            billable: !declinedWithNothing,
-            provider: provider.id,
-          });
-          assertNotTruncated(response.stop);
-          if (declinedWithNothing) {
-            throw new ClaudeRefusalError();
-          }
-          return text;
-        } catch (error) {
-          if (
-            error instanceof FileConversionError ||
-            error instanceof ClaudeRefusalError ||
-            error instanceof AiProviderUnavailableError
-          ) {
-            throw error;
-          }
-          const message =
-            error instanceof Error ? error.message : String(error);
-          throw carryClaudeApiMarker(error, new FileConversionError(message));
+    withAiBudget(budgetSubjectFor(caller), async () => {
+      try {
+        const response = await provider.convertFile({
+          systemPrompt,
+          parts: userContent,
+          maxTokens: MAX_TOKENS,
+        });
+        const text = response.text;
+        // What Claude wrote before declining still converts, as on the text
+        // and page paths; a refusal with nothing written says so and is
+        // recorded without being billed.
+        const declinedWithNothing =
+          response.stop === 'refusal' && text.trim() === '';
+        recordClaudeUsage({
+          surface: uncharged ? caller.surface : 'file_conversion',
+          model: response.model,
+          usage: response.usage,
+          userId: caller.userId,
+          anonymousPassId: caller.anonymousPassId,
+          requestId: caller.requestId,
+          billable: !uncharged && !declinedWithNothing,
+          provider: provider.id,
+        });
+        assertNotTruncated(response.stop);
+        if (declinedWithNothing) {
+          throw new ClaudeRefusalError();
         }
+        return text;
+      } catch (error) {
+        if (
+          error instanceof FileConversionError ||
+          error instanceof ClaudeRefusalError ||
+          error instanceof AiProviderUnavailableError
+        ) {
+          throw error;
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        throw carryClaudeApiMarker(error, new FileConversionError(message));
       }
-    )
+    })
   );
 }

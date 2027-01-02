@@ -58,11 +58,40 @@ export const AI_CREDITS_PARTIAL_SLOW_WARNING_CODE = 'ai-credits-partial-slow';
 export const AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE =
   'ai-credits-partial-stopped';
 
+const ZIP_PHOTO_READS_CAPPED_CODE_RE =
+  /^zip-photo-reads-capped:(zip|month):(\d+):(\d+):(\d+)$/;
+
+type WarningTranslator = (
+  key: string,
+  options: { defaultValue: string } & Record<string, string | number>
+) => string;
+
+function zipPhotoReadsCappedWarning(
+  t: WarningTranslator,
+  warning: string,
+  warningCode: string
+): string | null {
+  const match = ZIP_PHOTO_READS_CAPPED_CODE_RE.exec(warningCode);
+  if (match == null) return null;
+  const [, limit, read, notRead, cap] = match;
+  return t(`errors:upload.zip_photo_reads_capped.${limit}`, {
+    count: Number(notRead),
+    read: Number(read),
+    cap: Number(cap),
+    defaultValue: warning,
+  });
+}
+
 export function displayedUploadWarning(
-  t: (key: string, options: { defaultValue: string }) => string,
+  t: WarningTranslator,
   warning: string | null | undefined,
   warningCode: string | null | undefined
 ): string | null | undefined {
+  const photoReadsCapped =
+    warning && warningCode
+      ? zipPhotoReadsCappedWarning(t, warning, warningCode)
+      : null;
+  if (photoReadsCapped != null) return photoReadsCapped;
   if (warning && warningCode === ZIP_PARTLY_RECOVERED_WARNING_CODE) {
     return t('errors:upload.zip_partly_recovered.title', {
       defaultValue: warning,
