@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { APP_HANDLES_DROPS_EVENT } from '../upload/appHandlesDropsEvent';
 
 interface UseDragInput {
   onDrop: (event: DragEvent) => void;
@@ -32,6 +33,7 @@ export const useDrag = ({ onDrop }: UseDragInput) => {
     body.addEventListener('dragenter', hover);
     body.addEventListener('dragleave', leave);
     body.addEventListener('drop', drop);
+    window.dispatchEvent(new Event(APP_HANDLES_DROPS_EVENT));
     return () => {
       body.removeEventListener('dragover', hover);
       body.removeEventListener('dragenter', hover);

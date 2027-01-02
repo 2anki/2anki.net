@@ -63,11 +63,13 @@ const SHARED_PAGE_CSS =
   '@media(max-width:768px){.pre-shared{padding:2rem 1rem}}';
 
 // The page inside is the real HomePage, rendered at build time. Its links and
-// FAQ work before the app mounts; the upload controls do nothing until then, so
-// they take no clicks and a file picked early cannot be lost.
+// FAQ work before the app mounts. Its controls do not, so the build marks them
+// inert (makeControlsInert), which keeps out the mouse, the keyboard and screen
+// readers. The pointer-events rule only covers browsers without inert, where it
+// stops the mouse and not the keyboard.
 const HOME_CSS =
   'html[data-home-prerender="off"] .pre-home{display:none}' +
-  '.pre-home :is(button,input,label,select,textarea){pointer-events:none}';
+  '.pre-home [inert]{pointer-events:none}';
 
 export const NAV_PLACEHOLDER = '<div class="pre-nav"></div>';
 

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import { SUPPORTED_LANGUAGES } from '../src/lib/i18n/supportedLanguages';
+import { APP_HANDLES_DROPS_EVENT } from '../src/lib/upload/appHandlesDropsEvent';
 import { HOME_STYLE_TAG, NAV_PLACEHOLDER } from './prerenderShell';
 
 // The server sends this file for `/` and nothing else. index.html stays the
@@ -13,6 +14,9 @@ const EMPTY_ROOT = '<div id="root"></div>';
 const RENDER_ENTRY = '/src/prerender/renderHomePage.tsx';
 const STYLESHEET_HREF = /<link\b[^>]*\bhref="([^"]+\.css)"/g;
 const CLASS_ATTRIBUTE = /\bclass="([^"]*)"/g;
+const CONTROL_TAG = /<(?:form|label|button|input|select|textarea)\b[^>]*>/g;
+const INPUT_ID = /\bid="([^"]+)"/;
+const LABEL_TARGET = /\bfor="([^"]+)"/;
 const DEV_ASSET_URL = /\b(?:src|href)="\/(?:src|@fs|node_modules)\//;
 
 // Mirrors the order of createI18nInitOptions: the saved choice, then the
@@ -40,7 +44,44 @@ export const LANGUAGE_GUARD_SCRIPT = `(function () {
   }
 })();`;
 
-async function renderHomePage(): Promise<string> {
+// Until the app mounts nothing takes a dropped file, and the browser would open
+// or download it. useDrag fires the event once its own listeners are on.
+export const DROP_GUARD_SCRIPT = `(function () {
+  function refuse(event) {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+  }
+  window.addEventListener('dragover', refuse);
+  window.addEventListener('drop', refuse);
+  window.addEventListener(
+    ${JSON.stringify(APP_HANDLES_DROPS_EVENT)},
+    function () {
+      window.removeEventListener('dragover', refuse);
+      window.removeEventListener('drop', refuse);
+    },
+    { once: true }
+  );
+})();`;
+
+// The controls in the built page have no handlers yet: a file picked in one is
+// lost when the app mounts. A read-only field does its whole job without the
+// app, so it stays live along with its label.
+export function makeControlsInert(page: string): string {
+  const isReadOnly = (tag: string) => /\sreadonly\b/i.test(tag);
+  const readOnlyIds = [...page.matchAll(CONTROL_TAG)]
+    .filter(([tag]) => isReadOnly(tag))
+    .map(([tag]) => INPUT_ID.exec(tag)?.[1]);
+  return page.replace(CONTROL_TAG, (tag) => {
+    const target = LABEL_TARGET.exec(tag)?.[1];
+    const labelsReadOnly = target != null && readOnlyIds.includes(target);
+    return isReadOnly(tag) || labelsReadOnly
+      ? tag
+      : tag.replace(/^<\w+/, (name) => `${name} inert=""`);
+  });
+}
+
+export async function renderBuiltHomePage(): Promise<string> {
   const server = await createServer({
     root: WEB_ROOT,
     configFile: join(WEB_ROOT, 'vite.config.ts'),
@@ -85,13 +126,14 @@ export function buildHomeHtml(shell: string, page: string): string {
   }
   const filledRoot =
     `<script id="home-prerender-language">${LANGUAGE_GUARD_SCRIPT}</script>` +
-    `<div id="root">${HOME_STYLE_TAG}<div class="pre-home">${NAV_PLACEHOLDER}<main>${page}</main></div></div>`;
+    `<script id="home-prerender-drop-guard">${DROP_GUARD_SCRIPT}</script>` +
+    `<div id="root">${HOME_STYLE_TAG}<div class="pre-home">${NAV_PLACEHOLDER}<main>${makeControlsInert(page)}</main></div></div>`;
   return shell.replace(EMPTY_ROOT, () => filledRoot);
 }
 
 export async function emitHomePage(buildDir: string): Promise<string> {
   const shell = readFileSync(join(buildDir, 'index.html'), 'utf8');
-  const page = await renderHomePage();
+  const page = await renderBuiltHomePage();
   if (DEV_ASSET_URL.test(page)) {
     throw new Error('home prerender: the page links a file outside the build');
   }

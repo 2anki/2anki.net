@@ -10,6 +10,8 @@ import { isKnownAppRoute } from './knownRoutes';
 
 const SHELL_HTML =
   '<!doctype html><html><head></head><body><div id="root"></div></body></html>';
+const HOME_HTML =
+  '<!doctype html><html><head></head><body><div id="root"><h1>Turn notes into Anki cards</h1></div></body></html>';
 // sendIndex stamps the consent region on the shell before sending it; the
 // test requests carry no country header, so the region falls back to eea.
 const SERVED_SHELL =
@@ -17,6 +19,7 @@ const SERVED_SHELL =
 
 vi.mock('../controllers/IndexController/getIndexFileContents', () => ({
   getIndexFileContents: vi.fn(() => SHELL_HTML),
+  getHomeFileContents: vi.fn(() => HOME_HTML),
 }));
 const { buildDir } = vi.hoisted(() => {
   const nodeFs = require('node:fs') as typeof import('node:fs');
@@ -208,6 +211,22 @@ describe('DefaultRouter session hint', () => {
     const res = await fetch(`${url}/`, { headers: { cookie: 'token=abc' } });
     const body = await res.text();
     expect(body).toContain('<html data-consent-region="eea" data-auth="1">');
+  });
+
+  it('sends a visitor without a token cookie the home page with its text', async () => {
+    const res = await fetch(`${url}/`);
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toBe(
+      '<!doctype html><html data-consent-region="eea"><head><link rel="canonical" href="https://2anki.net/"></head><body><div id="root"><h1>Turn notes into Anki cards</h1></div></body></html>'
+    );
+  });
+
+  it('sends a visitor with a token cookie the empty shell at the home address', async () => {
+    const res = await fetch(`${url}/`, { headers: { cookie: 'token=abc' } });
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain('<div id="root"></div>');
   });
 
   it('serves a signed-in visitor the prerendered legal page, marked signed in', async () => {

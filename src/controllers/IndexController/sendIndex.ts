@@ -53,7 +53,7 @@ export const sendIndex = (
   cacheControl = INDEX_HTML_CACHE_CONTROL
 ) => {
   response.set('Cache-Control', cacheControl);
-  const showsHomePage = requestPath === HOME_PATH && hasSession === false;
+  const showsHomePage = requestPath === HOME_PATH && !hasSession;
   const prerendered = showsHomePage
     ? getHomeFileContents()
     : getPrerenderedPage(requestPath);
