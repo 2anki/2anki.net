@@ -20,10 +20,7 @@ import {
   LogOutEverywhere,
 } from './components';
 import { LanguagePicker } from '../../components/LanguagePicker/LanguagePicker';
-import {
-  AiProviderPicker,
-  aiProviderPickerShown,
-} from './components/AiProviderPicker';
+import { AiProviderPicker } from './components/AiProviderPicker';
 import { CookieSettings } from './components/CookieSettings';
 import { SemesterRenewalBanner } from './components/SemesterRenewalBanner';
 import sharedStyles from '../../styles/shared.module.css';
@@ -212,9 +209,11 @@ export default function AccountPage() {
         <div className={styles.group}>
           <LanguagePicker variant="labeled" />
           <CookieSettings />
-          {aiProviderPickerShown(data.aiProviders) && (
-            <AiProviderPicker key={user.id} aiProviders={data.aiProviders} />
-          )}
+          <AiProviderPicker
+            key={user.id}
+            userId={user.id}
+            aiProviders={data.aiProviders}
+          />
         </div>
       </section>
 

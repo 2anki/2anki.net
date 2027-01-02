@@ -160,11 +160,12 @@
     "title": "Provedor de IA",
     "description": "Escolha quem processa seus cartões, tags, tipos de nota e conversas.",
     "details": "Detalhes dos provedores",
-    "saving": "Salvando sua escolha…",
+    "saving": "Salvando sua escolha",
     "current": "{{provider}} escreve seus cartões com IA.",
     "savedLabel": "Salvo",
     "saved": "Salvo. A partir de agora, {{provider}} escreve seus cartões com IA.",
     "storedGone": "O provedor de IA que você escolheu não está disponível agora. Escolha outro para continuar usando a IA.",
+    "withdrawn": "Esse provedor não está mais disponível. Você continua usando {{provider}}.",
     "notOffered": "Esse provedor não está disponível agora. Escolha outro.",
     "saveFailed": "Não foi possível salvar sua escolha. Verifique sua conexão e tente de novo.",
     "detail": {

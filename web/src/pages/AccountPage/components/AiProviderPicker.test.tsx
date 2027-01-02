@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,18 +35,32 @@ function trackedEvents() {
     .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
 }
 
+function CachedPicker({ initial }: { readonly initial: AiProvidersSession }) {
+  const { data } = useQuery({
+    queryKey: ['userLocals'],
+    initialData: { user: { id: 1 }, aiProviders: initial },
+    enabled: false,
+  });
+  return (
+    <AiProviderPicker userId={data.user.id} aiProviders={data.aiProviders} />
+  );
+}
+
 function renderPicker(aiProviders: AiProvidersSession) {
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-  const picker = (session: AiProvidersSession) => (
+  render(
     <QueryClientProvider client={queryClient}>
-      <AiProviderPicker aiProviders={session} />
+      <CachedPicker initial={aiProviders} />
     </QueryClientProvider>
   );
-  const { rerender } = render(picker(aiProviders));
   return {
     invalidate,
-    refresh: (session: AiProvidersSession) => rerender(picker(session)),
+    refresh: (session: AiProvidersSession, userId = 1) =>
+      queryClient.setQueryData(['userLocals'], {
+        user: { id: userId },
+        aiProviders: session,
+      }),
   };
 }
 
@@ -160,10 +178,8 @@ describe('AiProviderPicker', () => {
     answer(
       jsonResponse(200, { offered: ['anthropic', 'openai'], chosen: 'openai' })
     );
-    await waitFor(() =>
-      expect(openai).toHaveAttribute('aria-disabled', 'false')
-    );
-    expect(openai).toBeChecked();
+    await waitFor(() => expect(openai).toBeChecked());
+    expect(openai).toHaveAttribute('aria-disabled', 'false');
     expect(screen.getByRole('radiogroup')).toHaveAttribute(
       'aria-busy',
       'false'
@@ -177,7 +193,9 @@ describe('AiProviderPicker', () => {
     await waitFor(() => expect(openai).toBeChecked());
 
     refresh({ offered: ['anthropic', 'gemini'], chosen: 'openai' });
-    expect(screen.getByRole('status')).toHaveTextContent('Pick another one');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Pick another one')
+    );
     expect(screen.queryByRole('radio', { checked: true })).toBeNull();
     expect(screen.getByRole('radio', { name: /Claude/ })).toHaveAttribute(
       'tabindex',
@@ -185,11 +203,42 @@ describe('AiProviderPicker', () => {
     );
 
     refresh({ offered: ['anthropic', 'gemini'], chosen: 'gemini' });
-    expect(screen.getByRole('radio', { name: /Gemini/ })).toBeChecked();
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: /Gemini/ })).toBeChecked()
+    );
     expect(screen.getByRole('status')).toHaveTextContent(
       'Google writes your AI cards.'
     );
     expect(providerPuts()).toHaveLength(1);
+  });
+
+  it('keeps the latest save when the first session refresh arrives during the second save', async () => {
+    const { refresh } = renderPicker(TWO_OFFERED);
+    const openai = screen.getByRole('radio', { name: 'OpenAI' });
+    const claude = screen.getByRole('radio', { name: /Claude/ });
+    fireEvent.click(openai);
+    await waitFor(() => expect(openai).toBeChecked());
+
+    let finish: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        })
+    );
+    fireEvent.click(claude);
+    await waitFor(() => expect(providerPuts()).toHaveLength(2));
+    refresh({ offered: ['anthropic', 'openai', 'gemini'], chosen: 'openai' });
+    const gemini = await screen.findByRole('radio', { name: /Gemini/ });
+    expect(openai).toBeChecked();
+    finish(jsonResponse(200, { ...TWO_OFFERED, chosen: 'anthropic' }));
+    await waitFor(() => expect(claude).toBeChecked());
+    expect(gemini).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Saved. Anthropic');
+
+    refresh({ ...TWO_OFFERED, chosen: 'openai' });
+    await waitFor(() => expect(openai).toBeChecked());
+    expect(providerPuts()).toHaveLength(2);
   });
 
   it('saves a pick, says so, records the event and refreshes the session', async () => {

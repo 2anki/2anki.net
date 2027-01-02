@@ -160,11 +160,12 @@
     "title": "KI-Anbieter",
     "description": "Wähle den Anbieter für deine Karten, Tags, Notiztypen und Chats.",
     "details": "Details zu den Anbietern",
-    "saving": "Deine Auswahl wird gespeichert…",
+    "saving": "Deine Auswahl wird gespeichert",
     "current": "{{provider}} schreibt deine KI-Karten.",
     "savedLabel": "Gespeichert",
     "saved": "Gespeichert. Ab jetzt schreibt {{provider}} deine KI-Karten.",
     "storedGone": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Wähle einen anderen, um KI weiter zu nutzen.",
+    "withdrawn": "Dieser Anbieter ist nicht mehr verfügbar. Du nutzt weiterhin {{provider}}.",
     "notOffered": "Dieser Anbieter ist gerade nicht verfügbar. Wähle einen anderen.",
     "saveFailed": "Deine Wahl konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es noch einmal.",
     "detail": {

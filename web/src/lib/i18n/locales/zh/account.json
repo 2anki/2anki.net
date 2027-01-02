@@ -159,11 +159,12 @@
     "title": "AI 提供方",
     "description": "选择由哪家公司的 AI 处理你的卡片、标签、笔记类型和聊天。",
     "details": "提供方详情",
-    "saving": "正在保存你的选择…",
+    "saving": "正在保存你的选择",
     "current": "{{provider}} 为你写 AI 卡片。",
     "savedLabel": "已保存",
     "saved": "已保存。从现在起，{{provider}} 为你写 AI 卡片。",
     "storedGone": "你选择的 AI 提供方现在不可用。请另选一个，以便继续使用 AI。",
+    "withdrawn": "该提供方已不可用。你仍在使用 {{provider}}。",
     "notOffered": "这个提供方现在不可用。请另选一个。",
     "saveFailed": "无法保存你的选择。请检查网络连接后再试一次。",
     "detail": {

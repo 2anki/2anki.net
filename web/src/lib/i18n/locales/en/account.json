@@ -158,13 +158,14 @@
   },
   "aiProvider": {
     "title": "AI provider",
-    "description": "Choose who handles your cards, tags, note types and chats.",
+    "description": "Choose who handles your cards, tags, note types, and chats.",
     "details": "Provider details",
-    "saving": "Saving your choice…",
+    "saving": "Saving your choice",
     "current": "{{provider}} writes your AI cards.",
     "savedLabel": "Saved",
     "saved": "Saved. {{provider}} writes your AI cards from now on.",
     "storedGone": "The AI provider you picked isn't available right now. Pick another one to keep using AI.",
+    "withdrawn": "That provider is no longer available. You’re still using {{provider}}.",
     "notOffered": "That provider isn't available right now. Pick another one.",
     "saveFailed": "Couldn't save your choice. Check your connection and try again.",
     "detail": {

@@ -160,11 +160,12 @@
     "title": "AI-aanbieder",
     "description": "Kies wie je kaarten, tags, notitietypen en chats verwerkt.",
     "details": "Details per aanbieder",
-    "saving": "Je keuze wordt opgeslagen…",
+    "saving": "Je keuze wordt opgeslagen",
     "current": "{{provider}} schrijft je AI-kaarten.",
     "savedLabel": "Opgeslagen",
     "saved": "Opgeslagen. Vanaf nu schrijft {{provider}} je AI-kaarten.",
     "storedGone": "De AI-aanbieder die je koos is nu niet beschikbaar. Kies een andere om AI te blijven gebruiken.",
+    "withdrawn": "Die aanbieder is niet meer beschikbaar. Je gebruikt nog steeds {{provider}}.",
     "notOffered": "Die aanbieder is nu niet beschikbaar. Kies een andere.",
     "saveFailed": "Je keuze kon niet worden opgeslagen. Controleer je verbinding en probeer het opnieuw.",
     "detail": {

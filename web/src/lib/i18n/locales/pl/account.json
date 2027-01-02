@@ -162,11 +162,12 @@
     "title": "Dostawca AI",
     "description": "Wybierz, kto przetwarza twoje fiszki, tagi, typy notatek i czaty.",
     "details": "Informacje o dostawcach",
-    "saving": "Zapisywanie wyboru…",
+    "saving": "Zapisywanie wyboru",
     "current": "{{provider}} pisze twoje fiszki AI.",
     "savedLabel": "Zapisano",
     "saved": "Zapisano. Od teraz {{provider}} pisze twoje fiszki AI.",
     "storedGone": "Wybrany dostawca AI jest teraz niedostępny. Wybierz innego, aby dalej korzystać z AI.",
+    "withdrawn": "Ten dostawca nie jest już dostępny. Nadal korzystasz z usług {{provider}}.",
     "notOffered": "Ten dostawca jest teraz niedostępny. Wybierz innego.",
     "saveFailed": "Nie udało się zapisać twojego wyboru. Sprawdź połączenie i spróbuj ponownie.",
     "detail": {

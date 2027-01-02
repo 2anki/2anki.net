@@ -160,11 +160,12 @@
     "title": "Fornitore di IA",
     "description": "Scegli chi elabora le tue carte, i tag, i tipi di nota e le chat.",
     "details": "Dettagli sui fornitori",
-    "saving": "Salvataggio della scelta…",
+    "saving": "Salvataggio della scelta",
     "current": "{{provider}} scrive le tue carte con l’IA.",
     "savedLabel": "Salvato",
     "saved": "Salvato. D’ora in poi {{provider}} scrive le tue carte con l’IA.",
     "storedGone": "Il fornitore di IA che hai scelto non è disponibile al momento. Scegline un altro per continuare a usare l’IA.",
+    "withdrawn": "Questo fornitore non è più disponibile. Continui a usare {{provider}}.",
     "notOffered": "Questo fornitore non è disponibile al momento. Scegline un altro.",
     "saveFailed": "Non è stato possibile salvare la tua scelta. Controlla la connessione e riprova.",
     "detail": {
