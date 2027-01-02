@@ -12,7 +12,8 @@ export const BASELINE_PROVIDER: CardModelProviderId = 'anthropic';
 export type FixtureJudgement =
   | { kind: 'scored'; scores: RubricScores; hallucinatedCards: number }
   | { kind: 'generation-failed' }
-  | { kind: 'judge-failed'; reason: string };
+  | { kind: 'judge-failed'; reason: string }
+  | { kind: 'skipped'; reason: 'cap' };
 
 export interface FixtureResult {
   fixtureId: string;
@@ -34,6 +35,7 @@ export interface ProviderSummary {
   scoredFixtures: number;
   failedGenerations: number;
   judgeFailures: number;
+  skippedByCap: number;
   meanByCriterion: RubricScores;
   overall: number;
   deltaVsBaseline: number | null;
@@ -92,6 +94,7 @@ function summarise(
     ).length,
     judgeFailures: results.filter((r) => r.judgement.kind === 'judge-failed')
       .length,
+    skippedByCap: results.filter((r) => r.judgement.kind === 'skipped').length,
     meanByCriterion,
     overall: roundTo(mean(perFixtureOverall), 2),
     hallucinatedCards: results.reduce(
@@ -116,8 +119,13 @@ function verdictFor(
   }
   if (baseline == null)
     return { deltaVsBaseline: null, verdict: 'no-baseline' };
+  const counted = (s: typeof summary) => s.scoredFixtures + s.failedGenerations;
+  if (counted(summary) === 0 || counted(baseline) === 0) {
+    return { deltaVsBaseline: null, verdict: 'incomplete' };
+  }
   const deltaVsBaseline = roundTo(summary.overall - baseline.overall, 2);
-  if (summary.judgeFailures > 0 || baseline.judgeFailures > 0) {
+  const gaps = (s: typeof summary) => s.judgeFailures + s.skippedByCap;
+  if (gaps(summary) > 0 || gaps(baseline) > 0) {
     return { deltaVsBaseline, verdict: 'incomplete' };
   }
   return {

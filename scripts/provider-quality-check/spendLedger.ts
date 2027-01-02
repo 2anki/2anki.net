@@ -93,25 +93,25 @@ export function createSpendLedger(caps: SpendCaps): SpendLedger {
   const add = (map: Map<string, number>, account: string, usd: number) =>
     map.set(account, (map.get(account) ?? 0) + usd);
 
+  const refuse = (refusal: SpendCapReachedError): never => {
+    stop ??= refusal;
+    throw refusal;
+  };
+
   return {
     caps,
     hold(account, worstCaseUsd) {
-      if (stop != null) throw stop;
       const accountAfter =
         (spent.get(account) ?? 0) + (held.get(account) ?? 0) + worstCaseUsd;
       if (accountAfter > caps.perProviderUsd) {
-        stop = new SpendCapReachedError(
-          account,
-          caps.perProviderUsd,
-          'provider'
+        refuse(
+          new SpendCapReachedError(account, caps.perProviderUsd, 'provider')
         );
-        throw stop;
       }
       const totalAfter =
         sum(spent.values()) + sum(held.values()) + worstCaseUsd;
       if (totalAfter > caps.totalUsd) {
-        stop = new SpendCapReachedError(account, caps.totalUsd, 'total');
-        throw stop;
+        refuse(new SpendCapReachedError(account, caps.totalUsd, 'total'));
       }
       add(held, account, worstCaseUsd);
       let settled = false;
