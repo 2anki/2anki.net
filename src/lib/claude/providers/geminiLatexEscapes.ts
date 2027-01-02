@@ -33,6 +33,11 @@ export function escapeRawLatexBackslashes(text: string): string {
       continue;
     }
     const next = text[i + 1];
+    if (inMath && next === '\\') {
+      out += String.raw`\\\\`;
+      i++;
+      continue;
+    }
     if (keepsEscape(text, next, i + 1, inMath)) {
       out += c + next;
       i++;
