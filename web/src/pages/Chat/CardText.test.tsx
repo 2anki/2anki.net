@@ -225,6 +225,22 @@ describe('Chat card formatting', () => {
     expect(container.querySelectorAll('br')).toHaveLength(4);
   });
 
+  it('does not extend an implicit paragraph inside a list or through intervening text', () => {
+    const expression = 'const id = <P>(x: P): P => x';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<p>Examples<ul><li>Identity</li></ul>' + expression,
+            back: '<p>Examples<ul><li>' + expression + '</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain('ExamplesIdentity' + expression);
+    expect(container.textContent).toContain('Examples' + expression);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

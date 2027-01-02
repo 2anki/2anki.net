@@ -52,7 +52,9 @@ function protectLiteralAngles(text: string): string {
       const start = stack.tags.pop() ?? stack.types.pop();
       if (start != null) markup.add(start);
       if (tag === 'code' || tag === 'kbd') pending.delete('code:p');
-      if (key === 'p') {
+      // Only an adjacent opener at this level can use a just-closed
+      // block as evidence of an implicit paragraph.
+      if (key === 'p' || /^(div|ol|ul)$/.test(tag)) {
         paragraph = undefined;
         closedParagraph = index + token.length;
       }
@@ -64,7 +66,8 @@ function protectLiteralAngles(text: string): string {
     const typeArgument =
       /^[A-Z]/.test(name) &&
       suffix.startsWith('>') &&
-      (followsWord || (name === 'P' && /^>\s*\([^()\n]*\)\s*=>/.test(suffix)));
+      (followsWord ||
+        (name === 'P' && /^>\s*\([^()\n]*\)\s*(?::[^=\n]+)?=>/.test(suffix)));
     if (
       /^(br|hr|wbr)$/.test(tag) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
@@ -85,8 +88,8 @@ function protectLiteralAngles(text: string): string {
         paragraph = index;
         closedParagraph = undefined;
       } else if (/^(div|ol|ul)$/.test(tag) && paragraph != null) {
-        // A list ends this paragraph but it remains a sibling of the next.
         markup.add(paragraph);
+        paragraph = undefined;
       } else if (/^(li|rt|rp|rb|rtc)$/.test(tag)) {
         const previous = stack.tags[stack.tags.length - 1];
         const parent =
