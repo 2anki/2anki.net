@@ -90,6 +90,7 @@ export function mistralWireSurfaces(
         new TagCardsUseCase(unusedAnthropic).execute({
           cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
           userId: user,
+          chatConsentAt: new Date('2026-12-01T10:00:00Z'),
         }),
     },
     {
