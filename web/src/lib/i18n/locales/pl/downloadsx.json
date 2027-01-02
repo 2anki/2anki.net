@@ -279,7 +279,8 @@
       "declined": "AI odmówiła. Przeredaguj lub usuń fragment, na który nie chciała odpowiedzieć, i prześlij plik ponownie.",
       "too_large": "Jedna sekcja była za duża. Podziel ją i prześlij plik ponownie.",
       "no_text": "AI nie znalazła tekstu, z którego mogłaby zrobić karty. Sprawdź, czy plik zawiera tekst.",
-      "unreadable": "Nie udało się odczytać odpowiedzi AI. Prześlij plik ponownie."
+      "unreadable": "Nie udało się odczytać odpowiedzi AI. Prześlij plik ponownie.",
+      "provider_unavailable": "Wybrany dostawca AI jest teraz niedostępny. Wybierz innego na stronie konta i prześlij plik ponownie."
     },
     "partial": "Zostało Ci za mało kredytów AI, żeby dokończyć, więc ta talia obejmuje tylko część tego pliku:",
     "partialSlow": "Konwersja trwała zbyt długo, więc ta talia obejmuje tylko pierwszą część tego pliku:",

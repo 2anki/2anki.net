@@ -58,10 +58,7 @@ import {
 } from '../../test/fakes/openaiEdge';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import { __resetProviderOutOfCreditAlertsForTests } from '../../lib/claude/providers/providerOutOfCreditAlert';
-import {
-  AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
-  AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT,
-} from '../../lib/claude/aiCredits/uploadWarning';
+import { AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE } from '../../lib/claude/aiCredits/uploadWarning';
 import { aiFileFailedWarning } from '../../lib/claude/aiFileFailure';
 import { resolveUploadWarning } from '../../services/UploadService';
 import {
@@ -152,7 +149,7 @@ describe('two HTML files with AI flashcards on, from an account that picked Open
     }
   });
 
-  it('keeps the first file cards and says the deck is partial, naming the refused file', async () => {
+  it('keeps the first file cards and names the refused file among the files that made no cards', async () => {
     heartAnswers.answers.push({
       text: JSON.stringify([
         {
@@ -188,17 +185,17 @@ describe('two HTML files with AI flashcards on, from an account that picked Open
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.packages.map((pkg) => pkg.cardCount)).toEqual([1]);
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([
-        AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
-        aiFileFailedWarning('kidney.html', 'stopped_early'),
-      ])
+    expect(result.warnings).toContain(
+      aiFileFailedWarning('kidney.html', 'provider_unavailable')
     );
     expect(result.warnings).not.toContain(
-      aiFileFailedWarning('heart.html', 'stopped_early')
+      AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE
+    );
+    expect(result.warnings).not.toContain(
+      aiFileFailedWarning('kidney.html', 'stopped_early')
     );
     expect(resolveUploadWarning(result.warnings, null)).toBe(
-      AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT
+      'No cards from kidney.html: the AI provider you picked is not available right now, so pick another one on your account page and upload it again. The other files are in your deck.'
     );
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);

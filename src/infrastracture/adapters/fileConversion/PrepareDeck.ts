@@ -1985,7 +1985,10 @@ function withPhotoRefusalNotice<T extends PrepareDeckResult | undefined>(
   ai: AiConversionState
 ): T {
   if (ai.providerRefusal == null) return result;
-  if (result == null || result.cardCount === 0) throw ai.providerRefusal;
+  if (result == null || result.cardCount === 0) {
+    if (ai.photosRead === 0) throw ai.providerRefusal;
+    return result;
+  }
   console.info(
     '[PrepareDeck] image quiz: chosen AI provider stopped partway, shipping produced cards',
     { cardCount: result.cardCount }

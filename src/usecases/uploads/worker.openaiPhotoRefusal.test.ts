@@ -58,10 +58,7 @@ import {
 } from '../../test/fakes/openaiEdge';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import { __resetProviderOutOfCreditAlertsForTests } from '../../lib/claude/providers/providerOutOfCreditAlert';
-import {
-  AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
-  AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT,
-} from '../../lib/claude/aiCredits/uploadWarning';
+import { AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE } from '../../lib/claude/aiCredits/uploadWarning';
 import { aiFileFailedWarning } from '../../lib/claude/aiFileFailure';
 import { resolveUploadWarning } from '../../services/UploadService';
 import {
@@ -168,7 +165,7 @@ describe('loose image-quiz photos from an account that picked OpenAI, when OpenA
     return runUploadGenerationInWorker(pinned.task);
   }
 
-  it('keeps the cards from the photo read before the refusal and says the deck is partial', async () => {
+  it('keeps the cards from the photo read before the refusal and names the refused photo among the files that made no cards', async () => {
     openai.answers.push(
       { text: IMAGE_QUIZ_HTML },
       OUT_OF_CREDIT_429,
@@ -180,14 +177,17 @@ describe('loose image-quiz photos from an account that picked OpenAI, when OpenA
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.packages.map((pkg) => pkg.cardCount)).toEqual([1]);
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([
-        AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
-        aiFileFailedWarning('quiz-2.png', 'stopped_early'),
-      ])
+    expect(result.warnings).toContain(
+      aiFileFailedWarning('quiz-2.png', 'provider_unavailable')
+    );
+    expect(result.warnings).not.toContain(
+      AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE
+    );
+    expect(result.warnings).not.toContain(
+      aiFileFailedWarning('quiz-2.png', 'stopped_early')
     );
     expect(resolveUploadWarning(result.warnings, null)).toBe(
-      AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT
+      'No cards from quiz-2.png: the AI provider you picked is not available right now, so pick another one on your account page and upload it again. The other files are in your deck.'
     );
     expect(reservedCreditsFor(USER)).toBe(0);
   }, 60_000);

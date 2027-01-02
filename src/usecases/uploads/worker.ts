@@ -51,7 +51,6 @@ import {
   aiFileFailureReason,
 } from '../../lib/claude/aiFileFailure';
 import { AiProviderStoppedError } from '../../lib/claude/providers/AiProviderUnavailableError';
-import { AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE } from '../../lib/claude/aiCredits/uploadWarning';
 import { AI_FILE_CONCURRENCY } from '../../lib/claude/aiFileConcurrency';
 import { isWorkerTerminationError } from '../../lib/workerTermination';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -671,8 +670,7 @@ async function doGenerationWork(
         return {
           packages: [],
           warnings: [
-            AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
-            aiFileFailedWarning(upload.originalname, 'stopped_early'),
+            aiFileFailedWarning(upload.originalname, 'provider_unavailable'),
           ],
         };
       }

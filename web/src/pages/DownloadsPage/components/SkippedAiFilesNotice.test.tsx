@@ -80,6 +80,24 @@ describe('SkippedAiFilesNotice', () => {
     );
   });
 
+  it('names a file the chosen AI provider refused among the files that made no cards', () => {
+    render(
+      <SkippedAiFilesNotice
+        files={[{ name: 'kidney.html', reason: 'provider_unavailable' }]}
+      />
+    );
+
+    expect(
+      screen.getByText(
+        'No cards came from 1 file. The other files are in this deck.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('listitem').textContent).toBe(
+      "kidney.html: The AI provider you picked isn't available right now. Pick another one on your account page, then upload it again."
+    );
+    expect(screen.queryByText(/first part/)).toBeNull();
+  });
+
   it('leaves out a file whose reason it does not know', () => {
     render(
       <SkippedAiFilesNotice

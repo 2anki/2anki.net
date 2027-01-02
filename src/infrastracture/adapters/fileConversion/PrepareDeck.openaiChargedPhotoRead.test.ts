@@ -61,6 +61,7 @@ import { __resetProviderOutOfCreditAlertsForTests } from '../../../lib/claude/pr
 import { AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE } from '../../../lib/claude/aiCredits/uploadWarning';
 import { aiFileFailedWarning } from '../../../lib/claude/aiFileFailure';
 import { track } from '../../../services/events/track';
+import { EmptyDeckError } from '../../../usecases/jobs/EmptyDeckError';
 import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
@@ -178,26 +179,38 @@ describe('PrepareDeck: an image-quiz photo OpenAI read and charged, then OpenAI 
     ['two photos, the second refused', 2, 'quizzes.zip'],
     ['one photo', 1, 'quiz-1.png'],
   ])(
-    'never charges the read and then says no credits were used: %s',
+    'ships the photos already read, with the partial notice, once a read was charged: %s',
     async (_label, count, uploadName) => {
       openai.answers.push({ text: IMAGE_QUIZ_HTML }, ...refusedFromHereOn());
 
       const outcome = await outcomeOf(uploadQuizPhotos(count));
 
       expect(billableUsageRecorded()).toHaveLength(1);
-      expect('error' in outcome ? outcome.error : null).not.toBeInstanceOf(
-        AiProviderUnavailableError
-      );
-      if ('error' in outcome) return;
-      expect(outcome.result?.cardCount).toBe(1);
-      expect(outcome.result?.warning).toBe(
-        AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE
-      );
-      expect(outcome.result?.failedFileWarnings).toEqual([
-        aiFileFailedWarning(uploadName, 'stopped_early'),
-      ]);
+      expect(outcome).not.toHaveProperty('error');
+      expect(outcome).toMatchObject({
+        result: {
+          cardCount: 1,
+          warning: AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+          failedFileWarnings: [
+            aiFileFailedWarning(uploadName, 'stopped_early'),
+          ],
+        },
+      });
       expect(reservedCreditsFor(USER)).toBe(0);
     },
     60_000
   );
+
+  it('does not say no credits were used when the charged read made no cards', async () => {
+    openai.answers.push({ text: '<p>nothing</p>' }, ...refusedFromHereOn());
+
+    const outcome = await outcomeOf(uploadQuizPhotos(2));
+
+    expect(billableUsageRecorded()).toHaveLength(1);
+    expect(outcome).toHaveProperty('error');
+    const { error } = outcome as { error: unknown };
+    expect(error).not.toBeInstanceOf(AiProviderUnavailableError);
+    expect(error).toBeInstanceOf(EmptyDeckError);
+    expect(reservedCreditsFor(USER)).toBe(0);
+  }, 60_000);
 });

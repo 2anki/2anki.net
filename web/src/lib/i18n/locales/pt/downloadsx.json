@@ -191,7 +191,8 @@
       "declined": "A IA recusou. Reescreva ou remova a parte a que ela não quis responder e envie de novo.",
       "too_large": "Uma seção era grande demais. Divida-a e envie o arquivo de novo.",
       "no_text": "A IA não encontrou texto para criar cartões. Confira se o arquivo tem texto.",
-      "unreadable": "Não foi possível ler a resposta da IA. Envie o arquivo de novo."
+      "unreadable": "Não foi possível ler a resposta da IA. Envie o arquivo de novo.",
+      "provider_unavailable": "O provedor de IA que você escolheu não está disponível agora. Escolha outro na página da sua conta e envie o arquivo de novo."
     },
     "partial": "Você tinha poucos créditos de IA para terminar, então este baralho cobre só uma parte deste arquivo:",
     "partialSlow": "A conversão demorou demais, então este baralho cobre só a primeira parte deste arquivo:",

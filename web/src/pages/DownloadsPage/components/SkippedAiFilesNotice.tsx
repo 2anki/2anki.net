@@ -8,6 +8,7 @@ const WHY_KEYS = new Map<string, string>([
   ['too_large', 'skippedAiFiles.why.too_large'],
   ['no_text', 'skippedAiFiles.why.no_text'],
   ['unreadable', 'skippedAiFiles.why.unreadable'],
+  ['provider_unavailable', 'skippedAiFiles.why.provider_unavailable'],
 ]);
 
 const LISTED_FILES = 5;
