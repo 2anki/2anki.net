@@ -200,7 +200,7 @@ describe('the card-writing calls of an account that picked Gemini', () => {
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps an Gemini deck apart from the Anthropic deck in the conversion cache', async () => {
+  it('keeps a Gemini deck apart from the Anthropic deck in the conversion cache', async () => {
     gemini.answers.push({ text: COMPACT_DECK_REPLY });
     const cache = {
       get: vi.fn().mockResolvedValue(undefined),
