@@ -27,6 +27,12 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+vi.mock('../../data_layer/createZipPhotoReadReservations', async () =>
+  (
+    await import('../../test/fakes/zipPhotoReads')
+  ).fakeZipPhotoReadReservationsModule()
+);
+
 import { getPackagesFromZip } from './getPackagesFromZip';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -42,6 +48,10 @@ import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
 } from '../../lib/featureFlags/getFeatureFlag';
+import {
+  resetZipPhotoReadEdge,
+  zipPhotoReadEdge,
+} from '../../test/fakes/zipPhotoReads';
 
 const USER = 59;
 const PNG_HEADER = Uint8Array.from([
@@ -92,6 +102,7 @@ describe('a zip of image-quiz photos from an account that picked Mistral with th
 
   beforeEach(() => {
     resetAiBudgetEdge();
+    resetZipPhotoReadEdge();
     vi.stubEnv('MISTRAL_API_KEY', 'mistral-test-zip');
     vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-mistral-zip');
     __setFeatureFlagDependencies({
@@ -132,20 +143,25 @@ describe('a zip of image-quiz photos from an account that picked Mistral with th
     ).toBe(true);
   });
 
-  it('records the photo usage as mistral without charging the uploader or reading a balance', async () => {
+  it('records each photo read as mistral against the uploader without charging or reading a balance', async () => {
     await uploadZipOfQuizPhotos();
 
-    const charges = vi
+    const recorded = vi
       .mocked(track)
       .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
-    expect(charges).toHaveLength(2);
-    for (const [, payload] of charges) {
+    expect(recorded).toHaveLength(2);
+    for (const [, payload] of recorded) {
       expect(payload).toMatchObject({
-        userId: null,
+        userId: USER,
         anonymousPassId: null,
-        props: { surface: 'file_conversion', provider: 'mistral' },
+        props: {
+          surface: 'zip_image_quiz',
+          provider: 'mistral',
+          billable: false,
+        },
       });
     }
+    expect(zipPhotoReadEdge.reserved).toHaveLength(2);
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
   });

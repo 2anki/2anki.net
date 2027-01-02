@@ -76,7 +76,7 @@ function photoReadsWatching(reservations: Reservations): ZipPhotoReadAllowance {
 
 async function readOnePhoto(reservations: Reservations): Promise<unknown> {
   const handler = new ZipHandler(
-    { anonymous: true },
+    { userId: USER },
     photoReadsWatching(reservations),
     10
   );
