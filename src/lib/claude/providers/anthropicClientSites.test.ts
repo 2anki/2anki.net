@@ -67,3 +67,23 @@ describe('where the server talks to OpenAI', () => {
     ).toEqual([]);
   });
 });
+
+describe('where the server talks to Gemini', () => {
+  it('builds the Gemini provider only through resolveCardModelProvider', () => {
+    expect(
+      filesOutsideProvidersMatching(/createGeminiCardModelProvider\s*\(/)
+    ).toEqual([]);
+  });
+
+  it('constructs the Gemini client only inside the providers', () => {
+    expect(filesOutsideProvidersMatching(/new GoogleGenAI\s*\(/)).toEqual([]);
+  });
+
+  it('calls generateContent only inside the providers', () => {
+    expect(
+      filesOutsideProvidersMatching(
+        /\.models\.(generateContent|generateContentStream)\s*\(/
+      )
+    ).toEqual([]);
+  });
+});

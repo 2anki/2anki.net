@@ -419,7 +419,8 @@ describe('an upload that names the AI company the person agreed to', () => {
     workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'agreed-ai-'));
     vi.stubEnv('WORKSPACE_BASE', workspaceBase);
     vi.stubEnv('OPENAI_API_KEY', 'sk-test');
-    onlyBuiltProviders('anthropic', 'openai');
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
+    onlyBuiltProviders('anthropic', 'openai', 'gemini');
     storedAiProviderChoices.delete(OWNER);
     storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
     for (const method of ['info', 'warn', 'error'] as const) {
@@ -460,6 +461,11 @@ describe('an upload that names the AI company the person agreed to', () => {
     { stored: null, agreed: '' },
     { stored: null, agreed: 'toString' },
     { stored: null, agreed: ['anthropic', 'openai'] },
+    { stored: 'gemini', agreed: 'anthropic' },
+    { stored: 'anthropic', agreed: 'gemini' },
+    { stored: 'openai', agreed: 'gemini' },
+    { stored: 'gemini', agreed: 'openai' },
+    { stored: null, agreed: 'gemini' },
   ])(
     'converts a document by the rules when $agreed was agreed and $stored is stored',
     async ({ stored, agreed }) => {
@@ -569,8 +575,10 @@ describe('an upload that names the AI company the person agreed to', () => {
   it.each([
     { how: 'named', stored: 'openai', extra: { 'ai-provider': 'openai' } },
     { how: 'left out by the app', stored: 'openai', extra: { source: 'app' } },
+    { how: 'named', stored: 'gemini', extra: { 'ai-provider': 'gemini' } },
+    { how: 'left out by the app', stored: 'gemini', extra: { source: 'app' } },
   ])(
-    'sends a document and a photo to the stored company when it is $how',
+    'sends a document and a photo to $stored when it is $how',
     async ({ stored, extra }) => {
       storedAiProviderChoices.set(OWNER, stored);
 
@@ -580,8 +588,8 @@ describe('an upload that names the AI company the person agreed to', () => {
       await vi.waitFor(
         () =>
           expect([...new Set(fakeProviderCalls)].sort()).toEqual([
-            'openai.readPhoto',
-            'openai.writeChunkCards',
+            `${stored}.readPhoto`,
+            `${stored}.writeChunkCards`,
           ]),
         { timeout: 15_000 }
       );
@@ -660,6 +668,11 @@ describe('an upload that names the AI company the person agreed to', () => {
     { who: 'a page', from: 'openai', to: 'anthropic', extra: 'openai' },
     { who: 'the app', from: 'openai', to: 'anthropic', extra: null },
     { who: 'the app', from: 'anthropic', to: 'openai', extra: null },
+    { who: 'a page', from: 'anthropic', to: 'gemini', extra: 'anthropic' },
+    { who: 'a page', from: 'gemini', to: 'anthropic', extra: 'gemini' },
+    { who: 'a page', from: 'gemini', to: 'openai', extra: 'gemini' },
+    { who: 'the app', from: 'gemini', to: 'anthropic', extra: null },
+    { who: 'the app', from: 'openai', to: 'gemini', extra: null },
   ])(
     'sends nothing when $who agreed to $from and the account moved to $to while the job was queued',
     async ({ from, to, extra }) => {

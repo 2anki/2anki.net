@@ -56,6 +56,23 @@ describe('resolveModelPricing', () => {
     }
   );
 
+  it.each([
+    { model: 'gemini-3.8-flash', inputPerMillion: 1.5, outputPerMillion: 7.5 },
+    {
+      model: 'gemini-3.5-flash-lite',
+      inputPerMillion: 0.3,
+      outputPerMillion: 2.5,
+    },
+  ])(
+    'prices $model at Gemini paid-tier rates',
+    ({ model, inputPerMillion, outputPerMillion }) => {
+      expect(resolveModelPricing(model)).toEqual({
+        inputPerMillion,
+        outputPerMillion,
+      });
+    }
+  );
+
   it('falls back to sonnet rates for unknown models', () => {
     expect(resolveModelPricing('claude-opus-9')).toEqual({
       inputPerMillion: 3,
@@ -115,6 +132,15 @@ describe('computeUsageCostUsd', () => {
       cache_read_input_tokens: 1_000_000,
     });
     expect(cost).toBe(0.1 + 0.5 + 0.125 + 0.01);
+  });
+
+  it('prices a gemini-3.8-flash call with its cache read at the listed $0.15', () => {
+    const cost = computeUsageCostUsd('gemini-3.8-flash', {
+      input_tokens: 1_000_000,
+      output_tokens: 1_000_000,
+      cache_read_input_tokens: 1_000_000,
+    });
+    expect(cost).toBe(1.5 + 7.5 + 0.15);
   });
 
   it('returns 0 when usage is missing', () => {

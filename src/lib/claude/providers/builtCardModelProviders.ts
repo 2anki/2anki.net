@@ -5,6 +5,8 @@ import type {
   CardModelProvider,
   CardModelProviderId,
 } from './CardModelProvider';
+import { createGeminiCardModelProvider } from './geminiCardModel';
+import { getGeminiClient } from './geminiClient';
 import { createOpenAICardModelProvider } from './openaiCardModel';
 import { getOpenAIClient } from './openaiClient';
 
@@ -18,4 +20,5 @@ export const BUILT_CARD_MODEL_PROVIDERS = new Map<
 >([
   ['anthropic', createAnthropicCardModelProvider],
   ['openai', () => createOpenAICardModelProvider(getOpenAIClient())],
+  ['gemini', () => createGeminiCardModelProvider(getGeminiClient())],
 ]);

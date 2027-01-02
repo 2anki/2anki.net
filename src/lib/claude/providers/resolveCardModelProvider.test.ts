@@ -150,10 +150,33 @@ describe('resolveCardModelProvider', () => {
     });
   });
 
-  it.each([
-    { chosen: 'gemini', key: 'GEMINI_API_KEY' },
-    { chosen: 'mistral', key: 'MISTRAL_API_KEY' },
-  ])(
+  it('uses Gemini for an account that picked it while it is offered', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+    flagsOn('ai_provider_gemini');
+    const userId = await addUser('gemini');
+
+    const provider = await resolveCardModelProvider({ userId }, anthropic);
+
+    expect(provider).toMatchObject({
+      id: 'gemini',
+      cardModel: 'gemini-3.8-flash',
+    });
+  });
+
+  it('refuses Gemini with its key set while its flag is off', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+    const userId = await addUser('gemini');
+
+    await expect(
+      resolveCardModelProvider({ userId }, anthropic)
+    ).rejects.toBeInstanceOf(AiProviderUnavailableError);
+    expect(console.warn).toHaveBeenCalledWith('[ai-provider] refused a call', {
+      provider: 'gemini',
+      reason: 'not_offered',
+    });
+  });
+
+  it.each([{ chosen: 'mistral', key: 'MISTRAL_API_KEY' }])(
     'refuses $chosen while it is offered but not built',
     async ({ chosen, key }) => {
       vi.stubEnv(key, 'test-key');

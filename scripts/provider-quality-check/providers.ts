@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import type Anthropic from '@anthropic-ai/sdk';
+import type { GoogleGenAI } from '@google/genai';
 import type OpenAI from 'openai';
 
 import { getAnthropicClient } from '../../src/lib/claude/ClaudeService';
@@ -9,6 +10,11 @@ import type {
   CardModelProvider,
   CardModelProviderId,
 } from '../../src/lib/claude/providers/CardModelProvider';
+import {
+  createGeminiCardModelProvider,
+  type GeminiCardModelDeps,
+} from '../../src/lib/claude/providers/geminiCardModel';
+import { getGeminiClient } from '../../src/lib/claude/providers/geminiClient';
 import {
   createOpenAICardModelProvider,
   type OpenAICardModelDeps,
@@ -26,6 +32,11 @@ export const PROVIDER_KEY_ENV = new Map<CardModelProviderId, string>([
 const noOpsEmail = () => Promise.resolve();
 
 const COUNTED_RESPONSE_METHODS = new Set<PropertyKey>(['create', 'stream']);
+
+const COUNTED_GEMINI_METHODS = new Set<PropertyKey>([
+  'generateContent',
+  'generateContentStream',
+]);
 
 export function createQualityCheckAnthropicProvider(
   client: Anthropic
@@ -79,6 +90,48 @@ export function createQualityCheckOpenAIProvider(
   };
 }
 
+function countingModels(
+  models: GoogleGenAI['models'],
+  sendCounts: AsyncLocalStorage<SendCount>
+): GoogleGenAI['models'] {
+  return new Proxy(models, {
+    get(target, property, receiver) {
+      const value: unknown = Reflect.get(target, property, receiver);
+      if (
+        !COUNTED_GEMINI_METHODS.has(property) ||
+        typeof value !== 'function'
+      ) {
+        return value;
+      }
+      return (...args: unknown[]) => {
+        const count = sendCounts.getStore();
+        if (count != null) count.sends += 1;
+        return Reflect.apply(value, target, args);
+      };
+    },
+  });
+}
+
+export function createQualityCheckGeminiProvider(
+  client: GoogleGenAI,
+  deps: GeminiCardModelDeps = {}
+): QualityCheckProvider {
+  const sendCounts = new AsyncLocalStorage<SendCount>();
+  const models = countingModels(client.models, sendCounts);
+  const countingClient = new Proxy(client, {
+    get: (target, property, receiver) =>
+      property === 'models' ? models : Reflect.get(target, property, receiver),
+  });
+  const provider = createGeminiCardModelProvider(countingClient, {
+    alertOutOfCredit: noOpsEmail,
+    ...deps,
+  });
+  return {
+    ...provider,
+    countSends: (count, work) => sendCounts.run(count, work),
+  };
+}
+
 export const QUALITY_CHECK_PROVIDERS = new Map<
   CardModelProviderId,
   () => QualityCheckProvider
@@ -88,4 +141,5 @@ export const QUALITY_CHECK_PROVIDERS = new Map<
     () => createQualityCheckAnthropicProvider(getAnthropicClient()),
   ],
   ['openai', () => createQualityCheckOpenAIProvider(getOpenAIClient())],
+  ['gemini', () => createQualityCheckGeminiProvider(getGeminiClient())],
 ]);
