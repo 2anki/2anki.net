@@ -2062,6 +2062,31 @@ describe('ChatUseCase', () => {
       ).toBe(code);
     });
 
+    it.each([
+      ['````', '````'],
+      ['````', '`````'],
+      ['~~~', '~~~'],
+    ])(
+      'never mistakes an example in %s fences for the following quiz',
+      (opening, closing) => {
+        const example =
+          opening + 'js\n[{"front":"key","back":"value"}]\n' + closing;
+        expect(extractCards(example, true).cards).toBeUndefined();
+        const card = {
+          front: 'First letter?',
+          back: '',
+          options: ['A', 'B', 'C', 'D'],
+          correctIndex: 0,
+        };
+        const saved = embedMcqCardsAsJsonBlock(example, [card]);
+        const tagged = { ...card, tags: ['letters'] };
+        expect(extractCards(saved, true).cards).toEqual([card]);
+        expect(rewriteAssistantContentWithTaggedCards(saved, [tagged])).toBe(
+          embedMcqCardsAsJsonBlock(example, [tagged])
+        );
+      }
+    );
+
     it('preserves surrounding code and writes tagged raw MCQs in the same shape as fenced cards', () => {
       const code = '```json\n{"color":"red"}\n```';
       const card = {

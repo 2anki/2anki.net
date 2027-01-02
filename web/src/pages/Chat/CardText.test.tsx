@@ -112,6 +112,22 @@ describe('Chat card formatting', () => {
     expect(container.querySelector('b')?.textContent).toBe('word');
   });
 
+  it('pairs mixed-case formatting without losing nested type arguments', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: 'H<SUB>2</sub>O and x<SUP>2</sup>',
+            back: '<I>List<I></I>',
+          },
+        ]}
+      />
+    );
+    expect(container.querySelector('sub')?.textContent).toBe('2');
+    expect(container.querySelector('sup')?.textContent).toBe('2');
+    expect(container.querySelector('i')?.textContent).toBe('List<I>');
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

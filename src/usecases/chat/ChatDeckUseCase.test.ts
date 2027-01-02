@@ -86,6 +86,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
           front: '<code>List<Input> List<Source> Promise<Input></code>',
           back: '<i>List<I></i> <u>Set<U></u>',
         },
+        {
+          front: 'H<SUB>2</sub>O and x<SUP>2</sup>',
+          back: '<I>List<I></I>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -108,6 +112,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<code>List&lt;Input&gt; List&lt;Source&gt; Promise&lt;Input&gt;</code>',
         back: '<i>List&lt;I&gt;</i> <u>Set&lt;U&gt;</u>',
+      },
+      {
+        name: 'H<sub>2</sub>O and x<sup>2</sup>',
+        back: '<i>List&lt;I&gt;</i>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

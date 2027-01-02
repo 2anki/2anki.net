@@ -432,38 +432,85 @@ function stripFormatLine(before: string): string {
   return before.replace(FORMAT_CLOZE_LINE, '').trim();
 }
 
+// Keep raw card arrays outside examples. A closing Markdown fence uses the
+// same character and at least as many delimiters as its opening line.
+function* cardSections(text: string) {
+  let cursor = 0;
+  let open: { start: number; marker: string; bodyStart: number } | undefined;
+  for (const line of text.matchAll(/^[ \t]*(`{3,}|~{3,})([^\r\n]*)/gm)) {
+    const [whole, marker, rest] = line;
+    const start = line.index;
+    const end = start + whole.length;
+    if (open) {
+      if (
+        marker[0] !== open.marker[0] ||
+        marker.length < open.marker.length ||
+        rest.trim()
+      )
+        continue;
+      yield {
+        start: open.start,
+        end,
+        fenced: true,
+        body: text.slice(open.bodyStart, start),
+      };
+      cursor = end;
+      open = undefined;
+      continue;
+    }
+    // A backtick in the info string means inline prose. Also accept the
+    // single-line fenced arrays returned by older conversations.
+    const info = rest.trim();
+    const singleLine = info.endsWith(marker);
+    if (!singleLine && marker[0] === '`' && info.includes('`')) continue;
+    if (start > cursor)
+      yield {
+        start: cursor,
+        end: start,
+        fenced: false,
+        body: text.slice(cursor, start),
+      };
+    if (singleLine) {
+      yield {
+        start,
+        end,
+        fenced: true,
+        body: info.slice(0, -marker.length),
+      };
+      cursor = end;
+    } else {
+      open = { start, marker, bodyStart: end - rest.length };
+    }
+  }
+  if (!open && cursor < text.length)
+    yield {
+      start: cursor,
+      end: text.length,
+      fenced: false,
+      body: text.slice(cursor),
+    };
+}
+
 function findCardBlock(
   text: string,
   mcqAllowed: boolean,
   forbidCloze: boolean
 ) {
-  // Only consider raw arrays outside code fences. A code sample can include
-  // a valid array of cards even when the surrounding code is unrelated.
-  // A multi-line opening fence cannot contain backticks in its info
-  // string. Otherwise inline code at the start of a line eats the next block.
-  const sections = text.split(
-    /(^[ \t]*```(?:[^`\r\n]*\r?\n[\s\S]*?^[ \t]*|[^\r\n]*)```(?=[ \t]*\r?$))/m
-  );
-  let offset = 0;
-  for (const [part, section] of sections.entries()) {
-    const start = offset;
-    offset += section.length;
-    const fenced = part % 2 === 1;
+  for (const { start, end, fenced, body } of cardSections(text)) {
     const json = fenced
-      ? section
+      ? body
           .trimStart()
-          .slice(3, -3)
           .replace(/^json\b/i, '')
           .trim()
-      : /(?:^|\n)[ \t]*(\[\s*\{[\s\S]*\}\s*\])/.exec(section)?.[1];
+      : /(?:^|\n)[ \t]*(\[\s*\{[\s\S]*\}\s*\])/.exec(body)?.[1];
     if (!json?.startsWith('[')) continue;
     const cards = parseCardArray(json, mcqAllowed, forbidCloze);
     if (cards == null) continue;
-    const jsonStart = start + section.indexOf(json);
+    const jsonStart = text.indexOf(json, start);
     const jsonEnd = jsonStart + json.length;
     return {
       start: fenced ? start : jsonStart,
-      end: fenced ? offset : jsonEnd,
+      end: fenced ? end : jsonEnd,
       jsonStart,
       jsonEnd,
       cards,

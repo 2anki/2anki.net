@@ -32,40 +32,38 @@ export interface ChatDeckInput {
 // closing partner, or a void element such as <br>, needs HTML parsing.
 // This is a text preservation step, never the sanitizer.
 function protectLiteralAngles(text: string): string {
-  const closing = new Set(
-    Array.from(text.matchAll(/<\/([a-z][\w-]*)\s*>/gi), (m) => m[1])
-  );
-  const paired = new Set(Array.from(closing, (tag) => tag.toLowerCase()));
-  return text.replace(
-    /<([a-z][\w-]*)/gi,
-    (open, tag: string, index: number) => {
-      const after = text[index + open.length];
-      // Type arguments can share an HTML name, as in List<Input> or
-      // <i>List<I></i>. Resolve them before matching void or paired tags.
-      if (
-        /^[A-Z]/.test(tag) &&
-        !/^(br|hr|wbr)$/i.test(tag) &&
-        !closing.has(tag) &&
-        /[\w$]/.test(text[index - 1] ?? '') &&
-        after === '>'
-      ) {
-        return '&lt;' + tag;
-      }
-      if (
-        /^(br|hr|img|input|link|meta|source|embed|wbr)$/i.test(tag) &&
-        after &&
-        /[\s/>]/.test(after)
-      )
-        return open;
-      if (
-        paired.has(tag.toLowerCase()) &&
-        after &&
-        /[\s>]/.test(after) &&
-        !/^\s+[&|]/.test(text.slice(index + open.length))
-      )
-        return open;
-      return '&lt;' + tag;
+  const markup = new Set<number>();
+  const pending = new Map<string, { tags: number[]; types: number[] }>();
+  for (const match of text.matchAll(/<(\/?)([a-z][\w-]*)(?=[\s/>])/gi)) {
+    const [token, slash, name] = match;
+    const tag = name.toLowerCase();
+    const index = match.index;
+    const stack = pending.get(tag) ?? { tags: [], types: [] };
+    if (slash) {
+      // Prefer an actual opener to a possible type argument. For example,
+      // <I>List<I></i> has just one formatting pair, regardless of case.
+      const start = stack.tags.pop() ?? stack.types.pop();
+      if (start != null) markup.add(start);
+      continue;
     }
+    const suffix = text.slice(index + token.length);
+    if (/^\s+[&|]/.test(suffix)) continue;
+    const typeArgument =
+      /^[A-Z]/.test(name) &&
+      /[\w$]/.test(text[index - 1] ?? '') &&
+      suffix.startsWith('>');
+    if (
+      /^(br|hr|wbr)$/.test(tag) ||
+      (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))
+    ) {
+      markup.add(index);
+      continue;
+    }
+    (typeArgument ? stack.types : stack.tags).push(index);
+    pending.set(tag, stack);
+  }
+  return text.replace(/<(?=[a-z])/gi, (_, index: number) =>
+    markup.has(index) ? '<' : '&lt;'
   );
 }
 
