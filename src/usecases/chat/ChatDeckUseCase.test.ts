@@ -67,6 +67,34 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it('ends a formula before the next paragraph, even when that paragraph begins with an arrow', async () => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front: '<ul><li>Step (A): f(x) => y<p>=> z</li></ul>',
+          back: '<div><p>Example (A): f(x) => Step 1<p>=> Step 2</p></div>',
+        },
+        {
+          front: '<ul><li><p>Rule (A): f(x) => x + 1<p>=> f(2) = 3</li></ul>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      {
+        name: '<ul><li>Step (A): f(x) =&gt; y<p>=&gt; z</p></li></ul>',
+        back: '<div><p>Example (A): f(x) =&gt; Step 1</p><p>=&gt; Step 2</p></div>',
+      },
+      {
+        name: '<ul><li><p>Rule (A): f(x) =&gt; x + 1</p><p>=&gt; f(2) = 3</p></li></ul>',
+      },
+    ]);
+  });
+
   it('keeps the paragraph after a numbered label separate from a later arrow', async () => {
     await buildDeckUseCase().execute({
       ...OWNER,
@@ -116,6 +144,8 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     const lines = [
       '(x: p): Promise<p> => resolve(x)',
       '(x: p): (y: p) => Promise<p> => y => load(y)',
+      '(x: p): (f: (v: p) => p) => Promise<p> => f => load(f(x))',
+      "(x: p): (token: ')') => Promise<p> => token => load(token)",
       '<P>(x: P): (y: P) => Promise<p> => y => load(y)',
       '<P>(x: P): (y: P) => (z: P) => Promise<p> => y => z => load(z)',
       '<T>(x: T): Promise<p> => resolve(x)',

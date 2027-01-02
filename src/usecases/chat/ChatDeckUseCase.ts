@@ -59,6 +59,30 @@ function regexFitsParameter(text: string, slash: number): boolean {
   return false;
 }
 
+// Match the opening parenthesis, including when a parameter itself
+// takes a callback. An application like f(x) in a formula is not a
+// parameter list, so its arrow must not absorb a following paragraph.
+function endsInCallback(type: string): boolean {
+  const head = type.trimEnd();
+  if (!head.endsWith(')')) return false;
+  const opens: number[] = [];
+  let quote = '';
+  for (let i = 0; i < head.length - 1; i++) {
+    const ch = head[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '(') opens.push(i);
+    else if (ch === ')') opens.pop();
+  }
+  const open = opens.pop();
+  if (open == null || quote) return false;
+  const before = head.slice(0, open).trimEnd();
+  return /(?:^|[:|&<,([{>?])(?:\s*(?:abstract\s+)?new)?$/.test(before);
+}
+
 // Only an arrow in the same bounded annotation can complete a signature.
 // Structural tags (especially the next list item) start another example.
 function arrowAfterParameters(tail: string): string | null {
@@ -73,7 +97,7 @@ function arrowAfterParameters(tail: string): string | null {
     const part = /^[^=\n]+=>/.exec(type.slice(end))?.[0];
     if (!part || !validReturnPart(part)) break;
     end += part.length;
-    if (!/\)\s*=>$/.test(part)) break;
+    if (!endsInCallback(type.slice(0, end - 2))) break;
   }
   return end ? start + type.slice(0, end) : null;
 }

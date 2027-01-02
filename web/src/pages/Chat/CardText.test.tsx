@@ -294,6 +294,28 @@ describe('Chat card formatting', () => {
     }
   );
 
+  it('ends a formula before the next paragraph, even when that paragraph begins with an arrow', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>Step (A): f(x) => y<p>=> z</li></ul>',
+            back: '<div><p>Example (A): f(x) => Step 1<p>=> Step 2</p></div>',
+          },
+          {
+            front: '<ul><li><p>Rule (A): f(x) => x + 1<p>=> f(2) = 3</li></ul>',
+            back: 'Answer',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).not.toContain('<p>');
+    for (const label of ['=> z', '=> Step 2', '=> f(2) = 3']) {
+      const paragraph = screen.getByText(label);
+      expect(paragraph.querySelector('br')).not.toBeNull();
+    }
+  });
+
   it('keeps the paragraph after a numbered label separate from a later arrow', () => {
     const { container } = render(
       <CardText
@@ -330,6 +352,8 @@ describe('Chat card formatting', () => {
 
   it.each([
     '(x: p): (y: p) => Promise<p> => y => load(y)',
+    '(x: p): (f: (v: p) => p) => Promise<p> => f => load(f(x))',
+    "(x: p): (token: ')') => Promise<p> => token => load(token)",
     '<P>(x: P): (y: P) => Promise<p> => y => load(y)',
     '<P>(x: P): (y: P) => (z: P) => Promise<p> => y => z => load(z)',
   ])('keeps the return type of a callback in %s', (line) => {
