@@ -76,7 +76,7 @@ import { consentRegionForRequest } from '../lib/http/consentRegion';
 import { hasSessionCookie } from '../lib/http/sessionHint';
 import { getRandomUUID } from '../shared/helpers/getRandomUUID';
 import SubscriptionService from '../services/SubscriptionService';
-import { isOpsOwnerEmail } from '../lib/ops/opsOwner';
+import { isOpsOwner } from '../lib/ops/opsOwner';
 import { cardAllowanceFor, MONTHLY_CARD_LIMIT } from '../lib/limits';
 import {
   GetAiCreditsUseCase,
@@ -555,7 +555,7 @@ class UsersController {
 
     const featureFlags = {
       kiUI: false,
-      ops: isOpsOwnerEmail(user?.email),
+      ops: isOpsOwner(user),
     };
 
     // featureFlags.kiUI = user?.patreon || res.locals.subscriber;

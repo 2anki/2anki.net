@@ -16,13 +16,16 @@ import {
 
 const emailReads: number[] = [];
 
-function accountWith(email: string | null): AiProviderAccount {
+function accountWith(
+  email: string | null,
+  emailVerified = true
+): AiProviderAccount {
   return {
     userId: 7,
     repository: {
       getAccountEmail: (userId) => {
         emailReads.push(userId);
-        return Promise.resolve(email);
+        return Promise.resolve({ email, email_verified: emailVerified });
       },
     },
   };
@@ -157,6 +160,17 @@ describe("the ops owner's own account", () => {
     await offeredAiProviders(opsOwner);
 
     expect(emailReads).toEqual([7]);
+  });
+});
+
+describe('the ops owner address while it is unconfirmed', () => {
+  it('is offered no built provider whose flag is off', async () => {
+    onlyBuiltProviders('anthropic', 'openai');
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    const unconfirmed = accountWith(OPS_OWNER_EMAIL, false);
+
+    expect(await isAiProviderOffered('openai', unconfirmed)).toBe(false);
+    expect(await offeredAiProviders(unconfirmed)).toEqual(['anthropic']);
   });
 });
 

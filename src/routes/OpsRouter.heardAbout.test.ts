@@ -38,6 +38,7 @@ async function makeDatabase(): Promise<Knex> {
     t.increments('id');
     t.string('name');
     t.string('email');
+    t.boolean('email_verified').notNullable().defaultTo(false);
     t.boolean('patreon').defaultTo(false);
   });
   await db.schema.createTable('access_tokens', (t) => {
@@ -48,8 +49,15 @@ async function makeDatabase(): Promise<Knex> {
   return db;
 }
 
-async function sessionFor(email: string): Promise<string> {
-  const [owner] = await holder.db!('users').insert({ name: 'Learner', email });
+async function sessionFor(
+  email: string,
+  emailVerified = true
+): Promise<string> {
+  const [owner] = await holder.db!('users').insert({
+    name: 'Learner',
+    email,
+    email_verified: emailVerified,
+  });
   const token = jwt.sign({ userId: owner }, SECRET);
   await holder.db!('access_tokens').insert({ token, owner });
   return `token=${token}`;
@@ -101,6 +109,14 @@ describe('GET /api/ops/growth/heard-about', () => {
 
   it('answers 404 to a signed-in account that is not the ops owner', async () => {
     const res = await read(await sessionFor('learner@example.com'));
+
+    expect(res.status).toBe(404);
+    await expect(res.text()).resolves.toBe('');
+    expect(HeardAboutRepository.prototype.listNotes).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 to the ops owner address while it is unconfirmed', async () => {
+    const res = await read(await sessionFor(OPS_OWNER_EMAIL, false));
 
     expect(res.status).toBe(404);
     await expect(res.text()).resolves.toBe('');

@@ -37,6 +37,7 @@ import { InMemoryConversationsRepository } from '../../../data_layer/Conversatio
 import { resetAiBudgetEdge } from '../../../test/fakes/aiBudgetEdge';
 import {
   storedAccountEmails,
+  unconfirmedAccounts,
   storedAiProviderChoices,
 } from '../../../test/fakes/aiProviderChoices';
 import {
@@ -210,6 +211,20 @@ describe('an account that stored a built provider while its flag is off', () => 
       await Promise.allSettled([run()]);
 
       expect([...new Set(fakeProviderCalls)]).toEqual([call]);
+      expect(networkRequests).toEqual([]);
+      expect(reservedCreditsFor(USER)).toBe(0);
+    }
+  );
+
+  it.each(surfaces)(
+    '$name of the unconfirmed ops owner address is refused before any provider is called',
+    async ({ run }) => {
+      storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+      unconfirmedAccounts.add(USER);
+
+      await expect(run()).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+      expect(fakeProviderCalls).toEqual([]);
       expect(networkRequests).toEqual([]);
       expect(reservedCreditsFor(USER)).toBe(0);
     }

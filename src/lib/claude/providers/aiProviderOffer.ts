@@ -1,6 +1,6 @@
 import type { IAiProviderChoiceRepository } from '../../../data_layer/AiProviderChoiceRepository';
 import { getFeatureFlag } from '../../featureFlags/getFeatureFlag';
-import { isOpsOwnerEmail } from '../../ops/opsOwner';
+import { isOpsOwner } from '../../ops/opsOwner';
 import { BUILT_CARD_MODEL_PROVIDERS } from './builtCardModelProviders';
 import {
   CARD_MODEL_PROVIDER_IDS,
@@ -34,7 +34,7 @@ function ownerCheckFor(account: AiProviderAccount): OwnerCheck {
   return () => {
     answer ??= account.repository
       .getAccountEmail(account.userId)
-      .then(isOpsOwnerEmail);
+      .then(isOpsOwner);
     return answer;
   };
 }

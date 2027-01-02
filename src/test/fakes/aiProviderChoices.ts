@@ -5,6 +5,8 @@ export const storedAiProviderChoices = new Map<number, string>();
 
 export const storedAccountEmails = new Map<number, string>();
 
+export const unconfirmedAccounts = new Set<number>();
+
 const storedChoicesRepository: IAiProviderChoiceRepository = {
   get: (userId) => Promise.resolve(storedAiProviderChoices.get(userId) ?? null),
   set: (userId, provider) => {
@@ -12,17 +14,22 @@ const storedChoicesRepository: IAiProviderChoiceRepository = {
     return Promise.resolve();
   },
   getAccountEmail: (userId) =>
-    Promise.resolve(storedAccountEmails.get(userId) ?? null),
+    Promise.resolve({
+      email: storedAccountEmails.get(userId) ?? null,
+      email_verified: !unconfirmedAccounts.has(userId),
+    }),
 };
 
 export function readAiProviderChoicesFromMemory(): void {
   storedAiProviderChoices.clear();
   storedAccountEmails.clear();
+  unconfirmedAccounts.clear();
   __setAiProviderChoiceRepositoryForTests(storedChoicesRepository);
 }
 
 export function readAiProviderChoicesFromDatabase(): void {
   storedAiProviderChoices.clear();
   storedAccountEmails.clear();
+  unconfirmedAccounts.clear();
   __setAiProviderChoiceRepositoryForTests(null);
 }

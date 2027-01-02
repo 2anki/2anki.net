@@ -38,9 +38,12 @@ describe('RequireOpsAccess', () => {
 
   it('responds 404 when the user email is not the ops owner', async () => {
     const auth = {
-      getUserFrom: vi
-        .fn()
-        .mockResolvedValue({ owner: 7, email: 'someone@else.com', id: 7 }),
+      getUserFrom: vi.fn().mockResolvedValue({
+        owner: 7,
+        email: 'someone@else.com',
+        email_verified: true,
+        id: 7,
+      }),
     } as unknown as AuthenticationService;
     const middleware = makeRequireOpsAccess(auth);
     const req = buildReq('jwt');
@@ -58,6 +61,7 @@ describe('RequireOpsAccess', () => {
       getUserFrom: vi.fn().mockResolvedValue({
         owner: 1,
         email: 'Alexander@Alemayhu.com',
+        email_verified: true,
         id: 1,
       }),
     } as unknown as AuthenticationService;

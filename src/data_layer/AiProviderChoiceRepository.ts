@@ -1,5 +1,7 @@
 import type { Knex } from 'knex';
 
+import type { OpsOwnerAccount } from '../lib/ops/opsOwner';
+
 export interface IAiProviderChoiceRepository {
   get(userId: number): Promise<string | null>;
   set(
@@ -7,7 +9,7 @@ export interface IAiProviderChoiceRepository {
     provider: string,
     cardOptionsOnChange: Record<string, string>
   ): Promise<void>;
-  getAccountEmail(userId: number): Promise<string | null>;
+  getAccountEmail(userId: number): Promise<OpsOwnerAccount | null>;
 }
 
 interface StoredChoice {
@@ -75,11 +77,11 @@ export class AiProviderChoiceRepository implements IAiProviderChoiceRepository {
     });
   }
 
-  async getAccountEmail(userId: number): Promise<string | null> {
+  async getAccountEmail(userId: number): Promise<OpsOwnerAccount | null> {
     const row = (await this.database('users')
-      .select('email')
+      .select('email', 'email_verified')
       .where({ id: userId })
-      .first()) as { email: string | null } | undefined;
-    return row?.email ?? null;
+      .first()) as OpsOwnerAccount | undefined;
+    return row ?? null;
   }
 }
