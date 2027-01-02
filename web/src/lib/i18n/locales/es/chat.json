@@ -80,7 +80,8 @@
     "aiProviderUnavailable": "El proveedor de IA que elegiste no está disponible ahora mismo. No se usaron créditos. Elige otro en la página de tu cuenta.",
     "attachmentEmpty": "Uno o más archivos no tenían texto legible. Envía menos archivos, adjunta un PDF o pega el texto.",
     "tooLong": "Divide tu mensaje en partes de hasta 100 000 caracteres.",
-    "interrupted": "La respuesta se interrumpió. Revisa el historial antes de volver a enviar el mensaje."
+    "interrupted": "La respuesta se interrumpió. Revisa el historial antes de volver a enviar el mensaje.",
+    "aiProviderUnavailableWithLink": "El proveedor de IA que elegiste no está disponible ahora mismo. No se usaron créditos. Elige otro en la <account>página de tu cuenta</account>."
   },
   "tags": {
     "success_one": "Etiquetas añadidas a {{count}} tarjeta",

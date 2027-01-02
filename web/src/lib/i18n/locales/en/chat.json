@@ -80,7 +80,8 @@
     "aiProviderUnavailable": "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page.",
     "attachmentEmpty": "One or more files had no readable text. Try fewer files, attach a PDF, or paste the text.",
     "tooLong": "Split your message into parts of 100 000 characters or fewer.",
-    "interrupted": "The reply was interrupted. Check your chat history before sending again."
+    "interrupted": "The reply was interrupted. Check your chat history before sending again.",
+    "aiProviderUnavailableWithLink": "The AI provider you picked isn't available right now. No credits were used. Pick another one on your <account>account page</account>."
   },
   "tags": {
     "success_one": "Tags added to {{count}} card",

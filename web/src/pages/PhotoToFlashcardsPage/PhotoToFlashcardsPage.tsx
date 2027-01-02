@@ -22,6 +22,7 @@ import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
 import { AI_GIFT_QUERY_KEY } from '../../lib/hooks/useAiGift';
 import { formatCreditPackExpiry } from '../../lib/credits/formatCreditPackExpiry';
 import { aiCreditsExhaustedCopyKey } from '../../components/ChatPanel/aiCreditsExhaustedCopy';
+import { AiProviderRefusal } from '../../components/AiProviderRefusal/AiProviderRefusal';
 import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import { track } from '../../lib/analytics/track';
@@ -465,7 +466,10 @@ export function PhotoToFlashcardsPage() {
       if (body.code === 'no_cards_generated') {
         return { error: t('photo.noCardsGenerated') };
       }
-      return { error: body.message ?? t('photo.genericReadError') };
+      if (body.code === 'unreadable') {
+        return { error: t('photo.readError') };
+      }
+      return { error: t('photo.genericReadError') };
     }
     if (res.status === 402) {
       queryClient.invalidateQueries({ queryKey: AI_CREDITS_QUERY_KEY });
@@ -486,9 +490,9 @@ export function PhotoToFlashcardsPage() {
         return { error: t('photo.aiUnavailable') };
       }
       if (body.code === AI_PROVIDER_UNAVAILABLE_CODE) {
-        return { error: t('errors.aiProviderUnavailable', { ns: 'chat' }) };
+        return { error: <AiProviderRefusal /> };
       }
-      return { error: body.message ?? t('photo.genericReadError') };
+      return { error: t('photo.somethingBroke') };
     }
 
     if (isJsonResponse(res)) {

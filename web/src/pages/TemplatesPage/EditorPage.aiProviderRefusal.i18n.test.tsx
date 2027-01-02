@@ -43,6 +43,15 @@ const SERVER_ENGLISH =
 const GERMAN_REFUSAL =
   'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.';
 
+function hasRefusalText(_content: string, element: Element | null): boolean {
+  return (
+    element?.textContent === GERMAN_REFUSAL &&
+    Array.from(element.children).every(
+      (child) => child.textContent !== GERMAN_REFUSAL
+    )
+  );
+}
+
 const sampleStarter: NoteTypeStarter = {
   id: 'basic-clean',
   name: 'Clean Basic',
@@ -131,8 +140,12 @@ describe('EditorPage when the picked AI provider is not offered', () => {
       screen.getByRole('button', { name: label('templates.draftIt') })
     );
 
-    expect(await screen.findByText(GERMAN_REFUSAL)).toBeInTheDocument();
+    expect(await screen.findByText(hasRefusalText)).toBeInTheDocument();
     expect(screen.queryByText(SERVER_ENGLISH)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Kontoseite' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
   });
 
   it('shows the refusal in the reader language when asking AI to change a note type', async () => {
@@ -146,7 +159,42 @@ describe('EditorPage when the picked AI provider is not offered', () => {
       screen.getByRole('button', { name: label('templates.send') })
     );
 
-    expect(await screen.findByText(GERMAN_REFUSAL)).toBeInTheDocument();
+    expect(await screen.findByText(hasRefusalText)).toBeInTheDocument();
     expect(screen.queryByText(SERVER_ENGLISH)).toBeNull();
+  });
+
+  it('links the refusal to the account page', async () => {
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+    await screen.findByDisplayValue('Clean Basic');
+    fireEvent.change(
+      screen.getByRole('textbox', { name: label('templates.askClaude') }),
+      { target: { value: 'add a hint field' } }
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: label('templates.send') })
+    );
+
+    await screen.findByText(hasRefusalText);
+    expect(screen.getByRole('link', { name: 'Kontoseite' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
+  });
+
+  it('does not offer Try again after the refusal', async () => {
+    renderEditor('edit', `/templates/edit/${sampleStarter.id}`);
+    await screen.findByDisplayValue('Clean Basic');
+    fireEvent.change(
+      screen.getByRole('textbox', { name: label('templates.askClaude') }),
+      { target: { value: 'add a hint field' } }
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: label('templates.send') })
+    );
+
+    await screen.findByText(hasRefusalText);
+    expect(
+      screen.queryByRole('button', { name: label('templates.tryAgain') })
+    ).toBeNull();
   });
 });

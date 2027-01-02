@@ -31,6 +31,15 @@ const SERVER_ENGLISH =
 const GERMAN_REFUSAL =
   'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.';
 
+function hasRefusalText(_content: string, element: Element | null): boolean {
+  return (
+    element?.textContent === GERMAN_REFUSAL &&
+    Array.from(element.children).every(
+      (child) => child.textContent !== GERMAN_REFUSAL
+    )
+  );
+}
+
 function refuseWithProviderUnavailable() {
   vi.stubGlobal(
     'fetch',
@@ -41,6 +50,21 @@ function refuseWithProviderUnavailable() {
           message: SERVER_ENGLISH,
         }),
         { status: 409, headers: { 'Content-Type': 'application/json' } }
+      )
+    )
+  );
+}
+
+function refuseWithUnknownCode() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: 'something_new',
+          message: 'Raw English server text',
+        }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
       )
     )
   );
@@ -87,7 +111,32 @@ describe('PhotoToFlashcardsPage when the picked AI provider is not offered', () 
 
     convertOnePhoto();
 
-    expect(await screen.findByText(GERMAN_REFUSAL)).toBeInTheDocument();
+    expect(await screen.findByText(hasRefusalText)).toBeInTheDocument();
     expect(screen.queryByText(SERVER_ENGLISH)).toBeNull();
+  });
+
+  it('links the refusal to the account page in the reader language', async () => {
+    refuseWithProviderUnavailable();
+
+    convertOnePhoto();
+
+    await screen.findByText(hasRefusalText);
+    expect(screen.getByRole('link', { name: 'Kontoseite' })).toHaveAttribute(
+      'href',
+      '/account'
+    );
+  });
+
+  it('shows a localized generic error for an error code the page does not know', async () => {
+    refuseWithUnknownCode();
+
+    convertOnePhoto();
+
+    expect(
+      await screen.findByText(
+        'Bei uns ist etwas schiefgelaufen. Versuch es gleich erneut.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Raw English server text')).toBeNull();
   });
 });

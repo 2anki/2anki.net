@@ -494,6 +494,33 @@ describe('PhotoToFlashcardsPage choices', () => {
     );
   });
 
+  it('links the AI provider refusal to the account page in the choice view when the build after a pick is refused', async () => {
+    stubFetch(
+      jsonResponse(SINGLE_PICK),
+      jsonResponse(
+        {
+          code: 'ai_provider_unavailable',
+          message: 'Raw English server text',
+        },
+        409
+      )
+    );
+    renderPage();
+    await openChoiceView();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make 1 card' }));
+
+    expect(
+      await screen.findByRole('link', { name: 'account page' })
+    ).toHaveAttribute('href', '/account');
+    expect(
+      screen.getByRole('heading', {
+        name: 'Choose what to make from this photo',
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Raw English server text')).toBeNull();
+  });
+
   it('says in the interface language that AI credits ran out on the read', async () => {
     await i18n.changeLanguage('de');
     try {
@@ -621,7 +648,9 @@ describe('PhotoToFlashcardsPage choices', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Make 1 card' }));
 
       expect(
-        await screen.findByText('Something broke on our end.')
+        await screen.findByText(
+          'Something broke on our end. Try again in a moment.'
+        )
       ).toBeInTheDocument();
       expect(
         screen.getByRole('radio', { name: /A sentence card/ })
