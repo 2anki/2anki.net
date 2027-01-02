@@ -175,6 +175,7 @@ describe('a Claude restart for an owner on OpenAI when OpenAI runs out of credit
     openai = createOpenAIEdge();
     storedRows = [];
     vi.stubEnv('OPENAI_API_KEY', 'sk-test-openai-restart-stopped');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key');
     vi.stubEnv('SPACES_ENDPOINT', 'https://restart-storage.invalid');
     vi.stubEnv('SPACES_DEFAULT_BUCKET_NAME', 'restart-bucket');
     __setFeatureFlagDependencies({

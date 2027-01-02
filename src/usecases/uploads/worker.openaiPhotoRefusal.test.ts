@@ -118,6 +118,7 @@ describe('loose image-quiz photos from an account that picked OpenAI, when OpenA
     resetAiBudgetEdge();
     __resetProviderOutOfCreditAlertsForTests();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test-openai-loose-photos');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key');
     __setFeatureFlagDependencies({
       repository: {
         getAll: () => Promise.resolve([]),

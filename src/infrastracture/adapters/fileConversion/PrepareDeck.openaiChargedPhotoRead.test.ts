@@ -148,6 +148,7 @@ describe('PrepareDeck: an image-quiz photo OpenAI read and charged, then OpenAI 
     resetAiBudgetEdge();
     __resetProviderOutOfCreditAlertsForTests();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test-openai-charged-photo');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key');
     __setFeatureFlagDependencies({
       repository: {
         getAll: () => Promise.resolve([]),

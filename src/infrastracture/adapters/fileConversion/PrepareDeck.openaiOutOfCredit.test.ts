@@ -161,6 +161,7 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
     resetAiBudgetEdge();
     __resetProviderOutOfCreditAlertsForTests();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test-openai-prepare-deck');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key');
     __setFeatureFlagDependencies({
       repository: {
         getAll: () => Promise.resolve([]),

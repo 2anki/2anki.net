@@ -105,6 +105,7 @@ describe('retrying a locked PDF with AI flashcards on, from an account that pick
     resetAiBudgetEdge();
     __resetProviderOutOfCreditAlertsForTests();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test-openai-second-file');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key');
     __setFeatureFlagDependencies({
       repository: {
         getAll: () => Promise.resolve([]),
