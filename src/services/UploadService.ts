@@ -293,7 +293,10 @@ import {
   uploadAiSubjectOf,
   type AiProviderSubject,
 } from '../lib/claude/providers/resolveCardModelProvider';
-import { AiProviderUnavailableError } from '../lib/claude/providers/AiProviderUnavailableError';
+import {
+  AiProviderStoppedError,
+  AiProviderUnavailableError,
+} from '../lib/claude/providers/AiProviderUnavailableError';
 import {
   paidWithCredits,
   type UploadCreditFunding,
@@ -799,15 +802,28 @@ export async function runClaudeRestartFiles(
   deckInfoArrays: DeckInfo[][];
   tripped: boolean;
   skippedFiles: AiFileFailure[];
+  stoppedByProvider: boolean;
 }> {
   const deckInfoArrays: DeckInfo[][] = [];
   const skipped: unknown[] = [];
   const skippedWarnings: string[] = [];
   let tripped = false;
+  let providerRefusal: AiProviderStoppedError | null = null;
+  let stoppedPartway = false;
   const tagWorkBudget = new TagWorkBudget();
   for (const htmlFile of htmlFiles) {
-    const content = await fs.promises.readFile(htmlFile, 'utf8');
     const sourceFileName = path.relative(workspaceDir, htmlFile);
+    if (providerRefusal != null) {
+      skippedWarnings.push(
+        aiFileFailedWarning(sourceFileName, 'provider_unavailable')
+      );
+      continue;
+    }
+    const content = await fs.promises.readFile(htmlFile, 'utf8');
+    let fileStopped = false;
+    const onStoppedByProvider = () => {
+      fileStopped = true;
+    };
     const options = matchesPdfImageFallback(
       htmlFile,
       workspaceDir,
@@ -816,12 +832,18 @@ export async function runClaudeRestartFiles(
       ? {
           ...generateOptions,
           tagWorkBudget,
+          onStoppedByProvider,
           pdfImageFallback: {
             mediaBaseDir: workspaceDir,
             attachPageImages: settings?.embedImages ?? true,
           },
         }
-      : { ...generateOptions, tagWorkBudget, sourceFileName };
+      : {
+          ...generateOptions,
+          tagWorkBudget,
+          onStoppedByProvider,
+          sourceFileName,
+        };
     try {
       deckInfoArrays.push(
         await generateDeckInfo(
@@ -835,7 +857,23 @@ export async function runClaudeRestartFiles(
           options
         ).then((decks) => withDeckStyle(decks, settings ?? new CardOption({})))
       );
+      if (fileStopped) {
+        stoppedPartway = true;
+        skippedWarnings.push(
+          aiFileFailedWarning(sourceFileName, 'stopped_early')
+        );
+      }
     } catch (error) {
+      if (error instanceof AiProviderStoppedError && htmlFiles.length > 1) {
+        console.info(
+          '[UploadService] Claude restart: chosen AI provider refused a file, keeping the other files'
+        );
+        providerRefusal = error;
+        skippedWarnings.push(
+          aiFileFailedWarning(sourceFileName, 'provider_unavailable')
+        );
+        continue;
+      }
       if (error instanceof AiCreditsExhaustedError) {
         console.info(
           '[UploadService] Claude restart hit the credit guard mid-loop, shipping what was produced'
@@ -863,10 +901,21 @@ export async function runClaudeRestartFiles(
     decks.some((deck) => deck.cards.length > 0)
   );
   if (skipped.length > 0 && !madeCards && !tripped) throw skipped[0];
+  // "No credits were used" is true only when no file came back from the
+  // provider: a file that returned was billed even if it made no cards.
+  if (
+    providerRefusal != null &&
+    !madeCards &&
+    !tripped &&
+    deckInfoArrays.length === 0
+  ) {
+    throw providerRefusal;
+  }
   return {
     deckInfoArrays,
     tripped,
     skippedFiles: aiFileFailures(skippedWarnings),
+    stoppedByProvider: stoppedPartway || providerRefusal != null,
   };
 }
 
@@ -1920,7 +1969,7 @@ class UploadService {
       conversionResultCache: getConversionResultCache(),
     };
 
-    const { deckInfoArrays, tripped, skippedFiles } =
+    const { deckInfoArrays, tripped, skippedFiles, stoppedByProvider } =
       await runCancellableConversion(
         {
           jobRowId: restarted.id,
@@ -1995,6 +2044,12 @@ class UploadService {
             },
           ]
         : [];
+    if (stoppedByProvider) {
+      console.info(
+        '[UploadService] Claude restart: chosen AI provider stopped partway, shipping produced cards',
+        { job: restarted.id }
+      );
+    }
     await this.promoteClaudeJobToUpload(objectId, owner, decks, counted, null, [
       ...skippedFiles,
       ...partOfJob,
