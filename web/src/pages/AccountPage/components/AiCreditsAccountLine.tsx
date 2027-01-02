@@ -123,14 +123,16 @@ export function AiCreditsAccountLine() {
   }
 
   return (
-    <>
-      {plan?.line}
-      {giftLine != null && <p className={styles.planMeta}>{giftLine}</p>}
+    <div className={styles.creditsRow}>
+      <div>
+        {plan?.line}
+        {giftLine != null && <p className={styles.planMeta}>{giftLine}</p>}
+      </div>
       {plan?.buy === true && (
         <span className={styles.creditsBuy}>
           <BuyCreditsButton source="credits_account" variant="secondary" />
         </span>
       )}
-    </>
+    </div>
   );
 }

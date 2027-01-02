@@ -1,4 +1,9 @@
 {
+  "sections": {
+    "plan": "Plano e cobrança",
+    "preferences": "Preferências",
+    "security": "Segurança"
+  },
   "reasons": {
     "finished": "Terminei o que eu precisava",
     "notEnough": "Não uso o suficiente",
@@ -89,7 +94,7 @@
   },
   "logOutEverywhere": {
     "sessions": "Sessões",
-    "notice": "Perdeu um dispositivo? Saia de todos os lugares para encerrar todas as sessões, incluindo esta. Entre de novo para continuar.",
+    "notice": "Você vai sair da sua conta em todos os dispositivos, inclusive neste.",
     "confirm": "Confirmar",
     "cancel": "Cancelar",
     "logOutEverywhere": "Sair de todos os lugares"
@@ -153,10 +158,14 @@
   },
   "aiProvider": {
     "title": "Provedor de IA",
-    "description": "Escolha a empresa cuja IA escreve seus cartões, tags e respostas do chat.",
+    "description": "Escolha quem processa seus cartões, tags, tipos de nota e conversas.",
+    "details": "Detalhes dos provedores",
+    "saving": "Salvando sua escolha",
     "current": "{{provider}} escreve seus cartões com IA.",
+    "savedLabel": "Salvo",
     "saved": "Salvo. A partir de agora, {{provider}} escreve seus cartões com IA.",
     "storedGone": "O provedor de IA que você escolheu não está disponível agora. Escolha outro para continuar usando a IA.",
+    "withdrawn": "Esse provedor não está mais disponível. Você continua usando {{provider}}.",
     "notOffered": "Esse provedor não está disponível agora. Escolha outro.",
     "saveFailed": "Não foi possível salvar sua escolha. Verifique sua conexão e tente de novo.",
     "detail": {

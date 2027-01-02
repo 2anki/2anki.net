@@ -6,8 +6,9 @@ import {
   setConsent,
   type ConsentChoice,
 } from '../../../lib/consent/consent';
+import CheckIcon from '../../../components/icons/CheckIcon';
 import pickerStyles from '../../../components/LanguagePicker/LanguagePicker.module.css';
-import styles from './CookieSettings.module.css';
+import styles from './PreferenceChoices.module.css';
 
 /** The place to change the cookie choice later, for every region. */
 export function CookieSettings() {
@@ -24,18 +25,27 @@ export function CookieSettings() {
 
   return (
     <div className={pickerStyles.labeledRow}>
-      <p className={pickerStyles.rowLabel}>{t('settingsTitle')}</p>
-      <p className={pickerStyles.rowDescription}>{t('settingsDescription')}</p>
-      <p className={styles.status} role="status">
-        {choice === 'granted' ? t('statusGranted') : t('statusDenied')}
-      </p>
-      <div className={styles.actions}>
+      <div>
+        <h3 className={pickerStyles.rowLabel}>{t('settingsTitle')}</h3>
+        <p className={pickerStyles.rowDescription}>
+          {t('settingsDescription')}
+        </p>
+        <p className={styles.status} role="status">
+          {choice === 'granted' ? t('statusGranted') : t('statusDenied')}
+        </p>
+      </div>
+      <div
+        className={styles.actions}
+        role="group"
+        aria-label={t('settingsTitle')}
+      >
         <button
           type="button"
           className={styles.button}
           aria-pressed={choice === 'granted'}
           onClick={() => setConsent('granted')}
         >
+          {choice === 'granted' && <CheckIcon width={16} height={16} />}
           {t('allow')}
         </button>
         <button
@@ -44,6 +54,7 @@ export function CookieSettings() {
           aria-pressed={choice === 'denied'}
           onClick={() => setConsent('denied')}
         >
+          {choice === 'denied' && <CheckIcon width={16} height={16} />}
           {t('onlyNecessary')}
         </button>
       </div>

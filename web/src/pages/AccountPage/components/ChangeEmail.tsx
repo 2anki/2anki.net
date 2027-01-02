@@ -1,18 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { post } from '../../../lib/backend/api';
 import { track } from '../../../lib/analytics/track';
 import { useUserLocals } from '../../../lib/hooks/useUserLocals';
 import styles from '../AccountPage.module.css';
-import sharedStyles from '../../../styles/shared.module.css';
 
 type Status = 'idle' | 'loading' | 'error';
-
-const fieldColumn = {
-  display: 'flex',
-  flexDirection: 'column' as const,
-  gap: '0.75rem',
-};
 
 export function ChangeEmail() {
   const { t } = useTranslation('accountx');
@@ -26,6 +19,20 @@ export function ChangeEmail() {
   const [errorMessage, setErrorMessage] = useState('');
   const [needsPassword, setNeedsPassword] = useState(false);
 
+  const toggle = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const wasEditing = useRef(false);
+
+  useEffect(() => {
+    if (expanded) {
+      wasEditing.current = true;
+      input.current?.focus();
+    } else if (wasEditing.current) {
+      wasEditing.current = false;
+      toggle.current?.focus();
+    }
+  }, [expanded]);
+
   const resetForm = () => {
     setPassword('');
     setNewEmail('');
@@ -36,6 +43,7 @@ export function ChangeEmail() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (status === 'loading') return;
     setStatus('loading');
     setErrorMessage('');
     setNeedsPassword(false);
@@ -43,9 +51,9 @@ export function ChangeEmail() {
     const res = await post('/api/users/email-change/request', {
       new_email: newEmail,
       password,
-    });
+    }).catch(() => null);
 
-    if (res.ok) {
+    if (res?.ok) {
       track('email_change_requested');
       resetForm();
       setExpanded(false);
@@ -53,164 +61,157 @@ export function ChangeEmail() {
       return;
     }
 
-    const body = (await res.json().catch(() => ({}))) as {
-      message?: string;
-      reason?: string;
-    };
-    setNeedsPassword(body.reason === 'set_password_first');
+    const body = (await res?.json().catch(() => null)) as
+      | null
+      | undefined
+      | {
+          message?: string;
+          reason?: string;
+        };
+    setNeedsPassword(body?.reason === 'set_password_first');
     setStatus('error');
-    setErrorMessage(body.message ?? t('emailChange.errorGeneric'));
+    setErrorMessage(body?.message ?? t('emailChange.errorGeneric'));
   };
 
   const handleCancel = async () => {
-    await post('/api/users/email-change/cancel', {});
-    setExpanded(false);
+    setStatus('loading');
+    const result = await post('/api/users/email-change/cancel', {}).catch(
+      () => null
+    );
+    if (!result?.ok) {
+      setStatus('error');
+      setErrorMessage(t('emailChange.errorGeneric'));
+      return;
+    }
     resetForm();
     await refetch();
   };
 
+  const busy = status === 'loading';
+  const edit = () => {
+    resetForm();
+    setExpanded(true);
+  };
+
   if (pending && !expanded) {
     return (
-      <section className={styles.section}>
-        <p style={{ margin: '0 0 0.5rem', fontWeight: 'var(--font-semibold)' }}>
-          {t('emailChange.pendingTitle')}
-        </p>
-        <p
-          style={{
-            margin: '0 0 1rem',
-            fontSize: 'var(--text-sm)',
-            color: 'var(--color-text-secondary)',
-          }}
-          data-hj-suppress
-        >
-          {t('emailChange.pendingBody', { email: pending.new_email })}
-        </p>
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+      <div className={styles.editEmail}>
+        <div role="status">
+          <p className={styles.rowTitle}>{t('emailChange.pendingTitle')}</p>
+          <p className={styles.rowDescription} data-hj-suppress>
+            {t('emailChange.pendingBody', { email: pending.new_email })}
+          </p>
+        </div>
+        {status === 'error' && (
+          <p role="alert" className={styles.helpDanger}>
+            {errorMessage}
+          </p>
+        )}
+        <div className={styles.buttonRow}>
           <button
             type="button"
-            className={sharedStyles.btnGhost}
-            onClick={() => setExpanded(true)}
+            ref={toggle}
+            className={styles.neutralButton}
+            onClick={edit}
+            disabled={busy}
           >
             {t('emailChange.useDifferent')}
           </button>
           <button
             type="button"
-            className={sharedStyles.btnGhost}
+            className={styles.ghostButton}
             onClick={handleCancel}
+            disabled={busy}
           >
             {t('emailChange.cancelChange')}
           </button>
         </div>
-      </section>
+      </div>
     );
   }
 
   if (!expanded) {
     return (
-      <section className={styles.section}>
-        <button
-          type="button"
-          className={sharedStyles.btnGhost}
-          aria-expanded={false}
-          onClick={() => setExpanded(true)}
-          style={{
-            fontWeight: 'var(--font-semibold)',
-            width: '100%',
-            textAlign: 'left',
-            padding: 0,
-          }}
-        >
-          {t('emailChange.toggle')}
-        </button>
-      </section>
+      <button
+        ref={toggle}
+        type="button"
+        className={styles.neutralButton}
+        aria-expanded={false}
+        onClick={edit}
+      >
+        {t('emailChange.toggle')}
+      </button>
     );
   }
 
   return (
-    <section className={styles.section}>
-      <p
-        style={{
-          margin: '0 0 1rem',
-          fontSize: 'var(--text-sm)',
-          color: 'var(--color-text-secondary)',
-        }}
-      >
-        {t('emailChange.description')}
-      </p>
-      <form onSubmit={handleSubmit} style={fieldColumn}>
-        <fieldset
-          style={{ border: 'none', padding: 0, margin: 0, ...fieldColumn }}
+    <form
+      onSubmit={handleSubmit}
+      className={styles.editEmail}
+      aria-label={t('emailChange.toggle')}
+    >
+      <p className={styles.rowDescription}>{t('emailChange.description')}</p>
+      <div className={styles.fields}>
+        <label>
+          {t('emailChange.newEmailLabel')}
+          <input
+            ref={input}
+            type="email"
+            data-hj-suppress
+            value={newEmail}
+            onChange={(e) => setNewEmail(e.target.value)}
+            placeholder={t('emailChange.newEmailPlaceholder')}
+            required
+            disabled={busy}
+            autoComplete="email"
+          />
+        </label>
+        <label>
+          {t('emailChange.passwordLabel')}
+          <input
+            type="password"
+            data-hj-suppress
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={busy}
+            autoComplete="current-password"
+          />
+        </label>
+      </div>
+
+      {status === 'error' && (
+        <p role="alert" className={styles.helpDanger} data-hj-suppress>
+          {errorMessage}
+          {needsPassword && (
+            <>
+              {' '}
+              <a href="/forgot">{t('emailChange.setPasswordLink')}</a>
+            </>
+          )}
+        </p>
+      )}
+
+      <div className={styles.buttonRow}>
+        <button
+          type="submit"
+          className={styles.primaryButton}
+          disabled={busy || !newEmail || !password}
         >
-          <label style={fieldColumn}>
-            <span style={{ fontSize: 'var(--text-sm)' }}>
-              {t('emailChange.newEmailLabel')}
-            </span>
-            <input
-              type="email"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              placeholder={t('emailChange.newEmailPlaceholder')}
-              required
-              disabled={status === 'loading'}
-              autoComplete="email"
-            />
-          </label>
-          <label style={fieldColumn}>
-            <span style={{ fontSize: 'var(--text-sm)' }}>
-              {t('emailChange.passwordLabel')}
-            </span>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              disabled={status === 'loading'}
-              autoComplete="current-password"
-            />
-          </label>
-        </fieldset>
-
-        {status === 'error' && (
-          <p
-            role="alert"
-            style={{
-              margin: 0,
-              color: 'var(--color-danger)',
-              fontSize: 'var(--text-sm)',
-            }}
-          >
-            {errorMessage}
-            {needsPassword && (
-              <>
-                {' '}
-                <a href="/forgot">{t('emailChange.setPasswordLink')}</a>
-              </>
-            )}
-          </p>
-        )}
-
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <button
-            type="submit"
-            className={sharedStyles.btnPrimary}
-            disabled={status === 'loading' || !newEmail || !password}
-          >
-            {status === 'loading'
-              ? t('emailChange.sending')
-              : t('emailChange.submit')}
-          </button>
-          <button
-            type="button"
-            className={sharedStyles.btnGhost}
-            onClick={() => {
-              setExpanded(false);
-              resetForm();
-            }}
-          >
-            {t('emailChange.cancel')}
-          </button>
-        </div>
-      </form>
-    </section>
+          {busy ? t('emailChange.sending') : t('emailChange.submit')}
+        </button>
+        <button
+          type="button"
+          className={styles.ghostButton}
+          disabled={busy}
+          onClick={() => {
+            setExpanded(false);
+            resetForm();
+          }}
+        >
+          {t('emailChange.cancel')}
+        </button>
+      </div>
+    </form>
   );
 }

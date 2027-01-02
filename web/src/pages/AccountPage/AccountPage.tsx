@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getPlanUnlock } from '../../lib/backend/getPlanUnlock';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { useCardUsage } from '../../lib/hooks/useCardUsage';
 import { useLapsedPayment } from '../../lib/hooks/useLapsedPayment';
 import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
 import { formatCreditPackExpiry } from '../../lib/credits/formatCreditPackExpiry';
@@ -18,10 +20,7 @@ import {
   LogOutEverywhere,
 } from './components';
 import { LanguagePicker } from '../../components/LanguagePicker/LanguagePicker';
-import {
-  AiProviderPicker,
-  aiProviderPickerShown,
-} from './components/AiProviderPicker';
+import { AiProviderPicker } from './components/AiProviderPicker';
 import { CookieSettings } from './components/CookieSettings';
 import { SemesterRenewalBanner } from './components/SemesterRenewalBanner';
 import sharedStyles from '../../styles/shared.module.css';
@@ -41,6 +40,10 @@ export default function AccountPage() {
   );
   const { subscription: lapsedSubscription, checking: checkingPlan } =
     useLapsedPayment(data?.locals);
+  const displayPlan = lapsedSubscription == null ? plan : 'pastDue';
+  const usage = useCardUsage(
+    !checkingPlan && displayPlan === 'free' && data?.user?.id != null
+  );
   const queryClient = useQueryClient();
   const renewalNeedsConfirmedEmail =
     data?.user?.email_verified === false &&
@@ -79,167 +82,150 @@ export default function AccountPage() {
 
   const { user, locals } = data;
   const canClaimSubscription = !hasActivePlan;
+  const notices = [
+    { key: 'subscribed', text: justSubscribed && t('account.subscribed') },
+    {
+      key: 'credits',
+      text:
+        justBoughtCredits &&
+        tCredits('confirmation', {
+          date: formatCreditPackExpiry(i18n.language),
+        }),
+    },
+    { key: 'verified', text: justVerified && t('account.emailVerified') },
+    {
+      key: 'verify_error',
+      text:
+        verifyError != null &&
+        t(
+          VERIFY_ERROR_MESSAGE_KEYS.get(verifyError) ??
+            'account.verifyLinkFallback'
+        ),
+    },
+    {
+      key: 'email_changed',
+      text: justChangedEmail && t('account.emailChanged'),
+    },
+  ];
 
   return (
-    <div className={styles.page}>
-      <header className={sharedStyles.pageHeader}>
+    <div className={styles.account}>
+      <Helmet>
+        <title>{t('account.title')} | 2anki</title>
+      </Helmet>
+      <header className={styles.header}>
         <h1 className={sharedStyles.title}>{t('account.title')}</h1>
+        <a href="mailto:support@2anki.net" className={styles.support}>
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinejoin="round"
+          >
+            <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+            <path d="m3 6 9 7 9-7" />
+          </svg>
+          support@2anki.net
+        </a>
       </header>
 
-      {justSubscribed && (
-        <div
-          className={sharedStyles.alertSuccess}
-          role="status"
-          aria-live="polite"
-        >
-          <p>
-            <strong>{t('account.subscribed')}</strong>
-          </p>
-          <button
-            type="button"
-            className={sharedStyles.btnGhost}
-            onClick={() => dismissParam('subscribed')}
-          >
-            {t('account.dismiss')}
-          </button>
-        </div>
-      )}
-
-      {justBoughtCredits && (
-        <div
-          className={sharedStyles.alertSuccess}
-          role="status"
-          aria-live="polite"
-        >
-          <p>
-            {tCredits('confirmation', {
-              date: formatCreditPackExpiry(i18n.language),
-            })}
-          </p>
-          <button
-            type="button"
-            className={sharedStyles.btnGhost}
-            onClick={() => dismissParam('credits')}
-          >
-            {t('account.dismiss')}
-          </button>
-        </div>
-      )}
-
-      {justVerified && (
-        <div
-          className={sharedStyles.alertSuccess}
-          role="status"
-          aria-live="polite"
-        >
-          <p>{t('account.emailVerified')}</p>
-          <button
-            type="button"
-            className={sharedStyles.btnGhost}
-            onClick={() => dismissParam('verified')}
-          >
-            {t('account.dismiss')}
-          </button>
-        </div>
-      )}
-
-      {verifyError != null && (
-        <div
-          className={sharedStyles.alertInfo}
-          role="status"
-          aria-live="polite"
-        >
-          <p>
-            {t(
-              VERIFY_ERROR_MESSAGE_KEYS.get(verifyError) ??
-                'account.verifyLinkFallback'
-            )}
-          </p>
-          <button
-            type="button"
-            className={sharedStyles.btnGhost}
-            onClick={() => dismissParam('verify_error')}
-          >
-            {t('account.dismiss')}
-          </button>
-        </div>
-      )}
-
-      {justChangedEmail && (
-        <div
-          className={sharedStyles.alertSuccess}
-          role="status"
-          aria-live="polite"
-        >
-          <p>{t('account.emailChanged')}</p>
-          <button
-            type="button"
-            className={sharedStyles.btnGhost}
-            onClick={() => dismissParam('email_changed')}
-          >
-            {t('account.dismiss')}
-          </button>
-        </div>
+      {notices.map(
+        ({ key, text }) =>
+          text && (
+            <div
+              key={key}
+              className={
+                key === 'verify_error'
+                  ? styles.infoNotice
+                  : styles.successNotice
+              }
+              role="status"
+            >
+              <p>{text}</p>
+              <button
+                type="button"
+                className={sharedStyles.btnGhost}
+                onClick={() => dismissParam(key)}
+              >
+                {t('account.dismiss')}
+              </button>
+            </div>
+          )
       )}
 
       <UserProfile user={user} />
 
-      <section className={styles.section}>
-        <LanguagePicker variant="labeled" />
+      <section aria-labelledby="account-plan">
+        <h2 id="account-plan" className={styles.heading}>
+          {t('account:sections.plan')}
+        </h2>
+        <div className={styles.group}>
+          {checkingPlan ? (
+            <section className={styles.section} aria-busy="true">
+              <Skeleton width="40%" height="1.5rem" />
+            </section>
+          ) : (
+            <PlanDetails
+              plan={displayPlan}
+              usage={
+                usage && !usage.loading && !usage.unavailable ? usage : null
+              }
+              passExpiresAt={passExpiresAt}
+            />
+          )}
+
+          {plan === 'semesterPass' && locals.semesterRenewalOpen === true && (
+            <SemesterRenewalBanner
+              passKind={locals.passKind}
+              passExpiresAt={passExpiresAt}
+              needsConfirmedEmail={
+                locals.semesterRenewalNeedsConfirmedEmail === true
+              }
+              unlockNoticeShown={
+                renewalNeedsConfirmedEmail && planUnlock?.locked === true
+              }
+            />
+          )}
+
+          {canClaimSubscription && <ClaimSubscription />}
+
+          <SubscriptionManagement
+            user={user}
+            locals={locals}
+            hasActivePlan={hasActivePlan}
+            onRefetch={refetch}
+          />
+        </div>
       </section>
 
-      <section className={styles.section}>
-        <CookieSettings />
+      <section aria-labelledby="account-preferences">
+        <h2 id="account-preferences" className={styles.heading}>
+          {t('account:sections.preferences')}
+        </h2>
+        <div className={styles.group}>
+          <LanguagePicker variant="labeled" />
+          <CookieSettings />
+          <AiProviderPicker
+            key={user.id}
+            userId={user.id}
+            aiProviders={data.aiProviders}
+          />
+        </div>
       </section>
 
-      {aiProviderPickerShown(data.aiProviders) && (
-        <section className={styles.section}>
-          <AiProviderPicker aiProviders={data.aiProviders} />
-        </section>
-      )}
-
-      {checkingPlan ? (
-        <section className={styles.section} aria-busy="true">
-          <Skeleton width="40%" height="1.5rem" />
-        </section>
-      ) : (
-        <PlanDetails
-          plan={lapsedSubscription == null ? plan : 'pastDue'}
-          passExpiresAt={passExpiresAt}
-        />
-      )}
-
-      {plan === 'semesterPass' && locals.semesterRenewalOpen === true && (
-        <SemesterRenewalBanner
-          passKind={locals.passKind}
-          passExpiresAt={passExpiresAt}
-          needsConfirmedEmail={
-            locals.semesterRenewalNeedsConfirmedEmail === true
-          }
-          unlockNoticeShown={
-            renewalNeedsConfirmedEmail && planUnlock?.locked === true
-          }
-        />
-      )}
-
-      {canClaimSubscription && <ClaimSubscription />}
-
-      <SubscriptionManagement
-        user={user}
-        locals={locals}
-        hasActivePlan={hasActivePlan}
-        onRefetch={refetch}
-      />
-
-      <LogOutEverywhere />
-
-      <AccountDeletion />
-
-      <footer className={styles.pageFooter}>
-        <a href="mailto:support@2anki.net" className={styles.footerLink}>
-          support@2anki.net
-        </a>
-      </footer>
+      <section aria-labelledby="account-security">
+        <h2 id="account-security" className={styles.heading}>
+          {t('account:sections.security')}
+        </h2>
+        <div className={styles.group}>
+          <LogOutEverywhere />
+          <AccountDeletion />
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -55,5 +56,16 @@ describe('AccountDeletion', () => {
     fireEvent.click(confirm);
 
     expect(navigate).toHaveBeenCalledWith('/delete-account');
+  });
+
+  it('leaves focus alone on mount, focuses Cancel on open and restores focus on close', () => {
+    renderComponent();
+    const trigger = screen.getByRole('button', { name: 'Delete account' });
+    expect(trigger).not.toHaveFocus();
+    fireEvent.click(trigger);
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveFocus();
+    fireEvent.click(cancel);
+    expect(trigger).toHaveFocus();
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '../../../lib/hooks/useDialog';
@@ -9,30 +9,37 @@ export function AccountDeletion() {
   const { t } = useTranslation('account');
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  const title = useId();
+  const description = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-
+  const opened = useRef(false);
   const close = () => setIsOpen(false);
   const dialogRef = useDialog(isOpen, close);
 
   useEffect(() => {
     if (isOpen) {
+      opened.current = true;
       cancelRef.current?.focus();
-    } else {
+    } else if (opened.current) {
+      opened.current = false;
       triggerRef.current?.focus();
     }
   }, [isOpen]);
 
   return (
-    <div className={styles.dangerSection}>
-      <h4 className={styles.dangerTitle}>
-        {t('accountDeletion.deleteAccount')}
-      </h4>
-      <div className={styles.dangerNotice}>{t('accountDeletion.warning')}</div>
+    <div className={styles.securityRow}>
+      <div>
+        <h3 className={styles.rowTitle}>
+          {t('accountDeletion.deleteAccount')}
+        </h3>
+        <p className={styles.rowDescription}>{t('accountDeletion.warning')}</p>
+      </div>
       <button
         ref={triggerRef}
         type="button"
         className={styles.dangerButton}
+        aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
       >
         {t('accountDeletion.deleteAccount')}
@@ -40,29 +47,27 @@ export function AccountDeletion() {
       <dialog
         ref={dialogRef}
         className={sharedStyles.dialog}
-        aria-labelledby="delete-account-dialog-title"
+        aria-labelledby={title}
+        aria-describedby={description}
       >
         <div className={sharedStyles.modalCardNarrow}>
           <div className={sharedStyles.modalHeader}>
-            <h4
-              id="delete-account-dialog-title"
-              className={sharedStyles.modalHeaderTitle}
-            >
+            <h2 id={title} className={styles.deleteTitle}>
               {t('accountDeletion.deleteAccountQuestion')}
-            </h4>
+            </h2>
             <button
               type="button"
               aria-label={t('accountDeletion.close')}
               onClick={close}
-              className={sharedStyles.modalClose}
+              className={styles.closeButton}
             >
               &times;
             </button>
           </div>
-          <section className={sharedStyles.modalBody}>
+          <section id={description} className={sharedStyles.modalBody}>
             {t('accountDeletion.warning')}
           </section>
-          <div className={sharedStyles.modalFooter}>
+          <div className={styles.deleteFooter}>
             <button
               ref={cancelRef}
               type="button"
@@ -73,7 +78,7 @@ export function AccountDeletion() {
             </button>
             <button
               type="button"
-              className={sharedStyles.btnDanger}
+              className={styles.dangerButton}
               onClick={() => navigate('/delete-account')}
             >
               {t('accountDeletion.deleteAccount')}

@@ -53,11 +53,6 @@ interface SubscriptionManagementProps {
 const canRenderSubscriptionSection = (locals: LocalsData): boolean =>
   Boolean(locals?.subscriber) || locals?.subscriptionInfo?.email != null;
 
-const formatDate = (seconds: number | null, unknownLabel: string): string => {
-  if (!seconds) return unknownLabel;
-  return formatLongDate(new Date(seconds * 1000));
-};
-
 const V2_MONTHLY_AMOUNT = 799;
 const V2_YEARLY_AMOUNT = 6400;
 
@@ -69,15 +64,27 @@ const isLegacyRate = (sub: StripeSubscriptionSummary): boolean => {
   return plan.amount < v2Amount;
 };
 
-const formatPlan = (sub: StripeSubscriptionSummary): string | null => {
-  const plan = sub.plan;
-  if (plan?.amount == null || !plan?.currency) return null;
-  const price = (plan.amount / 100).toLocaleString(undefined, {
-    style: 'currency',
-    currency: plan.currency.toUpperCase(),
-  });
-  return plan.interval ? `${price} / ${plan.interval}` : price;
-};
+function useBillingLabels() {
+  const { t, i18n } = useTranslation('account');
+  const fmt = (seconds: number | null) =>
+    seconds
+      ? formatLongDate(new Date(seconds * 1000), i18n.language)
+      : t('subscription.unknownDate');
+
+  const formatPlan = ({ plan }: StripeSubscriptionSummary): string | null => {
+    if (plan?.amount == null || !plan.currency) return null;
+    const price = (plan.amount / 100).toLocaleString(i18n.language, {
+      style: 'currency',
+      currency: plan.currency.toUpperCase(),
+    });
+    if (plan.interval === 'month')
+      return t('common:checkout.lapsed.planMonth', { price });
+    if (plan.interval === 'year')
+      return t('common:checkout.lapsed.planYear', { price });
+    return plan.interval ? `${price} / ${plan.interval}` : price;
+  };
+  return { t, fmt, formatPlan };
+}
 
 const byNextChargeAsc = (
   a: StripeSubscriptionSummary,
@@ -103,9 +110,7 @@ function MultipleSubscriptionsRow({
   readonly onConfirmCancel: (id: string) => void;
   readonly onDismiss: () => void;
 }) {
-  const { t } = useTranslation('account');
-  const fmt = (seconds: number | null) =>
-    formatDate(seconds, t('subscription.unknownDate'));
+  const { t, fmt, formatPlan } = useBillingLabels();
   const planLabel = formatPlan(sub);
   const isScheduled = sub.cancel_at_period_end;
   const isConfirming = confirmingSubId === sub.id;
@@ -263,11 +268,8 @@ function PausedState({
   readonly onResume: () => void;
   readonly onCancel: () => void;
 }) {
-  const { t } = useTranslation('account');
-  const resumeDate = formatDate(
-    subscription.paused_until,
-    t('subscription.unknownDate')
-  );
+  const { t, fmt } = useBillingLabels();
+  const resumeDate = fmt(subscription.paused_until);
   const planText = planLabel ?? t('subscription.yourPlan');
 
   return (
@@ -325,9 +327,7 @@ function StripeSubscriptionManagement({
   locals,
   onRefetch,
 }: SubscriptionManagementProps) {
-  const { t } = useTranslation('account');
-  const fmt = (seconds: number | null) =>
-    formatDate(seconds, t('subscription.unknownDate'));
+  const { t, fmt, formatPlan } = useBillingLabels();
 
   const canRender = canRenderSubscriptionSection(locals);
   const stripeStatus = useStripeSubscriptions(canRender);

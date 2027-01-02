@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChangeEmail } from './ChangeEmail';
@@ -159,5 +160,37 @@ describe('ChangeEmail', () => {
       );
       expect(refetch).toHaveBeenCalled();
     });
+  });
+
+  it('keeps the form editable after a dropped connection and restores focus on cancel', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('offline'));
+    render(<ChangeEmail />);
+    openForm();
+    expect(screen.getByLabelText('New email')).toHaveFocus();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Send confirmation link' })
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again');
+    expect(screen.getByLabelText('New email')).toHaveValue('new@example.com');
+    expect(
+      screen.getByRole('button', { name: 'Send confirmation link' })
+    ).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Change email' })).toHaveFocus();
+    expect(screen.queryByLabelText('Current password')).toBeNull();
+  });
+
+  it('keeps a pending change visible when cancellation fails', async () => {
+    mockUseUserLocals.mockReturnValue({
+      data: { pending_email_change: { new_email: 'pending@example.com' } },
+      refetch,
+    });
+    mockPost.mockResolvedValueOnce({ ok: false });
+    render(<ChangeEmail />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel change' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again');
+    expect(screen.getByText(/pending@example.com/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Cancel change' })).toBeEnabled();
+    expect(refetch).not.toHaveBeenCalled();
   });
 });

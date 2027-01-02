@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { post } from '../../../lib/backend/api';
 import { track } from '../../../lib/analytics/track';
 import styles from '../AccountPage.module.css';
-import sharedStyles from '../../../styles/shared.module.css';
+import ChevronRightIcon from '../../../components/icons/ChevronRightIcon';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -25,97 +25,83 @@ export function ClaimSubscription({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (status === 'loading') return;
     setStatus('loading');
     setErrorMessage('');
     track('subscription_claim_requested', { variant });
 
-    const res = await post('/api/subscriptions/claim', { email });
+    const res = await post('/api/subscriptions/claim', { email }).catch(
+      () => null
+    );
 
-    if (res.ok) {
+    if (res?.ok) {
       setStatus('success');
     } else {
       setStatus('error');
-      const body = (await res.json().catch(() => ({}))) as { message?: string };
-      setErrorMessage(body.message ?? t('claimSubscription.error'));
+      const body = (await res?.json().catch(() => null)) as
+        | { message?: string }
+        | null
+        | undefined;
+      setErrorMessage(body?.message ?? t('claimSubscription.error'));
     }
   };
 
   return (
-    <div className={variant === 'mismatch' ? undefined : styles.section}>
+    <div className={variant === 'mismatch' ? undefined : styles.claim}>
       {variant !== 'mismatch' && (
         <button
           type="button"
-          className={sharedStyles.btnGhost}
+          className={styles.disclosure}
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          style={{
-            fontWeight: 'var(--font-semibold)',
-            width: '100%',
-            textAlign: 'left',
-            padding: 0,
-          }}
         >
           {t('claimSubscription.paidDifferentEmail')}
+          <ChevronRightIcon width={18} height={18} />
         </button>
       )}
 
       {expanded && (
-        <div style={{ marginTop: '1rem' }}>
+        <div className={styles.claimBody}>
           {status === 'success' ? (
-            <output style={{ margin: 0, display: 'block' }}>
-              {t('claimSubscription.sent')}
-            </output>
+            <output>{t('claimSubscription.sent')}</output>
           ) : (
             <>
               {variant !== 'mismatch' && (
-                <p
-                  style={{
-                    margin: '0 0 1rem',
-                    fontSize: 'var(--text-sm)',
-                    color: 'var(--color-text-secondary)',
-                  }}
-                >
+                <p className={styles.rowDescription}>
                   {t('claimSubscription.description')}
                 </p>
               )}
-              <form
-                onSubmit={handleSubmit}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.75rem',
-                }}
-              >
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t('claimSubscription.emailPlaceholder')}
-                  required
-                  disabled={status === 'loading'}
-                  aria-label={t('claimSubscription.emailLabel')}
-                />
-                {status === 'error' && (
-                  <p
-                    role="alert"
-                    style={{
-                      margin: 0,
-                      color: 'var(--color-danger)',
-                      fontSize: 'var(--text-sm)',
-                    }}
-                  >
-                    {errorMessage}
-                  </p>
-                )}
+              <form onSubmit={handleSubmit} className={styles.claimForm}>
+                <label>
+                  {t('claimSubscription.emailLabel')}
+                  <input
+                    type="email"
+                    value={email}
+                    data-hj-suppress
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    disabled={status === 'loading'}
+                    autoComplete="email"
+                  />
+                </label>
                 <button
                   type="submit"
-                  className={sharedStyles.btnPrimary}
+                  className={styles.primaryButton}
                   disabled={status === 'loading' || !email}
                 >
                   {status === 'loading'
                     ? t('claimSubscription.sending')
                     : t('claimSubscription.sendConfirmation')}
                 </button>
+                {status === 'error' && (
+                  <p
+                    role="alert"
+                    className={styles.helpDanger}
+                    data-hj-suppress
+                  >
+                    {errorMessage}
+                  </p>
+                )}
               </form>
             </>
           )}

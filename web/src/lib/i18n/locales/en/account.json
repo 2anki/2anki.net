@@ -1,4 +1,9 @@
 {
+  "sections": {
+    "plan": "Plan and billing",
+    "preferences": "Preferences",
+    "security": "Security"
+  },
   "reasons": {
     "finished": "I finished what I needed",
     "notEnough": "I don't use it enough",
@@ -89,7 +94,7 @@
   },
   "logOutEverywhere": {
     "sessions": "Sessions",
-    "notice": "Lost a device? Log out everywhere to end every session, including this one. Sign back in to continue.",
+    "notice": "This signs you out on every device, including this one.",
     "confirm": "Confirm",
     "cancel": "Cancel",
     "logOutEverywhere": "Log out everywhere"
@@ -153,10 +158,14 @@
   },
   "aiProvider": {
     "title": "AI provider",
-    "description": "Pick the company whose AI writes your cards, tags, and chat replies.",
+    "description": "Choose who handles your cards, tags, note types, and chats.",
+    "details": "Provider details",
+    "saving": "Saving your choice",
     "current": "{{provider}} writes your AI cards.",
+    "savedLabel": "Saved",
     "saved": "Saved. {{provider}} writes your AI cards from now on.",
     "storedGone": "The AI provider you picked isn't available right now. Pick another one to keep using AI.",
+    "withdrawn": "That provider is no longer available. You’re still using {{provider}}.",
     "notOffered": "That provider isn't available right now. Pick another one.",
     "saveFailed": "Couldn't save your choice. Check your connection and try again.",
     "detail": {

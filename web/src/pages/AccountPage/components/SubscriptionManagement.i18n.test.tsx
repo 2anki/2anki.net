@@ -109,6 +109,12 @@ describe('SubscriptionManagement in German', () => {
       screen.getByRole('button', { name: 'Abo kündigen' })
     ).toBeInTheDocument();
     expect(screen.getByText(/Verlängert sich am/)).toBeInTheDocument();
+    const date = new Date(subscription.current_period_end * 1000);
+    const renewal = screen.getByText(/Verlängert sich am/);
+    expect(renewal).toHaveTextContent(/10,00.*pro Monat/);
+    expect(renewal).toHaveTextContent(
+      date.toLocaleDateString('de', { dateStyle: 'long' })
+    );
     expect(
       screen.getByRole('link', { name: 'Zahlungsdaten aktualisieren' })
     ).toBeInTheDocument();

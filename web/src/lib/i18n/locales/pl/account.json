@@ -1,4 +1,9 @@
 {
+  "sections": {
+    "plan": "Plan i płatności",
+    "preferences": "Preferencje",
+    "security": "Bezpieczeństwo"
+  },
   "reasons": {
     "finished": "Osiągnąłem to, czego potrzebowałem",
     "notEnough": "Nie korzystam z tego wystarczająco często",
@@ -89,7 +94,7 @@
   },
   "logOutEverywhere": {
     "sessions": "Sesje",
-    "notice": "Zgubiłeś urządzenie? Wyloguj się wszędzie, aby zakończyć każdą sesję, w tym tę. Zaloguj się ponownie, aby kontynuować.",
+    "notice": "Nastąpi wylogowanie ze wszystkich urządzeń, w tym z tego.",
     "confirm": "Potwierdź",
     "cancel": "Anuluj",
     "logOutEverywhere": "Wyloguj się wszędzie"
@@ -155,10 +160,14 @@
   },
   "aiProvider": {
     "title": "Dostawca AI",
-    "description": "Wybierz firmę, której AI pisze twoje fiszki, tagi i odpowiedzi na czacie.",
+    "description": "Wybierz, kto przetwarza twoje fiszki, tagi, typy notatek i czaty.",
+    "details": "Informacje o dostawcach",
+    "saving": "Zapisywanie wyboru",
     "current": "{{provider}} pisze twoje fiszki AI.",
+    "savedLabel": "Zapisano",
     "saved": "Zapisano. Od teraz {{provider}} pisze twoje fiszki AI.",
     "storedGone": "Wybrany dostawca AI jest teraz niedostępny. Wybierz innego, aby dalej korzystać z AI.",
+    "withdrawn": "Ten dostawca nie jest już dostępny. Nadal korzystasz z usług {{provider}}.",
     "notOffered": "Ten dostawca jest teraz niedostępny. Wybierz innego.",
     "saveFailed": "Nie udało się zapisać twojego wyboru. Sprawdź połączenie i spróbuj ponownie.",
     "detail": {
