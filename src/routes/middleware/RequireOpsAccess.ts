@@ -4,7 +4,7 @@ import AuthenticationService from '../../services/AuthenticationService';
 import TokenRepository from '../../data_layer/TokenRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
 import { getDatabase } from '../../data_layer';
-import { isOpsOwnerEmail } from '../../lib/ops/opsOwner';
+import { isOpsOwner } from '../../lib/ops/opsOwner';
 
 const respondNotFound = (res: express.Response) => {
   res.status(404).end();
@@ -26,7 +26,7 @@ export const makeRequireOpsAccess = (authService: AuthenticationService) => {
       respondNotFound(res);
       return;
     }
-    if (!isOpsOwnerEmail(user.email)) {
+    if (!isOpsOwner(user)) {
       respondNotFound(res);
       return;
     }

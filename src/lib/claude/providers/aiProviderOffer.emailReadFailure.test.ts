@@ -33,7 +33,7 @@ describe('a built provider whose flag is off, when the account email cannot be r
     await expect(
       isAiProviderOffered('openai', {
         userId: 7,
-        repository: { getAccountEmail: () => Promise.reject(readError) },
+        repository: { getAccount: () => Promise.reject(readError) },
       })
     ).rejects.toBe(readError);
   });

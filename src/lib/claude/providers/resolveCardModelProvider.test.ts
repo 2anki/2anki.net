@@ -38,11 +38,13 @@ function flagsOn(...keys: string[]) {
 
 async function addUser(
   aiProvider: string | null,
-  email = 'learner@example.com'
+  email = 'learner@example.com',
+  emailVerified = true
 ): Promise<number> {
   const [id] = await holder.db!('users').insert({
     ai_provider: aiProvider,
     email,
+    email_verified: emailVerified,
   });
   return id;
 }
@@ -56,6 +58,7 @@ beforeEach(async () => {
   await holder.db.schema.createTable('users', (t) => {
     t.increments('id');
     t.string('email').nullable();
+    t.boolean('email_verified').notNullable().defaultTo(false);
     t.string('ai_provider').nullable();
   });
   readAiProviderChoicesFromDatabase();
@@ -192,27 +195,37 @@ describe('resolveCardModelProvider', () => {
     {
       who: 'another account',
       email: 'learner@example.com',
+      confirmed: true,
+      key: 'g-key',
+      built: true,
+    },
+    {
+      who: 'the ops owner address while it is unconfirmed',
+      email: OPS_OWNER_EMAIL,
+      confirmed: false,
       key: 'g-key',
       built: true,
     },
     {
       who: 'the ops owner with no key set',
       email: OPS_OWNER_EMAIL,
+      confirmed: true,
       key: '',
       built: true,
     },
     {
       who: 'the ops owner before it is built',
       email: OPS_OWNER_EMAIL,
+      confirmed: true,
       key: 'g-key',
       built: false,
     },
   ])(
     'refuses a provider whose flag is off for $who',
-    async ({ email, key, built }) => {
+    async ({ email, confirmed, key, built }) => {
       onlyBuiltProviders('anthropic', ...(built ? (['gemini'] as const) : []));
       vi.stubEnv('GEMINI_API_KEY', key);
-      const userId = await addUser('gemini', email);
+      const userId = await addUser('gemini', email, confirmed);
 
       await expect(
         resolveCardModelProvider({ userId }, anthropic)

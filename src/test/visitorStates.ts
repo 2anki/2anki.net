@@ -18,6 +18,7 @@ export interface VisitorUserRow {
   id: number;
   owner: number;
   email: string;
+  email_verified: boolean;
   patreon: boolean;
   ankify_access: boolean;
   disposable_email: boolean;
@@ -47,6 +48,7 @@ export interface ServerVisitorState {
 
 interface AccountInputs {
   email?: string;
+  emailVerified?: boolean;
   patreon?: boolean;
   ankifyAccess?: boolean;
   disposableEmail?: boolean;
@@ -89,6 +91,7 @@ function account(
       id: VISITOR_OWNER,
       owner: VISITOR_OWNER,
       email,
+      email_verified: inputs.emailVerified === true,
       patreon,
       ankify_access: inputs.ankifyAccess === true,
       disposable_email: inputs.disposableEmail === true,
@@ -157,6 +160,7 @@ export const SERVER_VISITOR_STATES: Readonly<
   lifetime: account('lifetime', 'a lifetime member', { patreon: true }),
   ops: account('ops', 'an ops user on a free account', {
     email: OPS_OWNER_EMAIL,
+    emailVerified: true,
   }),
 };
 

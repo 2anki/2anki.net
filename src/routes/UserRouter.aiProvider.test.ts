@@ -105,11 +105,13 @@ function flagsOn(...keys: string[]) {
 
 async function addAccount(
   aiProvider: string | null = null,
-  email = 'learner@example.com'
+  email = 'learner@example.com',
+  emailVerified = true
 ): Promise<number> {
   const [id] = await holder.db!('users').insert({
     name: 'Learner',
     email,
+    email_verified: emailVerified,
     password: 'hash',
     created_at: new Date('2026-12-01T00:00:00Z'),
     ai_provider: aiProvider,
@@ -259,6 +261,18 @@ describe('PUT /api/users/ai-provider', () => {
       chosen: 'openai',
     });
     expect(await storedChoice(owner)).toBe('openai');
+  });
+
+  it('refuses the ops owner address while it is unconfirmed', async () => {
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    const owner = await addAccount(null, OPS_OWNER_EMAIL, false);
+
+    const response = await put(await sessionFor(owner), {
+      provider: 'openai',
+    });
+
+    expect(response.status).toBe(400);
+    expect(await storedChoice(owner)).toBeNull();
   });
 
   it('refuses another account that claims the ops owner in its request', async () => {
@@ -563,6 +577,7 @@ describe('aiProviders in GET /api/users/debug/locals', () => {
     const body = await (await session()).json();
 
     expect(body.aiProviders).toBeNull();
+    expect(body.features.ops).toBe(false);
   });
 
   it('lists only Anthropic and no choice for a new account', async () => {
@@ -601,20 +616,29 @@ describe('aiProviders in GET /api/users/debug/locals', () => {
     {
       who: 'the ops owner',
       email: OPS_OWNER_EMAIL,
+      confirmed: true,
       offered: ['anthropic', 'openai'],
       ops: true,
     },
     {
+      who: 'the ops owner address while it is unconfirmed',
+      email: OPS_OWNER_EMAIL,
+      confirmed: false,
+      offered: ['anthropic'],
+      ops: false,
+    },
+    {
       who: 'any other account',
       email: 'learner@example.com',
+      confirmed: true,
       offered: ['anthropic'],
       ops: false,
     },
   ])(
     'lists $offered for $who while a built provider has its flag off',
-    async ({ email, offered, ops }) => {
+    async ({ email, confirmed, offered, ops }) => {
       vi.stubEnv('OPENAI_API_KEY', 'sk-test');
-      const owner = await addAccount(null, email);
+      const owner = await addAccount(null, email, confirmed);
 
       const body = await (await session(await sessionFor(owner))).json();
 

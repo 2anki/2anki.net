@@ -21,6 +21,7 @@ export async function seed(knex: Knex): Promise<void> {
       name: 'Alexander Alemayhu',
       password: await auth.getHashPassword('ichiban'),
       email: 'alexander@alemayhu.com',
+      email_verified: true,
     },
   ]);
 }

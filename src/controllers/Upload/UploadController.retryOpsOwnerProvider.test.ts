@@ -48,6 +48,7 @@ import { resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
 import {
   storedAccountEmails,
   storedAiProviderChoices,
+  unconfirmedAccounts,
 } from '../../test/fakes/aiProviderChoices';
 import {
   fakeProviderCalls,
@@ -214,6 +215,18 @@ describe('retrying a PDF with its password on a built provider whose flag is off
   it('answers any other account 409 with nothing sent to OpenAI', async () => {
     restoreBuiltProviders();
     storedAccountEmails.set(OWNER, 'learner@example.com');
+    const requests = captureProviderRequests();
+
+    const { status } = await retryPdfWithClaudeCards();
+
+    expect(status).toBe(409);
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
+  });
+
+  it('answers the ops owner address while it is unconfirmed 409 with nothing sent to OpenAI', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    unconfirmedAccounts.add(OWNER);
     const requests = captureProviderRequests();
 
     const { status } = await retryPdfWithClaudeCards();

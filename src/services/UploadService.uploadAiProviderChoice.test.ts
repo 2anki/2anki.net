@@ -84,6 +84,7 @@ import { aiBudgetEdge, resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
 import {
   storedAccountEmails,
   storedAiProviderChoices,
+  unconfirmedAccounts,
 } from '../test/fakes/aiProviderChoices';
 import {
   fakeProviderCalls,
@@ -372,6 +373,23 @@ describe('an upload from the ops owner who picked a built provider with its flag
   it('refuses the same upload from any other account before any request', async () => {
     restoreBuiltProviders();
     storedAccountEmails.set(OWNER, 'learner@example.com');
+    const requests = captureProviderRequests();
+
+    const { res } = await upload({ subscriber: true }, 'notes.md', {
+      'claude-ai-flashcards': 'true',
+      'ai-provider': 'openai',
+    });
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
+    expect(mockStreamFn).not.toHaveBeenCalled();
+    expect(mockCreateFn).not.toHaveBeenCalled();
+  });
+
+  it('refuses the same upload from the ops owner address while it is unconfirmed before any request', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    unconfirmedAccounts.add(OWNER);
     const requests = captureProviderRequests();
 
     const { res } = await upload({ subscriber: true }, 'notes.md', {

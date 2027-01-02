@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { isPaying } from '../lib/isPaying';
 import { hasAnkifyAccess } from '../lib/ankify/access';
-import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
+import { isOpsOwner } from '../lib/ops/opsOwner';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
   VISITOR_POPULATIONS,
@@ -87,7 +87,7 @@ describe('web and server visitor states', () => {
         patreon: userLocals.user?.patreon === true,
         disposableEmail: userLocals.user?.disposable_email === true,
       }).toEqual({
-        ops: server.user?.email === OPS_OWNER_EMAIL,
+        ops: isOpsOwner(server.user),
         autoSyncActive:
           server.user != null &&
           hasAnkifyAccess(
