@@ -155,10 +155,15 @@ export function AiProviderPicker({
       // A previous refresh can finish during the PUT. Apply the successful
       // choice to the latest session before revalidating it, even on a slow GET.
       queryClient.setQueryData<UserLocals>(['userLocals'], (session) => {
-        if (session?.user?.id !== userId || !session.aiProviders) return;
+        if (session?.user?.id !== userId) return;
+        // A partial user-locals response can lack the provider list. The
+        // successful PUT confirms this choice, but no other available options.
         return {
           ...session,
-          aiProviders: { ...session.aiProviders, chosen: id },
+          aiProviders: {
+            offered: session.aiProviders?.offered ?? [id],
+            chosen: id,
+          },
         };
       });
       track('ai_provider_selected', { provider: id });
