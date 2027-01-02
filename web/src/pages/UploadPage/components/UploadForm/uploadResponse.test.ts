@@ -888,6 +888,7 @@ describe('displayedUploadWarning', () => {
   it.each([
     ['month', 'zip-photo-reads-capped:month:3:4:2000'],
     ['zip', 'zip-photo-reads-capped:zip:200:5:200'],
+    ['unavailable', 'zip-photo-reads-capped:unavailable:0:6:2000'],
   ])('translates the %s photo read cap note with its counts', (limit, code) => {
     const seen: Array<[string, Record<string, unknown>]> = [];
     const recordingT = (key: string, options: Record<string, unknown>) => {

@@ -168,7 +168,9 @@
       "month_one": "{{count}} imagen de este zip está en el mazo como imagen simple, sin IA. La IA leyó {{read}} aquí y ya se usaron las {{cap}} lecturas de imágenes con IA de este mes. Vuelven el día 1 del mes que viene.",
       "month_other": "{{count}} imágenes de este zip están en el mazo como imágenes simples, sin IA. La IA leyó {{read}} aquí y ya se usaron las {{cap}} lecturas de imágenes con IA de este mes. Vuelven el día 1 del mes que viene.",
       "zip_one": "{{count}} imagen de este zip está en el mazo como imagen simple, sin IA. La IA lee hasta {{cap}} imágenes por zip y aquí leyó {{read}}. Súbela en otro zip para que la IA la lea.",
-      "zip_other": "{{count}} imágenes de este zip están en el mazo como imágenes simples, sin IA. La IA lee hasta {{cap}} imágenes por zip y aquí leyó {{read}}. Súbelas en otro zip para que la IA las lea."
+      "zip_other": "{{count}} imágenes de este zip están en el mazo como imágenes simples, sin IA. La IA lee hasta {{cap}} imágenes por zip y aquí leyó {{read}}. Súbelas en otro zip para que la IA las lea.",
+      "unavailable_one": "{{count}} imagen de este zip está en el mazo como imagen simple, sin IA. No se pudieron comprobar las lecturas de imágenes con IA en este momento, así que la IA no la leyó. Vuelve a subir el zip en unos minutos para que la IA la lea.",
+      "unavailable_other": "{{count}} imágenes de este zip están en el mazo como imágenes simples, sin IA. No se pudieron comprobar las lecturas de imágenes con IA en este momento, así que la IA no las leyó. Vuelve a subir el zip en unos minutos para que la IA las lea."
     },
     "zip_damaged": {
       "title": "Parte de este zip está dañada.",

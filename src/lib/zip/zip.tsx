@@ -98,15 +98,11 @@ interface PhotoText {
   key: string;
   html: string;
   unreadImage?: File;
+  bytesHeldInMemory?: number;
 }
 
-function unreadPhotoText(key: string, name: string, file: Uint8Array) {
-  const imageName = `ocr-${getRandomUUID()}${path.extname(name).toLowerCase()}`;
-  return {
-    key,
-    html: `<ul class="toggle"><li><details><summary><img src="${imageName}"></summary></details></li></ul>`,
-    unreadImage: { name: imageName, contents: file },
-  };
+function unreadPhotoHtml(imageName: string): string {
+  return `<ul class="toggle"><li><details><summary><img src="${imageName}"></summary></details></li></ul>`;
 }
 
 function fflateErrorCode(error: unknown): number | undefined {
@@ -447,17 +443,38 @@ class ZipHandler {
       this.photosToSkipOnReopen.splice(readBefore, 1);
       return;
     }
-    if (!(await this.photoReads.tryTake())) {
-      this.photoTexts.push(unreadPhotoText(key, name, file));
+    const photoRead = await this.photoReads.take();
+    if (photoRead == null) {
+      this.keepUnreadPhoto(key, name, file);
       return;
     }
     const html = await convertImageToHTML(
       Buffer.from(file).toString('base64'),
       unchargedFileConversion(ZIP_IMAGE_QUIZ_SURFACE, this.photoReads.owner),
       await this.chosenPhotoReader()
-    );
+    ).catch(async (readError: unknown) => {
+      await photoRead.giveBack();
+      throw readError;
+    });
     this.photoTexts.push({ key, html });
     console.log('Converted image to HTML:', name, html);
+  }
+
+  private keepUnreadPhoto(key: string, name: string, file: Uint8Array) {
+    const imageName = `ocr-${getRandomUUID()}${path.extname(name).toLowerCase()}`;
+    const spilled = this.spillToDisk(imageName, file);
+    this.photoTexts.push({
+      key,
+      html: unreadPhotoHtml(imageName),
+      unreadImage: spilled ?? { name: imageName, contents: file },
+      bytesHeldInMemory: spilled == null ? file.length : 0,
+    });
+  }
+
+  private unreadPhotoBytesHeldSince(photoCount: number): number {
+    return this.photoTexts
+      .slice(photoCount)
+      .reduce((total, photo) => total + (photo.bytesHeldInMemory ?? 0), 0);
   }
 
   private chosenPhotoReader(): Promise<CardModelProvider> {
@@ -517,9 +534,11 @@ ${this.combinedHTML}
     // decompressed budget never rewind: they are what bound the total work a
     // crafted upload can cause. Photo
     // text already read stays: build() writes it once the whole upload is
-    // read, since the fallback does not read photos again.
+    // read, since the fallback does not read photos again. Unread photos
+    // held in memory stay too, so their bytes stay charged.
     this.files.length = before.fileCount;
     this.inMemoryBytes = before.inMemoryBytes;
+    this.trackInMemoryBytes(this.unreadPhotoBytesHeldSince(before.photoCount));
     this.entryCount = before.entryCount;
 
     const skipStart = this.photosToSkipOnReopen.length;

@@ -59,7 +59,7 @@ export const AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE =
   'ai-credits-partial-stopped';
 
 const ZIP_PHOTO_READS_CAPPED_CODE_RE =
-  /^zip-photo-reads-capped:(zip|month):(\d+):(\d+):(\d+)$/;
+  /^zip-photo-reads-capped:(zip|month|unavailable):(\d+):(\d+):(\d+)$/;
 
 type WarningTranslator = (
   key: string,

@@ -178,7 +178,11 @@
       "zip_one": "{{count}} obraz z tego pliku zip jest w talii jako zwykły obraz, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij go w innym pliku zip, aby AI go odczytało.",
       "zip_few": "{{count}} obrazy z tego pliku zip są w talii jako zwykłe obrazy, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij je w innym pliku zip, aby AI je odczytało.",
       "zip_many": "{{count}} obrazów z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij je w innym pliku zip, aby AI je odczytało.",
-      "zip_other": "{{count}} obrazu z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij je w innym pliku zip, aby AI je odczytało."
+      "zip_other": "{{count}} obrazu z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. AI odczytuje do {{cap}} obrazów na jeden plik zip i odczytało tu {{read}}. Prześlij je w innym pliku zip, aby AI je odczytało.",
+      "unavailable_one": "{{count}} obraz z tego pliku zip jest w talii jako zwykły obraz, bez AI. Nie udało się teraz sprawdzić limitu odczytów obrazów przez AI, więc AI go nie odczytało. Prześlij plik zip ponownie za kilka minut, aby AI go odczytało.",
+      "unavailable_few": "{{count}} obrazy z tego pliku zip są w talii jako zwykłe obrazy, bez AI. Nie udało się teraz sprawdzić limitu odczytów obrazów przez AI, więc AI ich nie odczytało. Prześlij plik zip ponownie za kilka minut, aby AI je odczytało.",
+      "unavailable_many": "{{count}} obrazów z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. Nie udało się teraz sprawdzić limitu odczytów obrazów przez AI, więc AI ich nie odczytało. Prześlij plik zip ponownie za kilka minut, aby AI je odczytało.",
+      "unavailable_other": "{{count}} obrazu z tego pliku zip jest w talii jako zwykłe obrazy, bez AI. Nie udało się teraz sprawdzić limitu odczytów obrazów przez AI, więc AI ich nie odczytało. Prześlij plik zip ponownie za kilka minut, aby AI je odczytało."
     },
     "zip_damaged": {
       "title": "Część tego pliku zip jest uszkodzona.",

@@ -51,6 +51,41 @@ describe('zip photo reads capped warning', () => {
     );
   });
 
+  it.each([
+    [
+      1,
+      '1 image in this zip is in the deck as a plain image, without AI. AI image reads could not be checked just now, so AI left it unread. Upload the zip again in a few minutes to have AI read it.',
+    ],
+    [
+      4,
+      '4 images in this zip are in the deck as plain images, without AI. AI image reads could not be checked just now, so AI left them unread. Upload the zip again in a few minutes to have AI read them.',
+    ],
+  ])(
+    'says AI left %i unread because the reads could not be checked, without saying the month is used up',
+    (notRead, text) => {
+      expect(
+        zipPhotoReadsCappedWarningText({
+          limit: 'unavailable',
+          read: 0,
+          notRead,
+          cap: 2000,
+        })
+      ).toBe(text);
+    }
+  );
+
+  it('round-trips a notice for reads that could not be checked', () => {
+    const notice = {
+      limit: 'unavailable' as const,
+      read: 2,
+      notRead: 3,
+      cap: 2000,
+    };
+    expect(
+      parseZipPhotoReadsCappedWarning(zipPhotoReadsCappedWarning(notice))
+    ).toEqual(notice);
+  });
+
   it('keeps the text to Latin-1 so it fits the X-Warning header', () => {
     const text = zipPhotoReadsCappedWarningText({
       limit: 'zip',

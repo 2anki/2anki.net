@@ -34,4 +34,17 @@ describe('zip photo read cap notice i18n key parity', () => {
       }
     }
   );
+
+  it.each(SUPPORTED_LANGUAGES)(
+    '%s defines the plural forms for reads that could not be checked with {{count}}',
+    (lang) => {
+      const keys = photoReadsCapped(lang);
+      for (const suffix of pluralFormsFor(lang)) {
+        const value = keys[`unavailable_${suffix}`];
+        expect(typeof value).toBe('string');
+        expect(value).toContain('{{count}}');
+        expect(value).not.toMatch(/[–—]/);
+      }
+    }
+  );
 });

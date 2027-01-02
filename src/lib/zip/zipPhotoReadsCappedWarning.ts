@@ -1,7 +1,16 @@
-import type { ZipPhotoReadNotice } from './zipPhotoReadAllowance';
+import type {
+  ZipPhotoReadLimit,
+  ZipPhotoReadNotice,
+} from './zipPhotoReadAllowance';
 
 const WARNING_PREFIX = 'zip-photo-reads-capped';
-const WARNING_RE = /^zip-photo-reads-capped:(zip|month):(\d+):(\d+):(\d+)$/;
+const LIMITS = new Map<string, ZipPhotoReadLimit>([
+  ['zip', 'zip'],
+  ['month', 'month'],
+  ['unavailable', 'unavailable'],
+]);
+const WARNING_RE =
+  /^zip-photo-reads-capped:(zip|month|unavailable):(\d+):(\d+):(\d+)$/;
 
 export function zipPhotoReadsCappedWarning(notice: ZipPhotoReadNotice): string {
   return `${WARNING_PREFIX}:${notice.limit}:${notice.read}:${notice.notRead}:${notice.cap}`;
@@ -13,7 +22,7 @@ export function parseZipPhotoReadsCappedWarning(
   const match = WARNING_RE.exec(warning);
   if (match == null) return null;
   return {
-    limit: match[1] === 'month' ? 'month' : 'zip',
+    limit: LIMITS.get(match[1]) ?? 'zip',
     read: Number(match[2]),
     notRead: Number(match[3]),
     cap: Number(match[4]),
@@ -27,6 +36,10 @@ function unreadSentence(notRead: number): string {
 }
 
 function limitSentence(notice: ZipPhotoReadNotice): string {
+  if (notice.limit === 'unavailable') {
+    const unread = notice.notRead === 1 ? 'it' : 'them';
+    return `AI image reads could not be checked just now, so AI left ${unread} unread. Upload the zip again in a few minutes to have AI read ${unread}.`;
+  }
   if (notice.limit === 'month') {
     return `AI read ${notice.read} here, and this month's ${notice.cap} AI image reads are used up. They come back on the 1st of next month.`;
   }

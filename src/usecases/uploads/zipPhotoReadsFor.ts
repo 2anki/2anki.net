@@ -1,40 +1,61 @@
 import { getDatabase } from '../../data_layer';
-import { createZipPhotoReadCounter } from '../../data_layer/createZipPhotoReadCounter';
+import {
+  createZipPhotoReadReservations,
+  type ZipPhotoReadReservationStore,
+} from '../../data_layer/createZipPhotoReadReservations';
 import { startOfMonthUtc } from '../../lib/User/startOfMonthUtc';
 import {
   ZIP_IMAGE_QUIZ_SURFACE,
   ZipPhotoReadAllowance,
   type ZipPhotoReadOwner,
+  type ZipPhotoReadReservation,
 } from '../../lib/zip/zipPhotoReadAllowance';
-import { getEventsSink } from '../../services/events/eventsSinkInstance';
 
-async function readsEarlierThisMonth(
+const UNOWNED_READ: ZipPhotoReadReservation = {
+  leftThisMonth: Number.POSITIVE_INFINITY,
+  release: async () => undefined,
+};
+
+async function reserveThisMonth(
+  reservations: ZipPhotoReadReservationStore,
   owner: ZipPhotoReadOwner,
-  now: Date
-): Promise<number> {
-  if (owner.userId == null && owner.anonymousPassId == null) {
-    return 0;
+  since: Date,
+  perMonth: number
+): Promise<ZipPhotoReadReservation | null> {
+  const reserved = await reservations.withOwnerLock(owner, async (ledger) => {
+    const earlier = await ledger.reservedSince(ZIP_IMAGE_QUIZ_SURFACE, since);
+    if (earlier >= perMonth) {
+      return null;
+    }
+    return {
+      id: await ledger.reserve(ZIP_IMAGE_QUIZ_SURFACE),
+      left: perMonth - earlier - 1,
+    };
+  });
+  if (reserved == null) {
+    return null;
   }
-  try {
-    await getEventsSink().flushDurable();
-    return await createZipPhotoReadCounter(getDatabase())(
-      owner,
-      ZIP_IMAGE_QUIZ_SURFACE,
-      startOfMonthUtc(now)
-    );
-  } catch (countError) {
-    console.warn('[zip-image-quiz] monthly photo read count failed', {
-      name: countError instanceof Error ? countError.name : typeof countError,
-    });
-    return 0;
-  }
+  return {
+    leftThisMonth: reserved.left,
+    release: () => reservations.release(reserved.id),
+  };
 }
 
 export function zipPhotoReadsFor(
   owner: ZipPhotoReadOwner,
-  now: () => Date = () => new Date()
+  now: () => Date = () => new Date(),
+  reservations: () => ZipPhotoReadReservationStore = () =>
+    createZipPhotoReadReservations(getDatabase())
 ): ZipPhotoReadAllowance {
-  return new ZipPhotoReadAllowance(owner, () =>
-    readsEarlierThisMonth(owner, now())
-  );
+  return new ZipPhotoReadAllowance(owner, async (perMonth) => {
+    if (owner.userId == null && owner.anonymousPassId == null) {
+      return UNOWNED_READ;
+    }
+    return reserveThisMonth(
+      reservations(),
+      owner,
+      startOfMonthUtc(now()),
+      perMonth
+    );
+  });
 }

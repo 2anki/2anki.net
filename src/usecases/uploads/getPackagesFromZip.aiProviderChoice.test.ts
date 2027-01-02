@@ -27,10 +27,10 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
-vi.mock('../../data_layer/createZipPhotoReadCounter', async () =>
+vi.mock('../../data_layer/createZipPhotoReadReservations', async () =>
   (
     await import('../../test/fakes/zipPhotoReads')
-  ).fakeZipPhotoReadCounterModule()
+  ).fakeZipPhotoReadReservationsModule()
 );
 
 import { getPackagesFromZip } from './getPackagesFromZip';
@@ -454,13 +454,13 @@ describe('a zip of image-quiz photos from an account that picked an AI provider'
       vi.useRealTimers();
     }
 
-    expect(zipPhotoReadEdge.counted).toEqual([
-      {
-        owner: { userId: USER, anonymousPassId: null },
-        surface: 'zip_image_quiz',
-        since: new Date('2027-01-01T00:00:00.000Z'),
-      },
-    ]);
+    const monthCount = {
+      owner: { userId: USER, anonymousPassId: null, requestId: undefined },
+      surface: 'zip_image_quiz',
+      since: new Date('2027-01-01T00:00:00.000Z'),
+    };
+    expect(zipPhotoReadEdge.counted).toEqual([monthCount, monthCount]);
+    expect(zipPhotoReadEdge.reserved).toHaveLength(2);
   });
 
   it('sends no photo to the model once the month is used up when AI writes the cards', async () => {
@@ -594,6 +594,42 @@ describe('a zip of image-quiz photos from a paying account whose plan credits ar
       { name: '- What holds DNA?.apkg', cards: 1 },
       { name: 'Image Quiz.apkg', cards: 2 },
     ]);
+  });
+
+  it('reads no photo when the monthly count fails and says the reads could not be checked', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    zipPhotoReadEdge.failure = new Error('lock timeout');
+
+    const result = await uploadZipOfQuizPhotos();
+
+    expect(modelCalls).toEqual([]);
+    expect(result.warnings).toEqual([
+      'zip-photo-reads-capped:unavailable:0:2:2000',
+    ]);
+    expect(
+      result.packages.map((pkg) => ({ name: pkg.name, cards: pkg.cardCount }))
+    ).toEqual([
+      { name: '- What holds DNA?.apkg', cards: 1 },
+      { name: 'Image Quiz.apkg', cards: 2 },
+    ]);
+  });
+
+  it('holds the monthly cap across two zips from one account read at the same time', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    zipPhotoReadEdge.readsEarlierThisMonth = 1998;
+
+    const results = await Promise.all([
+      uploadZipOfQuizPhotos(),
+      uploadZipOfQuizPhotos(),
+    ]);
+
+    expect(modelCalls).toHaveLength(2);
+    expect(zipPhotoReadEdge.reserved).toHaveLength(2);
+    expect(results.flatMap((result) => result.warnings)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^zip-photo-reads-capped:month:/),
+      ])
+    );
   });
 
   it('keeps the photos past the per-zip cap in the deck as plain images', async () => {

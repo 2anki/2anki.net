@@ -1715,6 +1715,64 @@ describe('ZipHandler damaged archives', () => {
     expect(mockedFallback).not.toHaveBeenCalled();
   });
 
+  function damagedPartsWithUnreadPhotos(parts: number, photoBytes: number) {
+    const entries: Record<string, Uint8Array> = {};
+    for (let part = 1; part <= parts; part += 1) {
+      const inner = zipSync(
+        {
+          'photo.png': new Uint8Array(photoBytes).fill(part),
+          'z-notes.pdf': strToU8(longPage),
+        },
+        { level: 9 }
+      );
+      entries[`part-${part}.zip`] = damaged(inner, 'z-notes.pdf', 0, 0xff);
+    }
+    return zipSync(entries, { level: 0 });
+  }
+
+  it('keeps charging unread photos held in memory after a damaged nested zip is read again', async () => {
+    mockedFallback.mockResolvedValue([]);
+    const handler = new ZipHandler(
+      { anonymous: true },
+      zipPhotoReadsCappedAt({ perZip: 0, perMonth: 10 }),
+      10,
+      100
+    );
+
+    await expect(
+      handler.build(
+        damagedPartsWithUnreadPhotos(2, 60),
+        true,
+        new CardOption({ 'image-quiz-html-to-anki': 'true' })
+      )
+    ).rejects.toMatchObject({ name: 'ZipTextTooLargeError' });
+  });
+
+  it('writes unread photos to disk so damaged nested zips cannot pile them up in memory', async () => {
+    mockedFallback.mockResolvedValue([]);
+    const spillDir = makeSpillDir();
+    const handler = new ZipHandler(
+      { anonymous: true },
+      zipPhotoReadsCappedAt({ perZip: 0, perMonth: 10 }),
+      10,
+      100
+    );
+
+    await handler.build(
+      damagedPartsWithUnreadPhotos(3, 60),
+      true,
+      new CardOption({ 'image-quiz-html-to-anki': 'true' }),
+      spillDir
+    );
+
+    const kept = handler.files.filter((f) => /^ocr-.+\.png$/.test(f.name));
+    expect(kept).toHaveLength(3);
+    for (const image of kept) {
+      expect(fs.existsSync(path.join(spillDir, image.name))).toBe(true);
+      expect(Buffer.from(image.contents as Uint8Array)).toHaveLength(60);
+    }
+  });
+
   it('keeps a photo left unread by the cap once when a later entry is damaged', async () => {
     const zip = zipSync(
       { 'photo.png': strToU8('png bytes'), 'notes.pdf': strToU8(longPage) },
@@ -1795,7 +1853,7 @@ describe('ZipHandler photo read caps', () => {
     });
   });
 
-  it('keeps the photos past the per-upload cap in the deck as plain images', async () => {
+  it('keeps the photos past the per-zip cap in the deck as plain images', async () => {
     const convert = vi.mocked(convertImageToHTML);
     convert.mockClear();
     const photoReads = zipPhotoReadsCappedAt({ perZip: 1, perMonth: 10 });
@@ -1845,7 +1903,7 @@ describe('ZipHandler photo read caps', () => {
     });
   });
 
-  it('counts photos in a nested zip against the same upload cap', async () => {
+  it('counts photos in a nested zip against the same per-zip cap', async () => {
     const convert = vi.mocked(convertImageToHTML);
     convert.mockClear();
     const photoReads = zipPhotoReadsCappedAt({ perZip: 1, perMonth: 10 });
@@ -1864,6 +1922,23 @@ describe('ZipHandler photo read caps', () => {
     expect(convert).toHaveBeenCalledTimes(1);
     expect(unreadImageNames(handler)).toHaveLength(1);
     expect(photoReads.notice()?.notRead).toBe(1);
+  });
+
+  it('gives the read back to the month when reading a photo fails', async () => {
+    const convert = vi.mocked(convertImageToHTML);
+    convert.mockRejectedValueOnce(new Error('model overloaded'));
+    const photoReads = zipPhotoReadsCappedAt({ perZip: 10, perMonth: 1 });
+    const handler = new ZipHandler({ anonymous: true }, photoReads, 10);
+
+    await expect(
+      handler.build(
+        zipSync({ 'quiz-1.png': strToU8('png one') }),
+        true,
+        quizSettings(),
+        makeSpillDir()
+      )
+    ).rejects.toThrow('model overloaded');
+    expect(await photoReads.take()).not.toBeNull();
   });
 
   it('gives no notice when every photo is read', async () => {
