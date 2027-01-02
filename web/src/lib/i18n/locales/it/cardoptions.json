@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Converti i quiz HTML con immagini in carte Anki",
-      "description": "L'IA legge il testo nelle immagini dei quiz che carichi (PNG, JPEG o GIF) e trasforma ogni domanda e risposta in una carta. Se lo attivi, tutte le immagini che carichi vanno all'API di {{provider}} per scrivere le domande."
+      "description": "L'IA legge il testo nelle immagini dei quiz che carichi (PNG, JPEG o GIF) e trasforma ogni domanda e risposta in una carta. Se lo attivi, tutte le immagini che carichi vanno all'API del fornitore di IA ({{provider}}) per scrivere le domande."
     },
     "embed-images": {
       "label": "Incorpora le immagini nelle carte",
