@@ -1020,13 +1020,6 @@ describe('ChatUseCase', () => {
           { mimeType: ZIP_MIME, data: notionZip({ 'images/a.jpg': 'photo' }) },
         ],
       ],
-      [
-        'a fifth file beyond the text budget',
-        Array.from({ length: 5 }, () => ({
-          mimeType: PLAIN_TEXT_MIME,
-          data: Buffer.alloc(50_000, 'a'),
-        })),
-      ],
     ])(
       'rejects %s before saving or sending a turn',
       async (_label, attachments) => {
@@ -1047,6 +1040,29 @@ describe('ChatUseCase', () => {
         expect(anthropic.messages.stream).not.toHaveBeenCalled();
       }
     );
+
+    it('includes all five long files in one turn within the shared budget', async () => {
+      const { anthropic, useCase } = buildUseCase('answer');
+      const sources = ['a', 'b', 'c', 'd', 'e'];
+      await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+        attachments: sources.map((letter) => ({
+          mimeType: PLAIN_TEXT_MIME,
+          fileName: letter + '.txt',
+          data: Buffer.alloc(50_000, letter),
+        })),
+      });
+      expect(anthropic.messages.stream).toHaveBeenCalledTimes(1);
+      const prompt = lastUserText(anthropic.messages.stream);
+      for (const letter of sources) {
+        expect(prompt).toContain('<file name="' + letter + '.txt">');
+        expect(prompt).toContain(letter.repeat(39_980));
+        expect(prompt).not.toContain(letter.repeat(40_001));
+      }
+      expect(prompt.match(/\[…truncated\]/g)).toHaveLength(5);
+    });
 
     it('injects markdown attachment text into the prompt', async () => {
       const { anthropic, useCase } = buildUseCase('answer');
@@ -2019,7 +2035,10 @@ describe('ChatUseCase', () => {
         options: ['---', '%%%', '~~~sample~~~', '```'],
         correctIndex: 3,
       };
-      const saved = embedMcqCardsAsJsonBlock('Deck: Markdown', [card]);
+      const saved = embedMcqCardsAsJsonBlock(
+        'Use ```x``` here.\nDeck: Markdown',
+        [card]
+      );
       expect(extractCards(saved, true).cards).toEqual([card]);
       const tagged = { ...card, tags: ['markdown'] };
       expect(

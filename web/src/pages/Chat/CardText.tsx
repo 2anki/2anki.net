@@ -63,19 +63,41 @@ function readNodes(parent: ParentNode, level = 0): ReactNode {
   });
 }
 
+// Keep comparisons and generic types literal. Only an opening tag with a
+// closing partner, or a void element such as <br>, needs HTML parsing.
+// This is a text preservation step, never the sanitizer.
+function protectLiteralAngles(text: string): string {
+  const closing = new Set(
+    Array.from(text.matchAll(/<\/([a-z][\w-]*)\s*>/gi), (m) =>
+      m[1].toLowerCase()
+    )
+  );
+  return text.replace(
+    /<([a-z][\w-]*)/gi,
+    (open, tag: string, index: number) => {
+      if (/^(br|hr|img|input|link|meta|source|embed|wbr)$/i.test(tag))
+        return open;
+      const after = text[index + open.length];
+      if (
+        closing.has(tag.toLowerCase()) &&
+        after &&
+        /[\s>]/.test(after) &&
+        !/^\s+[&|]/.test(text.slice(index + open.length))
+      )
+        return open;
+      return '&lt;' + tag;
+    }
+  );
+}
+
 const CardText = memo(function CardText({ text }: { text: string }) {
   if (
     typeof document === 'undefined' ||
     (!text.includes('<') && !text.includes('&'))
   )
     return text;
-  // Keep List<T> and a<b && c>d literal even beside real inline markup.
-  // Match the export boundary in ChatDeckUseCase.
   const template = document.createElement('template');
-  template.innerHTML = text.replace(
-    /<(?=[A-Z]\w*>|[a-z][\w-]*\s+[&|])/g,
-    '&lt;'
-  );
+  template.innerHTML = protectLiteralAngles(text);
   return readNodes(template.content);
 });
 

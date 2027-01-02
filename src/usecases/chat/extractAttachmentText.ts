@@ -354,40 +354,33 @@ export async function extractAttachmentText(
   owner: number
 ): Promise<ExtractedAttachmentText[]> {
   const out: ExtractedAttachmentText[] = [];
-  let totalBudget = MAX_TEXT_TOTAL;
   const budgets: RequestBudgets = {
     parse: new ParseBudget(),
     inflate: new InflateBudget(),
     tagWork: new TagWorkBudget(),
   };
 
-  const sources = attachments.filter((file) =>
-    isTextExtractableMime(file.mimeType)
-  );
-  for (const [index, attachment] of sources.entries()) {
-    if (totalBudget <= 0) break;
-
+  for (const attachment of attachments) {
+    if (!isTextExtractableMime(attachment.mimeType)) continue;
     const raw = (await extractOne(attachment, budgets, owner)).trim();
-    if (raw.length === 0) continue;
-
-    // Share the remaining allowance so a long upload cannot crowd out
-    // the last source. Count the truncation marker against the total.
-    const share = Math.floor(totalBudget / (sources.length - index));
-    const perFileCap = Math.min(
-      MAX_TEXT_PER_FILE,
-      raw.length <= share
-        ? share
-        : Math.max(0, share - TRUNCATION_MARKER.length)
-    );
-    const text = capText(raw, perFileCap);
-    totalBudget -= text.length;
-
+    if (!raw) continue;
     out.push({
       fileName: attachment.fileName ?? 'attachment',
-      text,
+      text: capText(raw, MAX_TEXT_PER_FILE),
     });
   }
 
+  // Account for shorter sources before sharing the rest of the allowance
+  // between long ones. Only the references are sorted, preserving prompt order.
+  let remaining = MAX_TEXT_TOTAL;
+  const shortestFirst = [...out].sort((a, b) => a.text.length - b.text.length);
+  for (const [index, source] of shortestFirst.entries()) {
+    const share = Math.floor(remaining / (out.length - index));
+    if (source.text.length > share) {
+      source.text = capText(source.text, share - TRUNCATION_MARKER.length);
+    }
+    remaining -= source.text.length;
+  }
   return out;
 }
 

@@ -75,6 +75,23 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain('a<b && c>d & List<T>');
   });
 
+  it('renders lowercase and nested generic types as text inside formatting', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<code>Map<K, vector<int>></code>',
+            back: '<i>a<b</i> and List<string>',
+          },
+        ]}
+      />
+    );
+    expect(container.querySelector('code')?.textContent).toBe(
+      'Map<K, vector<int>>'
+    );
+    expect(container.textContent).toContain('a<b and List<string>');
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

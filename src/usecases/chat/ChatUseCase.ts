@@ -441,12 +441,13 @@ function findCardBlock(
   // a valid array of cards even when the surrounding code is unrelated.
   // A run of backticks inside a JSON string cannot end a line.
   let offset = 0;
-  for (const section of text.split(/(```[\s\S]*?```(?=[ \t]*\r?$))/m)) {
+  for (const section of text.split(/(^[ \t]*```[\s\S]*?```(?=[ \t]*\r?$))/m)) {
     const start = offset;
     offset += section.length;
-    const fenced = section.startsWith('```');
+    const fenced = section.trimStart().startsWith('```');
     const json = fenced
       ? section
+          .trimStart()
           .slice(3, -3)
           .replace(/^json\b/i, '')
           .trim()

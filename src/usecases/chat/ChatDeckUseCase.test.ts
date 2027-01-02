@@ -78,6 +78,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
             '<ruby style="color:red">日<rt>にち</rt></ruby><img src="https://example.test/image">',
           back: '<b onclick="bad()">Day</b><script>bad()</script>',
         },
+        {
+          front: '<code>Map<K, vector<int>></code>',
+          back: '<i>a<b</i> and List<string>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -93,6 +97,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       .configure as Mock;
     expect(configure.mock.calls[0][0][0].cards).toMatchObject([
       { name: '<ruby>日<rt>にち</rt></ruby>', back: '<b>Day</b>' },
+      {
+        name: '<code>Map&lt;K, vector&lt;int&gt;&gt;</code>',
+        back: '<i>a&lt;b</i> and List&lt;string&gt;',
+      },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',
         back: 'a&lt;b &amp;&amp; c&gt;d',

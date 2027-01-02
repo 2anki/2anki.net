@@ -28,11 +28,37 @@ export interface ChatDeckInput {
   isPaying: boolean;
 }
 
+// Keep comparisons and generic types literal. Only an opening tag with a
+// closing partner, or a void element such as <br>, needs HTML parsing.
+// This is a text preservation step, never the sanitizer.
+function protectLiteralAngles(text: string): string {
+  const closing = new Set(
+    Array.from(text.matchAll(/<\/([a-z][\w-]*)\s*>/gi), (m) =>
+      m[1].toLowerCase()
+    )
+  );
+  return text.replace(
+    /<([a-z][\w-]*)/gi,
+    (open, tag: string, index: number) => {
+      if (/^(br|hr|img|input|link|meta|source|embed|wbr)$/i.test(tag))
+        return open;
+      const after = text[index + open.length];
+      if (
+        closing.has(tag.toLowerCase()) &&
+        after &&
+        /[\s>]/.test(after) &&
+        !/^\s+[&|]/.test(text.slice(index + open.length))
+      )
+        return open;
+      return '&lt;' + tag;
+    }
+  );
+}
+
 // Anki renders these fields as HTML. Keep only static formatting, mirroring
 // CardText in the web preview. The exporter escapes MCQ options separately.
 function safeField(text: string): string {
-  const field = text.replace(/<(?=[A-Z]\w*>|[a-z][\w-]*\s+[&|])/g, '&lt;');
-  return sanitizeHtml(field, {
+  return sanitizeHtml(protectLiteralAngles(text), {
     allowedTags: [
       'ruby',
       'rt',
