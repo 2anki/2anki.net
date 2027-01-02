@@ -27,6 +27,12 @@ vi.mock('../../services/events/eventsSinkInstance', async () =>
   (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
 
+vi.mock('../../data_layer/createZipPhotoReadReservations', async () =>
+  (
+    await import('../../test/fakes/zipPhotoReads')
+  ).fakeZipPhotoReadReservationsModule()
+);
+
 import { getPackagesFromZip } from './getPackagesFromZip';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -39,6 +45,10 @@ import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
 } from '../../lib/featureFlags/getFeatureFlag';
+import {
+  resetZipPhotoReadEdge,
+  zipPhotoReadEdge,
+} from '../../test/fakes/zipPhotoReads';
 
 const USER = 49;
 const PNG_HEADER = Uint8Array.from([
@@ -88,6 +98,7 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
 
   beforeEach(() => {
     resetAiBudgetEdge();
+    resetZipPhotoReadEdge();
     vi.stubEnv('OPENAI_API_KEY', 'sk-test-openai-zip');
     vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-openai-zip');
     __setFeatureFlagDependencies({
@@ -126,20 +137,25 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
     expect(openai.requests.every((body) => body.store === false)).toBe(true);
   });
 
-  it('records the photo usage as openai without charging the uploader or reading a balance', async () => {
+  it('records each photo read as openai against the uploader without charging or reading a balance', async () => {
     await uploadZipOfQuizPhotos();
 
-    const charges = vi
+    const recorded = vi
       .mocked(track)
       .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
-    expect(charges).toHaveLength(2);
-    for (const [, payload] of charges) {
+    expect(recorded).toHaveLength(2);
+    for (const [, payload] of recorded) {
       expect(payload).toMatchObject({
-        userId: null,
+        userId: USER,
         anonymousPassId: null,
-        props: { surface: 'file_conversion', provider: 'openai' },
+        props: {
+          surface: 'zip_image_quiz',
+          provider: 'openai',
+          billable: false,
+        },
       });
     }
+    expect(zipPhotoReadEdge.reserved).toHaveLength(2);
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
   });
