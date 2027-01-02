@@ -8,6 +8,23 @@ describe('resolveModelPricing', () => {
     });
   });
 
+  it.each([
+    { model: 'mistral-large-4-0', inputPerMillion: 0.7, outputPerMillion: 2.1 },
+    {
+      model: 'mistral-small-2603',
+      inputPerMillion: 0.15,
+      outputPerMillion: 0.6,
+    },
+  ])(
+    'prices $model at Mistral list rates',
+    ({ model, inputPerMillion, outputPerMillion }) => {
+      expect(resolveModelPricing(model)).toEqual({
+        inputPerMillion,
+        outputPerMillion,
+      });
+    }
+  );
+
   it.each(['claude-sonnet-5', 'claude-sonnet-5-20260301'])(
     'prices %s at 2 USD input and 10 USD output per million',
     (model) => {
@@ -104,6 +121,16 @@ describe('computeUsageCostUsd', () => {
       cache_read_input_tokens: 1_000_000,
     });
     expect(cost).toBe(3 + 15 + 3 * 1.25 + 3 * 0.1);
+  });
+
+  it('prices a mistral-large-4-0 cache read at its 0.07 USD list rate', () => {
+    const cost = computeUsageCostUsd('mistral-large-4-0', {
+      input_tokens: 1_000_000,
+      output_tokens: 1_000_000,
+      cache_creation_input_tokens: 0,
+      cache_read_input_tokens: 1_000_000,
+    });
+    expect(cost).toBe(2.87);
   });
 
   it('prices the haiku tagging path at haiku rates', () => {

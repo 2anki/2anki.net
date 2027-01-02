@@ -9,6 +9,7 @@ import { createGeminiCardModelProvider } from './geminiCardModel';
 import { getGeminiClient } from './geminiClient';
 import { createOpenAICardModelProvider } from './openaiCardModel';
 import { getOpenAIClient } from './openaiClient';
+import { createMistralCardModelProvider } from './mistralCardModel';
 
 export type CardModelProviderBuilder = (
   anthropic: Anthropic
@@ -19,6 +20,10 @@ export const BUILT_CARD_MODEL_PROVIDERS = new Map<
   CardModelProviderBuilder
 >([
   ['anthropic', createAnthropicCardModelProvider],
+  [
+    'mistral',
+    () => createMistralCardModelProvider(process.env.MISTRAL_API_KEY ?? ''),
+  ],
   ['openai', () => createOpenAICardModelProvider(getOpenAIClient())],
   ['gemini', () => createGeminiCardModelProvider(getGeminiClient())],
 ]);

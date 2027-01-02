@@ -18,6 +18,11 @@ const FALLBACK_PRICING: ModelPricing = {
 };
 
 const MODEL_PRICES = new Map<string, ModelPricing>([
+  // https://docs.mistral.ai/models/mistral-large-4-0 and
+  // https://docs.mistral.ai/models/mistral-small-4-0-26-03, 2027-01-02. Large 4
+  // reads its cache at 0.07 USD, the default 0.1x discount.
+  ['mistral-large-4-0', { inputPerMillion: 0.7, outputPerMillion: 2.1 }],
+  ['mistral-small-2603', { inputPerMillion: 0.15, outputPerMillion: 0.6 }],
   ['claude-sonnet-4-5', { inputPerMillion: 3, outputPerMillion: 15 }],
   ['claude-sonnet-5', { inputPerMillion: 2, outputPerMillion: 10 }],
   ['claude-haiku-4-5', { inputPerMillion: 1, outputPerMillion: 5 }],
