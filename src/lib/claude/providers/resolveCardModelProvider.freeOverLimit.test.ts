@@ -33,6 +33,10 @@ import {
 } from '../../../test/fakes/aiBudgetEdge';
 import { storedAiProviderChoices } from '../../../test/fakes/aiProviderChoices';
 import { reservedCreditsFor } from '../aiCredits/inflightReservations';
+import {
+  __resetFeatureFlagModuleForTests,
+  __setFeatureFlagDependencies,
+} from '../../featureFlags/getFeatureFlag';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import {
   FREE_PHOTO_QUOTA_PER_MONTH,
@@ -116,6 +120,36 @@ describe('photo to deck for a free account over the monthly photo limit', () => 
 
     expect(counted).toEqual([]);
     expect(reads).toEqual([]);
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(reservedCreditsFor(USER)).toBe(0);
+    expect(outboundRequests).toEqual([]);
+  });
+
+  it('refuses an over-limit photo with OpenAI offered, with no OpenAI request', async () => {
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test-free-over-limit');
+    __setFeatureFlagDependencies({
+      repository: {
+        getAll: () => Promise.resolve([]),
+        get: (key: string) =>
+          Promise.resolve(key === 'ai_provider_openai' ? true : null),
+        set: () => Promise.resolve(null),
+      },
+    });
+    storedAiProviderChoices.set(USER, 'openai');
+    const { events } = eventsAtTheFreeLimit();
+
+    try {
+      await expect(
+        new PhotoToFlashcardsUseCase(events).generateCards(freePhoto())
+      ).rejects.toMatchObject({
+        status: 429,
+        limit: FREE_PHOTO_QUOTA_PER_MONTH,
+      });
+    } finally {
+      __resetFeatureFlagModuleForTests();
+      vi.unstubAllEnvs();
+    }
+
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
     expect(outboundRequests).toEqual([]);

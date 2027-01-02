@@ -1,0 +1,143 @@
+import { vi } from 'vitest';
+import { strToU8, zipSync } from 'fflate';
+
+vi.mock('../../services/events/track', () => ({ track: vi.fn() }));
+
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../../data_layer/createAnonymousPassCreditReaders', async () =>
+  (
+    await import('../../test/fakes/aiBudgetEdge')
+  ).fakeAnonymousPassCreditReadersModule()
+);
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../../services/events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
+
+import { getPackagesFromZip } from './getPackagesFromZip';
+import CardOption from '../../lib/parser/Settings/CardOption';
+import Workspace from '../../lib/parser/WorkSpace';
+import { aiBudgetEdge, resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
+import { track } from '../../services/events/track';
+import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
+import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
+import { createOpenAIEdge, type OpenAIEdge } from '../../test/fakes/openaiEdge';
+import {
+  __resetFeatureFlagModuleForTests,
+  __setFeatureFlagDependencies,
+} from '../../lib/featureFlags/getFeatureFlag';
+
+const USER = 49;
+const PNG_HEADER = Uint8Array.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
+const IMAGE_QUIZ_HTML =
+  '```html\n<ul class="toggle"><li><details><summary>1) Q</summary><p>A</p></details></li></ul>\n```';
+
+let openai: OpenAIEdge;
+const anthropicRequests: string[] = [];
+
+async function routedFetch(
+  input: string | URL | Request,
+  init?: RequestInit
+): Promise<Response> {
+  const url = String(input instanceof Request ? input.url : input);
+  if (url.startsWith('https://api.openai.com/')) return openai.fetch(url, init);
+  anthropicRequests.push(url);
+  return new Response('{}', { status: 500 });
+}
+
+function uploadZipOfQuizPhotos() {
+  return getPackagesFromZip(
+    zipSync(
+      {
+        'quiz-1.png': PNG_HEADER,
+        'quiz-2.png': PNG_HEADER,
+        'notes.md': strToU8('- What holds DNA?\n  - The nucleus\n'),
+      },
+      { level: 0 }
+    ),
+    true,
+    new CardOption({ 'image-quiz-html-to-anki': 'true' }),
+    new Workspace(true, 'fs'),
+    undefined,
+    USER
+  );
+}
+
+describe('a zip of image-quiz photos from an account that picked OpenAI with the OpenAI flag on', () => {
+  beforeAll(() => {
+    vi.stubGlobal('fetch', vi.fn(routedFetch));
+  });
+
+  beforeEach(() => {
+    resetAiBudgetEdge();
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test-openai-zip');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-openai-zip');
+    __setFeatureFlagDependencies({
+      repository: {
+        getAll: () => Promise.resolve([]),
+        get: (key: string) =>
+          Promise.resolve(key === 'ai_provider_openai' ? true : null),
+        set: () => Promise.resolve(null),
+      },
+    });
+    storedAiProviderChoices.set(USER, 'openai');
+    openai = createOpenAIEdge();
+    openai.answers.push({ text: IMAGE_QUIZ_HTML }, { text: IMAGE_QUIZ_HTML });
+    anthropicRequests.length = 0;
+    vi.mocked(track).mockClear();
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    __resetFeatureFlagModuleForTests();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads each photo through OpenAI, unstored, and never through Anthropic', async () => {
+    await uploadZipOfQuizPhotos();
+
+    expect(anthropicRequests).toEqual([]);
+    expect(openai.requests).toHaveLength(2);
+    expect(openai.requests.every((body) => body.store === false)).toBe(true);
+  });
+
+  it('records the photo usage as openai without charging the uploader or reading a balance', async () => {
+    await uploadZipOfQuizPhotos();
+
+    const charges = vi
+      .mocked(track)
+      .mock.calls.filter(([event]) => event === 'ai_usage_recorded');
+    expect(charges).toHaveLength(2);
+    for (const [, payload] of charges) {
+      expect(payload).toMatchObject({
+        userId: null,
+        anonymousPassId: null,
+        props: { surface: 'file_conversion', provider: 'openai' },
+      });
+    }
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(reservedCreditsFor(USER)).toBe(0);
+  });
+});

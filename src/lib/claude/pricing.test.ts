@@ -35,6 +35,27 @@ describe('resolveModelPricing', () => {
     });
   });
 
+  it.each(['gpt-6.2-sol', 'gpt-6.2-sol-2026-11-05'])(
+    'prices %s at OpenAI list rates with its 0.05x cache read',
+    (model) => {
+      expect(resolveModelPricing(model)).toEqual({
+        inputPerMillion: 2,
+        outputPerMillion: 10,
+        cacheReadPerMillion: 0.1,
+      });
+    }
+  );
+
+  it.each(['gpt-6-luna', 'gpt-6-luna-2026-09-30'])(
+    'prices %s at OpenAI list rates',
+    (model) => {
+      expect(resolveModelPricing(model)).toEqual({
+        inputPerMillion: 0.1,
+        outputPerMillion: 0.5,
+      });
+    }
+  );
+
   it('falls back to sonnet rates for unknown models', () => {
     expect(resolveModelPricing('claude-opus-9')).toEqual({
       inputPerMillion: 3,
@@ -74,6 +95,26 @@ describe('computeUsageCostUsd', () => {
       output_tokens: 1_000_000,
     });
     expect(cost).toBe(2 + 5);
+  });
+
+  it('prices a gpt-6.2-sol call with its own cache read and write rates', () => {
+    const cost = computeUsageCostUsd('gpt-6.2-sol', {
+      input_tokens: 1_000_000,
+      output_tokens: 1_000_000,
+      cache_creation_input_tokens: 1_000_000,
+      cache_read_input_tokens: 1_000_000,
+    });
+    expect(cost).toBe(2 + 10 + 2.5 + 0.1);
+  });
+
+  it('prices a gpt-6-luna call at its list rates', () => {
+    const cost = computeUsageCostUsd('gpt-6-luna', {
+      input_tokens: 1_000_000,
+      output_tokens: 1_000_000,
+      cache_creation_input_tokens: 1_000_000,
+      cache_read_input_tokens: 1_000_000,
+    });
+    expect(cost).toBe(0.1 + 0.5 + 0.125 + 0.01);
   });
 
   it('returns 0 when usage is missing', () => {

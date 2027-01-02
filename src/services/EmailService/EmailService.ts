@@ -71,6 +71,7 @@ export type OpsAlertKind =
   | 'conversion-stall'
   | 'conversion-long-task'
   | 'stripe-access'
+  | 'ai-provider-out-of-credit'
   | 'weekly-ops';
 
 export interface LowRatingFeedbackEmailParams {
