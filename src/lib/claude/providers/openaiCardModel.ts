@@ -196,9 +196,7 @@ export function createOpenAICardModelProvider(
   const alertOutOfCredit = deps.alertOutOfCredit ?? alertProviderOutOfCredit;
   const sleep = deps.sleep ?? defaultSleep;
 
-  async function outOfCredit(
-    code: unknown
-  ): Promise<AiProviderStoppedError> {
+  async function outOfCredit(code: unknown): Promise<AiProviderStoppedError> {
     console.warn('[ai-provider] out of credit', {
       provider: 'openai',
       code: typeof code === 'string' ? code : 'unknown',

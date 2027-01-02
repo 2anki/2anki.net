@@ -236,7 +236,7 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
     expect(zipPhotoReadEdge.released).toEqual([]);
   });
 
-  it('refuses the zip with the 409 when OpenAI runs out of credit on a photo, recording no usage against the uploader', async () => {
+  it('refuses the zip with the 409 when OpenAI runs out of credit on a photo, recording only the read that answered and none of it billable', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     openai.answers.length = 0;
     openai.answers.push(
@@ -260,9 +260,13 @@ describe('a zip of image-quiz photos from an account that picked OpenAI with the
       },
     });
     expect(anthropicRequests).toEqual([]);
-    expect(
-      usageRecorded().filter(([, payload]) => payload?.userId === USER)
-    ).toEqual([]);
+    const recorded = usageRecorded().filter(
+      ([, payload]) => payload?.userId === USER
+    );
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0][1]).toMatchObject({
+      props: { surface: 'zip_image_quiz', provider: 'openai', billable: false },
+    });
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(reservedCreditsFor(USER)).toBe(0);
     expect(email.sendOpsAlertEmail).toHaveBeenCalledTimes(1);
