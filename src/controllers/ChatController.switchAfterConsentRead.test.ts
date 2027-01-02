@@ -37,6 +37,7 @@ import {
   onlyBuiltProviders,
   restoreBuiltProviders,
 } from '../test/fakes/builtCardModelProviders';
+import type { CardModelProviderId } from '../lib/claude/providers/CardModelProvider';
 import { ChatUseCase } from '../usecases/chat/ChatUseCase';
 import { TagCardsUseCase } from '../usecases/chat/TagCardsUseCase';
 import ChatController from './ChatController';
@@ -50,8 +51,8 @@ const authService = {
 } as never;
 
 interface AccountRow {
-  consentedTo: 'anthropic' | 'openai' | null;
-  chosen: 'anthropic' | 'openai';
+  consentedTo: CardModelProviderId | null;
+  chosen: CardModelProviderId;
 }
 
 async function responseAfterConsentRead({ consentedTo, chosen }: AccountRow) {
@@ -114,12 +115,17 @@ beforeEach(() => {
     repository: {
       getAll: () => Promise.resolve([]),
       get: (key: string) =>
-        Promise.resolve(key === 'ai_provider_openai' ? true : null),
+        Promise.resolve(
+          ['ai_provider_openai', 'ai_provider_gemini'].includes(key)
+            ? true
+            : null
+        ),
       set: () => Promise.resolve(null),
     },
   });
   vi.stubEnv('OPENAI_API_KEY', 'sk-test');
-  onlyBuiltProviders('anthropic', 'openai');
+  vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
+  onlyBuiltProviders('anthropic', 'openai', 'gemini');
 });
 
 afterEach(() => {
@@ -133,6 +139,10 @@ describe('a change of AI company after the chat consent was read', () => {
   it.each([
     ['anthropic', 'openai'],
     ['openai', 'anthropic'],
+    ['anthropic', 'gemini'],
+    ['gemini', 'anthropic'],
+    ['openai', 'gemini'],
+    ['gemini', 'openai'],
   ] as const)(
     'sends no new message when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -158,6 +168,10 @@ describe('a change of AI company after the chat consent was read', () => {
   it.each([
     ['anthropic', 'openai'],
     ['openai', 'anthropic'],
+    ['anthropic', 'gemini'],
+    ['gemini', 'anthropic'],
+    ['openai', 'gemini'],
+    ['gemini', 'openai'],
   ] as const)(
     'regenerates nothing when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -184,21 +198,24 @@ describe('a change of AI company after the chat consent was read', () => {
     }
   );
 
-  it('still sends a message to OpenAI when nothing changed since the consent was read', async () => {
-    const { controller } = await chatWithOneAnsweredTurn();
-    const { res } = await responseAfterConsentRead({
-      consentedTo: 'openai',
-      chosen: 'openai',
-    });
-    storedAiProviderChoices.set(USER, 'openai');
+  it.each(['openai', 'gemini'] as const)(
+    'still sends a message to %s when nothing changed since the consent was read',
+    async (provider) => {
+      const { controller } = await chatWithOneAnsweredTurn();
+      const { res } = await responseAfterConsentRead({
+        consentedTo: provider,
+        chosen: provider,
+      });
+      storedAiProviderChoices.set(USER, provider);
 
-    await controller.sendMessage(
-      { body: { content: 'More cards please' } } as Request,
-      res
-    );
+      await controller.sendMessage(
+        { body: { content: 'More cards please' } } as Request,
+        res
+      );
 
-    expect([...new Set(fakeProviderCalls)]).toEqual(['openai.chatTurn']);
-  });
+      expect([...new Set(fakeProviderCalls)]).toEqual([`${provider}.chatTurn`]);
+    }
+  );
 
   function tagRequest() {
     return {
@@ -210,6 +227,10 @@ describe('a change of AI company after the chat consent was read', () => {
   it.each([
     ['anthropic', 'openai'],
     ['openai', 'anthropic'],
+    ['anthropic', 'gemini'],
+    ['gemini', 'anthropic'],
+    ['openai', 'gemini'],
+    ['gemini', 'openai'],
   ] as const)(
     'sends no cards for tagging when consent is for %s and the account is now on %s',
     async (agreed, now) => {
@@ -232,6 +253,7 @@ describe('a change of AI company after the chat consent was read', () => {
   it.each([
     ['without any consent', null],
     ['when the recorded consent is for OpenAI', 'openai'],
+    ['when the recorded consent is for Gemini', 'gemini'],
   ] as const)(
     'still tags cards with Anthropic %s',
     async (_label, consentedTo) => {

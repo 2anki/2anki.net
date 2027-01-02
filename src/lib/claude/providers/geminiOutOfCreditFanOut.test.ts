@@ -91,7 +91,7 @@ function convertLongDocument() {
     undefined,
     undefined,
     undefined,
-    { userId: USER }
+    { userId: USER, agreedAiProvider: 'gemini' }
   );
 }
 
@@ -101,7 +101,12 @@ function convertPdfPages() {
     { mediaBaseDir: pdfBaseDir },
     undefined,
     undefined,
-    USER
+    USER,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    'gemini'
   );
 }
 

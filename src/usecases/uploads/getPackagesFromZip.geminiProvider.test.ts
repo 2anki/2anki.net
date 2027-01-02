@@ -75,7 +75,10 @@ function uploadZipOfQuizPhotos() {
       { level: 0 }
     ),
     true,
-    new CardOption({ 'image-quiz-html-to-anki': 'true' }),
+    new CardOption({
+      'image-quiz-html-to-anki': 'true',
+      'ai-provider': storedAiProviderChoices.get(USER) ?? 'anthropic',
+    }),
     new Workspace(true, 'fs'),
     undefined,
     USER

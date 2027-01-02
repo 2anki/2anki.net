@@ -127,7 +127,12 @@ async function settledWhileRunningTimers<T>(pending: Promise<T>): Promise<T> {
 async function controllerAnswer(
   handle: (res: express.Response) => Promise<void>
 ): Promise<ClientVisible> {
-  const res = jsonResponse({ owner: USER, subscriber: true });
+  const res = jsonResponse({
+    owner: USER,
+    subscriber: true,
+    chat_consent_at: new Date('2026-12-01T00:00:00Z'),
+    ai_provider: 'gemini',
+  });
   const thrown = await settledWhileRunningTimers(
     handle(res as unknown as express.Response).then(
       () => null,
@@ -148,6 +153,7 @@ async function chatStream(): Promise<string> {
       owner: USER,
       subscriber: true,
       chat_consent_at: new Date('2026-12-01T00:00:00Z'),
+      ai_provider: 'gemini',
     },
     headersSent: false,
     setHeader: vi.fn(),

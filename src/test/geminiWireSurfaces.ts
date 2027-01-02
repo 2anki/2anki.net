@@ -49,7 +49,7 @@ export function geminiWireSurfaces(
           undefined,
           undefined,
           undefined,
-          { userId: user }
+          { userId: user, agreedAiProvider: 'gemini' }
         ),
     },
     {
@@ -60,7 +60,12 @@ export function geminiWireSurfaces(
           { mediaBaseDir: pdfBaseDir() },
           undefined,
           undefined,
-          user
+          user,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          'gemini'
         ),
     },
     {
@@ -68,6 +73,7 @@ export function geminiWireSurfaces(
       run: () =>
         convertImageToHTML(Buffer.from('fake image bytes').toString('base64'), {
           userId: user,
+          agreedAiProvider: 'gemini',
           anonymousPassId: null,
         }),
     },
@@ -80,6 +86,7 @@ export function geminiWireSurfaces(
           unusedAnthropic
         ).execute({
           user: { owner: user },
+          consentedProvider: 'gemini',
           content: 'Make cards about leaves',
           conversationHistory: [],
         }),
@@ -90,6 +97,7 @@ export function geminiWireSurfaces(
         new TagCardsUseCase(unusedAnthropic).execute({
           cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
           userId: user,
+          consentedProvider: 'gemini',
         }),
     },
     {

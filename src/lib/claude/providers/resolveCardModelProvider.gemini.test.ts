@@ -215,7 +215,11 @@ describe('the card-writing calls of an account that picked Gemini', () => {
       undefined,
       undefined,
       undefined,
-      { userId: USER, conversionResultCache: cache }
+      {
+        userId: USER,
+        agreedAiProvider: 'gemini',
+        conversionResultCache: cache,
+      }
     );
 
     expect(cache.get).toHaveBeenCalledWith(
