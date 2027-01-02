@@ -2028,26 +2028,28 @@ describe('ChatUseCase', () => {
   });
 
   describe('rewriteAssistantContentWithTaggedCards', () => {
-    it('reopens and tags a multiple-choice quiz about Markdown fences', () => {
-      const card = {
-        front: 'Which starts a code fence?',
-        back: '',
-        options: ['---', '%%%', '~~~sample~~~', '```'],
-        correctIndex: 3,
-      };
-      const saved = embedMcqCardsAsJsonBlock(
-        'Use ```x``` here.\nDeck: Markdown',
-        [card]
-      );
-      expect(extractCards(saved, true).cards).toEqual([card]);
-      const tagged = { ...card, tags: ['markdown'] };
-      expect(
-        extractCards(
-          rewriteAssistantContentWithTaggedCards(saved, [tagged]),
-          true
-        ).cards
-      ).toEqual([tagged]);
-    });
+    it.each(['Use ```x``` here.', '```x``` is inline.'])(
+      'reopens and tags a quiz following %s',
+      (intro) => {
+        const card = {
+          front: 'Which starts a code fence?',
+          back: '',
+          options: ['---', '%%%', '~~~sample~~~', '```'],
+          correctIndex: 3,
+        };
+        const saved = embedMcqCardsAsJsonBlock(intro + '\nDeck: Markdown', [
+          card,
+        ]);
+        expect(extractCards(saved, true).cards).toEqual([card]);
+        const tagged = { ...card, tags: ['markdown'] };
+        expect(
+          extractCards(
+            rewriteAssistantContentWithTaggedCards(saved, [tagged]),
+            true
+          ).cards
+        ).toEqual([tagged]);
+      }
+    );
 
     it('leaves unrelated JSON and ordinary code alone', () => {
       const code =

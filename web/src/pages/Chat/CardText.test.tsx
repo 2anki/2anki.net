@@ -92,6 +92,26 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain('a<b and List<string>');
   });
 
+  it('distinguishes type parameters from matching HTML element names', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<code>List<Input> List<Source> Promise<Input></code>',
+            back: '<i>List<I></i> <u>Set<U></u> text<BR>next<B>word</B>',
+          },
+        ]}
+      />
+    );
+    expect(container.querySelector('code')?.textContent).toBe(
+      'List<Input> List<Source> Promise<Input>'
+    );
+    expect(container.querySelector('i')?.textContent).toBe('List<I>');
+    expect(container.querySelector('u')?.textContent).toBe('Set<U>');
+    expect(container.querySelector('br')).not.toBeNull();
+    expect(container.querySelector('b')?.textContent).toBe('word');
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

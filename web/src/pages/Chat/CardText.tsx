@@ -68,18 +68,32 @@ function readNodes(parent: ParentNode, level = 0): ReactNode {
 // This is a text preservation step, never the sanitizer.
 function protectLiteralAngles(text: string): string {
   const closing = new Set(
-    Array.from(text.matchAll(/<\/([a-z][\w-]*)\s*>/gi), (m) =>
-      m[1].toLowerCase()
-    )
+    Array.from(text.matchAll(/<\/([a-z][\w-]*)\s*>/gi), (m) => m[1])
   );
+  const paired = new Set(Array.from(closing, (tag) => tag.toLowerCase()));
   return text.replace(
     /<([a-z][\w-]*)/gi,
     (open, tag: string, index: number) => {
-      if (/^(br|hr|img|input|link|meta|source|embed|wbr)$/i.test(tag))
-        return open;
       const after = text[index + open.length];
+      // Type arguments can share an HTML name, as in List<Input> or
+      // <i>List<I></i>. Resolve them before matching void or paired tags.
       if (
-        closing.has(tag.toLowerCase()) &&
+        /^[A-Z]/.test(tag) &&
+        !/^(br|hr|wbr)$/i.test(tag) &&
+        !closing.has(tag) &&
+        /[\w$]/.test(text[index - 1] ?? '') &&
+        after === '>'
+      ) {
+        return '&lt;' + tag;
+      }
+      if (
+        /^(br|hr|img|input|link|meta|source|embed|wbr)$/i.test(tag) &&
+        after &&
+        /[\s/>]/.test(after)
+      )
+        return open;
+      if (
+        paired.has(tag.toLowerCase()) &&
         after &&
         /[\s>]/.test(after) &&
         !/^\s+[&|]/.test(text.slice(index + open.length))
