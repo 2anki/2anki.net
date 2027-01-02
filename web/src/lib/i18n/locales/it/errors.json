@@ -190,7 +190,7 @@
     },
     "ai_provider_unavailable": {
       "title": "Il fornitore di IA che hai scelto non è disponibile al momento.",
-      "detail": "Non è stato inviato nulla e non sono stati usati crediti. Scegline un altro nella pagina del tuo account."
+      "detail": "Non sono stati usati crediti. Scegline un altro nella pagina del tuo account."
     },
     "no_cards_generated": {
       "title": "Foto letta, ma non c'è niente da trasformare in carte.",

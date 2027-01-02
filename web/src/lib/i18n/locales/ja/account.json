@@ -160,7 +160,7 @@
     "saveFailed": "選択を保存できませんでした。接続を確認して、もう一度お試しください。",
     "detail": {
       "anthropic": "Anthropic 製。米国で処理されます。",
-      "openai": "OpenAI 製。米国で処理されます。",
+      "openai": "OpenAI 製。",
       "gemini": "Google 製。世界各地の Google のデータセンターで処理されます。",
       "mistral": "Mistral AI 製。Mistral AI のサーバーで処理されます。"
     }

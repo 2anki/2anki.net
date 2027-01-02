@@ -163,7 +163,7 @@
     "saveFailed": "Nie udało się zapisać twojego wyboru. Sprawdź połączenie i spróbuj ponownie.",
     "detail": {
       "anthropic": "Od Anthropic. Przetwarzane w Stanach Zjednoczonych.",
-      "openai": "Od OpenAI. Przetwarzane w Stanach Zjednoczonych.",
+      "openai": "Od OpenAI.",
       "gemini": "Od Google. Przetwarzane w centrach danych Google na całym świecie.",
       "mistral": "Od Mistral AI. Przetwarzane na serwerach Mistral AI."
     }

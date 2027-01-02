@@ -125,7 +125,7 @@
     "notesQuestion": "How should I write my notes so they become cards?",
     "notesAnswer": "In Notion, put the question in a toggle's title and the answer inside the toggle. In other files, write question and answer pairs, or use headings with the answer under them.",
     "claudeQuestion": "My notes have no toggles or headings. Will it work?",
-    "claudeAnswer": "Tick “{{choice}}”. Anthropic's API reads the text in your file and writes the cards, and you can see a free sample first. It runs on AI credits, which come with every pass and with Pro.",
+    "claudeAnswer": "Tick “{{choice}}”. {{provider}}'s API reads the text in your file and writes the cards, and you can see a free sample first. It runs on AI credits, which come with every pass and with Pro.",
     "typesQuestion": "Can it make cloze and multiple choice cards?",
     "typesAnswer": "Yes. 2anki makes basic, cloze, typed answer, and multiple choice cards, and you can pick how the front and back look in <page>card options</page>.",
     "cancelAnswer": "Yes, in one click from your account. Passes are one payment, so there is nothing to cancel."

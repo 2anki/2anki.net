@@ -35,6 +35,10 @@ import {
 import styles from './ChatPanel.module.css';
 import { TemplateSelector } from './TemplateSelector';
 import { isImeComposing } from '../../lib/keyboard/isImeComposing';
+import {
+  parseAiProviderId,
+  sameAiProvider,
+} from '../../lib/aiProvider/aiProviders';
 
 export interface ChatCard {
   front: string;
@@ -139,6 +143,14 @@ async function isProviderRefusal(response: Response): Promise<boolean> {
     code?: unknown;
   } | null;
   return body?.code === 'ai_provider_unavailable';
+}
+
+async function isConsentRefusal(response: Response): Promise<boolean> {
+  if (response.status !== 403) return false;
+  const body = (await response.json().catch(() => null)) as {
+    error?: unknown;
+  } | null;
+  return body?.error === 'consent_required';
 }
 
 export function parseSseEvent(
@@ -706,7 +718,12 @@ export default function ChatPanel({
   const { t, i18n } = useTranslation('chat');
   const { data: userLocals, refetch: refetchUserLocals } = useUserLocals();
   const paying = userLocals == null || isPayingUser(userLocals.locals);
-  const hasConsented = userLocals?.user?.chat_consent_at != null;
+  const hasConsented =
+    userLocals?.user?.chat_consent_at != null &&
+    sameAiProvider(
+      userLocals.user.chat_consent_provider,
+      userLocals.aiProviders?.chosen
+    );
   const [showConsentModal, setShowConsentModal] = useState(false);
   const [userDismissedConsent, setUserDismissedConsent] = useState(false);
 
@@ -1082,6 +1099,10 @@ export default function ChatPanel({
         refetchUserLocals();
         return;
       }
+      if (await isConsentRefusal(response)) {
+        setShowConsentModal(true);
+        return;
+      }
       if (!response.ok) {
         setNetworkError(
           (await isProviderRefusal(response))
@@ -1378,6 +1399,9 @@ export default function ChatPanel({
             setShowConsentModal(false);
             setUserDismissedConsent(true);
           }}
+          providerId={
+            parseAiProviderId(userLocals?.aiProviders?.chosen) ?? 'anthropic'
+          }
         />
       )}
       <div className={styles.container} data-hj-suppress>

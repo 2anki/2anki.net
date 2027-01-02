@@ -21,4 +21,23 @@ describe('AI provider unavailable marker, server and web', () => {
     expect(marker).toEqual(expect.any(String));
     expect(new AiProviderUnavailableError().message).toContain(marker);
   });
+
+  it('the server message is the English chat refusal the web shows', () => {
+    const chat = JSON.parse(
+      readFileSync(
+        join(__dirname, '../../../../web/src/lib/i18n/locales/en/chat.json'),
+        'utf8'
+      )
+    ) as { errors: { aiProviderUnavailable: string } };
+
+    expect(new AiProviderUnavailableError().message).toBe(
+      chat.errors.aiProviderUnavailable
+    );
+  });
+
+  it('does not say nothing was sent, which is false once the provider answered', () => {
+    expect(new AiProviderUnavailableError().message).not.toContain(
+      'Nothing was sent'
+    );
+  });
 });

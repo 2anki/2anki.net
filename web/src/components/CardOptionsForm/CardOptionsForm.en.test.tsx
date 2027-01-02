@@ -97,3 +97,43 @@ describe('CardOptionsForm in English', () => {
     expect(optionsOf(select)).toEqual(ENGLISH_VOICES);
   });
 });
+
+describe('CardOptionsForm image quiz option names the chosen AI provider', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    mockGetSettingsCardOptions.mockResolvedValue([
+      new CardOption(
+        'image-quiz-html-to-anki',
+        'Convert image quiz HTML to Anki cards',
+        'Server description',
+        false
+      ),
+    ]);
+    localStorage.clear();
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['no choice', 'Anthropic', null],
+    ['Anthropic chosen', 'Anthropic', 'anthropic'],
+    ['OpenAI chosen', 'OpenAI', 'openai'],
+  ])('with %s, says the images go to %s', async (_label, company, chosen) => {
+    mockUseUserLocals.mockReturnValue({
+      data: {
+        locals: { patreon: false, subscriber: true },
+        aiProviders: { offered: ['anthropic', 'openai'], chosen },
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderForm();
+
+    expect(
+      await screen.findByRole('button', {
+        name: `Use OCR to pull images and answers out of HTML quizzes and turn them into cards. Turning this on sends the images in your file to ${company}'s API to write the questions.`,
+      })
+    ).toBeInTheDocument();
+  });
+});

@@ -187,7 +187,7 @@
     },
     "ai_provider_unavailable": {
       "title": "你选择的 AI 提供方现在不可用。",
-      "detail": "没有发送任何内容，也没有使用积分。请在账户页面另选一个。"
+      "detail": "没有使用积分。请在账户页面另选一个。"
     },
     "no_cards_generated": {
       "title": "已读取照片，但其中没有可以变成卡片的内容。",

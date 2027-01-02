@@ -69,7 +69,7 @@
     "regenerateUnanswered": "Je laatste bericht heeft nog geen antwoord, dus de kaarten hierboven kunnen niet opnieuw worden gemaakt. Stuur dat bericht eerst opnieuw.",
     "addTags": "Kon geen tags toevoegen. Probeer het opnieuw.",
     "deckGenerate": "Kon het deck niet genereren. Probeer het opnieuw.",
-    "aiProviderUnavailable": "De AI-aanbieder die je koos is nu niet beschikbaar. Er is niets verstuurd en er is geen tegoed gebruikt. Kies een andere op je accountpagina."
+    "aiProviderUnavailable": "De AI-aanbieder die je koos is nu niet beschikbaar. Er is geen tegoed gebruikt. Kies een andere op je accountpagina."
   },
   "tags": {
     "success_one": "Tags toegevoegd aan {{count}} kaart",

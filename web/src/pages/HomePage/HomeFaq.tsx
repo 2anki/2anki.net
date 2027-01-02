@@ -40,7 +40,7 @@ export function Question({
   );
 }
 
-export function HomeFaq() {
+export function HomeFaq({ providerName }: Readonly<{ providerName: string }>) {
   const { t } = useTranslation('homepage');
   const { t: tTable } = useTranslation('pricingtable');
   const { t: tAi } = useTranslation('aiPreview');
@@ -66,7 +66,10 @@ export function HomeFaq() {
             {t('faq.notesAnswer')}
           </Question>
           <Question question={t('faq.claudeQuestion')}>
-            {t('faq.claudeAnswer', { choice: tAi('choiceLabel') })}
+            {t('faq.claudeAnswer', {
+              choice: tAi('choiceLabel'),
+              provider: providerName,
+            })}
           </Question>
           <Question question={t('faq.typesQuestion')}>
             <Trans

@@ -161,7 +161,7 @@
     "saveFailed": "Couldn't save your choice. Check your connection and try again.",
     "detail": {
       "anthropic": "Made by Anthropic. Processed in the United States.",
-      "openai": "Made by OpenAI. Processed in the United States.",
+      "openai": "Made by OpenAI.",
       "gemini": "Made by Google. Processed in Google's data centers around the world.",
       "mistral": "Made by Mistral AI. Processed on Mistral AI's servers."
     }

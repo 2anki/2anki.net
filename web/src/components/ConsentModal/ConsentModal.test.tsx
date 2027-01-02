@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import '@testing-library/jest-dom';
 import ConsentModal from './ConsentModal';
+import type { AiProviderId } from '../../lib/aiProvider/aiProviders';
 
 vi.mock('../../lib/backend/api', () => ({
   post: vi.fn(),
@@ -11,10 +12,18 @@ vi.mock('../../lib/backend/api', () => ({
 import { post } from '../../lib/backend/api';
 const mockPost = post as ReturnType<typeof vi.fn>;
 
-function renderModal(onAccept = vi.fn(), onDismiss = vi.fn()) {
+function renderModal(
+  onAccept = vi.fn(),
+  onDismiss = vi.fn(),
+  providerId: AiProviderId = 'anthropic'
+) {
   return render(
     <MemoryRouter>
-      <ConsentModal onAccept={onAccept} onDismiss={onDismiss} />
+      <ConsentModal
+        onAccept={onAccept}
+        onDismiss={onDismiss}
+        providerId={providerId}
+      />
     </MemoryRouter>
   );
 }
@@ -40,6 +49,20 @@ describe('ConsentModal', () => {
     ).toBeInTheDocument();
   });
 
+  it('names OpenAI in the heading and body when OpenAI is the chosen provider', () => {
+    renderModal(vi.fn(), vi.fn(), 'openai');
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Chat sends your messages to OpenAI',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your messages and any files you attach go to OpenAI/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Anthropic/)).not.toBeInTheDocument();
+  });
+
   it('renders the primary Start chatting button', () => {
     renderModal();
     expect(
@@ -58,10 +81,35 @@ describe('ConsentModal', () => {
     renderModal(onAccept);
     fireEvent.click(screen.getByRole('button', { name: 'Start chatting' }));
     await waitFor(() => {
-      expect(mockPost).toHaveBeenCalledWith('/api/chat/consent', {});
+      expect(mockPost).toHaveBeenCalledWith('/api/chat/consent', {
+        provider: 'anthropic',
+      });
       expect(onAccept).toHaveBeenCalledTimes(1);
     });
   });
+
+  it.each([
+    ['openai', 'OpenAI'],
+    ['gemini', 'Google'],
+    ['mistral', 'Mistral AI'],
+  ] as const)(
+    'posts the provider id %s it names as %s',
+    async (providerId, company) => {
+      mockPost.mockResolvedValueOnce({ ok: true, status: 204 });
+      renderModal(vi.fn(), vi.fn(), providerId);
+      expect(
+        screen.getByRole('heading', {
+          name: `Chat sends your messages to ${company}`,
+        })
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Start chatting' }));
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledWith('/api/chat/consent', {
+          provider: providerId,
+        });
+      });
+    }
+  );
 
   it('does not call onAccept and shows sign-in prompt when res.ok is false', async () => {
     mockPost.mockResolvedValueOnce({ ok: false, status: 401 });

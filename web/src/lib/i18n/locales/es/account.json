@@ -161,7 +161,7 @@
     "saveFailed": "No se pudo guardar tu elección. Revisa tu conexión e inténtalo de nuevo.",
     "detail": {
       "anthropic": "Hecho por Anthropic. Se procesa en Estados Unidos.",
-      "openai": "Hecho por OpenAI. Se procesa en Estados Unidos.",
+      "openai": "Hecho por OpenAI.",
       "gemini": "Hecho por Google. Se procesa en los centros de datos de Google en todo el mundo.",
       "mistral": "Hecho por Mistral AI. Se procesa en los servidores de Mistral AI."
     }

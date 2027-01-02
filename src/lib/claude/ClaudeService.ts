@@ -1909,6 +1909,17 @@ async function runRootedChunks(
   }
 }
 
+function refusedByProvider(result: PromiseSettledResult<unknown>): boolean {
+  return (
+    result.status === 'rejected' &&
+    result.reason instanceof AiProviderUnavailableError
+  );
+}
+
+function rejectionReason(result: PromiseSettledResult<unknown>): unknown {
+  return result.status === 'rejected' ? result.reason : undefined;
+}
+
 async function runChunks(
   thunks: Array<() => Promise<DeckInfo[]>>,
   onPartial: () => void
@@ -1944,12 +1955,9 @@ async function runChunks(
     throw new AiCreditsTrippedWithSalvage(decksBeforeTrip(settled));
   }
 
-  const providerRefusal = settled.find(
-    (r) =>
-      r.status === 'rejected' && r.reason instanceof AiProviderUnavailableError
-  );
-  if (succeeded.length === 0 && providerRefusal?.status === 'rejected') {
-    throw providerRefusal.reason;
+  const onlyProviderRefusals = settled.every(refusedByProvider);
+  if (onlyProviderRefusals && settled[0]?.status === 'rejected') {
+    throw settled[0].reason;
   }
 
   const decks = succeeded.flat();
@@ -1958,11 +1966,16 @@ async function runChunks(
     throw shownFailure(settled);
   }
   if (succeeded.length === 0) {
-    const firstRejection = settled.find((r) => r.status === 'rejected');
+    const shownFailureIndex = failures.findIndex(
+      ({ chunkIndex }) => !refusedByProvider(settled[chunkIndex])
+    );
+    const shown = failures[shownFailureIndex] ?? failures[0];
+    const shownReason =
+      shown == null ? undefined : rejectionReason(settled[shown.chunkIndex]);
     throw markedFileFailure(
       carryClaudeApiMarker(
-        firstRejection?.reason,
-        new Error(failures[0]?.reason ?? 'All Claude chunks failed')
+        shownReason,
+        new Error(shown?.reason ?? 'All Claude chunks failed')
       ),
       settled
     );

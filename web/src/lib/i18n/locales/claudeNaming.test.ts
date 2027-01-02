@@ -51,9 +51,9 @@ describe.each(SUPPORTED_LANGUAGES)('Claude naming in %s', (locale) => {
     expect(keysNamingClaude(locale)).toEqual(CONNECTOR_KEYS_NAMING_CLAUDE);
   });
 
-  it('says the image quiz option sends the images to Anthropic', () => {
+  it("says the image quiz option sends the images to the chosen provider's API", () => {
     expect(imageQuizDescription(locale)).toMatch(
-      /Anthropic.*API|API.*Anthropic/
+      /\{\{provider\}\}.*API|API.*\{\{provider\}\}/
     );
   });
 });

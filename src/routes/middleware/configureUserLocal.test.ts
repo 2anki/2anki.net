@@ -640,3 +640,65 @@ describe('configureUserLocal — pass bought before signing up', () => {
     errorSpy.mockRestore();
   });
 });
+
+describe('configureUserLocal — chat consent follows the chosen AI provider', () => {
+  const consentAt = new Date('2026-12-01T10:00:00Z');
+
+  function authServiceFor(
+    chatConsentProvider: string | null,
+    aiProvider: string | null
+  ) {
+    return {
+      getUserFrom: async () => ({
+        owner: 1,
+        email: 'learner@example.com',
+        patreon: false,
+        chat_consent_at: consentAt,
+        chat_consent_provider: chatConsentProvider,
+        ai_provider: aiProvider,
+      }),
+      getSubscriptionState: async () => ({
+        isSubscriber: false,
+        subscriptionInfo: null,
+      }),
+      holdsUnprovenPlan: async () => false,
+    } as never;
+  }
+
+  async function chatConsentAtFor(
+    chatConsentProvider: string | null,
+    aiProvider: string | null
+  ) {
+    const res = makeRes();
+    await configureUserLocal(
+      makeReq({}, { token: 't' }),
+      res,
+      authServiceFor(chatConsentProvider, aiProvider),
+      noDatabase,
+      new InMemoryAnonymousPassRepository(),
+      new Date('2026-12-02T12:00:00Z'),
+      undefined,
+      new InMemoryUserPassRepository()
+    );
+    return res.locals.chat_consent_at;
+  }
+
+  it.each([
+    ['an existing consent with no choice', null, null],
+    ['an existing consent with Anthropic chosen', null, 'anthropic'],
+    ['an Anthropic consent with Anthropic chosen', 'anthropic', 'anthropic'],
+    ['an OpenAI consent with OpenAI chosen', 'openai', 'openai'],
+  ])('keeps %s', async (_label, chatConsentProvider, aiProvider) => {
+    expect(await chatConsentAtFor(chatConsentProvider, aiProvider)).toBe(
+      consentAt
+    );
+  });
+
+  it.each([
+    ['an existing consent with OpenAI chosen', null, 'openai'],
+    ['an Anthropic consent with OpenAI chosen', 'anthropic', 'openai'],
+    ['an OpenAI consent with no choice', 'openai', null],
+  ])('asks again for %s', async (_label, chatConsentProvider, aiProvider) => {
+    expect(await chatConsentAtFor(chatConsentProvider, aiProvider)).toBeNull();
+  });
+});

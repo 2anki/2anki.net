@@ -49,3 +49,13 @@ export function offeredAiProviderIds(
   const offered = new Set(session?.offered ?? []);
   return AI_PROVIDER_IDS.filter((id) => offered.has(id));
 }
+
+export function sameAiProvider(
+  left: string | null | undefined,
+  right: string | null | undefined
+): boolean {
+  return (
+    (parseAiProviderId(left) ?? 'anthropic') ===
+    (parseAiProviderId(right) ?? 'anthropic')
+  );
+}

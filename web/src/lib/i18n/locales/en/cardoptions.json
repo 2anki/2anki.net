@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Convert image quiz HTML to Anki cards",
-      "description": "Use OCR to pull images and answers out of HTML quizzes and turn them into cards. Turning this on sends the images in your file to Anthropic's API to write the questions."
+      "description": "Use OCR to pull images and answers out of HTML quizzes and turn them into cards. Turning this on sends the images in your file to {{provider}}'s API to write the questions."
     },
     "embed-images": {
       "label": "Embed images in cards",

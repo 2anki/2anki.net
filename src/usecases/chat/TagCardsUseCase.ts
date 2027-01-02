@@ -5,6 +5,7 @@ import {
   resolveCardModelProvider,
 } from '../../lib/claude/providers/resolveCardModelProvider';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import { assertChatConsentCovers } from '../../lib/claude/providers/chatConsent';
 import type { IChatMessagesRepository } from '../../data_layer/ChatMessagesRepository';
 import {
   rewriteAssistantContentWithTaggedCards,
@@ -29,6 +30,7 @@ export interface TagCardsInput {
   cards: { front: string; back: string }[];
   userId?: number;
   conversationId?: number | null;
+  chatConsentAt?: Date | null;
 }
 
 export interface TagCardsResult {
@@ -141,6 +143,7 @@ export class TagCardsUseCase {
       aiProviderSubjectOf(input.userId ?? null),
       this.anthropic
     );
+    assertChatConsentCovers(provider.id, input.chatConsentAt);
     const reply = await withAiBudget(input.userId ?? null, async () => {
       const suggested = await provider.suggestTags({
         systemPrompt: TAGGING_SYSTEM_PROMPT,

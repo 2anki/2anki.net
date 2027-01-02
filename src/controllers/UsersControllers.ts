@@ -114,6 +114,7 @@ import {
   type AiProviderChoice,
 } from '../usecases/aiProvider/AiProviderUseCases';
 import type { IEmailService } from '../services/EmailService/EmailService';
+import { chatConsentProvider } from '../lib/claude/providers/chatConsent';
 import {
   sessionClientOfSignIn,
   type SessionClient,
@@ -593,6 +594,7 @@ class UsersController {
         ankify_welcome_seen: user?.ankify_welcome_seen ?? false,
         signup_country: signupCountry,
         chat_consent_at: user?.chat_consent_at ?? null,
+        chat_consent_provider: user == null ? null : chatConsentProvider(user),
         created_at: user?.created_at ?? null,
         onboarded_at: user?.onboarded_at ?? null,
         disposable_email: user?.disposable_email === true && !isPaying(locals),

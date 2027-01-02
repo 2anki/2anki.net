@@ -125,7 +125,7 @@
     "notesQuestion": "Comment écrire mes notes pour qu'elles deviennent des cartes ?",
     "notesAnswer": "Dans Notion, mets la question dans le titre d'un toggle et la réponse à l'intérieur. Dans les autres fichiers, écris des paires question et réponse, ou utilise des titres avec la réponse en dessous.",
     "claudeQuestion": "Mes notes n'ont ni toggles ni titres. Est-ce que ça marchera ?",
-    "claudeAnswer": "Coche « {{choice}} ». L’API d’Anthropic lit le texte de ton fichier et écrit les cartes, et tu peux voir un échantillon gratuit avant. Cela utilise des crédits IA, inclus dans chaque pass et dans Pro.",
+    "claudeAnswer": "Coche « {{choice}} ». L’API {{provider}} lit le texte de ton fichier et écrit les cartes, et tu peux voir un échantillon gratuit avant. Cela utilise des crédits IA, inclus dans chaque pass et dans Pro.",
     "typesQuestion": "Peut-il créer des cartes à trous et à choix multiple ?",
     "typesAnswer": "Oui. 2anki crée des cartes simples, à trous, à réponse tapée et à choix multiple, et tu choisis l'apparence du recto et du verso dans les <page>options de carte</page>.",
     "cancelAnswer": "Oui, en un clic depuis ton compte. Les pass sont un paiement unique, il n'y a donc rien à résilier."

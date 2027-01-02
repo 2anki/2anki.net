@@ -15,6 +15,7 @@ import { ValidateAnonymousPassUseCase } from '../../usecases/checkout/ValidateAn
 import { ClaimPassFromTokenUseCase } from '../../usecases/passes/ClaimPassFromTokenUseCase';
 import { isAppleSubscriptionPass } from '../../usecases/passes/isAppleSubscriptionPass';
 import { getStripe } from '../../lib/integrations/stripe';
+import { chatConsentForChosenProvider } from '../../lib/claude/providers/chatConsent';
 import {
   holdsOnlySemesterPasses,
   isInSemesterRenewalWindow,
@@ -64,7 +65,8 @@ export async function applyUserLocals(
   res.locals.email = user.email;
   res.locals.patreon = user.patreon;
   res.locals.ankify_access = user.ankify_access === true;
-  res.locals.chat_consent_at = user.chat_consent_at ?? null;
+  res.locals.chat_consent_at = chatConsentForChosenProvider(user);
+  res.locals.ai_provider = user.ai_provider ?? null;
   const { isSubscriber, subscriptionInfo } =
     await authService.getSubscriptionState(database, user.email);
   let activePass: UserPass | null = null;

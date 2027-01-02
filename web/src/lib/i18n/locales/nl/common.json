@@ -777,8 +777,8 @@
   },
   "modals": {
     "consent": {
-      "title": "Chat stuurt je berichten naar Anthropic",
-      "body": "Je berichten en eventuele bijgevoegde bestanden gaan naar Anthropic om antwoorden te genereren. Ze worden niet gebruikt om modellen te trainen.",
+      "title": "Chat stuurt je berichten naar {{provider}}",
+      "body": "Je berichten en eventuele bijgevoegde bestanden gaan naar {{provider}} om antwoorden te genereren. Ze worden niet gebruikt om modellen te trainen.",
       "signIn": "Inloggen",
       "toChat": " om te chatten.",
       "start": "Beginnen met chatten",

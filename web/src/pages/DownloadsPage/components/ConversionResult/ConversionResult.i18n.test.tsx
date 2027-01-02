@@ -136,7 +136,7 @@ describe('ConversionResult in German', () => {
     );
     expect(
       screen.getByText(
-        'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde nichts gesendet und kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.'
+        'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.'
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/isn't available right now/)).toBeNull();

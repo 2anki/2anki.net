@@ -165,7 +165,7 @@
     "saveFailed": "تعذّر حفظ اختيارك. تحقّق من اتصالك وحاول مرة أخرى.",
     "detail": {
       "anthropic": "من Anthropic. تتم المعالجة في الولايات المتحدة.",
-      "openai": "من OpenAI. تتم المعالجة في الولايات المتحدة.",
+      "openai": "من OpenAI.",
       "gemini": "من Google. تتم المعالجة في مراكز بيانات Google حول العالم.",
       "mistral": "من Mistral AI. تتم المعالجة على خوادم Mistral AI."
     }

@@ -73,6 +73,8 @@ export default interface Users {
   disposable_email: boolean;
 
   ai_provider: string | null;
+
+  chat_consent_provider: string | null;
 }
 
 /** Represents the initializer for the table public.users */
@@ -159,6 +161,8 @@ export interface UsersInitializer {
   disposable_email?: boolean;
 
   ai_provider?: string | null;
+
+  chat_consent_provider?: string | null;
 }
 
 /** Represents the mutator for the table public.users */
@@ -230,4 +234,6 @@ export interface UsersMutator {
   disposable_email?: boolean;
 
   ai_provider?: string | null;
+
+  chat_consent_provider?: string | null;
 }

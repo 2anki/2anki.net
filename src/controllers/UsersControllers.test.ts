@@ -4000,6 +4000,58 @@ describe('UsersController.getLocals', () => {
     expect(payload.user.chat_consent_at).toBeNull();
   });
 
+  it.each([
+    [
+      'anthropic for a consent recorded before providers were stored',
+      new Date('2026-05-16T20:00:00.000Z'),
+      null,
+      'anthropic',
+    ],
+    [
+      'the provider a consent was given for',
+      new Date('2026-12-16T20:00:00.000Z'),
+      'openai',
+      'openai',
+    ],
+    ['null when the user has not consented', null, null, null],
+  ])(
+    'surfaces chat_consent_provider as %s',
+    async (_label, consentAt, storedProvider, expected) => {
+      const mockUser = {
+        id: 5,
+        email: 'e@example.com',
+        email_verified: true,
+        patreon: false,
+        ankify_welcome_seen: false,
+        hosted_anki_requested_at: null,
+        chat_consent_at: consentAt,
+        chat_consent_provider: storedProvider,
+        owner: 5,
+      };
+      const userService = {
+        getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService;
+      const authService = {
+        getUserFrom: vi.fn().mockResolvedValue(mockUser),
+      } as unknown as AuthenticationService;
+      const controller = new UsersController(
+        userService,
+        authService,
+        {} as ReturnType<typeof import('../data_layer').getDatabase>
+      );
+      const req = { cookies: { token: 'valid' } } as unknown as express.Request;
+      const res = {
+        locals: {},
+        json: vi.fn(),
+      } as unknown as express.Response & { json: Mock };
+
+      await controller.getLocals(req, res);
+
+      const payload = res.json.mock.calls[0][0];
+      expect(payload.user.chat_consent_provider).toBe(expected);
+    }
+  );
+
   it('maps a Day Pass holder to passKind 24h with a future expiry and null planSource', async () => {
     const mockUser = {
       id: 5,

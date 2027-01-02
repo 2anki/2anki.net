@@ -6,7 +6,7 @@ import ChatDeckController from '../controllers/ChatDeckController';
 import ConversationsController from '../controllers/ConversationsController';
 import TagCardsController from '../controllers/TagCardsController';
 import { ChatUseCase } from '../usecases/chat/ChatUseCase';
-import { SetChatConsentUseCase } from '../usecases/chat/SetChatConsentUseCase';
+import { createSetChatConsentUseCase } from '../usecases/chat/SetChatConsentUseCase';
 import { ChatDeckUseCase } from '../usecases/chat/ChatDeckUseCase';
 import { ConversationsUseCase } from '../usecases/chat/ConversationsUseCase';
 import { DeleteAllConversationsUseCase } from '../usecases/chat/DeleteAllConversationsUseCase';
@@ -51,7 +51,7 @@ const ChatRouter = () => {
     storage
   );
   const controller = new ChatController(useCase);
-  const consentUseCase = new SetChatConsentUseCase(usersRepo);
+  const consentUseCase = createSetChatConsentUseCase(db);
   const consentController = new ChatConsentController(consentUseCase);
   const deckUseCase = new ChatDeckUseCase(usersRepo);
   const deckController = new ChatDeckController(deckUseCase);
@@ -76,12 +76,30 @@ const ChatRouter = () => {
    * /api/chat/consent:
    *   post:
    *     summary: Record chat consent for the authenticated user
+   *     description: |
+   *       Records consent for the AI provider the user was shown. Consent only
+   *       counts while it matches the user's chosen provider, so a client that
+   *       names a provider in its consent screen must send that provider's id.
+   *       A request without a provider records consent for Anthropic only.
    *     tags: [Chat]
    *     security:
    *       - bearerAuth: []
+   *     requestBody:
+   *       required: false
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               provider:
+   *                 type: string
+   *                 enum: [anthropic, openai, gemini, mistral]
+   *                 description: The provider named in the consent screen. Defaults to anthropic when absent.
    *     responses:
    *       204:
    *         description: Consent recorded
+   *       400:
+   *         description: The provider is not a known AI provider id
    */
   router.post('/api/chat/consent', RequireAuthentication, (req, res) =>
     consentController.recordConsent(req, res)
@@ -358,6 +376,10 @@ const ChatRouter = () => {
    *         description: Invalid input
    *       402:
    *         description: Chat requires a paid plan
+   *       403:
+   *         description: "The user chose an offered AI provider other than Anthropic and has not consented to it; body is { error: 'consent_required' }"
+   *       409:
+   *         description: The user's chosen AI provider is not offered right now; body carries code ai_provider_unavailable
    */
   router.post(
     '/api/chat/tag-cards',

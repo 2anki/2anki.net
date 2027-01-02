@@ -29,6 +29,7 @@ import {
 } from '../../lib/data_layer/aiChoice';
 import { recordPdfPagePairsChoice } from '../../lib/upload/pdfFallback';
 import { track } from '../../lib/analytics/track';
+import { aiProviderCompany } from '../../lib/aiProvider/aiProviders';
 import { SettingsPayload } from '../../lib/types';
 import sharedStyles from '../../styles/shared.module.css';
 import { ErrorHandlerType } from '../errors/helpers/getErrorMessage';
@@ -401,14 +402,16 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
       t(`cardoptions:options.${option.key}.label`, {
         defaultValue: option.label,
       });
+    const { data: userLocals } = useUserLocals();
+    const providerName = aiProviderCompany(userLocals?.aiProviders?.chosen);
     const optionDescription = (option: CardOption) =>
       t(`cardoptions:options.${option.key}.description`, {
         defaultValue: option.description,
+        provider: providerName,
       });
     const premiumBadge = t('cardoptions:premiumBadge');
     const { isLoading, isError, options, loadingDefaultsError } =
       useSettingsCardsOptions(pageId);
-    const { data: userLocals } = useUserLocals();
     const isPaying = isPayingUser(userLocals?.locals);
     const { options: availableNoteTypes, loading: noteTypesLoading } =
       useAvailableNoteTypes();

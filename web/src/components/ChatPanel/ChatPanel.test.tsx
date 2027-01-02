@@ -694,7 +694,7 @@ describe('ChatPanel — add tags feedback', () => {
 
     expect(
       await screen.findByText(
-        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+        "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page."
       )
     ).toBeInTheDocument();
     expect(
@@ -702,6 +702,57 @@ describe('ChatPanel — add tags feedback', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText("Couldn't add tags. Try again.")
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the consent modal, not an error, when tagging answers consent_required', async () => {
+    mockUseUserLocals.mockReturnValue({
+      ...consentedLocals,
+      data: {
+        ...consentedLocals.data!,
+        user: {
+          ...consentedLocals.data!.user!,
+          chat_consent_provider: 'openai',
+        },
+        aiProviders: { offered: ['anthropic', 'openai'], chosen: 'openai' },
+      },
+    } as UserLocalsReturn);
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: () => Promise.resolve({ error: 'consent_required' }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Chat sends your messages to OpenAI',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't add tags. Try again.")
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the retry error for a 403 that is not a consent refusal', async () => {
+    mockPost.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: () => Promise.resolve({ error: 'forbidden' }),
+    });
+    renderChatPanel({ initialMessages: taggableMessages });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add tags' }));
+
+    expect(
+      await screen.findByText("Couldn't add tags. Try again.")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Chat sends your messages to Anthropic',
+      })
     ).not.toBeInTheDocument();
   });
 });
@@ -935,7 +986,7 @@ describe('ChatPanel', () => {
 
     expect(
       await screen.findByText(
-        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+        "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page."
       )
     ).toBeInTheDocument();
     expect(
@@ -1223,6 +1274,111 @@ describe('ChatPanel — consent modal dismissal', () => {
       ).toBeInTheDocument();
     });
   });
+});
+
+describe('ChatPanel — consent modal names the chosen AI provider', () => {
+  function unconsentedLocalsChoosing(chosen: string | null) {
+    return {
+      ...unconsentedLocals,
+      data: {
+        ...unconsentedLocals.data!,
+        aiProviders: { offered: ['anthropic', 'openai'], chosen },
+      },
+    } as UserLocalsReturn;
+  }
+
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  it.each([
+    ['no choice', 'Anthropic', null],
+    ['Anthropic chosen', 'Anthropic', 'anthropic'],
+    ['OpenAI chosen', 'OpenAI', 'openai'],
+  ])('with %s, the heading names %s', (_label, company, chosen) => {
+    mockUseUserLocals.mockReturnValue(unconsentedLocalsChoosing(chosen));
+
+    renderChatPanel();
+
+    expect(
+      screen.getByRole('heading', {
+        name: `Chat sends your messages to ${company}`,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['no choice', 'Anthropic', null, 'anthropic'],
+    ['OpenAI chosen', 'OpenAI', 'openai', 'openai'],
+    ['an unknown choice', 'Anthropic', 'not-a-provider', 'anthropic'],
+  ])(
+    'with %s, accepting records consent for the provider the heading names (%s)',
+    async (_label, company, chosen, providerId) => {
+      mockUseUserLocals.mockReturnValue(unconsentedLocalsChoosing(chosen));
+      mockPost.mockResolvedValueOnce({ ok: true, status: 204 });
+
+      renderChatPanel();
+
+      expect(
+        screen.getByRole('heading', {
+          name: `Chat sends your messages to ${company}`,
+        })
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Start chatting' }));
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledWith('/api/chat/consent', {
+          provider: providerId,
+        });
+      });
+    }
+  );
+
+  function consentedFor(
+    consentProvider: string | null,
+    chosen: string | null
+  ): UserLocalsReturn {
+    return {
+      ...consentedLocals,
+      data: {
+        ...consentedLocals.data!,
+        user: {
+          ...consentedLocals.data!.user!,
+          chat_consent_provider: consentProvider,
+        },
+        aiProviders: { offered: ['anthropic', 'openai'], chosen },
+      },
+    } as UserLocalsReturn;
+  }
+
+  it('asks again and names OpenAI when the consent was for Anthropic and OpenAI is chosen', () => {
+    mockUseUserLocals.mockReturnValue(consentedFor('anthropic', 'openai'));
+
+    renderChatPanel();
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Chat sends your messages to OpenAI',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Anthropic', 'anthropic', 'anthropic'],
+    ['Anthropic with no choice', 'anthropic', null],
+    ['OpenAI', 'openai', 'openai'],
+  ])(
+    'does not ask again when the consent covers the chosen provider (%s)',
+    (_label, consentProvider, chosen) => {
+      mockUseUserLocals.mockReturnValue(consentedFor(consentProvider, chosen));
+
+      renderChatPanel();
+
+      expect(
+        screen.queryByRole('heading', { name: /Chat sends your messages to/ })
+      ).not.toBeInTheDocument();
+    }
+  );
 });
 
 describe('ChatPanel — template selector', () => {
@@ -2044,7 +2200,7 @@ describe('ChatPanel — regenerate with attachments', () => {
     );
     expect(
       await screen.findByText(
-        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+        "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page."
       )
     ).toBeInTheDocument();
     expect(

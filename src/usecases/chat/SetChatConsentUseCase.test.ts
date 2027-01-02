@@ -2,25 +2,28 @@ import { vi, type Mock } from 'vitest';
 import { SetChatConsentUseCase } from './SetChatConsentUseCase';
 
 interface FakeUsersRepository {
-  setChatConsentAt: Mock;
+  setChatConsent: Mock;
 }
 
 function buildFakeRepo(): FakeUsersRepository {
-  return { setChatConsentAt: vi.fn().mockResolvedValue(undefined) };
+  return { setChatConsent: vi.fn().mockResolvedValue(undefined) };
 }
 
 describe('SetChatConsentUseCase', () => {
-  it('calls setChatConsentAt on the repository with the correct userId', async () => {
-    const repo = buildFakeRepo();
-    const useCase = new SetChatConsentUseCase(repo);
-    await useCase.execute(42);
-    expect(repo.setChatConsentAt).toHaveBeenCalledWith(42);
-  });
+  it.each([['anthropic'], ['openai'], ['gemini'], ['mistral']] as const)(
+    'records consent for the provider the user was shown: %s',
+    async (provider) => {
+      const repo = buildFakeRepo();
+      const useCase = new SetChatConsentUseCase(repo);
+      await useCase.execute(42, provider);
+      expect(repo.setChatConsent).toHaveBeenCalledWith(42, provider);
+    }
+  );
 
   it('propagates repository errors', async () => {
     const repo = buildFakeRepo();
-    repo.setChatConsentAt.mockRejectedValueOnce(new Error('DB error'));
+    repo.setChatConsent.mockRejectedValueOnce(new Error('DB error'));
     const useCase = new SetChatConsentUseCase(repo);
-    await expect(useCase.execute(1)).rejects.toThrow('DB error');
+    await expect(useCase.execute(1, 'anthropic')).rejects.toThrow('DB error');
   });
 });
