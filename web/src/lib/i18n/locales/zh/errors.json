@@ -163,7 +163,7 @@
     },
     "zip_photo_reads_capped": {
       "month_other": "此 zip 中有 {{count}} 张图片以普通图片的形式放入牌组，未经 AI 读取。AI 在这里读取了 {{read}} 张，本月的 {{cap}} 次 AI 图片读取已用完，下月 1 日恢复。",
-      "zip_other": "此 zip 中有 {{count}} 张图片以普通图片的形式放入牌组，未经 AI 读取。AI 每个 zip 最多读取 {{cap}} 张图片，这里读取了 {{read}} 张。正面只有图片的卡片就是这些图片。把剩下的图片放进另一个 zip 上传，AI 就会读取它们。",
+      "zip_other": "此 zip 中有 {{count}} 张图片以普通图片的形式放入牌组，未经 AI 读取。AI 每个 zip 最多读取 {{cap}} 张图片，这里读取了 {{read}} 张。这些图片在正面只有图片的卡片上。把剩下的图片放进另一个 zip 上传，AI 就会读取它们。",
       "unavailable_other": "此 zip 中有 {{count}} 张图片以普通图片的形式放入牌组，未经 AI 读取。暂时无法核对 AI 图片读取次数，所以 AI 没有读取它们。几分钟后重新上传这个 zip，AI 就会读取。"
     },
     "zip_damaged": {

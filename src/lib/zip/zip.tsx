@@ -453,13 +453,13 @@ class ZipHandler {
       return;
     }
     const reader = await this.chosenPhotoReader();
-    let apiRefusedTheRequest = false;
+    let refusedBeforeAnyAnswer = false;
     const watchedReader: CardModelProvider = Object.assign(
       Object.create(reader) as CardModelProvider,
       {
         convertFile: (request: FileConversionRequest) =>
           reader.convertFile(request).catch((modelError: unknown) => {
-            apiRefusedTheRequest = wasRefusedBeforeAnyAnswer(modelError);
+            refusedBeforeAnyAnswer = wasRefusedBeforeAnyAnswer(modelError);
             throw modelError;
           }),
       }
@@ -473,7 +473,7 @@ class ZipHandler {
       unchargedFileConversion(ZIP_IMAGE_QUIZ_SURFACE, this.photoReads.owner),
       watchedReader
     ).catch(async (readError: unknown) => {
-      if (apiRefusedTheRequest) await photoRead.giveBack();
+      if (refusedBeforeAnyAnswer) await photoRead.giveBack();
       throw readError;
     });
     this.photoTexts.push({ key, html });
