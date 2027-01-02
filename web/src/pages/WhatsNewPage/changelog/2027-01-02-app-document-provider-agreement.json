@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-02-app-document-provider-agreement",
+  "date": "2027-01-02",
+  "type": "fix",
+  "title": "Documents from the iOS and Mac app go to a new AI provider for AI cards only after you agree to it in Chat on 2anki.net"
+}

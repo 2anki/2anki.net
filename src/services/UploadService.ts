@@ -218,7 +218,13 @@ import {
 } from '../lib/claude/ClaudeService';
 import CustomExporter from '../lib/parser/exporters/CustomExporter';
 import Deck from '../lib/parser/Deck';
-import { isDocxFile, isHTMLFile, isMarkdownFile } from '../lib/storage/checks';
+import {
+  isDocxFile,
+  isHTMLFile,
+  isImageFile,
+  isMarkdownFile,
+} from '../lib/storage/checks';
+import { mayBeArchive } from '../usecases/uploads/mayBeArchive';
 import { isConnectorPlanHoldEligible } from '../lib/upload/isConnectorPlanHoldEligible';
 import { BytesToMegaBytes, FileSizeInMegaBytes } from '../lib/misc/file';
 import {
@@ -295,6 +301,10 @@ import {
 } from '../lib/claude/providers/resolveCardModelProvider';
 import { consentedChatProviderOf } from '../lib/claude/providers/chatConsent';
 import type { CardModelProviderId } from '../lib/claude/providers/CardModelProvider';
+import {
+  AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+  AiProviderConsentRequiredError,
+} from '../lib/claude/providers/AiProviderConsentRequiredError';
 import {
   AiProviderStoppedError,
   AiProviderUnavailableError,
@@ -1088,6 +1098,29 @@ function handOffCreditMarker(res: express.Response): CreditMarker | null {
 function mayReachClaude(files: UploadedFile[]): boolean {
   if (isImageOnlyUpload(files)) return false;
   return !files.every((file) => routedAwayFromClaude(file.originalname));
+}
+
+function documentUploadMayCallAi(
+  files: UploadedFile[],
+  settings: CardOption,
+  paying: boolean
+): boolean {
+  if (isImageOnlyUpload(files)) return false;
+  if (settings.claudeAIFlashcards && mayReachClaude(files)) return true;
+  return (
+    paying &&
+    settings.imageQuizHtmlToAnki &&
+    files.some(
+      (file) => Boolean(isImageFile(file.originalname)) || mayBeArchive(file)
+    )
+  );
+}
+
+function appDocumentNeedsAgreement(
+  aiProvider: string,
+  consentedProvider: CardModelProviderId | null
+): boolean {
+  return aiProvider !== 'anthropic' && aiProvider !== consentedProvider;
 }
 
 // The upload card's convert step sends its switch's value with this field.
@@ -2224,6 +2257,20 @@ class UploadService {
       const ws = new Workspace(true, 'fs');
       const paying = isPaying(res.locals);
       if (
+        this.uploadEntry(req, res) === 'app' &&
+        documentUploadMayCallAi(
+          req.files as UploadedFile[],
+          settings,
+          paying
+        ) &&
+        appDocumentNeedsAgreement(
+          aiProvider,
+          consentedChatProviderOf(res.locals)
+        )
+      ) {
+        throw (await providerRefusal()) ?? new AiProviderConsentRequiredError();
+      }
+      if (
         settings.claudeAIFlashcards &&
         mayReachClaude(req.files as UploadedFile[])
       ) {
@@ -2800,6 +2847,17 @@ class UploadService {
           });
         } else if (
           jobType === 'upload' &&
+          this.canFallBackToClaude(req, ownerId, paying) &&
+          this.appFallbackNeedsAgreement(req, res)
+        ) {
+          await this.jobRepository.updateJobStatus(
+            ws.id,
+            owner,
+            'failed',
+            AI_PROVIDER_CONSENT_REQUIRED_MESSAGE
+          );
+        } else if (
+          jobType === 'upload' &&
           this.canFallBackToClaude(req, ownerId, paying)
         ) {
           track('ai_fallback_triggered', {
@@ -3006,6 +3064,22 @@ class UploadService {
     }
     const totalBytes = (files ?? []).reduce((sum, file) => sum + file.size, 0);
     return totalBytes <= AI_FALLBACK_MAX_BYTES;
+  }
+
+  private appFallbackNeedsAgreement(
+    req: express.Request,
+    res: express.Response
+  ): boolean {
+    const agreed = (req.body as Record<string, unknown> | undefined)?.[
+      AGREED_AI_PROVIDER_FIELD
+    ];
+    return (
+      this.uploadEntry(req, res) === 'app' &&
+      appDocumentNeedsAgreement(
+        typeof agreed === 'string' ? agreed : '',
+        consentedChatProviderOf(res.locals)
+      )
+    );
   }
 
   // The browser fills the body from localStorage, so a key it never saved is
@@ -3353,6 +3427,9 @@ class UploadService {
       }
       const ownerId = owner != null ? Number(owner) : null;
       if (this.canFallBackToClaude(req, ownerId, paying)) {
+        if (this.appFallbackNeedsAgreement(req, res)) {
+          throw new AiProviderConsentRequiredError();
+        }
         track('ai_fallback_triggered', {
           userId: ownerId,
           anonymousId: this.trackedAnonId(req),
