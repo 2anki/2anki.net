@@ -80,6 +80,12 @@ function endsInCallback(type: string): boolean {
   const open = opens.pop();
   if (open == null || quote) return false;
   const before = head.slice(0, open).trimEnd();
+  // A type guard or a conditional can introduce a callback. In
+  // prose, "the answer is (B)" can also be followed by an arrow.
+  if (/\S\s+(?:is|extends)(?:\s+(?:abstract\s+)?new)?$/.test(before)) {
+    const parameters = head.slice(open + 1, -1).trim();
+    return !parameters || parameters.includes(':');
+  }
   return /(?:^|[:|&<,([{>?])(?:\s*(?:abstract\s+)?new)?$/.test(before);
 }
 

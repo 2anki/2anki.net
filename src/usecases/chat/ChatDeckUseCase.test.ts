@@ -67,6 +67,25 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it('keeps a paragraph after a parenthesized answer separate', async () => {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front:
+            '<ul><li>Quiz (A): the answer is (B) => yes<p>=> next</li></ul>',
+          back: 'Answer',
+        },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards[0].name).toBe(
+      '<ul><li>Quiz (A): the answer is (B) =&gt; yes<p>=&gt; next</p></li></ul>'
+    );
+  });
+
   it('ends a formula before the next paragraph, even when that paragraph begins with an arrow', async () => {
     await buildDeckUseCase().execute({
       ...OWNER,
@@ -145,6 +164,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       '(x: p): Promise<p> => resolve(x)',
       '(x: p): (y: p) => Promise<p> => y => load(y)',
       '(x: p): (f: (v: p) => p) => Promise<p> => f => load(f(x))',
+      "(x: unknown): x is () => Promise<p> => typeof x === 'function'",
+      '(fn: unknown): fn is () => Promise<p> => isAsync(fn)',
+      '(fn: unknown): fn is (v: p) => Promise<p> => isAsync(fn)',
+      '<T>(x: T): T extends () => Promise<p> ? true : false => check(x)',
       "(x: p): (token: ')') => Promise<p> => token => load(token)",
       '<P>(x: P): (y: P) => Promise<p> => y => load(y)',
       '<P>(x: P): (y: P) => (z: P) => Promise<p> => y => z => load(z)',
