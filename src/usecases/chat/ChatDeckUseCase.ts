@@ -129,6 +129,7 @@ function maskParameterLiterals(source: string, context: 'code' | 'mixed') {
     /\/(?![*/])(?:\\.|[^/\\[\r\n]|\[(?:\\.|[^\]\\\r\n])*\])*\/[a-z]*/y;
   let masked = '';
   let previous = '';
+  let depth = 0;
   for (let i = 0; i < source.length;) {
     const ch = source[i];
     if (ch === '/') {
@@ -141,8 +142,11 @@ function maskParameterLiterals(source: string, context: 'code' | 'mixed') {
     }
     const token = ch === '/' && /[=(,:?|&!]/.test(previous) ? pattern : literal;
     token.lastIndex = i;
+    // A comment can hide the parameter boundary from the reverse scan.
+    // In this forward scan, only count parentheses outside tokens.
     const apostrophe =
       context === 'mixed' &&
+      depth === 0 &&
       ch === "'" &&
       /\p{L}/u.test(source[i - 1] ?? '') &&
       /[\p{L}\s]/u.test(source[i + 1] ?? '');
@@ -152,6 +156,8 @@ function maskParameterLiterals(source: string, context: 'code' | 'mixed') {
       i = token.lastIndex;
       continue;
     }
+    if (ch === '(') depth++;
+    if (ch === ')' && depth) depth--;
     if (!/\s/.test(ch)) previous = ch;
     masked += ch;
     i++;

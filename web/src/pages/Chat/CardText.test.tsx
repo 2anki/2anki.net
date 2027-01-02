@@ -388,6 +388,8 @@ describe('Chat card formatting', () => {
     "Students' guard (label = 'demo', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     "(kind = typeof' //', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     "Students' guard (kind = typeof' //', // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+    "(kind = typeof' //', // candidate's type\n  fn: unknown): fn is () => Promise<p> => check(fn)",
+    "Students' guard (kind = typeof' //', // candidate's type\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     "Students' guard (label = 'demo', re = /\\)/, // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)",
     '(url = `https://example.org`, // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)',
     '(str = "say \\"//\\"", // candidate\n  fn: unknown): fn is () => Promise<p> => check(fn)',
