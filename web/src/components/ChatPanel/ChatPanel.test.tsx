@@ -1256,6 +1256,52 @@ describe('ChatPanel — consent modal names the chosen AI provider', () => {
       })
     ).toBeInTheDocument();
   });
+
+  function consentedFor(
+    consentProvider: string | null,
+    chosen: string | null
+  ): UserLocalsReturn {
+    return {
+      ...consentedLocals,
+      data: {
+        ...consentedLocals.data!,
+        user: {
+          ...consentedLocals.data!.user!,
+          chat_consent_provider: consentProvider,
+        },
+        aiProviders: { offered: ['anthropic', 'openai'], chosen },
+      },
+    } as UserLocalsReturn;
+  }
+
+  it('asks again and names OpenAI when the consent was for Anthropic and OpenAI is chosen', () => {
+    mockUseUserLocals.mockReturnValue(consentedFor('anthropic', 'openai'));
+
+    renderChatPanel();
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Chat sends your messages to OpenAI',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Anthropic', 'anthropic', 'anthropic'],
+    ['Anthropic with no choice', 'anthropic', null],
+    ['OpenAI', 'openai', 'openai'],
+  ])(
+    'does not ask again when the consent covers the chosen provider (%s)',
+    (_label, consentProvider, chosen) => {
+      mockUseUserLocals.mockReturnValue(consentedFor(consentProvider, chosen));
+
+      renderChatPanel();
+
+      expect(
+        screen.queryByRole('heading', { name: /Chat sends your messages to/ })
+      ).not.toBeInTheDocument();
+    }
+  );
 });
 
 describe('ChatPanel — template selector', () => {

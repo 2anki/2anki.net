@@ -160,7 +160,7 @@
     "saveFailed": "无法保存你的选择。请检查网络连接后再试一次。",
     "detail": {
       "anthropic": "由 Anthropic 提供。在美国处理。",
-      "openai": "由 OpenAI 提供。在美国处理。",
+      "openai": "由 OpenAI 提供。",
       "gemini": "由 Google 提供。在 Google 遍布全球的数据中心处理。",
       "mistral": "由 Mistral AI 提供。在 Mistral AI 的服务器上处理。"
     }

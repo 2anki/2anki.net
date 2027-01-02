@@ -81,7 +81,7 @@ describe('aiProviderPickerShown', () => {
 });
 
 describe('AiProviderPicker', () => {
-  it('lists each offered provider with its company and where data is processed, Anthropic chosen by default', () => {
+  it('lists each offered provider with its company, Anthropic chosen by default', () => {
     renderPicker(TWO_OFFERED);
 
     expect(
@@ -91,9 +91,7 @@ describe('AiProviderPicker', () => {
       'aria-checked',
       'false'
     );
-    expect(
-      screen.getByText('Made by OpenAI. Processed in the United States.')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Made by OpenAI.')).toBeInTheDocument();
     expect(screen.queryByText(/Gemini|Mistral/)).toBeNull();
     expect(screen.queryByText(/\$|per card/i)).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent(

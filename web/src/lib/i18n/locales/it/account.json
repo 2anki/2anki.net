@@ -161,7 +161,7 @@
     "saveFailed": "Non è stato possibile salvare la tua scelta. Controlla la connessione e riprova.",
     "detail": {
       "anthropic": "Di Anthropic. Elaborato negli Stati Uniti.",
-      "openai": "Di OpenAI. Elaborato negli Stati Uniti.",
+      "openai": "Di OpenAI.",
       "gemini": "Di Google. Elaborato nei data center di Google in tutto il mondo.",
       "mistral": "Di Mistral AI. Elaborato sui server di Mistral AI."
     }

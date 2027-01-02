@@ -74,3 +74,21 @@ describe('AI provider refusal copy', () => {
     });
   });
 });
+
+describe('account page OpenAI line', () => {
+  it.each([...SUPPORTED_LANGUAGES])(
+    '%s names the maker and no processing region',
+    (lang) => {
+      const anthropicLine = valueAt(lang, 'account', [
+        'aiProvider',
+        'detail',
+        'anthropic',
+      ]);
+      const makerSentence = /^[^.。]*[.。]/.exec(anthropicLine)?.[0] ?? '';
+
+      expect(valueAt(lang, 'account', ['aiProvider', 'detail', 'openai'])).toBe(
+        makerSentence.replace('Anthropic', 'OpenAI')
+      );
+    }
+  );
+});

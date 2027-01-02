@@ -161,7 +161,7 @@
     "saveFailed": "Je keuze kon niet worden opgeslagen. Controleer je verbinding en probeer het opnieuw.",
     "detail": {
       "anthropic": "Gemaakt door Anthropic. Verwerkt in de Verenigde Staten.",
-      "openai": "Gemaakt door OpenAI. Verwerkt in de Verenigde Staten.",
+      "openai": "Gemaakt door OpenAI.",
       "gemini": "Gemaakt door Google. Verwerkt in de datacenters van Google over de hele wereld.",
       "mistral": "Gemaakt door Mistral AI. Verwerkt op de servers van Mistral AI."
     }

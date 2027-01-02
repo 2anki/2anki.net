@@ -31,6 +31,7 @@ interface GetUserLocalsResponse {
     email_verified?: boolean;
     signup_country?: string | null;
     chat_consent_at?: string | null;
+    chat_consent_provider?: string | null;
     created_at?: string | null;
     onboarded_at?: string | null;
     disposable_email?: boolean;

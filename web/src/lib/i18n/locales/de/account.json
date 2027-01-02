@@ -161,7 +161,7 @@
     "saveFailed": "Deine Wahl konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es noch einmal.",
     "detail": {
       "anthropic": "Von Anthropic. Verarbeitet in den USA.",
-      "openai": "Von OpenAI. Verarbeitet in den USA.",
+      "openai": "Von OpenAI.",
       "gemini": "Von Google. Verarbeitet in Googles Rechenzentren weltweit.",
       "mistral": "Von Mistral AI. Verarbeitet auf den Servern von Mistral AI."
     }

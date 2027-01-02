@@ -990,10 +990,13 @@ class UsersRepository {
       .update({ signup_country: country });
   }
 
-  setChatConsentAt(userId: number): Promise<void> {
+  setChatConsent(userId: number, provider: string): Promise<void> {
     return this.database(this.table)
       .where({ id: userId })
-      .update({ chat_consent_at: this.database.fn.now() })
+      .update({
+        chat_consent_at: this.database.fn.now(),
+        chat_consent_provider: provider,
+      })
       .then(() => undefined);
   }
 

@@ -6,7 +6,7 @@ import ChatDeckController from '../controllers/ChatDeckController';
 import ConversationsController from '../controllers/ConversationsController';
 import TagCardsController from '../controllers/TagCardsController';
 import { ChatUseCase } from '../usecases/chat/ChatUseCase';
-import { SetChatConsentUseCase } from '../usecases/chat/SetChatConsentUseCase';
+import { createSetChatConsentUseCase } from '../usecases/chat/SetChatConsentUseCase';
 import { ChatDeckUseCase } from '../usecases/chat/ChatDeckUseCase';
 import { ConversationsUseCase } from '../usecases/chat/ConversationsUseCase';
 import { DeleteAllConversationsUseCase } from '../usecases/chat/DeleteAllConversationsUseCase';
@@ -51,7 +51,7 @@ const ChatRouter = () => {
     storage
   );
   const controller = new ChatController(useCase);
-  const consentUseCase = new SetChatConsentUseCase(usersRepo);
+  const consentUseCase = createSetChatConsentUseCase(db);
   const consentController = new ChatConsentController(consentUseCase);
   const deckUseCase = new ChatDeckUseCase(usersRepo);
   const deckController = new ChatDeckController(deckUseCase);

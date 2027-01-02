@@ -35,7 +35,10 @@ import {
 import styles from './ChatPanel.module.css';
 import { TemplateSelector } from './TemplateSelector';
 import { isImeComposing } from '../../lib/keyboard/isImeComposing';
-import { aiProviderCompany } from '../../lib/aiProvider/aiProviders';
+import {
+  aiProviderCompany,
+  sameAiProvider,
+} from '../../lib/aiProvider/aiProviders';
 
 export interface ChatCard {
   front: string;
@@ -707,7 +710,12 @@ export default function ChatPanel({
   const { t, i18n } = useTranslation('chat');
   const { data: userLocals, refetch: refetchUserLocals } = useUserLocals();
   const paying = userLocals == null || isPayingUser(userLocals.locals);
-  const hasConsented = userLocals?.user?.chat_consent_at != null;
+  const hasConsented =
+    userLocals?.user?.chat_consent_at != null &&
+    sameAiProvider(
+      userLocals.user.chat_consent_provider,
+      userLocals.aiProviders?.chosen
+    );
   const [showConsentModal, setShowConsentModal] = useState(false);
   const [userDismissedConsent, setUserDismissedConsent] = useState(false);
 

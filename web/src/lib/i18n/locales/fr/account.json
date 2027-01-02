@@ -161,7 +161,7 @@
     "saveFailed": "Impossible d’enregistrer ton choix. Vérifie ta connexion et réessaie.",
     "detail": {
       "anthropic": "Conçu par Anthropic. Traité aux États-Unis.",
-      "openai": "Conçu par OpenAI. Traité aux États-Unis.",
+      "openai": "Conçu par OpenAI.",
       "gemini": "Conçu par Google. Traité dans les centres de données de Google dans le monde entier.",
       "mistral": "Conçu par Mistral AI. Traité sur les serveurs de Mistral AI."
     }
