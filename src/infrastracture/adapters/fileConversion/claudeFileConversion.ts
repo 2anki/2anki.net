@@ -6,6 +6,7 @@ import {
 } from '../../../lib/claude/aiSpendGuard';
 import { ClaudeRefusalError } from '../../../lib/claude/ClaudeService';
 import { carryClaudeApiMarker } from '../../../lib/errors/claudeApiError';
+import { AiProviderUnavailableError } from '../../../lib/claude/providers/AiProviderUnavailableError';
 import type {
   CardModelProvider,
   CardModelStop,
@@ -100,7 +101,8 @@ export async function convertWithClaude(
         } catch (error) {
           if (
             error instanceof FileConversionError ||
-            error instanceof ClaudeRefusalError
+            error instanceof ClaudeRefusalError ||
+            error instanceof AiProviderUnavailableError
           ) {
             throw error;
           }

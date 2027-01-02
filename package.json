@@ -88,6 +88,7 @@
     "morgan": "^1.11.0",
     "multer": "^2.0.1",
     "nodemailer": "^11.1.0",
+    "openai": "^7.83.0",
     "p-limit": "^7.3.0",
     "parse5": "^7.3.0",
     "pdf-parse": "1.1.1",

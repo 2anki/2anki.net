@@ -49,3 +49,21 @@ describe('where the server talks to Anthropic outside the provider interface', (
     ).toEqual(['src/lib/claude/aiPreview.ts']);
   });
 });
+
+describe('where the server talks to OpenAI', () => {
+  it('builds the OpenAI provider only through resolveCardModelProvider', () => {
+    expect(
+      filesOutsideProvidersMatching(/createOpenAICardModelProvider\s*\(/)
+    ).toEqual([]);
+  });
+
+  it('constructs the OpenAI client only inside the providers', () => {
+    expect(filesOutsideProvidersMatching(/new OpenAI\s*\(/)).toEqual([]);
+  });
+
+  it('calls the Responses API only inside the providers', () => {
+    expect(
+      filesOutsideProvidersMatching(/\.responses\.(create|stream)\s*\(/)
+    ).toEqual([]);
+  });
+});

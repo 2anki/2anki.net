@@ -1,6 +1,7 @@
 export interface ModelPricing {
   inputPerMillion: number;
   outputPerMillion: number;
+  cacheReadPerMillion?: number;
 }
 
 export interface ClaudeUsage {
@@ -20,9 +21,17 @@ const MODEL_PRICES = new Map<string, ModelPricing>([
   ['claude-sonnet-4-5', { inputPerMillion: 3, outputPerMillion: 15 }],
   ['claude-sonnet-5', { inputPerMillion: 2, outputPerMillion: 10 }],
   ['claude-haiku-4-5', { inputPerMillion: 1, outputPerMillion: 5 }],
+  // https://developers.openai.com/api/docs/pricing, 2027-01-02. A 30-minute
+  // cache write is 1.25x input on both, as on Anthropic; gpt-6.2-sol reads its
+  // cache at 0.05x input, not the 0.1x the other models get.
+  [
+    'gpt-6.2-sol',
+    { inputPerMillion: 2, outputPerMillion: 10, cacheReadPerMillion: 0.1 },
+  ],
+  ['gpt-6-luna', { inputPerMillion: 0.1, outputPerMillion: 0.5 }],
 ]);
 
-const DATED_SNAPSHOT_SUFFIX = /-\d{8}$/;
+const DATED_SNAPSHOT_SUFFIX = /-(\d{8}|\d{4}-\d{2}-\d{2})$/;
 
 const CACHE_READ_DISCOUNT = 0.1;
 const CACHE_WRITE_PREMIUM = 1.25;
@@ -48,7 +57,9 @@ export function computeUsageCostUsd(
   const cost =
     input * pricing.inputPerMillion +
     output * pricing.outputPerMillion +
-    cacheRead * pricing.inputPerMillion * CACHE_READ_DISCOUNT +
+    cacheRead *
+      (pricing.cacheReadPerMillion ??
+        pricing.inputPerMillion * CACHE_READ_DISCOUNT) +
     cacheWrite * pricing.inputPerMillion * CACHE_WRITE_PREMIUM;
   return Math.round(cost * 10_000) / 10_000;
 }

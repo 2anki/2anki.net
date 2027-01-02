@@ -19,6 +19,7 @@ import {
   aiProviderSubjectOf,
   resolveCardModelProvider,
 } from './providers/resolveCardModelProvider';
+import { AiProviderUnavailableError } from './providers/AiProviderUnavailableError';
 import {
   AiCreditsExhaustedError,
   assertAiBudget,
@@ -1197,7 +1198,7 @@ async function generateDeckInfoFromChunk(
 
   console.log('[Claude] Sending request to Claude API', {
     requestId,
-    model: CONVERSION_MODEL,
+    model: provider.cardModel,
     promptBytes,
     maxTokens: CHUNK_MAX_TOKENS,
     mediaFilesCount: availableMediaFiles.length,
@@ -1464,9 +1465,9 @@ interface ChunkUsage {
   cache_read_input_tokens: number;
 }
 
-function computeCostUsd(usages: ChunkUsage[]): number {
+function computeCostUsd(usages: ChunkUsage[], model: string): number {
   const cost = usages.reduce(
-    (sum, u) => sum + computeUsageCostUsd(CONVERSION_MODEL, u),
+    (sum, u) => sum + computeUsageCostUsd(model, u),
     0
   );
   return Math.round(cost * 10_000) / 10_000;
@@ -1943,6 +1944,14 @@ async function runChunks(
     throw new AiCreditsTrippedWithSalvage(decksBeforeTrip(settled));
   }
 
+  const providerRefusal = settled.find(
+    (r) =>
+      r.status === 'rejected' && r.reason instanceof AiProviderUnavailableError
+  );
+  if (succeeded.length === 0 && providerRefusal?.status === 'rejected') {
+    throw providerRefusal.reason;
+  }
+
   const decks = succeeded.flat();
   const nothingToShip = succeeded.length === 0 || totalCardCount(decks) === 0;
   if (nothingToShip && refusalAmong(settled)) {
@@ -2196,7 +2205,7 @@ async function generateDocumentDeckInfo(
       comprehensive: options?.comprehensive,
       isPaying: options?.isPaying,
       provider: provider.id,
-      model: CONVERSION_MODEL,
+      model: provider.cardModel,
       promptVersion: PROMPT_VERSION,
       documentDeckName,
     },
@@ -2336,7 +2345,7 @@ async function generateDeckInfoUncached(
     const deckInfo = result.deckInfo;
     const elapsedMs = Date.now() - t0;
     const cardCount = totalCardCount(deckInfo);
-    const costUsd = computeCostUsd(result.usages);
+    const costUsd = computeCostUsd(result.usages, provider.cardModel);
     console.log('[Claude] All chunks done (floor v1)', {
       documentId: attribution.documentId,
       totalDecks: deckInfo.length,
