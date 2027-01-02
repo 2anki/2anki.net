@@ -1,0 +1,21 @@
+import type Anthropic from '@anthropic-ai/sdk';
+
+import { createAnthropicCardModelProvider } from './anthropicCardModel';
+import type {
+  CardModelProvider,
+  CardModelProviderId,
+} from './CardModelProvider';
+import { createOpenAICardModelProvider } from './openaiCardModel';
+import { getOpenAIClient } from './openaiClient';
+
+export type CardModelProviderBuilder = (
+  anthropic: Anthropic
+) => CardModelProvider;
+
+export const BUILT_CARD_MODEL_PROVIDERS = new Map<
+  CardModelProviderId,
+  CardModelProviderBuilder
+>([
+  ['anthropic', createAnthropicCardModelProvider],
+  ['openai', () => createOpenAICardModelProvider(getOpenAIClient())],
+]);

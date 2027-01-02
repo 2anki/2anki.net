@@ -50,6 +50,10 @@ vi.mock('../data_layer/AiUsageMetricsRepository', async (importActual) =>
   )
 );
 
+vi.mock('../data_layer/createJobCancelReader', () => ({
+  createJobCancelReader: () => () => Promise.resolve(false),
+}));
+
 vi.mock('./events/eventsSinkInstance', async () =>
   (await import('../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
 );
@@ -73,7 +77,20 @@ import {
 } from '../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
 import { aiBudgetEdge, resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
-import { storedAiProviderChoices } from '../test/fakes/aiProviderChoices';
+import {
+  storedAccountEmails,
+  storedAiProviderChoices,
+} from '../test/fakes/aiProviderChoices';
+import {
+  fakeProviderCalls,
+  onlyBuiltProviders,
+  restoreBuiltProviders,
+} from '../test/fakes/builtCardModelProviders';
+import {
+  REJECTED_400,
+  captureProviderRequests,
+} from '../test/fakes/providerRequests';
+import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProviderUnavailableError';
 import { track } from './events/track';
 import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
@@ -261,4 +278,85 @@ describe('an upload from an owner whose stored AI provider is not offered', () =
       expect(mockStreamFn).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('an upload from the ops owner who picked a built provider with its flag off', () => {
+  beforeEach(() => {
+    resetAiBudgetEdge();
+    mockStreamFn.mockReset();
+    mockCreateFn.mockReset();
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    onlyBuiltProviders('anthropic', 'openai');
+    storedAiProviderChoices.set(OWNER, 'openai');
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    for (const method of ['info', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation(() => {});
+    }
+  });
+
+  afterEach(() => {
+    restoreBuiltProviders();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    __resetFeatureFlagModuleForTests();
+  });
+
+  it.each<{ fileName: string; body: Record<string, string>; call: string }>([
+    {
+      fileName: 'notes.md',
+      body: { 'claude-ai-flashcards': 'true' },
+      call: 'openai.writeChunkCards',
+    },
+    { fileName: 'slide.png', body: {}, call: 'openai.readPhoto' },
+  ])(
+    'sends $fileName to that provider, never Anthropic',
+    async ({ fileName, body, call }) => {
+      await upload({ subscriber: true }, fileName, body);
+
+      await vi.waitFor(
+        () => expect([...new Set(fakeProviderCalls)]).toEqual([call]),
+        { timeout: 15_000 }
+      );
+      expect(mockStreamFn).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+    },
+    20_000
+  );
+
+  it.each<{ fileName: string; body: Record<string, string> }>([
+    { fileName: 'notes.md', body: { 'claude-ai-flashcards': 'true' } },
+    { fileName: 'slide.png', body: {} },
+  ])(
+    'sends $fileName to OpenAI itself, never Anthropic',
+    async ({ fileName, body }) => {
+      restoreBuiltProviders();
+      const requests = captureProviderRequests(REJECTED_400);
+
+      await upload({ subscriber: true }, fileName, body);
+
+      await vi.waitFor(() => expect(requests.openai.requests).toHaveLength(1), {
+        timeout: 15_000,
+      });
+      expect(requests.elsewhere).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+    },
+    20_000
+  );
+
+  it('refuses the same upload from any other account before any request', async () => {
+    restoreBuiltProviders();
+    storedAccountEmails.set(OWNER, 'learner@example.com');
+    const requests = captureProviderRequests();
+
+    const { res } = await upload({ subscriber: true }, 'notes.md', {
+      'claude-ai-flashcards': 'true',
+    });
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
+    expect(mockStreamFn).not.toHaveBeenCalled();
+    expect(mockCreateFn).not.toHaveBeenCalled();
+  });
 });

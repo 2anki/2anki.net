@@ -23,7 +23,7 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import OpsRouter from './OpsRouter';
-import { OPS_OWNER_EMAIL } from './middleware/RequireOpsAccess';
+import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
 import { HeardAboutRepository } from '../data_layer/HeardAboutRepository';
 
 const SECRET = 'ops-heard-about-secret';

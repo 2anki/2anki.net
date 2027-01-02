@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import type { PassKind } from '../data_layer/UserPassRepository';
 import type { PlanSource } from '../routes/middleware/configureUserLocal';
-import { OPS_OWNER_EMAIL } from '../routes/middleware/RequireOpsAccess';
+import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
   coveredPopulations,

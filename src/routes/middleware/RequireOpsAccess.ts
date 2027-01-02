@@ -4,8 +4,7 @@ import AuthenticationService from '../../services/AuthenticationService';
 import TokenRepository from '../../data_layer/TokenRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
 import { getDatabase } from '../../data_layer';
-
-export const OPS_OWNER_EMAIL = 'alexander@alemayhu.com';
+import { isOpsOwnerEmail } from '../../lib/ops/opsOwner';
 
 const respondNotFound = (res: express.Response) => {
   res.status(404).end();
@@ -27,7 +26,7 @@ export const makeRequireOpsAccess = (authService: AuthenticationService) => {
       respondNotFound(res);
       return;
     }
-    if (user.email.toLowerCase() !== OPS_OWNER_EMAIL) {
+    if (!isOpsOwnerEmail(user.email)) {
       respondNotFound(res);
       return;
     }

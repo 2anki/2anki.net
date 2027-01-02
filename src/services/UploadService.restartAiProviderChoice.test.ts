@@ -79,7 +79,20 @@ import {
   resetAiBudgetEdge,
   spendEveryCredit,
 } from '../test/fakes/aiBudgetEdge';
-import { storedAiProviderChoices } from '../test/fakes/aiProviderChoices';
+import {
+  storedAccountEmails,
+  storedAiProviderChoices,
+} from '../test/fakes/aiProviderChoices';
+import {
+  fakeProviderCalls,
+  onlyBuiltProviders,
+  restoreBuiltProviders,
+} from '../test/fakes/builtCardModelProviders';
+import {
+  REJECTED_400,
+  captureProviderRequests,
+} from '../test/fakes/providerRequests';
+import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProviderUnavailableError';
 
 const OWNER = 47;
@@ -140,6 +153,9 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    restoreBuiltProviders();
     resetInProcessJobsForTesting();
     process.env.WORKSPACE_BASE = originalWorkspaceBase;
     fs.rmSync(workspaceBase, { recursive: true, force: true });
@@ -215,4 +231,53 @@ describe('a Claude restart for an owner whose stored AI provider is not offered'
       expect(mockStreamFn).not.toHaveBeenCalled();
     }
   );
+
+  it('restarts on a built provider for the ops owner while its flag is off', async () => {
+    resetAiBudgetEdge();
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    onlyBuiltProviders('anthropic', 'openai');
+    storedAiProviderChoices.set(OWNER, 'openai');
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+
+    const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+    expect(res.status).not.toHaveBeenCalledWith(409);
+    await vi.waitFor(
+      () =>
+        expect([...new Set(fakeProviderCalls)]).toEqual([
+          'openai.writeChunkCards',
+        ]),
+      { timeout: 15_000 }
+    );
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it('restarts on OpenAI itself for the ops owner while its flag is off', async () => {
+    resetAiBudgetEdge();
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    const requests = captureProviderRequests(REJECTED_400);
+
+    const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+    expect(res.status).toHaveBeenCalledWith(202);
+    await vi.waitFor(() => expect(requests.openai.requests).toHaveLength(1), {
+      timeout: 15_000,
+    });
+    expect(requests.elsewhere).toEqual([]);
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it('refuses any other account with the OpenAI key set and its flag off', async () => {
+    resetAiBudgetEdge();
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    storedAccountEmails.set(OWNER, 'learner@example.com');
+    const requests = captureProviderRequests();
+
+    const res = await restartAs({ subscriber: true }, giftReaderSpies());
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(requests).toMatchObject({ openai: { requests: [] }, elsewhere: [] });
+    expect(mockStreamFn).not.toHaveBeenCalled();
+  });
 });

@@ -36,7 +36,24 @@ import {
   spendEveryCredit,
 } from '../../test/fakes/aiBudgetEdge';
 import { track } from '../../services/events/track';
-import { storedAiProviderChoices } from '../../test/fakes/aiProviderChoices';
+import {
+  storedAccountEmails,
+  storedAiProviderChoices,
+} from '../../test/fakes/aiProviderChoices';
+import {
+  fakeProviderCalls,
+  onlyBuiltProviders,
+  restoreBuiltProviders,
+} from '../../test/fakes/builtCardModelProviders';
+import {
+  __resetFeatureFlagModuleForTests,
+  __setFeatureFlagDependencies,
+} from '../../lib/featureFlags/getFeatureFlag';
+import {
+  REJECTED_400,
+  captureProviderRequests,
+} from '../../test/fakes/providerRequests';
+import { OPS_OWNER_EMAIL } from '../../lib/ops/opsOwner';
 import { reservedCreditsFor } from '../../lib/claude/aiCredits/inflightReservations';
 import { AiProviderUnavailableError } from '../../lib/claude/providers/AiProviderUnavailableError';
 
@@ -196,6 +213,89 @@ describe('a zip of notes for Claude cards from an account that picked an AI prov
 
       expect(modelCalls).toEqual([]);
       expect(aiBudgetEdge.balanceReads).toBe(0);
+    }
+  );
+});
+
+describe('a zip from the ops owner who picked a built provider with its flag off', () => {
+  beforeEach(() => {
+    resetAiBudgetEdge();
+    modelCalls.length = 0;
+    vi.stubGlobal('fetch', vi.fn(fakeAnthropicEdge));
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test-zip-provider-choice');
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    __setFeatureFlagDependencies({
+      repository: {
+        getAll: () => Promise.resolve([]),
+        get: () => Promise.resolve(null),
+        set: () => Promise.resolve(null),
+      },
+    });
+    onlyBuiltProviders('anthropic', 'openai');
+    storedAiProviderChoices.set(USER, 'openai');
+    storedAccountEmails.set(USER, OPS_OWNER_EMAIL);
+    for (const method of ['log', 'info', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation(() => undefined);
+    }
+  });
+
+  afterEach(() => {
+    restoreBuiltProviders();
+    __resetFeatureFlagModuleForTests();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    {
+      name: 'notes for AI cards',
+      run: uploadZipOfNotesForClaudeCards,
+      call: 'openai.writeChunkCards',
+    },
+    {
+      name: 'image-quiz photos',
+      run: uploadZipOfQuizPhotos,
+      call: 'openai.convertFile',
+    },
+  ])('sends $name to that provider, never Anthropic', async ({ run, call }) => {
+    await Promise.allSettled([run()]);
+
+    expect([...new Set(fakeProviderCalls)]).toEqual([call]);
+    expect(modelCalls).toEqual([]);
+  });
+
+  it.each([
+    { name: 'notes for AI cards', run: uploadZipOfNotesForClaudeCards },
+    { name: 'image-quiz photos', run: uploadZipOfQuizPhotos },
+  ])('sends $name to OpenAI itself, never Anthropic', async ({ run }) => {
+    restoreBuiltProviders();
+    const requests = captureProviderRequests(REJECTED_400, REJECTED_400);
+
+    await Promise.allSettled([run()]);
+
+    expect(requests.openai.requests.length).toBeGreaterThan(0);
+    expect(requests.elsewhere).toEqual([]);
+    expect(modelCalls).toEqual([]);
+  });
+
+  it.each([
+    { name: 'notes for AI cards', run: uploadZipOfNotesForClaudeCards },
+    { name: 'image-quiz photos', run: uploadZipOfQuizPhotos },
+  ])(
+    'refuses $name of any other account before any request',
+    async ({ run }) => {
+      restoreBuiltProviders();
+      storedAccountEmails.set(USER, 'learner@example.com');
+      const requests = captureProviderRequests();
+
+      await expect(run()).rejects.toBeInstanceOf(AiProviderUnavailableError);
+
+      expect(requests).toMatchObject({
+        openai: { requests: [] },
+        elsewhere: [],
+      });
+      expect(modelCalls).toEqual([]);
     }
   );
 });
