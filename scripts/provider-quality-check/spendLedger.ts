@@ -41,9 +41,9 @@ export function worstCaseCallUsd(
 
 // openaiCardModel.ts retries a call up to its MAX_ATTEMPTS (3) inside one
 // writeChunkCards while no text has arrived, and each attempt is billed.
-export const PROVIDER_INNER_ATTEMPTS = new Map<string, number>([
-  ['openai', 3],
-]);
+// Importing it here would load the email service before cli.ts sets
+// DATABASE_URL, so spendLedger.attempts.test.ts keeps the two equal.
+export const PROVIDER_INNER_ATTEMPTS = new Map<string, number>([['openai', 3]]);
 
 export function providerCallHoldUsd(
   providerId: string,

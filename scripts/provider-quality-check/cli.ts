@@ -17,7 +17,7 @@ export interface CliOptions {
   fixtureIds?: string[];
   providerIds?: CardModelProviderId[];
   caps: SpendCaps;
-  outDir: string;
+  outDir?: string;
 }
 
 function list(value: string | undefined): string[] | undefined {
@@ -70,15 +70,18 @@ export function parseCliArgs(argv: string[]): CliOptions {
     fixtureIds: list(values.fixtures),
     providerIds: providerIds?.filter(isProviderId),
     caps: resolveSpendCaps(requested),
-    outDir: path.resolve(
-      values.out ??
-        fs.mkdtempSync(path.join(os.tmpdir(), 'provider-quality-check-'))
-    ),
+    outDir: values.out == null ? undefined : path.resolve(values.out),
   };
 }
 
 async function main(): Promise<number> {
-  const options = parseCliArgs(process.argv.slice(2));
+  const parsed = parseCliArgs(process.argv.slice(2));
+  const options = {
+    ...parsed,
+    outDir:
+      parsed.outDir ??
+      fs.mkdtempSync(path.join(os.tmpdir(), 'provider-quality-check-')),
+  };
   process.env.DATABASE_URL = UNREACHABLE_DATABASE;
   const { runQualityCheck } = await import('./run');
   const { cryptoRandomInt } = await import('./blinding');

@@ -4,7 +4,19 @@ import type {
   ChunkCardsRequest,
 } from '../../src/lib/claude/providers/CardModelProvider';
 import { computeUsageCostUsd } from '../../src/lib/claude/pricing';
-import { providerCallHoldUsd, type SpendLedger } from './spendLedger';
+import {
+  providerCallHoldUsd,
+  worstCaseCallUsd,
+  type SpendLedger,
+} from './spendLedger';
+
+export interface SendCount {
+  sends: number;
+}
+
+export interface QualityCheckProvider extends CardModelProvider {
+  countSends?: <T>(count: SendCount, work: () => Promise<T>) => Promise<T>;
+}
 
 export interface MeteredUsage {
   calls: number;
@@ -42,8 +54,16 @@ function requestChars(request: ChunkCardsRequest): number {
   );
 }
 
+function sendCalls<T>(
+  inner: QualityCheckProvider,
+  count: SendCount,
+  work: () => Promise<T>
+): Promise<T> {
+  return inner.countSends == null ? work() : inner.countSends(count, work);
+}
+
 export function meterProvider(
-  inner: CardModelProvider,
+  inner: QualityCheckProvider,
   ledger: SpendLedger
 ): MeteredProvider {
   const totals = emptyUsage();
@@ -51,26 +71,36 @@ export function meterProvider(
   async function writeChunkCards(
     request: ChunkCardsRequest
   ): Promise<CardModelReply> {
+    const chars = requestChars(request);
     const holdUsd = providerCallHoldUsd(
       inner.id,
       inner.cardModel,
-      requestChars(request),
+      chars,
+      request.maxTokens
+    );
+    const attemptUsd = worstCaseCallUsd(
+      inner.cardModel,
+      chars,
       request.maxTokens
     );
     const hold = ledger.hold(inner.id, holdUsd);
     totals.calls += 1;
+    const count: SendCount = { sends: 0 };
     let reply: CardModelReply;
     try {
-      reply = await inner.writeChunkCards(request);
+      reply = await sendCalls(inner, count, () =>
+        inner.writeChunkCards(request)
+      );
     } catch (error) {
-      totals.costUsd += holdUsd;
-      hold.settle(holdUsd);
+      const failedUsd = Math.max(holdUsd, count.sends * attemptUsd);
+      totals.costUsd += failedUsd;
+      hold.settle(failedUsd);
       throw error;
     }
-    const costUsd = computeUsageCostUsd(
-      reply.model ?? inner.cardModel,
-      reply.usage
-    );
+    const earlierSends = Math.max(0, count.sends - 1);
+    const costUsd =
+      computeUsageCostUsd(reply.model ?? inner.cardModel, reply.usage) +
+      earlierSends * attemptUsd;
     totals.inputTokens += reply.usage?.input_tokens ?? 0;
     totals.outputTokens += reply.usage?.output_tokens ?? 0;
     totals.cacheWriteTokens += reply.usage?.cache_creation_input_tokens ?? 0;

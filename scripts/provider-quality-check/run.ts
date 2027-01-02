@@ -7,14 +7,17 @@ import {
 } from '../../src/lib/claude/ClaudeService';
 import {
   CARD_MODEL_PROVIDER_IDS,
-  type CardModelProvider,
   type CardModelProviderId,
 } from '../../src/lib/claude/providers/CardModelProvider';
 import { blindFixture, type RandomInt } from './blinding';
 import { loadFixture, selectFixtures, type LoadedFixture } from './corpus';
 import { estimateRun } from './estimate';
 import type { Judge, JudgedCard } from './judge';
-import { meterProvider, type MeteredUsage } from './meteredProvider';
+import {
+  meterProvider,
+  type MeteredUsage,
+  type QualityCheckProvider,
+} from './meteredProvider';
 import { PROVIDER_KEY_ENV } from './providers';
 import type { Redactor } from './redact';
 import {
@@ -46,7 +49,7 @@ export interface RunOptions {
 
 export interface RunDeps {
   env: NodeJS.ProcessEnv;
-  providers: ReadonlyMap<CardModelProviderId, () => CardModelProvider>;
+  providers: ReadonlyMap<CardModelProviderId, () => QualityCheckProvider>;
   createJudge: (ledger: SpendLedger) => Judge;
   random: RandomInt;
   log: (line: string) => void;
@@ -77,8 +80,8 @@ const usd = (value: number) => `$${value.toFixed(2)}`;
 function choosePlayers(
   options: RunOptions,
   deps: RunDeps
-): { players: CardModelProvider[]; skipped: SkippedProvider[] } {
-  const players: CardModelProvider[] = [];
+): { players: QualityCheckProvider[]; skipped: SkippedProvider[] } {
+  const players: QualityCheckProvider[] = [];
   const skipped: SkippedProvider[] = [];
   for (const id of CARD_MODEL_PROVIDER_IDS) {
     const build = deps.providers.get(id);
