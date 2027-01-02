@@ -300,6 +300,12 @@ describe('an upload from an owner whose stored AI provider is not offered', () =
 });
 
 describe('an upload from the ops owner who picked a built provider with its flag off', () => {
+  const agreedToOpenAi = {
+    subscriber: true,
+    ai_provider: 'openai',
+    chat_consent_at: new Date('2026-12-20T10:00:00Z'),
+  };
+
   beforeEach(() => {
     resetAiBudgetEdge();
     mockStreamFn.mockReset();
@@ -335,7 +341,7 @@ describe('an upload from the ops owner who picked a built provider with its flag
   ])(
     'sends $fileName to that provider, never Anthropic',
     async ({ fileName, body, call }) => {
-      await upload({ subscriber: true }, fileName, body);
+      await upload(agreedToOpenAi, fileName, body);
 
       await vi.waitFor(
         () => expect([...new Set(fakeProviderCalls)]).toEqual([call]),
@@ -359,7 +365,7 @@ describe('an upload from the ops owner who picked a built provider with its flag
       restoreBuiltProviders();
       const requests = captureProviderRequests(REJECTED_400);
 
-      await upload({ subscriber: true }, fileName, body);
+      await upload(agreedToOpenAi, fileName, body);
 
       await vi.waitFor(() => expect(requests.openai.requests).toHaveLength(1), {
         timeout: 15_000,
@@ -591,7 +597,7 @@ describe('an upload that names the AI company the person agreed to', () => {
       how: 'named',
       stored: 'openai',
       extra: { 'ai-provider': 'openai' },
-      agreement: {},
+      agreement: agreedInChat('openai'),
     },
     {
       how: 'left out by the app',
@@ -603,7 +609,7 @@ describe('an upload that names the AI company the person agreed to', () => {
       how: 'named',
       stored: 'gemini',
       extra: { 'ai-provider': 'gemini' },
-      agreement: {},
+      agreement: agreedInChat('gemini'),
     },
     {
       how: 'left out by the app',
@@ -615,7 +621,7 @@ describe('an upload that names the AI company the person agreed to', () => {
       how: 'named',
       stored: 'mistral',
       extra: { 'ai-provider': 'mistral' },
-      agreement: {},
+      agreement: agreedInChat('mistral'),
     },
     {
       how: 'left out by the app',
@@ -647,6 +653,39 @@ describe('an upload that names the AI company the person agreed to', () => {
     { from: 'the app', locals: {}, body: { source: 'app' } },
     { from: 'the connector', locals: { mcp_auth: true }, body: {} },
   ];
+
+  it.each(['openai', 'gemini', 'mistral'])(
+    'asks for agreement and calls no model when a photo from the web names %s with no agreement',
+    async (stored) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const result = await upload(
+        { subscriber: true, ai_provider: stored, chat_consent_at: null },
+        'slide.png',
+        { 'ai-provider': stored }
+      );
+
+      expectNoAi(result);
+      expect(result.res.status).toHaveBeenCalledWith(409);
+      expect(result.res.json).toHaveBeenCalledWith({
+        code: 'consent_required',
+        message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+      });
+    }
+  );
+
+  it('sends a photo from the web that names OpenAI once the person agreed to it', async () => {
+    storedAiProviderChoices.set(OWNER, 'openai');
+
+    await upload({ subscriber: true, ...agreedInChat('openai') }, 'slide.png', {
+      'ai-provider': 'openai',
+    });
+
+    await vi.waitFor(
+      () => expect(fakeProviderCalls).toEqual(['openai.readPhoto']),
+      { timeout: 15_000 }
+    );
+  }, 20_000);
 
   it.each(
     singlePhotoSenders.flatMap((sender) =>

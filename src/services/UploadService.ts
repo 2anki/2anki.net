@@ -293,7 +293,6 @@ import {
   uploadAiSubjectOf,
   type AiProviderSubject,
 } from '../lib/claude/providers/resolveCardModelProvider';
-import { parseAiProviderId } from '../lib/claude/providers/aiProviderOffer';
 import { consentedChatProviderOf } from '../lib/claude/providers/chatConsent';
 import type { CardModelProviderId } from '../lib/claude/providers/CardModelProvider';
 import {
@@ -2270,9 +2269,7 @@ class UploadService {
           String(owner),
           paying,
           uploadAiSubjectOf(positiveId(owner), aiProvider),
-          sentAiProvider === undefined
-            ? consentedChatProviderOf(res.locals)
-            : parseAiProviderId(aiProvider)
+          consentedChatProviderOf(res.locals)
         );
       }
       if (isImageOnlyUpload(files)) {

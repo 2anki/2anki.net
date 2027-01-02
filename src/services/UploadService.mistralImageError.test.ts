@@ -137,7 +137,11 @@ async function uploadPhoto() {
   let status = 0;
   let json: unknown = null;
   const res = {
-    locals: { owner: OWNER },
+    locals: {
+      owner: OWNER,
+      ai_provider: 'mistral',
+      chat_consent_at: new Date('2026-12-20T10:00:00Z'),
+    },
     status: vi.fn((code: number) => {
       status = code;
       return res;

@@ -61,6 +61,16 @@ describe('AI consent copy names the chosen provider', () => {
   });
 });
 
+describe('AI consent buttons', () => {
+  describe.each(SUPPORTED_LANGUAGES)('%s', (lang) => {
+    it.each(['agree', 'toContinue'])('has modals.consent.%s', (key) => {
+      expect(
+        valueAt(lang, 'common', ['modals', 'consent', key]).trim()
+      ).not.toBe('');
+    });
+  });
+});
+
 describe('Word question copy when the provider changed', () => {
   it.each([...SUPPORTED_LANGUAGES])(
     '%s says nothing was sent, as elsewhere, and quotes the AI option',

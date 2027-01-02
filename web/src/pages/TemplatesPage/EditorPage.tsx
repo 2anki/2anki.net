@@ -575,6 +575,14 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
     await performModify(lastAttempt.instruction, lastAttempt.history);
   };
 
+  const handleDeclineConsent = () => {
+    setAskingConsent(false);
+    if (lastAttempt == null) return;
+    setChatHistory(lastAttempt.history);
+    setChatInput(lastAttempt.instruction);
+    setLastAttempt(null);
+  };
+
   const handleDownload = async () => {
     setDownloading(true);
     setSaveError(null);
@@ -616,7 +624,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
             setAskingConsent(false);
             void handleRetry();
           }}
-          onDismiss={() => setAskingConsent(false)}
+          onDismiss={handleDeclineConsent}
         />
       )}
       <Link to="/templates/" className={editorStyles.backLink}>

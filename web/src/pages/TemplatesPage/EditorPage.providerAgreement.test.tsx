@@ -211,4 +211,29 @@ describe('EditorPage when the person has not agreed to the AI provider on the ac
     );
     expect(urlsCalled(fetchMock)).toEqual(['/api/templates/ai/modify']);
   });
+
+  it('gives the instruction back to send again when the person declines the change', async () => {
+    const fetchMock = stubFetch(consentRequired(), consentRequired());
+    await askToChange();
+    await screen.findByRole('heading', { name: AGREE_HEADING });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Ask AI' })).toHaveValue(
+        'add a hint field'
+      )
+    );
+    expect(screen.queryByText('add a hint field')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(
+      await screen.findByRole('heading', { name: AGREE_HEADING })
+    ).toBeInTheDocument();
+    expect(urlsCalled(fetchMock)).toEqual([
+      '/api/templates/ai/modify',
+      '/api/templates/ai/modify',
+    ]);
+  });
 });
