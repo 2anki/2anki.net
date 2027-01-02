@@ -796,3 +796,90 @@ describe('ChatDeckUseCase.execute for a throwaway-email account', () => {
     expect(repo.getCardUsage).not.toHaveBeenCalled();
   });
 });
+
+describe('ChatDeckUseCase.execute on very long fields', () => {
+  const FIELD_LENGTH = 200_000;
+
+  function fill(unit: string, prefix = ''): string {
+    return prefix + unit.repeat(Math.ceil(FIELD_LENGTH / unit.length));
+  }
+
+  async function exportedCards(cards: ChatDeckCard[]) {
+    await buildDeckUseCase().execute({ ...OWNER, deckName: 'Long', cards });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    return configure.mock.calls[0][0][0].cards as {
+      name: string;
+      back: string;
+    }[];
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (CustomExporter as unknown as Mock).mockImplementation(function () {
+      return {
+        configure: vi.fn(),
+        save: vi.fn().mockResolvedValue(Buffer.from('apkg')),
+      };
+    });
+  });
+
+  it('formats fields packed with tag-like text in linear time', async () => {
+    const started = performance.now();
+    const cards = await exportedCards([
+      { front: fill('<P>(x): '), back: fill('(/[', '<P>(/[') },
+      { front: fill('<p x=', '<li x='), back: fill(' ') + fill('<p x=') },
+      {
+        front: fill('<P>(x): '),
+        back: '',
+        options: ['A', 'B', 'C', 'D'],
+        correctIndex: 0,
+        rationale: fill('<P>(x): '),
+      },
+    ]);
+    expect(performance.now() - started).toBeLessThan(3000);
+    expect(cards).toHaveLength(3);
+    expect(cards[0].name).toBe('<p>(x): </p>'.repeat(FIELD_LENGTH / 8));
+  });
+
+  it.each([
+    [
+      'a parameter list that ends inside the signature window',
+      `<ul><li><P>(${'a'.repeat(494)}) => a</li></ul>`,
+      `<ul><li>&lt;P&gt;(${'a'.repeat(494)}) =&gt; a</li></ul>`,
+    ],
+    [
+      'a parameter list that ends past the signature window',
+      `<ul><li><P>(${'a'.repeat(495)}) => a</li></ul>`,
+      `<ul><li><p>(${'a'.repeat(495)}) =&gt; a</p></li></ul>`,
+    ],
+    [
+      'a return type at the length limit',
+      `<ul><li><P>(x: P): ${'P'.repeat(198)} => x</li></ul>`,
+      `<ul><li>&lt;P&gt;(x: P): ${'P'.repeat(198)} =&gt; x</li></ul>`,
+    ],
+    [
+      'a return type past the length limit',
+      `<ul><li><P>(x: P): ${'P'.repeat(199)} => x</li></ul>`,
+      `<ul><li><p>(x: P): ${'P'.repeat(199)} =&gt; x</p></li></ul>`,
+    ],
+    [
+      'a regex default at the length limit',
+      `<ul><li><P>(x: P, re = /[)]${'a'.repeat(96)}/) => x</li></ul>`,
+      `<ul><li>&lt;P&gt;(x: P, re = /[)]${'a'.repeat(96)}/) =&gt; x</li></ul>`,
+    ],
+    [
+      'a regex default past the length limit',
+      `<ul><li><P>(x: P, re = /[)]${'a'.repeat(97)}/) => x</li></ul>`,
+      `<ul><li><p>(x: P, re = /[)]${'a'.repeat(97)}/) =&gt; x</p></li></ul>`,
+    ],
+    [
+      'a paragraph that opens a list item within the prefix limit',
+      `<ul><li>${' '.repeat(190)}<p>One</li></ul>`,
+      `<ul><li>${' '.repeat(190)}<p>One</p></li></ul>`,
+    ],
+  ])('reads %s', async (_label, front, name) => {
+    const [card] = await exportedCards([{ front, back: '' }]);
+    expect(card.name).toBe(name);
+  });
+});

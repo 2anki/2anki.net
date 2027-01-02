@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import CardPreview from './CardPreview';
+import CardText from './CardText';
 
 describe('Chat card formatting', () => {
   it('previews readings, entities, line breaks and emphasis on both sides', () => {
@@ -427,5 +428,51 @@ describe('Chat card formatting', () => {
     expect(container.querySelector('b')).toBeNull();
     expect(screen.getByText('<b>')).toBeInTheDocument();
     expect(screen.getByText('x < y')).toBeInTheDocument();
+  });
+
+  it('renders fields packed with tag-like text in linear time', () => {
+    const code = '<P>(x): '.repeat(25_000);
+    const started = performance.now();
+    const { container } = render(
+      <>
+        <CardText text={'<code>' + code + '</code>'} />
+        <CardText text={'<P>(/[' + '(/['.repeat(66_000)} />
+        <CardText text={'<li x=' + '<p x='.repeat(40_000)} />
+        <CardText text={' '.repeat(100_000) + '<p x='.repeat(20_000)} />
+      </>
+    );
+    expect(performance.now() - started).toBeLessThan(5000);
+    expect(container.querySelector('code')?.textContent).toBe(code);
+  });
+
+  it.each([
+    ['ends inside the signature window', 494, true],
+    ['ends past the signature window', 495, false],
+  ])('keeps a generic parameter list that %s', (_label, length, literal) => {
+    const line = '<P>(' + 'a'.repeat(length) + ') => a';
+    const { container } = render(
+      <CardText text={'<ul><li>' + line + '</li></ul>'} />
+    );
+    expect(container.textContent?.includes(line)).toBe(literal);
+  });
+
+  it.each([
+    ['a return type', '<P>(x: P): ' + 'P'.repeat(198) + ' => x', true],
+    ['a long return type', '<P>(x: P): ' + 'P'.repeat(199) + ' => x', false],
+    [
+      'a regex default',
+      '<P>(x: P, re = /[)]' + 'a'.repeat(96) + '/) => x',
+      true,
+    ],
+    [
+      'a long regex default',
+      '<P>(x: P, re = /[)]' + 'a'.repeat(97) + '/) => x',
+      false,
+    ],
+  ])('reads %s up to its length limit', (_label, line, literal) => {
+    const { container } = render(
+      <CardText text={'<ul><li>' + line + '</li></ul>'} />
+    );
+    expect(container.textContent?.includes(line)).toBe(literal);
   });
 });
