@@ -92,7 +92,11 @@ import {
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
-import { aiBudgetEdge, resetAiBudgetEdge } from '../test/fakes/aiBudgetEdge';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../test/fakes/aiBudgetEdge';
 import {
   storedAccountEmails,
   storedAiProviderChoices,
@@ -119,6 +123,10 @@ const noFeatureFlags: IFeatureFlagsRepository = {
 function mimetypeOf(name: string): string {
   if (name.endsWith('.pptx'))
     return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  if (name.endsWith('.docx'))
+    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (name.endsWith('.xlsx'))
+    return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   if (name.includes('.zip')) return 'application/zip';
   return 'text/html';
 }
@@ -406,6 +414,110 @@ describe('a zip from the app whose name hides its extension', () => {
       });
       expect(jobs.create).not.toHaveBeenCalled();
       expect(aiBudgetEdge.balanceReads).toBe(0);
+      expect(fakeProviderCalls).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('an Office document or zip from the app on a company not agreed', () => {
+  let workspaceBase: string;
+
+  beforeEach(() => {
+    resetAiBudgetEdge();
+    mockStreamFn.mockReset();
+    mockCreateFn.mockReset();
+    conversions.length = 0;
+    workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'app-office-'));
+    vi.stubEnv('WORKSPACE_BASE', workspaceBase);
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
+    vi.stubEnv('MISTRAL_API_KEY', 'test-mistral');
+    onlyBuiltProviders('anthropic', 'openai', 'gemini', 'mistral');
+    storedAiProviderChoices.delete(OWNER);
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    for (const method of ['info', 'warn', 'error', 'log'] as const) {
+      vi.spyOn(console, method).mockImplementation(() => {});
+    }
+  });
+
+  afterEach(() => {
+    restoreBuiltProviders();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    __resetFeatureFlagModuleForTests();
+    fs.rmSync(workspaceBase, { recursive: true, force: true });
+  });
+
+  const expectAgreementAsked = ({
+    res,
+    jobs,
+  }: Awaited<ReturnType<typeof upload>>) => {
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'consent_required',
+      message: AI_PROVIDER_CONSENT_REQUIRED_MESSAGE,
+    });
+    expect(jobs.create).not.toHaveBeenCalled();
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(conversions).toEqual([]);
+    expect(fakeProviderCalls).toEqual([]);
+    expect(mockStreamFn).not.toHaveBeenCalled();
+    expect(mockCreateFn).not.toHaveBeenCalled();
+  };
+
+  it.each(
+    otherCompanies.flatMap((stored) =>
+      ['notes.docx', 'sheet.xlsx'].map((file) => ({ stored, file }))
+    )
+  )(
+    'asks for agreement and calls no model when $file from the app goes to $stored',
+    async ({ stored, file }) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const result = await upload(
+        { subscriber: true },
+        file,
+        { source: 'app' },
+        { 'claude-ai-flashcards': 'true' }
+      );
+
+      expectAgreementAsked(result);
+    }
+  );
+
+  it.each(otherCompanies)(
+    'asks a free account with no credits or gift for agreement before anything runs on %s',
+    async (stored) => {
+      spendEveryCredit();
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const result = await upload(
+        {},
+        'notes.docx',
+        { source: 'app' },
+        { 'claude-ai-flashcards': 'true' }
+      );
+
+      expectAgreementAsked(result);
+    }
+  );
+
+  it.each(otherCompanies)(
+    'converts a free account zip with the image quiz on without AI and asks nothing on %s',
+    async (stored) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      const { res } = await upload(
+        {},
+        'photos.zip',
+        { source: 'app' },
+        { 'image-quiz-html-to-anki': 'true' }
+      );
+
+      expect(res.status).not.toHaveBeenCalledWith(409);
+      expect(conversions).toEqual([{ file: 'photos.zip', ai: false }]);
       expect(fakeProviderCalls).toEqual([]);
       expect(mockStreamFn).not.toHaveBeenCalled();
       expect(mockCreateFn).not.toHaveBeenCalled();
