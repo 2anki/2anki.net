@@ -11,10 +11,18 @@ vi.mock('../../lib/backend/api', () => ({
 import { post } from '../../lib/backend/api';
 const mockPost = post as ReturnType<typeof vi.fn>;
 
-function renderModal(onAccept = vi.fn(), onDismiss = vi.fn()) {
+function renderModal(
+  onAccept = vi.fn(),
+  onDismiss = vi.fn(),
+  providerName = 'Anthropic'
+) {
   return render(
     <MemoryRouter>
-      <ConsentModal onAccept={onAccept} onDismiss={onDismiss} />
+      <ConsentModal
+        onAccept={onAccept}
+        onDismiss={onDismiss}
+        providerName={providerName}
+      />
     </MemoryRouter>
   );
 }
@@ -38,6 +46,20 @@ describe('ConsentModal', () => {
     expect(
       screen.getByText(/Your messages and any files you attach go to Anthropic/)
     ).toBeInTheDocument();
+  });
+
+  it('names OpenAI in the heading and body when OpenAI is the chosen provider', () => {
+    renderModal(vi.fn(), vi.fn(), 'OpenAI');
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Chat sends your messages to OpenAI',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Your messages and any files you attach go to OpenAI/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Anthropic/)).not.toBeInTheDocument();
   });
 
   it('renders the primary Start chatting button', () => {

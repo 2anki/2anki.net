@@ -461,8 +461,7 @@ const UPLOAD_CODE_DEFAULTS: Partial<
   },
   ai_provider_unavailable: {
     title: "The AI provider you picked isn't available right now.",
-    detail:
-      'Nothing was sent and no credits were used. Pick another one on your account page.',
+    detail: 'No credits were used. Pick another one on your account page.',
   },
   ai_credits_exhausted: {
     title: "You're out of AI credits.",

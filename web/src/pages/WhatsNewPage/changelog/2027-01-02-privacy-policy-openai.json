@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-02-privacy-policy-openai",
+  "date": "2027-01-02",
+  "type": "fix",
+  "title": "The privacy policy lists OpenAI as an optional AI provider, used only if you pick it on your account page"
+}

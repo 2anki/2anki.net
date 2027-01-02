@@ -26,10 +26,10 @@ vi.mock('../../lib/hooks/useUserLocals', () => ({
 }));
 
 const SERVER_ENGLISH =
-  "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page.";
+  "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page.";
 
 const GERMAN_REFUSAL =
-  'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde nichts gesendet und kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.';
+  'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.';
 
 function refuseWithProviderUnavailable() {
   vi.stubGlobal(

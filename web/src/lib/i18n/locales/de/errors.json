@@ -190,7 +190,7 @@
     },
     "ai_provider_unavailable": {
       "title": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar.",
-      "detail": "Es wurde nichts gesendet und kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen."
+      "detail": "Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen."
     },
     "no_cards_generated": {
       "title": "Foto gelesen, aber nichts darin gefunden, woraus sich Karten machen lassen.",

@@ -18,7 +18,11 @@ describe('ConsentModal in German', () => {
   it('translates the heading and action buttons', () => {
     render(
       <MemoryRouter>
-        <ConsentModal onAccept={vi.fn()} onDismiss={vi.fn()} />
+        <ConsentModal
+          onAccept={vi.fn()}
+          onDismiss={vi.fn()}
+          providerName="Anthropic"
+        />
       </MemoryRouter>
     );
     expect(

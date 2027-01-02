@@ -9,11 +9,13 @@ import styles from './ConsentModal.module.css';
 interface ConsentModalProps {
   onAccept: () => void;
   onDismiss: () => void;
+  providerName: string;
 }
 
 export default function ConsentModal({
   onAccept,
   onDismiss,
+  providerName,
 }: Readonly<ConsentModalProps>) {
   const { t } = useTranslation();
   const [pending, setPending] = useState(false);
@@ -43,11 +45,13 @@ export default function ConsentModal({
       <div className={sharedStyles.modalCardNarrow}>
         <div className={sharedStyles.modalHeader}>
           <h2 id="consent-heading" className={sharedStyles.modalHeaderTitle}>
-            {t('modals.consent.title')}
+            {t('modals.consent.title', { provider: providerName })}
           </h2>
         </div>
         <div className={sharedStyles.modalBody}>
-          <p className={styles.body}>{t('modals.consent.body')}</p>
+          <p className={styles.body}>
+            {t('modals.consent.body', { provider: providerName })}
+          </p>
           {needsSignIn && (
             <p className={styles.body}>
               <Link to="/login">{t('modals.consent.signIn')}</Link>

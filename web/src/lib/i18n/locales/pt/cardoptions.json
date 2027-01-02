@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "Converter quizzes de imagem em HTML em cartões do Anki",
-      "description": "Usa OCR para extrair imagens e respostas de quizzes em HTML e transformá-los em cartões. Ao ativar, as imagens do seu arquivo vão para a API da Anthropic para escrever as perguntas."
+      "description": "Usa OCR para extrair imagens e respostas de quizzes em HTML e transformá-los em cartões. Ao ativar, as imagens do seu arquivo vão para a API da {{provider}} para escrever as perguntas."
     },
     "embed-images": {
       "label": "Incorporar imagens nos cartões",

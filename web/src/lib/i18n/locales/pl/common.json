@@ -835,8 +835,8 @@
   },
   "modals": {
     "consent": {
-      "title": "Czat wysyła Twoje wiadomości do Anthropic",
-      "body": "Twoje wiadomości i wszelkie załączone pliki trafiają do Anthropic, aby wygenerować odpowiedzi. Nie są używane do trenowania modeli.",
+      "title": "Czat wysyła Twoje wiadomości do {{provider}}",
+      "body": "Twoje wiadomości i wszelkie załączone pliki trafiają do {{provider}}, aby wygenerować odpowiedzi. Nie są używane do trenowania modeli.",
       "signIn": "Zaloguj się",
       "toChat": ", aby korzystać z czatu.",
       "start": "Zacznij rozmowę",

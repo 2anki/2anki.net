@@ -196,7 +196,7 @@
     },
     "ai_provider_unavailable": {
       "title": "Wybrany dostawca AI jest teraz niedostępny.",
-      "detail": "Nic nie zostało wysłane i nie zużyto kredytów. Wybierz innego na stronie konta."
+      "detail": "Nie zużyto kredytów. Wybierz innego na stronie konta."
     },
     "no_cards_generated": {
       "title": "Zdjęcie odczytane, ale nie ma na nim nic, z czego dałoby się zrobić karty.",

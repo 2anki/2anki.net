@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "将图片测验 HTML 转换为 Anki 卡片",
-      "description": "使用 OCR 从 HTML 测验中提取图片和答案，并转为卡片。开启后，你文件中的图片会发送到 Anthropic 的 API 来编写问题。"
+      "description": "使用 OCR 从 HTML 测验中提取图片和答案，并转为卡片。开启后，你文件中的图片会发送到 {{provider}} 的 API 来编写问题。"
     },
     "embed-images": {
       "label": "在卡片中嵌入图片",

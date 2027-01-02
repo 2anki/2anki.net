@@ -190,7 +190,7 @@
     },
     "ai_provider_unavailable": {
       "title": "De AI-aanbieder die je koos is nu niet beschikbaar.",
-      "detail": "Er is niets verstuurd en er is geen tegoed gebruikt. Kies een andere op je accountpagina."
+      "detail": "Er is geen tegoed gebruikt. Kies een andere op je accountpagina."
     },
     "no_cards_generated": {
       "title": "Foto gelezen, maar er staat niets in om kaarten van te maken.",

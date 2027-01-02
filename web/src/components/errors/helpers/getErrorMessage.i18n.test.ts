@@ -201,13 +201,13 @@ describe('classifyUploadError translated answers', () => {
       classifyUploadError({
         code: 'ai_provider_unavailable',
         message:
-          "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page.",
+          "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page.",
       })
     ).toEqual({
       title:
         'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar.',
       detail:
-        'Es wurde nichts gesendet und kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.',
+        'Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.',
     });
   });
 });

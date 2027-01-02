@@ -694,7 +694,7 @@ describe('ChatPanel — add tags feedback', () => {
 
     expect(
       await screen.findByText(
-        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+        "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page."
       )
     ).toBeInTheDocument();
     expect(
@@ -935,7 +935,7 @@ describe('ChatPanel', () => {
 
     expect(
       await screen.findByText(
-        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+        "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page."
       )
     ).toBeInTheDocument();
     expect(
@@ -1222,6 +1222,39 @@ describe('ChatPanel — consent modal dismissal', () => {
         })
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe('ChatPanel — consent modal names the chosen AI provider', () => {
+  function unconsentedLocalsChoosing(chosen: string | null) {
+    return {
+      ...unconsentedLocals,
+      data: {
+        ...unconsentedLocals.data!,
+        aiProviders: { offered: ['anthropic', 'openai'], chosen },
+      },
+    } as UserLocalsReturn;
+  }
+
+  beforeEach(() => {
+    mockPost.mockReset();
+    mockGet.mockResolvedValue({ used: 0, limit: 20 });
+  });
+
+  it.each([
+    ['no choice', 'Anthropic', null],
+    ['Anthropic chosen', 'Anthropic', 'anthropic'],
+    ['OpenAI chosen', 'OpenAI', 'openai'],
+  ])('with %s, the heading names %s', (_label, company, chosen) => {
+    mockUseUserLocals.mockReturnValue(unconsentedLocalsChoosing(chosen));
+
+    renderChatPanel();
+
+    expect(
+      screen.getByRole('heading', {
+        name: `Chat sends your messages to ${company}`,
+      })
+    ).toBeInTheDocument();
   });
 });
 
@@ -2044,7 +2077,7 @@ describe('ChatPanel — regenerate with attachments', () => {
     );
     expect(
       await screen.findByText(
-        "The AI provider you picked isn't available right now. Nothing was sent and no credits were used. Pick another one on your account page."
+        "The AI provider you picked isn't available right now. No credits were used. Pick another one on your account page."
       )
     ).toBeInTheDocument();
     expect(

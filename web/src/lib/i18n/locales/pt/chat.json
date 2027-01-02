@@ -69,7 +69,7 @@
     "regenerateUnanswered": "Sua última mensagem ainda não tem resposta, então os cartões acima não podem ser refeitos. Envie essa mensagem de novo primeiro.",
     "addTags": "Não foi possível adicionar as tags. Tente de novo.",
     "deckGenerate": "Não foi possível gerar o baralho. Tente de novo.",
-    "aiProviderUnavailable": "O provedor de IA que você escolheu não está disponível agora. Nada foi enviado e nenhum crédito foi usado. Escolha outro na página da sua conta."
+    "aiProviderUnavailable": "O provedor de IA que você escolheu não está disponível agora. Nenhum crédito foi usado. Escolha outro na página da sua conta."
   },
   "tags": {
     "success_one": "Tags adicionadas a {{count}} cartão",

@@ -75,7 +75,7 @@
     "regenerateUnanswered": "Twoja ostatnia wiadomość nie ma jeszcze odpowiedzi, więc nie można odtworzyć kart powyżej. Najpierw wyślij tę wiadomość ponownie.",
     "addTags": "Nie udało się dodać tagów. Spróbuj ponownie.",
     "deckGenerate": "Nie udało się wygenerować talii. Spróbuj ponownie.",
-    "aiProviderUnavailable": "Wybrany dostawca AI jest teraz niedostępny. Nic nie zostało wysłane i nie zużyto kredytów. Wybierz innego na stronie konta."
+    "aiProviderUnavailable": "Wybrany dostawca AI jest teraz niedostępny. Nie zużyto kredytów. Wybierz innego na stronie konta."
   },
   "tags": {
     "success_one": "Tagi dodane do {{count}} karty",

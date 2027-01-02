@@ -111,7 +111,7 @@
     },
     "image-quiz-html-to-anki": {
       "label": "画像クイズの HTML を Anki カードに変換",
-      "description": "OCR を使って HTML クイズから画像と答えを取り出し、カードにします。オンにすると、問題を書くためにファイル内の画像が Anthropic の API に送られます。"
+      "description": "OCR を使って HTML クイズから画像と答えを取り出し、カードにします。オンにすると、問題を書くためにファイル内の画像が {{provider}} の API に送られます。"
     },
     "embed-images": {
       "label": "カードに画像を埋め込む",

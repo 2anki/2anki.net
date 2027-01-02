@@ -385,6 +385,25 @@ describe('HomePage (anonymous)', () => {
     ).toBeVisible();
   });
 
+  it('names OpenAI as the writer in the no-toggles FAQ answer when the session carries an OpenAI choice', async () => {
+    vi.mocked(getUserLocals).mockResolvedValue({
+      ...SIGNED_OUT_LOCALS,
+      aiProviders: { offered: ['anthropic', 'openai'], chosen: 'openai' },
+    });
+    try {
+      renderHome();
+      openQuestion('My notes have no toggles or headings. Will it work?');
+
+      expect(
+        await screen.findByText(
+          /OpenAI's API reads the text in your file and writes the cards/
+        )
+      ).toBeVisible();
+    } finally {
+      vi.mocked(getUserLocals).mockResolvedValue(SIGNED_OUT_LOCALS);
+    }
+  });
+
   it('lists popular conversions linking the Notion pillar, PDF, and the hub', () => {
     renderHome();
     expect(

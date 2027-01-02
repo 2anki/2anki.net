@@ -190,7 +190,7 @@
     },
     "ai_provider_unavailable": {
       "title": "O provedor de IA que você escolheu não está disponível agora.",
-      "detail": "Nada foi enviado e nenhum crédito foi usado. Escolha outro na página da sua conta."
+      "detail": "Nenhum crédito foi usado. Escolha outro na página da sua conta."
     },
     "no_cards_generated": {
       "title": "Foto lida, mas não há nada nela para transformar em cartões.",

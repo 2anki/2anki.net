@@ -127,7 +127,9 @@ export function HomePage({
           <HomePlans pricesEnabled={signedOutKnown} />
           <HomeElsewhere />
         </div>
-        <HomeFaq />
+        <HomeFaq
+          providerName={aiProviderCompany(userLocals?.aiProviders?.chosen)}
+        />
       </div>
       <HomeLinks />
     </div>

@@ -748,8 +748,8 @@
   },
   "modals": {
     "consent": {
-      "title": "聊天会把你的消息发送给 Anthropic",
-      "body": "你的消息和你附加的任何文件都会发送给 Anthropic 以生成回复。它们不会用于训练模型。",
+      "title": "聊天会把你的消息发送给 {{provider}}",
+      "body": "你的消息和你附加的任何文件都会发送给 {{provider}} 以生成回复。它们不会用于训练模型。",
       "signIn": "登录",
       "toChat": "后即可聊天。",
       "start": "开始聊天",

@@ -35,6 +35,7 @@ import {
 import styles from './ChatPanel.module.css';
 import { TemplateSelector } from './TemplateSelector';
 import { isImeComposing } from '../../lib/keyboard/isImeComposing';
+import { aiProviderCompany } from '../../lib/aiProvider/aiProviders';
 
 export interface ChatCard {
   front: string;
@@ -1378,6 +1379,7 @@ export default function ChatPanel({
             setShowConsentModal(false);
             setUserDismissedConsent(true);
           }}
+          providerName={aiProviderCompany(userLocals?.aiProviders?.chosen)}
         />
       )}
       <div className={styles.container} data-hj-suppress>
