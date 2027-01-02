@@ -294,6 +294,25 @@ describe('Chat card formatting', () => {
     }
   );
 
+  it('distinguishes paragraphs starting with arrows from tuple return annotations', () => {
+    const tuple = '<P>(x: P): [Promise<p>, P] => [resolve(x), x]';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<div>Step 1<p>=> Step 2</p></div>',
+            back: '<ul><li>Cause<p>=> Effect</p></li></ul>',
+          },
+          { front: '<ul><li>' + tuple + '</li></ul>', back: 'Example' },
+        ]}
+      />
+    );
+    expect(screen.getByText('=> Step 2').firstChild?.nodeName).toBe('BR');
+    expect(screen.getByText('=> Effect').firstChild?.nodeName).toBe('BR');
+    expect(container.textContent).toContain(tuple);
+    expect(container.textContent).not.toContain('<p>=>');
+  });
+
   it('preserves lowercase returns independently and never absorbs the next list item', () => {
     const lines = [
       '(x: p): Promise<p> => resolve(x)',

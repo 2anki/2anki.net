@@ -58,37 +58,56 @@ function regexFitsParameter(text: string, slash: number): boolean {
   return false;
 }
 
-// A lowercase type argument can occur in any return annotation, with
-// or without a generic parameter list. Check it at the token itself.
-function isReturnArgument(text: string, index: number) {
-  if (!text.startsWith('<p>', index) || !/[\w$]/.test(text[index - 1] ?? ''))
-    return false;
-  const rest = text.slice(index + 3, index + 3 + SIGNATURE_WINDOW);
-  return /^[\s>[\]]*(?:[|&]\s*[\w$.]+\s*)?=>/.test(rest);
-}
-
-// Do not use an arrow in a later item or paragraph to classify this one.
-// This only examines the existing bounded return annotation.
-function arrowAfterParameters(tail: string): boolean {
+// Only an arrow in the same bounded annotation can complete a signature.
+// Structural tags (especially the next list item) start another example.
+function arrowAfterParameters(tail: string): string | null {
   const match = /^\s*(?::[^=\n]{1,200})?=>/.exec(tail);
-  if (!match) return false;
+  if (!match) return null;
   const annotation = match[0];
   if (/<\/|<(?:li|ul|ol|div|br|hr|wbr)(?=[\s/>])/i.test(annotation))
-    return false;
+    return null;
   for (const tag of annotation.matchAll(/<p(?=\s*\/?>|\s+[\w:.-]+\s*=)/gi)) {
     const index = tag.index;
-    if (isReturnArgument(annotation, index)) continue;
+    if (annotation[index + 2] !== '>') return null;
+    const attached = /[\w$]/.test(annotation[index - 1]);
+    const rest = annotation.slice(index + 3);
+    if (tag[0] === '<p') {
+      // A tuple can continue after Promise<p>, but a new paragraph such
+      // as Alpha<p>(B) must not borrow the next example's arrow.
+      if (
+        !attached ||
+        !/^\s*(?:=>|[>,;|&\]})?:.]|\[\s*\]|extends\b)/.test(rest)
+      )
+        return null;
+      continue;
+    }
     // Array<P> and nested callback types such as { id: <P>(v: P) => P }.
-    if (!annotation.startsWith('<P>', index)) return false;
-    if (/[\w$]/.test(annotation[index - 1])) continue;
+    if (attached) continue;
     const before = annotation.slice(0, index).trimEnd();
     if (
       !':|&<,([{'.includes(before[before.length - 1] ?? ' ') ||
-      !/^\s*\(/.test(annotation.slice(index + 3))
+      !/^\s*\(/.test(rest)
     )
-      return false;
+      return null;
   }
-  return true;
+  return annotation;
+}
+
+// Require the closing parameter list and the return annotation before
+// treating lowercase <p> as code. A paragraph may itself start with =>.
+function lowercaseTypeArguments(text: string) {
+  const result = new Set<number>();
+  if (!text.includes('<p>')) return result;
+  for (const close of text.matchAll(/\)(?=\s*:)/g)) {
+    const start = close.index + 1;
+    const annotation = arrowAfterParameters(
+      text.slice(start, start + SIGNATURE_WINDOW)
+    );
+    if (!annotation) continue;
+    for (const tag of annotation.matchAll(/<p>/g))
+      result.add(start + tag.index);
+  }
+  return result;
 }
 
 // An arrow must follow the balanced parameter list. A later example
@@ -130,7 +149,7 @@ function beginsArrowSignature(text: string, offset: number): boolean {
       depth++;
     } else if (ch === ')') {
       depth--;
-      if (depth === 0) return arrowAfterParameters(suffix.slice(i + 1));
+      if (depth === 0) return arrowAfterParameters(suffix.slice(i + 1)) != null;
     }
     if (!/\s/.test(ch)) previous = ch;
   }
@@ -141,6 +160,7 @@ function beginsArrowSignature(text: string, offset: number): boolean {
 // closing partner, or a void element such as <br>, needs HTML parsing.
 // This is a text preservation step, never the sanitizer.
 function protectLiteralAngles(text: string): string {
+  const typeArguments = lowercaseTypeArguments(text);
   const markup = new Set<number>();
   const implicitParagraphEnds = new Set<number>();
   let paragraph: number | undefined;
@@ -150,7 +170,6 @@ function protectLiteralAngles(text: string): string {
     const [token, slash, name] = match;
     const tag = name.toLowerCase();
     const index = match.index;
-    if (name === 'p' && isReturnArgument(text, index)) continue;
     // A comparison or type parameter in a code sample must not consume
     // the closing tag of its surrounding paragraph.
     const inCode =
@@ -176,10 +195,11 @@ function protectLiteralAngles(text: string): string {
     if (/^\s+[&|]/.test(suffix)) continue;
     const followsWord = /[\w$]/.test(text[index - 1] ?? '');
     const typeArgument =
-      /^[A-Z]/.test(name) &&
-      suffix.startsWith('>') &&
-      (followsWord ||
-        (name === 'P' && beginsArrowSignature(text, index + token.length)));
+      typeArguments.has(index) ||
+      (/^[A-Z]/.test(name) &&
+        suffix.startsWith('>') &&
+        (followsWord ||
+          (name === 'P' && beginsArrowSignature(text, index + token.length))));
     if (
       /^(br|hr|wbr)$/.test(tag) ||
       (!typeArgument && /^(img|input|link|meta|source|embed)$/.test(tag))

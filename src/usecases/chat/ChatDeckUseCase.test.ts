@@ -67,6 +67,32 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
     });
   });
 
+  it('distinguishes paragraphs starting with arrows from tuple return annotations', async () => {
+    const tuple = '<P>(x: P): [Promise<p>, P] => [resolve(x), x]';
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Examples',
+      cards: [
+        {
+          front: '<div>Step 1<p>=> Step 2</p></div>',
+          back: '<ul><li>Cause<p>=> Effect</p></li></ul>',
+        },
+        { front: '<ul><li>' + tuple + '</li></ul>', back: 'Example' },
+      ],
+    });
+    const configure = (CustomExporter as unknown as Mock).mock.results[0].value
+      .configure as Mock;
+    expect(configure.mock.calls[0][0][0].cards).toMatchObject([
+      {
+        name: '<div>Step 1<p>=&gt; Step 2</p></div>',
+        back: '<ul><li>Cause<p>=&gt; Effect</p></li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(x: P): [Promise&lt;p&gt;, P] =&gt; [resolve(x), x]</li></ul>',
+      },
+    ]);
+  });
+
   it('preserves lowercase returns independently and never absorbs the next list item', async () => {
     const lines = [
       '(x: p): Promise<p> => resolve(x)',
