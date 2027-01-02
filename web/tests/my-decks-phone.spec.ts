@@ -215,9 +215,15 @@ for (const width of [320, 375, 414]) {
           page.getByRole('cell', { name: /^Synthetic Dropbox deck/ })
         ).toBeVisible();
         if (plan.patreon || plan.autoSyncActive === true) {
-          await expect(
-            page.getByRole('button', { name: /Send to Anki/ }).first()
-          ).toBeVisible();
+          const send = page
+            .getByRole('button', { name: /Send to Anki/ })
+            .first();
+          await expect(send).toBeVisible();
+          await expect(send).toBeDisabled();
+          await expect(send).toHaveAttribute(
+            'title',
+            'Set up your Anki on the Ankify page first'
+          );
         }
 
         const actions = page.locator('table tbody tr').locator('a, button');
@@ -393,12 +399,13 @@ test.describe('My decks on desktop at 1280px', () => {
   test('keeps deck actions aligned with and without skipped cards', async ({
     page,
   }) => {
+    await page.addInitScript(() => localStorage.setItem('2anki-theme', 'dark'));
     const [done] = JOBS;
     await mockMyDecks(page, {
       plan: { patreon: true, subscriber: false },
       activeClient: true,
       jobs: [
-        done,
+        { ...done, title: 'Biology' },
         {
           ...done,
           id: 4,
@@ -413,7 +420,13 @@ test.describe('My decks on desktop at 1280px', () => {
     });
     await page.getByRole('button', { name: 'Accept all' }).click();
     const table = page.getByRole('table');
-    const report = table.getByRole('button', {
+    const checkbox = table
+      .getByRole('checkbox', { name: 'Select', exact: true })
+      .first();
+    await expect(checkbox).toHaveCSS('color-scheme', 'dark');
+    const name = page.getByText('Untitled', { exact: true });
+    const cell = table.getByRole('cell').filter({ has: name });
+    const report = cell.getByRole('button', {
       name: 'Conversion report 1 skipped',
     });
     await expect(report).toBeVisible();
@@ -423,6 +436,23 @@ test.describe('My decks on desktop at 1280px', () => {
     for (const width of [1280, 1024, 375]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await scrollOffsets(page)).toEqual({ document: 0, table: 0 });
+      const titleBox = await name.boundingBox();
+      const reportBox = await report.boundingBox();
+      if (!titleBox || !reportBox)
+        throw new Error('Missing deck name or report');
+      expect(reportBox.y).toBeGreaterThanOrEqual(
+        titleBox.y + titleBox.height - 1
+      );
+      const heights = await table
+        .getByRole('row')
+        .filter({ hasText: 'Conversion report' })
+        .evaluateAll((rows) =>
+          rows.map((row) => row.getBoundingClientRect().height)
+        );
+      expect(heights).toHaveLength(2);
+      expect(Math.abs(heights[0] - heights[1])).toBeLessThanOrEqual(1);
+
+      let rowCenters: number[] | undefined;
       for (const control of [
         table.getByRole('link', { name: 'Download', exact: true }),
         table.getByRole('link', { name: 'Preview', exact: true }),
@@ -430,10 +460,16 @@ test.describe('My decks on desktop at 1280px', () => {
         table.getByRole('button', { name: 'Delete', exact: true }),
       ]) {
         const positions = await control.evaluateAll((buttons) =>
-          buttons.map((button) => Math.round(button.getBoundingClientRect().x))
+          buttons.map((button) => {
+            const { x, y, height } = button.getBoundingClientRect();
+            return { x: Math.round(x), center: Math.round(y + height / 2) };
+          })
         );
         expect(positions).toHaveLength(3);
-        expect(new Set(positions).size).toBe(1);
+        expect(new Set(positions.map((p) => p.x)).size).toBe(1);
+        const centers = positions.map((p) => p.center);
+        rowCenters ??= centers;
+        expect(centers).toEqual(rowCenters);
       }
       for (const button of await send.all()) {
         const lines = await button.evaluate((element) => {
