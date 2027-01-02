@@ -155,6 +155,7 @@ describe('loose image-quiz photos from an account that picked OpenAI, when OpenA
       files: [photo('quiz-1.png'), photo('quiz-2.png')],
       settings: new CardOption({
         ...CardOption.LoadDefaultOptions(),
+        'ai-provider': 'openai',
         'image-quiz-html-to-anki': 'true',
       }),
       workspace,

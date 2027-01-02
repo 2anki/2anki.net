@@ -128,6 +128,7 @@ describe('an upload from an account that picked OpenAI after OpenAI stopped bein
       ],
       settings: new CardOption({
         ...CardOption.LoadDefaultOptions(),
+        'ai-provider': 'openai',
         'image-quiz-html-to-anki': 'true',
       }),
       workspace,

@@ -154,6 +154,7 @@ describe('retrying a locked PDF with AI flashcards on, from an account that pick
       true,
       new CardOption({
         ...CardOption.LoadDefaultOptions(),
+        'ai-provider': 'openai',
         'claude-ai-flashcards': 'true',
       }),
       workspace,

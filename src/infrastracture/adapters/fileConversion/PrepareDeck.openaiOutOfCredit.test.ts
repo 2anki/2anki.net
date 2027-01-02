@@ -99,6 +99,7 @@ function usageRecorded() {
 function claudeOn(): CardOption {
   return new CardOption({
     ...CardOption.LoadDefaultOptions(),
+    'ai-provider': 'openai',
     'claude-ai-flashcards': 'true',
   });
 }
@@ -275,6 +276,7 @@ describe('PrepareDeck: an OpenAI conversion that runs out of OpenAI credit partw
         ],
         settings: new CardOption({
           ...CardOption.LoadDefaultOptions(),
+          'ai-provider': 'openai',
           'claude-ai-flashcards': 'true',
           'image-quiz-html-to-anki': 'true',
         }),

@@ -115,6 +115,7 @@ describe('PrepareDeck: an image-quiz photo OpenAI read and charged, then OpenAI 
       })),
       settings: new CardOption({
         ...CardOption.LoadDefaultOptions(),
+        'ai-provider': 'openai',
         'claude-ai-flashcards': 'true',
         'image-quiz-html-to-anki': 'true',
       }),

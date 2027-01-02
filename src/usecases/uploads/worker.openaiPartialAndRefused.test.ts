@@ -181,6 +181,7 @@ describe('two HTML files with AI flashcards on, from an account that picked Open
       ],
       settings: new CardOption({
         ...CardOption.LoadDefaultOptions(),
+        'ai-provider': 'openai',
         'claude-ai-flashcards': 'true',
       }),
       workspace,
