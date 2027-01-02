@@ -115,13 +115,21 @@ function namesParameter(subject: string, outer: string) {
   // A regex default such as /\(/ can hide the opening parenthesis.
   // Recover the bounds from the masked window in that case.
   const recovered = lastParameters(maskParameterLiterals(source, 'mixed'));
-  return !!recovered && hasBinding(recovered.parameters, target);
+  if (recovered && hasBinding(recovered.parameters, target)) return true;
+  // A parenthesis may enclose the explanation itself. Retry the same
+  // window with prose apostrophes only when the two readings can differ.
+  if (!source.includes("'")) return false;
+  const prose = lastParameters(maskParameterLiterals(source, 'prose'));
+  return !!prose && hasBinding(prose.parameters, target);
 }
 
 // Only mask this bounded name lookup. Read complete tokens in order.
 // URLs can contain //, comments can separate = from a regex, and a
 // regex character class can itself contain comment delimiters.
-function maskParameterLiterals(source: string, context: 'code' | 'mixed') {
+function maskParameterLiterals(
+  source: string,
+  context: 'code' | 'mixed' | 'prose'
+) {
   const literal =
     /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|`(?:\\.|[^`\\])*`/y;
   const comment = /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*(?=[\r\n])/y;
@@ -145,8 +153,7 @@ function maskParameterLiterals(source: string, context: 'code' | 'mixed') {
     // A comment can hide the parameter boundary from the reverse scan.
     // In this forward scan, only count parentheses outside tokens.
     const apostrophe =
-      context === 'mixed' &&
-      depth === 0 &&
+      (context === 'prose' || (context === 'mixed' && depth === 0)) &&
       ch === "'" &&
       /\p{L}/u.test(source[i - 1] ?? '') &&
       /[\p{L}\s]/u.test(source[i + 1] ?? '');
