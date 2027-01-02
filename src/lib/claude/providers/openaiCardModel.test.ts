@@ -1,6 +1,7 @@
 import { vi, type Mock } from 'vitest';
 import OpenAI from 'openai';
 
+import { OPENAI_CARD_INSTRUCTIONS } from './openaiCardInstructions';
 import { createOpenAICardModelProvider } from './openaiCardModel';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import { isClaudeApiError } from '../../errors/claudeApiError';
@@ -154,7 +155,7 @@ describe('the OpenAI card model provider', () => {
     });
 
     expect(edge.requests[0]).toMatchObject({
-      instructions: 'Write cards.',
+      instructions: `Write cards.\n\n${OPENAI_CARD_INSTRUCTIONS}`,
       max_output_tokens: 32768,
       stream: true,
       input: [

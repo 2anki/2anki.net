@@ -18,6 +18,7 @@ import type {
   ModelTurn,
   PageImage,
 } from './CardModelProvider';
+import { OPENAI_CARD_INSTRUCTIONS } from './openaiCardInstructions';
 import {
   isOpenAIOutOfCredit,
   isOutOfCreditResponseCode,
@@ -278,6 +279,7 @@ export function createOpenAICardModelProvider(
   return {
     id: 'openai',
     cardModel: OPENAI_CARD_MODEL,
+    cardInstructions: OPENAI_CARD_INSTRUCTIONS,
     isTransientError: isTransientOpenAIError,
 
     async writeChunkCards(request) {
@@ -290,7 +292,7 @@ export function createOpenAICardModelProvider(
       const response = await streamed(
         {
           model: OPENAI_MODELS.cards,
-          instructions: request.systemPrompt,
+          instructions: `${request.systemPrompt}\n\n${OPENAI_CARD_INSTRUCTIONS}`,
           input: userInput(content),
           max_output_tokens: request.maxTokens,
           reasoning,
