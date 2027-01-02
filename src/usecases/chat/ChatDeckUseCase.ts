@@ -262,29 +262,55 @@ function randomDeckId(): number {
 }
 
 const CLOZE_PATTERN = /\{\{c\d+::/;
-const CLOZE_REPLACE_PATTERN = /\{\{c\d+::([\s\S]*?)\}\}/g;
+const CLOZE_OPENER_AT = /\{\{c\d+::/y;
+const CLOZE_CLOSER = '}}';
 const BLANK_PATTERN = /_{2,}/;
 
 export function looksLikeCloze(front: string): boolean {
   return CLOZE_PATTERN.test(front);
 }
 
+// Linear replacement for /\{\{c\d+::([\s\S]*?)\}\}/g: the lazy regex rescans to
+// the end of the text from every unclosed opener, which is quadratic.
+function replaceClozeSpans(
+  text: string,
+  replace: (answer: string) => string
+): string {
+  let result = '';
+  let copied = 0;
+  let search = 0;
+  while (search < text.length) {
+    const start = text.indexOf('{{c', search);
+    if (start === -1) break;
+    CLOZE_OPENER_AT.lastIndex = start;
+    if (!CLOZE_OPENER_AT.test(text)) {
+      search = start + 1;
+      continue;
+    }
+    const answerStart = CLOZE_OPENER_AT.lastIndex;
+    const close = text.indexOf(CLOZE_CLOSER, answerStart);
+    if (close === -1) break;
+    result +=
+      text.slice(copied, start) + replace(text.slice(answerStart, close));
+    copied = close + CLOZE_CLOSER.length;
+    search = copied;
+  }
+  return result + text.slice(copied);
+}
+
 const MCQ_STEM_BLANK = '_____';
 
 export function stripClozeFromStem(front: string): string {
-  return front.replace(CLOZE_REPLACE_PATTERN, MCQ_STEM_BLANK);
+  return replaceClozeSpans(front, () => MCQ_STEM_BLANK);
 }
 
 export function normalizeBasicCard(card: ChatDeckCard): ChatDeckCard {
   if (!looksLikeCloze(card.front)) return card;
   const answers: string[] = [];
-  const front = card.front.replace(
-    CLOZE_REPLACE_PATTERN,
-    (_match, answer: string) => {
-      answers.push(answer.trim());
-      return '[...]';
-    }
-  );
+  const front = replaceClozeSpans(card.front, (answer) => {
+    answers.push(answer.trim());
+    return '[...]';
+  });
   return { ...card, front, back: answers.join(', ') };
 }
 

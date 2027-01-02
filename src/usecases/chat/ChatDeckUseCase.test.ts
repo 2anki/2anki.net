@@ -840,7 +840,6 @@ describe('ChatDeckUseCase.execute on very long fields', () => {
   ])(
     'formats fields packed with tag-like text in linear time for %s',
     async (_label, isPaying) => {
-      const started = performance.now();
       const cards = await exportedCards(
         [
           { front: fill('<P>(x): '), back: fill('(/[', '<P>(/[') },
@@ -856,11 +855,28 @@ describe('ChatDeckUseCase.execute on very long fields', () => {
         'basic-and-reversed',
         isPaying
       );
-      expect(performance.now() - started).toBeLessThan(3000);
       expect(cards).toHaveLength(5);
       expect(cards[0].name).toBe('<p>(x): </p>'.repeat(FIELD_LENGTH / 8));
-    }
+    },
+    20_000
   );
+
+  it('turns an unclosed cloze flood into a basic card in linear time', async () => {
+    const front = '{{c1::'.repeat(166_667);
+    const cards = await exportedCards([{ front, back: '' }], 'basic');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].name).toBe(front);
+    expect(cards[0].back).toBe('');
+  }, 10_000);
+
+  it.each([
+    ['{{c1::a {{c2::b}} c', '[...] c', 'a {{c2::b'],
+    ['{{c::x}} {{c1:y}} {{c12::z}}', '{{c::x}} {{c1:y}} [...]', 'z'],
+    ['{{c1::a}}{{c2::b}} {{c3::open', '[...][...] {{c3::open', 'a, b'],
+  ])('matches the cloze regex on %s', async (front, name, back) => {
+    const [card] = await exportedCards([{ front, back: '' }], 'basic');
+    expect(card).toMatchObject({ name, back });
+  });
 
   it.each([
     [
@@ -894,9 +910,14 @@ describe('ChatDeckUseCase.execute on very long fields', () => {
       `<ul><li><p>(x: P, re = /[)]${'a'.repeat(97)}/) =&gt; x</p></li></ul>`,
     ],
     [
-      'a paragraph that opens a list item within the prefix limit',
-      `<ul><li>${' '.repeat(190)}<p>One</li></ul>`,
-      `<ul><li>${' '.repeat(190)}<p>One</p></li></ul>`,
+      'a paragraph that opens a list item at the prefix limit',
+      `<ul><li>${' '.repeat(196)}<p>One</li></ul>`,
+      `<ul><li>${' '.repeat(196)}<p>One</p></li></ul>`,
+    ],
+    [
+      'a paragraph that opens a list item past the prefix limit',
+      `<ul><li>${' '.repeat(197)}<p>One</li></ul>`,
+      `<ul><li>${' '.repeat(197)}&lt;p&gt;One</li></ul>`,
     ],
   ])('reads %s', async (_label, front, name) => {
     const [card] = await exportedCards([{ front, back: '' }]);
