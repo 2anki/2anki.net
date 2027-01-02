@@ -13,7 +13,7 @@ const storedChoicesRepository: IAiProviderChoiceRepository = {
     storedAiProviderChoices.set(userId, provider);
     return Promise.resolve();
   },
-  getAccountEmail: (userId) =>
+  getAccount: (userId) =>
     Promise.resolve({
       email: storedAccountEmails.get(userId) ?? null,
       email_verified: !unconfirmedAccounts.has(userId),

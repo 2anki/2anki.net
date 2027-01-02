@@ -23,7 +23,7 @@ function accountWith(
   return {
     userId: 7,
     repository: {
-      getAccountEmail: (userId) => {
+      getAccount: (userId) => {
         emailReads.push(userId);
         return Promise.resolve({ email, email_verified: emailVerified });
       },

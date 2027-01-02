@@ -394,6 +394,7 @@ describe('an upload from the ops owner who picked a built provider with its flag
 
     const { res } = await upload({ subscriber: true }, 'notes.md', {
       'claude-ai-flashcards': 'true',
+      'ai-provider': 'openai',
     });
 
     expect(res.status).toHaveBeenCalledWith(409);

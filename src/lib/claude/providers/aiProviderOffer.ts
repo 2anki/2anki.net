@@ -24,7 +24,7 @@ export function parseAiProviderId(value: unknown): CardModelProviderId | null {
 
 export interface AiProviderAccount {
   userId: number;
-  repository: Pick<IAiProviderChoiceRepository, 'getAccountEmail'>;
+  repository: Pick<IAiProviderChoiceRepository, 'getAccount'>;
 }
 
 type OwnerCheck = () => Promise<boolean>;
@@ -32,9 +32,7 @@ type OwnerCheck = () => Promise<boolean>;
 function ownerCheckFor(account: AiProviderAccount): OwnerCheck {
   let answer: Promise<boolean> | null = null;
   return () => {
-    answer ??= account.repository
-      .getAccountEmail(account.userId)
-      .then(isOpsOwner);
+    answer ??= account.repository.getAccount(account.userId).then(isOpsOwner);
     return answer;
   };
 }

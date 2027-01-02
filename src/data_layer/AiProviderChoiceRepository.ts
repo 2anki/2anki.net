@@ -9,7 +9,7 @@ export interface IAiProviderChoiceRepository {
     provider: string,
     cardOptionsOnChange: Record<string, string>
   ): Promise<void>;
-  getAccountEmail(userId: number): Promise<OpsOwnerAccount | null>;
+  getAccount(userId: number): Promise<OpsOwnerAccount | null>;
 }
 
 interface StoredChoice {
@@ -77,7 +77,7 @@ export class AiProviderChoiceRepository implements IAiProviderChoiceRepository {
     });
   }
 
-  async getAccountEmail(userId: number): Promise<OpsOwnerAccount | null> {
+  async getAccount(userId: number): Promise<OpsOwnerAccount | null> {
     const row = (await this.database('users')
       .select('email', 'email_verified')
       .where({ id: userId })
