@@ -804,8 +804,16 @@ describe('ChatDeckUseCase.execute on very long fields', () => {
     return prefix + unit.repeat(Math.ceil(FIELD_LENGTH / unit.length));
   }
 
-  async function exportedCards(cards: ChatDeckCard[]) {
-    await buildDeckUseCase().execute({ ...OWNER, deckName: 'Long', cards });
+  async function exportedCards(
+    cards: ChatDeckCard[],
+    templateSlug: string | null = null
+  ) {
+    await buildDeckUseCase().execute({
+      ...OWNER,
+      deckName: 'Long',
+      templateSlug,
+      cards,
+    });
     const configure = (CustomExporter as unknown as Mock).mock.results[0].value
       .configure as Mock;
     return configure.mock.calls[0][0][0].cards as {
@@ -826,19 +834,22 @@ describe('ChatDeckUseCase.execute on very long fields', () => {
 
   it('formats fields packed with tag-like text in linear time', async () => {
     const started = performance.now();
-    const cards = await exportedCards([
-      { front: fill('<P>(x): '), back: fill('(/[', '<P>(/[') },
-      { front: fill('<p x=', '<li x='), back: fill(' ') + fill('<p x=') },
-      {
-        front: fill('<P>(x): '),
-        back: '',
-        options: ['A', 'B', 'C', 'D'],
-        correctIndex: 0,
-        rationale: fill('<P>(x): '),
-      },
-    ]);
+    const cards = await exportedCards(
+      [
+        { front: fill('<P>(x): '), back: fill('(/[', '<P>(/[') },
+        { front: fill('<p x=', '<li x='), back: fill(' ') + fill('<p x=') },
+        {
+          front: fill('<P>(x): '),
+          back: '',
+          options: ['A', 'B', 'C', 'D'],
+          correctIndex: 0,
+          rationale: fill('<P>(x): '),
+        },
+      ],
+      'basic-and-reversed'
+    );
     expect(performance.now() - started).toBeLessThan(3000);
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(5);
     expect(cards[0].name).toBe('<p>(x): </p>'.repeat(FIELD_LENGTH / 8));
   });
 
