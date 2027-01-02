@@ -217,6 +217,10 @@ async function createCards(
   })) as ToolCallResult;
 }
 
+const describeWithPython = process.env.SKIP_CREATE_DECK
+  ? describe.skip
+  : describe;
+
 function expectNoAiCall() {
   expect(aiBudgetEdge.balanceReads).toBe(0);
   expect(fakeProviderCalls).toEqual([]);
@@ -276,29 +280,31 @@ describe('a connector document on another AI company, outcome of the agreement c
     fs.rmSync(base, { recursive: true, force: true });
   });
 
-  it.each(otherCompanies)(
-    'convert_to_deck delivers a deck with a download link and calls no model when AI is off for an unagreed account on %s',
-    async (stored) => {
-      storedAiProviderChoices.set(OWNER, stored);
+  describeWithPython('with the packaged deck build', () => {
+    it.each(otherCompanies)(
+      'convert_to_deck delivers a deck with a download link and calls no model when AI is off for an unagreed account on %s',
+      async (stored) => {
+        storedAiProviderChoices.set(OWNER, stored);
 
-      const result = await convertNotes({ subscriber: true }, {});
+        const result = await convertNotes({ subscriber: true }, {});
 
-      expectDeckDelivered(result);
-      expectNoAiCall();
-    }
-  );
+        expectDeckDelivered(result);
+        expectNoAiCall();
+      }
+    );
 
-  it.each(otherCompanies)(
-    'create_deck delivers a deck with a download link and calls no model when AI is off for an unagreed account on %s',
-    async (stored) => {
-      storedAiProviderChoices.set(OWNER, stored);
+    it.each(otherCompanies)(
+      'create_deck delivers a deck with a download link and calls no model when AI is off for an unagreed account on %s',
+      async (stored) => {
+        storedAiProviderChoices.set(OWNER, stored);
 
-      const result = await createCards({ subscriber: true }, {});
+        const result = await createCards({ subscriber: true }, {});
 
-      expectDeckDelivered(result);
-      expectNoAiCall();
-    }
-  );
+        expectDeckDelivered(result);
+        expectNoAiCall();
+      }
+    );
+  });
 
   it.each(otherCompanies)(
     'create_deck goes ahead for a subscriber on %s who agreed in chat and calls only that company',
