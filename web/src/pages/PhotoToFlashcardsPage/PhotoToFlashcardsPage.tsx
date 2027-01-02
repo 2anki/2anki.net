@@ -53,6 +53,7 @@ const PICKER_ACCEPT = [...ALLOWED_TYPES, '.heic', '.heif'].join(',');
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const PHOTO_ATTEMPTS_LIMITED_CODE = 'photo_attempts_limited';
 const AI_UNAVAILABLE_CODE = 'ai_unavailable';
+const AI_PROVIDER_UNAVAILABLE_CODE = 'ai_provider_unavailable';
 
 type Status = 'idle' | 'reading' | 'done';
 type UploadSource = 'camera' | 'library';
@@ -483,6 +484,9 @@ export function PhotoToFlashcardsPage() {
       };
       if (body.code === AI_UNAVAILABLE_CODE) {
         return { error: t('photo.aiUnavailable') };
+      }
+      if (body.code === AI_PROVIDER_UNAVAILABLE_CODE) {
+        return { error: t('errors.aiProviderUnavailable', { ns: 'chat' }) };
       }
       return { error: body.message ?? t('photo.genericReadError') };
     }

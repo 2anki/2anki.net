@@ -13,6 +13,7 @@ import {
   getDefaultNoteTypes,
   getOfficialNoteTypes,
   getUserTemplates,
+  isAiProviderUnavailable,
   saveUserTemplate,
 } from '../../lib/backend/templates';
 import { track } from '../../lib/analytics/track';
@@ -265,8 +266,12 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
     try {
       const result = await aiGenerateNoteType(prompt);
       onGenerated(result.starter);
-    } catch {
-      setError(t('templates.couldNotGenerateShort'));
+    } catch (error) {
+      setError(
+        isAiProviderUnavailable(error)
+          ? t('chat:errors.aiProviderUnavailable')
+          : t('templates.couldNotGenerateShort')
+      );
     } finally {
       setBusy(false);
     }
@@ -505,8 +510,12 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         { role: 'assistant', content: reply },
       ]);
       setLastAttempt(null);
-    } catch {
-      setChatError(t('templates.claudeNoResponse'));
+    } catch (error) {
+      setChatError(
+        isAiProviderUnavailable(error)
+          ? t('chat:errors.aiProviderUnavailable')
+          : t('templates.claudeNoResponse')
+      );
     } finally {
       setChatBusy(false);
     }
