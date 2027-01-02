@@ -157,22 +157,30 @@ function zipOfQuizPhotos(): Uint8Array {
   );
 }
 
-function uploadZipOfQuizPhotos() {
+const companyInForce = () => storedAiProviderChoices.get(USER) ?? 'anthropic';
+
+function uploadZipOfQuizPhotos(agreed = companyInForce()) {
   return getPackagesFromZip(
     zipOfQuizPhotos(),
     true,
-    new CardOption({ 'image-quiz-html-to-anki': 'true' }),
+    new CardOption({
+      'image-quiz-html-to-anki': 'true',
+      'ai-provider': agreed,
+    }),
     new Workspace(true, 'fs'),
     undefined,
     USER
   );
 }
 
-function uploadZipOfNotesForClaudeCards() {
+function uploadZipOfNotesForClaudeCards(agreed = companyInForce()) {
   return getPackagesFromZip(
     zipSync({ 'notes.md': strToU8('# Notes\n\nA leaf makes sugar.') }),
     true,
-    new CardOption({ 'claude-ai-flashcards': 'true' }),
+    new CardOption({
+      'claude-ai-flashcards': 'true',
+      'ai-provider': agreed,
+    }),
     new Workspace(true, 'fs'),
     undefined,
     USER
@@ -264,6 +272,22 @@ describe('a zip from the ops owner who picked a built provider with its flag off
     expect([...new Set(fakeProviderCalls)]).toEqual([call]);
     expect(modelCalls).toEqual([]);
   });
+
+  it.each([
+    { name: 'notes for AI cards', run: uploadZipOfNotesForClaudeCards },
+    { name: 'image-quiz photos', run: uploadZipOfQuizPhotos },
+  ])(
+    'sends $name nowhere when Anthropic was agreed to and the account moved on',
+    async ({ run }) => {
+      await expect(run('anthropic')).rejects.toBeInstanceOf(
+        AiProviderUnavailableError
+      );
+
+      expect(fakeProviderCalls).toEqual([]);
+      expect(modelCalls).toEqual([]);
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+    }
+  );
 
   it.each([
     { name: 'notes for AI cards', run: uploadZipOfNotesForClaudeCards },

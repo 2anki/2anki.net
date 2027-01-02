@@ -163,6 +163,7 @@ async function retryPdfWithClaudeCards() {
   const form = new FormData();
   form.append('credential', 'secret');
   form.append('claude-ai-flashcards', 'true');
+  form.append('ai-provider', 'openai');
   form.append(
     'file',
     new Blob([new Uint8Array(notes)], { type: 'application/pdf' }),

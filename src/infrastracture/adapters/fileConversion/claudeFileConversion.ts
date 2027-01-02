@@ -41,6 +41,7 @@ export class FileConversionError extends Error {
 
 export interface FileConversionCaller {
   userId: number | null;
+  agreedAiProvider?: string;
   anonymousPassId: number | null;
   requestId?: string;
   aiGift?: AiGiftMode | null;

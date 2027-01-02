@@ -172,6 +172,11 @@
       "openai": "由 OpenAI 提供。",
       "gemini": "由 Google 提供。在 Google 遍布全球的数据中心处理。",
       "mistral": "由 Mistral AI 提供。在 Mistral AI 的服务器上处理。"
-    }
+    },
+    "uploadsOff": "在你重新打开之前，上传会一直关闭 AI。单独上传一张图片仍会使用 AI。",
+    "change": "更改",
+    "changeLabel": "更改 AI 提供方，当前为 {{provider}}",
+    "companyLabel": "{{provider}}，AI 提供方。更改",
+    "close": "完成"
   }
 }

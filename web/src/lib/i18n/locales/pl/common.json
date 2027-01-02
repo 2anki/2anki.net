@@ -286,6 +286,8 @@
       "signedOutSinceUpload": "Jesteś teraz wylogowany. Wybierz plik ponownie, aby przekonwertować go tutaj.",
       "signedInSinceUpload": "Jesteś teraz zalogowany. Wybierz plik ponownie, aby zapisać go na swoim koncie.",
       "chooseFileAgain": "Wybierz plik ponownie",
+      "claudeResendProviderChanged": "Nic nie zostało wysłane, bo zmienił się twój dostawca AI. Spróbuj ponownie, aby wysłać ten plik do {{provider}}.",
+      "claudeResendChooseAgain": "Nic nie zostało wysłane, bo zmienił się twój dostawca AI. Aby wysłać ten plik do {{provider}}, wybierz ponownie „{{option}}”.",
       "claudeResendUnconfirmed": "Nie udało się sprawdzić, na jakie konto jesteś zalogowany, więc nic nie zostało wysłane. Sprawdź połączenie i spróbuj ponownie.",
       "senderUnknown": "Nie udało się ustalić, z którego konta wysłano ten plik, więc nic nie zostało wysłane. Wybierz plik ponownie.",
       "checkingSignIn": "Sprawdzamy, kto jest zalogowany",

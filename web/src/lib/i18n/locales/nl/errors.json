@@ -188,6 +188,10 @@
       "title": "Dit bestand is geen PowerPoint-presentatie.",
       "detail": "Exporteer het als .pptx vanuit PowerPoint, Keynote of Google Slides en upload het opnieuw."
     },
+    "ai_provider_changed": {
+      "title": "Je bent van AI-aanbieder gewisseld, dus dit bestand is niet omgezet.",
+      "detail": "Upload het opnieuw."
+    },
     "ai_provider_unavailable": {
       "title": "De AI-aanbieder die je koos is nu niet beschikbaar.",
       "detail": "Er is geen tegoed gebruikt. Kies een andere op je accountpagina."

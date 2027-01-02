@@ -191,6 +191,11 @@ export default function useJobs(
         codeOf(error) === 'ai_provider_unavailable'
       ) {
         setError(new UserNotice(t('chat:errors.aiProviderUnavailable')));
+      } else if (
+        statusOf(error) === 409 &&
+        codeOf(error) === 'ai_provider_changed'
+      ) {
+        setError(new UserNotice(t('chat:errors.aiProviderChanged')));
       } else {
         setError(error);
       }

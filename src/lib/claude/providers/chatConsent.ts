@@ -31,11 +31,21 @@ export class ChatConsentRequiredError extends Error {
   }
 }
 
+// The consent and the company are read together when the request arrives. The
+// call resolves the company again, so a switch in between is caught by naming
+// the company the consent was for.
+export function consentedChatProviderOf(
+  locals: Record<string, unknown>
+): CardModelProviderId | null {
+  if (locals.chat_consent_at == null) return null;
+  return parseAiProviderId(locals.ai_provider) ?? 'anthropic';
+}
+
 export function assertChatConsentCovers(
   providerId: CardModelProviderId,
-  consentAt: Date | null | undefined
+  consentedProvider: CardModelProviderId | null | undefined
 ): void {
-  if (providerId !== 'anthropic' && consentAt == null) {
+  if (providerId !== (consentedProvider ?? 'anthropic')) {
     throw new ChatConsentRequiredError();
   }
 }

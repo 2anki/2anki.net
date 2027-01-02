@@ -173,6 +173,11 @@
       "openai": "Gemaakt door OpenAI.",
       "gemini": "Gemaakt door Google. Verwerkt in de datacenters van Google over de hele wereld.",
       "mistral": "Gemaakt door Mistral AI. Verwerkt op de servers van Mistral AI."
-    }
+    },
+    "uploadsOff": "AI staat uit voor uploads tot je het weer aanzet. Eén losse afbeelding gebruikt nog wel AI.",
+    "change": "Wijzigen",
+    "changeLabel": "Wijzigen: AI-aanbieder, nu {{provider}}",
+    "companyLabel": "{{provider}}, AI-aanbieder. Wijzigen",
+    "close": "Klaar"
   }
 }

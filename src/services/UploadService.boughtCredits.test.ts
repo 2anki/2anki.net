@@ -406,7 +406,9 @@ function settlingJobs() {
         if (status === 'failed') settle(`failed: ${reason ?? ''}`);
       }
     ),
-    findJobById: vi.fn().mockResolvedValue({ id: 7, object_id: 'job-ws' }),
+    findJobById: vi
+      .fn()
+      .mockResolvedValue({ id: 7, object_id: 'job-ws', type: 'claude' }),
     restartJob: vi.fn().mockResolvedValue({ id: 7 }),
     deleteJob: vi.fn(async () => settle('delivered')),
   };

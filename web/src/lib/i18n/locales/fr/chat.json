@@ -69,6 +69,7 @@
     "regenerateUnanswered": "Ton dernier message n'a pas encore de réponse, donc les cartes ci-dessus ne peuvent pas être reconstruites. Renvoie d'abord ce message.",
     "addTags": "Impossible d'ajouter les étiquettes. Réessaie.",
     "deckGenerate": "Impossible de générer le paquet. Réessaie.",
+    "aiProviderChanged": "Tu as changé de fournisseur d’IA, donc ce fichier n’a pas été converti. Importe-le à nouveau.",
     "aiProviderUnavailable": "Le fournisseur d’IA que tu as choisi n’est pas disponible pour le moment. Aucun crédit n’a été utilisé. Choisis-en un autre sur la page de ton compte."
   },
   "tags": {

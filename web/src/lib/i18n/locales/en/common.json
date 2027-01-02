@@ -270,6 +270,8 @@
       "signedOutSinceUpload": "You're signed out now. Choose the file again to convert it here.",
       "signedInSinceUpload": "You're signed in now. Choose the file again to save it to your account.",
       "chooseFileAgain": "Choose the file again",
+      "claudeResendProviderChanged": "Nothing was sent because your AI provider changed. Try again to send this file to {{provider}}.",
+      "claudeResendChooseAgain": "Nothing was sent because your AI provider changed. To send this file to {{provider}}, choose \"{{option}}\" again.",
       "claudeResendUnconfirmed": "Couldn't confirm which account you're signed in to, so nothing was sent. Check your connection and try again.",
       "senderUnknown": "Couldn't tell which account sent this file, so nothing was sent. Choose the file again.",
       "checkingSignIn": "Checking who's signed in",

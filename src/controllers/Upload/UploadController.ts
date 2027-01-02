@@ -24,6 +24,15 @@ import {
 import { getMaxUploadCount } from '../../lib/misc/getMaxUploadCount';
 import { MAX_FORM_FIELDS } from '../../lib/misc/multipartCountLimits';
 import { isLimitError } from '../../lib/misc/isLimitError';
+import {
+  agreedToAnotherAiProvider,
+  aiProviderSubjectOf,
+} from '../../lib/claude/providers/resolveCardModelProvider';
+import {
+  AGREED_AI_PROVIDER_FIELD,
+  takeAgreedAiProvider,
+  withUploadAiOff,
+} from '../../lib/upload/agreedAiProvider';
 import { uploadFieldTooLongBody } from '../../lib/upload/fieldTooLongMessage';
 import { handleUploadLimitError } from './helpers/handleUploadLimitError';
 import { monthlyLimitWallPath } from '../../lib/User/monthlyLimitRefusal';
@@ -468,10 +477,19 @@ class UploadController {
     const paying = isPaying(res.locals);
     // Nobody can answer a question here, so a PDF without text keeps the page
     // pairs it always made.
-    const settings = new CardOption({
+    const agreedAiProvider = takeAgreedAiProvider(req.body) ?? 'anthropic';
+    const aiNotAgreed = await agreedToAnotherAiProvider(
+      agreedAiProvider,
+      aiProviderSubjectOf(getOwnerId(res))
+    );
+    const requested = {
       ...((req.body as Record<string, string>) || {}),
       'pdf-fallback': 'pairs',
-    });
+      [AGREED_AI_PROVIDER_FIELD]: String(agreedAiProvider),
+    };
+    const settings = new CardOption(
+      aiNotAgreed ? withUploadAiOff(requested) : requested
+    );
     const workspace = new Workspace(true, 'fs');
 
     const useCase = new RetryPdfWithCredentialUseCase(this.cardUsage);

@@ -42,6 +42,7 @@ import {
 } from '../../../test/fakes/aiBudgetEdge';
 import { storedAiProviderChoices } from '../../../test/fakes/aiProviderChoices';
 import { reservedCreditsFor } from '../aiCredits/inflightReservations';
+import { AiProviderChangedError } from './AiProviderChangedError';
 import { AiProviderUnavailableError } from './AiProviderUnavailableError';
 import { generateDeckInfoFromPdfImages } from '../generateDeckInfoFromPdfImages';
 import { convertImageToHTML } from '../../../infrastracture/adapters/fileConversion/convertImageToHTML';
@@ -142,7 +143,7 @@ let pdfBaseDir: string;
 const surfaces = [
   {
     name: 'document conversion',
-    run: () =>
+    run: (agreed = storedAiProviderChoices.get(USER)) =>
       generateDeckInfo(
         '<h1>Leaves</h1><p>A leaf turns light, water and carbon dioxide into sugar.</p>',
         [],
@@ -151,37 +152,46 @@ const surfaces = [
         undefined,
         undefined,
         undefined,
-        { userId: USER }
+        { userId: USER, agreedAiProvider: agreed }
       ),
   },
   {
     name: 'PDF page vision',
-    run: () =>
+    run: (agreed = storedAiProviderChoices.get(USER)) =>
       generateDeckInfoFromPdfImages(
         '<html><body><img src="pdf-wire/page-1.png"/></body></html>',
         { mediaBaseDir: pdfBaseDir },
         undefined,
         undefined,
-        USER
+        USER,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        agreed
       ),
   },
   {
     name: 'file conversion',
-    run: () =>
+    run: (agreed = storedAiProviderChoices.get(USER)) =>
       convertImageToHTML(Buffer.from('fake image bytes').toString('base64'), {
         userId: USER,
+        agreedAiProvider: agreed,
         anonymousPassId: null,
       }),
   },
   {
     name: 'photo to deck',
-    run: () =>
+    run: (agreed = storedAiProviderChoices.get(USER)) =>
       new PhotoToFlashcardsUseCase().generateCards({
         imageBase64: Buffer.from('fake photo bytes').toString('base64'),
         mediaType: 'image/png',
         deckName: 'Photo',
         owner: String(USER),
         isPaying: true,
+        ...(agreed == null
+          ? {}
+          : { aiProviderSubject: { userId: USER, agreed } }),
         imageDimensions: { width: 200, height: 200 },
       }),
   },
@@ -240,6 +250,52 @@ describe('the card-writing calls of an account that picked an AI provider', () =
   );
 
   it.each(surfaces)(
+    '$name of an upload agreed to for OpenAI sends nothing once the account is on Anthropic',
+    async (surface) => {
+      storedAiProviderChoices.set(USER, 'anthropic');
+
+      await expect(surface.run('openai')).rejects.toBeInstanceOf(
+        AiProviderChangedError
+      );
+
+      expect(captured).toEqual([]);
+      expect(reservedCreditsFor(USER)).toBe(0);
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+      expect(console.warn).toHaveBeenCalledWith(
+        '[ai-provider] refused a call',
+        { provider: 'anthropic', reason: 'not_agreed' }
+      );
+    }
+  );
+
+  it('finishes a document it started with the agreed company when the account switches midway', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+    vi.mocked(fetch).mockImplementationOnce((input, init) => {
+      storedAiProviderChoices.set(USER, 'openai');
+      return fakeAnthropicEdge(input, init);
+    });
+    const section = `<p>${'A leaf turns light and water into sugar. '.repeat(400)}</p>`;
+
+    await generateDeckInfo(
+      Array.from({ length: 12 }, (_, i) => `<h1>Leaf ${i}</h1>${section}`).join(
+        ''
+      ),
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { userId: USER, agreedAiProvider: 'anthropic' }
+    );
+
+    expect(captured.length).toBeGreaterThan(1);
+    expect(
+      captured.every((body) => String(body.model).startsWith('claude-'))
+    ).toBe(true);
+  });
+
+  it.each(surfaces)(
     '$name with no credits left refuses the provider that is not offered, not the empty balance',
     async (surface) => {
       storedAiProviderChoices.set(USER, 'openai');
@@ -270,7 +326,11 @@ describe('the card-writing calls of an account that picked an AI provider', () =
         undefined,
         undefined,
         undefined,
-        { userId: USER, conversionResultCache: cache }
+        {
+          userId: USER,
+          agreedAiProvider: 'openai',
+          conversionResultCache: cache,
+        }
       )
     ).rejects.toBeInstanceOf(AiProviderUnavailableError);
 
@@ -324,6 +384,23 @@ describe('the card-writing calls of an account that picked an AI provider', () =
       mediaType: 'image/png',
       deckName: 'Photo',
       owner: 'anon-visitor',
+      isPaying: true,
+      imageDimensions: { width: 200, height: 200 },
+    });
+
+    expect(captured.map((body) => body.model)).toEqual([
+      expect.stringMatching(/^claude-/),
+    ]);
+  });
+
+  it('photo to deck from the page or the connector goes to Anthropic for an account that picked Anthropic', async () => {
+    storedAiProviderChoices.set(USER, 'anthropic');
+
+    await new PhotoToFlashcardsUseCase().generateCards({
+      imageBase64: Buffer.from('fake photo bytes').toString('base64'),
+      mediaType: 'image/png',
+      deckName: 'Photo',
+      owner: String(USER),
       isPaying: true,
       imageDimensions: { width: 200, height: 200 },
     });

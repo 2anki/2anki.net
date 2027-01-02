@@ -68,17 +68,19 @@ describe('assertChatConsentCovers', () => {
   it.each([
     ['OpenAI with no consent', 'openai', null],
     ['Gemini with no consent', 'gemini', undefined],
-  ] as const)('refuses %s', (_label, provider, at) => {
-    expect(() => assertChatConsentCovers(provider, at)).toThrow(
+    ['OpenAI with a consent for Anthropic', 'openai', 'anthropic'],
+    ['Anthropic with a consent for OpenAI', 'anthropic', 'openai'],
+  ] as const)('refuses %s', (_label, provider, agreed) => {
+    expect(() => assertChatConsentCovers(provider, agreed)).toThrow(
       ChatConsentRequiredError
     );
   });
 
   it.each([
-    ['OpenAI with a consent', 'openai', consentAt],
-    ['Anthropic with no consent', 'anthropic', null],
-    ['Anthropic with a consent', 'anthropic', consentAt],
-  ] as const)('allows %s', (_label, provider, at) => {
-    expect(assertChatConsentCovers(provider, at)).toBeUndefined();
+    ['OpenAI with a consent', 'openai', 'openai'],
+    ['Anthropic when no company is named', 'anthropic', null],
+    ['Anthropic with a consent', 'anthropic', 'anthropic'],
+  ] as const)('allows %s', (_label, provider, agreed) => {
+    expect(assertChatConsentCovers(provider, agreed)).toBeUndefined();
   });
 });

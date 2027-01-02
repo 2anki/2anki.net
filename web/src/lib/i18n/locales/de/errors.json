@@ -188,6 +188,10 @@
       "title": "Diese Datei ist keine PowerPoint-Präsentation.",
       "detail": "Exportiere sie in PowerPoint, Keynote oder Google Slides als .pptx und lade sie dann erneut hoch."
     },
+    "ai_provider_changed": {
+      "title": "Du hast den KI-Anbieter gewechselt, deshalb wurde diese Datei nicht umgewandelt.",
+      "detail": "Lade sie noch einmal hoch."
+    },
     "ai_provider_unavailable": {
       "title": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar.",
       "detail": "Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen."

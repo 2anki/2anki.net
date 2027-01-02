@@ -10,6 +10,11 @@ import {
   scheduleSync,
   syncPreferencesNow,
 } from './userPreferencesSync';
+import {
+  noteSessionAiProvider,
+  rememberAiSettingProvider,
+  resetSessionAiProviderForTests,
+} from './aiConsent';
 import i18n from '../i18n';
 
 const setCookie = (value: string) => {
@@ -234,6 +239,24 @@ describe('userPreferencesSync — signed-in page (server session hint)', () => {
       (fetchSpy.mock.calls[0][1] as { body: string }).body
     );
     expect(body.language).toBe('de');
+  });
+
+  it('syncPreferencesNow names the company the AI setting was agreed for', async () => {
+    noteSessionAiProvider('openai');
+    localStorage.setItem('claude-ai-flashcards', 'true');
+    rememberAiSettingProvider('claude-ai-flashcards');
+    try {
+      await syncPreferencesNow();
+    } finally {
+      resetSessionAiProviderForTests();
+    }
+
+    expect(
+      JSON.parse((fetchSpy.mock.calls[0][1] as { body: string }).body)
+    ).toMatchObject({
+      cardOptions: { 'claude-ai-flashcards': 'true' },
+      agreedAiProvider: 'openai',
+    });
   });
 
   it('syncPreferencesNow PATCHes at once and replaces the pending debounced sync', async () => {

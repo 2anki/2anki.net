@@ -1,6 +1,11 @@
 import type Users from '@server/data_layer/public/Users';
-import type { AiProvidersSession } from '../aiProvider/aiProviders';
+import {
+  currentAiProviderId,
+  type AiProvidersSession,
+} from '../aiProvider/aiProviders';
 import { getStoredPassToken } from '../anonymousPass';
+import { noteSessionAiProvider } from '../data_layer/aiConsent';
+import { syncHeldBackAiChoice } from '../data_layer/userPreferencesSync';
 import {
   forgetLastDeck,
   loadLastDeckOfThisSession,
@@ -105,5 +110,7 @@ export const getUserLocals = async (): Promise<GetUserLocalsResponse> => {
       lastDeckMove = null;
     });
   }
+  noteSessionAiProvider(currentAiProviderId(locals?.aiProviders));
+  syncHeldBackAiChoice();
   return locals;
 };

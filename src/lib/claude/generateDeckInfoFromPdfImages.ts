@@ -10,7 +10,7 @@ import type {
   CardModelReply,
 } from './providers/CardModelProvider';
 import {
-  aiProviderSubjectOf,
+  uploadAiSubjectOf,
   resolveCardModelProvider,
 } from './providers/resolveCardModelProvider';
 import type { AiGiftMode } from './aiCredits/gift/giftBalance';
@@ -365,11 +365,12 @@ export async function generateDeckInfoFromPdfImages(
   requestId?: string,
   anonymousPassId?: number | null,
   aiGift?: AiGiftMode | null,
-  boughtCredits?: boolean
+  boughtCredits?: boolean,
+  agreedAiProvider?: string
 ): Promise<DeckInfo[]> {
   const t0 = Date.now();
   const provider = await resolveCardModelProvider(
-    aiProviderSubjectOf(userId ?? null),
+    uploadAiSubjectOf(userId ?? null, agreedAiProvider),
     getAnthropicClient()
   );
   await assertAiBudget({ userId, anonymousPassId, aiGift, boughtCredits });

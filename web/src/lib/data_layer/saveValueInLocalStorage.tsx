@@ -1,3 +1,4 @@
+import { rememberAiSettingProvider } from './aiConsent';
 import { scheduleSync } from './userPreferencesSync';
 
 export const saveValueInLocalStorage = (
@@ -9,5 +10,6 @@ export const saveValueInLocalStorage = (
     return;
   }
   localStorage.setItem(key, value);
+  rememberAiSettingProvider(key);
   scheduleSync();
 };

@@ -188,6 +188,10 @@
       "title": "Questo file non è una presentazione PowerPoint.",
       "detail": "Esportalo come .pptx da PowerPoint, Keynote o Google Slides, poi caricalo di nuovo."
     },
+    "ai_provider_changed": {
+      "title": "Hai cambiato fornitore di IA, quindi questo file non è stato convertito.",
+      "detail": "Caricalo di nuovo."
+    },
     "ai_provider_unavailable": {
       "title": "Il fornitore di IA che hai scelto non è disponibile al momento.",
       "detail": "Non sono stati usati crediti. Scegline un altro nella pagina del tuo account."

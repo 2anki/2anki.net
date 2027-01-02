@@ -26,7 +26,7 @@ import {
 import { convertPPTToPDF } from './ConvertPPTToPDF';
 import { convertImageToHTML } from './convertImageToHTML';
 import {
-  aiProviderSubjectOf,
+  uploadAiSubjectOf,
   assertAiProviderChoiceBuilt,
   resolveCardModelProvider,
 } from '../../../lib/claude/providers/resolveCardModelProvider';
@@ -334,7 +334,7 @@ async function conversionStateFor(
   const ai: AiConversionState = { exhausted, tripped: false };
   if (files.some((file) => readsImageQuiz(file, input, ai))) {
     ai.imageProvider = await resolveCardModelProvider(
-      aiProviderSubjectOf(input.userId ?? null),
+      uploadAiSubjectOf(input.userId ?? null, input.settings.agreedAiProvider),
       getAnthropicClient()
     );
   }
@@ -449,6 +449,7 @@ async function convertFile(
           (file.contents as Buffer).toString('base64'),
           {
             userId: input.userId ?? null,
+            agreedAiProvider: input.settings.agreedAiProvider,
             anonymousPassId: input.anonymousPassId ?? null,
             requestId: input.requestId,
             aiGift: input.aiGift ?? null,
@@ -1498,6 +1499,7 @@ async function buildClaudeDeck(
   const baseGenerateDeckInfoOptions = {
     isPaying: input.noLimits,
     userId: input.userId ?? null,
+    agreedAiProvider: input.settings.agreedAiProvider,
     anonymousPassId: input.anonymousPassId ?? null,
     aiGift: input.aiGift ?? null,
     boughtCredits: input.boughtCredits === true,
@@ -1763,7 +1765,7 @@ async function resolveAiConversionGate(
     claudeCardsAllowed(input) && conversionInvokesAi(input.settings, files);
   if (willInvokeAi) {
     await assertAiProviderChoiceBuilt(
-      aiProviderSubjectOf(input.userId ?? null)
+      uploadAiSubjectOf(input.userId ?? null, input.settings.agreedAiProvider)
     );
     const status = await getAiBudgetStatus({
       userId: input.userId ?? null,

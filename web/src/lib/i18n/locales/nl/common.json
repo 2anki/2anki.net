@@ -270,6 +270,8 @@
       "signedOutSinceUpload": "Je bent nu uitgelogd. Kies het bestand opnieuw om het hier te converteren.",
       "signedInSinceUpload": "Je bent nu ingelogd. Kies het bestand opnieuw om het in je account op te slaan.",
       "chooseFileAgain": "Kies het bestand opnieuw",
+      "claudeResendProviderChanged": "Er is niets verzonden omdat je AI-aanbieder is gewijzigd. Probeer het opnieuw om dit bestand naar {{provider}} te sturen.",
+      "claudeResendChooseAgain": "Er is niets verzonden omdat je AI-aanbieder is gewijzigd. Kies opnieuw \"{{option}}\" om dit bestand naar {{provider}} te sturen.",
       "claudeResendUnconfirmed": "We konden niet controleren met welk account je bent ingelogd, dus er is niets verzonden. Controleer je verbinding en probeer het opnieuw.",
       "senderUnknown": "We konden niet zien met welk account dit bestand is verzonden, dus er is niets verzonden. Kies het bestand opnieuw.",
       "checkingSignIn": "We controleren wie er is ingelogd",

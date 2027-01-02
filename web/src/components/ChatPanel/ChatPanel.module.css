@@ -652,6 +652,12 @@
 
 .composerTemplateRow {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: flex-start;
   margin-bottom: 0.5rem;
+}
+
+.composerTemplateRow:empty {
+  display: none;
 }

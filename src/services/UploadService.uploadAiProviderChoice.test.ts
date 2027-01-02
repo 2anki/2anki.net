@@ -1,4 +1,7 @@
 import { vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type express from 'express';
 
 const { mockStreamFn, mockCreateFn } = vi.hoisted(() => ({
@@ -68,6 +71,7 @@ vi.mock('../lib/conversionPool', async (importActual) => {
 
 import UploadService from './UploadService';
 import type JobRepository from '../data_layer/JobRepository';
+import type { ISettingsRepository } from '../data_layer/SettingsRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type { IUploadRepository } from '../data_layer/UploadRespository';
 import type { IFeatureFlagsRepository } from '../data_layer/FeatureFlagsRepository';
@@ -91,6 +95,7 @@ import {
   captureProviderRequests,
 } from '../test/fakes/providerRequests';
 import { OPS_OWNER_EMAIL } from '../lib/ops/opsOwner';
+import { AI_PROVIDER_CHANGED_MESSAGE } from '../lib/claude/providers/AiProviderChangedError';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../lib/claude/providers/AiProviderUnavailableError';
 import { track } from './events/track';
 import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
@@ -126,18 +131,20 @@ function mimetypeOf(name: string): string {
 async function upload(
   locals: Record<string, unknown>,
   fileName: string,
-  body: Record<string, string>
+  body: Record<string, unknown>,
+  storedCardOptions: Record<string, string> | null = null,
+  whileQueued: () => void = () => undefined
 ) {
   __setFeatureFlagDependencies({ repository: noFeatureFlags });
   const giftReaders = giftReaderSpies();
   const jobs = {
-    create: vi.fn().mockResolvedValue(undefined),
+    create: vi.fn().mockImplementation(async () => whileQueued()),
     updateJobStatus: vi.fn().mockResolvedValue(undefined),
     findJobById: vi.fn().mockResolvedValue({ id: 7 }),
     deleteJob: vi.fn().mockResolvedValue(undefined),
   };
   const users = {
-    getCardOptions: vi.fn().mockResolvedValue(null),
+    getCardOptions: vi.fn().mockResolvedValue(storedCardOptions),
     latestAiToggleEventName: vi.fn().mockResolvedValue(null),
     getCardUsage: vi.fn().mockResolvedValue({
       cards_used: 0,
@@ -145,11 +152,13 @@ async function upload(
     }),
     incrementCardUsage: vi.fn().mockResolvedValue(1),
   };
+  const attachCustomTemplates = vi.fn().mockResolvedValue(undefined);
   const service = new UploadService(
     {} as IUploadRepository,
     jobs as unknown as JobRepository,
     users as unknown as UsersRepository,
     ...fakeUploadServiceDeps({
+      settings: { attachCustomTemplates } as unknown as ISettingsRepository,
       photoToFlashcards: new PhotoToFlashcardsUseCase(),
     }),
     undefined,
@@ -169,7 +178,7 @@ async function upload(
     ],
     body,
     headers: {},
-    cookies: {},
+    cookies: { anon_id: 'visitor-1' },
     path: '/api/upload/file',
   } as unknown as express.Request;
   const res = {
@@ -186,7 +195,7 @@ async function upload(
     end: vi.fn(() => res),
   };
   await service.handleUpload(req, res as unknown as express.Response);
-  return { res, giftReaders, jobs };
+  return { req, res, giftReaders, jobs, attachCustomTemplates };
 }
 
 describe('an upload from an owner whose stored AI provider is not offered', () => {
@@ -210,19 +219,23 @@ describe('an upload from an owner whose stored AI provider is not offered', () =
     [
       'a free owner with the gift switch on',
       {},
-      { 'claude-ai-flashcards': 'true', 'ai-gift-switch': 'true' },
+      {
+        'claude-ai-flashcards': 'true',
+        'ai-gift-switch': 'true',
+        'ai-provider': 'openai',
+      },
       'notes.md',
     ],
     [
       'a paying owner asking for Claude cards',
       { subscriber: true },
-      { 'claude-ai-flashcards': 'true' },
+      { 'claude-ai-flashcards': 'true', 'ai-provider': 'openai' },
       'notes.md',
     ],
     [
       'a paying owner whose PDF would get Claude cards by default',
       { subscriber: true },
-      {},
+      { 'ai-provider': 'openai' },
       'lecture.pdf',
     ],
   ])(
@@ -249,7 +262,9 @@ describe('an upload from an owner whose stored AI provider is not offered', () =
   );
 
   it('a free owner whose PDF leaves AI at the default is not switched to Claude cards, with no gift read', async () => {
-    const { res, giftReaders, jobs } = await upload({}, 'lecture.pdf', {});
+    const { res, giftReaders, jobs } = await upload({}, 'lecture.pdf', {
+      'ai-provider': 'openai',
+    });
 
     expect(res.status).not.toHaveBeenCalledWith(409);
     expect(giftReaders.findGrant).not.toHaveBeenCalled();
@@ -265,7 +280,9 @@ describe('an upload from an owner whose stored AI provider is not offered', () =
   ])(
     '%s dropping a single photo with AI cards off gets a 409 before any credit is read, with no model call',
     async (_label, locals) => {
-      const { res, jobs } = await upload(locals, 'slide.png', {});
+      const { res, jobs } = await upload(locals, 'slide.png', {
+        'ai-provider': 'openai',
+      });
 
       expect(res.status).toHaveBeenCalledWith(409);
       expect(res.json).toHaveBeenCalledWith({
@@ -305,10 +322,14 @@ describe('an upload from the ops owner who picked a built provider with its flag
   it.each<{ fileName: string; body: Record<string, string>; call: string }>([
     {
       fileName: 'notes.md',
-      body: { 'claude-ai-flashcards': 'true' },
+      body: { 'claude-ai-flashcards': 'true', 'ai-provider': 'openai' },
       call: 'openai.writeChunkCards',
     },
-    { fileName: 'slide.png', body: {}, call: 'openai.readPhoto' },
+    {
+      fileName: 'slide.png',
+      body: { 'ai-provider': 'openai' },
+      call: 'openai.readPhoto',
+    },
   ])(
     'sends $fileName to that provider, never Anthropic',
     async ({ fileName, body, call }) => {
@@ -325,8 +346,11 @@ describe('an upload from the ops owner who picked a built provider with its flag
   );
 
   it.each<{ fileName: string; body: Record<string, string> }>([
-    { fileName: 'notes.md', body: { 'claude-ai-flashcards': 'true' } },
-    { fileName: 'slide.png', body: {} },
+    {
+      fileName: 'notes.md',
+      body: { 'claude-ai-flashcards': 'true', 'ai-provider': 'openai' },
+    },
+    { fileName: 'slide.png', body: { 'ai-provider': 'openai' } },
   ])(
     'sends $fileName to OpenAI itself, never Anthropic',
     async ({ fileName, body }) => {
@@ -352,6 +376,7 @@ describe('an upload from the ops owner who picked a built provider with its flag
 
     const { res } = await upload({ subscriber: true }, 'notes.md', {
       'claude-ai-flashcards': 'true',
+      'ai-provider': 'openai',
     });
 
     expect(res.status).toHaveBeenCalledWith(409);
@@ -359,4 +384,295 @@ describe('an upload from the ops owner who picked a built provider with its flag
     expect(mockStreamFn).not.toHaveBeenCalled();
     expect(mockCreateFn).not.toHaveBeenCalled();
   });
+});
+
+describe('an upload that names the AI company the person agreed to', () => {
+  const AI_ON = {
+    'claude-ai-flashcards': 'true',
+    'image-quiz-html-to-anki': 'true',
+  };
+  let workspaceBase: string;
+
+  beforeEach(() => {
+    resetAiBudgetEdge();
+    mockStreamFn.mockReset();
+    mockCreateFn.mockReset();
+    vi.mocked(track).mockClear();
+    workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'agreed-ai-'));
+    vi.stubEnv('WORKSPACE_BASE', workspaceBase);
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    onlyBuiltProviders('anthropic', 'openai');
+    storedAiProviderChoices.delete(OWNER);
+    storedAccountEmails.set(OWNER, OPS_OWNER_EMAIL);
+    for (const method of ['info', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation(() => {});
+    }
+  });
+
+  afterEach(() => {
+    restoreBuiltProviders();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    __resetFeatureFlagModuleForTests();
+    fs.rmSync(workspaceBase, { recursive: true, force: true });
+  });
+
+  function expectNoAi({
+    giftReaders,
+    jobs,
+  }: Pick<Awaited<ReturnType<typeof upload>>, 'giftReaders' | 'jobs'>) {
+    expect(aiBudgetEdge.balanceReads).toBe(0);
+    expect(giftReaders.findGrant).not.toHaveBeenCalled();
+    expect(giftReaders.startGrant).not.toHaveBeenCalled();
+    expect(jobs.create).not.toHaveBeenCalled();
+    expect(fakeProviderCalls).toEqual([]);
+    expect(mockStreamFn).not.toHaveBeenCalled();
+    expect(mockCreateFn).not.toHaveBeenCalled();
+  }
+
+  const storeProvider = (stored: string | null) => {
+    if (stored != null) storedAiProviderChoices.set(OWNER, stored);
+  };
+
+  it.each([
+    { stored: 'openai', agreed: 'anthropic' },
+    { stored: 'anthropic', agreed: 'openai' },
+    { stored: null, agreed: 'openai' },
+    { stored: null, agreed: 'claude' },
+    { stored: null, agreed: '' },
+    { stored: null, agreed: 'toString' },
+    { stored: null, agreed: ['anthropic', 'openai'] },
+  ])(
+    'converts a document by the rules when $agreed was agreed and $stored is stored',
+    async ({ stored, agreed }) => {
+      storeProvider(stored);
+
+      const result = await upload({ subscriber: true }, 'notes.md', {
+        ...AI_ON,
+        'ai-provider': agreed,
+      });
+
+      expectNoAi(result);
+      expect(result.attachCustomTemplates).toHaveBeenCalledWith(
+        String(OWNER),
+        expect.objectContaining({
+          claudeAIFlashcards: false,
+          imageQuizHtmlToAnki: false,
+        })
+      );
+    }
+  );
+
+  it.each<{
+    why: string;
+    locals: Record<string, unknown>;
+    fileName: string;
+    body: Record<string, string>;
+    options: Record<string, string> | null;
+  }>([
+    {
+      why: 'the account setting would turn AI on',
+      locals: { subscriber: true },
+      fileName: 'notes.md',
+      body: {},
+      options: AI_ON,
+    },
+    {
+      why: 'a PDF would get AI cards by default',
+      locals: { subscriber: true },
+      fileName: 'lecture.pdf',
+      body: {},
+      options: null,
+    },
+    {
+      why: 'the gift switch was on',
+      locals: {},
+      fileName: 'notes.md',
+      body: { 'claude-ai-flashcards': 'true', 'ai-gift-switch': 'true' },
+      options: null,
+    },
+  ])(
+    'runs no AI for another company although $why',
+    async ({ locals, fileName, body, options }) => {
+      storedAiProviderChoices.set(OWNER, 'openai');
+
+      const result = await upload(
+        locals,
+        fileName,
+        { ...body, 'ai-provider': 'anthropic' },
+        options
+      );
+
+      expectNoAi(result);
+    }
+  );
+
+  it.each([{ subscriber: true }, {}])(
+    'points a single photo to Photo to Deck before any model call (%o)',
+    async (locals) => {
+      storedAiProviderChoices.set(OWNER, 'openai');
+
+      const result = await upload(locals, 'slide.png', {
+        'ai-provider': 'anthropic',
+      });
+
+      expectNoAi(result);
+      expect(result.res.status).toHaveBeenCalledWith(400);
+      expect(result.res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 'image_only_no_text',
+          photoToDeckUrl: '/photo-to-deck',
+        })
+      );
+    }
+  );
+
+  it.each([
+    { agreed: 'openai', previews: 0 },
+    { agreed: 'anthropic', previews: 1 },
+  ])(
+    'asks Anthropic for $previews previews when the session ended after $agreed was agreed',
+    async ({ agreed, previews }) => {
+      mockCreateFn.mockResolvedValue({
+        model: 'claude',
+        content: [{ type: 'text', text: '[]' }],
+        usage: { input_tokens: 1, output_tokens: 1 },
+      });
+
+      await upload({ owner: undefined }, 'notes.md', {
+        'claude-ai-flashcards': 'true',
+        'ai-provider': agreed,
+      });
+
+      expect(mockCreateFn).toHaveBeenCalledTimes(previews);
+    }
+  );
+
+  it.each([
+    { how: 'named', stored: 'openai', extra: { 'ai-provider': 'openai' } },
+    { how: 'left out by the app', stored: 'openai', extra: { source: 'app' } },
+  ])(
+    'sends a document and a photo to the stored company when it is $how',
+    async ({ stored, extra }) => {
+      storedAiProviderChoices.set(OWNER, stored);
+
+      await upload({ subscriber: true }, 'notes.md', { ...AI_ON, ...extra });
+      await upload({ subscriber: true }, 'slide.png', extra);
+
+      await vi.waitFor(
+        () =>
+          expect([...new Set(fakeProviderCalls)].sort()).toEqual([
+            'openai.readPhoto',
+            'openai.writeChunkCards',
+          ]),
+        { timeout: 15_000 }
+      );
+    },
+    20_000
+  );
+
+  it('follows the account setting for a connector upload, which names no company', async () => {
+    storedAiProviderChoices.set(OWNER, 'openai');
+
+    await upload({ subscriber: true, mcp_auth: true }, 'notes.md', {}, AI_ON);
+
+    await vi.waitFor(
+      () => expect(fakeProviderCalls).toContain('openai.writeChunkCards'),
+      { timeout: 15_000 }
+    );
+  }, 20_000);
+
+  function savedSettings(): Record<string, string>[] {
+    return fs
+      .readdirSync(workspaceBase)
+      .map((id) => path.join(workspaceBase, id, 'conversion-settings.json'))
+      .filter((file) => fs.existsSync(file))
+      .map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
+  }
+
+  it.each([
+    { from: 'a page', extra: { 'ai-provider': 'openai' } },
+    { from: 'the app', extra: { source: 'app' } },
+  ])(
+    'saves the agreed company with a job from $from for its restart',
+    async ({ extra }) => {
+      storedAiProviderChoices.set(OWNER, 'openai');
+
+      await upload({ subscriber: true }, 'notes.md', { ...AI_ON, ...extra });
+
+      expect(savedSettings()).toEqual([
+        expect.objectContaining({ ...AI_ON, 'ai-provider': 'openai' }),
+      ]);
+    }
+  );
+
+  it.each([null, 'anthropic'])(
+    'sends a file from an older page to Anthropic for an account on %s',
+    async (stored) => {
+      storeProvider(stored);
+
+      await upload({ subscriber: true }, 'notes.md', { ...AI_ON });
+      await upload({ subscriber: true }, 'slide.png', {});
+
+      await vi.waitFor(
+        () =>
+          expect([...new Set(fakeProviderCalls)].sort()).toEqual([
+            'anthropic.readPhoto',
+            'anthropic.writeChunkCards',
+          ]),
+        { timeout: 15_000 }
+      );
+    },
+    20_000
+  );
+
+  it.each(['notes.md', 'slide.png'])(
+    'runs no AI on %s from an older page, which named Anthropic, for an account on OpenAI',
+    async (fileName) => {
+      storedAiProviderChoices.set(OWNER, 'openai');
+
+      expectNoAi(
+        await upload({ subscriber: true }, fileName, { ...AI_ON }, AI_ON)
+      );
+    }
+  );
+
+  it.each([
+    { who: 'a page', from: 'anthropic', to: 'openai', extra: 'anthropic' },
+    { who: 'a page', from: 'openai', to: 'anthropic', extra: 'openai' },
+    { who: 'the app', from: 'openai', to: 'anthropic', extra: null },
+    { who: 'the app', from: 'anthropic', to: 'openai', extra: null },
+  ])(
+    'sends nothing when $who agreed to $from and the account moved to $to while the job was queued',
+    async ({ from, to, extra }) => {
+      storedAiProviderChoices.set(OWNER, from);
+
+      const { jobs } = await upload(
+        { subscriber: true },
+        'notes.md',
+        {
+          ...AI_ON,
+          ...(extra == null ? { source: 'app' } : { 'ai-provider': extra }),
+        },
+        null,
+        () => storedAiProviderChoices.set(OWNER, to)
+      );
+
+      await vi.waitFor(
+        () =>
+          expect(jobs.updateJobStatus).toHaveBeenCalledWith(
+            expect.any(String),
+            String(OWNER),
+            'failed',
+            AI_PROVIDER_CHANGED_MESSAGE
+          ),
+        { timeout: 15_000 }
+      );
+      expect(fakeProviderCalls).toEqual([]);
+      expect(mockStreamFn).not.toHaveBeenCalled();
+      expect(mockCreateFn).not.toHaveBeenCalled();
+      expect(aiBudgetEdge.balanceReads).toBe(0);
+    },
+    20_000
+  );
 });

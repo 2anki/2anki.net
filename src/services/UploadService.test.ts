@@ -300,6 +300,7 @@ import {
   MonthlyLimitError,
 } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import { processCardHolds } from '../lib/User/CardHoldLedger';
+import { readAiProviderChoicesFromMemory } from '../test/fakes/aiProviderChoices';
 import {
   DAMAGED_ZIP_MESSAGE,
   ZIP_PARTLY_RECOVERED_WARNING,
@@ -3298,6 +3299,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       heldDeck: InMemoryHeldDeckRepository,
       countWithinLimit: UsersRepository['addCardUsageWithinLimit']
     ) {
+      readAiProviderChoicesFromMemory();
       const usersRepo = buildUsersRepo({
         getCardUsage: vi.fn((id: string | number) => users.getCardUsage(id)),
         incrementCardUsage: vi.fn((id: string | number, count: number) =>
@@ -3505,13 +3507,20 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         mockFirstApkg = Buffer.from('fake-apkg');
         mockWorkspaceId = 'test-ws-id';
         vi.resetModules();
-        const [uploadModule, mcpModule, generateModule, ledgerModule] =
-          await Promise.all([
-            import('./UploadService'),
-            import('./mcp/McpToolsService'),
-            import('../usecases/uploads/GeneratePackagesUseCase'),
-            import('../lib/User/CardHoldLedger'),
-          ]);
+        const [
+          uploadModule,
+          mcpModule,
+          generateModule,
+          ledgerModule,
+          choicesModule,
+        ] = await Promise.all([
+          import('./UploadService'),
+          import('./mcp/McpToolsService'),
+          import('../usecases/uploads/GeneratePackagesUseCase'),
+          import('../lib/User/CardHoldLedger'),
+          import('../test/fakes/aiProviderChoices'),
+        ]);
+        choicesModule.readAiProviderChoicesFromMemory();
         otherProcess = {
           UploadService: uploadModule.default,
           McpToolsService: mcpModule.McpToolsService,
@@ -5730,6 +5739,35 @@ describe('UploadService.handleSyncUpload — zero-card Claude fallback', () => {
       })
     );
   });
+
+  it.each([
+    { agreed: 'openai', status: 400, jobs: 0 },
+    { agreed: 'anthropic', status: 202, jobs: 1 },
+  ])(
+    'starts $jobs AI jobs for an empty deck on an Anthropic account when $agreed was agreed',
+    async ({ agreed, status, jobs }) => {
+      zeroCardUseCase();
+      let resolveFailed!: () => void;
+      const failed = new Promise<void>((r) => {
+        resolveFailed = r;
+      });
+      const jobRepository = jobRepositoryWithFailedGate(resolveFailed);
+      const service = new UploadService(
+        buildRepository(),
+        jobRepository,
+        buildUsersRepo(),
+        ...fakeUploadServiceDeps()
+      );
+      const req = entitledRequest({ body: { 'ai-provider': agreed } });
+      const { res, capturedStatus } = entitledResponse();
+
+      await service.handleUpload(req, res);
+      if (jobs > 0) await failed;
+
+      expect(capturedStatus()).toBe(status);
+      expect(jobRepository.create).toHaveBeenCalledTimes(jobs);
+    }
+  );
 
   it('keeps the empty_export error for a signed-in free user who is not entitled', async () => {
     zeroCardUseCase();
@@ -9639,6 +9677,60 @@ describe('UploadService.handleUpload — stored card options', () => {
       expect.objectContaining({ promoteNestedToggles: true })
     );
   });
+
+  it.each([
+    { from: 'the app', stored: 'true', expected: true },
+    { from: 'the app', stored: 'false', expected: false },
+    { from: 'the connector', stored: 'true', expected: true },
+    { from: 'the connector', stored: 'false', expected: false },
+  ])(
+    'applies a stored claude-ai-flashcards $stored to an upload from $from that does not send it',
+    async ({ from, stored, expected }) => {
+      mockOneDeck();
+      const attachCustomTemplates = vi.fn().mockResolvedValue(undefined);
+      let settle: () => void = () => undefined;
+      const settled = new Promise<void>((resolve) => {
+        settle = resolve;
+      });
+      const service = new UploadService(
+        buildRepository(),
+        {
+          create: vi.fn().mockResolvedValue(undefined),
+          updateJobStatus: vi.fn(async (_id, _owner, status: string) => {
+            if (status === 'failed' || status === 'done') settle();
+          }),
+          findJobById: vi.fn().mockResolvedValue({ id: 7 }),
+          deleteJob: vi.fn().mockResolvedValue(undefined),
+          deleteRunningJob: vi.fn().mockResolvedValue(1),
+        } as unknown as JobRepository,
+        buildUsersRepo({
+          getCardOptions: vi
+            .fn()
+            .mockResolvedValue({ 'claude-ai-flashcards': stored }),
+        } as unknown as Partial<UsersRepository>),
+        ...fakeUploadServiceDeps({
+          settings: { attachCustomTemplates } as unknown as ISettingsRepository,
+        })
+      );
+      const req = buildRequest({
+        body: from === 'the app' ? { source: 'app' } : {},
+      } as Partial<express.Request>);
+      const { res } = buildResponse();
+      Object.assign(res.locals as Record<string, unknown>, {
+        owner: 42,
+        subscriber: true,
+        mcp_auth: from === 'the connector',
+      });
+
+      await service.handleUpload(req, res);
+      if (expected) await settled;
+
+      expect(attachCustomTemplates).toHaveBeenCalledWith(
+        '42',
+        expect.objectContaining({ claudeAIFlashcards: expected })
+      );
+    }
+  );
 
   it('lets the browser win for an ordinary option it did send', async () => {
     mockOneDeck();
@@ -14366,7 +14458,9 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
 
   function restartJobs(): JobRepository {
     return {
-      findJobById: vi.fn().mockResolvedValue({ id: 1, object_id: 'job-ws' }),
+      findJobById: vi
+        .fn()
+        .mockResolvedValue({ id: 1, object_id: 'job-ws', type: 'claude' }),
       restartJob: vi.fn().mockResolvedValue({ id: 1 }),
       updateJobStatus: vi.fn().mockResolvedValue(undefined),
       deleteJob: vi.fn().mockResolvedValue(undefined),

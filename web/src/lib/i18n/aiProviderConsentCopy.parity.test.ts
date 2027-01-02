@@ -57,6 +57,28 @@ describe('AI consent copy names the chosen provider', () => {
   });
 });
 
+describe('Word question copy when the provider changed', () => {
+  it.each([...SUPPORTED_LANGUAGES])(
+    '%s says nothing was sent, as elsewhere, and quotes the AI option',
+    (lang) => {
+      const form = ['upload', 'form'];
+      const tryAgain = valueAt(lang, 'common', [
+        ...form,
+        'claudeResendProviderChanged',
+      ]);
+      const chooseAgain = valueAt(lang, 'common', [
+        ...form,
+        'claudeResendChooseAgain',
+      ]);
+      const nothingSent = /^[^.。]*[.。]/.exec(tryAgain)?.[0];
+
+      expect(/^[^.。]*[.。]/.exec(chooseAgain)?.[0]).toBe(nothingSent);
+      expect(chooseAgain).toContain('{{provider}}');
+      expect(chooseAgain).toMatch(/["„«“「]\s?\{\{option\}\}\s?["“”»」]/);
+    }
+  );
+});
+
 describe('AI provider refusal copy', () => {
   describe.each(SUPPORTED_LANGUAGES)('%s', (lang) => {
     const uploadDetail = () =>
@@ -71,6 +93,14 @@ describe('AI provider refusal copy', () => {
 
     it('words chat and upload the same way', () => {
       expect(chatLine()).toContain(uploadDetail());
+    });
+
+    it('words a changed provider on a restart as on My decks', () => {
+      const changed = valueAt(lang, 'chat', ['errors', 'aiProviderChanged']);
+      const upload = ['upload', 'ai_provider_changed'];
+
+      expect(changed).toContain(valueAt(lang, 'errors', [...upload, 'title']));
+      expect(changed).toContain(valueAt(lang, 'errors', [...upload, 'detail']));
     });
   });
 });

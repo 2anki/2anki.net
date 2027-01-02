@@ -1,7 +1,9 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { assertChatConsentCovers } from '../../lib/claude/providers/chatConsent';
 import { resolveCardModelProvider } from '../../lib/claude/providers/resolveCardModelProvider';
 import type {
   CardModelProvider,
+  CardModelProviderId,
   ModelPart,
   ModelTool,
   ModelToolCall,
@@ -608,6 +610,7 @@ export class ChatUseCase {
 
   async execute(input: {
     user: ChatUser;
+    consentedProvider?: CardModelProviderId | null;
     content: string;
     conversationHistory: ChatMessage[];
     conversationId?: number | null;
@@ -621,6 +624,7 @@ export class ChatUseCase {
       { userId: user.owner },
       this.anthropic
     );
+    assertChatConsentCovers(provider.id, input.consentedProvider);
 
     return withAiBudget(user.owner, async () => {
       let existingConversationId: number | null = null;
@@ -799,6 +803,7 @@ export class ChatUseCase {
 
   async regenerate(input: {
     user: ChatUser;
+    consentedProvider?: CardModelProviderId | null;
     conversationId: number;
     templateSlug?: string | null;
     onToken?: (text: string) => void;
@@ -808,6 +813,7 @@ export class ChatUseCase {
       { userId: user.owner },
       this.anthropic
     );
+    assertChatConsentCovers(provider.id, input.consentedProvider);
 
     return withAiBudget(user.owner, async () => {
       const conversation = await this.conversationsRepo.findForUser({

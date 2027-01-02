@@ -30,6 +30,7 @@ export const EXPECTED_ERROR_NAMES = new Set([
   'HtmlNestedTooDeeplyError',
   'NotAPowerPointFileError',
   'AiProviderUnavailableError',
+  'AiProviderChangedError',
   MINDMAP_FILE_UNREADABLE,
 ]);
 

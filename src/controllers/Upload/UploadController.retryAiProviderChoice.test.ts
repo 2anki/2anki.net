@@ -42,7 +42,10 @@ vi.mock('node:child_process', async (importActual) => ({
 import UploadController from './UploadController';
 import type UploadService from '../../services/UploadService';
 import type NotionService from '../../services/NotionService';
-import type { CardUsage } from '../../usecases/uploads/RetryPdfWithCredentialUseCase';
+import {
+  RetryPdfWithCredentialUseCase,
+  type CardUsage,
+} from '../../usecases/uploads/RetryPdfWithCredentialUseCase';
 import ErrorHandler from '../../routes/middleware/ErrorHandler';
 import { AI_PROVIDER_UNAVAILABLE_MESSAGE } from '../../lib/claude/providers/AiProviderUnavailableError';
 import { aiBudgetEdge, resetAiBudgetEdge } from '../../test/fakes/aiBudgetEdge';
@@ -110,6 +113,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   resetAiBudgetEdge();
+  storedAiProviderChoices.clear();
   spawn.mockClear();
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -119,10 +123,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function retryLockedPdfWithClaudeCards() {
+async function retryLockedPdfWithClaudeCards(agreedAiProvider?: string) {
   const form = new FormData();
   form.append('credential', 'secret');
   form.append('claude-ai-flashcards', 'true');
+  form.append('image-quiz-html-to-anki', 'true');
+  if (agreedAiProvider != null) form.append('ai-provider', agreedAiProvider);
   form.append(
     'file',
     new Blob(['%PDF-1.4 locked'], { type: 'application/pdf' }),
@@ -139,7 +145,7 @@ describe('retrying a locked PDF for Claude cards from an account that picked an 
   it('answers 409 with the provider code before reading the balance or opening the PDF', async () => {
     storedAiProviderChoices.set(OWNER, 'openai');
 
-    const { status, body } = await retryLockedPdfWithClaudeCards();
+    const { status, body } = await retryLockedPdfWithClaudeCards('openai');
 
     expect(status).toBe(409);
     expect(body).toEqual({
@@ -149,4 +155,43 @@ describe('retrying a locked PDF for Claude cards from an account that picked an 
     expect(aiBudgetEdge.balanceReads).toBe(0);
     expect(spawn).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { stored: 'openai', agreed: 'anthropic' },
+    { stored: 'openai', agreed: undefined },
+    { stored: null, agreed: 'openai' },
+    { stored: null, agreed: 'nobody' },
+  ])(
+    'opens the PDF with no AI when $agreed was agreed and $stored is stored',
+    async ({ stored, agreed }) => {
+      if (stored != null) storedAiProviderChoices.set(OWNER, stored);
+      const execute = vi
+        .spyOn(RetryPdfWithCredentialUseCase.prototype, 'execute')
+        .mockResolvedValue({ needsCredential: true, reason: 'wrong_password' });
+
+      await retryLockedPdfWithClaudeCards(agreed);
+
+      expect(execute.mock.calls[0][4]).toMatchObject({
+        claudeAIFlashcards: false,
+        imageQuizHtmlToAnki: false,
+      });
+    }
+  );
+
+  it.each([undefined, 'anthropic'])(
+    'keeps the AI cards that were asked for when the company sent is %s',
+    async (agreed) => {
+      storedAiProviderChoices.set(OWNER, 'anthropic');
+      const execute = vi
+        .spyOn(RetryPdfWithCredentialUseCase.prototype, 'execute')
+        .mockResolvedValue({ needsCredential: true, reason: 'wrong_password' });
+
+      await retryLockedPdfWithClaudeCards(agreed);
+
+      expect(execute.mock.calls[0][4]).toMatchObject({
+        claudeAIFlashcards: true,
+        imageQuizHtmlToAnki: true,
+      });
+    }
+  );
 });

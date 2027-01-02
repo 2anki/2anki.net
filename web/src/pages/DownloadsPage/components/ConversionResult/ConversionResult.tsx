@@ -77,6 +77,8 @@ const TIME_BUDGET_MARKER = 'longer than the time budget';
 // src/infrastracture/adapters/fileConversion/notAPowerPoint.parity.test.ts
 // fails if the server copy drifts.
 const NOT_A_POWERPOINT_MARKER = "isn't a PowerPoint presentation";
+const AI_PROVIDER_CHANGED_MARKER =
+  "You changed AI provider, so this file wasn't";
 const AI_PROVIDER_UNAVAILABLE_MARKER =
   "The AI provider you picked isn't available";
 // src/lib/parser/htmlNestedTooDeeply.parity.test.ts fails if the server copy
@@ -107,6 +109,9 @@ function reasonCode(failureReason: string): UploadErrorCode {
   }
   if (failureReason.includes(AI_PROVIDER_UNAVAILABLE_MARKER)) {
     return 'ai_provider_unavailable';
+  }
+  if (failureReason.includes(AI_PROVIDER_CHANGED_MARKER)) {
+    return 'ai_provider_changed';
   }
   if (failureReason.includes(NESTED_TOO_DEEPLY_MARKER)) {
     return 'nested_too_deeply';

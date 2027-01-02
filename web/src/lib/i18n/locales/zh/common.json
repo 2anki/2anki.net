@@ -262,6 +262,8 @@
       "signedOutSinceUpload": "你现在已退出登录。请重新选择文件，在这里转换。",
       "signedInSinceUpload": "你现在已登录。请重新选择文件，将其保存到你的账户。",
       "chooseFileAgain": "重新选择文件",
+      "claudeResendProviderChanged": "你的 AI 提供方已更改，因此没有发送任何内容。请重试，将此文件发送给 {{provider}}。",
+      "claudeResendChooseAgain": "你的 AI 提供方已更改，因此没有发送任何内容。要将此文件发送给 {{provider}}，请再次选择“{{option}}”。",
       "claudeResendUnconfirmed": "无法确认你登录的是哪个账户，因此没有发送任何内容。请检查网络连接后重试。",
       "senderUnknown": "无法确认是哪个账户发送了此文件，因此没有发送任何内容。请重新选择文件。",
       "checkingSignIn": "正在检查登录状态",

@@ -214,13 +214,15 @@ function renderForm(gift: unknown = null) {
   if (gift != null) {
     queryClient.setQueryData([...AI_GIFT_QUERY_KEY, true], gift);
   }
-  return render(
+  const tree = () => (
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
         <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
       </QueryClientProvider>
     </MemoryRouter>
   );
+  const view = render(tree());
+  return { ...view, rerenderForm: () => view.rerender(tree()) };
 }
 
 async function submitFiles(container: HTMLElement, names: string[]) {
@@ -976,5 +978,193 @@ describe('the blank backs notice by format', () => {
     const { container } = renderForm();
     await submitFiles(container, [name]);
     expect(await screen.findByText(new RegExp(advice))).toBeInTheDocument();
+  });
+});
+
+describe('UploadForm: changing the AI provider on the Word question', () => {
+  const offering = (locals: Locals, chosen: string | null, offered: string[]) =>
+    ({ ...locals, aiProviders: { offered, chosen } }) as unknown as Locals;
+  const BOTH = ['anthropic', 'openai'];
+  const change = () => screen.queryByRole('button', { name: /^Change AI/ });
+  const claudeRadio = () => screen.getByRole('radio', { name: /^Let AI/ });
+
+  it.each([
+    ['one provider', offering(paying, null, ['anthropic'])],
+    ['a signed-out visitor', offering(signedOut, null, BOTH)],
+    ['a free account AI is not offered to', offering(freeSignedIn, null, BOTH)],
+  ])('shows no change for %s', async (_label, locals) => {
+    setUserLocals(locals);
+    stubServer([wordQuestion]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    expect(change()).toBeNull();
+  });
+
+  it('names the new company, drops the AI pick, and keeps the file', async () => {
+    setUserLocals(offering(paying, null, BOTH));
+    const setAiProvider = vi.fn(async () => {
+      setUserLocals(offering(paying, 'openai', BOTH));
+      return 'saved' as const;
+    });
+    const api = vi.mocked(get2ankiApi);
+    const original = api.getMockImplementation();
+    api.mockReturnValue({
+      getUploads: vi.fn().mockResolvedValue([]),
+      getCheckoutPrices: vi.fn().mockResolvedValue(null),
+      setAiProvider,
+    } as unknown as ReturnType<typeof get2ankiApi>);
+    try {
+      const fetchMock = stubServer([wordQuestion, deckResponse(3)]);
+      const { container, rerenderForm } = renderForm();
+      await submitFiles(container, ['notes.docx']);
+      await screen.findByText(PICKER_TITLE);
+      fireEvent.click(claudeRadio());
+      expect(claudeRadio()).toBeChecked();
+
+      fireEvent.click(change()!);
+      fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+      await screen.findByText(/^AI is off for uploads/);
+      rerenderForm();
+      expect(screen.getByText(/^Saved\. OpenAI writes/)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Your document goes to OpenAI's API/)
+      ).toBeInTheDocument();
+      expect(setAiProvider).toHaveBeenCalledWith('openai');
+      expect(claudeRadio()).not.toBeChecked();
+      expect(screen.getByText('notes.docx')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+      const resend = await nthUpload(fetchMock, 2);
+      expect(resend.get('rescue-rule')).toBe('line-break');
+      expect(resend.get('claude-ai-flashcards')).toBe('false');
+      expect(resend.getAll('ai-provider')).toEqual(['openai']);
+      expect((resend.get('pakker') as File).name).toBe('notes.docx');
+    } finally {
+      api.mockImplementation(original!);
+    }
+  });
+
+  const withSetAiProvider = (setAiProvider: () => Promise<'saved'>) =>
+    vi.mocked(get2ankiApi).mockReturnValue({
+      getUploads: vi.fn().mockResolvedValue([]),
+      getCheckoutPrices: vi.fn().mockResolvedValue(null),
+      setAiProvider,
+    } as unknown as ReturnType<typeof get2ankiApi>);
+
+  it('names the company the layout question showed when reading the account again names another', async () => {
+    setUserLocals(offering(paying, null, BOTH));
+    const fetchMock = stubServer([wordQuestion, deckResponse(3)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    mockUseUserLocals.mock.results.at(-1)?.value.refetch.mockResolvedValue({
+      data: offering(paying, 'openai', BOTH),
+      status: 'success',
+      isError: false,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.getAll('ai-provider')).toEqual(['anthropic']);
+  });
+
+  it('cannot send the AI pick while the company is being saved', async () => {
+    const original = vi.mocked(get2ankiApi).getMockImplementation();
+    let finishSave: (result: 'saved') => void = () => undefined;
+    withSetAiProvider(
+      () =>
+        new Promise<'saved'>((resolve) => {
+          finishSave = resolve;
+        })
+    );
+    try {
+      setUserLocals(offering(paying, null, BOTH));
+      const fetchMock = stubServer([wordQuestion, deckResponse(3)]);
+      const { container } = renderForm();
+      await submitFiles(container, ['notes.docx']);
+      await screen.findByText(PICKER_TITLE);
+      fireEvent.click(claudeRadio());
+      fireEvent.click(change()!);
+      fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+
+      expect(
+        screen.getByRole('button', { name: 'Make my deck' })
+      ).toBeDisabled();
+      await act(async () => finishSave('saved'));
+      await waitFor(() => expect(claudeRadio()).not.toBeChecked());
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+    } finally {
+      vi.mocked(get2ankiApi).mockImplementation(original!);
+    }
+  });
+
+  const switchToOpenAiOnAnotherDevice = () => {
+    const switched = offering(paying, 'openai', BOTH);
+    mockUseUserLocals.mock.results
+      .at(-1)
+      ?.value.refetch.mockImplementation(async () => {
+        setUserLocals(switched);
+        return { data: switched, status: 'success', isError: false };
+      });
+  };
+
+  it('holds the AI pick, asks for it again by its label, and then sends the file to the new company', async () => {
+    setUserLocals(offering(paying, null, BOTH));
+    const fetchMock = stubServer([wordQuestion, deckResponse(3)]);
+    const { container, rerenderForm } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    fireEvent.click(claudeRadio());
+    switchToOpenAiOnAnotherDevice();
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+    await screen.findByRole('alert');
+    rerenderForm();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `Nothing was sent because your AI provider changed. To send this file to OpenAI, choose "${CLAUDE}" again.`
+    );
+    expect(claudeRadio()).not.toBeChecked();
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+
+    fireEvent.click(claudeRadio());
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.getAll('claude-ai-flashcards')).toEqual(['true']);
+    expect(resend.getAll('ai-provider')).toEqual(['openai']);
+    expect(resend.get('rescue-rule')).toBeNull();
+  });
+
+  it('says to try again when no layout fits, and the next tap sends the file to the new company', async () => {
+    setUserLocals(offering(paying, null, BOTH));
+    const fetchMock = stubServer([
+      jsonAnswer(409, {
+        code: 'choose_word_layout',
+        card_count: 6,
+        blank_count: 6,
+        layouts: [],
+        best: null,
+        saved_layout: null,
+        saved_missed: false,
+      }),
+      deckResponse(3),
+    ]);
+    const { container, rerenderForm } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    const offer = await screen.findByRole('button', { name: CLAUDE });
+    switchToOpenAiOnAnotherDevice();
+    fireEvent.click(offer);
+    await screen.findByRole('alert');
+    rerenderForm();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Nothing was sent because your AI provider changed. Try again to send this file to OpenAI.'
+    );
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: CLAUDE }));
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.getAll('claude-ai-flashcards')).toEqual(['true']);
+    expect(resend.getAll('ai-provider')).toEqual(['openai']);
   });
 });

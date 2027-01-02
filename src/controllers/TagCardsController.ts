@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import { TagCardsUseCase } from '../usecases/chat/TagCardsUseCase';
-import { ChatConsentRequiredError } from '../lib/claude/providers/chatConsent';
+import {
+  ChatConsentRequiredError,
+  consentedChatProviderOf,
+} from '../lib/claude/providers/chatConsent';
 
 const MAX_CARDS = 200;
 
@@ -62,7 +65,7 @@ class TagCardsController {
         cards: parsedCards as TagCardInput[],
         userId: owner,
         conversationId,
-        chatConsentAt: res.locals.chat_consent_at ?? null,
+        consentedProvider: consentedChatProviderOf(res.locals),
       });
       res.status(200).json(result);
     } catch (err) {

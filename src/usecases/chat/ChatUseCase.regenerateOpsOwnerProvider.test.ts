@@ -69,7 +69,12 @@ async function answeredConversation() {
     conversationsRepo,
     {} as Anthropic
   );
-  return () => useCase.regenerate({ user: { owner: USER }, conversationId });
+  return () =>
+    useCase.regenerate({
+      user: { owner: USER },
+      consentedProvider: 'openai',
+      conversationId,
+    });
 }
 
 beforeEach(() => {

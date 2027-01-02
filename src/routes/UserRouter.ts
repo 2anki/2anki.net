@@ -1262,7 +1262,7 @@ const UserRouter = () => {
    * /api/users/me/preferences:
    *   get:
    *     summary: Get the signed-in user's preferences
-   *     description: Returns the user's stored card options, theme, and AnkiWeb acknowledgement timestamp.
+   *     description: Returns the user's stored card options, the AI provider their upload AI setting is for (null means Anthropic), theme, and AnkiWeb acknowledgement timestamp.
    *     tags: [Users]
    *     security:
    *       - bearerAuth: []

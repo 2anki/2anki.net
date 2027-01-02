@@ -33,11 +33,22 @@ import {
 
 const SECRET = 'ai-provider-route-secret';
 
+// Postgres hands a jsonb column back as an object, sqlite as its text.
+function withParsedCardOptions(result: unknown): unknown {
+  if (Array.isArray(result)) return result.map(withParsedCardOptions);
+  if (result == null || typeof result !== 'object') return result;
+  const row = result as Record<string, unknown>;
+  return typeof row.card_options === 'string'
+    ? { ...row, card_options: JSON.parse(row.card_options) }
+    : row;
+}
+
 async function makeDatabase(): Promise<Knex> {
   const db = knex({
     client: 'better-sqlite3',
     connection: { filename: ':memory:' },
     useNullAsDefault: true,
+    postProcessResponse: withParsedCardOptions,
   });
   await db.schema.createTable('users', (t) => {
     t.increments('id');
@@ -53,6 +64,10 @@ async function makeDatabase(): Promise<Knex> {
     t.timestamp('created_at');
     t.timestamp('last_login_at');
     t.string('ai_provider').nullable();
+    t.json('card_options').nullable();
+    t.string('theme').nullable();
+    t.string('language').nullable();
+    t.timestamp('anki_web_acknowledged_at').nullable();
   });
   await db.schema.createTable('access_tokens', (t) => {
     t.increments('id');
@@ -111,6 +126,22 @@ async function sessionFor(owner: number): Promise<string> {
 const storedChoice = async (owner: number) =>
   (await holder.db!('users').where({ id: owner }).first('ai_provider'))
     ?.ai_provider ?? null;
+
+const storedOptions = async (owner: number) =>
+  (await holder.db!('users').where({ id: owner }).first('card_options'))
+    ?.card_options ?? null;
+
+const saveOptions = (owner: number, options: Record<string, string>) =>
+  holder.db!('users')
+    .where({ id: owner })
+    .update({ card_options: JSON.stringify(options) });
+
+const AI_ON = {
+  deckName: 'Biology',
+  'claude-ai-flashcards': 'true',
+  'image-quiz-html-to-anki': 'true',
+  'ai-choice-at': '1790000000',
+};
 
 let server: http.Server;
 let base: string;
@@ -286,6 +317,228 @@ describe('PUT /api/users/ai-provider', () => {
       expect(await storedChoice(owner)).toBeNull();
     }
   );
+});
+
+describe('the upload AI setting when the AI provider is saved', () => {
+  beforeEach(() => {
+    vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+    flagsOn('ai_provider_openai');
+  });
+
+  it.each([
+    { from: null, to: 'openai' },
+    { from: 'anthropic', to: 'openai' },
+    { from: 'openai', to: 'anthropic' },
+  ])('is turned off on a change from $from to $to', async ({ from, to }) => {
+    const owner = await addAccount(from);
+    await saveOptions(owner, AI_ON);
+    vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_999);
+
+    const response = await put(await sessionFor(owner), { provider: to });
+
+    expect(response.status).toBe(200);
+    expect(await storedChoice(owner)).toBe(to);
+    expect(await storedOptions(owner)).toEqual({
+      deckName: 'Biology',
+      'claude-ai-flashcards': 'false',
+      'image-quiz-html-to-anki': 'false',
+      'ai-choice-at': '1800000000',
+    });
+  });
+
+  it('is stored as off for an account that had saved no settings', async () => {
+    const owner = await addAccount();
+    vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+
+    await put(await sessionFor(owner), { provider: 'openai' });
+
+    expect(await storedOptions(owner)).toEqual({
+      'claude-ai-flashcards': 'false',
+      'image-quiz-html-to-anki': 'false',
+      'ai-choice-at': '1800000000',
+    });
+  });
+
+  it("turns only this account's setting off", async () => {
+    const other = await addAccount('anthropic', 'other@example.com');
+    await saveOptions(other, AI_ON);
+    const owner = await addAccount('anthropic');
+
+    await put(await sessionFor(owner), { provider: 'openai' });
+
+    expect(await storedOptions(other)).toEqual(AI_ON);
+    expect(await storedChoice(other)).toBe('anthropic');
+  });
+
+  it.each([
+    { from: null, to: 'anthropic' },
+    { from: 'anthropic', to: 'anthropic' },
+    { from: 'openai', to: 'openai' },
+  ])('is kept when $from is saved again as $to', async ({ from, to }) => {
+    const owner = await addAccount(from);
+    await saveOptions(owner, AI_ON);
+
+    const response = await put(await sessionFor(owner), { provider: to });
+
+    expect(response.status).toBe(200);
+    expect(await storedOptions(owner)).toEqual(AI_ON);
+  });
+
+  it.each(['card_options', 'ai_provider'])(
+    'stays with the old provider when %s cannot be written',
+    async (column) => {
+      const owner = await addAccount('anthropic');
+      await saveOptions(owner, AI_ON);
+      const cookie = await sessionFor(owner);
+      await holder.db!.raw(
+        `create trigger refuse_write before update of ${column} on users begin select raise(abort, 'refused'); end`
+      );
+
+      const response = await put(cookie, { provider: 'openai' });
+
+      expect(response.status).toBe(500);
+      expect(await storedChoice(owner)).toBe('anthropic');
+      expect(await storedOptions(owner)).toEqual(AI_ON);
+    }
+  );
+});
+
+describe('the upload AI setting in the saved preferences', () => {
+  it.each([null, 'anthropic', 'openai'])(
+    'comes back with the AI provider it is for when that is %s',
+    async (stored) => {
+      const owner = await addAccount(stored);
+      await saveOptions(owner, AI_ON);
+
+      const response = await fetch(`${base}/api/users/me/preferences`, {
+        headers: { cookie: await sessionFor(owner) },
+      });
+
+      expect(await response.json()).toMatchObject({
+        aiProvider: stored,
+        cardOptions: AI_ON,
+      });
+    }
+  );
+
+  it.each([
+    { stored: null, kept: AI_ON },
+    { stored: 'anthropic', kept: AI_ON },
+    {
+      stored: 'openai',
+      kept: { deckName: 'Biology', 'ai-choice-at': '1790000000' },
+    },
+  ])(
+    'takes over settings made before sign-in as $kept for an account on $stored',
+    async ({ stored, kept }) => {
+      const owner = await addAccount(stored);
+
+      const response = await fetch(`${base}/api/users/me/preferences/migrate`, {
+        method: 'POST',
+        headers: {
+          cookie: await sessionFor(owner),
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ cardOptions: AI_ON }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(await storedOptions(owner)).toEqual(kept);
+    }
+  );
+});
+
+describe('the upload AI setting a page saves', () => {
+  const savePreferences = (cookie: string, body: unknown) =>
+    fetch(`${base}/api/users/me/preferences`, {
+      method: 'PATCH',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  it.each([
+    { page: 'a stale tab', sent: { agreedAiProvider: 'anthropic' } },
+    { page: 'an older page', sent: {} },
+  ])(
+    'stays off after a switch to OpenAI when $page sends its old options',
+    async ({ sent }) => {
+      vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+      flagsOn('ai_provider_openai');
+      const owner = await addAccount('anthropic');
+      await saveOptions(owner, AI_ON);
+      const cookie = await sessionFor(owner);
+      await put(cookie, { provider: 'openai' });
+
+      const response = await savePreferences(cookie, {
+        cardOptions: { ...AI_ON, deckName: 'Chemistry' },
+        ...sent,
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        aiProvider: 'openai',
+        cardOptions: {
+          deckName: 'Chemistry',
+          'claude-ai-flashcards': 'false',
+          'image-quiz-html-to-anki': 'false',
+        },
+      });
+      expect(await storedOptions(owner)).toMatchObject({
+        'claude-ai-flashcards': 'false',
+        'image-quiz-html-to-anki': 'false',
+      });
+    }
+  );
+
+  it.each([
+    { stored: null, sent: {} },
+    { stored: null, sent: { agreedAiProvider: 'anthropic' } },
+    { stored: 'anthropic', sent: {} },
+    { stored: 'openai', sent: { agreedAiProvider: 'openai' } },
+  ])(
+    'is turned on for an account on $stored when the page sends $sent',
+    async ({ stored, sent }) => {
+      const owner = await addAccount(stored);
+      await saveOptions(owner, { template: 'custom' });
+
+      await savePreferences(await sessionFor(owner), {
+        cardOptions: AI_ON,
+        ...sent,
+      });
+
+      expect(await storedOptions(owner)).toEqual({
+        template: 'custom',
+        ...AI_ON,
+      });
+    }
+  );
+
+  it('is turned off by any page, whatever company it names', async () => {
+    const owner = await addAccount('openai');
+    await saveOptions(owner, AI_ON);
+
+    await savePreferences(await sessionFor(owner), {
+      cardOptions: { 'claude-ai-flashcards': 'false' },
+      agreedAiProvider: 'anthropic',
+    });
+
+    expect(await storedOptions(owner)).toEqual({
+      ...AI_ON,
+      'claude-ai-flashcards': 'false',
+    });
+  });
+
+  it('refuses a company that is not text', async () => {
+    const owner = await addAccount('openai');
+
+    const response = await savePreferences(await sessionFor(owner), {
+      cardOptions: AI_ON,
+      agreedAiProvider: ['openai'],
+    });
+
+    expect(response.status).toBe(400);
+    expect(await storedOptions(owner)).toBeNull();
+  });
 });
 
 describe('aiProviders in GET /api/users/debug/locals', () => {

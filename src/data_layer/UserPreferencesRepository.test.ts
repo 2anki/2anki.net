@@ -27,6 +27,17 @@ describe('InMemoryUserPreferencesRepository card options', () => {
     expect(prefs.cardOptions).toEqual({ template: 'custom' });
   });
 
+  it('does not turn AI on for a company the account does not use', async () => {
+    const repo = new InMemoryUserPreferencesRepository();
+
+    const prefs = await repo.patch(3, {
+      cardOptions: { template: 'custom', 'claude-ai-flashcards': 'true' },
+      agreedAiProvider: 'openai',
+    });
+
+    expect(prefs.cardOptions).toEqual({ template: 'custom' });
+  });
+
   it('leaves card options null when disabling on an account with none', async () => {
     const repo = new InMemoryUserPreferencesRepository();
 

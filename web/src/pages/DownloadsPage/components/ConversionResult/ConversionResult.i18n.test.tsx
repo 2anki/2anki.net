@@ -124,6 +124,24 @@ describe('ConversionResult in German', () => {
     expect(screen.queryByText(/isn't a PowerPoint/)).toBeNull();
   });
 
+  it('translates an upload not converted because the AI provider changed', () => {
+    renderResult(
+      <ConversionResult
+        variant="failed"
+        title={null}
+        failureReason="You changed AI provider, so this file wasn't converted. Upload it again."
+        source="upload"
+        onMapColumns={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'Du hast den KI-Anbieter gewechselt, deshalb wurde diese Datei nicht umgewandelt. Lade sie noch einmal hoch.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/You changed AI provider/)).toBeNull();
+  });
+
   it('translates an upload refused because the picked AI provider is not available', () => {
     renderResult(
       <ConversionResult

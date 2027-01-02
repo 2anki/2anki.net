@@ -195,6 +195,21 @@ describe('classifyUploadError translated answers', () => {
     });
   });
 
+  it('says in German that the AI provider changed, not in the English server text', async () => {
+    await i18n.changeLanguage('de');
+    expect(
+      classifyUploadError({
+        code: 'ai_provider_changed',
+        message:
+          "You changed AI provider, so this file wasn't converted. Upload it again.",
+      })
+    ).toEqual({
+      title:
+        'Du hast den KI-Anbieter gewechselt, deshalb wurde diese Datei nicht umgewandelt.',
+      detail: 'Lade sie noch einmal hoch.',
+    });
+  });
+
   it('says the picked AI provider is unavailable in German, not in the English server text', async () => {
     await i18n.changeLanguage('de');
     expect(

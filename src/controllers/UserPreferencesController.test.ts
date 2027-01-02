@@ -25,6 +25,7 @@ describe('UserPreferencesController.get', () => {
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({
       cardOptions: null,
+      aiProvider: null,
       theme: null,
       language: null,
       ankiWebAcknowledgedAt: null,

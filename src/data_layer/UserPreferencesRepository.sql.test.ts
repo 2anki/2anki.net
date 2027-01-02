@@ -21,6 +21,15 @@ describe('UserPreferencesRepository generated SQL', () => {
     expect(bindings).toEqual(['{"deckName":"Week 1"}', 7]);
   });
 
+  it('locks the account row while a patch reads what is stored', () => {
+    const { sql, bindings } = repository.buildLockedReadQuery(7).toSQL();
+
+    expect(sql).toBe(
+      'select "card_options", "ai_provider" from "users" where "id" = ? limit ? for update'
+    );
+    expect(bindings).toEqual([7, 1]);
+  });
+
   it('removes a single card option key from the stored jsonb', () => {
     const { sql, bindings } = repository
       .buildRemoveCardOptionQuery(7, 'block-id-identity')

@@ -173,6 +173,11 @@
       "openai": "Conçu par OpenAI.",
       "gemini": "Conçu par Google. Traité dans les centres de données de Google dans le monde entier.",
       "mistral": "Conçu par Mistral AI. Traité sur les serveurs de Mistral AI."
-    }
+    },
+    "uploadsOff": "L’IA est désactivée pour tes fichiers jusqu’à ce que tu la réactives. Une image seule utilise toujours l’IA.",
+    "change": "Changer",
+    "changeLabel": "Changer de fournisseur d’IA, actuellement {{provider}}",
+    "companyLabel": "{{provider}}, fournisseur d’IA. Changer",
+    "close": "Terminé"
   }
 }

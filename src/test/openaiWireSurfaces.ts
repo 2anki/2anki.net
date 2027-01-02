@@ -49,7 +49,7 @@ export function openaiWireSurfaces(
           undefined,
           undefined,
           undefined,
-          { userId: user }
+          { userId: user, agreedAiProvider: 'openai' }
         ),
     },
     {
@@ -60,7 +60,12 @@ export function openaiWireSurfaces(
           { mediaBaseDir: pdfBaseDir() },
           undefined,
           undefined,
-          user
+          user,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          'openai'
         ),
     },
     {
@@ -68,6 +73,7 @@ export function openaiWireSurfaces(
       run: () =>
         convertImageToHTML(Buffer.from('fake image bytes').toString('base64'), {
           userId: user,
+          agreedAiProvider: 'openai',
           anonymousPassId: null,
         }),
     },
@@ -80,6 +86,7 @@ export function openaiWireSurfaces(
           unusedAnthropic
         ).execute({
           user: { owner: user },
+          consentedProvider: 'openai',
           content: 'Make cards about leaves',
           conversationHistory: [],
         }),
@@ -90,7 +97,7 @@ export function openaiWireSurfaces(
         new TagCardsUseCase(unusedAnthropic).execute({
           cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
           userId: user,
-          chatConsentAt: new Date('2026-12-01T10:00:00Z'),
+          consentedProvider: 'openai',
         }),
     },
     {

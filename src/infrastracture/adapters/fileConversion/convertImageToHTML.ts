@@ -1,7 +1,7 @@
 import { getAnthropicClient } from '../../../lib/claude/ClaudeService';
 import { detectFileMime } from '../../../lib/detectFileMime';
 import {
-  aiProviderSubjectOf,
+  uploadAiSubjectOf,
   resolveCardModelProvider,
 } from '../../../lib/claude/providers/resolveCardModelProvider';
 import type { CardModelProvider } from '../../../lib/claude/providers/CardModelProvider';
@@ -87,7 +87,7 @@ export const convertImageToHTML = (
 ): Promise<string> =>
   provider == null
     ? resolveCardModelProvider(
-        aiProviderSubjectOf(caller.userId),
+        uploadAiSubjectOf(caller.userId, caller.agreedAiProvider),
         getAnthropicClient()
       ).then((resolved) => readImageWith(resolved, imageData, caller))
     : readImageWith(provider, imageData, caller);

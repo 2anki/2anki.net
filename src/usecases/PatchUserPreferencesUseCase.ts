@@ -10,6 +10,7 @@ export interface PatchUserPreferencesInput {
   theme?: string;
   language?: string;
   ankiWebAcknowledgedAt?: string;
+  agreedAiProvider?: string;
 }
 
 export class PatchUserPreferencesUseCase {
@@ -21,6 +22,7 @@ export class PatchUserPreferencesUseCase {
       theme: input.theme,
       language: input.language,
       ankiWebAcknowledgedAt: input.ankiWebAcknowledgedAt,
+      agreedAiProvider: input.agreedAiProvider,
     });
   }
 }
