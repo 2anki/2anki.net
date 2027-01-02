@@ -12,7 +12,8 @@
     "skipToContent": "Przejdź do treści",
     "sidebarLabel": "Nawigacja główna",
     "expand": "Rozwiń",
-    "collapse": "Zwiń"
+    "collapse": "Zwiń",
+    "closeAccountMenu": "Zamknij menu konta"
   },
   "theme": {
     "appearance": "Wygląd",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "Twój plan",
-    "freePlan": "Plan darmowy"
+    "freePlan": "Plan darmowy",
+    "reached": "Osiągnięto miesięczny limit",
+    "resets": "Odnowienie {{date}}",
+    "left": "Pozostałe karty w tym miesiącu",
+    "unavailable": "Dane o użyciu kart są niedostępne",
+    "upgradeUnlimited": "Zmień plan, by tworzyć fiszki bez limitu"
   }
 }

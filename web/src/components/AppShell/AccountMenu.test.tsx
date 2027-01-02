@@ -128,6 +128,17 @@ describe('AccountMenu trigger', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('focuses the close control and returns focus to the account button', () => {
+    renderMenu();
+    const trigger = screen.getByRole('button', { name: /^Account menu/ });
+    fireEvent.click(trigger);
+    const close = screen.getByRole('button', { name: 'Close account menu' });
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('closes when clicking outside the menu', () => {
     renderMenu();
     openMenu();
@@ -410,6 +421,7 @@ describe('AccountMenu AI credits line', () => {
     expect(link).toHaveAttribute('href', '/account');
     fireEvent.click(link);
     expect(track).toHaveBeenCalledWith('credits_sidebar_link_clicked');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows the zero-state copy with a buy link when exhausted', async () => {
@@ -898,5 +910,53 @@ describe('AccountMenu after a failed renewal', () => {
     expect(getSubscriptionStatus).not.toHaveBeenCalled();
     expect(screen.getByText(label)).toBeVisible();
     expect(screen.queryByText('Payment failed')).not.toBeInTheDocument();
+  });
+});
+
+describe('AccountMenu monthly allowance', () => {
+  it('never presents a failed read as an unused allowance', async () => {
+    vi.mocked(getCardUsage).mockResolvedValueOnce(null);
+    renderMenu();
+    openMenu();
+    expect(await screen.findByText('Card usage unavailable')).toBeVisible();
+    expect(screen.queryByText(/cards this month/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('avatar-balance-ring')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Resets /)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('respects unlimited access even if the plan has not caught up', async () => {
+    vi.mocked(getCardUsage).mockResolvedValueOnce({
+      cards_used: 0,
+      cards_limit: 100,
+      unlimited: true,
+    });
+    renderMenu();
+    openMenu();
+    expect(await screen.findByText('Unlimited cards')).toBeVisible();
+    expect(screen.queryByTestId('avatar-balance-ring')).not.toBeInTheDocument();
+    expect(screen.queryByText('Free')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the personal limit and remaining cards, without selling another plan to Auto Sync users', async () => {
+    vi.mocked(getCardUsage).mockResolvedValueOnce({
+      cards_used: 60,
+      cards_limit: 65,
+      unlimited: false,
+    });
+    renderMenu({ locals: { autoSyncActive: true } });
+    openMenu();
+    expect(await screen.findByText('/ 65 cards this month')).toBeVisible();
+    expect(screen.getByText('Cards left this month')).toBeVisible();
+    expect(screen.getByText('5')).toBeVisible();
+    expect(screen.getByText(/^Resets /)).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: 'Upgrade' })
+    ).not.toBeInTheDocument();
   });
 });

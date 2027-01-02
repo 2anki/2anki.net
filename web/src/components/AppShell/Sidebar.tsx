@@ -1,11 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useTheme } from '../../lib/hooks/useTheme';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { useDialogFocus } from '../../lib/hooks/useDialogFocus';
-import ArrowLeftIcon from '../icons/ArrowLeftIcon';
-import ArrowRightIcon from '../icons/ArrowRightIcon';
 import CloseIcon from '../icons/CloseIcon';
 import ArrowUpTrayIcon from '../icons/ArrowUpTrayIcon';
 import ChatBubbleIcon from '../icons/ChatBubbleIcon';
@@ -231,12 +228,6 @@ function OpsSidebarFolder({
   );
 }
 
-function getLogoSrc(collapsed: boolean, theme: string): string {
-  if (collapsed) return '/mascot/Notion 1.png';
-  if (theme === 'light') return '/mascot/navbar-logo.png';
-  return '/mascot/Notion 1.png';
-}
-
 export function Sidebar({
   email,
   locals,
@@ -248,12 +239,13 @@ export function Sidebar({
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const appLanguage = useAppLanguage();
-  const theme = useTheme();
   const drawerRef = useRef<HTMLElement>(null);
   useDialogFocus(drawerRef, () => onNavigate?.(), isOpen);
   const { collapsed: railCollapsed, onToggleClick } = useSidebarCollapseState();
   const collapsed = railCollapsed && !isOpen;
-  const logoSrc = getLogoSrc(collapsed, theme);
+  const toggleLabel = collapsed
+    ? t('chrome:nav.expandSidebar')
+    : t('chrome:nav.collapseSidebar');
   const showAnkify =
     locals?.patreon === true || locals?.autoSyncActive === true;
   const showFavorites = email != null && email !== '';
@@ -285,7 +277,8 @@ export function Sidebar({
             aria-label={t('chrome:nav.home')}
             onClick={handleNavClick()}
           >
-            <img src={logoSrc} alt="" />
+            <img src="/mascot/Notion 1.png" alt="" />
+            <span translate="no">2anki</span>
           </Link>
           {isOpen && (
             <button
@@ -442,23 +435,28 @@ export function Sidebar({
         className={`${styles.collapseRail} ${
           collapsed ? styles.collapseRailCollapsed : ''
         }`}
-        aria-label={
-          collapsed
-            ? t('chrome:nav.expandSidebar')
-            : t('chrome:nav.collapseSidebar')
-        }
+        aria-label={toggleLabel}
+        aria-controls={drawerId}
+        title={toggleLabel}
         aria-expanded={!collapsed}
       >
-        <span className={styles.collapseRailLine} aria-hidden="true" />
-        <span className={styles.collapseRailContent} aria-hidden="true">
-          {collapsed ? (
-            <ArrowRightIcon width={16} height={16} />
-          ) : (
-            <ArrowLeftIcon width={16} height={16} />
-          )}
-          <span>
-            {collapsed ? t('chrome:nav.expand') : t('chrome:nav.collapse')}
-          </span>
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="M9 4v16" />
+          <path d={collapsed ? 'm14 9 3 3-3 3' : 'm17 9-3 3 3 3'} />
+        </svg>
+        <span hidden>
+          {collapsed ? t('chrome:nav.expand') : t('chrome:nav.collapse')}
         </span>
       </button>
     </>

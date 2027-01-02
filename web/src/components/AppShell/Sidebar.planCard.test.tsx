@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,6 +7,8 @@ import { track } from '../../lib/analytics/track';
 import { getCardUsage } from '../../lib/backend/getCardUsage';
 import { getSubscriptionStatus } from '../../lib/backend/getSubscriptionStatus';
 import { AppShell } from './AppShell';
+import { CARD_USAGE_QUERY_KEY } from '../../lib/hooks/useCardUsage';
+import { MonthlyCards } from './MonthlyCards';
 import { Sidebar, type SidebarLocals } from './Sidebar';
 
 vi.mock('../../lib/analytics/track', () => ({
@@ -314,4 +316,82 @@ describe('Sidebar plan card without an account', () => {
       screen.queryByRole('link', { name: 'Upgrade' })
     ).not.toBeInTheDocument();
   });
+});
+
+describe('Sidebar monthly allowance', () => {
+  it('refreshes the balance at the next UTC month even with a tab open for 31 days', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+      const client = new QueryClient();
+      const key = [...CARD_USAGE_QUERY_KEY, 42];
+      client.setQueryData(key, {
+        cards_used: 80,
+        cards_limit: 100,
+        unlimited: false,
+      });
+      const view = render(
+        <QueryClientProvider client={client}>
+          <MonthlyCards used={80} limit={100} />
+        </QueryClientProvider>
+      );
+      act(() => {
+        vi.advanceTimersByTime(31 * 86400000 - 1);
+      });
+      expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+      expect(screen.getByText(/^Resets /)).toHaveAttribute(
+        'datetime',
+        '2027-03-01T00:00:00.000Z'
+      );
+      view.unmount();
+      client.clear();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses the next UTC month boundary in the local time zone', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-31T23:59:30Z'));
+      freeUsage(80);
+      renderSidebar(FREE);
+      const card = await screen.findByRole('region', { name: 'Your plan' });
+      const label = within(card).getByText(/^Resets /);
+      expect(label).toHaveAttribute('datetime', '2027-01-01T00:00:00.000Z');
+      expect(label.textContent).toContain(
+        new Date('2027-01-01T00:00:00Z').toLocaleString('en', {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      );
+      expect(within(card).getByText('Cards left this month')).toBeVisible();
+      expect(within(card).getByText('20')).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([100, 130])(
+    'explains why there are no more cards at %i',
+    async (used) => {
+      freeUsage(used);
+      renderSidebar(FREE);
+      const card = await screen.findByRole('region', { name: 'Your plan' });
+      expect(within(card).getByText('Monthly limit reached')).toBeVisible();
+      expect(
+        within(card).getByRole('link', { name: 'Upgrade for unlimited cards' })
+      ).toHaveAttribute('href', '/pricing/?from=sidebar');
+      expect(within(card).getByText(/^Resets /)).toBeVisible();
+      expect(
+        within(card).queryByText('Cards left this month')
+      ).not.toBeInTheDocument();
+    }
+  );
 });

@@ -12,7 +12,8 @@
     "skipToContent": "انتقل إلى المحتوى",
     "sidebarLabel": "التنقل الرئيسي",
     "expand": "توسيع",
-    "collapse": "طيّ"
+    "collapse": "طيّ",
+    "closeAccountMenu": "إغلاق قائمة الحساب"
   },
   "theme": {
     "appearance": "المظهر",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "خطتك",
-    "freePlan": "الخطة المجانية"
+    "freePlan": "الخطة المجانية",
+    "reached": "بلغت الحد الشهري",
+    "resets": "يتجدد في {{date}}",
+    "left": "البطاقات المتبقية هذا الشهر",
+    "unavailable": "بيانات استخدام البطاقات غير متاحة",
+    "upgradeUnlimited": "رقِّ خطتك للحصول على بطاقات غير محدودة"
   }
 }

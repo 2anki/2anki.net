@@ -12,7 +12,8 @@
     "skipToContent": "Zum Inhalt springen",
     "sidebarLabel": "Hauptnavigation",
     "expand": "Ausklappen",
-    "collapse": "Einklappen"
+    "collapse": "Einklappen",
+    "closeAccountMenu": "Kontomenü schließen"
   },
   "theme": {
     "appearance": "Darstellung",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "Dein Tarif",
-    "freePlan": "Kostenloser Tarif"
+    "freePlan": "Kostenloser Tarif",
+    "reached": "Monatslimit erreicht",
+    "resets": "Ab {{date}} wieder verfügbar",
+    "left": "Verbleibende Karten diesen Monat",
+    "unavailable": "Kartennutzung nicht verfügbar",
+    "upgradeUnlimited": "Upgrade für unbegrenzte Karten"
   }
 }

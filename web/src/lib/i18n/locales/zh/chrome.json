@@ -12,7 +12,8 @@
     "skipToContent": "跳到内容",
     "sidebarLabel": "主导航",
     "expand": "展开",
-    "collapse": "收起"
+    "collapse": "收起",
+    "closeAccountMenu": "关闭账户菜单"
   },
   "theme": {
     "appearance": "外观",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "你的方案",
-    "freePlan": "免费方案"
+    "freePlan": "免费方案",
+    "reached": "已达每月上限",
+    "resets": "{{date}}重置",
+    "left": "本月剩余卡片数",
+    "unavailable": "暂时无法获取卡片用量",
+    "upgradeUnlimited": "升级以解除卡片数量限制"
   }
 }

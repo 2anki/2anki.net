@@ -12,7 +12,8 @@
     "skipToContent": "Ir al contenido",
     "sidebarLabel": "Navegación principal",
     "expand": "Expandir",
-    "collapse": "Contraer"
+    "collapse": "Contraer",
+    "closeAccountMenu": "Cerrar menú de cuenta"
   },
   "theme": {
     "appearance": "Apariencia",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "Tu plan",
-    "freePlan": "Plan gratis"
+    "freePlan": "Plan gratis",
+    "reached": "Límite mensual alcanzado",
+    "resets": "Se renueva el {{date}}",
+    "left": "Tarjetas restantes este mes",
+    "unavailable": "Uso de tarjetas no disponible",
+    "upgradeUnlimited": "Mejora tu plan para crear tarjetas sin límite"
   }
 }

@@ -6,23 +6,10 @@ import { useInViewOnce } from '../../lib/hooks/useInViewOnce';
 import { useLapsedPayment } from '../../lib/hooks/useLapsedPayment';
 import { isPayingUser } from '../NavigationBar/helpers/getPlanLabel';
 import type { SidebarLocals } from './Sidebar';
+import { usageState, hasMonthlyCount, MonthlyCards } from './MonthlyCards';
 import styles from './AppShell.module.css';
 
-const NEAR_LIMIT_RATIO = 0.8;
 const PRICING_FROM_SIDEBAR = '/pricing/?from=sidebar';
-
-type UsageState = 'room' | 'near' | 'limit';
-
-function usageState(used: number, limit: number): UsageState {
-  if (used >= limit) return 'limit';
-  if (used >= limit * NEAR_LIMIT_RATIO) return 'near';
-  return 'room';
-}
-
-function meterPercent(used: number, limit: number): number {
-  if (limit <= 0) return 0;
-  return Math.min(100, Math.max(0, (used / limit) * 100));
-}
 
 export function mayShowUpgradeCard(
   locals: SidebarLocals | undefined | null
@@ -64,27 +51,15 @@ function PlanCardBody({
         data-usage={state}
       >
         <p className={styles.planCardName}>{t('chrome:planCard.freePlan')}</p>
-        <p className={styles.planCardUsage}>
-          <span className={styles.planCardUsageHero}>{used}</span>
-          {' / '}
-          {t('nav.cardsThisMonth', { limit })}
-        </p>
-        <div className={styles.planCardMeter} aria-hidden="true">
-          <span
-            className={styles.planCardMeterFill}
-            style={{ width: `${meterPercent(used, limit)}%` }}
-          />
-        </div>
+        <MonthlyCards used={used} limit={limit} />
         <Link
           to={PRICING_FROM_SIDEBAR}
           onClick={onUpgradeClick}
-          className={
-            state === 'limit'
-              ? `${styles.planCardUpgrade} ${styles.planCardUpgradeStrong}`
-              : styles.planCardUpgrade
-          }
+          className={styles.planCardUpgrade}
         >
-          {t('nav.accountMenu.upgrade')}
+          {state === 'room'
+            ? t('nav.accountMenu.upgrade')
+            : t('chrome:planCard.upgradeUnlimited')}
         </Link>
       </section>
     </div>
@@ -104,14 +79,7 @@ export function SidebarPlanCard({
   const usage = useCardUsage(eligible);
   const lapsed = useLapsedPayment(locals, eligible);
   const lapsedOrChecking = lapsed.subscription != null || lapsed.checking;
-  if (
-    !eligible ||
-    lapsedOrChecking ||
-    usage == null ||
-    usage.loading ||
-    usage.unavailable ||
-    usage.unlimited
-  ) {
+  if (!eligible || lapsedOrChecking || !hasMonthlyCount(usage)) {
     return null;
   }
   return (

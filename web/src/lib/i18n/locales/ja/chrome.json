@@ -12,7 +12,8 @@
     "skipToContent": "コンテンツへスキップ",
     "sidebarLabel": "メインナビゲーション",
     "expand": "展開する",
-    "collapse": "折りたたむ"
+    "collapse": "折りたたむ",
+    "closeAccountMenu": "アカウントメニューを閉じる"
   },
   "theme": {
     "appearance": "外観",
@@ -89,6 +90,11 @@
   },
   "planCard": {
     "label": "ご利用プラン",
-    "freePlan": "無料プラン"
+    "freePlan": "無料プラン",
+    "reached": "今月の上限に達しました",
+    "resets": "{{date}}にリセット",
+    "left": "今月の残りカード数",
+    "unavailable": "カードの利用状況を取得できません",
+    "upgradeUnlimited": "アップグレードして枚数制限を解除"
   }
 }
