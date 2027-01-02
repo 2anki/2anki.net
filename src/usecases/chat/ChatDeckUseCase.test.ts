@@ -157,6 +157,11 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
             '<ul><li><P>(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) => parts.length / 2</li></ul>',
           back: '<ul><li><P>(x: P, re = /\\<[)]/) => x</li></ul>',
         },
+        {
+          front:
+            '<ul><li><P>(s: P, sep?: RegExp, parts = String(s).split(sep ? sep : /, ?/)) => parts.length / 2</li></ul>',
+          back: 'Answer',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -244,6 +249,10 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<ul><li>&lt;P&gt;(s: P, sep?: RegExp, parts = String(s).split(sep ?? /,/)) =&gt; parts.length / 2</li></ul>',
         back: '<ul><li>&lt;P&gt;(x: P, re = /\\&lt;[)]/) =&gt; x</li></ul>',
+      },
+      {
+        name: '<ul><li>&lt;P&gt;(s: P, sep?: RegExp, parts = String(s).split(sep ? sep : /, ?/)) =&gt; parts.length / 2</li></ul>',
+        back: 'Answer',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

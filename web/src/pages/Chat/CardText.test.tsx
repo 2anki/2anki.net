@@ -388,6 +388,22 @@ describe('Chat card formatting', () => {
     expect(container.textContent).toContain(second);
   });
 
+  it('recognizes regex alternatives in conditional expressions', () => {
+    const line =
+      '<P>(s: P, sep?: RegExp, parts = String(s).split(sep ? sep : /, ?/)) => parts.length / 2';
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<ul><li>' + line + '</li></ul>',
+            back: 'Answer',
+          },
+        ]}
+      />
+    );
+    expect(container.textContent).toContain(line);
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
