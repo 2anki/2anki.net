@@ -33,17 +33,29 @@ export interface ChatDeckInput {
 // This is a text preservation step, never the sanitizer.
 function protectLiteralAngles(text: string): string {
   const markup = new Set<number>();
+  let paragraph: number | undefined;
+  let closedParagraph: number | undefined;
   const pending = new Map<string, { tags: number[]; types: number[] }>();
   for (const match of text.matchAll(/<(\/?)([a-z][\w-]*)(?=[\s/>])/gi)) {
     const [token, slash, name] = match;
     const tag = name.toLowerCase();
     const index = match.index;
-    const stack = pending.get(tag) ?? { tags: [], types: [] };
+    // A comparison or type parameter in a code sample must not consume
+    // the closing tag of its surrounding paragraph.
+    const inCode =
+      pending.get('code')?.tags.length || pending.get('kbd')?.tags.length;
+    const key = tag === 'p' && inCode ? 'code:p' : tag;
+    const stack = pending.get(key) ?? { tags: [], types: [] };
     if (slash) {
       // Prefer an actual opener to a possible type argument. For example,
       // <I>List<I></i> has just one formatting pair, regardless of case.
       const start = stack.tags.pop() ?? stack.types.pop();
       if (start != null) markup.add(start);
+      if (tag === 'code' || tag === 'kbd') pending.delete('code:p');
+      if (key === 'p') {
+        paragraph = undefined;
+        closedParagraph = index + token.length;
+      }
       continue;
     }
     const suffix = text.slice(index + token.length);
@@ -58,27 +70,33 @@ function protectLiteralAngles(text: string): string {
       markup.add(index);
       continue;
     }
-    // Infer omitted ends only from a sibling or a suitable parent.
-    // A bare <p> can itself be a flashcard answer, and <P> inside code
-    // can be a type argument. Keep openers available for explicit closes.
-    if (
-      !typeArgument &&
-      /^(p|li|rt|rp|rb|rtc)$/.test(tag) &&
-      !pending.get('code')?.tags.length &&
-      !pending.get('kbd')?.tags.length &&
-      /^(?:\s*>|\s+[\w:.-]+\s*=)/.test(suffix)
-    ) {
-      const previous = stack.tags[stack.tags.length - 1];
-      let parent = pending.get('ruby')?.tags.length;
-      if (tag === 'p') parent = pending.get('div')?.tags.length;
-      if (tag === 'li')
-        parent =
-          pending.get('ul')?.tags.length || pending.get('ol')?.tags.length;
-      if (previous != null) markup.add(previous);
-      if (previous != null || parent) markup.add(index);
+    // Infer paragraph boundaries only from plausible HTML openers and
+    // adjacent siblings. The explicit matching stack can include comparisons.
+    if (!inCode && !typeArgument && /^(?:\s*>|\s+[\w:.-]+\s*=)/.test(suffix)) {
+      if (tag === 'p') {
+        const adjacent =
+          closedParagraph != null &&
+          text.slice(closedParagraph, index).trim() === '>';
+        if (paragraph != null) markup.add(paragraph);
+        if (adjacent || paragraph != null || pending.get('div')?.tags.length)
+          markup.add(index);
+        paragraph = index;
+        closedParagraph = undefined;
+      } else if (/^(div|ol|ul)$/.test(tag) && paragraph != null) {
+        markup.add(paragraph);
+        paragraph = undefined;
+      } else if (/^(li|rt|rp|rb|rtc)$/.test(tag)) {
+        const previous = stack.tags[stack.tags.length - 1];
+        const parent =
+          tag === 'li'
+            ? pending.get('ul')?.tags.length || pending.get('ol')?.tags.length
+            : pending.get('ruby')?.tags.length;
+        if (previous != null) markup.add(previous);
+        if (previous != null || parent) markup.add(index);
+      }
     }
     (typeArgument ? stack.types : stack.tags).push(index);
-    pending.set(tag, stack);
+    pending.set(key, stack);
   }
   return text.replace(/<(?=[a-z])/gi, (_, index: number) =>
     markup.has(index) ? '<' : '&lt;'

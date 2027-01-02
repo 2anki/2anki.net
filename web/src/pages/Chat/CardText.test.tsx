@@ -184,6 +184,29 @@ describe('Chat card formatting', () => {
     );
   });
 
+  it('separates implicit paragraphs from literal code in the same field', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: '<p><code>std::vector <P></code></p>',
+            back: '<code>if x<p and y>q:</code><p>Explanation</p>',
+          },
+          {
+            front: '<p>One</p><p>Two',
+            back: '<p>Examples<ul><li>ATP</li></ul>',
+          },
+        ]}
+      />
+    );
+    expect(
+      Array.from(container.querySelectorAll('code'), (code) => code.textContent)
+    ).toEqual(['std::vector <P>', 'if x<p and y>q:']);
+    expect(container.textContent).toContain('OneTwo');
+    expect(container.textContent).toContain('ExamplesATP');
+    expect(container.textContent).not.toContain('<p>');
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />
