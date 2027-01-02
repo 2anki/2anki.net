@@ -29,6 +29,10 @@ const MODEL_PRICES = new Map<string, ModelPricing>([
     { inputPerMillion: 2, outputPerMillion: 10, cacheReadPerMillion: 0.1 },
   ],
   ['gpt-6-luna', { inputPerMillion: 0.1, outputPerMillion: 0.5 }],
+  // https://ai.google.dev/gemini-api/docs/pricing, paid Standard tier from
+  // 2027-01-01. Output includes thinking; a cache read lists at 0.1x input.
+  ['gemini-3.8-flash', { inputPerMillion: 1.5, outputPerMillion: 7.5 }],
+  ['gemini-3.5-flash-lite', { inputPerMillion: 0.3, outputPerMillion: 2.5 }],
 ]);
 
 const DATED_SNAPSHOT_SUFFIX = /-(\d{8}|\d{4}-\d{2}-\d{2})$/;
