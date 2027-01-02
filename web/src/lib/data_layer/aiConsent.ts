@@ -11,8 +11,10 @@ export const AI_SWITCH_MARKER_KEY = 'ai-provider-switch';
 
 const AI_SETTING_KEYS: readonly string[] = [AI_FLAG_KEY, IMAGE_QUIZ_KEY];
 const PROVIDER_BEFORE_IDS_WERE_KEPT: AiProviderId = 'anthropic';
+const PROVIDER_NAMED_WITHOUT_A_SESSION: AiProviderId = 'anthropic';
 
 let sessionProvider: AiProviderId | null = null;
+let lastNamedProvider: AiProviderId | null = null;
 const markerListeners = new Set<() => void>();
 
 const providerKeyOf = (key: string): string => `${key}-provider`;
@@ -66,11 +68,11 @@ export function keepAccountAiSettingProvider(
 }
 
 export function isAiSettingForAnotherProvider(key: string): boolean {
-  if (sessionProvider == null || !AI_SETTING_KEYS.includes(key)) return false;
+  if (!AI_SETTING_KEYS.includes(key)) return false;
   const chosenFor =
     globalThis.localStorage?.getItem(providerKeyOf(key)) ??
     PROVIDER_BEFORE_IDS_WERE_KEPT;
-  return chosenFor !== sessionProvider;
+  return chosenFor !== (sessionProvider ?? PROVIDER_NAMED_WITHOUT_A_SESSION);
 }
 
 export function isUnconfirmedAiSetting(key: string, value: string): boolean {
@@ -87,8 +89,9 @@ export function storedCardSetting(key: string): string | null {
 }
 
 export function noteSessionAiProvider(provider: AiProviderId): void {
-  const switched = sessionProvider != null && sessionProvider !== provider;
+  const switched = lastNamedProvider != null && lastNamedProvider !== provider;
   sessionProvider = provider;
+  lastNamedProvider = provider;
   const storage = globalThis.localStorage;
   const stale = AI_SETTING_KEYS.filter(
     (key) =>
@@ -99,6 +102,11 @@ export function noteSessionAiProvider(provider: AiProviderId): void {
   if (switched || stale.length > 0) markAiSwitch();
 }
 
+export function forgetSessionAiProvider(): void {
+  sessionProvider = null;
+}
+
 export function resetSessionAiProviderForTests(): void {
   sessionProvider = null;
+  lastNamedProvider = null;
 }

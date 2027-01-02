@@ -965,7 +965,7 @@ function UploadForm({
   // tapped on is dropped.
   const screenEpochRef = useRef(0);
   const [claudeResendHeld, setClaudeResendHeld] = useState<
-    'unconfirmed' | AiProviderId | null
+    'unconfirmed' | 'companyChanged' | null
   >(null);
   // Files whose sender the page never learned are not sent back; the screen
   // says why and offers to choose the file again.
@@ -1835,8 +1835,10 @@ function UploadForm({
           aiProvider: aiProviderId,
         };
       }
+      const signedInWithoutProviders =
+        reread.data?.user?.id != null && reread.data.aiProviders === null;
       return {
-        confirmed: true,
+        confirmed: !signedInWithoutProviders,
         accountId: reread.data?.user?.id ?? null,
         paying: isPayingUser(reread.data?.locals),
         aiProvider: currentAiProviderId(reread.data?.aiProviders),
@@ -1893,7 +1895,7 @@ function UploadForm({
         whenUnclear === 'holdForNewCompany' &&
         !sameAiConsent(consentAtTap, consent)
       ) {
-        setClaudeResendHeld(consent.provider);
+        setClaudeResendHeld('companyChanged');
         return;
       }
       const resend = await prepare(consent);
@@ -3749,7 +3751,7 @@ function UploadForm({
         {claudeResendHeld === 'unconfirmed'
           ? t('upload.form.claudeResendUnconfirmed')
           : t(providerChangedKey, {
-              provider: aiProviderCompany(claudeResendHeld),
+              provider: aiProviderCompany(aiProviderId),
               option: t(wordLayoutLabelKey('claude')),
             })}
       </p>
@@ -5565,7 +5567,13 @@ function UploadForm({
           aiProviders={isAuthenticated ? userLocals?.aiProviders : null}
           canRemember={isAuthenticated}
           reopenedFromDeck={wordChoiceFromDeck}
+          uploadAiOn={aiOn}
           busy={resendPending}
+          onPick={(pick) => {
+            if (pick === 'claude' && claudeResendHeld === 'companyChanged') {
+              setClaudeResendHeld(null);
+            }
+          }}
           onMake={handleWordLayoutMake}
           onKeepAsIs={handleWordLayoutAsIs}
           onDifferentFile={startOver}
@@ -6068,6 +6076,7 @@ function UploadForm({
                     currentFilename()
                   )}
                   cameFromUpload
+                  uploadAiOn={aiOn}
                 />
               </section>
             )}
@@ -6130,6 +6139,7 @@ function UploadForm({
                       : t('upload.form.chatPromptNoFile')
                   }
                   cameFromUpload
+                  uploadAiOn={aiOn}
                 />
               </section>
             )}

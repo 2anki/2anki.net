@@ -10850,6 +10850,140 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(companiesSent(fetchMock)).toEqual([['anthropic'], ['openai']]);
     });
 
+    const holdAiPickForOpenAi = async () => {
+      stubLeavingPage();
+      localStorage.setItem('claude-ai-flashcards', 'false');
+      const fetchMock = stubServer([pdfQuestion, asyncJobAccepted]);
+      const form = renderFormKeepingCache(false);
+      const pick = await tapPdfQuestionAi(form.container);
+      return { ...form, fetchMock, pick };
+    };
+
+    it('names the company the next tap sends to when the person switches back after a hold', async () => {
+      const { fetchMock, pick, rerenderWithAi } = await holdAiPickForOpenAi();
+      switchToOpenAiOnAnotherDevice();
+      fireEvent.click(pick);
+      await screen.findByRole('alert');
+
+      noteSessionAiProvider('anthropic');
+      setUserLocals(offering('anthropic'));
+      rerenderWithAi(false);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Nothing was sent because your AI provider changed. Try again to send this file to Anthropic.'
+      );
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Make cards with AI' })
+      );
+      await waitFor(() =>
+        expect(companiesSent(fetchMock)).toEqual([['anthropic'], ['anthropic']])
+      );
+      expect(aiFlagsSent(fetchMock)).toEqual([['false'], ['true']]);
+    });
+
+    it('holds an AI pick without naming a company when the account comes back without its providers', async () => {
+      setUserLocals(offering('openai'));
+      const { fetchMock, pick } = await holdAiPickForOpenAi();
+      readLocalsAgain.mockResolvedValue(
+        answered({ ...passHolder, aiProviders: null } as typeof passHolder)
+      );
+      fireEvent.click(pick);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(UNCONFIRMED);
+      expect(aiFlagsSent(fetchMock)).toEqual([['false']]);
+    });
+
+    describe('with no account data and the setting saved for OpenAI', () => {
+      beforeEach(() => {
+        resetSessionAiProviderForTests();
+        localStorage.setItem('claude-ai-flashcards-provider', 'openai');
+        setUserLocals(undefined);
+      });
+
+      it('sends a submit with a pass token without AI', async () => {
+        storePassToken('cs_old_pass');
+        const fetchMock = stubServer([deckResponse(3)]);
+        const { container } = renderFormKeepingCache(true);
+        await submitFiles(container, ['lecture.pdf']);
+
+        await waitFor(() =>
+          expect(aiFlagsSent(fetchMock)).toEqual([['false']])
+        );
+        expect(companiesSent(fetchMock)).toEqual([['anthropic']]);
+      });
+
+      it('sends a PDF unlock without AI', async () => {
+        const unlock = '/api/upload/retry-with-credential';
+        const fetchMock = stubServer([
+          jsonAnswer(
+            400,
+            { error: 'needs_password', reason: 'missing_password' },
+            sentBy('7')
+          ),
+          deckResponse(3),
+        ]);
+        const { container } = renderFormKeepingCache(true);
+        await submitFiles(container, ['locked.pdf']);
+        await unlockWithPassword();
+
+        await waitFor(() =>
+          expect(aiFlagsSent(fetchMock, unlock)).toEqual([['false']])
+        );
+        expect(companiesSent(fetchMock, unlock)).toEqual([['anthropic']]);
+      });
+    });
+
+    it.each([
+      {
+        state: 'empty deck',
+        answer: () => deckResponse(0),
+        panel: 'empty-deck-chat-panel',
+      },
+      {
+        state: 'error',
+        answer: () => jsonAnswer(400, { message: 'Bad request' }),
+        panel: 'error-state-chat-panel',
+      },
+    ])(
+      'stops saying AI is off in the $state chat once AI is turned on on the page',
+      async ({ answer, panel }) => {
+        mockGet2ankiApi.mockReturnValue({
+          ...mockGet2ankiApi(),
+          setAiProvider: async () => {
+            setUserLocals(offering('openai'));
+            return 'saved' as const;
+          },
+        } as unknown as ReturnType<typeof get2ankiApi>);
+        stubServer([answer()]);
+        const { container, rerenderWithAi } = renderFormKeepingCache(true);
+        await submitFiles(container, ['lecture.pdf']);
+        const toggle = await waitFor(() => {
+          const found = container.querySelector<HTMLButtonElement>(
+            `button[aria-controls="${panel}"]`
+          );
+          if (found == null) throw new Error('no chat toggle yet');
+          return found;
+        });
+        fireEvent.click(toggle);
+        const chat = within(
+          container.querySelector<HTMLElement>(`#${panel}`) ?? container
+        );
+        fireEvent.click(
+          await chat.findByRole('button', { name: /Anthropic.*Change/ })
+        );
+        fireEvent.click(chat.getByRole('radio', { name: 'OpenAI' }));
+        await waitFor(() =>
+          expect(localStorage.getItem('claude-ai-flashcards')).toBe('false')
+        );
+        rerenderWithAi(false);
+        await chat.findByText(/^AI is off for uploads/);
+
+        rerenderWithAi(true);
+        expect(chat.getByText(/^Saved\. OpenAI writes/)).toBeInTheDocument();
+        expect(chat.queryByText(/^AI is off for uploads/)).toBeNull();
+      }
+    );
+
     it('answers the PDF question without AI after a switch away and back', async () => {
       const fetchMock = stubServer([pdfQuestion, deckResponse(14)]);
       const { container, rerenderWithAi } = renderFormKeepingCache(true);
@@ -11091,10 +11225,13 @@ describe('UploadForm deck result and resends of kept files', () => {
           await chat.findByRole('button', { name: /Anthropic.*Change/ })
         );
         fireEvent.click(chat.getByRole('radio', { name: 'OpenAI' }));
-        await chat.findByText(/^AI is off for uploads/);
+        await waitFor(() =>
+          expect(localStorage.getItem('claude-ai-flashcards')).toBe('false')
+        );
         expect(setAiProvider).toHaveBeenCalledWith('openai');
 
         rerenderWithAi(localStorage.getItem('claude-ai-flashcards') === 'true');
+        await chat.findByText(/^AI is off for uploads/);
         expect(chat.getByText(/^Saved\. OpenAI writes/)).toBeInTheDocument();
         await submitFiles(container, ['lecture.pdf']);
         await waitFor(() =>

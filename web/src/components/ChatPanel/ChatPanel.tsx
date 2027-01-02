@@ -84,6 +84,7 @@ interface ApiErrorPayload {
 export interface ChatPanelProps {
   initialPrompt?: string;
   cameFromUpload?: boolean;
+  uploadAiOn?: boolean;
   onCardsGenerated?: (cards: ChatCard[]) => void;
   initialConversationId?: number | null;
   initialMessages?: Message[];
@@ -706,6 +707,7 @@ function ChatUpgradePanel({
 export default function ChatPanel({
   initialPrompt,
   cameFromUpload,
+  uploadAiOn = false,
   onCardsGenerated,
   initialConversationId,
   initialMessages,
@@ -1371,6 +1373,7 @@ export default function ChatPanel({
     <AiProviderChange
       aiProviders={userLocals.aiProviders}
       trigger="company"
+      uploadAiOn={uploadAiOn}
       disabled={isLoading || regeneratingIdx != null || taggingIdx != null}
     />
   );

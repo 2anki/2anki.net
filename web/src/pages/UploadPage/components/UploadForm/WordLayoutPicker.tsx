@@ -39,9 +39,11 @@ interface Props {
   claudeOffered: boolean;
   aiProviderName: string;
   aiProviders?: AiProvidersSession | null;
+  uploadAiOn?: boolean;
   canRemember: boolean;
   reopenedFromDeck?: boolean;
   busy: boolean;
+  onPick?: (pick: WordLayoutPick) => void;
   onMake: (pick: WordLayoutPick, remember: boolean) => void;
   onKeepAsIs: () => void;
   onDifferentFile: () => void;
@@ -76,9 +78,11 @@ export default function WordLayoutPicker({
   claudeOffered,
   aiProviderName,
   aiProviders,
+  uploadAiOn = false,
   canRemember,
   reopenedFromDeck = false,
   busy,
+  onPick,
   onMake,
   onKeepAsIs,
   onDifferentFile,
@@ -230,7 +234,10 @@ export default function WordLayoutPicker({
           name={name}
           value={pick}
           checked={chosen === pick}
-          onChange={() => setChosen(pick)}
+          onChange={() => {
+            setChosen(pick);
+            onPick?.(pick);
+          }}
           aria-labelledby={labelId}
           aria-describedby={hintId}
         />
@@ -302,7 +309,7 @@ export default function WordLayoutPicker({
                 aiProviders={aiProviders}
                 trigger="change"
                 disabled={busy}
-                uploadAiOn={chosen === 'claude'}
+                uploadAiOn={uploadAiOn || chosen === 'claude'}
               />
             </div>
           )}

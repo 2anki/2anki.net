@@ -4,7 +4,10 @@ import {
   type AiProvidersSession,
 } from '../aiProvider/aiProviders';
 import { getStoredPassToken } from '../anonymousPass';
-import { noteSessionAiProvider } from '../data_layer/aiConsent';
+import {
+  forgetSessionAiProvider,
+  noteSessionAiProvider,
+} from '../data_layer/aiConsent';
 import { syncHeldBackAiChoice } from '../data_layer/userPreferencesSync';
 import {
   forgetLastDeck,
@@ -110,7 +113,11 @@ export const getUserLocals = async (): Promise<GetUserLocalsResponse> => {
       lastDeckMove = null;
     });
   }
-  noteSessionAiProvider(currentAiProviderId(locals?.aiProviders));
-  syncHeldBackAiChoice();
+  if (locals?.user?.id != null && locals.aiProviders == null) {
+    forgetSessionAiProvider();
+  } else {
+    noteSessionAiProvider(currentAiProviderId(locals?.aiProviders));
+    syncHeldBackAiChoice();
+  }
   return locals;
 };

@@ -84,23 +84,18 @@ export function cancelPendingSync(): void {
   }
 }
 
-function collectCardOptions(): Record<string, string> {
+function collectCardOptionsToSync(): Record<string, string> {
   const result: Record<string, string> = {};
   for (const key of CARD_OPTION_KEYS) {
     const value = localStorage.getItem(key);
-    if (value != null && !isAiSettingForAnotherProvider(key)) {
-      result[key] = value;
-    }
-  }
-  return result;
-}
-
-function collectCardOptionsToSync(): Record<string, string> {
-  const result = collectCardOptions();
-  for (const [key, value] of Object.entries(result)) {
+    if (value == null) continue;
     if (isUnconfirmedAiSetting(key, value)) {
-      delete result[key];
       aiChoiceHeldBack = true;
+    } else if (
+      aiSessionProvider() == null ||
+      !isAiSettingForAnotherProvider(key)
+    ) {
+      result[key] = value;
     }
   }
   return result;

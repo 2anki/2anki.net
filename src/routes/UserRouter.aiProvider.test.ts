@@ -528,6 +528,23 @@ describe('the upload AI setting a page saves', () => {
     });
   });
 
+  it("saves the app's options and leaves AI as it was for an account on OpenAI", async () => {
+    const owner = await addAccount('openai');
+    await saveOptions(owner, AI_ON);
+
+    const response = await savePreferences(await sessionFor(owner), {
+      cardOptions: { deckName: 'Chemistry', template: 'custom' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await storedOptions(owner)).toEqual({
+      ...AI_ON,
+      deckName: 'Chemistry',
+      template: 'custom',
+    });
+    expect(await storedChoice(owner)).toBe('openai');
+  });
+
   it('refuses a company that is not text', async () => {
     const owner = await addAccount('openai');
 

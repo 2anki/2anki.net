@@ -214,15 +214,18 @@ function renderForm(gift: unknown = null) {
   if (gift != null) {
     queryClient.setQueryData([...AI_GIFT_QUERY_KEY, true], gift);
   }
-  const tree = () => (
+  const tree = (aiOn = false) => (
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
-        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+        <UploadForm setErrorMessage={vi.fn()} aiOn={aiOn} />
       </QueryClientProvider>
     </MemoryRouter>
   );
   const view = render(tree());
-  return { ...view, rerenderForm: () => view.rerender(tree()) };
+  return {
+    ...view,
+    rerenderForm: (aiOn = false) => view.rerender(tree(aiOn)),
+  };
 }
 
 async function submitFiles(container: HTMLElement, names: string[]) {
@@ -1045,6 +1048,29 @@ describe('UploadForm: changing the AI provider on the Word question', () => {
     }
   });
 
+  it('stops saying AI is off on the Word question once AI is turned on on the page', async () => {
+    const original = vi.mocked(get2ankiApi).getMockImplementation();
+    withSetAiProvider(async () => {
+      setUserLocals(offering(paying, 'openai', BOTH));
+      return 'saved' as const;
+    });
+    try {
+      setUserLocals(offering(paying, null, BOTH));
+      stubServer([wordQuestion]);
+      const { container, rerenderForm } = renderForm();
+      await submitFiles(container, ['notes.docx']);
+      await screen.findByText(PICKER_TITLE);
+      fireEvent.click(change()!);
+      fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+      await screen.findByText(/^AI is off for uploads/);
+
+      rerenderForm(true);
+      expect(screen.queryByText(/^AI is off for uploads/)).toBeNull();
+    } finally {
+      vi.mocked(get2ankiApi).mockImplementation(original!);
+    }
+  });
+
   const withSetAiProvider = (setAiProvider: () => Promise<'saved'>) =>
     vi.mocked(get2ankiApi).mockReturnValue({
       getUploads: vi.fn().mockResolvedValue([]),
@@ -1128,6 +1154,7 @@ describe('UploadForm: changing the AI provider on the Word question', () => {
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
 
     fireEvent.click(claudeRadio());
+    expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
     const resend = await nthUpload(fetchMock, 2);
     expect(resend.getAll('claude-ai-flashcards')).toEqual(['true']);

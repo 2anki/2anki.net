@@ -191,44 +191,60 @@ describe('WordLayoutPicker', () => {
     ).toBeInTheDocument();
   });
 
-  it('stops saying uploads are without AI once the person picks the AI option again', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })))
-    );
-    onTestFinished(() => {
-      vi.unstubAllGlobals();
-      localStorage.clear();
-    });
-    const queryClient = new QueryClient();
-    const picker = (chosen: string | null, aiProviderName: string) => (
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <WordLayoutPicker
-            {...pickerProps({
-              claudeOffered: true,
-              aiProviderName,
-              aiProviders: { offered: ['anthropic', 'openai'], chosen },
-            })}
-          />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-    const { rerender } = render(picker(null, 'Anthropic'));
-    fireEvent.click(screen.getByRole('button', { name: /^Change AI/ }));
-    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/AI is off/)
-    );
-    await act(async () => rerender(picker('openai', 'OpenAI')));
-    expect(screen.getByRole('status')).toHaveTextContent(/AI is off/);
+  it.each([
+    {
+      how: 'picks the AI option again',
+      turnOn: () =>
+        fireEvent.click(screen.getByRole('radio', { name: /^Let AI/ })),
+    },
+    { how: 'turns AI on on the page', pageAiOn: true },
+  ])(
+    'stops saying uploads are without AI once the person $how',
+    async ({ turnOn, pageAiOn = false }) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })))
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+        localStorage.clear();
+      });
+      const queryClient = new QueryClient();
+      const picker = (
+        chosen: string | null,
+        aiProviderName: string,
+        uploadAiOn = false
+      ) => (
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <WordLayoutPicker
+              {...pickerProps({
+                claudeOffered: true,
+                aiProviderName,
+                aiProviders: { offered: ['anthropic', 'openai'], chosen },
+                uploadAiOn,
+              })}
+            />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+      const { rerender } = render(picker(null, 'Anthropic'));
+      fireEvent.click(screen.getByRole('button', { name: /^Change AI/ }));
+      fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }));
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(/AI is off/)
+      );
+      await act(async () => rerender(picker('openai', 'OpenAI')));
+      expect(screen.getByRole('status')).toHaveTextContent(/AI is off/);
 
-    fireEvent.click(screen.getByRole('radio', { name: /^Let AI/ }));
+      turnOn?.();
+      rerender(picker('openai', 'OpenAI', pageAiOn));
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /^Saved\. OpenAI writes your AI cards from now on\.$/
-    );
-  });
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /^Saved\. OpenAI writes your AI cards from now on\.$/
+      );
+    }
+  );
 
   it('offers term and definition after line breaks and before Claude, with a sample from the file', () => {
     const onMake = vi.fn();

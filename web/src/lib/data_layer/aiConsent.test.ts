@@ -4,6 +4,7 @@ import { getUserLocals } from '../backend/getUserLocals';
 import { appendSavedCardSettings } from '../upload/savedCardSettings';
 import { turnOffUploadAi } from './aiChoice';
 import {
+  aiSwitchMarker,
   noteSessionAiProvider,
   resetSessionAiProviderForTests,
 } from './aiConsent';
@@ -151,6 +152,72 @@ describe('the local AI choice and the company it was made for', () => {
       expect(sentInUpload(FLAG)).toBe(sent);
     }
   );
+
+  it.each([
+    { savedFor: 'openai', sent: 'false' },
+    { savedFor: 'anthropic', sent: 'true' },
+  ] as const)(
+    'sends an on saved for $savedFor as $sent while no session has named a company',
+    ({ savedFor, sent }) => {
+      noteSessionAiProvider(savedFor);
+      saveValueInLocalStorage(FLAG, 'true', null);
+      resetSessionAiProviderForTests();
+      expect(sentInUpload(FLAG)).toBe(sent);
+    }
+  );
+
+  it('writes an on for OpenAI to the account once a session names OpenAI', async () => {
+    noteSessionAiProvider('openai');
+    saveValueInLocalStorage(FLAG, 'true', null);
+    saveValueInLocalStorage(IMAGE_QUIZ, 'false', null);
+    resetSessionAiProviderForTests();
+    await syncPreferencesNow();
+    expect(syncedCardOptions()).toEqual([{ [IMAGE_QUIZ]: 'false' }]);
+
+    noteSessionAiProvider('openai');
+    syncHeldBackAiChoice();
+    await vi.waitFor(() =>
+      expect(syncedCardOptions().at(-1)).toMatchObject({ [FLAG]: 'true' })
+    );
+  });
+
+  const readSession = async (session: Record<string, unknown>) => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json(session)));
+    await getUserLocals();
+  };
+  const openAiSession = {
+    user: { id: 7 },
+    aiProviders: { offered: ['anthropic', 'openai'], chosen: 'openai' },
+  };
+  const unreadSession = { user: { id: 7 }, aiProviders: null };
+
+  it('keeps an on for OpenAI when a signed-in session comes without its providers', async () => {
+    await readSession(openAiSession);
+    saveValueInLocalStorage(FLAG, 'true', null);
+    await readSession(unreadSession);
+
+    expect(localStorage.getItem(FLAG)).toBe('true');
+    expect(sentInUpload(FLAG)).toBe('false');
+    await syncPreferencesNow();
+    for (const options of syncedCardOptions()) {
+      expect(options).not.toHaveProperty(FLAG);
+    }
+
+    await readSession(openAiSession);
+    expect(sentInUpload(FLAG)).toBe('true');
+  });
+
+  it('marks a company change that a session without its providers came between', async () => {
+    await readSession(openAiSession);
+    await readSession(unreadSession);
+    expect(aiSwitchMarker()).toBeNull();
+
+    await readSession({
+      user: { id: 7 },
+      aiProviders: { offered: ['anthropic', 'openai'], chosen: 'anthropic' },
+    });
+    expect(aiSwitchMarker()).not.toBeNull();
+  });
 
   it('lets the off of the account win over an on left in this browser', async () => {
     noteSessionAiProvider('openai');

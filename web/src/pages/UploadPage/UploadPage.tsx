@@ -20,7 +20,10 @@ import {
   hasRecordedAiChoice,
   recordAiChoice,
 } from '../../lib/data_layer/aiChoice';
-import { useAiSwitchMarker } from '../../lib/data_layer/aiConsent';
+import {
+  storedCardSetting,
+  useAiSwitchMarker,
+} from '../../lib/data_layer/aiConsent';
 import useQuery from '../../lib/hooks/useQuery';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import {
@@ -221,7 +224,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   // account the gift pays for, so the AI badge row would only repeat it.
   const giftCardShown = !isPaying && giftCredits != null;
   const [aiFlag, setAiFlag] = useState(
-    () => globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true'
+    () => storedCardSetting(AI_FLAG_KEY) === 'true'
   );
 
   const [aiChoiceRecorded, setAiChoiceRecorded] = useState(() =>
@@ -231,7 +234,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   const aiProviderId = currentAiProviderId(userLocals?.aiProviders);
   const aiSwitch = useAiSwitchMarker();
   useEffect(() => {
-    setAiFlag(globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true');
+    setAiFlag(storedCardSetting(AI_FLAG_KEY) === 'true');
     setAiChoiceRecorded(hasRecordedAiChoice());
   }, [isSignedIn, aiProviderId, aiSwitch]);
 

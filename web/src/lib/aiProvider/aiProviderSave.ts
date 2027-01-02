@@ -132,11 +132,19 @@ export function saveAiProvider(
   session: AiProvidersSession | null | undefined,
   provider: AiProviderId
 ): Promise<AiProviderSaveResult> {
-  const saving = save(
-    queryClient,
-    currentAiProviderId(session),
-    provider
-  ).finally(() => {
+  let longestWait: ReturnType<typeof setTimeout> | undefined;
+  const unanswered = new Promise<AiProviderSaveResult>((resolve) => {
+    longestWait = setTimeout(() => {
+      turnAiOff(queryClient);
+      queryClient.invalidateQueries({ queryKey: ['userLocals'] });
+      resolve({ state: 'failed_ai_off' });
+    }, LONGEST_SAVE_WAIT_MS);
+  });
+  const saving = Promise.race([
+    save(queryClient, currentAiProviderId(session), provider),
+    unanswered,
+  ]).finally(() => {
+    clearTimeout(longestWait);
     pending.delete(saving);
     notifyListeners();
   });

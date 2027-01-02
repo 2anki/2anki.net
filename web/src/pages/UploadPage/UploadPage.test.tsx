@@ -968,6 +968,17 @@ describe('UploadPage AI badge settings link', () => {
     expect(screen.getByText(/tell it what to focus on/i)).toBeInTheDocument();
   });
 
+  it('shows AI off, as it is sent, when a signed-in session comes without the company AI was turned on for', () => {
+    fakeUser = { id: 42 };
+    fakeLocals = { patreon: true, subscriber: false };
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    globalThis.localStorage.setItem('claude-ai-flashcards-provider', 'openai');
+    renderPage();
+    expect(
+      screen.queryByText(/tell it what to focus on/i)
+    ).not.toBeInTheDocument();
+  });
+
   it('tracks a click on the on state Manage in Settings link', () => {
     fakeUser = { id: 42 };
     fakeLocals = { patreon: true, subscriber: false };

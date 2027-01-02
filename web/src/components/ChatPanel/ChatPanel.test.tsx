@@ -1248,6 +1248,30 @@ describe('ChatPanel — consent modal dismissal', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('asks again on Send after Not now with one provider, sends nothing and keeps the message', () => {
+    mockUseUserLocals.mockReturnValue({
+      ...unconsentedLocals,
+      data: {
+        ...unconsentedLocals.data,
+        aiProviders: { offered: ['anthropic'], chosen: null },
+      },
+    } as UserLocalsReturn);
+    renderChatPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    const box = screen.getByRole('textbox', { name: 'Message input' });
+    fireEvent.change(box, { target: { value: 'Explain osmosis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Chat sends your messages to Anthropic',
+      })
+    ).toBeInTheDocument();
+    expect(box).toHaveValue('Explain osmosis');
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(mockPostMultipart).not.toHaveBeenCalled();
+  });
+
   it('re-shows the consent modal when send fails with consent_required even after Not now was clicked', async () => {
     mockPost.mockResolvedValueOnce(
       makeSseResponse([{ event: 'error', data: { type: 'consent_required' } }])
@@ -3022,6 +3046,18 @@ describe('ChatPanel AI provider', () => {
       'Explain osmosis'
     );
     expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('stops saying AI is off for uploads once the upload page turns it on', async () => {
+    mockUseUserLocals.mockReturnValue(offering(null));
+    stubSave(200);
+    const { rerender } = render(tree());
+    fireEvent.click(provider()!);
+    fireEvent.click(screen.getByRole('radio', { name: /OpenAI/ }));
+    await screen.findByText(/^AI is off for uploads/);
+
+    rerender(tree({ uploadAiOn: true }));
+    expect(screen.queryByText(/^AI is off for uploads/)).toBeNull();
   });
 
   it('says when saving failed and keeps the provider', async () => {

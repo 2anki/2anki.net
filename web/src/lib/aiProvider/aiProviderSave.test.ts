@@ -51,6 +51,41 @@ describe('waiting for a company to be saved', () => {
     await saving;
   });
 
+  it('stops counting a save that never answers, so a later choice is sent at once', async () => {
+    const saving = saveAiProvider(new QueryClient(), session, 'openai');
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(aiProviderSaving()).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await saving).toEqual({ state: 'failed_ai_off' });
+    expect(aiProviderSaving()).toBe(false);
+    expect(localStorage.getItem('claude-ai-flashcards')).toBe('false');
+
+    localStorage.setItem('claude-ai-flashcards', 'true');
+    await aiProviderSaveSettled();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(localStorage.getItem('claude-ai-flashcards')).toBe('true');
+  });
+
+  it('turns AI off again when a save answers after it stopped counting', async () => {
+    const client = new QueryClient();
+    client.setQueryData(['userLocals'], {
+      user: { id: 1 },
+      aiProviders: session,
+    });
+    const saving = saveAiProvider(client, session, 'openai');
+    await vi.advanceTimersByTimeAsync(15_000);
+    await saving;
+    localStorage.setItem('claude-ai-flashcards', 'true');
+
+    answer('saved');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(localStorage.getItem('claude-ai-flashcards')).toBe('false');
+    expect(client.getQueryData(['userLocals'])).toMatchObject({
+      aiProviders: { chosen: 'openai' },
+    });
+  });
+
   it('keeps sends held until every running save has answered', async () => {
     const client = new QueryClient();
     const first = saveAiProvider(client, session, 'openai');
