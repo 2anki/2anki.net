@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["es2022"],
+    "types": ["node", "multer", "vitest/globals"]
+  },
+  "include": ["*.ts"],
+  "exclude": []
+}

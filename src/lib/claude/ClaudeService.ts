@@ -2157,6 +2157,39 @@ async function generateDocumentDeckInfo(
     uploadAiSubjectOf(options?.userId ?? null, options?.agreedAiProvider),
     getAnthropicClient()
   );
+  return generateTextDeckInfo(
+    provider,
+    htmlContent,
+    availableMediaFiles,
+    userInstructions,
+    onProgress,
+    cardStyle,
+    cardSize,
+    fieldMapping,
+    options
+  );
+}
+
+// Only for the provider quality-check script's text path: it skips the size
+// refusal and the PDF image fallback, so never wire it into a request path.
+export function generateDeckInfoWithProvider(
+  provider: CardModelProvider,
+  ...args: Parameters<typeof generateDocumentDeckInfo>
+): Promise<DeckInfo[]> {
+  return runAsDocumentPart(() => generateTextDeckInfo(provider, ...args));
+}
+
+async function generateTextDeckInfo(
+  provider: CardModelProvider,
+  htmlContent: string,
+  availableMediaFiles: string[],
+  userInstructions?: string,
+  onProgress?: (step: string) => void,
+  cardStyle?: string,
+  cardSize?: string,
+  fieldMapping?: FieldMapping,
+  options?: GenerateDeckInfoOptions
+): Promise<DeckInfo[]> {
   const document = await readHtmlOffThread(
     'claudeDocument',
     htmlContent,
