@@ -29,7 +29,7 @@ import type {
   CardModelProvider,
   FileConversionRequest,
 } from '../claude/providers/CardModelProvider';
-import { isClaudeApiError } from '../errors/claudeApiError';
+import { wasRefusedBeforeAnyAnswer } from '../errors/claudeApiError';
 import {
   MAX_ARCHIVE_ENTRIES,
   MAX_EXTRACTED_BYTES,
@@ -459,14 +459,15 @@ class ZipHandler {
       {
         convertFile: (request: FileConversionRequest) =>
           reader.convertFile(request).catch((modelError: unknown) => {
-            apiRefusedTheRequest = isClaudeApiError(modelError);
+            apiRefusedTheRequest = wasRefusedBeforeAnyAnswer(modelError);
             throw modelError;
           }),
       }
     );
-    // A reservation goes back only when the API itself failed the request,
-    // which bills nothing. Any answer that arrived was billed, so a photo
-    // built to fail afterwards (truncated, refused, unreadable) still counts.
+    // A reservation goes back only on proof that nothing was generated: an
+    // HTTP error response before the stream began. Anything else may have
+    // been billed, so a photo built to fail after or during the answer
+    // (truncated, refused, unreadable, cut off) still counts.
     const html = await convertImageToHTML(
       Buffer.from(file).toString('base64'),
       unchargedFileConversion(ZIP_IMAGE_QUIZ_SURFACE, this.photoReads.owner),

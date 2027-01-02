@@ -38,13 +38,13 @@ function unreadSentence(notRead: number): string {
 function limitSentence(notice: ZipPhotoReadNotice): string {
   if (notice.limit === 'unavailable') {
     const unread = notice.notRead === 1 ? 'it' : 'them';
-    return `AI image reads could not be checked just now, so AI left ${unread} unread. Upload the zip again in a few minutes to have AI read ${unread}.`;
+    return `AI image reads couldn't be checked, so AI left ${unread} unread. Upload the zip again in a few minutes to have AI read ${unread}.`;
   }
   if (notice.limit === 'month') {
     return `AI read ${notice.read} here, and this month's ${notice.cap} AI image reads are used up. They come back on the 1st of next month.`;
   }
   const rest = notice.notRead === 1 ? 'it' : 'them';
-  return `AI reads up to ${notice.cap} images per zip and read ${notice.read} here. Upload ${rest} in another zip to have AI read ${rest}.`;
+  return `AI reads up to ${notice.cap} images per zip and read ${notice.read} here. Look for cards with only an image on the front. Upload ${rest} in another zip to have AI read ${rest}.`;
 }
 
 export function zipPhotoReadsCappedWarningText(

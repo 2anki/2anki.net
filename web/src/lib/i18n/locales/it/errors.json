@@ -167,8 +167,8 @@
     "zip_photo_reads_capped": {
       "month_one": "{{count}} immagine di questo zip è nel mazzo come immagine semplice, senza IA. L'IA ne ha lette {{read}} qui, e le {{cap}} letture di immagini con IA di questo mese sono esaurite. Tornano il 1° del mese prossimo.",
       "month_other": "{{count}} immagini di questo zip sono nel mazzo come immagini semplici, senza IA. L'IA ne ha lette {{read}} qui, e le {{cap}} letture di immagini con IA di questo mese sono esaurite. Tornano il 1° del mese prossimo.",
-      "zip_one": "{{count}} immagine di questo zip è nel mazzo come immagine semplice, senza IA. L'IA legge fino a {{cap}} immagini per zip e qui ne ha lette {{read}}. Caricala in un altro zip perché l'IA la legga.",
-      "zip_other": "{{count}} immagini di questo zip sono nel mazzo come immagini semplici, senza IA. L'IA legge fino a {{cap}} immagini per zip e qui ne ha lette {{read}}. Caricale in un altro zip perché l'IA le legga.",
+      "zip_one": "{{count}} immagine di questo zip è nel mazzo come immagine semplice, senza IA. L'IA legge fino a {{cap}} immagini per zip e qui ne ha lette {{read}}. Cerca le carte che hanno solo un'immagine sul fronte. Caricala in un altro zip perché l'IA la legga.",
+      "zip_other": "{{count}} immagini di questo zip sono nel mazzo come immagini semplici, senza IA. L'IA legge fino a {{cap}} immagini per zip e qui ne ha lette {{read}}. Cerca le carte che hanno solo un'immagine sul fronte. Caricale in un altro zip perché l'IA le legga.",
       "unavailable_one": "{{count}} immagine di questo zip è nel mazzo come immagine semplice, senza IA. Non è stato possibile controllare le letture di immagini con IA in questo momento, quindi l'IA non l'ha letta. Carica di nuovo lo zip tra qualche minuto perché l'IA la legga.",
       "unavailable_other": "{{count}} immagini di questo zip sono nel mazzo come immagini semplici, senza IA. Non è stato possibile controllare le letture di immagini con IA in questo momento, quindi l'IA non le ha lette. Carica di nuovo lo zip tra qualche minuto perché l'IA le legga."
     },

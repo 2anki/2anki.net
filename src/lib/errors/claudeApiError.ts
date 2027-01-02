@@ -1,4 +1,4 @@
-import { AnthropicError } from '@anthropic-ai/sdk/core/error';
+import { AnthropicError, APIError } from '@anthropic-ai/sdk/core/error';
 import { OpenAIError } from 'openai';
 import { ApiError as GeminiApiError } from '@google/genai';
 
@@ -23,6 +23,13 @@ export function isClaudeApiError(err: unknown): boolean {
     err instanceof Error &&
     (err as Error & ClaudeApiErrorMarker).claudeApiError === true
   );
+}
+
+// The SDK gives an APIError an HTTP status only when the response itself was
+// an error, before any stream event. An error event mid-stream has no status,
+// and a dropped socket or abort is another class, so both may have been billed.
+export function wasRefusedBeforeAnyAnswer(err: unknown): boolean {
+  return err instanceof APIError && typeof err.status === 'number';
 }
 
 export function markClaudeApiError(err: Error): void {

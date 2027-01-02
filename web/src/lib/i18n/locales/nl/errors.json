@@ -167,8 +167,8 @@
     "zip_photo_reads_capped": {
       "month_one": "{{count}} afbeelding in deze zip staat als gewone afbeelding in het deck, zonder AI. AI heeft er hier {{read}} gelezen, en de {{cap}} AI-afbeeldingslezingen van deze maand zijn op. Ze komen terug op de 1e van volgende maand.",
       "month_other": "{{count}} afbeeldingen in deze zip staan als gewone afbeeldingen in het deck, zonder AI. AI heeft er hier {{read}} gelezen, en de {{cap}} AI-afbeeldingslezingen van deze maand zijn op. Ze komen terug op de 1e van volgende maand.",
-      "zip_one": "{{count}} afbeelding in deze zip staat als gewone afbeelding in het deck, zonder AI. AI leest tot {{cap}} afbeeldingen per zip en heeft er hier {{read}} gelezen. Upload die in een andere zip zodat AI die leest.",
-      "zip_other": "{{count}} afbeeldingen in deze zip staan als gewone afbeeldingen in het deck, zonder AI. AI leest tot {{cap}} afbeeldingen per zip en heeft er hier {{read}} gelezen. Upload ze in een andere zip zodat AI ze leest.",
+      "zip_one": "{{count}} afbeelding in deze zip staat als gewone afbeelding in het deck, zonder AI. AI leest tot {{cap}} afbeeldingen per zip en heeft er hier {{read}} gelezen. Zoek naar kaarten met alleen een afbeelding op de voorkant. Upload die in een andere zip zodat AI die leest.",
+      "zip_other": "{{count}} afbeeldingen in deze zip staan als gewone afbeeldingen in het deck, zonder AI. AI leest tot {{cap}} afbeeldingen per zip en heeft er hier {{read}} gelezen. Zoek naar kaarten met alleen een afbeelding op de voorkant. Upload ze in een andere zip zodat AI ze leest.",
       "unavailable_one": "{{count}} afbeelding in deze zip staat als gewone afbeelding in het deck, zonder AI. De AI-afbeeldingslezingen konden nu niet worden gecontroleerd, dus AI heeft die niet gelezen. Upload de zip over een paar minuten opnieuw zodat AI die leest.",
       "unavailable_other": "{{count}} afbeeldingen in deze zip staan als gewone afbeeldingen in het deck, zonder AI. De AI-afbeeldingslezingen konden nu niet worden gecontroleerd, dus AI heeft ze niet gelezen. Upload de zip over een paar minuten opnieuw zodat AI ze leest."
     },

@@ -34,7 +34,7 @@ describe('zip photo reads capped warning', () => {
         cap: 200,
       })
     ).toBe(
-      '5 images in this zip are in the deck as plain images, without AI. AI reads up to 200 images per zip and read 200 here. Upload them in another zip to have AI read them.'
+      '5 images in this zip are in the deck as plain images, without AI. AI reads up to 200 images per zip and read 200 here. Look for cards with only an image on the front. Upload them in another zip to have AI read them.'
     );
   });
 
@@ -54,11 +54,11 @@ describe('zip photo reads capped warning', () => {
   it.each([
     [
       1,
-      '1 image in this zip is in the deck as a plain image, without AI. AI image reads could not be checked just now, so AI left it unread. Upload the zip again in a few minutes to have AI read it.',
+      "1 image in this zip is in the deck as a plain image, without AI. AI image reads couldn't be checked, so AI left it unread. Upload the zip again in a few minutes to have AI read it.",
     ],
     [
       4,
-      '4 images in this zip are in the deck as plain images, without AI. AI image reads could not be checked just now, so AI left them unread. Upload the zip again in a few minutes to have AI read them.',
+      "4 images in this zip are in the deck as plain images, without AI. AI image reads couldn't be checked, so AI left them unread. Upload the zip again in a few minutes to have AI read them.",
     ],
   ])(
     'says AI left %i unread because the reads could not be checked, without saying the month is used up',

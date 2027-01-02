@@ -131,33 +131,58 @@ describe('ZipHandler photo read reservation after a failed read', () => {
     expect(reservations).toEqual({ held: 1, givenBack: 0 });
   });
 
-  it('gives the reservation back when the request failed before any answer', async () => {
-    sdk.finalMessage.mockRejectedValue(
-      new Anthropic.APIConnectionError({ message: 'Connection error.' })
-    );
+  it.each([
+    [400, 'invalid_request_error'],
+    [429, 'rate_limit_error'],
+    [529, 'overloaded_error'],
+  ])(
+    'gives the reservation back when the API answered %i before any stream event',
+    async (status, type) => {
+      sdk.finalMessage.mockRejectedValue(
+        Anthropic.APIError.generate(
+          status,
+          { error: { type } },
+          'refused',
+          new Headers()
+        )
+      );
+      const reservations = { held: 0, givenBack: 0 };
+
+      const error = await readOnePhoto(reservations);
+
+      expect(error).toMatchObject({ name: 'FileConversionError' });
+      expect(reservations).toEqual({ held: 0, givenBack: 1 });
+    }
+  );
+
+  it.each([
+    [
+      'an error event arrived mid-stream',
+      () =>
+        new Anthropic.APIError(
+          undefined,
+          { type: 'error', error: { type: 'overloaded_error' } },
+          'Overloaded',
+          new Headers()
+        ),
+    ],
+    [
+      'the SDK raised a bare error',
+      () => new Anthropic.AnthropicError('socket closed mid-answer'),
+    ],
+    [
+      'the connection dropped',
+      () => new Anthropic.APIConnectionError({ message: 'Connection error.' }),
+    ],
+    ['the request was aborted', () => new Anthropic.APIUserAbortError()],
+  ])('keeps the reservation when %s', async (_case, failure) => {
+    sdk.finalMessage.mockRejectedValue(failure());
     const reservations = { held: 0, givenBack: 0 };
 
     const error = await readOnePhoto(reservations);
 
     expect(error).toMatchObject({ name: 'FileConversionError' });
-    expect(reservations).toEqual({ held: 0, givenBack: 1 });
-  });
-
-  it('gives the reservation back when the API refused the request', async () => {
-    sdk.finalMessage.mockRejectedValue(
-      Anthropic.APIError.generate(
-        400,
-        { error: { type: 'invalid_request_error' } },
-        'Could not process image',
-        new Headers()
-      )
-    );
-    const reservations = { held: 0, givenBack: 0 };
-
-    const error = await readOnePhoto(reservations);
-
-    expect(error).toMatchObject({ name: 'FileConversionError' });
-    expect(reservations).toEqual({ held: 0, givenBack: 1 });
+    expect(reservations).toEqual({ held: 1, givenBack: 0 });
   });
 
   it('keeps the reservation when an unknown error hides whether the model answered', async () => {

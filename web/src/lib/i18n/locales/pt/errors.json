@@ -167,8 +167,8 @@
     "zip_photo_reads_capped": {
       "month_one": "{{count}} imagem deste zip está no baralho como imagem simples, sem IA. A IA leu {{read}} aqui, e as {{cap}} leituras de imagens com IA deste mês acabaram. Elas voltam no dia 1º do próximo mês.",
       "month_other": "{{count}} imagens deste zip estão no baralho como imagens simples, sem IA. A IA leu {{read}} aqui, e as {{cap}} leituras de imagens com IA deste mês acabaram. Elas voltam no dia 1º do próximo mês.",
-      "zip_one": "{{count}} imagem deste zip está no baralho como imagem simples, sem IA. A IA lê até {{cap}} imagens por zip e leu {{read}} aqui. Envie-a em outro zip para a IA ler.",
-      "zip_other": "{{count}} imagens deste zip estão no baralho como imagens simples, sem IA. A IA lê até {{cap}} imagens por zip e leu {{read}} aqui. Envie-as em outro zip para a IA ler.",
+      "zip_one": "{{count}} imagem deste zip está no baralho como imagem simples, sem IA. A IA lê até {{cap}} imagens por zip e leu {{read}} aqui. Procure os cartões com apenas uma imagem na frente. Envie-a em outro zip para a IA ler.",
+      "zip_other": "{{count}} imagens deste zip estão no baralho como imagens simples, sem IA. A IA lê até {{cap}} imagens por zip e leu {{read}} aqui. Procure os cartões com apenas uma imagem na frente. Envie-as em outro zip para a IA ler.",
       "unavailable_one": "{{count}} imagem deste zip está no baralho como imagem simples, sem IA. Não foi possível verificar as leituras de imagens com IA agora, então a IA não a leu. Envie o zip de novo em alguns minutos para a IA ler.",
       "unavailable_other": "{{count}} imagens deste zip estão no baralho como imagens simples, sem IA. Não foi possível verificar as leituras de imagens com IA agora, então a IA não as leu. Envie o zip de novo em alguns minutos para a IA ler."
     },

@@ -47,6 +47,7 @@ export const SERVER_ONLY_EVENT_NAMES: ReadonlySet<string> = new Set([
   'ai_spend_alert_sent',
   'ai_credits_exhausted',
   'ai_usage_recorded',
+  'zip_photo_read_reserved',
   'mcp_tool_called',
   'mcp_tool_result',
   'mcp_connection_completed',
