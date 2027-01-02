@@ -80,7 +80,8 @@
     "aiProviderUnavailable": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.",
     "attachmentEmpty": "Mindestens eine Datei enthielt keinen lesbaren Text. Sende weniger Dateien, hänge ein PDF an oder füge den Text ein.",
     "tooLong": "Teile deine Nachricht in Abschnitte mit höchstens 100.000 Zeichen auf.",
-    "interrupted": "Die Antwort wurde unterbrochen. Sieh vor dem erneuten Senden im Chatverlauf nach."
+    "interrupted": "Die Antwort wurde unterbrochen. Sieh vor dem erneuten Senden im Chatverlauf nach.",
+    "aiProviderUnavailableWithLink": "Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner <account>Kontoseite</account> einen anderen."
   },
   "tags": {
     "success_one": "Tags zu {{count}} Karte hinzugefügt",

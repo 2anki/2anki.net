@@ -80,7 +80,8 @@
     "aiProviderUnavailable": "Le fournisseur d’IA que tu as choisi n’est pas disponible pour le moment. Aucun crédit n’a été utilisé. Choisis-en un autre sur la page de ton compte.",
     "attachmentEmpty": "Le texte d’au moins un fichier est illisible. Envoyez moins de fichiers, joignez un PDF ou collez le texte.",
     "tooLong": "Limitez chaque partie de votre message à 100 000 caractères.",
-    "interrupted": "La réponse a été interrompue. Consultez votre historique avant de renvoyer le message."
+    "interrupted": "La réponse a été interrompue. Consultez votre historique avant de renvoyer le message.",
+    "aiProviderUnavailableWithLink": "Le fournisseur d’IA que tu as choisi n’est pas disponible pour le moment. Aucun crédit n’a été utilisé. Choisis-en un autre sur la <account>page de ton compte</account>."
   },
   "tags": {
     "success_one": "Étiquettes ajoutées à {{count}} carte",

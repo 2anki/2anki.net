@@ -77,7 +77,8 @@
     "aiProviderUnavailable": "你选择的 AI 提供方现在不可用。没有使用积分。请在账户页面另选一个。",
     "attachmentEmpty": "部分文件没有可读取的文字。请减少文件数量、附加 PDF 或粘贴文字。",
     "tooLong": "请将消息拆分为每段不超过 100,000 个字符的内容。",
-    "interrupted": "回复中断。重新发送前请查看聊天记录。"
+    "interrupted": "回复中断。重新发送前请查看聊天记录。",
+    "aiProviderUnavailableWithLink": "你选择的 AI 提供方现在不可用。没有使用积分。请在<account>账户页面</account>另选一个。"
   },
   "tags": {
     "success_other": "已为 {{count}} 张卡片添加标签",

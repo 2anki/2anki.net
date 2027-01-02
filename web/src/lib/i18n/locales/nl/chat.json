@@ -80,7 +80,8 @@
     "aiProviderUnavailable": "De AI-aanbieder die je koos is nu niet beschikbaar. Er is geen tegoed gebruikt. Kies een andere op je accountpagina.",
     "attachmentEmpty": "Een of meer bestanden bevatten geen leesbare tekst. Verstuur minder bestanden, voeg een pdf toe of plak de tekst.",
     "tooLong": "Verdeel je bericht in delen van maximaal 100.000 tekens.",
-    "interrupted": "Het antwoord is onderbroken. Controleer je chatgeschiedenis voordat je het bericht opnieuw verstuurt."
+    "interrupted": "Het antwoord is onderbroken. Controleer je chatgeschiedenis voordat je het bericht opnieuw verstuurt.",
+    "aiProviderUnavailableWithLink": "De AI-aanbieder die je koos is nu niet beschikbaar. Er is geen tegoed gebruikt. Kies een andere op je <account>accountpagina</account>."
   },
   "tags": {
     "success_one": "Tags toegevoegd aan {{count}} kaart",

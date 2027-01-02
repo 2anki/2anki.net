@@ -86,7 +86,8 @@
     "aiProviderUnavailable": "Wybrany dostawca AI jest teraz niedostępny. Nie zużyto kredytów. Wybierz innego na stronie konta.",
     "attachmentEmpty": "Nie udało się odczytać tekstu z co najmniej jednego pliku. Wyślij mniej plików, załącz PDF lub wklej tekst.",
     "tooLong": "Podziel wiadomość na części po maksymalnie 100 000 znaków.",
-    "interrupted": "Odpowiedź została przerwana. Przed ponownym wysłaniem sprawdź historię czatu."
+    "interrupted": "Odpowiedź została przerwana. Przed ponownym wysłaniem sprawdź historię czatu.",
+    "aiProviderUnavailableWithLink": "Wybrany dostawca AI jest teraz niedostępny. Nie zużyto kredytów. Wybierz innego na <account>stronie konta</account>."
   },
   "tags": {
     "success_one": "Tagi dodane do {{count}} karty",

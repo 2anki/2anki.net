@@ -31,6 +31,15 @@ const SERVER_ENGLISH =
 const GERMAN_REFUSAL =
   'Der KI-Anbieter, den du gewählt hast, ist gerade nicht verfügbar. Es wurde kein Guthaben verbraucht. Wähle auf deiner Kontoseite einen anderen.';
 
+function hasRefusalText(_content: string, element: Element | null): boolean {
+  return (
+    element?.textContent === GERMAN_REFUSAL &&
+    Array.from(element.children).every(
+      (child) => child.textContent !== GERMAN_REFUSAL
+    )
+  );
+}
+
 function refuseWithProviderUnavailable() {
   vi.stubGlobal(
     'fetch',
@@ -102,7 +111,7 @@ describe('PhotoToFlashcardsPage when the picked AI provider is not offered', () 
 
     convertOnePhoto();
 
-    expect(await screen.findByText(GERMAN_REFUSAL)).toBeInTheDocument();
+    expect(await screen.findByText(hasRefusalText)).toBeInTheDocument();
     expect(screen.queryByText(SERVER_ENGLISH)).toBeNull();
   });
 
@@ -111,8 +120,8 @@ describe('PhotoToFlashcardsPage when the picked AI provider is not offered', () 
 
     convertOnePhoto();
 
-    await screen.findByText(GERMAN_REFUSAL);
-    expect(screen.getByRole('link', { name: 'Konto' })).toHaveAttribute(
+    await screen.findByText(hasRefusalText);
+    expect(screen.getByRole('link', { name: 'Kontoseite' })).toHaveAttribute(
       'href',
       '/account'
     );
