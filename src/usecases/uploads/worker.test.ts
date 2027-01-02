@@ -904,6 +904,38 @@ describe('runUploadGenerationInWorker — files converted in parallel', () => {
     ]).toEqual(['/tmp/ws-parent', '/tmp/ws-parent']);
   });
 
+  it.each([
+    { originalname: 'photos.zip (1)', key: 'photos.zip (1)' },
+    { originalname: 'notes.md', key: 'uploads/abc.zip' },
+  ])(
+    'keeps an upload sequential when $originalname ($key) may be a zip',
+    async (file) => {
+      const events: string[] = [];
+      mockPrepareDeck.mockImplementation(async (input) => {
+        events.push(`start ${input.name}`);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        events.push(`end ${input.name}`);
+        return deckFor(input.name) as never;
+      });
+      mockGetPackagesFromZip.mockImplementation(async () => {
+        events.push('start zip');
+        return { packages: [], warnings: [] };
+      });
+
+      await runUploadGenerationInWorker(
+        task([
+          makeHtml('a.html'),
+          makeFile({ ...file, buffer: Buffer.from('PK') }),
+        ])
+      );
+
+      expect(events.slice(0, 2)).toEqual(['start a.html', 'end a.html']);
+      expect(mockPrepareDeck.mock.calls[0][0].workspace.location).toBe(
+        '/tmp/ws-parent'
+      );
+    }
+  );
+
   it('converts a single file in the shared workspace, as before', async () => {
     mockPrepareDeck.mockImplementation(
       async (input) => deckFor(input.name) as never
