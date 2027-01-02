@@ -740,6 +740,15 @@ describe('emitMetaOnlyPages', () => {
       '<link rel="canonical" href="https://2anki.net/templates/">'
     );
     expect(body).toContain('Note types');
+    const sectionHeadings = Array.from(
+      body.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g),
+      (match) => match[1]
+    );
+    expect(sectionHeadings).toEqual([
+      'Community templates',
+      'Official 2anki templates',
+      'Starter note types',
+    ]);
     for (const starter of listed) {
       expect(body).toContain(escapeForHtml(starter.name));
       expect(body).toContain(escapeForHtml(starter.description));

@@ -1,0 +1,6 @@
+{
+  "id": "2027-01-02-templates-catalog",
+  "date": "2027-01-02",
+  "type": "fix",
+  "title": "Note types stay on the templates page while the catalog loads"
+}

@@ -49,7 +49,9 @@ import {
   SHARED_PAGE_STYLE_TAG,
 } from './prerenderShell';
 import { TOOL_HERO_PATHNAMES } from '../src/pages/ConvertLandingPage/toolHeroPathnames';
-import { isCommunityTemplate } from '../src/lib/isCommunityTemplate';
+import { featuredNoteTypeRank } from '../src/lib/featuredNoteTypeIds';
+import { groupGalleryNoteTypes } from '../src/pages/TemplatesPage/galleryCollections';
+import type { NoteTypeStarter } from '../src/lib/backend/templates';
 import {
   listConversionStarters,
   listEditorStarters,
@@ -547,52 +549,33 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
   },
 ];
 
-const FEATURED_NOTE_TYPE_IDS = [
-  'community-anking-io',
-  'community-prettify-dracula',
-  'community-french-delights',
-  'official-n2a-basic',
-  'official-material-basic',
-  'official-n2a-cloze',
-];
-
-function featuredNoteTypeRank(id: string): number {
-  const index = FEATURED_NOTE_TYPE_IDS.indexOf(id);
-  return index === -1 ? FEATURED_NOTE_TYPE_IDS.length : index;
-}
-
-function uniqueNoteTypes(items: Starter[], seen: Set<string>): Starter[] {
-  return items.filter((item) => {
-    if (!item.id || seen.has(item.id)) return false;
-    seen.add(item.id);
-    return true;
-  });
+function asGalleryStarter(starter: Starter): NoteTypeStarter {
+  return starter;
 }
 
 function listedGalleryNoteTypes(): {
-  community: Starter[];
-  official: Starter[];
-  starters: Starter[];
+  community: NoteTypeStarter[];
+  official: NoteTypeStarter[];
+  starters: NoteTypeStarter[];
 } {
-  const seen = new Set<string>();
-  const published = uniqueNoteTypes(listConversionStarters(), seen);
-  const editor = uniqueNoteTypes(listEditorStarters(), seen);
-  const byFeatured = (left: Starter, right: Starter) =>
-    featuredNoteTypeRank(left.id) - featuredNoteTypeRank(right.id);
-  return {
-    community: [...editor, ...published]
-      .filter((item) => isCommunityTemplate(item))
-      .sort(byFeatured),
-    official: published
-      .filter((item) => !isCommunityTemplate(item))
-      .sort(byFeatured),
-    starters: editor.filter((item) => !isCommunityTemplate(item)),
-  };
+  const grouped = groupGalleryNoteTypes(
+    listEditorStarters().map(asGalleryStarter),
+    listConversionStarters().map(asGalleryStarter)
+  );
+  grouped.community.sort(
+    (left, right) =>
+      featuredNoteTypeRank(left.id) - featuredNoteTypeRank(right.id)
+  );
+  grouped.official.sort(
+    (left, right) =>
+      featuredNoteTypeRank(left.id) - featuredNoteTypeRank(right.id)
+  );
+  return grouped;
 }
 
 function noteTypeListFragment(
   heading: string,
-  items: ReadonlyArray<Starter>
+  items: ReadonlyArray<NoteTypeStarter>
 ): string {
   if (items.length === 0) return '';
   const rows = items
@@ -606,7 +589,7 @@ function noteTypeListFragment(
     )
     .join('');
   return [
-    `<h2 class="pre-shared-title" style="font-size:var(--text-xl);margin:1.5rem 0 0.75rem;">${escapeHtml(
+    `<h2 class="pre-shared-title" style="font-size:var(--text-lg);margin:1.5rem 0 0.75rem;">${escapeHtml(
       heading
     )}</h2>`,
     `<ul style="list-style:none;padding:0;margin:0;">${rows}</ul>`,

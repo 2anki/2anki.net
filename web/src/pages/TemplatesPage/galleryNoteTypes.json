@@ -1,0 +1,356 @@
+{
+  "defaults": [
+    {
+      "id": "basic-clean",
+      "name": "Clean Basic",
+      "description": "Front and back in white text on an indigo card.",
+      "baseType": "basic",
+      "tags": ["basic", "minimal"]
+    },
+    {
+      "id": "cloze-modern",
+      "name": "Modern Cloze",
+      "description": "Cloze deletion on a navy card, with extra notes shown on the back.",
+      "baseType": "cloze",
+      "tags": ["cloze", "geography"]
+    },
+    {
+      "id": "vocab-language",
+      "name": "Vocabulary Card",
+      "description": "Word and reading on the front, meaning and example sentence on the back.",
+      "baseType": "basic",
+      "tags": ["language", "vocabulary", "japanese"]
+    },
+    {
+      "id": "medical-term",
+      "name": "Medical Term",
+      "description": "Term on the front, definition and mnemonic on the back.",
+      "baseType": "basic",
+      "tags": ["medical", "anatomy"]
+    },
+    {
+      "id": "programming-snippet",
+      "name": "Code Card",
+      "description": "Question on the front, code block answer on the back.",
+      "baseType": "basic",
+      "tags": ["programming", "python", "code"]
+    },
+    {
+      "id": "minimal-white",
+      "name": "Minimal",
+      "description": "Front and back in dark text on a white card.",
+      "baseType": "basic",
+      "tags": ["minimal", "clean"]
+    },
+    {
+      "id": "quote-card",
+      "name": "Quote",
+      "description": "A large featured quote with author attribution",
+      "baseType": "basic",
+      "tags": ["quotes", "inspiration"]
+    },
+    {
+      "id": "math-science",
+      "name": "Math & Science",
+      "description": "MathJax-ready template for equations, proofs, and scientific notation",
+      "baseType": "basic",
+      "tags": ["math", "science", "equations"]
+    },
+    {
+      "id": "basic-reversed",
+      "name": "Basic (Reversed)",
+      "description": "One note, two cards: front to back and back to front.",
+      "baseType": "basic",
+      "tags": ["basic", "reversed", "language"]
+    },
+    {
+      "id": "input-type-the-answer",
+      "name": "Type the answer",
+      "description": "Type your answer and Anki compares it with the expected one. For spelling and recall drills.",
+      "baseType": "basic",
+      "tags": ["basic", "input", "type-the-answer"]
+    },
+    {
+      "id": "hierarchy",
+      "name": "Hierarchy",
+      "description": "Question and answer with an H1 › H2 › H3 breadcrumb on both sides.",
+      "baseType": "basic",
+      "tags": ["basic", "hierarchy", "structure"]
+    },
+    {
+      "id": "community-anking-basic",
+      "name": "AnKing Basic (2anki)",
+      "description": "Check your answer, then open your personal notes and missed questions separately.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "medical", "anking"]
+    },
+    {
+      "id": "community-prettify-nord",
+      "name": "Prettify Nord",
+      "description": "Group questions by topic and separate the answer with a divider.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "science"]
+    },
+    {
+      "id": "community-highlighter",
+      "name": "AnkiForge Highlighter",
+      "description": "A yellow marker picks out the missing word. Add a note and source on the back.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "language"]
+    },
+    {
+      "id": "community-sweetmeh-purple",
+      "name": "SweetMeh Purple",
+      "description": "Open a hint before you flip. Keep the source and extra details with the answer.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "medical"]
+    },
+    {
+      "id": "community-pqrac-math",
+      "name": "PQRAC Math",
+      "description": "Recall the result of an equation with the assumptions and constraints in view.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "math", "science"]
+    },
+    {
+      "id": "community-missing-code",
+      "name": "Programming Flashcards (Missing Code)",
+      "description": "Fill the gap in a code snippet, then check the explanation.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "code"]
+    },
+    {
+      "id": "community-library",
+      "name": "AnkiForge Library",
+      "description": "A warm paper background and serif type for short questions and quotations.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "literature"]
+    },
+    {
+      "id": "community-mcq-review",
+      "name": "True Anki MCQ (Self-check)",
+      "description": "Choose an answer in your head, then flip to check your reasoning. Options stay in order.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "multiple-choice", "quiz"]
+    },
+    {
+      "id": "community-french-delights",
+      "name": "French Delights (Recall)",
+      "description": "Recall a French word from its translation, then see it in a sentence.",
+      "baseType": "basic",
+      "tags": [
+        "community",
+        "basic",
+        "language",
+        "french",
+        "pastel",
+        "vocabulary"
+      ]
+    },
+    {
+      "id": "community-prettify-dracula",
+      "name": "Prettify Dracula (Cloze)",
+      "description": "Fill in the blank on a dark card. Add examples to the answer.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "night-mode", "dracula"]
+    },
+    {
+      "id": "community-jp-mining-sentence",
+      "name": "JP Mining Note (Sentence)",
+      "description": "Read a Japanese sentence, then check the highlighted word’s reading and meaning.",
+      "baseType": "basic",
+      "tags": [
+        "community",
+        "basic",
+        "language",
+        "japanese",
+        "vocabulary",
+        "sentence"
+      ]
+    },
+    {
+      "id": "community-anking-cloze",
+      "name": "AnKing Cloze (2anki)",
+      "description": "Recall a missing term or reveal several answers one at a time.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical"]
+    },
+    {
+      "id": "community-anking-language",
+      "name": "AnKing Language (2anki)",
+      "description": "Check a translation, its pronunciation, definitions and example sentences.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "anking", "language", "vocabulary"]
+    },
+    {
+      "id": "community-anking-mcat",
+      "name": "AnKing MCAT (2anki)",
+      "description": "Review a science concept with lecture notes, missed questions and visual resources.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical", "math", "science"]
+    },
+    {
+      "id": "community-anking-overhaul",
+      "name": "AnKing Overhaul (2anki)",
+      "description": "Keep lecture notes and separate study resources with one cloze answer.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical"]
+    },
+    {
+      "id": "community-anking-overlapping",
+      "name": "AnKing Overlapping (2anki)",
+      "description": "Recall a sequence using the neighboring items as clues. Set how many to show on each side.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "sequence", "overlap"]
+    },
+    {
+      "id": "community-anking-io",
+      "name": "AnKing IO One by One (2anki)",
+      "description": "Identify covered labels on a diagram and reveal them one at a time.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "anking", "image-occlusion", "math"]
+    },
+    {
+      "id": "community-anking-bls-acls",
+      "name": "AnKing BLS & ACLS (2anki)",
+      "description": "Practice terminology and keep an algorithm or reference with the answer.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical"]
+    },
+    {
+      "id": "community-anking-ankisthesia",
+      "name": "AnKing Ankisthesia (2anki)",
+      "description": "Connect a cloze question to textbook notes, CA-1 material and missed questions.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical"]
+    },
+    {
+      "id": "community-anking-derm",
+      "name": "AnKing Dermatology (2anki)",
+      "description": "Study a term alongside dermoscopy notes, textbook references and visual aids.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical"]
+    },
+    {
+      "id": "community-anking-dermpath",
+      "name": "AnKing DermPath (2anki)",
+      "description": "Ask a question on the front and review your clinical images and references on the back.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "anking", "medical"]
+    },
+    {
+      "id": "community-anking-physeo-cloze",
+      "name": "AnKing Physeo Cloze (2anki)",
+      "description": "Pair a cloze answer with an image field and expandable notes.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical"]
+    },
+    {
+      "id": "community-anking-physeo-io",
+      "name": "AnKing Physeo IO One by One (2anki)",
+      "description": "Practice anatomy and diagrams with progressive masks in the Physeo color scheme.",
+      "baseType": "basic",
+      "tags": ["community", "basic", "anking", "image-occlusion", "medical"]
+    },
+    {
+      "id": "community-anking-sketchy-cloze",
+      "name": "AnKing Sketchy Cloze (2anki)",
+      "description": "Attach a visual mnemonic, thumbnail and reference to a cloze card.",
+      "baseType": "cloze",
+      "tags": ["community", "cloze", "anking", "medical"]
+    }
+  ],
+  "official": [
+    {
+      "id": "official-n2a-basic",
+      "name": "Default (Basic)",
+      "description": "Notion-styled front and back. Standard conversions use this note type.",
+      "baseType": "basic",
+      "tags": ["default", "basic", "notion"]
+    },
+    {
+      "id": "official-n2a-cloze",
+      "name": "Default (Cloze)",
+      "description": "Cloze deletion that matches the standard 2anki conversion output",
+      "baseType": "cloze",
+      "tags": ["default", "cloze", "notion"]
+    },
+    {
+      "id": "official-n2a-input",
+      "name": "Default (Type the answer)",
+      "description": "Type-in-the-answer note type from the 2anki conversion pipeline",
+      "baseType": "basic",
+      "tags": ["default", "input", "type-the-answer"]
+    },
+    {
+      "id": "official-n2a-io",
+      "name": "Image Occlusion",
+      "description": "Anki's image-occlusion note type, kept in sync with the 2anki conversion target",
+      "baseType": "cloze",
+      "tags": ["image-occlusion"]
+    },
+    {
+      "id": "official-only-notion-basic",
+      "name": "Only Notion (Basic)",
+      "description": "Notion CSS only, without the 2anki additions.",
+      "baseType": "basic",
+      "tags": ["notionstyle", "notion"]
+    },
+    {
+      "id": "official-only-notion-cloze",
+      "name": "Only Notion (Cloze)",
+      "description": "Notion-only styling on the cloze base type",
+      "baseType": "cloze",
+      "tags": ["notionstyle", "notion", "cloze"]
+    },
+    {
+      "id": "official-no-style-basic",
+      "name": "Raw Note (no style)",
+      "description": "Front and back with no CSS, ready for your own styling.",
+      "baseType": "basic",
+      "tags": ["nostyle"]
+    },
+    {
+      "id": "official-abhiyan-basic",
+      "name": "Abhiyan Bhandari (Night Mode)",
+      "description": "Basic cards with a dark background and high-contrast text.",
+      "baseType": "basic",
+      "tags": ["abhiyan", "night-mode"]
+    },
+    {
+      "id": "official-abhiyan-cloze",
+      "name": "Abhiyan Bhandari (Night Mode — Cloze)",
+      "description": "Night Mode applied to cloze deletions",
+      "baseType": "cloze",
+      "tags": ["abhiyan", "night-mode", "cloze"]
+    },
+    {
+      "id": "official-alex-deluxe-basic",
+      "name": "Alexander Deluxe (Blue)",
+      "description": "White text on blue, by Alexander.",
+      "baseType": "basic",
+      "tags": ["alex_deluxe", "blue"]
+    },
+    {
+      "id": "official-alex-deluxe-cloze",
+      "name": "Alexander Deluxe (Blue — Cloze)",
+      "description": "Cloze variant of the Alexander Deluxe template",
+      "baseType": "cloze",
+      "tags": ["alex_deluxe", "blue", "cloze"]
+    },
+    {
+      "id": "official-material-basic",
+      "name": "Material (Basic)",
+      "description": "Material Design card with Roboto type and a blue answer accent. Works in light and dark mode.",
+      "baseType": "basic",
+      "tags": ["material", "material-design"]
+    },
+    {
+      "id": "official-material-cloze",
+      "name": "Material (Cloze)",
+      "description": "Material Design cloze with blue blanks. Works in light and dark mode.",
+      "baseType": "cloze",
+      "tags": ["material", "material-design", "cloze"]
+    }
+  ]
+}
