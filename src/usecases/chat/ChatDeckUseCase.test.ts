@@ -98,6 +98,11 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
           front: '<p>List<P></p>',
           back: '<div><p>One<p>Two</div>',
         },
+        { front: 'const id = <P>(x: P) => x', back: '<p>' },
+        {
+          front: '<code>std::vector <P></code>',
+          back: '<code>const id = <P>(x: P) => x</code>',
+        },
         { front: 'List<T> & Set<U>', back: 'a<b && c>d' },
         { front: '{{c1::<i>Water</i>}}', back: '' },
         {
@@ -132,6 +137,11 @@ describe('ChatDeckUseCase.execute MCQ handling', () => {
       {
         name: '<p>List&lt;P&gt;</p>',
         back: '<div><p>One</p><p>Two</p></div>',
+      },
+      { name: 'const id = &lt;P&gt;(x: P) =&gt; x', back: '&lt;p&gt;' },
+      {
+        name: '<code>std::vector &lt;P&gt;</code>',
+        back: '<code>const id = &lt;P&gt;(x: P) =&gt; x</code>',
       },
       {
         name: 'List&lt;T&gt; &amp; Set&lt;U&gt;',

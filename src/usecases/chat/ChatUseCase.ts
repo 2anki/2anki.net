@@ -522,6 +522,15 @@ function findCardBlock(
   mcqAllowed: boolean,
   forbidCloze: boolean
 ) {
+  let indentedDeck:
+    | {
+        start: number;
+        end: number;
+        jsonStart: number;
+        jsonEnd: number;
+        cards: ChatCard[];
+      }
+    | undefined;
   for (const { start, end, fenced, body } of cardSections(text)) {
     const json = fenced
       ? body
@@ -534,14 +543,26 @@ function findCardBlock(
     if (cards == null) continue;
     const jsonStart = text.indexOf(json, start);
     const jsonEnd = jsonStart + json.length;
-    return {
+    const candidate = {
       start: fenced ? start : jsonStart,
       end: fenced ? end : jsonEnd,
       jsonStart,
       jsonEnd,
       cards,
     };
+    // An indented JSON example in the introduction must not win over the
+    // deck itself. A deck declaration is explicit. Otherwise use an
+    // indented legacy block only when it is the sole candidate.
+    if (fenced && /^(?: {4}| {0,3}\t)/.test(text.slice(start, start + 4))) {
+      const before = stripFormatLine(text.slice(0, start).trim());
+      if (splitDeckName(before).deckName == null) {
+        indentedDeck ??= candidate;
+        continue;
+      }
+    }
+    return candidate;
   }
+  return indentedDeck;
 }
 
 export function extractCards(

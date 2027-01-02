@@ -162,6 +162,28 @@ describe('Chat card formatting', () => {
     expect(container.textContent).not.toContain('<p>');
   });
 
+  it('keeps literal tag answers and spaced type parameters visible', () => {
+    const { container } = render(
+      <CardPreview
+        cards={[
+          {
+            front: 'const id = <P>(x: P) => x',
+            back: '<p>',
+          },
+          {
+            front: '<code>std::vector <P></code>',
+            back: '<code>const id = <P>(x: P) => x</code>',
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('<p>')).toBeInTheDocument();
+    expect(screen.getAllByText('const id = <P>(x: P) => x')).toHaveLength(2);
+    expect(container.querySelector('code')?.textContent).toBe(
+      'std::vector <P>'
+    );
+  });
+
   it('keeps escaped examples as text', () => {
     const { container } = render(
       <CardPreview cards={[{ front: '&lt;b&gt;', back: 'x < y' }]} />

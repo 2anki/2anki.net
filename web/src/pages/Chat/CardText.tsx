@@ -93,17 +93,25 @@ function protectLiteralAngles(text: string): string {
       markup.add(index);
       continue;
     }
-    // HTML can close adjacent paragraphs, list items and ruby annotations
-    // implicitly. Still track each opener so an explicit close pairs with it.
+    // Infer omitted ends only from a sibling or a suitable parent.
+    // A bare <p> can itself be a flashcard answer, and <P> inside code
+    // can be a type argument. Keep openers available for explicit closes.
     if (
       !typeArgument &&
       /^(p|li|rt|rp|rb|rtc)$/.test(tag) &&
-      (!followsWord ||
-        stack.tags.length > 0 ||
-        (tag.startsWith('r') && pending.get('ruby')?.tags.length)) &&
+      !pending.get('code')?.tags.length &&
+      !pending.get('kbd')?.tags.length &&
       /^(?:\s*>|\s+[\w:.-]+\s*=)/.test(suffix)
-    )
-      markup.add(index);
+    ) {
+      const previous = stack.tags[stack.tags.length - 1];
+      let parent = pending.get('ruby')?.tags.length;
+      if (tag === 'p') parent = pending.get('div')?.tags.length;
+      if (tag === 'li')
+        parent =
+          pending.get('ul')?.tags.length || pending.get('ol')?.tags.length;
+      if (previous != null) markup.add(previous);
+      if (previous != null || parent) markup.add(index);
+    }
     (typeArgument ? stack.types : stack.tags).push(index);
     pending.set(tag, stack);
   }

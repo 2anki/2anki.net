@@ -2,6 +2,7 @@ import { onTestFinished, vi, type Mock } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
 import {
   ChatUseCase,
+  type ChatCard,
   ChatAttachmentEmptyError,
   ChatConversationNotFoundError,
   ChatAttachmentsNotReplayableError,
@@ -2081,6 +2082,33 @@ describe('ChatUseCase', () => {
         );
       }
     );
+
+    it('leaves an indented JSON example alone when reading and tagging a deck', () => {
+      const intro =
+        'Example:\n\n    ~~~json\n    [{"front":"key","back":"value"}]\n    ~~~\n\nDeck: Letters';
+      const basic = { front: 'First letter?', back: 'A' };
+      const quiz = {
+        front: basic.front,
+        back: '',
+        options: ['A', 'B', 'C', 'D'],
+        correctIndex: 0,
+      };
+      const fenced = (card: ChatCard) =>
+        intro + '\n~~~json\n' + JSON.stringify([card]) + '\n~~~';
+      for (const card of [basic, quiz]) {
+        const saved =
+          card === basic
+            ? fenced(basic)
+            : embedMcqCardsAsJsonBlock(intro, [quiz]);
+        const tagged = { ...card, tags: ['letters'] };
+        expect(extractCards(saved, true).cards).toEqual([card]);
+        expect(rewriteAssistantContentWithTaggedCards(saved, [tagged])).toBe(
+          card === basic
+            ? fenced(tagged)
+            : embedMcqCardsAsJsonBlock(intro, [tagged])
+        );
+      }
+    });
 
     it('leaves unrelated JSON and ordinary code alone', () => {
       const code =
